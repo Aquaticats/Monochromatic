@@ -6,12 +6,6 @@
 # ledger does not name, and on a line whose site the file no longer holds, so moving a site means
 # deleting its line.  A round that moves a folder deletes that folder's lines and says so in its
 # report.
-the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_add_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
-the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_add_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
-the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_add_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
-the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_add_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
-the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_add_grants_guest_tests.rs | the whole-add arm runs as the delegated account inside the throwaway guest, and a host run skips it, so only a guest run can prove its move
-the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_add_grants_guest_tests.rs | the arm asks the guest's `doctor` as the delegated account, and a host run skips the arm
 the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_holder_scan_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
 the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_holder_scan_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
 the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_holder_scan_guest_tests.rs | the binary folder is not moved yet, and the guest arm is skipped in a host run, so only a run with a guest can prove its move
