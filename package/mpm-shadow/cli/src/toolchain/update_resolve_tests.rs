@@ -2115,3 +2115,68 @@ fn a_node_checksum_fetch_failure_is_named_and_never_reads_as_a_missing_row() {
         "a file nobody read is never said to lack the archive: {message}"
     );
 }
+
+/// What:
+/// A release appears ahead of the tag named by `releases/latest`.
+/// Why:
+/// A list published between the requests must not move a fallback forward.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// serveLatest("v2.9.0", []);
+/// serveList(["v3.0.0", "v2.9.0", "v2.8.0"]);
+/// expect(resolve().version).toBe("2.8.0");
+/// ```
+#[test]
+fn an_unprefixed_fallback_starts_after_the_selected_release() {
+    let mut rig = Rig::new();
+    let declaration = github_declaration(&mut rig, None);
+    let latest: &str = "https://api.github.com/repos/o/r/releases/latest";
+    rig.http
+        .serve(latest, release_json("v2.9.0", &[]).as_bytes());
+    let list = [
+        a_listed_release("v3.1.0", false, false, &[]),
+        a_listed_release("v3.0.0", false, false, &["tool-3.0.0-linux-x64.tar.gz"]),
+        a_listed_release("v2.9.0", false, false, &[]),
+        a_listed_release("v2.8.0", false, false, &["tool-2.8.0-linux-x64.tar.gz"]),
+    ];
+    rig.http.serve(
+        &the_release_list_url(1),
+        format!("[{}]", list.join(", ")).as_bytes(),
+    );
+    let (resolution, warnings) =
+        resolve_github_with_its_warnings(&rig.context(), &declaration, "o/r", None)
+            .expect("an archive follows the tag GitHub selected");
+    assert_eq!(resolution.version, "2.8.0");
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(warnings[0].contains("v2.9.0 lists no release asset at all"));
+    assert!(!warnings[0].contains("v3."), "{warnings:?}");
+}
+
+/// What:
+/// The release list no longer contains the release GitHub selected.
+/// Why:
+/// Without its position even a matching archive cannot establish which release is older.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// serveLatest("v2.9.0", []);
+/// serveList(["v3.0.0"]);
+/// expect(resolve).toThrow(/v2\.9\.0/);
+/// ```
+#[test]
+fn an_unprefixed_fallback_requires_the_selected_tag_in_the_list() {
+    let mut rig = Rig::new();
+    let declaration = github_declaration(&mut rig, None);
+    let latest: &str = "https://api.github.com/repos/o/r/releases/latest";
+    rig.http
+        .serve(latest, release_json("v2.9.0", &[]).as_bytes());
+    let release = a_listed_release("v3.0.0", false, false, &["tool-3.0.0-linux-x64.tar.gz"]);
+    rig.http
+        .serve(&the_release_list_url(1), format!("[{release}]").as_bytes());
+    let error = resolve_github(&rig.context(), &declaration, "o/r", None)
+        .expect_err("no release could be shown to follow v2.9.0");
+    assert!(error.message().contains("v2.9.0"), "{error:?}");
+    assert!(error.message().contains("could not establish"), "{error:?}");
+    assert!(!error.message().contains("no release that carries"), "{error:?}");
+}
