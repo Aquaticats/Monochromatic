@@ -11,14 +11,18 @@
 //!  so these controls need a repository on any filesystem.
 
 use super::*;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository_without_automatic_maintenance;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_stat_fields::matches_stored_exactly;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::{
     commit_all,
     tracked,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::{
     Path,
     PathBuf,
@@ -144,6 +148,91 @@ fn the_compared_set_is_the_entries_the_restore_rewrote() {
         check_the_written_paths((registration.as_path(), clone_root.as_path()), HASH_LENGTH),
         Ok(0),
         "no write is nothing to compare"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  Run the restore's own reset in the fixture,
+///  as the fill runs it:
+///  real Git,
+///  the private index,
+///  and the fixture's work tree.
+/// Why:
+///  The check's premise is that every path the reset writes holds Git's own
+///  record of the file,
+///  and only a real reset can settle that.
+///  The wait is the crate's bounded one,
+///  so a Git that never answers fails this control.
+fn reset_the_fixture((repo, admin): (&Path, &Path)) {
+    let mut command: std::process::Command = std::process::Command::new(REAL_GIT);
+    command
+        .arg("--git-dir")
+        .arg(repo.join(".git"))
+        .arg("--work-tree")
+        .arg(repo)
+        .args(["read-tree", "--reset", "-u", "HEAD"])
+        .env("GIT_INDEX_FILE", admin.join(PENDING_INDEX_NAME))
+        .env("PATH", "/usr/bin:/bin")
+        .env("HOME", repo)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config");
+    let output: std::process::Output =
+        output_of_within_bound(&mut command, FIXTURE_GIT_BOUND).expect("real Git starts");
+    assert!(
+        output.status.success(),
+        "the reset failed: {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+}
+
+/// The reset records the stat data of every path it writes,
+/// so the check compares a file against Git's own record.
+#[test]
+fn the_reset_records_the_stat_data_of_the_paths_it_writes() {
+    let root: PathBuf = fixture("fill-post-restore-reset");
+    let repo: PathBuf = repository_without_automatic_maintenance(root.as_path(), "source");
+    tracked(repo.as_path(), "a.txt", b"one\n");
+    commit_all(repo.as_path(), "first");
+    let captured: Vec<u8> =
+        std::fs::read(repo.join(".git").join(INDEX_NAME)).expect("the captured index");
+    let registration: PathBuf = root.join("registration");
+    std::fs::create_dir_all(registration.as_path()).expect("the registration");
+    std::fs::write(registration.join(PENDING_INDEX_NAME), captured.as_slice())
+        .expect("the private index");
+    // The commit the caller asked for holds other bytes for `a.txt` and a path the copied index lacks.
+    tracked(repo.as_path(), "a.txt", b"one\ntwo\n");
+    tracked(repo.as_path(), "b.txt", b"added\n");
+    commit_all(repo.as_path(), "second");
+    std::fs::write(repo.join(".git").join(INDEX_NAME), captured.as_slice())
+        .expect("the clone's copied index");
+    reset_the_fixture((repo.as_path(), registration.as_path()));
+    let private: Vec<u8> =
+        std::fs::read(registration.join(PENDING_INDEX_NAME)).expect("the private index");
+    let written: Vec<Recorded> =
+        written_entries(captured.as_slice(), private.as_slice(), HASH_LENGTH)
+            .expect("the private index the reset wrote is one this reader walks");
+    assert_eq!(
+        written
+            .iter()
+            .map(|entry| return entry.path.clone())
+            .collect::<Vec<Vec<u8>>>(),
+        vec![b"a.txt".to_vec(), b"b.txt".to_vec()],
+        "the reset wrote both paths"
+    );
+    for entry in &written {
+        let now = stat_fields(repo.as_path(), entry.path.as_slice())
+            .expect("the path the reset wrote stands");
+        assert!(
+            matches_stored_exactly(&now, &entry.stored),
+            "{} holds the reset's own record",
+            String::from_utf8_lossy(entry.path.as_slice())
+        );
+    }
+    assert_eq!(
+        check_the_written_paths((registration.as_path(), repo.as_path()), HASH_LENGTH),
+        Ok(2),
+        "the check passes the paths a real reset wrote"
     );
     remove(root.as_path());
 }
