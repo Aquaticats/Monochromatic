@@ -7,6 +7,10 @@
 //!  and each of those again in the window between the preparation's presence question and the tree read,
 //!  in the amend's tree read,
 //!  and before real `git commit` starts on that copy in the shadow,
+//!  on a detached head,
+//!  and,
+//!  for the last one,
+//!  on a checked-out branch whose configuration hands the commit to real Git,
 //! Why:
 //!  The private index is the wrapper's own copy of what the person staged,
 //!  and a commit's content is read from it after the staging is over.
@@ -61,33 +65,33 @@ use std::time::{
 
 /// The longest a control waits for the paused wrapper or for its own answerer,
 /// far beyond a healthy run.
-const PATIENCE: Duration = Duration::from_secs(120);
+pub(super) const PATIENCE: Duration = Duration::from_secs(120);
 
 /// The name of the private index inside the commit's scratch tree.
 /// Why:
 ///   It is `commit_index.rs`'s `COMMIT_INDEX_NAME`,
 ///  which a target outside the library reaches only as a name of its own,
 ///  and a control that removed another file there would prove nothing.
-const PRIVATE_INDEX: &str = "commit.index";
+pub(super) const PRIVATE_INDEX: &str = "commit.index";
 
 /// The phase marker a commit reaches once it has staged its private index,
 /// which is before the preparation asks whether that copy is still there.
-const STAGED: &str = "service-staged";
+pub(super) const STAGED: &str = "service-staged";
 
 /// The phase marker a commit reaches between the preparation's presence question and the change list,
 ///  which the service builds the commit from,
 /// and which is one window the round closes.
-const CHANGED_PATHS_READ: &str = "service-changed-paths-read";
+pub(super) const CHANGED_PATHS_READ: &str = "service-changed-paths-read";
 
 /// The phase marker a commit reaches between the preparation's presence question and the tree an amendment records,
 ///  which that amendment writes from the private index,
 /// and which is the other window the round closes.
-const TREE_READ: &str = "service-tree-read";
+pub(super) const TREE_READ: &str = "service-tree-read";
 
 /// The phase marker a commit reaches once the shadow stands and before real `git commit` starts in it,
 ///  which reads the private index itself,
 /// and which is the window this round closes.
-const BUILD_START: &str = "service-build-start";
+pub(super) const BUILD_START: &str = "service-build-start";
 
 /// The commit most controls of this file run:
 /// one named path,
@@ -108,7 +112,7 @@ const THE_AMEND: &[&str] = &[
 
 /// What a control does to the commit's scratch tree while the wrapper waits at the marker.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum Loss {
+pub(super) enum Loss {
     /// Nothing:
     /// the commit must land the edit,
     /// which is what proves the other controls' machinery sound.
@@ -187,13 +191,15 @@ fn case(name: &str) -> Case {
 ///  so a control names it by asking the repository rather than by rebuilding the name.
 ///  A repository whose scratch folder cannot be proved private makes the tree in the Git directory itself,
 ///  which the second place below covers.
+///  The matrix harness makes the same loss at the same instants,
+///  so both files read the tree through this one answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const tree = [join(gitDir, REPOSITORY_SCRATCH.current), gitDir].flatMap(readdirSync).find((dir) => existsSync(join(dir, 'commit.index')));
 /// ```
-fn scratch_tree(case: &Case) -> PathBuf {
-    let git_dir: PathBuf = case.repo.join(".git");
+pub(super) fn scratch_tree(repo: &Path) -> PathBuf {
+    let git_dir: PathBuf = repo.join(".git");
     let places: [PathBuf; 2] = [git_dir.join(REPOSITORY_SCRATCH.current), git_dir.clone()];
     let trees: Vec<PathBuf> = places
         .iter()
@@ -220,8 +226,8 @@ fn scratch_tree(case: &Case) -> PathBuf {
 }
 
 /// The private index the paused commit reads its content from.
-fn private_index(case: &Case) -> PathBuf {
-    return scratch_tree(case).join(PRIVATE_INDEX);
+pub(super) fn private_index(repo: &Path) -> PathBuf {
+    return scratch_tree(repo).join(PRIVATE_INDEX);
 }
 
 /// What:
@@ -232,16 +238,18 @@ fn private_index(case: &Case) -> PathBuf {
 ///  the one file gone,
 ///  the tree's entries gone,
 ///  or the tree itself gone and another one under its name.
+///  The tree moved aside is named for this call,
+///  so a matrix that replaces many trees never moves two of them under one name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// switch (loss) { case 'index': unlinkSync(index); break; case 'emptied': rmSync(tree, {recursive:true}); mkdirSync(tree); break; case 'replaced': renameSync(tree, aside); mkdirSync(tree); }
 /// ```
-fn make_the_loss(
-    case: &Case,
+pub(super) fn make_the_loss(
+    repo: &Path,
     loss: Loss,
 ) {
-    let tree: PathBuf = scratch_tree(case);
+    let tree: PathBuf = scratch_tree(repo);
     match loss {
         Loss::Nothing => {}
         Loss::TheIndex => {
@@ -262,7 +270,14 @@ fn make_the_loss(
             }
         }
         Loss::Replaced => {
-            let aside: PathBuf = case.repo.join(".git").join("scratch-tree-of-the-control");
+            let aside: PathBuf = repo.join(".git").join(format!(
+                "scratch-tree-of-the-control-{}",
+                tree.file_name()
+                    .map(|name| {
+                        return name.to_string_lossy().into_owned();
+                    })
+                    .unwrap_or_default()
+            ));
             std::fs::rename(tree.as_path(), aside.as_path()).expect("the scratch tree moved aside");
             std::fs::create_dir(tree.as_path()).expect("another directory under its name");
         }
@@ -329,8 +344,8 @@ fn commit_paused_at(
                 );
                 std::thread::sleep(Duration::from_millis(5));
             }
-            let index: PathBuf = private_index(case);
-            make_the_loss(case, loss);
+            let index: PathBuf = private_index(case.repo.as_path());
+            make_the_loss(case.repo.as_path(), loss);
             std::fs::write(markers.join(format!("{phase}-1.release")), "").expect("release");
             return index;
         });
@@ -566,6 +581,126 @@ fn a_commit_whose_private_index_went_before_git_starts_refuses_and_lands_nothing
     let before: String = tip(&case);
     let (seen, index): (Observed, PathBuf) =
         commit_paused_at(&case, THE_COMMIT, Loss::TheIndex, BUILD_START);
+    assert_refused_without_landing(&case, &seen, index.as_path(), before.as_str());
+    remove_settled(&case.fixture);
+}
+
+/// What:
+///  The one setting that makes the service hand a commit to real Git,
+///  written into the control's repository.
+/// Why:
+///  The road real `git commit` takes is chosen by the repository's configuration
+///  (`config_needs_native` in `service_prepare_changes_config_and_pathspec_steps.rs`),
+///  and a detached head is only one of the states that choose it.
+///  `commit.verbose` changes no byte of a commit whose message came on the command line,
+///  so a fixture takes that road through a key of the same list,
+///  without a signing key,
+///  as `binary_commit_shape_tree_tests.rs` does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// git(fixture, repo, ['config', 'commit.verbose', 'true']);
+/// ```
+fn a_commit_git_builds(case: &Case) {
+    git(
+        &case.fixture,
+        &case.repo,
+        &["config", "commit.verbose", "true"],
+    );
+}
+
+/// What:
+///  A commit on a checked-out branch whose configuration makes the service hand it to real Git,
+///  staged and left alone at the marker,
+///  lands the edit.
+/// Why:
+///  A loss control on this road proves nothing unless the road itself is shown to reach real `git commit`
+///  and to land an ordinary commit when nothing goes wrong.
+///  The marker the Git-built build reaches is the proof that it did:
+///  `service-build-start` stands only in the child's build,
+///  and the control waits for it before it releases the commit untouched.
+#[test]
+fn a_commit_on_a_checked_out_branch_that_git_builds_left_alone_lands_the_edit() {
+    let case: Case = case("index-kept-git-built-branch");
+    a_commit_git_builds(&case);
+    let before: String = tip(&case);
+    let (seen, _index): (Observed, PathBuf) =
+        commit_paused_at(&case, THE_COMMIT, Loss::Nothing, BUILD_START);
+    let text: String = refusal_text(&seen);
+    assert_eq!(seen.code, Some(0), "{text}");
+    assert_ne!(tip(&case), before, "the commit landed: {text}");
+    assert_eq!(tip_paths(&case), "a.txt\nseed.txt\n");
+    assert_eq!(
+        git_text(&case.fixture, &case.repo, &["show", "HEAD:a.txt"]),
+        "base\nmore\n",
+        "the commit carries the edit"
+    );
+    assert!(
+        case.markers
+            .join(format!("{BUILD_START}-1.reached"))
+            .exists(),
+        "the commit reached the phase where real Git builds it"
+    );
+    remove_settled(&case.fixture);
+}
+
+/// What:
+///  A commit on a checked-out branch that real Git builds,
+///  whose private index went before that child starts,
+///  refuses and lands nothing.
+/// Why:
+///  The round's guard sits where real `git commit`'s own read of the private index starts,
+///  and the earlier control proves it on a detached head,
+///  which is not the state a person commits in.
+///  A branch whose configuration signs is the state that road is taken in at a desk,
+///  and this control takes the same road,
+///  so a branch that skipped the guard would land a tree without the paths the index held here.
+#[test]
+fn a_commit_on_a_checked_out_branch_whose_private_index_went_before_git_starts_refuses_and_lands_nothing()
+ {
+    let case: Case = case("index-gone-at-build-start-branch");
+    a_commit_git_builds(&case);
+    let before: String = tip(&case);
+    let (seen, index): (Observed, PathBuf) =
+        commit_paused_at(&case, THE_COMMIT, Loss::TheIndex, BUILD_START);
+    assert_refused_without_landing(&case, &seen, index.as_path(), before.as_str());
+    remove_settled(&case.fixture);
+}
+
+/// What:
+///  A commit on a checked-out branch that real Git builds,
+///  whose scratch tree was emptied before that child starts,
+///  refuses and lands nothing.
+/// Why:
+///  A sweep or an attempt that ended can take every entry of the tree around the private index,
+///  and the child's own read of the index it was given is the last read that builds what lands.
+#[test]
+fn a_commit_on_a_checked_out_branch_whose_scratch_tree_was_emptied_before_git_starts_refuses_and_lands_nothing()
+ {
+    let case: Case = case("index-emptied-at-build-start-branch");
+    a_commit_git_builds(&case);
+    let before: String = tip(&case);
+    let (seen, index): (Observed, PathBuf) =
+        commit_paused_at(&case, THE_COMMIT, Loss::Emptied, BUILD_START);
+    assert_refused_without_landing(&case, &seen, index.as_path(), before.as_str());
+    remove_settled(&case.fixture);
+}
+
+/// What:
+///  A commit on a checked-out branch that real Git builds,
+///  whose scratch tree was replaced by another directory before that child starts,
+///  refuses and lands nothing.
+/// Why:
+///  A tree under the same name that holds no index is what a sweep or another command leaves,
+///  and the child read it as an index with nothing staged.
+#[test]
+fn a_commit_on_a_checked_out_branch_whose_scratch_tree_was_replaced_before_git_starts_refuses_and_lands_nothing()
+ {
+    let case: Case = case("index-replaced-at-build-start-branch");
+    a_commit_git_builds(&case);
+    let before: String = tip(&case);
+    let (seen, index): (Observed, PathBuf) =
+        commit_paused_at(&case, THE_COMMIT, Loss::Replaced, BUILD_START);
     assert_refused_without_landing(&case, &seen, index.as_path(), before.as_str());
     remove_settled(&case.fixture);
 }
