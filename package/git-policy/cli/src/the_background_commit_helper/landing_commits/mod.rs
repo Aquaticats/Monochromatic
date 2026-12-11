@@ -300,7 +300,8 @@
 //!   the repair that repeats a landed batch's owed index update for the entries the landing left.
 //!
 //! - `owed_index_update.rs`:
-//!   the record of an index update a landed batch owes.
+//!   the record of an index update a landed batch owes,
+//!   and the settlement of one whose named index file is gone and whose landing the branch already holds.
 //!
 //! - `index_reset_file_names_and_checksums.rs`:
 //!   in-process index update:

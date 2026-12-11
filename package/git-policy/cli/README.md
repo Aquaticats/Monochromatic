@@ -2641,7 +2641,7 @@ A record whose own `gitDir` is another directory was written by a checkout that 
 and the line says whether that place still stands;
 a record of this worktree's own Git directory is settled by that worktree's next commit or by its commit
 service when it names the worktree's own index,
-by nothing when the index file it names is gone,
+by that same service when the index file it names is gone and the branch already holds its landing,
 and only by a command working in that index when it names another index file.
 Every line names the batch,
 the branch and the record's file,
@@ -2649,6 +2649,8 @@ and says that removing the record forgets which index entries its landing left.
 It is informational:
 no record is removed or changed,
 and the exit status never depends on it.
+A repository that wants the doctor to go on naming a record whose index file is gone sets
+`keepOrphanedOwedIndexRecords: true` (see "Configuration").
 
 After the filesystem section the doctor prints one line,
 `repository link: <message>`,
@@ -7513,6 +7515,31 @@ Zero,
 a negative or fractional number,
 and text that is not a size are configuration failures that name the key.
 See "Discarding commands" for the pass.
+
+### Delivered owed index records
+
+- `keepOrphanedOwedIndexRecords`:
+   boolean,
+   default `false`.
+  It decides what the commit service does with an owed index record whose named index file is gone.
+  With `false`, the service settles a record once the branch it names holds the commit its landing made,
+  and says so in its log with the batch,
+  the branch,
+  the landed commit,
+  the index the record owed and the record's file.
+  With `true`, the record stays where it is and `git monochromatic-git-policy-cli doctor` goes on naming it.
+
+A record is never settled while the index file it names still stands,
+while the branch does not hold its landing,
+while the branch cannot be read,
+or while the place the index file names may still come back (a drive that is not mounted).
+The service reads the key from the configuration at the top level of the worktree whose Git directory holds
+the record,
+and a configuration it cannot load settles nothing.
+The owner decided the behavior on 2026-12-11 (issue 6657);
+`SPEC.md`,
+"Delivered owed index records",
+states the record's four standings and the delete guard the key is the opt-out for.
 
 ### Concurrency
 

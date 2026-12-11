@@ -111,8 +111,10 @@ fn a_record_a_checkout_left_before_it_moved_is_named_and_kept() {
         "the report says the earlier place is gone, as it measured it: {lines}"
     );
     assert!(
-        lines.contains("nothing in this worktree installs or settles that update"),
-        "the report says no command here settles it: {lines}"
+        lines.contains(
+            "so no index it names is installed here; this worktree's commit service settles the record when its index file is gone and the branch already holds that landing"
+        ),
+        "the report says which command settles it and when: {lines}"
     );
     assert!(
         lines.contains(path.display().to_string().as_str()),
@@ -184,8 +186,8 @@ fn a_record_of_this_worktrees_own_index_says_so() {
     remove(root.as_path());
 }
 
-/// A record of this worktree naming an index that is gone says nothing can settle it,
-/// and names the index it measured.
+/// A record of this worktree naming an index that is gone names the index it measured,
+/// and says which command settles it and on what proof.
 #[test]
 fn a_record_of_this_worktree_whose_index_is_gone_names_the_index() {
     let root: PathBuf = fixture("owed-report-index-gone");

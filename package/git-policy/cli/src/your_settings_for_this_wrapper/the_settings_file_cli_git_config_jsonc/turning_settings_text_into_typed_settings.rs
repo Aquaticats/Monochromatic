@@ -63,9 +63,23 @@ use monochromatic_jsonc_edit::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const ACCEPTED_KEYS = 'policies, hooks, indexLock, landing';
+/// const ACCEPTED_KEYS = 'policies, hooks, indexLock, landing, discardedCopies, keepOrphanedOwedIndexRecords';
 /// ```
-const ACCEPTED_KEYS: &str = "policies, hooks, indexLock, landing, discardedCopies";
+const ACCEPTED_KEYS: &str =
+    "policies, hooks, indexLock, landing, discardedCopies, keepOrphanedOwedIndexRecords";
+
+/// What:
+///  The one top-level key that is a plain boolean rather than a section.
+/// Why:
+///   It states whether the commit service settles an owed index record whose index file is gone,
+///  and its name is read in the parser and in the message that lists every accepted key,
+///  so one constant keeps the two from drifting apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const KEEP_ORPHANED_OWED_INDEX_RECORDS = 'keepOrphanedOwedIndexRecords';
+/// ```
+const KEEP_ORPHANED_OWED_INDEX_RECORDS: &str = "keepOrphanedOwedIndexRecords";
 
 /// What:
 ///  Explain a top-level key the schema does not accept.
@@ -242,6 +256,8 @@ pub fn parse_config(source: &str) -> Result<CliGitConfig, ConfigError> {
             config.concurrency = apply_concurrency(config.concurrency, key.as_str(), value)?;
         } else if key == SECTION {
             config.discarded = parse_discarded_copies(value)?;
+        } else if key == KEEP_ORPHANED_OWED_INDEX_RECORDS {
+            config.keep_orphaned_owed_index_records = boolean(value, key.as_str())?;
         } else {
             return Err(unknown_top_level_key(key.as_str()));
         }

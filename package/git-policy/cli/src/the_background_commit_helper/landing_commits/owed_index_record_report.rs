@@ -5,12 +5,14 @@
 //!  and one for each record that cannot be read.
 //! Why:
 //!  A record of an owed index update is written by a landing,
-//!  and the commit service settles it when the update is installed.
-//!  Nothing else removes one,
-//!  so a record whose index is not this worktree's,
-//!  a record left by a checkout that has since moved,
-//!  stands for as long as the person leaves it there,
-//!  and no command says it exists.
+//!  and the commit service settles it when the update is installed,
+//!  and when the index it names is gone and its landing is already on the branch.
+//!  It settles nothing else and no other program settles one,
+//!  so a record whose index file still stands and is not this worktree's,
+//!  a record whose branch cannot be read,
+//!  and every record a repository's `keepOrphanedOwedIndexRecords` keeps
+//!  stand for as long as the person leaves them there,
+//!  and no command says they exist.
 //!  The person who asks what stands on disk is asking `doctor`,
 //!  and the answer must name the record,
 //!  what it owes,
@@ -79,7 +81,7 @@ fn standing_of(
             "that Git directory is not there any more"
         };
         return format!(
-            "its landing belongs to the checkout whose Git directory was {}, and {there}, so nothing in this worktree installs or settles that update",
+            "its landing belongs to the checkout whose Git directory was {}, and {there}, so no index it names is installed here; this worktree's commit service settles the record when its index file is gone and the branch already holds that landing, unless the repository's `keepOrphanedOwedIndexRecords` keeps it",
             owed.git_dir.display()
         );
     }
@@ -92,7 +94,7 @@ and this worktree's commit service settles the record once that index is install
     }
     if !owed.index.exists() {
         return format!(
-            "the index it names, {}, is not there any more, so nothing can install or settle the update it owes, and the record is kept as it is",
+            "the index it names, {}, is not there any more, so nothing can install the update it owes; the commit service settles the record once the branch holds the landing it names, unless the repository's `keepOrphanedOwedIndexRecords` keeps it, and until then the record is kept as it is",
             owed.index.display()
         );
     }
