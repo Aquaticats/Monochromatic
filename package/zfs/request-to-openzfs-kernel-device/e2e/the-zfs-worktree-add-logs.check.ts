@@ -148,7 +148,7 @@ const refused = 1;
 /**
  Cases that must fail despite a zero exit from a skipped or unrelated test.
  */
-const badAccountResults = [
+const badAccountResults: readonly (readonly string[])[] = [
   [
     added,
     skipped,
