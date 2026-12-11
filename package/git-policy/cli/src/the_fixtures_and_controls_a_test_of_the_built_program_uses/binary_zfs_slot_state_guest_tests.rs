@@ -66,6 +66,7 @@ use super::zfs_sweep_guest::{
     zfs_ignored,
     zfs_ok,
 };
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
@@ -821,12 +822,15 @@ struct ARemovalToRun<'a> {
 ///  handler's receipt,
 ///  and this arm starts no handler of its own,
 ///  so a sweep loop answers that request and ends with the command.
+///  The loop is the arm's own child (`spawn_owned`),
+///  so it leads a process group of its own and the test thread's fixtures end it however this arm ends.
 ///
 /// # Panics
 /// The sweeper that could not start.
 fn the_removal_beside_a_sweeper(removal: ARemovalToRun<'_>) -> Output {
     let sweeper_binary: PathBuf = super::support_installed_name::installed_name("sweep");
-    let mut sweeper: Child = Command::new("sh")
+    let mut sweeper_command: Command = Command::new("sh");
+    sweeper_command
         .args([
             "-c",
             "while :; do \"$0\" >/dev/null 2>&1; sleep 1; done",
@@ -834,9 +838,9 @@ fn the_removal_beside_a_sweeper(removal: ARemovalToRun<'_>) -> Output {
         ])
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .expect("the sweeper starts under the installed name");
+        .stderr(std::process::Stdio::null());
+    let mut sweeper: Child =
+        spawn_owned(&mut sweeper_command).expect("the sweeper starts under the installed name");
     let answer: Output = wrapper_git(removal.checkout, removal.arguments);
     // The sweeper is this arm's own child, and it ends here whether the assertions pass or not; the reap after the
     //  kill waits within `A_SWEEPERS_END_CEILING`, so a child the kernel will not let go names that window.

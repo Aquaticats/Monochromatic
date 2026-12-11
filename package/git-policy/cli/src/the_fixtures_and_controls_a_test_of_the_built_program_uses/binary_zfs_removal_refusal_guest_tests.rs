@@ -81,6 +81,7 @@ use super::zfs_sweep_guest::{
     zfs,
     zfs_ok,
 };
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
@@ -937,8 +938,11 @@ fn zfs_removal_refusal_guest() {
     );
     // A sweeper runs beside the wrapper, because the removal files one `unmount` request and waits for the handler's
     // receipt: no second pass of this arm can answer a request the wrapper has not filed yet.
+    // It is the arm's own child (`spawn_owned`), so it leads a process group of its own and the test thread's fixtures
+    // end it however this arm ends.
     let sweeper_binary: PathBuf = super::support_installed_name::installed_name("sweep");
-    let mut sweeper: Child = Command::new("sh")
+    let mut sweeper_command: Command = Command::new("sh");
+    sweeper_command
         .args([
             "-c",
             "while :; do \"$0\" >/dev/null 2>&1; sleep 1; done",
@@ -946,9 +950,9 @@ fn zfs_removal_refusal_guest() {
         ])
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .expect("the sweeper starts under the installed name");
+        .stderr(std::process::Stdio::null());
+    let mut sweeper: Child =
+        spawn_owned(&mut sweeper_command).expect("the sweeper starts under the installed name");
     // One force, which is Git's own spelling for a worktree a person means to be rid of: the slot was made with
     //  `--no-checkout`, so its registration holds no index for the cleanliness proof to read, and an unforced removal
     //  refuses there. Two forces stay refused by the removal itself, which is that arm's.
