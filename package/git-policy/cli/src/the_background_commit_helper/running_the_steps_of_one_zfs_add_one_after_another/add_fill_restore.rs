@@ -1,15 +1,16 @@
 //! What:
 //!  The fill's restore:
 //!  whether it still has to run,
-//!  and the reset of the clone
-//!  to the commit the caller asked for.
+//!  the reset of the clone to the commit the caller asked for,
+//!  the write of the paths a conversion rule reaches,
+//!  and the check of every path those runs wrote.
 //! Why:
 //!  The clone is a snapshot of a checkout that may hold uncommitted edits and
 //!  whose `HEAD` may not be the commit this add checks out,
 //!  so the tree must be
 //!  made equal to Git's own checkout of that commit before any name is published
 //!  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
-//!  "The restore" step 6).
+//!  "The restore" steps 6 to 8).
 //!  A resume must not run it twice:
 //!  the publication takes the private index's
 //!  name away,
@@ -19,8 +20,12 @@
 //!  "What a resume finds").
 //!  `add_fill.rs` runs the fill in order and would go over the file-size limit
 //!  carrying the restore,
-//!  and the restore runs through the btrfs rung's own `restore_dirty`,
+//!  and the reset runs through the btrfs rung's own `restore_dirty`,
 //!  so nothing here re-implements a reset.
+//!  The conversion write is `add_fill_conversion_write.rs`'s,
+//!  because Git owns what a rule makes of a file,
+//!  and the check is `add_fill_post_restore_check.rs`'s,
+//!  because a command another session runs in the slot writes the same tree.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -38,7 +43,13 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::for_context;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore::restore_dirty;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::Target;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use super::add_fill_conversion_write::write_the_conversion_paths;
+use super::add_fill_post_restore_check::check_the_written_paths;
 use std::path::Path;
+
+/// Tag used for diagnostics from this module.
+const TAG: &str = "addFillRestore";
 
 /// What:
 ///  Whether the fill's restore still has to run.
@@ -69,24 +80,31 @@ pub(super) fn the_restore_still_runs(
 
 /// What:
 ///  Reset the clone to the commit the caller asked for,
-///  through the btrfs rung's own restore against the private index.
+///  through the btrfs rung's own restore against the private index,
+///  write the paths a conversion rule reaches through Git,
+///  and check every path those runs wrote.
 /// Why:
 ///  The clone is a snapshot of a checkout that may hold uncommitted edits and
 ///  whose `HEAD` may not be the commit this add checks out,
 ///  so the tree must be
 ///  made equal to Git's own checkout of that commit before any name is published
 ///  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
-///  "The restore" step 6).
+///  "The restore" steps 6 to 8).
 ///  The restore runs only once the private index stands,
 ///  and it reads and writes
 ///  that file rather than the worktree's own,
 ///  so no run touches a name the
 ///  worktree does not hold yet.
+///  The reset leaves a path whose file still matches its entry,
+///  so the paths a conversion rule reaches are written through Git after it,
+///  and the check that follows refuses a path another session wrote there,
+///  while these steps ran.
 ///
 /// # Errors
 /// The restore refused:
 /// the clean,
-/// the reset or its own proof.
+/// the reset or its own proof;
+/// or the conversion write or the post-restore check refused.
 pub(super) fn restore_the_clone(input: &FillInput<'_>) -> Result<(), String> {
     let target: Target = Target {
         admin: input.admin_path.to_path_buf(),
@@ -101,12 +119,30 @@ pub(super) fn restore_the_clone(input: &FillInput<'_>) -> Result<(), String> {
         real_git: input.real_git,
         overlay: input.overlay,
     };
-    return restore_dirty(
+    restore_dirty(
         input.source,
         &target,
         input.clone_root,
         &mut runner,
         input.context,
         &conversion,
+    )?;
+    let written: usize = write_the_conversion_paths(
+        input.source,
+        input.context,
+        (input.admin_path, input.clone_root),
+        input.hash_length,
+    )?;
+    let checked: usize =
+        check_the_written_paths((input.admin_path, input.clone_root), input.hash_length)?;
+    debug(
+        TAG,
+        format!(
+            "restored {} to {}: wrote {written} converted paths through Git and checked {checked} written paths",
+            input.clone_root.display(),
+            input.capture.head
+        )
+        .as_str(),
     );
+    return Ok(());
 }

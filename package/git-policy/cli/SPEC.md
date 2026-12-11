@@ -5909,6 +5909,50 @@ and every step reads the state a kill at the step before it leaves:
   Every Git run of the restore is given `index.pending` as its index file,
   and no run reads or writes the worktree's own index name:
   that name stands only once the tree is proven.
+- The paths a `.gitattributes` rule reaches are then written through Git,
+  because the reset rewrites only a path whose file its own stat check can see
+  changed and a clone of the checkout keeps the inode and the times the
+  source's index recorded:
+  the conversion fence that decides the snapshot rung's carried paths and its
+  written paths is read against the source,
+  each path it leaves to Git is zeroed in `index.pending`,
+  and one `git checkout-index --force -u -z --stdin` pointed at that index
+  writes them with the destination's own conversion,
+  so a path holding the snapshot's unconverted bytes holds the bytes Git's own
+  checkout writes.
+  The zeroing is what makes Git write a path whose entry still matches the
+  file,
+  the names travel NUL-terminated,
+  because a name may hold a space,
+  a quote or a newline,
+  and the fence's paths are intersected with the private index's own entries,
+  so a path the new commit does not carry is not injected into the index.
+  The fence's decline rule is the rung's and not this step's:
+  a rung that has claimed nothing leaves for Git's own checkout when a rule
+  reaches more than a quarter of the tracked paths,
+  and this add has already made its clone,
+  so it writes those paths whatever their count.
+- The paths those two runs wrote are then checked before anything is
+  published:
+  the private index's entries whose object,
+  mode or stat data differ from the captured index's entry for that path,
+  which is every path the reset or the conversion write rewrote,
+  are compared with the file's own facts,
+  and a difference refuses and names the path and the field that moved.
+  The comparison is exact,
+  so a recorded nanosecond count is compared rather than read as any present one,
+  and no content is read:
+  a same-length rewrite inside the file's own tick moves none of the compared
+  fields,
+  which is the design's recorded residual,
+  and a conversion makes content undecidable for exactly the paths this check
+  exists for.
+  A path the restore did not write is not compared,
+  so a command another session runs in the slot is caught on the paths the fill
+  wrote and not on the paths it left alone.
+  Both index files are in hand while the steps run,
+  so no Git run is needed to know the set,
+  and the check costs one `lstat` for each written path.
 - The private index takes the worktree's own name with one rename.
 - The saved pointer bytes are written into the new worktree's trash as
   `d<n>`,
@@ -6036,14 +6080,6 @@ so the account reads its own delegation through the device the route already
 holds.
 What this release does not yet do:
 
-- It writes no path through Git for a conversion rule,
-  and the restore's reset is the only write Git does:
-  the `.gitattributes` fence's own write
-  (`git checkout-index --force -u --stdin` for the paths a conversion reaches)
-  is not built,
-  so the paths the reset does not rewrite keep the snapshot's bytes
-  (plan step 11's remainder,
-  issue 6323).
 - A source the restore cannot prove is declined before the claim,
   not swept up after it:
   an untracked Git repository of the source's own,
@@ -6067,11 +6103,6 @@ What this release does not yet do:
   is a failure of the filesystem or of a tool that no read of the source can
   rule out,
   and the settle below is its answer.
-- The post-restore check is not built:
-  the paths the reset wrote are not compared with the entries Git recorded for
-  them,
-  so a command another session runs in the slot while the fill runs can write
-  into the tree and stay (plan step 11's remainder).
 - A failed proof or a failed restore does not finish the add with Git's own
   checkout,
   and nothing is destroyed or unmounted by it:

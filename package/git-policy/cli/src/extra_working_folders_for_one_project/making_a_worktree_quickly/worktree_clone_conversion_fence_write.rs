@@ -11,6 +11,9 @@
 //! so a copied or snapshotted file that is the file the entry recorded is zeroed first,
 //! and only the paths the destination's index holds are sent,
 //! because one it lacks would be injected into the index and then fail the whole run.
+//! The index may wait under a name the worktree does not hold yet,
+//! which is the ZFS add's `index.pending`,
+//! and `write_through_git_at` names that file instead of the default.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -82,7 +85,7 @@ fn paths_the_index_holds(
 ///  Zero the instance data of the index entries for `paths`,
 /// with one `git update-index -z --index-info`,
 /// so the entry no longer vouches for whatever the rung put in the work tree,
-/// and answer the paths the destination's index actually holds.
+/// and answer the paths the index at `index` actually holds.
 /// Why:
 ///   `git checkout-index` in place writes a path only when its entry's stat data no longer matches the file
 /// (`entry.c`,
@@ -104,7 +107,7 @@ fn paths_the_index_holds(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function zeroTheEntries(admin, destination, context, paths, hashLength); // throws the reason
+/// function zeroTheEntries(admin, destination, context, paths, hashLength, index); // throws the reason
 /// ```
 fn zero_the_entries(
     admin: &Path,
@@ -112,9 +115,9 @@ fn zero_the_entries(
     context: &GitContext,
     paths: &[Vec<u8>],
     hash_length: usize,
+    index: &Path,
 ) -> Result<Vec<Vec<u8>>, String> {
-    let index_path: PathBuf = admin.join("index");
-    let bytes: Vec<u8> = std::fs::read(index_path.as_path())
+    let bytes: Vec<u8> = std::fs::read(index)
         .map_err(|error| return format!("the new worktree's index cannot be read ({error})"))?;
     let format: ObjectFormat = if hash_length == 32 {
         ObjectFormat::Sha256
@@ -185,15 +188,39 @@ pub fn write_through_git(
     paths: &[Vec<u8>],
     hash_length: usize,
 ) -> Result<(), String> {
-    let zeroed: Vec<Vec<u8>> = zero_the_entries(admin, destination, context, paths, hash_length)?;
     let index: PathBuf = admin.join("index");
-    return checkout_paths(
-        admin,
-        destination,
-        context,
-        zeroed.as_slice(),
+    return write_through_git_at(
+        (admin, destination, context),
         index.as_path(),
+        paths,
+        hash_length,
     );
+}
+
+/// What:
+///  `write_through_git` with the index named,
+///  for a rung whose index awaits the worktree's own name,
+///  which is `worktree_clone_index::PendingIndex` beside the clone,
+///  and the ZFS add's `index.pending`.
+/// Why:
+///   Git is pointed at `index` with `GIT_INDEX_FILE`,
+///  so the zeroing and the `-u` stat data land in the file that will become
+///  the worktree's own index,
+///  and the worktree holds no index at all until then.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeThroughGitAt({ admin, destination, context }, index, paths, hashLength); // throws the reason
+/// ```
+pub fn write_through_git_at(
+    (admin, destination, context): (&Path, &Path, &GitContext),
+    index: &Path,
+    paths: &[Vec<u8>],
+    hash_length: usize,
+) -> Result<(), String> {
+    let zeroed: Vec<Vec<u8>> =
+        zero_the_entries(admin, destination, context, paths, hash_length, index)?;
+    return checkout_paths(admin, destination, context, zeroed.as_slice(), index);
 }
 
 /// What:
