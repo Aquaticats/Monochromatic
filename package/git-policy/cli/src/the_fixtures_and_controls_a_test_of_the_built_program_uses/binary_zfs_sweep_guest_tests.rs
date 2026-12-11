@@ -75,6 +75,10 @@ use crate::support_observation_bound_what_the_wait_answers_with::{
     Answer,
     LineBound,
 };
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::{
+    group_of,
+    spawn_owned,
+};
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
@@ -236,7 +240,11 @@ pub(super) fn zfs(
 ) -> (bool, String, String) {
     let path: String =
         format!("{sbin}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin");
-    let mut child = Command::new(program)
+    // What: the `zfs` or `zpool` command, built as the description `spawn_owned` starts.
+    // Why:  `spawn_owned` fills in the group and the death signal on the description, so the caller
+    //  owns the command before it starts.
+    let mut command: Command = Command::new(program);
+    command
         .args(arguments)
         .env("PATH", path)
         .env(
@@ -249,14 +257,18 @@ pub(super) fn zfs(
             Stdio::null()
         })
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
+        .stderr(Stdio::piped());
+    // What: `spawn_owned` starts the command in a group of its own, which dies with this test thread however
+    //  the arm ends; a start that failed is the panic this helper already raised for it.
+    // Why:  a `zfs` the arm never waited for would keep a dataset busy past the guest run that made it.
+    let mut child: Child = spawn_owned(&mut command)
         .unwrap_or_else(|error| panic!("{program} {arguments:?} could not start: {error}"));
     if let (Some(text), Some(mut pipe)) = (stdin, child.stdin.take()) {
         pipe.write_all(text.as_bytes())
             .expect("the passphrase reaches the key command");
     }
-    let output: Output = output_of_the_started_child(child);
+    let group: libc::pid_t = group_of(&child);
+    let output: Output = output_of_the_started_child(child, group);
     return (
         output.status.success(),
         String::from_utf8_lossy(output.stdout.as_slice()).to_string(),
@@ -384,19 +396,24 @@ const COMMAND_CEILING: Duration = crate::supervisor_limits::SHARED.backstop;
 ///  this wait drains both pipes on threads of its own,
 ///  bounds the wait by `COMMAND_CEILING`,
 ///  and at the bound ends the child and says so rather than waiting for ever.
-///  `None` for the group because the child was started by a plain `spawn` and leads no process group.
+///  `group` is the process group `spawn_owned` made the child lead,
+///  which is the child's own process number,
+///  so a command that reaches the ceiling ends with everything it started.
 ///  `refuse_a_second_ending` is the crate's own reading of the answer,
 ///  so an arm that reached the ceiling fails by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const answer = waitUnderBound(child, null, { kept: COMMAND_CEILING, stated: null }, new Uint8Array());
+/// const answer = waitUnderBound(child, group, { kept: COMMAND_CEILING, stated: null }, new Uint8Array());
 /// answer.refuseASecondEnding(); return answer.output;
 /// ```
-fn output_of_the_started_child(child: Child) -> Output {
+fn output_of_the_started_child(
+    child: Child,
+    group: libc::pid_t,
+) -> Output {
     let answer: Answer = wait_under_bound(
         child,
-        None,
+        Some(group),
         LineBound {
             kept: COMMAND_CEILING,
             stated: None,
@@ -1910,11 +1927,13 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
     );
     // The shell replaces itself with the sleeper, so killing the holder kills the process whose working directory is
     // the mount; a shell that kept a sleeping child would leave that child holding the mount busy.
-    let mut holder = Command::new("sh")
+    // What: the holder, started in a group of its own and ended with this test thread however the arm ends.
+    // Why:  a holder the arm's own signal never reached would keep the moved mount busy past the round that made it.
+    let mut holder_command: Command = Command::new("sh");
+    holder_command
         .arg("-c")
-        .arg(format!("cd {} && exec sleep 60", moved_slot.display()))
-        .spawn()
-        .expect("the holder starts");
+        .arg(format!("cd {} && exec sleep 60", moved_slot.display()));
+    let mut holder: Child = spawn_owned(&mut holder_command).expect("the holder starts");
     std::thread::sleep(Duration::from_millis(250));
     let busy = unmount_through_descriptor(&held.target)
         .expect_err("a mount a holder stands in answers EBUSY");
@@ -2120,11 +2139,11 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
     let binary: PathBuf = crate::support_installed_name::installed_name("sweep");
 
     // The flags removed in place: the mount keeps its number, so only a fresh read sees the cleared flags.
-    let running: std::process::Child = Command::new(binary.clone())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the stale sweep starts");
+    // What: the sweep under the change, started in a group of its own and ended with this test thread.
+    // Why:  a sweep an arm's failed assertion never reached would walk the guest's pool past the run that made it.
+    let mut running_command: Command = Command::new(binary.clone());
+    running_command.stdout(Stdio::piped()).stderr(Stdio::piped());
+    let running: Child = spawn_owned(&mut running_command).expect("the stale sweep starts");
     std::thread::sleep(Duration::from_millis(400));
     command_ok(
         "mount",
@@ -2134,7 +2153,8 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
             stale_slot_folder.display().to_string().as_str(),
         ],
     );
-    let flags_output: Output = output_of_the_started_child(running);
+    let running_group: libc::pid_t = group_of(&running);
+    let flags_output: Output = output_of_the_started_child(running, running_group);
     let flags_said: String = format!(
         "{}{}",
         String::from_utf8_lossy(flags_output.stdout.as_slice()),
@@ -2181,11 +2201,12 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
             .next()
             .unwrap_or_default()
             .to_string();
-        let replaced_running: std::process::Child = Command::new(binary.clone())
+        let mut replaced_command: Command = Command::new(binary.clone());
+        replaced_command
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .expect("the stale sweep starts");
+            .stderr(Stdio::piped());
+        let replaced_running: Child =
+            spawn_owned(&mut replaced_command).expect("the stale sweep starts");
         std::thread::sleep(Duration::from_millis(400));
         unmount_at(stale_slot_folder.as_path());
         command_ok(
@@ -2203,7 +2224,8 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
             .next()
             .unwrap_or_default()
             .to_string();
-        let replaced_output: Output = output_of_the_started_child(replaced_running);
+        let replaced_group: libc::pid_t = group_of(&replaced_running);
+        let replaced_output: Output = output_of_the_started_child(replaced_running, replaced_group);
         let replaced_said: String = format!(
             "{}{}",
             String::from_utf8_lossy(replaced_output.stdout.as_slice()),
@@ -2243,11 +2265,9 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
         restored_line.starts_with("attached "),
         "the swap arm starts from this clone's mount standing at the slot: {restored_line}"
     );
-    let swapped_running: std::process::Child = Command::new(binary)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the stale sweep starts");
+    let mut swapped_command: Command = Command::new(binary);
+    swapped_command.stdout(Stdio::piped()).stderr(Stdio::piped());
+    let swapped_running: Child = spawn_owned(&mut swapped_command).expect("the stale sweep starts");
     std::thread::sleep(Duration::from_millis(400));
     let moved_dataset: String = format!("{stale_container}/{stale_slot}-moved-away");
     let in_its_place: String = format!("{stale_container}/{stale_slot}-in-its-place");
@@ -2268,7 +2288,8 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
         sbin.as_str(),
         &["rename", replacement.as_str(), stale_clone.as_str()],
     );
-    let swapped_output: Output = output_of_the_started_child(swapped_running);
+    let swapped_group: libc::pid_t = group_of(&swapped_running);
+    let swapped_output: Output = output_of_the_started_child(swapped_running, swapped_group);
     let swapped_said: String = format!(
         "{}{}",
         String::from_utf8_lossy(swapped_output.stdout.as_slice()),
