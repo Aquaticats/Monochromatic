@@ -37,6 +37,7 @@
 //! ```
 
 // The gate's install path, which the boot setup's finding names on a guest whose setup run never ran.
+use crate::support_program_names_and_time_bound::WRAPPER;
 use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::BOOT_GATE_UNIT_PATH;
 use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::{
     check_outcome::CheckOutcome,
@@ -308,7 +309,7 @@ fn path_state(path: &Path) -> PathState {
 /// What the arm needs in place before it reads anything.
 fn install_layout() {
     let pool_name: String = pool();
-    clear_what_a_killed_arm_left();
+    clear_what_a_killed_arm_left(&pool_name);
     std::fs::create_dir_all(FIXTURE).expect("the fixture root");
     let image: String = format!("{FIXTURE}/pool.img");
     run("truncate", &["--size", POOL_IMAGE_SIZE, image.as_str()]);
@@ -316,7 +317,6 @@ fn install_layout() {
         "zpool",
         &[
             "create",
-            "-f",
             "-o",
             "cachefile=none",
             "-O",
@@ -387,16 +387,108 @@ fn install_layout() {
     allow_the_decided_grants();
 }
 
-/// Destroy every pool and mount a killed arm left in this throwaway guest,
-/// so a rerun starts from nothing.
+/// Cleanup can select only the guest's own single file,
+/// even with two other pools present.
+#[test]
+fn doctor_cleanup_selects_its_image_among_other_pools() {
+    let listed: String =
+        format!("first\n\t/first.img\nfixture\n\t{FIXTURE}/pool.img\nlast\n\t/last.img\n");
+    assert!(fixture_pool_is_imported(&listed, "fixture"));
+    assert!(!fixture_pool_is_imported(
+        "first\n\t/first.img\n",
+        "missing"
+    ));
+    assert!(!fixture_pool_is_imported("fixture\n\t/other.img\n", "fix"));
+    assert!(!fixture_pool_is_imported("", "fixture"));
+}
+
+/// A pool name alone cannot authorize destroying a different image or an extra device.
+#[test]
+fn doctor_cleanup_refuses_another_device_or_an_incomplete_listing() {
+    let renamed: String = format!("another\n\t{FIXTURE}/pool.img\n");
+    assert!(
+        std::panic::catch_unwind(|| {
+            fixture_pool_is_imported(&renamed, "fixture");
+        })
+        .is_err()
+    );
+    for devices in [
+        String::new(),
+        String::from("\t/other.img\n"),
+        format!("\t{FIXTURE}/pool.img.backup\n"),
+        format!("\t{FIXTURE}/pool.img\n\t/another.img\n"),
+    ] {
+        let listed: String = format!("fixture\n{devices}");
+        let refused = std::panic::catch_unwind(|| {
+            fixture_pool_is_imported(&listed, "fixture");
+        });
+        assert!(refused.is_err(), "accepted {listed:?}");
+    }
+}
+
+/// What:
+///  Match the pool heading and its only device from `zpool list -HPv -o name`.
+/// Why:
+///  The name the recipe uses can also name another machine's pool.
+///  Only the image under this fixture belongs to the test.
 ///
-/// A `zpool destroy` that refuses leaves the pool's image belonging to a live
-/// pool,
-/// and the next `zpool create` on that image then fails with "part of
-/// active pool":
-/// the refused destroy is what an earlier arm's killed run left,
-/// and this guest has no dataset worth keeping.
-fn clear_what_a_killed_arm_left() {
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const imported = fixturePoolIsImported(allPoolsAndDevices, requestedName);
+/// ```
+fn fixture_pool_is_imported(
+    listing: &str,
+    requested: &str,
+) -> bool {
+    assert!(
+        !requested.is_empty()
+            && !requested.starts_with('-')
+            && !requested.contains(char::is_whitespace),
+        "the guest needs a single pool name, received {requested:?}"
+    );
+    let image: String = format!("\t{FIXTURE}/pool.img");
+    let mut rows = listing.lines();
+    if !rows.any(|name| {
+        return name == requested;
+    }) {
+        assert!(
+            !listing.lines().any(|row| {
+                return row.trim_start() == image.trim_start();
+            }),
+            "the doctor fixture's image belongs to another pool"
+        );
+        return false;
+    }
+    assert_eq!(
+        rows.next(),
+        Some(image.as_str()),
+        "the imported pool {requested} does not belong to the doctor fixture"
+    );
+    assert!(
+        !rows.next().is_some_and(|row| {
+            return row.starts_with('\t');
+        }),
+        "the imported pool {requested} has another device"
+    );
+    return true;
+}
+
+/// Verify the image before unmounting anything.
+/// Every other pool stays mounted and imported.
+fn clear_what_a_killed_arm_left(requested: &str) {
+    let mut listing: Command = Command::new("zpool");
+    listing.args(["list", "-HPv", "-o", "name"]);
+    let listed: Output =
+        output_of_within_bound(&mut listing, AN_INSTALLING_COMMAND_CEILING).expect("zpool lists");
+    assert!(
+        listed.status.success(),
+        "could not check the fixture pool {requested}: {}",
+        String::from_utf8_lossy(&listed.stderr)
+    );
+    let imported: bool = fixture_pool_is_imported(
+        std::str::from_utf8(&listed.stdout).expect("the pool listing must be readable"),
+        requested,
+    );
     // A killed arm leaves its staging bind mounted, and `remove_dir_all` cannot remove a folder a mount holds, so every
     // mount under the fixture root is unmounted first, deepest first.
     let mut under: Vec<PathBuf> = Vec::new();
@@ -412,6 +504,11 @@ fn clear_what_a_killed_arm_left() {
         if let Some(point) = fields.next() {
             let path: PathBuf = PathBuf::from(point.replace("\\040", " "));
             if path.starts_with(FIXTURE) {
+                let filesystem = line.split_once(" - ").expect("the mount's filesystem").1;
+                assert!(
+                    imported && filesystem.starts_with(&format!("zfs {requested}/")),
+                    "the mount at {path:?} does not belong to {requested}: {filesystem}"
+                );
                 under.push(path);
             }
         }
@@ -419,36 +516,23 @@ fn clear_what_a_killed_arm_left() {
     under.sort();
     under.reverse();
     for point in &under {
-        let mut command: Command = Command::new("umount");
-        command.arg(point);
-        // The mount is asked to go within `AN_INSTALLING_COMMAND_CEILING`; this cleanup ignores a refusal below, and
-        //  a command that never answers must still not hold the arm.
-        let _unmounted: std::io::Result<Output> =
-            output_of_within_bound(&mut command, AN_INSTALLING_COMMAND_CEILING);
-    }
-    // `zpool` takes no long options: `-f` is the only spelling of force it has.
-    let mut listing: Command = Command::new("zpool");
-    listing.args(["list", "-H", "-o", "name"]);
-    let listed: Output =
-        output_of_within_bound(&mut listing, AN_INSTALLING_COMMAND_CEILING).expect("zpool lists");
-    for name in String::from_utf8_lossy(listed.stdout.as_slice()).split_whitespace() {
-        let mut unmounting: Command = Command::new("zfs");
-        unmounting.args(["unmount", "-a"]);
-        let _unmounted: std::io::Result<Output> =
-            output_of_within_bound(&mut unmounting, AN_INSTALLING_COMMAND_CEILING);
-        let mut destroying: Command = Command::new("zpool");
-        destroying.args(["destroy", "-f", name]);
-        let destroyed: Output =
-            output_of_within_bound(&mut destroying, AN_INSTALLING_COMMAND_CEILING)
-                .expect("zpool answers");
-        assert!(
-            destroyed.status.success(),
-            "the pool {name} could not be destroyed: {}{}",
-            String::from_utf8_lossy(destroyed.stdout.as_slice()),
-            String::from_utf8_lossy(destroyed.stderr.as_slice())
+        run(
+            "umount",
+            &[point.to_str().expect("the fixture uses UTF-8 paths")],
         );
     }
-    let _ = std::fs::remove_dir_all(FIXTURE);
+    if imported {
+        run("zpool", &["destroy", "-f", requested]);
+    }
+    if let Ok(metadata) = std::fs::symlink_metadata(FIXTURE) {
+        assert!(metadata.is_dir(), "the fixture must be a directory");
+        // Only a verified import proves the old image belongs to us.
+        if imported {
+            std::fs::remove_dir_all(FIXTURE).expect("the unmounted fixture can be cleared");
+        } else {
+            std::fs::remove_dir(FIXTURE).expect("an unrecognised fixture directory must be empty");
+        }
+    }
 }
 
 /// The parent's and the slot's records,
@@ -487,17 +571,14 @@ fn capture(path: &Path) -> CloneFolderIdentity {
 /// the ZED event's placeholder path and the configuration,
 /// with root's ownership and the modes the checks fix.
 fn install_the_handlers() {
-    let built: String = format!(
-        "{}/target/release/monochromatic-git-policy-cli",
-        env!("CARGO_MANIFEST_DIR")
-    );
     std::fs::create_dir_all(
         Path::new(EXECUTABLE_PATH)
             .parent()
             .expect("the install folder"),
     )
     .expect("the install folder");
-    std::fs::copy(built.as_str(), EXECUTABLE_PATH).expect("the one executable");
+    // Cargo names this build's wrapper even when the guest keeps the target outside the crate.
+    std::fs::copy(WRAPPER, EXECUTABLE_PATH).expect("the one executable");
     std::fs::set_permissions(EXECUTABLE_PATH, std::fs::Permissions::from_mode(0o755))
         .expect("the executable's mode");
     std::fs::create_dir_all(Path::new(ZEDLET_PATH).parent().expect("the zed.d folder"))
@@ -1191,10 +1272,12 @@ fn zfs_doctor_route_guest_three_groups_and_each_finding() {
         println!("SKIP {GUEST_VARIABLE} names no guest");
         return;
     };
-    if guest.is_empty() {
-        println!("SKIP {GUEST_VARIABLE} is empty");
-        return;
-    }
+    assert!(!guest.is_empty(), "{GUEST_VARIABLE} must name the guest");
+    assert_eq!(
+        crate::support_zfs_controls::machine_hostname(),
+        guest,
+        "the doctor fixture may change pools only in the named guest"
+    );
     install_layout();
     let reports: Vec<CheckReport> = route_checks(&route_facts());
     assert_pass(&reports, "device");
@@ -1524,7 +1607,7 @@ fn clone_facts(
             proc_root: Path::new("/proc"),
             source: clone.as_str(),
             own_namespace: own_namespace.as_deref(),
-            readers_root: None,
+            readers_root: git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::RootIdentity::of(Path::new("/proc/self/root")),
             dataset: DatasetGuid::parse(guid.to_string().as_str()).expect("the clone's GUID"),
             nonce: &nonce,
             time: now_with_offset(),

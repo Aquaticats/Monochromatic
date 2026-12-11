@@ -77,7 +77,6 @@ fn the_running_modules_type_information_matches_the_rust_mirror() {
         return;
     };
     let pool: FixturePool<'_> = FixturePool::create(&fixture, "zfsstep2-layout");
-    pool.assert_the_module_release();
     let module: PathBuf = module_btf();
     assert!(
         module.exists(),
@@ -130,16 +129,6 @@ fn the_release_header_assigns_every_request_the_number_this_crate_sends() {
     let source: PathBuf = fixture.source_tree(
         "live_btf_tests::the_release_header_assigns_every_request_the_number_this_crate_sends",
     );
-    let meta: String =
-        std::fs::read_to_string(source.join("META")).expect("the release META is read");
-    let version: &str = meta
-        .lines()
-        .find_map(|line| {
-            return line.strip_prefix("Version:");
-        })
-        .map(str::trim)
-        .expect("the release META names its version");
-    assert_eq!(version, "2.4.4", "the release tree is not zfs-2.4.4");
     let header: String = std::fs::read_to_string(source.join("include/sys/fs/zfs.h"))
         .expect("the release header is read");
     for operation in Operation::ALL {

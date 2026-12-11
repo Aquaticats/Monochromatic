@@ -86,7 +86,6 @@ fn the_root_run_prepares_the_delegated_fixture() {
         "the account pool is named '{FIXTURE_POOL_PREFIX}...'"
     );
     let pool: FixturePool<'_> = FixturePool::create(&fixture, &account_pool);
-    pool.assert_the_module_release();
     pool.snapshot(&pool.checkout, &["earliest", "origin", CHECKOUT_SNAPSHOT]);
     let device: ZfsDevice = ZfsDevice::open().expect("the fixture has the device");
 

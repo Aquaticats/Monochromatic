@@ -52,6 +52,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     enter_the_removal,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::RecordedBinding;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_live_fixtures::{
     LivePoolFixture,
@@ -142,8 +143,8 @@ impl RemovalUnmount for TheRequestFiledAndAnswered {
     fn request_the_unmount(
         &self,
         intent: &MountIntent,
-        // What: the clone-local values a forced removal writes beside its intent, which this arm states as none.
-        // Why:  this arm files the intent alone, so a clone this guest holds carries no caller property.
+        // What: the clone-local values carried by the forced request.
+        // Why:  the guest must file the same caller and force properties that accompany a real unmount.
         values: &monochromatic_zfs_request_to_openzfs_kernel_device::NvList,
         _the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
@@ -372,7 +373,7 @@ fn the_removal_resume_guest_arms() {
             probe: &probe,
             force: RemovalForce::of_count(1),
             holders: None,
-            forced_arm: None,
+            forced_arm: Some(&TheArmThatEndsNothing),
         });
     assert_eq!(
         the_bookmark_refusal_of(one_force, "a removal with one force"),
@@ -402,7 +403,7 @@ fn the_removal_resume_guest_arms() {
             probe: &probe,
             force: RemovalForce::of_count(2),
             holders: None,
-            forced_arm: None,
+            forced_arm: Some(&TheArmThatEndsNothing),
         });
     let adopted = match two_forces {
         Ok(TheStart::Present {

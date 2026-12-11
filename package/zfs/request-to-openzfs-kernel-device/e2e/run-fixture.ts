@@ -20,7 +20,7 @@
 //          zfs-attach-pool|zfs-attach-arm|zfs-gate-arm|zfs-gate-version-arm|zfs-gate-change-arm|
 //          zfs-protocol-pool|zfs-protocol-arm|zfs-protocol-teardown|zfs-protocol-record|
 //          zfs-batch-pool|zfs-batch-arm|zfs-batch-teardown|zfs-batch-record|
-//          zfs-add-pool|zfs-add-arm|zfs-add-boot-before|zfs-add-boot-reboot|zfs-add-boot-plant|
+//          zfs-add-pool|zfs-add-arm|zfs-add-arm-account|zfs-add-boot-before|zfs-add-boot-reboot|zfs-add-boot-plant|
 //          zfs-add-boot-after|zfs-add-power-before|zfs-add-power-after|
 //          zfs-add-teardown|zfs-add-record|zfs-add>
 //          [--name <guest>] [--log-dir <dir>] [--crate <dir>] [--keep-guest]
@@ -68,6 +68,12 @@ import {
 } from './host-commands.ts';
 import { loadTheBuiltModuleStep, } from './load-the-built-module-step.ts';
 import { loadTheTemplateModuleStep, } from './load-the-template-module-step.ts';
+import {
+  addNextest,
+  addTestSteps,
+} from './fixture.run-the-zfs-worktree-add-tests.ts';
+import { buildWrapperTests, } from './fixture.build-the-wrapper-tests-in-the-guest.ts';
+import { batchTestSteps, } from './fixture.run-the-zfs-snapshot-batch-tests.ts';
 
 //region Constants
 
@@ -257,7 +263,7 @@ interface Options {
 }
 
 /** The step, the guest name, the log directory, the crate source directory and whether `all` keeps the guest. */
-function options(): Options {
+function parseFixtureOptions(): Options {
   const [step = '', ...rest] = process.argv.slice(2);
   const value = (flag: string): string | undefined => {
     const at = rest.indexOf(flag);
@@ -1536,16 +1542,6 @@ const STEP10_CHECKOUT_PATH = `${STEP10_FIXTURE_ROOT}/monochromatic-git-checkout`
 const STEP10_WRAPPER_ROOT = '/opt/zfs-step-10-repo';
 /** The wrapper crate itself, below that root. */
 const STEP10_WRAPPER_DIR = `${STEP10_WRAPPER_ROOT}/package/git-policy/cli`;
-/** The wrapper crate's own packages and the ones its manifests name by path. */
-const STEP10_WRAPPER_PACKAGES: readonly string[] = [
-  'package/git-policy/cli',
-  'package/catalog-specifier/core-rust',
-  'package/forbidden-strings/cli',
-  'package/forbidden-strings/core',
-  'package/jsonc-edit/core-rust',
-  'package/linter/monochromatic-lint',
-  'package/zfs/request-to-openzfs-kernel-device',
-];
 /** The OpenZFS userspace's library and program paths, as shell assignments. */
 const STEP10_OPENZFS = `LD_LIBRARY_PATH=${OPENZFS_PREFIX}/lib PATH=/root/.cargo/bin:${OPENZFS_PREFIX}/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
 
@@ -1636,68 +1632,73 @@ function step10Pool(options: Options): void {
   guest({ options, script, log: 'step10-pool.log', timeout: RECORD_TIMEOUT_MS });
 }
 
-/** Push the wrapper's packages, build its tests inside the guest, and run step 10's arms. */
-function step10Arms(options: Options): void {
-  const repository = join(import.meta.dirname, '../../../..');
-  const tarball = join(options.logDir, 'step10-wrapper.tar.gz');
-  host({
-    options,
-    command: 'tar',
-    args: ['--create', '--gzip', '--file', tarball, '--exclude=target', '--exclude=node_modules', '--directory', repository, ...STEP10_WRAPPER_PACKAGES],
-    log: 'step10-host-package.log',
-  });
-  host({
-    options,
-    command: 'mvm',
-    args: [...options.backend.mvmArgumentWords, 'push', options.name, tarball, options.backend.pushDestinationOf('step10-wrapper.tar.gz')],
-    log: 'step10-guest-push.log',
-  });
-  const build = [
-    'set -eu',
-    `export ${STEP10_OPENZFS}`,
-    ...STEP10_LOAD_THE_MODULE,
-    `if test -f ${options.backend.pushedFolder}/step10-wrapper.tar.gz; then cp ${options.backend.pushedFolder}/step10-wrapper.tar.gz /root/step10-wrapper.tar.gz; fi`,
-    `mkdir --parents ${STEP10_WRAPPER_ROOT}`,
-    `tar --extract --gzip --file /root/step10-wrapper.tar.gz --directory ${STEP10_WRAPPER_ROOT}`,
-    `cd ${STEP10_WRAPPER_DIR}`,
-    'export PATH=/root/.cargo/bin:$PATH',
-    // One job: the guest has 8 GiB, and two rustc processes at the crate's
-    // largest reached 7.3 GiB and were killed by its OOM killer on 2026-11-24.
-    'cargo build --release --tests --locked --jobs 1 > /root/step10-wrapper-build.log 2>&1',
-    'tail --lines=3 /root/step10-wrapper-build.log',
-  ].join('\n');
-  guest({ options, script: build, log: 'step10-wrapper-build.log', timeout: CRATE_BUILD_TIMEOUT_MS });
-  const suite = [
+/**
+ Run a group of adds on the guest's encrypted fixture.
+
+ @param options - guest and log directory chosen by the driver
+
+ @param role - whether to hand ownership to the delegated account
+ */
+function runAddTests({
+  options,
+  role,
+}: {
+  readonly options: Options;
+  readonly role: 'checkout' | 'account';
+},): void {
+  /**
+   Only these steps share the prepared checkout and its mounts.
+   */
+  const script = [
     'set -eu',
     `cd ${STEP10_WRAPPER_DIR}`,
     'export HOME=/root',
     `export ${STEP10_OPENZFS}`,
     `export ${step10Environment(options)}`,
-    'if cargo nextest run --release --test native_binary --test-threads 1 --no-fail-fast --status-level all --no-capture ' +
-      '--run-ignored all --filterset "test(zfs_add_guest::)" ' +
-      '> /root/step10-suite.log 2>&1; then status=0; else status=$?; fi',
-    'tail --lines=80 /root/step10-suite.log',
-    'test "$status" = 0',
-    'if grep --quiet "^SKIP binary_zfs_add_guest:" /root/step10-suite.log; then echo "an add arm returned without running"; exit 1; fi',
-    'grep --quiet "^test zfs_add_guest::the_add_makes_a_verified_clone_and_a_second_add_refuses" /root/step10-suite.log',
-    'grep --quiet "^test zfs_add_guest::a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes" /root/step10-suite.log',
-    'grep --quiet "^test zfs_add_guest::a_full_pool_at_the_snapshot_leaves_the_claim_the_slot_and_the_registration" /root/step10-suite.log',
-    // Plan step 11's own arm: a dirty checkout is restored to the commit the add asks for, and its clean control.
-    // It runs in the same suite, so a run that never reached it fails here rather than passing quietly.
-    'grep --quiet "^test zfs_add_guest::a_dirty_checkout_is_restored_to_the_commit_the_add_asks_for" /root/step10-suite.log',
-    // The two split arms cannot run here: each needs a reboot or a cut between its halves, so this run says so and
-    // the driver's own steps carry them.
-    'grep --quiet "^UNRUN the boot arm" /root/step10-suite.log',
-    'grep --quiet "^UNRUN the power-loss arm" /root/step10-suite.log',
-    // The whole-add arm as the delegated account hands the checkout to that account, so it runs alone, with
-    // `zfs-add-arm-account` and its own variable, and never beside these root arms.
-    'grep --quiet "^UNRUN the delegated account arm" /root/step10-suite.log',
-    // Choice 3C's split, as the delegated account: every withheld permission of the nine refuses or warns as the record
-    // says, and the whole delegation prints no line.
-    'grep --quiet "^test zfs_add_guest::grants::every_withheld_permission_refuses_or_warns_as_the_record_says" /root/step10-suite.log',
-    'grep --quiet "^test zfs_add_guest::grants::the_whole_delegation_prints_no_line" /root/step10-suite.log',
-  ].join('\n');
-  guest({ options, script: suite, log: 'step10-suite.log', timeout: SUITE_TIMEOUT_MS });
+    ...addTestSteps(role,),
+  ].join('\n',);
+  guest({
+    options,
+    script,
+    log: role === 'account' ? 'step10-account.log' : 'step10-suite.log',
+    timeout: SUITE_TIMEOUT_MS,
+  },);
+}
+
+/**
+ Build the wrapper and run the tests that keep the checkout in root's hands.
+
+ @param options - guest and logs shared by build and run
+
+ @throws Error when the build or suite cannot finish
+ */
+async function step10Arms(options: Options): Promise<void> {
+  guest({
+    options,
+    script: STEP10_LOAD_THE_MODULE.join('\n',),
+    log: 'step10-module.log',
+    timeout: RECORD_TIMEOUT_MS,
+  },);
+  await buildWrapperTests({
+    chosen: options,
+    suite: 'add',
+  },);
+  runAddTests({
+    options,
+    role: 'checkout',
+  },);
+}
+
+/**
+ Run the delegated add separately because this test changes checkout ownership.
+
+ @param options - guest with the wrapper build and prepared fixture
+ */
+function step10Account(options: Options): void {
+  runAddTests({
+    options,
+    role: 'account',
+  },);
 }
 
 /**
@@ -1714,7 +1715,7 @@ function step10SplitArm(options: Options, phase: string, test: string, log: stri
     `export ${STEP10_OPENZFS}`,
     `export ${step10Environment(options)}`,
     `export ${STEP10_PHASE_VARIABLE}=${phase}`,
-    `cargo nextest run --release --test native_binary --test-threads 1 --no-capture --run-ignored all --filterset "test(zfs_add_guest::${test})" > /root/${log}.log 2>&1`,
+    `${addNextest} --filterset "test(zfs_add_guest::${test})" > /root/${log}.log 2>&1`,
     `tail --lines=40 /root/${log}.log`,
     `grep --quiet "^test zfs_add_guest::${test}" /root/${log}.log`,
     `grep --quiet "^MEASUREMENT " /root/${log}.log`,
@@ -1736,7 +1737,7 @@ function step10SplitArmRed(options: Options, test: string, log: string, refusal:
     `export ${step10Environment(options)}`,
     `export ${STEP10_PHASE_VARIABLE}=${STEP10_AFTER}`,
     `export CLI_GIT_ZFS_ADD_PLANT=1`,
-    `if cargo nextest run --release --test native_binary --test-threads 1 --no-capture --run-ignored all --filterset "test(zfs_add_guest::${test})" > /root/${log}.log 2>&1; then status=0; else status=$?; fi`,
+    `if ${addNextest} --filterset "test(zfs_add_guest::${test})" > /root/${log}.log 2>&1; then status=0; else status=$?; fi`,
     `tail --lines=40 /root/${log}.log`,
     'test "$status" != 0',
     `grep --quiet ${shellQuote(refusal)} /root/${log}.log`,
@@ -1853,7 +1854,7 @@ function step10PowerBefore(options: Options): void {
     `export ${STEP10_CUT_VARIABLE}=1`,
     // The guest reboots under this command, so nothing after it runs and its own output is not judged here: what the
     // half kept on the guest's root disk is judged instead.
-    `cargo nextest run --release --test native_binary --test-threads 1 --no-capture --run-ignored all --filterset "test(zfs_add_guest::${STEP10_POWER_TEST})" || true`,
+    `${addNextest} --filterset "test(zfs_add_guest::${STEP10_POWER_TEST})" || true`,
   ].join('\n');
   guestThroughTheCut({ options, script, log, timeout: SUITE_TIMEOUT_MS });
   step10WaitForTheGuest(options, 'step10-power-wait.log');
@@ -1930,11 +1931,11 @@ function step10Record(options: Options): void {
  after the reboot and after an export and import of its dataset, then the red control's replaced folder required to fail,
  then T28's record written and the guest's power cut the instant it is, and that record read back.
  */
-function step10(options: Options): void {
+async function step10(options: Options): Promise<void> {
   let failure: unknown = null;
   try {
     step10Pool(options);
-    step10Arms(options);
+    await step10Arms(options,);
     step10BootBefore(options);
     step10BootReboot(options);
     // The read comes before the plant: the plant replaces a folder of the checkout, which a half after the reboot
@@ -2217,20 +2218,6 @@ const STEP16_WRAPPER_ROOT = '/opt/zfs-step-16-batch-repo';
 /** The wrapper crate itself, below that root. */
 const STEP16_WRAPPER_DIR = `${STEP16_WRAPPER_ROOT}/package/git-policy/cli`;
 /**
- The wrapper crate's own packages and the ones its manifests name by path.
- This arm keeps its own copy of the list, so its tree can move without another arm's.
- */
-const STEP16_WRAPPER_PACKAGES: readonly string[] = [
-  'package/git-policy/cli',
-  'package/catalog-specifier/core-rust',
-  'package/forbidden-strings/cli',
-  'package/forbidden-strings/core',
-  'package/jsonc-edit/core-rust',
-  'package/linter/monochromatic-lint',
-  'package/zfs/request-to-openzfs-kernel-device',
-];
-
-/**
  Make the step 16 pool:
  a 1 GiB encrypted image,
  an unmounted checkout dataset with the base snapshot the arms clone,
@@ -2264,49 +2251,22 @@ function step16Environment(options: Options): string {
 }
 
 /** Push the wrapper's packages, build the crate's tests inside the guest, and run the step 16 arms. */
-function step16Arms(options: Options): void {
-  const repository = join(import.meta.dirname, '../../../..');
-  const tarball = join(options.logDir, 'step16-wrapper.tar.gz');
-  host({
-    options,
-    command: 'tar',
-    args: ['--create', '--gzip', '--file', tarball, '--exclude=target', '--exclude=node_modules', '--directory', repository, ...STEP16_WRAPPER_PACKAGES],
-    log: 'step16-host-package.log',
-  });
-  host({
-    options,
-    command: 'mvm',
-    args: [...options.backend.mvmArgumentWords, 'push', options.name, tarball, options.backend.pushDestinationOf('step16-wrapper.tar.gz')],
-    log: 'step16-guest-push.log',
-  });
-  const build = [
-    'set -eu',
-    `if test -f ${options.backend.pushedFolder}/step16-wrapper.tar.gz; then cp ${options.backend.pushedFolder}/step16-wrapper.tar.gz /root/step16-wrapper.tar.gz; fi`,
-    `mkdir --parents ${STEP16_WRAPPER_ROOT}`,
-    `tar --extract --gzip --file /root/step16-wrapper.tar.gz --directory ${STEP16_WRAPPER_ROOT}`,
-    `cd ${STEP16_WRAPPER_DIR}`,
-    'export PATH=/root/.cargo/bin:$PATH',
-    // Two compiling jobs: the guest has four cores, and a linking test binary of this crate needs more than a
-    //  gigabyte, so an out-of-memory kill here would look like a compile failure.
-    'cargo build --release --tests --locked --jobs 2 > /root/step16-wrapper-build.log 2>&1',
-    'tail --lines=3 /root/step16-wrapper-build.log',
-  ].join('\n');
-  guest({ options, script: build, log: 'step16-wrapper-build.log', timeout: CRATE_BUILD_TIMEOUT_MS });
-
+async function step16Arms(options: Options): Promise<void> {
+  await buildWrapperTests({
+    chosen: options,
+    suite: 'batch',
+  },);
+  /**
+   The shell checks the captured nextest rows even if a guest guard returned successfully.
+   */
   const suite = [
     'set -eu',
     `cd ${STEP16_WRAPPER_DIR}`,
     'export HOME=/root',
     `export ${STEP4_OPENZFS}`,
     `export ${step16Environment(options)}`,
-    'if cargo nextest run --release --test-threads 1 --no-fail-fast --status-level all --no-capture ' +
-      '--run-ignored all --lib --filterset "test(snapshot_batch_arm_)" ' +
-      '> /root/step16-suite.log 2>&1; then status=0; else status=$?; fi',
-    'tail --lines=80 /root/step16-suite.log',
-    'test "$status" = 0',
-    'if grep --quiet "^SKIP worktree_clone_snapshot_batch::" /root/step16-suite.log; then echo "a step 16 arm returned without running"; exit 1; fi',
-    'grep --quiet "^MEASUREMENT snapshot-batch requests=" /root/step16-suite.log',
-  ].join('\n');
+    ...batchTestSteps(),
+  ].join('\n',);
   guest({ options, script: suite, log: 'step16-suite.log', timeout: SUITE_TIMEOUT_MS });
 }
 
@@ -2349,10 +2309,10 @@ function step16Record(options: Options): void {
   guest({ options, script: share, log: 'step16-guest-share-logs.log', timeout: RECORD_TIMEOUT_MS });
   for (
     const name of [
-      'step16-suite',
+      'step16-wrapper-build',
       'step16-teardown',
       'step16-versions',
-      'step16-wrapper-build',
+      'step16-suite',
     ] as const
   ) {
     host({
@@ -2368,23 +2328,25 @@ function step16Record(options: Options): void {
  Run the whole step 16 arm in the prepared guest and always leave the pool and the fixture root destroyed,
  with the teardown evidence and the logs pulled out even when an arm failed.
  */
-function step16(options: Options): void {
+async function step16(options: Options): Promise<void> {
   let failure: unknown = null;
   try {
     step16Pool(options);
-    step16Arms(options);
+    await step16Arms(options,);
   } catch (thrown) {
     failure = thrown;
   }
   try {
     step16Teardown(options);
   } catch (thrown) {
-    console.error(`zfs step 16 arm: destroying the pool also failed: ${thrown}`);
+    console.error(`zfs step 16 arm: destroying the pool failed: ${thrown}`);
+    failure ??= thrown;
   }
   try {
     step16Record(options);
   } catch (thrown) {
-    console.error(`zfs step 16 arm: recording also failed: ${thrown}`);
+    console.error(`zfs step 16 arm: recording failed: ${thrown}`);
+    failure ??= thrown;
   }
   if (failure !== null)
     throw failure;
@@ -2392,7 +2354,10 @@ function step16(options: Options): void {
 
 //endregion The step 16 arm: the snapshot batch over a real clone
 
-const chosen = options();
+/**
+ The arguments selecting this guest and its work.
+ */
+const chosen = parseFixtureOptions();
 mkdirSync(chosen.logDir, { recursive: true, mode: 0o700, });
 /**
  The steps this branch adds, which the recipe's own `steps` table does not hold.
@@ -2412,7 +2377,7 @@ const step7Steps: Record<string, (checked: Options) => void> = {
   'zfs-protocol-arm': step7Arms,
   'zfs-protocol-record': step7Record,
   'zfs-add-pool': step10Pool,
-  'zfs-add-arm': step10Arms,
+  'zfs-add-arm-account': step10Account,
   'zfs-add-boot-before': step10BootBefore,
   'zfs-add-boot-reboot': step10BootReboot,
   'zfs-add-boot-plant': step10BootPlant,
@@ -2421,7 +2386,6 @@ const step7Steps: Record<string, (checked: Options) => void> = {
   'zfs-add-power-after': step10PowerAfter,
   'zfs-add-teardown': step10Teardown,
   'zfs-add-record': step10Record,
-  'zfs-add': step10,
   'zfs-protocol-teardown': step7Teardown,
 };
 /**
@@ -2441,18 +2405,57 @@ const gateSteps: Record<string, (checked: Options) => void> = {
  */
 const step16Steps: Record<string, (checked: Options) => void> = {
   'zfs-batch-pool': step16Pool,
-  'zfs-batch-arm': step16,
   'zfs-batch-teardown': step16Teardown,
   'zfs-batch-record': step16Record,
 };
-const step = steps[chosen.step] ?? step4Steps[chosen.step] ?? gateSteps[chosen.step] ?? step7Steps[chosen.step] ?? step16Steps[chosen.step];
-if (step === undefined)
-  throw new Error(
-    `unknown step '${chosen.step}'; use ${[...Object.keys(steps), ...Object.keys(step4Steps), ...Object.keys(gateSteps), ...Object.keys(step7Steps), ...Object.keys(step16Steps)].join(', ')}`,
-  );
-// Said before the step runs anything, so a step this backend cannot run never leaves a machine behind.
-refuseAStepThatNeedsAPowerCycle({ backend: chosen.backend, step: chosen.step, });
-step(chosen);
+/**
+ The steps that wait for the wrapper build must finish before the driver reports success.
+ */
+const buildingSteps: ReadonlyMap<string, (checked: Options) => Promise<void>> = new Map([
+  [
+    'zfs-batch-arm',
+    step16,
+  ],
+  [
+    'zfs-add-arm',
+    step10Arms,
+  ],
+  [
+    'zfs-add',
+    step10,
+  ],
+]);
+/**
+ Refuse a restart on a backend that cannot perform it before running any part of a combined step.
+ */
+const buildAndRun = buildingSteps.get(chosen.step,);
+refuseAStepThatNeedsAPowerCycle({
+  backend: chosen.backend,
+  step: chosen.step,
+},);
+if (buildAndRun !== undefined)
+  await buildAndRun(chosen,);
+else {
+  /**
+   The remaining steps finish synchronously.
+   */
+  const step = steps[chosen.step] ?? step4Steps[chosen.step] ?? gateSteps[chosen.step] ?? step7Steps[chosen.step] ?? step16Steps[chosen.step];
+  if (step === undefined) {
+    /**
+     Include the build steps in the same help as the other steps.
+     */
+    const names = [
+      ...Object.keys(steps,),
+      ...Object.keys(step4Steps,),
+      ...Object.keys(gateSteps,),
+      ...Object.keys(step7Steps,),
+      ...Object.keys(step16Steps,),
+      ...buildingSteps.keys(),
+    ];
+    throw new Error(`unknown step '${chosen.step}'; use ${names.join(', ',)}`,);
+  }
+  step(chosen,);
+}
 console.log(`zfs step 2 fixture: step '${chosen.step}' finished; logs in ${chosen.logDir}`);
 
 //endregion Entry point

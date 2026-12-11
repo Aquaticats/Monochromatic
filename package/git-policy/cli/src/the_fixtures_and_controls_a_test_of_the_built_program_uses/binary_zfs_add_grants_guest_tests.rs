@@ -873,8 +873,7 @@ const ANOTHER_MOUNTPOINT: &str = "/srv/not-legacy";
 /// The companion's own test-only switch,
 /// which this arm uses to take its
 /// separate check out of the way,
-/// because this guest refuses the managed add at that check's `setgroups` step
-/// and the companion has its own arm beside its own module.
+/// so the mountpoint control is independent of the guest's user namespace policy.
 const COMPANION_SWITCH_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ACCOUNT_COMPANION";
 
 /// The value that runs no companion check at all.
@@ -1117,6 +1116,99 @@ fn a_claim_stands_for(
 }
 
 /// What:
+///  Whether this guest lets the delegated account write `deny` in a fresh user namespace.
+/// Why:
+///  Ubuntu's restricted profile refuses the open while the current CachyOS guest permits it.
+///  Ask a separate process under the same account before predicting the add and doctor's answers.
+///  A broken probe must never stand in for the measured permission refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const probe = runAsAccount('unshare', ['--user', '--setgroups=deny', '--', 'cat', '/proc/self/setgroups']);
+/// if (probe.success && probe.stdout === 'deny\\n') return true;
+/// if (probe.stderr.includes('cannot open /proc/self/setgroups: Permission denied')) return false;
+/// throw new Error(probe.stderr);
+/// ```
+fn the_account_can_drop_groups() -> bool {
+    let mut command: Command = Command::new("/usr/sbin/runuser");
+    command
+        .args([
+            "--user",
+            ACCOUNT_NAME,
+            "--",
+            "/usr/bin/env",
+            "LC_ALL=C",
+            "/usr/bin/unshare",
+            "--user",
+            "--setgroups=deny",
+            "--",
+            "/usr/bin/cat",
+            "/proc/self/setgroups",
+        ])
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let probed: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+        .expect("the account's setgroups check runs and answers within the arm's ceiling");
+    if probed.status.success() {
+        assert_eq!(
+            probed.stdout, b"deny\n",
+            "the account must read back the deny it wrote in its namespace"
+        );
+        return true;
+    }
+    let failure = String::from_utf8_lossy(probed.stderr.as_slice());
+    assert!(
+        failure.contains("cannot open /proc/self/setgroups: Permission denied"),
+        "the delegated account's setgroups check failed at an unexpected call: {failure}"
+    );
+    return false;
+}
+
+/// The companion and doctor must agree with the independent open as the account.
+/// Why: a successful check is silent,
+/// while an open refused with `EACCES` names the call and the remedy.
+fn check_the_account_reports(
+    allowed: bool,
+    companion: &str,
+    doctor_said: &str,
+) {
+    if allowed {
+        assert!(
+            !companion.contains("account companion"),
+            "the companion passes silently where the account can drop groups: {companion}"
+        );
+        assert!(
+            !doctor_said.contains("account companion:"),
+            "doctor must not report a failed or skipped group drop after a pass: {doctor_said}"
+        );
+        println!(
+            "the delegated account wrote and read back deny, and the companion and doctor reported no skip"
+        );
+        return;
+    }
+    assert!(
+        companion.contains(
+            "account companion skipped: open /proc/self/setgroups answered EACCES (errno 13)"
+        ),
+        "the companion names the refused open of `/proc/self/setgroups`: {companion}"
+    );
+    assert!(
+        doctor_said.contains(
+            "account companion: this host skips the account companion's group drop: open /proc/self/setgroups answered EACCES (errno 13)"
+        ),
+        "the doctor reports the skip this host makes, and it said: {doctor_said}"
+    );
+    assert!(
+        doctor_said.contains("sysctl --write kernel.apparmor_restrict_unprivileged_userns=0"),
+        "the doctor names the remedy a person has, and it said: {doctor_said}"
+    );
+    println!("the companion's own line on this guest: {companion}");
+    println!("the doctor's own report on this guest: {doctor_said}");
+}
+
+/// What:
 ///  The whole add runs as the account the route is delegated to,
 ///  and its clone reads `mountpoint=legacy` inherited from the clone container.
 ///  With the container set to another `mountpoint`,
@@ -1153,18 +1245,8 @@ fn the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy() {
     }
     hand_the_fixture_to_the_account(&fixture);
     start_the_arm_from_nothing(&fixture);
-    // Arm one, the host's own state:
-    // with the companion running,
-    // this guest skips the companion's group drop at the `open` of
-    // `/proc/self/setgroups`,
-    // because Ubuntu 24.04's AppArmor profile denies the capability that open
-    // asks for inside the user namespace,
-    // and the add goes ahead and makes its clone anyway
-    // (`doc/decision/cli-git-zfs-start-probe.md`,
-    // "The account companion's group drop on Ubuntu 24.04").
-    // `doctor` reports the same skip, its reason and its remedies without
-    // running an add,
-    // which is what the owner asked for beside the skip.
+    // A successful companion and a skipped group drop both permit the managed add.
+    let allowed: bool = the_account_can_drop_groups();
     let went_ahead: Output = run_add_as_the_account(&fixture, "account-companion");
     let companion: String = format!(
         "{}{}",
@@ -1172,29 +1254,20 @@ fn the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy() {
         String::from_utf8_lossy(went_ahead.stderr.as_slice())
     );
     assert!(
-        companion.contains(
-            "account companion skipped: open /proc/self/setgroups answered EACCES (errno 13)"
-        ),
-        "this guest skips the companion's group drop at the open of `/proc/self/setgroups`: {companion}"
+        went_ahead.status.success(),
+        "the add as {ACCOUNT_NAME} failed: {companion}"
     );
     assert!(
         companion.contains("made the worktree as a ZFS clone"),
-        "the add goes ahead after the skip and takes the clone route: {companion}"
-    );
-    println!(
-        "the companion's own line on this guest: {}",
-        companion
-            .lines()
-            .find(|line| return line.contains("account companion skipped"))
-            .unwrap_or("none")
+        "the managed add takes the clone route: {companion}"
     );
     assert!(
         fixture.dataset_stands(fixture.clone("account-companion").as_str()),
-        "the skip lets the managed add make its clone: {companion}"
+        "the managed add made its clone: {companion}"
     );
     assert!(
         fixture.home().join("account-companion.binding").exists(),
-        "the add that went ahead after the skip wrote its binding: {companion}"
+        "the managed add wrote its binding: {companion}"
     );
     let reported: Output = doctor_as_the_account(&fixture);
     let doctor_said: String = format!(
@@ -1203,16 +1276,10 @@ fn the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy() {
         String::from_utf8_lossy(reported.stderr.as_slice())
     );
     assert!(
-        doctor_said.contains(
-            "account companion: this host skips the account companion's group drop: open /proc/self/setgroups answered EACCES (errno 13)"
-        ),
-        "the doctor reports the skip this host makes, and it said: {doctor_said}"
+        reported.status.success(),
+        "doctor as {ACCOUNT_NAME} failed: {doctor_said}"
     );
-    assert!(
-        doctor_said.contains("sysctl --write kernel.apparmor_restrict_unprivileged_userns=0"),
-        "the doctor names the remedy a person has, and it said: {doctor_said}"
-    );
-    println!("the doctor's own report on this guest: {doctor_said}");
+    check_the_account_reports(allowed, companion.as_str(), doctor_said.as_str());
     // Arm two: the add as the account, with the companion's own check out of the way,
     // makes the clone and the clone reads the container's `legacy`.
     let made: Output = run_add_as_the_account_without_the_companion(&fixture, "account-legacy");

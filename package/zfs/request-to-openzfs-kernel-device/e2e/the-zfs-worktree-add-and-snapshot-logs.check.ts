@@ -1,0 +1,241 @@
+// Check the guest's own evidence rules with passing logs, incomplete logs and deliberate false positives.
+// Run with the binding's test:tooling task or node e2e/the-zfs-worktree-add-and-snapshot-logs.check.ts.
+
+import { strictEqual, } from 'node:assert/strict';
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
+import {
+  mkdtemp,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import { checkBatchLog, } from './fixture.run-the-zfs-snapshot-batch-tests.ts';
+import { checkAddLog, } from './fixture.run-the-zfs-worktree-add-tests.ts';
+import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
+
+//region The log shape emitted by the guest's nextest with output capture off
+
+/**
+ A test name and its binary finish each nextest result row.
+ */
+const prefix = '        PASS [   0.006s] (10/10) monochromatic-git-policy-cli::native_binary zfs_add_guest::';
+
+/**
+ A passing checkout run also explains which arms have to run separately.
+ */
+const checkout = [
+  `${prefix}a_dirty_checkout_is_restored_to_the_commit_the_add_asks_for`,
+  `${prefix}a_full_pool_at_the_snapshot_leaves_the_claim_the_slot_and_the_registration`,
+  `${prefix}a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes`,
+  `${prefix}grants::every_withheld_permission_refuses_or_warns_as_the_record_says`,
+  `${prefix}grants::the_whole_delegation_prints_no_line`,
+  `${prefix}grants::the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld`,
+  `${prefix}the_add_makes_a_verified_clone_and_a_second_add_refuses`,
+  'UNRUN the boot arm is split across a reboot or a power cut',
+  'UNRUN the power-loss arm is split across a reboot or a power cut',
+  'UNRUN the delegated account arm: CLI_GIT_ZFS_ADD_ACCOUNT_ARM is unset',
+] as const;
+
+/**
+ The delegated arm can return success after printing UNRUN even though it never added a worktree.
+ */
+const account = 'grants::the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy';
+
+/**
+ The one row the account invocation needs.
+ */
+const added = `${prefix}${account}`;
+
+/**
+ The message from a test outside the named guest.
+ */
+const skipped = 'SKIP binary_zfs_add_guest: CLI_GIT_ZFS_ADD_GUEST is unset';
+
+//endregion The log shape emitted by the guest's nextest with output capture off
+
+//region Run the same checks the guest does, with a disposable log
+
+/**
+ Keep the subject's paths out of the developer's home.
+ */
+const { folder, } = await useTheHomeACheckWritesUnder({ name: 'zfs-add-logs', },);
+
+/**
+ Each case runs the guest command against its own log in the check's disposable folder.
+
+ @param role - guest account whose evidence must be present
+
+ @param lines - nextest output to check
+
+ @param expected - shell status required of the guest's evidence checks
+
+ @throws Error when the command fails to start or gives an unexpected verdict
+
+ @example
+ ```ts
+ await check({ role: 'account', lines: [added], expected: accepted });
+ ```
+ */
+async function check({
+  role,
+  lines,
+  expected,
+}: {
+  readonly role: 'checkout' | 'account' | 'batch';
+  readonly lines: readonly string[];
+  readonly expected: number;
+},): Promise<void> {
+  /**
+   A distinct path lets the checks run together without overwriting a sibling's evidence.
+   */
+  const directory = await mkdtemp(join(
+    folder,
+    role,
+  ),);
+  /**
+   The command has to quote its log path even when it contains a space.
+   */
+  const log = join(
+    directory,
+    'guest log',
+  );
+  await writeFile(
+    log,
+    lines.join('\n',),
+  );
+  /**
+   The real guest uses the same shell and exits on the first missing row.
+   */
+  const steps = role === 'batch' ? checkBatchLog() : checkAddLog(role,);
+  /**
+   A command that cannot start must never count as an expected refusal.
+   */
+  const child = spawn(
+    'sh',
+    [
+      '-eu',
+      '-c',
+      steps.join('\n',),
+    ],
+    {
+      env: {
+        ...process.env,
+        log,
+      },
+      stdio: 'ignore',
+    },
+  );
+  await once(
+    child,
+    'exit',
+  );
+  strictEqual(
+    child.exitCode,
+    expected,
+    lines.join('\n',),
+  );
+}
+
+/**
+ The shell finished every check.
+ */
+const accepted = 0;
+/**
+ A required grep did not match or an explicit skip guard stopped the command.
+ */
+const refused = 1;
+
+/**
+ Cases that must fail despite a zero exit from a skipped or unrelated test.
+ */
+const badAccountResults: readonly (readonly string[])[] = [
+  [
+    added,
+    skipped,
+  ],
+  [
+    'UNRUN the delegated account arm: CLI_GIT_ZFS_ADD_ACCOUNT_ARM is unset',
+    added,
+  ],
+  [`test zfs_add_guest::${account} ... ok`,],
+  [`${added}_another_test`,],
+  checkout,
+];
+
+/**
+ The live snapshots can differ by kernel version. All three test outcomes and both measurements must be present.
+ */
+const batchPrefix = '        PASS [   0.20s] (1/3) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_arm_tests::';
+/**
+ Both hold outcomes can be valid. The missing GUEST variable makes a returning test print a separate SKIP line.
+ */
+const batch = [
+  `${batchPrefix}snapshot_batch_arm_a_hold_names_one_and_leaves_the_others_unsettled`,
+  `${batchPrefix}snapshot_batch_arm_one_request_destroys_the_whole_set`,
+  `${batchPrefix}snapshot_batch_arm_a_budget_splits_the_set_across_requests`,
+  'MEASUREMENT snapshot-batch requests=3 names=6 budget-bytes=164 encoded-bytes=492',
+  'MEASUREMENT held-snapshot=held@s2 submitted=["held@s1", "held@s2"] live=["held@s2"] unreported=unknown',
+];
+
+await Promise.all([
+  check({
+    role: 'batch',
+    lines: batch,
+    expected: accepted,
+  },),
+  check({
+    role: 'batch',
+    lines: [
+      ...batch,
+      'SKIP removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_arm_tests::snapshot_batch_arm_one_request_destroys_the_whole_set: MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_GUEST is unset',
+    ],
+    expected: refused,
+  },),
+  ...batch.map(function omitOne(missing,) {
+    return check({
+      role: 'batch',
+      lines: batch.filter(function keep(row,) {
+        return row !== missing;
+      },),
+      expected: refused,
+    },);
+  },),
+  check({
+    role: 'checkout',
+    lines: checkout,
+    expected: accepted,
+  },),
+  check({
+    role: 'checkout',
+    lines: [
+      ...checkout,
+      skipped,
+    ],
+    expected: refused,
+  },),
+  check({
+    role: 'account',
+    lines: [added,],
+    expected: accepted,
+  },),
+  ...checkout.map(function omitOne(missing,) {
+    return check({
+      role: 'checkout',
+      lines: checkout.filter(function keep(row,) {
+        return row !== missing;
+      },),
+      expected: refused,
+    },);
+  },),
+  ...badAccountResults.map(function refuse(lines,) {
+    return check({
+      role: 'account',
+      lines,
+      expected: refused,
+    },);
+  },),
+],);
+console.log('ZFS add and batch logs accepted the expected runs and refused missing, skipped and misleading results.',);
+
+//endregion Run the same checks the guest does, with a disposable log

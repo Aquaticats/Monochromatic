@@ -42,14 +42,33 @@ import {
 import { detachedStep, } from './detached-step.ts';
 
 /**
- The log the guest's build writes inside the guest's shared folder.
+ The add tests run on their own checkout because they keep using it across guest restarts.
+ Only these fixed guest paths can be replaced by a build.
  */
-const buildLog = 'guest-crate-build.log';
+const builds = {
+  adoption: {
+    directory: crateDirectory,
+    compilerLog: '/root/adoption-build.log',
+    hostLog: 'guest-crate-build.log',
+  },
+  add: {
+    directory: '/opt/zfs-step-10-repo',
+    compilerLog: '/root/step10-wrapper-build.log',
+    hostLog: 'step10-wrapper-build.log',
+  },
+  batch: {
+    directory: '/opt/zfs-step-16-batch-repo',
+    compilerLog: '/root/step16-wrapper-build.log',
+    hostLog: 'step16-wrapper-build.log',
+  },
+} as const;
 
 /**
  Push this checkout into the guest and build the crate's tests there.
 
- @param chosen - the run's guest and log folder
+ @param chosen - guest name and log folder for this run
+
+ @param suite - select the checkout and compiler log the tests will read
 
  @throws Error naming the step that refused
 
@@ -60,9 +79,19 @@ const buildLog = 'guest-crate-build.log';
  */
 export async function buildInGuest({
   chosen,
+  suite = 'adoption',
 }: {
   readonly chosen: GuestFacts;
+  readonly suite?: 'adoption' | 'add' | 'batch';
 },): Promise<void> {
+  /**
+   Select the output locations together so a rerun never clears the other suite's tree.
+   */
+  const {
+    directory,
+    compilerLog,
+    hostLog,
+  } = builds[suite];
   /**
    The binding's guest starts with its own stable compiler.
    Set the wrapper's locked compiler only for the unpacked crate so the later arm commands use it too.
@@ -73,27 +102,32 @@ export async function buildInGuest({
    The guest's whole build, which unpacks the pushed archive and compiles the
    tests the arms run.
    */
+  const compile = suite === 'batch'
+    ? 'cargo test --release --locked --features test-only-switches --lib --no-run'
+    : 'cargo build --release --test native_binary --locked --features test-only-switches';
+  /**
+   The snapshot arms run in the library. The add and adoption tests need the wrapper executable.
+   */
   const script = [
     'set -eu',
     'if test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi',
-    `rm --recursive --force ${crateDirectory}`,
-    `mkdir --parents ${crateDirectory}`,
-    `tar --extract --gzip --file /root/subject.tar.gz --directory ${crateDirectory}`,
-    `cd ${crateDirectory}/package/git-policy/cli`,
+    `rm --recursive --force ${shellQuote(directory,)}`,
+    `mkdir --parents ${shellQuote(directory,)}`,
+    `tar --extract --gzip --file /root/subject.tar.gz --directory ${shellQuote(directory,)}`,
+    `cd ${shellQuote(directory,)}/package/git-policy/cli`,
     'export PATH=/root/.cargo/bin:$PATH',
     `rustup toolchain install ${shellQuote(rust,)} --profile minimal --no-self-update --override`,
     'rustc --version',
     'cargo nextest --version',
     `if ! swapon --show | grep --quiet /swapfile; then fallocate --length ${SWAP_GIBIBYTES} /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi`,
-    // Every arm runs the native_binary integration target and the wrapper executable Cargo builds for it.
-    'if CARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked --features test-only-switches > /root/adoption-build.log 2>&1; then status=0; else status=$?; fi',
-    'tail --lines=30 /root/adoption-build.log',
+    `if CARGO_BUILD_JOBS=1 ${compile} > ${shellQuote(compilerLog,)} 2>&1; then status=0; else status=$?; fi`,
+    `tail --lines=30 ${shellQuote(compilerLog,)}`,
     'exit "$status"',
   ].join('\n',);
   await detachedStep({
     chosen,
     script,
-    log: buildLog,
+    log: hostLog,
     timeoutMilliseconds: crateBuildTimeoutMilliseconds,
     finishTimeoutMilliseconds: crateBuildTimeoutMilliseconds + buildFinishMarginMilliseconds,
   },);

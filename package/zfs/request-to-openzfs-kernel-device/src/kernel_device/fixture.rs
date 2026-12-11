@@ -52,9 +52,40 @@ pub(crate) const ACCOUNT_POOL_VARIABLE: &str = "MONOCHROMATIC_ZFS_FIXTURE_ACCOUN
 /// whose headers carry
 /// the request numbers.
 pub(crate) const SOURCE_VARIABLE: &str = "MONOCHROMATIC_ZFS_FIXTURE_SOURCE";
-/// The design's OpenZFS release,
-/// which the guest's userspace and module must both report.
-pub(crate) const OPENZFS_RELEASE: &str = "2.4.4-1";
+/// The standard guest installs this release of OpenZFS from source.
+const OPENZFS_RELEASE: &str = "2.4.4-1";
+/// The host-kernel guest instead supplies the exact release its kernel package carries.
+const MODULE_VARIABLE: &str = "MONOCHROMATIC_ZFS_FIXTURE_MODULE_RELEASE";
+
+/// Both the module and its source must match the independently chosen guest image.
+pub(super) fn assert_release_matches(
+    meta: &str,
+    loaded: &str,
+    requested: Option<&str>,
+) {
+    let expected: &str = requested.unwrap_or(OPENZFS_RELEASE);
+    assert_eq!(
+        loaded, expected,
+        "loaded ZFS module differs from the guest's release"
+    );
+    let field = |name: &str| {
+        return meta
+            .lines()
+            .find_map(|line| {
+                return line.strip_prefix(name);
+            })
+            .map(str::trim)
+            .filter(|value| {
+                return !value.is_empty();
+            })
+            .unwrap_or_else(|| panic!("OpenZFS META has no {name} value"));
+    };
+    let source: String = format!("{}-{}", field("Version:"), field("Release:"));
+    assert_eq!(
+        source, expected,
+        "OpenZFS source differs from the guest's release"
+    );
+}
 
 /// The guest fixture a live test runs in.
 pub(crate) struct Fixture {
@@ -87,21 +118,33 @@ impl Fixture {
         });
     }
 
-    /// The unpacked OpenZFS release tree the request numbers come from.
+    /// The unpacked source verified against the guest image and its loaded module.
     ///
     /// # Panics
     ///
-    /// When the variable is unset inside the named guest,
+    /// When the guest lacks its source or the expected release differs from the module or headers,
     /// because the request-number
     /// assertions would then be silently absent.
     pub(crate) fn source_tree(
         &self,
         test: &str,
     ) -> PathBuf {
-        return env::var_os(SOURCE_VARIABLE).map_or_else(
+        let source: PathBuf = env::var_os(SOURCE_VARIABLE).map_or_else(
             || panic!("{test}: {SOURCE_VARIABLE} is unset, so the release headers are absent."),
             PathBuf::from,
         );
+        let meta: String =
+            std::fs::read_to_string(source.join("META")).expect("the release META is read");
+        let loaded: String =
+            std::fs::read_to_string("/sys/module/zfs/version").expect("the module is loaded");
+        let requested: Option<OsString> = env::var_os(MODULE_VARIABLE);
+        let release: Option<&str> = requested.as_ref().map(|value| {
+            return value
+                .to_str()
+                .expect("the expected ZFS module release is UTF-8");
+        });
+        assert_release_matches(&meta, loaded.trim(), release);
+        return source;
     }
 
     /// Run the fixture's `zfs` program and return its standard output.

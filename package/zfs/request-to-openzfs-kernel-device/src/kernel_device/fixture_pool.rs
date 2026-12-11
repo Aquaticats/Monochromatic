@@ -18,12 +18,8 @@
 //!  create,
 //! and the pool is destroyed as the test ends.
 
-/// The fixture that runs the programs,
-/// and the release every live test needs.
-use super::fixture::{
-    Fixture,
-    OPENZFS_RELEASE,
-};
+/// The fixture that runs the programs.
+use super::fixture::Fixture;
 /// The path type the image and key need.
 use std::path::PathBuf;
 
@@ -76,6 +72,8 @@ impl<'a> FixturePool<'a> {
             name.starts_with(FIXTURE_POOL_PREFIX),
             "a fixture pool is named '{FIXTURE_POOL_PREFIX}...', and the name is '{name}'"
         );
+        // Verify the guest before even removing a leftover pool with this name.
+        fixture.source_tree(name);
         let mut leftover: FixturePool<'a> = FixturePool::adopt(fixture, name);
         leftover.armed = true;
         leftover.destroy();
@@ -287,13 +285,6 @@ impl<'a> FixturePool<'a> {
         dataset: &str,
     ) -> Vec<(String, u64, u64)> {
         return self.fixture.identity_rows(selection, dataset);
-    }
-
-    /// Assert the loaded module is the design's release.
-    pub(crate) fn assert_the_module_release(&self) {
-        let version: String =
-            std::fs::read_to_string("/sys/module/zfs/version").expect("the module is loaded");
-        assert_eq!(version.trim(), OPENZFS_RELEASE);
     }
 
     /// Destroy the pool,

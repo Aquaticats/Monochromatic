@@ -32,7 +32,6 @@ fn promotion_moves_the_older_history_without_changing_identity() {
         return;
     };
     let pool: FixturePool<'_> = FixturePool::create(&fixture, "zfsstep2-promote");
-    pool.assert_the_module_release();
     pool.snapshot(&pool.checkout, &["earliest", "origin", "checkout-later"]);
     let bookmark: String = format!("{}#from-earliest", pool.checkout);
     fixture.zfs(&[
@@ -143,7 +142,6 @@ fn a_conflicting_snapshot_name_is_refused_and_named() {
         return;
     };
     let pool: FixturePool<'_> = FixturePool::create(&fixture, "zfsstep2-promote-conflict");
-    pool.assert_the_module_release();
     pool.snapshot(&pool.checkout, &["earliest", "origin"]);
     let promotion: String = pool.clone_of(&format!("{}@origin", pool.checkout), "promotion");
     let device: ZfsDevice = ZfsDevice::open().expect("the fixture has the device");
@@ -168,7 +166,6 @@ fn a_dataset_that_is_not_a_clone_is_refused_without_a_name() {
         return;
     };
     let pool: FixturePool<'_> = FixturePool::create(&fixture, "zfsstep2-promote-plain");
-    pool.assert_the_module_release();
     let device: ZfsDevice = ZfsDevice::open().expect("the fixture has the device");
     match device.promote(&pool.checkout) {
         Promotion::Promoted => panic!("the checkout is nobody's clone yet"),

@@ -62,7 +62,6 @@ fn a_snapshot_set_with_a_user_property_creates_each_and_answers_with_no_failure(
         return;
     };
     let pool: FixturePool<'_> = FixturePool::create(&fixture, "zfsstep2-snapshot");
-    pool.assert_the_module_release();
     pool.snapshot(&pool.checkout, &["origin"]);
     let clone: String = pool.clone_of(&format!("{}@origin", pool.checkout), "snapshot-pair");
     let device: ZfsDevice = ZfsDevice::open().expect("the fixture has the device");
@@ -126,7 +125,6 @@ fn a_creation_time_user_property_is_accepted_and_reads_back() {
         return;
     };
     let pool: FixturePool<'_> = FixturePool::create(&fixture, "zfsstep2-create-props");
-    pool.assert_the_module_release();
     pool.snapshot(&pool.checkout, &["origin"]);
     let device: ZfsDevice = ZfsDevice::open().expect("the fixture has the device");
     let target: String = format!("{}/with-props", pool.clones);
@@ -159,7 +157,6 @@ fn a_creation_time_user_property_past_the_value_limit_is_refused_and_creates_not
         return;
     };
     let pool: FixturePool<'_> = FixturePool::create(&fixture, "zfsstep2-refused-props");
-    pool.assert_the_module_release();
     pool.snapshot(&pool.checkout, &["origin"]);
     let device: ZfsDevice = ZfsDevice::open().expect("the fixture has the device");
     let target: String = format!("{}/refused-props", pool.clones);
@@ -187,7 +184,6 @@ fn a_post_create_set_prop_sets_the_user_property() {
         return;
     };
     let pool: FixturePool<'_> = FixturePool::create(&fixture, "zfsstep2-set-prop");
-    pool.assert_the_module_release();
     pool.snapshot(&pool.checkout, &["origin"]);
     let clone: String = pool.clone_of(&format!("{}@origin", pool.checkout), "sweep-nudge");
     let device: ZfsDevice = ZfsDevice::open().expect("the fixture has the device");
@@ -217,7 +213,6 @@ fn a_head_destroy_removes_the_clone_and_the_name_can_be_reused() {
         return;
     };
     let pool: FixturePool<'_> = FixturePool::create(&fixture, "zfsstep2-replacement");
-    pool.assert_the_module_release();
     pool.snapshot(&pool.checkout, &["origin"]);
     let device: ZfsDevice = ZfsDevice::open().expect("the fixture has the device");
     let target: String = format!("{}/replacement", pool.clones);
@@ -258,7 +253,6 @@ fn a_clone_under_an_unloaded_key_succeeds_and_reports_the_key_state() {
         return;
     };
     let pool: FixturePool<'_> = FixturePool::create(&fixture, "zfsstep2-key");
-    pool.assert_the_module_release();
     pool.snapshot(&pool.checkout, &["origin"]);
     let device: ZfsDevice = ZfsDevice::open().expect("the fixture has the device");
     let origin: String = format!("{}@origin", pool.checkout);

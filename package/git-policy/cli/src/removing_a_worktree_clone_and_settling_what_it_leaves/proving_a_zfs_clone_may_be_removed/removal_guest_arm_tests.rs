@@ -52,6 +52,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     enter_the_removal_with_force,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_forced_acts::ForcedActs;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::RecordedBinding;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_live_fixtures::{
@@ -117,7 +118,7 @@ impl RemovalUnmount for ADoneUnmount {
     fn request_the_unmount(
         &self,
         intent: &MountIntent,
-        // What: the clone-local values a forced removal writes beside its intent, which this control states as none.
+        // What: the intent's caller and force properties, which the receipt stand-in does not write.
         // Why:  a stand-in files nothing on a clone, and the one call's shape is the release's.
         _the_values: &monochromatic_zfs_request_to_openzfs_kernel_device::NvList,
         _the_pools_answer: DatasetGuid,
@@ -337,7 +338,7 @@ fn the_removal_lineage_guest_arms() {
         force: RemovalForce::of_count(1),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: None,
+        forced_arm: Some(&TheArmThatEndsNothing),
     })
     .expect_err("one force refuses at a bookmark nothing explains");
     match &one_force {
@@ -369,7 +370,7 @@ fn the_removal_lineage_guest_arms() {
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
         holders: None,
-        forced_arm: None,
+        forced_arm: Some(&TheArmThatEndsNothing),
     })
     .expect("two forces pass a bookmark nothing explains");
     assert!(

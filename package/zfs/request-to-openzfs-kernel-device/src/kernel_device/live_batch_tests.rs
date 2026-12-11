@@ -37,7 +37,6 @@ fn a_mixed_batch_keeps_every_name_and_names_the_dependent_one() {
         return;
     };
     let pool: FixturePool<'_> = FixturePool::create(&fixture, "zfsstep2-mixed-batch");
-    pool.assert_the_module_release();
     pool.snapshot(&pool.checkout, &["earliest", "origin", "checkout-later"]);
     let removal: String = pool.clone_of(&format!("{}@origin", pool.checkout), "removal");
     pool.snapshot(&removal, &["with-dependent", "without-dependent"]);
@@ -84,7 +83,6 @@ fn an_own_snapshot_batch_destroys_both_and_keeps_the_checkout_history() {
         return;
     };
     let pool: FixturePool<'_> = FixturePool::create(&fixture, "zfsstep2-own-batch");
-    pool.assert_the_module_release();
     pool.snapshot(&pool.checkout, &["earliest", "origin", "checkout-later"]);
     let removal: String = pool.clone_of(&format!("{}@origin", pool.checkout), "removal");
     pool.snapshot(&removal, &["own-one", "own-two"]);
@@ -140,7 +138,6 @@ fn a_promoted_clone_destroys_its_own_snapshots_and_refuses_the_dependent_one() {
         return;
     };
     let pool: FixturePool<'_> = FixturePool::create(&fixture, "zfsstep2-promoted-batch");
-    pool.assert_the_module_release();
     pool.snapshot(&pool.checkout, &["earliest", "origin", "checkout-later"]);
     let removal: String = pool.clone_of(&format!("{}@origin", pool.checkout), "removal");
     pool.snapshot(&removal, &["own-one", "own-two"]);

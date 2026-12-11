@@ -85,6 +85,7 @@ run = ["cargo nextest run --release", "mise run test:tooling"]
 description = "Check the guest recipe's module steps, its create step and its one place for a backend on this host, without a guest, and hold the gate image to the offline check it serves"
 depends = ["build:gate-image"]
 run = [
+  "node e2e/the-zfs-worktree-add-and-snapshot-logs.check.ts",
   "node e2e/load-the-built-module-step.check.ts",
   "node e2e/load-the-template-module-step.check.ts",
   "node e2e/guest-backend.check.ts",
