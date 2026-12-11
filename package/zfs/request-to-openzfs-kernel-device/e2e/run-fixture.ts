@@ -262,7 +262,7 @@ interface Options {
 }
 
 /** The step, the guest name, the log directory, the crate source directory and whether `all` keeps the guest. */
-function options(): Options {
+function parseFixtureOptions(): Options {
   const [step = '', ...rest] = process.argv.slice(2);
   const value = (flag: string): string | undefined => {
     const at = rest.indexOf(flag);
@@ -2389,7 +2389,10 @@ function step16(options: Options): void {
 
 //endregion The step 16 arm: the snapshot batch over a real clone
 
-const chosen = options();
+/**
+ The arguments selecting this guest and its work.
+ */
+const chosen = parseFixtureOptions();
 mkdirSync(chosen.logDir, { recursive: true, mode: 0o700, });
 /**
  The steps this branch adds, which the recipe's own `steps` table does not hold.

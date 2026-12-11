@@ -12,6 +12,41 @@
 //region Compile the same target with the same features the tests use
 
 /**
+ The guest and log folder the recipe selected.
+ */
+type BuildGuest = {
+  readonly name: string;
+  readonly logDir: string;
+};
+
+/**
+ The wrapper command owns the build and its output paths.
+ */
+type WrapperBuilder = {
+  readonly buildInGuest: (input: {
+    readonly chosen: BuildGuest;
+    readonly suite: 'add';
+  },) => Promise<void>;
+};
+
+/**
+ Check the entry point before calling a module loaded from outside this crate's TypeScript root.
+
+ @param command - module loaded from the wrapper package
+
+ @returns whether the wrapper exposes its build command
+
+ @example
+ ```ts
+ isWrapperBuilder({ buildInGuest });
+ ```
+ */
+function isWrapperBuilder(command: unknown,): command is WrapperBuilder {
+  return typeof command === 'object' && command !== null && 'buildInGuest' in command
+    && typeof command.buildInGuest === 'function';
+}
+
+/**
  Ask the wrapper's own guest builder for its snapshot, locked compiler and detached build.
  Load the command only for this step so the ZFS binding's other commands remain independent of the wrapper package.
 
@@ -24,15 +59,22 @@
  await buildAddTests({ name, logDir });
  ```
  */
-export async function buildAddTests(chosen: {
-  readonly name: string;
-  readonly logDir: string;
-},): Promise<void> {
+export async function buildAddTests(chosen: BuildGuest,): Promise<void> {
   /**
-   The wrapper's own driver supplies the build and its types.
+   The two commands have separate TypeScript roots.
+   Resolve this path relative to the recipe so the caller's working directory never chooses the builder.
    */
-  const { buildInGuest, } = await import('../../../git-policy/cli/e2e/adoption-guest-arms/crate-build.ts',);
-  await buildInGuest({
+  const source = new URL(
+    '../../../git-policy/cli/e2e/adoption-guest-arms/crate-build.ts',
+    import.meta.url,
+  );
+  /**
+   Verify the export at the point the recipe needs the wrapper.
+   */
+  const command: unknown = await import(source.href,);
+  if (!isWrapperBuilder(command,))
+    throw new TypeError(`The Git wrapper's build command is missing from ${source.href}. Check out both packages from the same commit.`,);
+  await command.buildInGuest({
     chosen,
     suite: 'add',
   },);
