@@ -1167,7 +1167,8 @@ fn the_account_can_drop_groups() -> bool {
 }
 
 /// The companion and doctor must agree with the independent open as the account.
-/// Why: a successful check is silent, while an open refused with `EACCES` names the call and the remedy.
+/// Why: a successful check is silent,
+/// while an open refused with `EACCES` names the call and the remedy.
 fn check_the_account_reports(
     allowed: bool,
     companion: &str,
