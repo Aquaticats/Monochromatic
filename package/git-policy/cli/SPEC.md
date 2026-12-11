@@ -504,7 +504,8 @@ so the numbered items are the checks,
      only `policies`,
      `hooks`,
      `indexLock`,
-     `landing` and `discardedCopies` exist.
+     `landing`,
+     `discardedCopies` and `keepOrphanedOwedIndexRecords` exist.
     `plugins` and `trust` are refused with an explanation of the retirement.
 4.  Validate `policies`:
      each key is a known policy ID,
@@ -637,6 +638,47 @@ was the only place its own history and the uncommitted files inside it stood;
 that is why the choice is open.
 
 The pass that applies them is described under "The folder of saved copies".
+
+### Delivered owed index records
+
+`keepOrphanedOwedIndexRecords` is a top-level boolean and is not inert.
+
+- `keepOrphanedOwedIndexRecords`:
+  boolean,
+  default `false`.
+  It decides what the commit service does with an owed index record whose named index file is gone.
+  With `false`,
+  the service settles one whose branch it can read holds the commit the record's landing made.
+  With `true`,
+  every such record stays where it is and `doctor` goes on naming it.
+
+The owner decided it (`2026-12-11T11:24:16-05:00`,
+`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
+"Delivered orphaned owed index records (issue 6657)"):
+a record left by a checkout that moved stands for ever and makes `doctor` name it after every landing,
+while settling it inside the commit service keeps both the single-settler rule and `doctor`'s read-only
+invariant.
+The key is the opt-out that keeps the behavior inside the 2026-11-12 safety rule,
+which says a command that could destroy a person's data is refused unless the person's own option runs it
+(`doc/decision/cli-git-never-discarding-a-persons-data-means-refusing-with-an-opt-out-owner-answers-2026-11-12.md`).
+Nothing a person can still use is lost to the settling that default runs:
+the branch already holds the landing,
+and no index file stands to install the update into,
+so the record states entries no command can pay,
+and the key is the person's own statement that they still want it named.
+The key is read from the configuration of the repository whose Git directory holds the record,
+at the worktree's top level.
+For a linked worktree,
+the service follows the path in the registration's `gitdir` file.
+A relative path starts at the registration.
+The linked checkout's `.git` file must point back to that same registration.
+If either link is stale or unreadable,
+the service keeps the record.
+The main checkout's setting cannot override a linked checkout's choice.
+A repository whose configuration cannot be loaded settles nothing,
+and neither does a Git directory that no file on disk names a worktree of,
+such as one made with `git init --separate-git-dir`:
+a setting nobody can read is no permission.
 
 ## Command facts and classification
 
@@ -914,12 +956,17 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   which of the four standings the record's own paths give,
   and the file itself.
   A record whose own `gitDir` is another directory was written by a checkout that stood elsewhere,
-  so its line names that place and says whether that directory still stands,
-  because no command of this worktree installs or settles it.
+  so its line names that place and says whether that directory still stands:
+  no index it names is installed here,
+  and this worktree's commit service settles it only when its index file is gone and the branch it names
+  already holds the commit its landing made.
   A record of this worktree's own Git directory whose `index` is this worktree's own is settled by the
   next commit's repair or by the service,
-  one whose index file is gone is settled by nothing,
+  one whose index file is gone is settled by the service on that same proof,
   and one naming another index file that still stands is settled only by a command working in that index.
+  `keepOrphanedOwedIndexRecords` in `monochromatic-git-policy-cli.config.jsonc` keeps every such record
+  where it is,
+  so the report goes on naming it.
   Every line ends with the file and with what removing it would forget:
   the record is the only statement of which index entries its landing left.
   A record that cannot be read is named with the clause the read gave and kept.
@@ -21639,16 +21686,46 @@ nothing costs a comparison.
 
 A record whose own `gitDir` is not the Git directory it stands in was written by a checkout that stood elsewhere:
 the records move with the `.git` directory when a checkout moves,
-no commit of this worktree meets the index they name,
-and the commit service settles only the batches it lands.
+and no commit of this worktree meets the index they name.
+The commit service settles the batches it lands,
+and it settles one further state while it sweeps the batches an earlier service left open:
+a record whose named `index` file is gone,
+whose branch it can read holds the commit its landing made,
+and whose repository does not keep it.
+The file name must match the batch number inside the record.
+A mismatch counts as unreadable and never authorizes a rename of another record.
+Only a confirmed absence at the absolute index path qualifies.
+The service checks the directory entry before asking Git and again before renaming the record.
+It keeps an unreadable entry and a dangling link.
+It asks Git for the exact local branch under `refs/heads/` and pins the tip for the ancestry check.
+The landing must be a full object name in the repository's hash format.
+Replacement objects are disabled for this check so a local graft cannot make a missing commit appear delivered.
+Only a successful rename from `.owed` to `.settled` counts as a settlement in the log.
+Nothing is left to pay in that state,
+since the branch already holds the landing and no index file stands to install the update into,
+and until the record goes,
+`doctor` names it after every landing.
+The settlement is the rename an ordinary landing makes,
+so a kill between the two leaves either an owed record or none,
+and every settlement is said in the service's log with its batch,
+its branch,
+its landed commit,
+the index it owed and its file,
+because the rename is the last thing that names them.
+A record whose `index` file still stands,
+a record whose landed commit is not an ancestor of the branch it names,
+a record whose branch cannot be read,
+a record on a drive that is not mounted,
+and every record of a repository whose configuration sets `keepOrphanedOwedIndexRecords: true`
+are left exactly where they are.
+`keepOrphanedOwedIndexRecords` keeps them for a person who wants `doctor` to go on naming them.
 `doctor` names each such record with its batch,
 its branch,
 its two branch values and its file,
 and says whether the place the record came from still stands,
-so the person who asks what stands on disk learns it exists;
-nothing removes it,
-because it is the only statement of which index entries its landing left
-(`src/the_background_commit_helper/landing_commits/owed_index_record_report.rs`).
+so the person who asks what stands on disk learns it exists
+(`src/the_background_commit_helper/landing_commits/owed_index_record_report.rs`,
+`src/the_background_commit_helper/landing_commits/owed_index_update.rs`).
 
 The notice names two commands that work:
 `git reset -- <paths>` to take the branch's content,

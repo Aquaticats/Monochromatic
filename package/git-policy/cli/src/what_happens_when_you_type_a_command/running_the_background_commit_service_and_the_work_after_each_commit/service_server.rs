@@ -290,7 +290,11 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
         started_retries,
         started_watch,
     );
-    let _reports = settle_open_batches(&in_the_landing, settings.instance.as_deref());
+    let _reports = settle_open_batches(
+        &in_the_landing,
+        settings.instance.as_deref(),
+        settings.own_git_dir.as_deref(),
+    );
     // The memory of landed requests is bounded: a finished record goes only when no client of it may still read it,
     //  and only past the newest `DONE_RETAINED` of the journal, before the rest are read into that memory.
     let pruned: usize = prune_done(
@@ -403,6 +407,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
             let landed_one: TheGroupLanding = land_the_group(
                 &in_the_landing,
                 settings.instance.as_deref(),
+                settings.own_git_dir.as_deref(),
                 &mut seq,
                 queued_group,
                 &mut landed,

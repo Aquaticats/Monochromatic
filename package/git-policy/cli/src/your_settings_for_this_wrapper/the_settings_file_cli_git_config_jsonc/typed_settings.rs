@@ -307,7 +307,7 @@ pub struct ConcurrencyConfig {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CliGitConfig = { policies: PolicyConfig; concurrency: ConcurrencyConfig };
+/// type CliGitConfig = { policies: PolicyConfig; concurrency: ConcurrencyConfig; keepOrphanedOwedIndexRecords: boolean };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CliGitConfig {
@@ -318,6 +318,13 @@ pub struct CliGitConfig {
     /// The limits of the folder of saved copies (`discardedCopies`),
     /// defaults applied.
     pub discarded: Limits,
+    /// Whether the commit service leaves an owed index record whose index file is gone
+    /// (`keepOrphanedOwedIndexRecords`),
+    /// `false` by default so a record whose landing the branch already holds is settled.
+    /// It exists for a person who wants `doctor` to keep naming such a record:
+    /// settling one forgets which index entries its landing left,
+    /// and nothing on disk owes them any more.
+    pub keep_orphaned_owed_index_records: bool,
 }
 
 /// What:
@@ -478,6 +485,7 @@ impl CliGitConfig {
             policies: PolicyConfig::defaults(),
             concurrency: ConcurrencyConfig::defaults(),
             discarded: Limits::default(),
+            keep_orphaned_owed_index_records: false,
         };
     }
 }

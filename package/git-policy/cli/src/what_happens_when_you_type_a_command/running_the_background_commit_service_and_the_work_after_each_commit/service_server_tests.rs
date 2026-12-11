@@ -310,7 +310,7 @@ fn a_restart_says_each_batch_it_settled() {
         lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
-        let _reports = settle_open_batches(&context, None);
+        let _reports = settle_open_batches(&context, None, None);
     });
     assert_eq!(entries.len(), 2, "{entries:?}");
     assert_eq!(entries[0].priority, Priority::Info);

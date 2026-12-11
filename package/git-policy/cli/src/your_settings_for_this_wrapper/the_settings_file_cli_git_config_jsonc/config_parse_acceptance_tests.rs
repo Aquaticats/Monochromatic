@@ -535,3 +535,46 @@ fn concurrency_keys_apply_independently() {
         1_000
     );
 }
+
+/// What:
+///  `keepOrphanedOwedIndexRecords` is a top-level boolean,
+///  `false` when the file leaves it out,
+///  and it is the only setting it changes.
+/// Why:
+///  The key decides whether the commit service settles an owed index record whose index file is gone,
+///  and a control that only ever saw it stated `true` could not tell a default from a value the parser
+///  never read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(parseConfig('{}').keepOrphanedOwedIndexRecords).toBe(false);
+/// expect(parseConfig('{"keepOrphanedOwedIndexRecords": true}').keepOrphanedOwedIndexRecords).toBe(true);
+/// ```
+#[test]
+fn the_keep_orphaned_records_key_is_a_top_level_boolean() {
+    let defaults: CliGitConfig = CliGitConfig::defaults();
+    assert!(
+        !defaults.keep_orphaned_owed_index_records,
+        "a repository with no file settles a delivered record"
+    );
+    let kept: CliGitConfig = parse_config(r#"{ "keepOrphanedOwedIndexRecords": true }"#)
+        .expect("the key states a boolean");
+    assert!(kept.keep_orphaned_owed_index_records);
+    let settled: CliGitConfig = parse_config(r#"{ "keepOrphanedOwedIndexRecords": false }"#)
+        .expect("the key states a boolean");
+    assert!(!settled.keep_orphaned_owed_index_records);
+    for config in [&kept, &settled] {
+        assert_eq!(
+            config.policies, defaults.policies,
+            "the key changes no policy setting"
+        );
+        assert_eq!(
+            config.concurrency, defaults.concurrency,
+            "the key changes no concurrency setting"
+        );
+        assert_eq!(
+            config.discarded, defaults.discarded,
+            "the key changes no saved-copy limit"
+        );
+    }
+}

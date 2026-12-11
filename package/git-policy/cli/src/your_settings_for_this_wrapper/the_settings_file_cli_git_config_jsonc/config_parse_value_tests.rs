@@ -313,3 +313,36 @@ fn any_invalid_key_rejects_the_whole_document() {
         parse_config(r#"{ "policies": { "final-newline": "error", "unknown": "off" } }"#).is_err()
     );
 }
+
+/// What:
+///  `keepOrphanedOwedIndexRecords` rejects every value that is not a boolean,
+///  and a null says how to use the default.
+/// Why:
+///  The key decides a settling the person cannot undo,
+///  so a value nothing can read is a configuration failure rather than a silent `false`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(() => parseConfig('{"keepOrphanedOwedIndexRecords": "yes"}')).toThrow(/keepOrphanedOwedIndexRecords/);
+/// ```
+#[test]
+fn invalid_keep_orphaned_records_values_are_rejected_by_key() {
+    assert_rejections(&[
+        (
+            r#"{ "keepOrphanedOwedIndexRecords": "yes" }"#,
+            "Configuration key keepOrphanedOwedIndexRecords must be true or false, found a string.",
+        ),
+        (
+            r#"{ "keepOrphanedOwedIndexRecords": 1 }"#,
+            "Configuration key keepOrphanedOwedIndexRecords must be true or false, found a number.",
+        ),
+        (
+            r#"{ "keepOrphanedOwedIndexRecords": [] }"#,
+            "Configuration key keepOrphanedOwedIndexRecords must be true or false, found an array.",
+        ),
+        (
+            r#"{ "keepOrphanedOwedIndexRecords": null }"#,
+            "Configuration key keepOrphanedOwedIndexRecords must not be null; remove it to use the default or give it true or false.",
+        ),
+    ]);
+}

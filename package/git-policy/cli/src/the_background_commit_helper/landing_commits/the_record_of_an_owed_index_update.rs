@@ -233,10 +233,8 @@ pub const SETTLED_EXTENSION: &str = "settled";
 /// and how many records are there that cannot be read.
 /// Why:
 ///   A record that exists and cannot be read is still an obligation:
-/// a caller that took its absence from the
-///  list for "nothing is owed" would leave the entries it names unprotected.
-/// The count is how the caller says it could
-///  not tell instead.
+/// a caller that took an empty list for "nothing is owed" would leave the entries it names unprotected.
+/// The count tells the caller how many it could not read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -331,7 +329,13 @@ fn listing_of(git_dir: &Path) -> Listing {
             _ => continue,
         }
         match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()).map(decode_text) {
-            Ok(Ok(owed)) => listing.records.push(owed),
+            // Every reader uses the batch number to find the file again.
+            // A misplaced copy must never give the service permission to remove another batch's file.
+            Ok(Ok(owed)) if path == path_of(git_dir, owed.seq) => listing.records.push(owed),
+            Ok(Ok(owed)) => listing.unreadable.push((
+                path,
+                format!("names batch {} in a file with a different name and is kept", owed.seq),
+            )),
             Ok(Err(reason)) => listing
                 .unreadable
                 .push((path, format!("holds none and is kept: {reason}"))),
@@ -342,6 +346,32 @@ fn listing_of(git_dir: &Path) -> Listing {
     }
     listing.records.sort_by_key(batch_number_of);
     return listing;
+}
+
+/// What:
+///  Whether the operating system specifically reported a missing entry at this absolute path.
+/// Why:
+///  The service may run in a different directory.
+///  Following a dangling link hides an existing entry,
+///  and an access error leaves its existence unknown.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (!isAbsolute(path)) return false;
+/// try { lstatSync(path); return false; } catch (error) { return error.code === 'ENOENT'; }
+/// ```
+pub(super) fn index_entry_is_absent(path: &Path) -> bool {
+    // What:
+    //  `matches!` gives one boolean. The guard after `if` tests the error inside `Err`.
+    // Why:
+    //  The report and the service require the same positive evidence of absence.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return isAbsolute(path) && missingFromDirectory(path);
+    // ```
+    return path.is_absolute()
+        && matches!(std::fs::symlink_metadata(path), Err(error) if error.kind() == std::io::ErrorKind::NotFound);
 }
 
 /// What:

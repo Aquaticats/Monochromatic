@@ -82,6 +82,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 pub(crate) fn land_group(
     context: &LandContext,
     instance: Option<&str>,
+    own_git_dir: Option<&std::path::Path>,
     seq: &mut u64,
     group: Vec<Queued>,
     landed: &mut HashMap<String, String>,
@@ -158,7 +159,7 @@ pub(crate) fn land_group(
     // A batch whose branch moved but whose index update had to give up (another program held Git's index lock the whole
     //  time) left its intent open; settling it first puts the index right before anything else changes it.
     let settling: Instant = Instant::now();
-    let _settled = settle_open_batches(context, instance);
+    let _settled = settle_open_batches(context, instance, own_git_dir);
     let settle: Duration = settling.elapsed();
     // The number is taken from the journal, not from this service's count alone: another service of the same journal may count
     //  from the same clock reading, and two landings with one number would overwrite each other's records.

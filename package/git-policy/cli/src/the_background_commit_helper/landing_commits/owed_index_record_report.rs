@@ -5,12 +5,14 @@
 //!  and one for each record that cannot be read.
 //! Why:
 //!  A record of an owed index update is written by a landing,
-//!  and the commit service settles it when the update is installed.
-//!  Nothing else removes one,
-//!  so a record whose index is not this worktree's,
-//!  a record left by a checkout that has since moved,
-//!  stands for as long as the person leaves it there,
-//!  and no command says it exists.
+//!  and the commit service settles it when the update is installed,
+//!  and when the index it names is gone and its landing is already on the branch.
+//!  It settles nothing else and no other program settles one,
+//!  so a record whose index file still stands and is not this worktree's,
+//!  a record whose branch cannot be read,
+//!  and every record a repository's `keepOrphanedOwedIndexRecords` keeps
+//!  stand for as long as the person leaves them there,
+//!  and no command says they exist.
 //!  The person who asks what stands on disk is asking `doctor`,
 //!  and the answer must name the record,
 //!  what it owes,
@@ -37,6 +39,7 @@
 /// read without removing the remains of a settled obligation and without writing a log line.
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::{
     Owed,
+    index_entry_is_absent,
     path_of,
     records_and_unreadable_read_only,
 };
@@ -58,8 +61,7 @@ fn branch_of(owed: &Owed) -> &str {
 ///  or the sentence that says this worktree is the one it owes.
 /// Why:
 ///   A record is written under the Git directory it names,
-///  so a record whose own Git directory is not the one it stands in came from a checkout that
-///  stood elsewhere,
+///  so a record that names another Git directory came from a checkout that stood elsewhere,
 ///  and only a commit service running there settles it.
 ///  A record of this worktree's own Git directory is settled here or nowhere,
 ///  and which index it names decides whether a command of this worktree can still pay it.
@@ -79,7 +81,7 @@ fn standing_of(
             "that Git directory is not there any more"
         };
         return format!(
-            "its landing belongs to the checkout whose Git directory was {}, and {there}, so nothing in this worktree installs or settles that update",
+            "its landing belongs to the checkout whose Git directory was {}, and {there}, so no index it names is installed here; this worktree's commit service settles the record when its index file is gone and the branch already holds that landing, unless the repository's `keepOrphanedOwedIndexRecords` keeps it",
             owed.git_dir.display()
         );
     }
@@ -90,9 +92,9 @@ fn standing_of(
 and this worktree's commit service settles the record once that index is installed",
         );
     }
-    if !owed.index.exists() {
+    if index_entry_is_absent(owed.index.as_path()) {
         return format!(
-            "the index it names, {}, is not there any more, so nothing can install or settle the update it owes, and the record is kept as it is",
+            "the index it names, {}, is not there any more, so nothing can install the update it owes; the commit service settles the record once the branch holds the landing it names, unless the repository's `keepOrphanedOwedIndexRecords` keeps it, and until then the record is kept as it is",
             owed.index.display()
         );
     }

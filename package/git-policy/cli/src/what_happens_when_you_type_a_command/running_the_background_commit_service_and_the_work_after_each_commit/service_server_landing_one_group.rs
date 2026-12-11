@@ -88,6 +88,7 @@ pub(super) enum TheGroupLanding {
 pub(super) fn land_the_group(
     context: &LandContext,
     instance: Option<&str>,
+    own_git_dir: Option<&std::path::Path>,
     seq: &mut u64,
     queued_group: Vec<Queued>,
     landed: &mut HashMap<String, String>,
@@ -186,6 +187,7 @@ pub(super) fn land_the_group(
     land_group(
         context,
         instance,
+        own_git_dir,
         seq,
         group,
         landed,

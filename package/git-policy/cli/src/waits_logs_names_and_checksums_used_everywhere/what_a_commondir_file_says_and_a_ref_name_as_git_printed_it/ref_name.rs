@@ -49,7 +49,7 @@ fn is_a_line_feed(byte: &u8) -> bool {
 
 /// The prefix of every local branch,
 /// which the wrapper's own words leave out.
-const HEADS_PREFIX: &str = "refs/heads/";
+pub(crate) const HEADS_PREFIX: &str = "refs/heads/";
 
 /// What:
 ///  One reference name,

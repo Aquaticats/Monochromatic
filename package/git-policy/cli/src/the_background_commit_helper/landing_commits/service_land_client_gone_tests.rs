@@ -339,6 +339,7 @@ fn a_batch_whose_client_is_gone_makes_no_commit() {
     land_group(
         &world.context,
         None,
+        None,
         &mut seq,
         group,
         &mut landed,
