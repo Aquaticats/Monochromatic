@@ -422,11 +422,11 @@ async function makeFixtureOutsideARepository(): Promise<{
  */
 async function treeOf({ root, }: {
   readonly root: string;
-},): Promise<ReadonlyMap<string, string | undefined>> {
+},): Promise<ReadonlyMap<string, string>> {
   /**
    Each file's text, keyed by its path under the root, without the stand-in `git` and its log.
    */
-  const files: Map<string, string | undefined> = new Map();
+  const files: Map<string, string> = new Map();
   for (const path of await sourceTreeFiles({ root, },)) {
     const name: string = relative(
       root,
@@ -514,7 +514,7 @@ await describe({
       name: 'lists every folder with its files, targets and refusals in a dry run, and writes nothing',
       fn: async () => {
         const fixture = await makeFixture();
-        const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
+        const before: ReadonlyMap<string, string> = await treeOf({ root: fixture.root, },);
         const result = await runCommand({
           fixture,
           words: ['--dry-run',],
@@ -536,7 +536,7 @@ await describe({
         /**
          The whole tree before the sweep, and the bytes of every file in it.
          */
-        const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
+        const before: ReadonlyMap<string, string> = await treeOf({ root: fixture.root, },);
         /**
          Every file of the tree, which the fixture's stand-in `rev-parse` answers, so the move lands on a tree of its own.
          */
@@ -573,7 +573,7 @@ await describe({
           fixture.gitLog,
           'utf8',
         );
-        expect(calls.includes('[\"commit\"',),).toBe(false,);
+        expect(calls.includes('["commit"',),).toBe(false,);
       },
     },),
 
@@ -586,7 +586,7 @@ await describe({
          from HEAD, and the target folder the move had written.
          */
         const dirty: string = ' M src/native/first_folder/first_module.rs\n?? src/native/first_target/first_module.rs\n';
-        const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
+        const before: ReadonlyMap<string, string> = await treeOf({ root: fixture.root, },);
         const result = await runCommand({
           fixture,
           words: [],
@@ -609,7 +609,7 @@ await describe({
           fixture.gitLog,
           'utf8',
         );
-        expect(calls,).not.toContain('[\"commit\"',);
+        expect(calls,).not.toContain('["commit"',);
         expect(calls,).not.toContain('native/first_target',);
         expect([...await treeOf({ root: fixture.root, },),],).toEqual([...before,],);
       },
@@ -785,7 +785,7 @@ await describe({
         );
         expect(calls,).not.toContain('native/second_folder',);
         expect(calls,).not.toContain('native/second_target',);
-        expect(calls,).not.toContain('[\"commit\"',);
+        expect(calls,).not.toContain('["commit"',);
         /**
          The tree: the folder that refused stands as it stood, and no target folder of the one after it exists.
          */
@@ -1030,7 +1030,7 @@ await describe({
          The commits the two sweeps made, which are the first sweep's two and the second sweep's none.
          */
         expect(calls.split('\n',).filter(function isCommit(line): boolean {
-          return line.includes('[\"commit\"',);
+          return line.includes('["commit"',);
         },).length,).toBe(2,);
       },
     },),
@@ -1113,7 +1113,7 @@ async function runCommand({ fixture, words, environment = {}, startedIn, }: {
   readonly fixture: Awaited<ReturnType<typeof makeFixture>>;
   readonly words: readonly string[];
   readonly environment?: Readonly<Record<string, string>>;
-  readonly startedIn?: string | undefined;
+  readonly startedIn?: string;
 },): Promise<{ readonly output: string; readonly status: number; }> {
   const { spawn, } = await import('node:child_process',);
   const { once, } = await import('node:events',);
@@ -1148,14 +1148,14 @@ async function runCommand({ fixture, words, environment = {}, startedIn, }: {
     },
   },);
   /**
-   What the command wrote to both of its streams.
+   Every chunk the command wrote to either of its streams, in the order the streams delivered them.
    */
-  let output = '';
+  const chunks: Buffer[] = [];
   child.stdout.on('data', function stdout(chunk: Buffer): void {
-    output += chunk.toString();
+    chunks.push(chunk,);
   },);
   child.stderr.on('data', function stderr(chunk: Buffer): void {
-    output += chunk.toString();
+    chunks.push(chunk,);
   },);
   /**
    The child's status, read at its `close`: `exit` fires before its streams have delivered the last lines a refusal writes, so a
@@ -1167,7 +1167,7 @@ async function runCommand({ fixture, words, environment = {}, startedIn, }: {
     },);
   },);
   return {
-    output,
+    output: Buffer.concat(chunks,).toString(),
     status,
   };
 }

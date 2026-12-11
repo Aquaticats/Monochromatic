@@ -36,7 +36,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { type FilePlacement, } from './native-source-folder-placement.ts';
+import type { FilePlacement, } from './native-source-folder-placement.ts';
 import {
   type AddedAllowLine,
   type MoveReport,
@@ -1050,17 +1050,101 @@ path = "src/native/main.rs"
 async function gitCalls({ log, }: {
   readonly log: string;
 },): Promise<readonly (readonly string[])[]> {
-  const text: string = await readFile(
-    log,
-    'utf8',
-  ).catch(function noCalls(): string {
-    return '';
-  },);
+  /**
+   The stand-in's records, or the empty text when no call wrote them.
+   */
+  const text: string = await theLogsText({ path: log, },);
   return text.split('\n',).filter(function isRecord(line): boolean {
     return line !== '';
   },).map(function parse(line): readonly string[] {
     return (JSON.parse(line,) as { readonly args: readonly string[]; }).args;
   },);
+}
+
+/**
+ One stand-in log's whole text, or the empty text when the stand-in wrote no log.
+
+ @param path - the log the stand-in appended its records to
+
+ @returns the log's text, which a move that called the stand-in never leaves empty
+
+ @example
+ ```ts
+ await theLogsText({ path: fixture.gitLog });
+ ```
+ */
+async function theLogsText({ path, }: {
+  readonly path: string;
+},): Promise<string> {
+  try {
+    return await readFile(
+      path,
+      'utf8',
+    );
+  }
+  catch (error) {
+    if (((typeof error) === 'object') && (error !== null) && ('code' in error) && (error.code === 'ENOENT'))
+      return '';
+    throw error;
+  }
+}
+
+/**
+ One text with the run of newlines it ends with taken off, and nothing else.
+
+ @param text - the text whose end is read
+
+ @returns the text without the newlines that end it
+
+ @example
+ ```ts
+ withoutTrailingNewlines({ text: 'a\n\n' }); // 'a'
+ ```
+ */
+function withoutTrailingNewlines({ text, }: {
+  readonly text: string;
+},): string {
+  /**
+   The text's lines, of which the empty ones after its last word are the newlines that end it.
+   */
+  const lines: readonly string[] = text.split('\n',);
+  /**
+   The last line that holds anything, which is the one the text ends with.
+   */
+  const lastLineWithText: number = lines.findLastIndex(function holdsText(line): boolean {
+    return line !== '';
+  },);
+  return lines.slice(
+    0,
+    lastLineWithText + 1,
+  ).join('\n',);
+}
+
+/**
+ One text with every run of whitespace between its words read as one space, and no space at either end.
+
+ @param text - the text whose words are read
+
+ @returns its words, one space apart
+
+ @example
+ ```ts
+ singleSpaced({ text: 'The  shelf\npurpose' }); // 'The shelf purpose'
+ ```
+ */
+function singleSpaced({ text, }: {
+  readonly text: string;
+},): string {
+  /**
+   The text with every whitespace character that is not a space read as one.
+   */
+  const spaced: string = text
+    .replaceAll('\n', ' ',)
+    .replaceAll('\r', ' ',)
+    .replaceAll('\t', ' ',);
+  return spaced.split(' ',).filter(function isWord(word): boolean {
+    return word !== '';
+  },).join(' ',);
 }
 
 /**
@@ -1080,12 +1164,12 @@ async function gitCalls({ log, }: {
  */
 async function treeOf({ root, }: {
   readonly root: string;
-},): Promise<ReadonlyMap<string, string | undefined>> {
+},): Promise<ReadonlyMap<string, string>> {
   /**
    Each file's text, keyed by its path under the root, without the stand-in `git` and its log: the log grows with every
    call the move makes, and a tree a control compares must hold the files a move writes and nothing else.
    */
-  const files: Map<string, string | undefined> = new Map();
+  const files: Map<string, string> = new Map();
   for (const path of await sourceTreeFiles({ root, },)) {
     const name: string = relative(
       root,
@@ -1244,7 +1328,7 @@ path = "src/native/lib.rs"
       shelves: Object.fromEntries(Object.keys(targetFolders,).map(function shelf(name): [string, object] {
         return [name, {
           kind: 'entry',
-          purpose: `The fixture\'s ${name} folder.`,
+          purpose: `The fixture's ${name} folder.`,
           children: [name,],
         },];
       },)),
@@ -1623,8 +1707,8 @@ async function addUseTo({ fixture, file, use, }: {
  */
 async function twoFoldersSharingOneTarget({ fixture, secondIndexNamesNothingPlaced = false, standingIndex = false, }: {
   readonly fixture: Awaited<ReturnType<typeof makeFixture>>;
-  readonly secondIndexNamesNothingPlaced?: boolean | undefined;
-  readonly standingIndex?: boolean | undefined;
+  readonly secondIndexNamesNothingPlaced?: boolean;
+  readonly standingIndex?: boolean;
 },): Promise<void> {
   await writeFile(
     fixture.dataPath,
@@ -1787,7 +1871,7 @@ async function appendAllowLines({ fixture, lines, }: {
   );
   await writeFile(
     path,
-    `${text.replace(/\n+$/u, '',)}\n${lines.join('\n',)}\n`,
+    `${withoutTrailingNewlines({ text, },)}\n${lines.join('\n',)}\n`,
   );
 }
 
@@ -2046,7 +2130,7 @@ const A_LONG_SHELF_PURPOSE = 'The folders of the fixture group, which read what 
  */
 async function aShelfFolderOfTwoModules({ fixture, purpose, }: {
   readonly fixture: Awaited<ReturnType<typeof makeFixture>>;
-  readonly purpose?: string | undefined;
+  readonly purpose?: string;
 },): Promise<void> {
   await writeFile(
     fixture.dataPath,
@@ -2087,10 +2171,10 @@ async function aShelfFolderOfTwoModules({ fixture, purpose, }: {
   );
   await writeFile(
     crateRootFile,
-    `${(await readFile(
+    `${withoutTrailingNewlines({ text: await readFile(
       crateRootFile,
       'utf8',
-    )).replace(/\n+$/u, '',)}\n/// The fixture's folder of two modules.\npub mod shelf_source;\n`,
+    ), },)}\n/// The fixture's folder of two modules.\npub mod shelf_source;\n`,
   );
   const root: string = join(
     fixture.root,
@@ -3559,7 +3643,7 @@ await describe({
          The whole tree before the move, which a stop must leave exactly as it stood, and the bytes of every path the
          move writes, which a fixture has no Git to put back from.
          */
-        const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
+        const before: ReadonlyMap<string, string> = await treeOf({ root: fixture.root, },);
         const moved: readonly string[] = [
           'src/native/source_folder/mod.rs',
           'src/native/source_folder/first_module.rs',
@@ -3642,7 +3726,7 @@ await describe({
          The stand-in's answer to `git status`, which reports one path the move would write.
          */
         const status: string = ' M src/native/lib.rs\n';
-        const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
+        const before: ReadonlyMap<string, string> = await treeOf({ root: fixture.root, },);
         let refused: unknown;
         try {
           await moveSourceFolder({
@@ -5830,7 +5914,7 @@ mod tests {
           index,
           `${text}pub mod a_module_no_row_places;\n`,
         );
-        const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
+        const before: ReadonlyMap<string, string> = await treeOf({ root: fixture.root, },);
         let refused: unknown;
         try {
           await moveSourceFolder(moveOptions({
@@ -5861,7 +5945,7 @@ mod tests {
       name: 'answers a dry run of such a folder with each target folder and the lines its index carries, and writes nothing',
       fn: async () => {
         const fixture = await makeFixture();
-        const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
+        const before: ReadonlyMap<string, string> = await treeOf({ root: fixture.root, },);
         const report: MoveReport = await moveSourceFolder(moveOptions({
           fixture,
           sourceFolder: 'native/split_folder',
@@ -6841,10 +6925,10 @@ mod tests {
         );
         await writeFile(
           alpha,
-          `${(await readFile(
+          `${withoutTrailingNewlines({ text: await readFile(
             alpha,
             'utf8',
-          )).replace(/\n+$/u, '',)}\n#[cfg(test)]\n#[path = "quiet_tests.rs"]\nmod quiet_tests;\n`,
+          ), },)}\n#[cfg(test)]\n#[path = "quiet_tests.rs"]\nmod quiet_tests;\n`,
         );
         await appendAllowLines({
           fixture,
@@ -6997,7 +7081,7 @@ mod tests {
           stood,
           'dir',
         );
-        const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
+        const before: ReadonlyMap<string, string> = await treeOf({ root: fixture.root, },);
         let refusal = '';
         try {
           await moveSourceFolder(moveOptions({
@@ -8335,9 +8419,9 @@ mod tests {
             return line.trimEnd().endsWith(mark,);
           },),).toBe(true,);
         }
-        expect(docLines.map(function textOf(line): string {
-          return line.replace(/^\/\/\/ /u, '',);
-        },).join(' ',).replace(/\s+/gu, ' ',),).toBe(A_LONG_SHELF_PURPOSE.replace(/\s+/gu, ' ',),);
+        expect(singleSpaced({ text: docLines.map(function textOf(line): string {
+          return line.startsWith('/// ',) ? line.slice(4,) : line;
+        },).join(' ',), },),).toBe(singleSpaced({ text: A_LONG_SHELF_PURPOSE, },),);
       },
     },),
 
@@ -8399,10 +8483,10 @@ path = "src/native/source_folder/first_module_tests.rs"
         );
         await writeFile(
           published,
-          `${(await readFile(
+          `${withoutTrailingNewlines({ text: await readFile(
             published,
             'utf8',
-          )).replace(/\n+$/u, '',)}\nsource_folder::first_module::Second field Second::new\n`,
+          ), },)}\nsource_folder::first_module::Second field Second::new\n`,
         );
         await mkdir(
           join(
