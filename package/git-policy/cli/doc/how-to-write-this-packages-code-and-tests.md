@@ -2369,8 +2369,13 @@ and not for `CLI_GIT_TEST_ROOT`,
 because the fixture-root variable is set on every run,
 the container gate's tmpfs included,
 so only a second variable can say "this run has a real subvolume".
-A call that names a directory on btrfs runs those controls for real,
-as in `CLI_GIT_REAL_BTRFS_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture cargo nextest run --locked --offline --lib --features test-only-switches subvolume_no_data_is_lost`.
+A call that names a directory on btrfs runs those controls for real:
+
+```sh
+CLI_GIT_REAL_BTRFS_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture \
+  cargo nextest run --locked --offline --lib --features test-only-switches subvolume_no_data_is_lost
+```
+
 A call that names nothing prints one `REAL BTRFS CONTROL NOT RUN` line per control and passes,
 and a call that names a directory that is not on btrfs fails them with the filesystem it found,
 so no real arm can pass without a real subvolume under it.
