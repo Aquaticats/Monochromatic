@@ -2411,7 +2411,7 @@ const step16Steps: Record<string, (checked: Options) => void> = {
  The wrapper builds are asynchronous, so the caller must wait for the selected step before reporting success.
  A Map also keeps inherited names such as constructor out of the command line.
  */
-const commands: ReadonlyMap<string, (checked: Options) => void | Promise<void>> = new Map(Object.entries({
+const commands: ReadonlyMap<string, ((checked: Options) => void) | ((checked: Options) => Promise<void>)> = new Map(Object.entries({
   ...steps,
   ...step4Steps,
   ...gateSteps,
