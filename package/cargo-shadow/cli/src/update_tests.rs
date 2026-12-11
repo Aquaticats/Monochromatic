@@ -21,6 +21,11 @@ use crate::cargo_run::{
     CargoOutcome,
     CargoRunner,
 };
+use crate::constants::MANIFEST_NAME;
+use crate::crates::{
+    CATALOG_ROOT_CRATE_DIR,
+    locked_crate_dirs,
+};
 use crate::http::RegistryError;
 use crate::lockfile::LockedVersion;
 use crate::policy::VersionRecord;
@@ -38,6 +43,10 @@ use crate::update::{
 
 const REGISTRY: &str = "registry+https://github.com/rust-lang/crates.io-index";
 const CRATE_DIR: &str = "package/u/one";
+
+/// The manifest of a crate root,
+/// which the discovery reads to tell the crate at the catalog root from a bare lockfile.
+const MANIFEST: &str = "[package]\nname = \"fixture\"\nversion = \"0.0.0\"\n";
 
 fn now() -> i64 {
     return parse_rfc3339_millis("2026-10-29T12:00:00Z").expect("a fixed time");
@@ -217,20 +226,31 @@ fn world(
     before: &str,
     catalog_text: &str,
 ) -> World {
+    return world_at(CRATE_DIR, before, catalog_text);
+}
+
+/// The same world with its one crate root at `crate_dir`,
+/// which is `CRATE_DIR` for every control below `package/`
+/// and `.` for the crate whose folder is the catalog root.
+fn world_at(
+    crate_dir: &str,
+    before: &str,
+    catalog_text: &str,
+) -> World {
     let root = scratch();
-    fs::create_dir_all(root.path().join(CRATE_DIR)).expect("crate dir");
-    fs::write(root.path().join(CRATE_DIR).join("Cargo.lock"), before).expect("lock");
+    fs::create_dir_all(root.path().join(crate_dir)).expect("crate dir");
+    fs::write(root.path().join(crate_dir).join("Cargo.lock"), before).expect("lock");
     let catalog: PathBuf = root.path().join("rust-catalog.toml");
     fs::write(&catalog, catalog_text).expect("catalog");
     return World {
         root,
-        dirs: vec![CRATE_DIR.to_string()],
+        dirs: vec![crate_dir.to_string()],
         catalog,
     };
 }
 
 fn lock_of(world: &World) -> String {
-    return fs::read_to_string(world.root.path().join(CRATE_DIR).join("Cargo.lock"))
+    return fs::read_to_string(world.root.path().join(&world.dirs[0]).join("Cargo.lock"))
         .expect("read the lock");
 }
 
@@ -609,6 +629,66 @@ fn a_cargo_failure_restores_every_lockfile_and_is_returned_naming_the_crate() {
             assert_eq!(crate_dir, CRATE_DIR);
             assert!(output.contains("ghost"));
         }
+        other => panic!("expected a cargo failure, got {other:?}"),
+    }
+    assert_eq!(lock_of(&world), lock_with("0.9.0"));
+}
+
+#[test]
+fn a_crate_at_the_catalog_root_is_updated_and_a_dry_run_restores_its_lockfile() {
+    let mut world = world_at(CATALOG_ROOT_CRATE_DIR, &lock_with("0.9.0"), "");
+    fs::write(world.root.path().join(MANIFEST_NAME), MANIFEST).expect("the root manifest");
+    world.dirs = locked_crate_dirs(world.root.path()).expect("the discovery reads the tree");
+    let cargo: FakeCargo = cargo_resolving(&lock_with("1.0.0"));
+    let registry: FakeRegistry = FakeRegistry {
+        histories: BTreeMap::from([("dep".to_string(), downgrading_history())]),
+    };
+
+    let report = run(
+        &world,
+        &settings(),
+        &cargo,
+        &registry,
+        true,
+        &UpdateKind::Full,
+    )
+    .expect("dry run");
+
+    assert!(!report.written);
+    assert_eq!(report.added, vec![dep("1.0.0")]);
+    assert_eq!(lock_of(&world), lock_with("0.9.0"));
+}
+
+/// A cargo that fails in the crate at the catalog root names that crate root as `.`,
+/// and not as an empty place or a path with a leading slash.
+#[test]
+fn a_cargo_failure_at_the_catalog_root_names_the_catalog_root() {
+    let mut world = world_at(CATALOG_ROOT_CRATE_DIR, &lock_with("0.9.0"), "");
+    fs::write(world.root.path().join(MANIFEST_NAME), MANIFEST).expect("the root manifest");
+    world.dirs = locked_crate_dirs(world.root.path()).expect("the discovery reads the tree");
+    let cargo: FakeCargo = FakeCargo {
+        commands: RefCell::new(Vec::new()),
+        resolved: String::new(),
+        fail: true,
+    };
+    let registry: FakeRegistry = FakeRegistry {
+        histories: BTreeMap::new(),
+    };
+
+    let result = run(
+        &world,
+        &settings(),
+        &cargo,
+        &registry,
+        false,
+        &UpdateKind::Full,
+    );
+
+    match result {
+        Err(UpdateError::Cargo {
+            crate_dir,
+            ..
+        }) => assert_eq!(crate_dir, CATALOG_ROOT_CRATE_DIR),
         other => panic!("expected a cargo failure, got {other:?}"),
     }
     assert_eq!(lock_of(&world), lock_with("0.9.0"));

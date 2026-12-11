@@ -613,6 +613,16 @@ found by a walk that enters a folder a file system is mounted at below `package/
 so a crate root such a mount shows is checked like the repository's own and nothing is removed by that reading
 (`src/crates.rs`,
 `collect_at_depth`).
+The catalog root itself is a crate root too when it holds both `Cargo.toml` and `Cargo.lock`,
+which is the layout of a repository that is a single crate;
+that crate is named `.` in every line these commands print,
+is listed before the crates under `package/`,
+and has its lockfile checked,
+updated and restored beside theirs
+(`catalog_root_is_a_crate` in `src/crates.rs`).
+A catalog root holding only one of those two files is not a crate root:
+a lockfile with no manifest beside it describes no crate of that folder,
+and a manifest with no lockfile has nothing for these commands to hold to the policy.
 There is no `--reconcile` and no `verify` command,
 because pnpm has neither.
 pnpm 12.16.1 checks every entry already in the lockfile against `minimumReleaseAge` and `trustPolicy` whenever it installs,
