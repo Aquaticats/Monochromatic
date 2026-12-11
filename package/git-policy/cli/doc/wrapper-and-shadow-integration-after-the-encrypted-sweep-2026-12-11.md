@@ -116,14 +116,76 @@ The [current kernel checks](zfs-startup-and-worktree-checks-on-the-current-kerne
 name the separate experiments and their limits.
 The wrapper's Rust sources stayed unchanged from the gate through `20a278396e`.
 
+### A refused snapshot batch and the combined run at 2026-12-11T18:36:01-05:00
+
+On the current kernel a refused destroy request removed a snapshot that the error list did not mention.
+The [OpenZFS investigation](../../../../doc/troubleshooting/openzfs-2-4-5-destroys-a-prefix-of-a-refused-snapshot-batch.md)
+records the separate outcomes on the two module versions.
+At `cd0cd4414b` the wrapper keeps each missing answer as `unknown` on disk.
+A retry checks the recorded identities against the pool before settling them.
+The [guest checks](zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md)
+cover the real refusal and retry,
+worktree adds,
+the forced removal checks and the limits of a power test on the rented backend.
+
+At `e5d36e1735` all 13745 selected Rust tests passed,
+but Clippy reported `clippy::cloned_ref_to_slice_refs` twice in `removal_head_destroy_tests.rs`.
+Clippy exited 101 and the driver reported `GATE-END=1`.
+After `4379086317` brought in the guest pool checks,
+`a92c8d7833` changed the expectations to borrow the names with `std::slice::from_ref`.
+
+Codex repeated `native:rented:gate` from a detached checkout of `a92c8d7833`.
+The Ubuntu 26.04 machine booted `7.0.0-28-generic`.
+The namespace controls,
+base image,
+compile,
+suite and Clippy stages all returned zero.
+Nextest reported 13745 passed and 65 skipped.
+Counting distinct pass names gave the same total despite the repeated output.
+They include `a_partial_batch_is_unknown_on_disk_until_a_retry_checks_each_identity`
+and `a_delivered_record_whose_index_file_is_gone_is_settled`.
+The unit log had 390 passes.
+The type check passed and Oxlint reported no warnings or errors across 716 files.
+The driver reported `GATE-END=0` and exited zero.
+After Codex removed the machine,
+`mvm --backend ovh list` reported no VMs.
+The `split:left` check at `c2cda3c95a` read all 13 parts as done.
+
+A separate local unit run reached the launcher's 640-task limit.
+The cgroup recorded 11 refused task creations.
+With the same code,
+CPU and memory limits and a ceiling of 1720 tasks,
+the run reached 695 tasks with no refused creations and all 390 cases passed.
+These limits only applied to the test launcher.
+
+### Guest tooling checked at 2026-12-11T18:36:01-05:00
+
+The guest cleanup now checks which image backs the pool before removing it or its files.
+The [fixture instructions](../../../zfs/request-to-openzfs-kernel-device/e2e/README.md)
+describe what to inspect when it refuses.
+In the live wrong-image case,
+both setup and teardown refused to destroy `zfsstep10`.
+The pool identities and image digests survived.
+The tooling run at `4be2f4b400` passed,
+including 20 cleanup cases for the checkout and snapshot fixtures.
+After the command types and failure messages changed at `f8e1fd6dc6` and `5745d15bc1`,
+the tooling type check and all 58 backend checks passed.
+The command line rejected `constructor` as unknown and refused the power-cycle command `zfs-add` on OVH.
+
+Oxlint reported no errors or warnings on the six selected fixture files.
+The existing ZFS driver `e2e/run-fixture.ts` still has lint findings.
+The same 492 rules reported 453 warnings and 151 errors there,
+down from 540 warnings and 163 errors on the base.
+The separate wrapper gate does not include this file.
+
 ## The shadow checks
 
 Codex ran each package's release tests and checked the built programs in disposable homes.
-The final suite counts include the new release ordering controls only once.
+The totals use each package's latest suite including the release ordering and singular count controls.
 
 - `cargo-shadow` passed 1550 tests with 30 skipped.
   A catalog-root crate survived the shim's install step and a frozen check verified the lock.
-- `mpm-shadow` passed 1612 with 9 skipped.
+- `mpm-shadow` passed 1613 with 9 skipped.
   The new controls reproduced the selection of a higher version between requests.
   The [release fallback record](../../../../doc/troubleshooting/watchexec-2.9.0-release-carries-no-assets.md)
   includes the built program's lookup of `watchexec`.
@@ -139,7 +201,7 @@ The final suite counts include the new release ordering controls only once.
   The consumer reached the real search tool past another shadow copy.
   With only the shadow left the command exited 127.
 
-The four suites reported 3723 passes and 41 skips in total.
+The four suites reported 3724 passes and 41 skips in total.
 The package formatting and Clippy checks passed.
 The repository's additional Rust lint coverage is incomplete.
 The [Dylint issue](../../../../doc/troubleshooting/dylint-linting-does-not-build-against-the-locked-nightly.md)
@@ -147,3 +209,27 @@ kept `rust/avoidable-closure` from running.
 The separate `rust/file-order-in-folder` diagnostic at `src/lib.rs`
 concerns the existing crate alias.
 These checks did not publish a release or install a new workstation wrapper.
+
+### The merged updater on 2026-12-11T18:34:11-05:00
+
+Codex checked the built `mpm-shadow` against GitHub and two disposable repositories.
+The `watchexec` release `v2.9.0` listed no assets and `v2.8.0` listed 132.
+A plan containing just that tool had no lock.
+The other repository had the committed plan and lock from `c2cda3c95a`.
+In both repositories `update watchexec` warned about the skipped version and chose `2.8.0`.
+The fresh lock had the same complete entry as the existing lock,
+with Linux archives for x64 and arm64 on both glibc and musl.
+The 69-tool plan and lock stayed byte for byte identical to the committed files.
+Both runs passed `install --lockfile-only --frozen-lockfile --offline`.
+This checks resolution and the lock digest.
+It does not install the archives or establish that a later nightly update has moved the tool.
+
+The run exposed the singular count in the fresh result as `1 tools`.
+At `f72bba4fd1` the focused selection failed 9 of 194 cases.
+At `1b1c59c8e4` every selected case passed as part of the 1613-test suite.
+Both Clippy configurations passed.
+After import sorting at `2b6904611b` the formatting check passed.
+The merged binary reported `1 tool moved` and `1 tool, digest verified`.
+The fresh lock was byte for byte the same before and after the wording change.
+The daily updater's `readUpdateReport` produced the same result for both wordings in all three affected fixtures.
+Changing the per-tool status word changed its answer in each one.
