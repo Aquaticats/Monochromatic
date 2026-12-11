@@ -62,8 +62,11 @@ Items below wait here for that review (answered items from 2026-12-11 moved to `
 
 - Held individual public-facing step (`oxlint 1.97.0` `**/uses` symlink walk,
   commits `444ecf75a0` and `74751dcba5`):
-  on `2026-12-11T11:30:48-05:00`,
-  the owner approved creating the public reproduction repository while holding the upstream issue filing for a separate approval once the repro repo and CI runs are ready
+  the approved public reproduction repository is live at
+  `https://github.com/Aquaticat/oxlint-ignore-patterns-symlink-walk-reproduction` (`b07df93`) with two verified red CI
+  runs (`48827081702` `push` and `48827089736` `workflow_dispatch`,
+  each green on the `--ignore-pattern` control and red on the config `ignorePatterns` assertion).
+  Only the upstream issue filing itself awaits explicit owner approval
   (`doc/troubleshooting/oxlint-walks-uses-symlinks-that-config-ignore-patterns-cannot-prune.md` and its sibling `.patch`).
 
 ## Veto open: what the trial coordinator (Gemini 4 Neon) decided on the wrapper's split (recorded 2026-12-09T14:29:21-05:00)

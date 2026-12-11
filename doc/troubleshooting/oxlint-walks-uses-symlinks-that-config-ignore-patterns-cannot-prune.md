@@ -670,14 +670,17 @@ Checked on 2026-12-10 against tag `oxlint_v1.97.0`:
     the harness under "Verification" is the one that produced the numbers above.
 7.  A reproduction repository others can run,
     with two red CI runs:
-    not created.
-    It needs a repository in the poster's account,
-    and nothing here authorizes that.
+    created on `2026-12-11T11:36:35-05:00` (approved by the owner) at
+    `https://github.com/Aquaticat/oxlint-ignore-patterns-symlink-walk-reproduction` (`b07df93`),
+    with two verified red CI runs where the `--ignore-pattern` control step passes and the config `ignorePatterns`
+    assertion step fails:
+    `https://github.com/Aquaticat/oxlint-ignore-patterns-symlink-walk-reproduction/actions/runs/48827081702` (`push`)
+    and
+    `https://github.com/Aquaticat/oxlint-ignore-patterns-symlink-walk-reproduction/actions/runs/48827089736`
+    (`workflow_dispatch`).
 8.  Verdict:
-    no recommendation to file in this round.
-    Items 1 to 6 hold,
-    item 7 does not,
-    and only the poster can clear it.
+    items 1 to 7 all hold;
+    filing the upstream issue remains held pending explicit owner approval of that individual public-facing action.
 
 ### Risk to the poster
 
