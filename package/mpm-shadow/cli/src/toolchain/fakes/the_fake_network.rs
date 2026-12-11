@@ -50,6 +50,8 @@ pub(crate) struct FakeHttp {
     /// Every URL requested,
     /// in order.
     requests: RefCell<Vec<String>>,
+    /// A reply consumed by the next request for this URL before the usual replies.
+    once: RefCell<Vec<(String, Vec<u8>)>>,
     /// URL to served body.
     bodies: RefCell<Vec<(String, Vec<u8>)>>,
     /// URL to failure message,
@@ -71,6 +73,17 @@ impl FakeHttp {
         body: &[u8],
     ) {
         self.bodies
+            .borrow_mut()
+            .push((url.to_string(), body.to_vec()));
+    }
+
+    /// Serves a different first reply when the publisher changes a list between requests.
+    pub(crate) fn serve_once(
+        &self,
+        url: &str,
+        body: &[u8],
+    ) {
+        self.once
             .borrow_mut()
             .push((url.to_string(), body.to_vec()));
     }
@@ -111,6 +124,10 @@ impl FakeHttp {
         &self,
         url: &str,
     ) -> Option<Vec<u8>> {
+        let mut once = self.once.borrow_mut();
+        if let Some(index) = once.iter().position(|(served, _)| return served == url) {
+            return Some(once.remove(index).1);
+        }
         for (served, body) in self.bodies.borrow().iter() {
             if served == url {
                 return Some(body.clone());

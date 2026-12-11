@@ -512,3 +512,42 @@ fn a_pinned_range_whose_tag_does_not_continue_the_prefix_with_a_version_is_refus
         "{error:?}"
     );
 }
+
+/// What:
+/// A repository publishes a higher version between the prefix search and the fallback.
+/// Why:
+/// The version chosen on the first read is the upper bound even if the list changes.
+/// A backport can precede the skipped tag,
+/// so list position alone cannot decide this case.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// serveOnce(["tool-v2.2.0"]);
+/// serve(["tool-v3.0.0", "tool-v2.1.0", "tool-v2.2.0", "tool-v1.9.9"]);
+/// expect(resolve().version).toBe("2.1.0");
+/// ```
+#[test]
+fn a_prefixed_fallback_stays_below_the_version_selected_on_the_first_read() {
+    let mut rig = Rig::new();
+    let declaration = prefixed(&mut rig);
+    let url: String = page_url(1);
+    let empty = listed_empty("tool-v2.2.0", false, false);
+    rig.http.serve_once(&url, format!("[{empty}]").as_bytes());
+    let changed = [
+        listed_empty("tool-v3.1.0", false, false),
+        listed("tool-v3.0.0", false, false),
+        listed("tool-v2.1.0", false, false),
+        empty,
+        listed("tool-v1.9.9", false, false),
+    ];
+    rig.http
+        .serve(&url, format!("[{}]", changed.join(", ")).as_bytes());
+    let (resolution, warnings) =
+        resolve_github_with_its_warnings(&rig.context(), &declaration, "o/r", None)
+            .expect("the backport qualifies even before the skipped tag");
+    assert_eq!(resolution.version, "2.1.0");
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(warnings[0].contains("tool-v2.2.0 lists no release asset at all"));
+    assert!(!warnings[0].contains("tool-v3."), "{warnings:?}");
+    assert_eq!(rig.http.requests(), vec![url.clone(), url]);
+}
