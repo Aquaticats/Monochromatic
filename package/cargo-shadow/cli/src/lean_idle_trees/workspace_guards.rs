@@ -30,9 +30,10 @@ use std::path::{
     PathBuf,
 };
 /// What:
-/// `pub fn ledger_roots(trees: &[Tree], deadline: &Deadline) -> Vec<(PathBuf, PathBuf)>` is every tree among them whose ledger names
+/// `pub fn ledger_roots(trees: &[Tree], deadline: &Deadline) -> Option<Vec<(PathBuf, PathBuf)>>` is every tree among them whose ledger names
 /// a workspace,
-/// with that workspace.
+/// with that workspace,
+/// and nothing when the deadline stopped the read.
 /// Why:
 /// The guard against removing a tree that holds another tree's workspace must cover the whole base.
 /// A pass that continues after a recorded position judges only the trees after it,
@@ -40,29 +41,29 @@ use std::path::{
 /// Only the ledger is read,
 /// never the dependency information,
 /// so a guard costs one small file read where identifying an unlabelled tree costs a walk over its dependency files.
-/// Reading stops at the deadline:
-/// a guard list that grew after it passed would guard trees the pass no longer judges,
-/// which it does not need,
-/// because a pass past its deadline judges nothing and so removes nothing.
+/// Reading stops at the deadline,
+/// and a read it stopped answers nothing:
+/// a guard list short of one tree is a list a removal may not rest on,
+/// because the tree it is missing could be the one whose workspace lies inside a tree this pass would remove.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const ledgerRoots = (trees: Tree[], deadline: Deadline): [string, string][] => trees.flatMap((tree) => { if (deadline.passed()) return []; const root = readLedger(tree.path); return root === undefined ? [] : [[tree.path, root]]; });
+/// export const ledgerRoots = (trees: Tree[], deadline: Deadline): [string, string][] | undefined => { const roots: [string, string][] = []; for (const tree of trees) { if (deadline.passed()) return undefined; const root = readLedger(tree.path); if (root !== undefined) roots.push([tree.path, root]); } return roots; };
 /// ```
 pub fn ledger_roots(
     trees: &[Tree],
     deadline: &Deadline,
-) -> Vec<(PathBuf, PathBuf)> {
+) -> Option<Vec<(PathBuf, PathBuf)>> {
     let mut roots: Vec<(PathBuf, PathBuf)> = Vec::new();
     for tree in trees {
         if deadline.passed() {
-            break;
+            return None;
         }
         if let Some(root) = read_ledger(&tree.path) {
             roots.push((tree.path.clone(), root));
         }
     }
-    return roots;
+    return Some(roots);
 }
 
 /// What:

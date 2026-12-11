@@ -17,6 +17,8 @@ use std::path::{
     PathBuf,
 };
 
+/// The run's deadline.
+use crate::lean_identity::Deadline;
 /// The locks of the profile directory.
 use crate::lean_lock_probe::{
     HeldLocks,
@@ -24,12 +26,19 @@ use crate::lean_lock_probe::{
     describe_held,
     lock_profile_directory,
 };
-/// The scan of the processes.
+/// The scan of the processes and the answer a scan the deadline stopped gives.
 use crate::lean_proc_scan::{
     ScanReport,
     identities_of_existing,
     scan_processes,
 };
+
+/// The tests of the proof a profile directory yields,
+/// declared here so this module answers for its own controls.
+/// `#[path]` keeps its file beside this one and named for what it holds.
+#[cfg(test)]
+#[path = "lean_guard_tests.rs"]
+mod lean_guard_tests;
 
 /// What:
 /// `pub const NO_LOCK_FILE: &str` is the reason a directory with no Cargo lock file cannot be shown quiescent.
@@ -93,8 +102,8 @@ pub enum Guard {
 }
 
 /// What:
-/// `pub fn guard_profile(profile: &Path, environment: &GuardEnvironment) -> Guard` takes the build locks of the directory
-/// without waiting and scans every process for uses under it.
+/// `pub fn guard_profile(profile: &Path, environment: &GuardEnvironment, deadline: &Deadline) -> Guard` takes the build locks of the
+/// directory without waiting and scans every process for uses under it.
 /// Why:
 /// A busy lock,
 /// a queued waiter,
@@ -103,14 +112,18 @@ pub enum Guard {
 /// a process whose working directory,
 /// program,
 /// open file or mapped file lies under it blocks only the entries it touches (`ScanReport::blocks`).
+/// A scan the deadline stopped skips the directory too:
+/// the processes it never reached are the uncertain part of the proof,
+/// and no removal may rest on it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function guardProfile(profile: string, env: GuardEnvironment): Guard
+/// export function guardProfile(profile: string, env: GuardEnvironment, deadline: Deadline): Guard
 /// ```
 pub fn guard_profile(
     profile: &Path,
     environment: &GuardEnvironment,
+    deadline: &Deadline,
 ) -> Guard {
     let locks: HeldLocks = match lock_profile_directory(profile, &environment.lock_table) {
         LockOutcome::Held(held) => held,
@@ -134,12 +147,25 @@ pub fn guard_profile(
         }
     };
     let identities = identities_of_existing(locks.names());
-    let scan: ScanReport = scan_processes(
+    // What: a scan the deadline stopped skips the profile directory, and the reason says so.
+    // Why: a report of the processes the scan reached would read as "no process uses this" about a path whose holders it never looked
+    // for, and this guard is what stands between a removal and a running build.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scan = scanProcesses(env.procRoot, [profile], identities, env.ownPid, deadline); if (scan === undefined) return { skip: 'the deadline passed while scanning the processes, so nothing was removed' };
+    // ```
+    let Some(scan): Option<ScanReport> = scan_processes(
         &environment.proc_root,
         &[profile],
         &identities,
         environment.own_pid,
-    );
+        deadline,
+    ) else {
+        return Guard::Skip(String::from(
+            "the deadline passed while scanning the processes, so nothing was removed",
+        ));
+    };
     let proof: String = format!("{}; {}", describe_held(&locks), scan.describe());
     return Guard::Ready(Guarded {
         locks,

@@ -3495,6 +3495,12 @@ Every kept tree is counted by the kind of reason it was kept for,
 and a tree nothing identifies has a count of its own rather than the phrase a tree whose workspace is gone has
 (`kept by reason: 9 what names it is gone or retired, and its period has not passed; 2 nothing identifies its workspace, and its period has not passed; 4 its workspace is there, ...`;
 Low 6 of the alpha.21 read).
+A tree whose own directories were last written within its idle period says so in its own sentence,
+`the newest write among its own directories was N s ago, within the M s period`,
+rather than the sentence a tree the walk over every unit judged,
+because that walk was not made for it:
+the time of a directory is a lower bound of the tree's newest write,
+so the tree cannot be old enough whatever its units say.
 A tree kept only because a pin file or a ledger could not be read switched retirement off has a count of its own,
 `its toolchain would be retired, and a pin file or a ledger this pass could not read may name it`,
 rather than the count a tree whose workspace is there has:
@@ -3812,12 +3818,29 @@ In the plan's order that pass came second and starved the Podman pass of the dea
 What a deadline cuts off waits for the next run,
 and each of the two long passes continues where it stopped:
 
-- The idle-trees pass reads one tree and judges it before it reads the next,
-  so a pass the deadline cuts has already decided every tree it read:
-  the tree whose read the deadline stopped is the last one it reads,
-  it is kept under its own reason,
-  which names the file,
-  and the position is recorded after it.
+- The idle-trees pass reads two things of every tree of its window before it judges one,
+  and then judges the whole window oldest write first.
+  The first read is the ledger of every tree of the base,
+  which is the guard against removing a tree that holds another tree's workspace;
+  the second is one age per tree,
+  the newest time among its root,
+  its profile directories and their working directories.
+  A deadline that ends either read judges nothing and says which read it ended,
+  because a removal needs the whole base's records as its guard,
+  and a window cut short would spend the next pass on the front this one already read.
+  The order is that age,
+  which is a lower bound of the tree's newest write:
+  a tree whose own directories were written within its idle period cannot be old enough,
+  so it is kept without the walk over every unit it holds,
+  and a tree with an older age is walked as before.
+  Measured 2026-11-12 on this host,
+  a pass in the file system's own order judged 12,555 of 56,521 trees in 1,190 s,
+  freed 5.36 GiB in two trees,
+  and reached the first of them 610 s in,
+  while the ordered pass reached the two trees that would have gone within 610 s.
+  The count of judged trees no longer indexes a place in that order,
+  so the position a cut pass records is the last tree it reached along the path order,
+  and a pass that judged its whole window leaves no position.
   The line that says how far a cut pass got,
   `the deadline passed after J of N trees`,
   counts a tree that was gone before the pass judged it as judged,
@@ -3826,9 +3849,24 @@ and each of the two long passes continues where it stopped:
   and the line `read the recorded workspace of N trees in S s` counts the trees whose recorded workspace was read rather than the
   trees the pass was given
   (Low 2 of the same read).
-  A pass that reads every tree before judging any of them judged nothing when its deadline went on reading,
+  A pass that reads every tree's workspace before judging any of them judged nothing when its deadline went on reading,
   recorded no position and read the same trees again next time
   (Medium 2 of the second-pass read of `0.1.5-alpha.22`).
+- The three reads that reach past one tree carry the same deadline and answer a cut of their own,
+  so no count and no removal rests on a read the bound ended:
+  the listing of the base answers no listing at all,
+  and the trees pass or the units pass says that the deadline passed while listing rather than report a part of the base as the base;
+  the walk that finds a tree's profile directories answers that the deadline passed while finding them,
+  so the tree stays and no lock nothing took is counted as a proof;
+  and the scan of `/proc` answers nothing at all rather than the report of the processes it read,
+  so the guard,
+  the tree removal,
+  the run-record retention and the toolchain retirement remove nothing,
+  and the run-record summary names the directories it left.
+  A partial scan is the one answer that must never be read as "no process uses this":
+  the processes it never reached are exactly the ones that could hold the entry.
+  The deletion walk of a claimed tree still has no bound of its own,
+  which is the decision recorded below.
 - The idle-trees pass and the units pass record the last tree and the last profile directory they judged,
   in one line each,
   in `lean-progress` under `$XDG_STATE_HOME/cargo-shadow`,
@@ -4092,11 +4130,12 @@ measured 2026-11-10 on this machine:
   0.71 s per tree including the removal of 511.49 GiB,
   so a pass over every
   tree costs about 6.6 h at today's size.
-  Before it judges anything it reads every tree's recorded workspace,
+  That build read every tree's recorded workspace before it judged any of them,
   and under the load of that day
   (a load average of 70 to 148,
   a build base with 18 GiB free) that fixed read alone ran past an hour;
-  the pass now says how long it took.
+  the pass now reads one tree's workspace and judges it before it reads the next,
+  and says how long the reads of a pass took.
 - The units pass judged 1,782 of 68,755 profile directories in the 921 s a planning pass had left after
   listing them (0.52 s each,
   `lean run --dry-run --only units --deadline-minutes 30`),

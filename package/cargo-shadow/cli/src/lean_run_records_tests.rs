@@ -636,3 +636,46 @@ fn the_records_pass_weighs_an_age_on_the_corrected_clock_and_not_the_wall_clock(
         "a record thirteen days old to the corrected clock was judged against the wall clock: {joined}"
     );
 }
+
+/// What:
+/// the scan of every process is the proof a record's removal rests on,
+/// and it reads a descriptor table and a mapping table for every process of the machine.
+/// Why:
+/// A scan the deadline stopped read some processes and not the rest,
+/// and the ones it never reached are exactly the ones that could be using a record:
+/// a sweep that read the part of the scan it saw as "no process uses this" would remove a record a run is writing.
+/// The control is the same record with a deadline that has not passed,
+/// which is removed.
+#[test]
+fn a_record_whose_scan_the_deadline_stopped_is_not_removed() {
+    let root = scratch();
+    let directory: PathBuf = root.path().join("verification");
+    let kept: PathBuf = record(&directory, "test-abc123", 4096, 30 * DAY);
+    let mut log: Vec<String> = Vec::new();
+    let stopped: RecordsOutcome = sweep_run_records(
+        &directory,
+        &POLICY,
+        &real_environment(),
+        NOW,
+        false,
+        &Deadline::after(Duration::ZERO),
+        length_bytes,
+        &mut log,
+    );
+    assert!(
+        stopped.cut,
+        "the answer says the scan the removals rest on did not finish: {stopped:?}"
+    );
+    assert_eq!(
+        stopped.removed, 0,
+        "a scan the deadline stopped removes nothing: {stopped:?}"
+    );
+    assert!(
+        kept.exists(),
+        "a record no scan cleared is not removed, whatever its age"
+    );
+    // The control: the same record with a deadline that has not passed is removed.
+    let whole: RecordsOutcome = sweep(&directory, &POLICY);
+    assert_eq!(whole.removed, 1, "{whole:?}");
+    assert!(!kept.exists(), "the record was removed by the control");
+}

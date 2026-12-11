@@ -26,6 +26,7 @@ use super::idle_policy_and_verdicts::TreeVerdict;
 use crate::lean_build_trees::{
     ActivityUnknown,
     Tree,
+    WalkUnknown,
     last_activity,
     profile_dirs_of,
 };
@@ -106,8 +107,30 @@ pub(super) fn collect_one(
     let held_mounts: Vec<std::os::fd::OwnedFd> =
         crate::lean_mounts::hold_the_mounts_at(mount_points);
     let mut held: Vec<Guarded> = Vec::new();
-    for profile in profile_dirs_of(&tree.path) {
-        match guard_profile(&profile, environment) {
+    // What: `profile_dirs_of(&tree.path, deadline)` answers a walk the deadline stopped as a skip, and removes nothing.
+    // Why: the locks of a profile directory the walk never found are locks nothing took, so the proof this removal rests on is
+    // unfinished (Low 4 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const profiles = profileDirsOf(tree.path, deadline); if (profiles.kind === 'deadline-passed') return { skip: 'the deadline passed while looking for its profile directories' }; if (profiles.kind === 'folder-not-read') return { skip: `${profiles.notRead.folder}: ${profiles.notRead.why}` };
+    // ```
+    let profiles: Vec<PathBuf> = match profile_dirs_of(&tree.path, deadline) {
+        Ok(found) => found,
+        Err(WalkUnknown::DeadlinePassed) => {
+            return TreeVerdict::Skip(String::from(
+                "the deadline passed while looking for its profile directories, so nothing was removed",
+            ));
+        }
+        Err(WalkUnknown::FolderNotRead(not_read)) => {
+            return TreeVerdict::Skip(format!(
+                "the folder {:?} could not be listed, so its profile directories were not all found: {}",
+                not_read.folder, not_read.why
+            ));
+        }
+    };
+    for profile in profiles {
+        match guard_profile(&profile, environment, deadline) {
             Guard::Ready(ready) => held.push(ready),
             Guard::Skip(why) => return TreeVerdict::Skip(format!("{}: {why}", profile.display())),
         }
@@ -136,12 +159,25 @@ pub(super) fn collect_one(
             ));
         }
     }
-    let scan: ScanReport = scan_processes(
+    // What: `scan_processes` answers nothing when the deadline stopped it, and a cut scan is no proof of anything.
+    // Why: the processes it never reached are the uncertain part of the proof, and a removal that read the part it saw as "no
+    // process uses this" would remove what a process is using.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scan = scanProcesses(env.procRoot, [tree.path], [], env.ownPid, deadline); if (scan === undefined) return { skip: 'the deadline passed while scanning the processes, so nothing was removed' };
+    // ```
+    let Some(scan): Option<ScanReport> = scan_processes(
         &environment.proc_root,
         &[tree.path.as_path()],
         &[],
         environment.own_pid,
-    );
+        deadline,
+    ) else {
+        return TreeVerdict::Skip(String::from(
+            "the deadline passed while scanning the processes, so nothing was removed",
+        ));
+    };
     if let Some(used) = scan.blocks(&tree.path) {
         return TreeVerdict::Skip(format!(
             "pid {} uses {} as {}",

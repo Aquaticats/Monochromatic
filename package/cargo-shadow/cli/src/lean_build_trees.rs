@@ -66,6 +66,9 @@ mod directory_listing;
 mod list_trees;
 /// Which directories of a tree are profile directories.
 mod profile_directories;
+/// The newest write among a tree's own directories,
+/// which orders a pass by age without walking what each tree holds.
+mod recent_write;
 /// The source scopes a lead is read with.
 mod source_scopes;
 /// The tokens one prerequisite is written as and the ways its bytes can be read.
@@ -76,9 +79,11 @@ mod what_a_build_tree_holds;
 
 /// Re-exports the directory listing,
 /// the listing that answers a folder it could not list,
-/// and that answer itself.
+/// that answer itself,
+/// and why a walk of one tree did not finish.
 pub use self::directory_listing::{
     NotRead,
+    WalkUnknown,
     directories_of,
     directories_read,
     entries_of,
@@ -93,9 +98,11 @@ pub use self::list_trees::{
 pub use self::profile_directories::{
     INSIDE_PROFILE,
     profile_dirs_of,
-    profile_dirs_read,
     profile_without_a_lock_file,
 };
+/// Re-exports the newest write among a tree's own directories,
+/// which orders a pass without walking what each tree holds.
+pub use self::recent_write::recent_write_hint;
 /// Re-exports the question whether a directory of the base is a build tree,
 /// the answer for one that is not,
 /// and the names of the files Cargo writes at a build directory's top.
@@ -279,7 +286,21 @@ pub fn last_activity(
 ) -> Result<i64, ActivityUnknown> {
     let mut newest: i64 = 0;
     newest_in(tree, &mut newest).map_err(ActivityUnknown::FolderNotRead)?;
-    let profiles: Vec<PathBuf> = profile_dirs_read(tree).map_err(ActivityUnknown::FolderNotRead)?;
+    // What: `profile_dirs_of(tree, deadline)` answers why the walk did not finish, and the two answers stay apart.
+    // Why: a folder nothing could list keeps the tree for that reason, and a walk the deadline stopped is a tree the next pass
+    // judges first, which is the difference the pass's position rests on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const profile of profileDirsOf(tree, deadline) ?? []) { ... }
+    // ```
+    let profiles: Vec<PathBuf> = match profile_dirs_of(tree, deadline) {
+        Ok(found) => found,
+        Err(WalkUnknown::DeadlinePassed) => return Err(ActivityUnknown::DeadlinePassed),
+        Err(WalkUnknown::FolderNotRead(not_read)) => {
+            return Err(ActivityUnknown::FolderNotRead(not_read));
+        }
+    };
     for profile in profiles {
         // What: every listing in this loop answers a folder it could not list, and so does the tree's own folder above.
         // Why: `deps`, `incremental` and `examples` were listed by a call that dropped the error, so a fresh write in one of them
@@ -450,7 +471,7 @@ pub fn workspace_of(
     // const files = leadFiles(tree.path);
     // if ('notRead' in files) return { unreadFolder: files.notRead };
     // ```
-    let files: Vec<PathBuf> = match lead_files(&tree.path) {
+    let files: Vec<PathBuf> = match lead_files(&tree.path, deadline) {
         Ok(found) => found,
         Err(not_read) => {
             return Workspace::UnreadFolder {

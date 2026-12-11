@@ -36,8 +36,12 @@ use crate::lean_build_trees::{
     SourceScopes,
     Tree,
     TreeKind,
+    TreeListing,
+    WalkUnknown,
     Workspace,
     list_trees,
+    list_trees_with_the_folders_not_listed,
+    profile_dirs_of,
     workspace_of,
 };
 use crate::lean_identity::Deadline;
@@ -287,7 +291,7 @@ fn collected(base: &Path) -> (Vec<TreeOutcome>, Vec<String>) {
     // ```ts
     // const trees: Tree[] = listTrees(base);
     // ```
-    let trees: Vec<Tree> = list_trees(base);
+    let trees: Vec<Tree> = list_trees(base, &deadline()).expect("a fixture base is listed whole");
     let mut log: Vec<String> = Vec::new();
     let retired: HashSet<String> = HashSet::new();
     let collection = collect_idle_trees(
@@ -1934,7 +1938,8 @@ fn a_directory_holding_only_examples_is_a_profile_directory() {
     fs::create_dir_all(marked.join("examples")).expect("the marker");
     let plain: PathBuf = tree.join("notes");
     fs::create_dir_all(plain.join("something")).expect("a directory that is no profile");
-    let profiles: Vec<PathBuf> = crate::lean_build_trees::profile_dirs_of(&tree);
+    let profiles: Vec<PathBuf> = profile_dirs_of(&tree, &deadline())
+        .expect("the fixture's profile directories are all found");
     assert!(
         profiles.contains(&marked),
         "`examples` is one of the directories Cargo writes inside a profile directory: {profiles:?}"
@@ -2478,3 +2483,74 @@ fn a_fragment_that_is_not_confirmed_gone_is_a_lead_to_the_workspace() {
 }
 
 //endregion
+
+/// What:
+/// the base listing is the first read of the tree pass and the longest one before a tree is judged:
+/// with 55,881 trees on this host it listed the whole base before the first judgement.
+/// Why:
+/// A pass given a bound must say that it spent the bound listing rather than judge a part of a base and count it as the base.
+/// The control is the same fixture with a deadline that has not passed,
+/// which is listed whole.
+#[test]
+fn a_base_listing_the_deadline_stopped_answers_no_listing_at_all() {
+    // What: `_own_state` is a state directory of this test's own, because the listing reads no record but the pass around it does.
+    // Why: this tool's state directory is read from the environment, which in a test process is this account's own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownState = own();
+    // ```
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000064", None);
+    // What: an expired deadline is the state a pass reaches at the end of its bound.
+    // Why: the listing reads a directory per shard and one per shard's children, and the bound has to reach between them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stopped = listTreesWithTheFoldersNotListed(base, Deadline.after(0));
+    // ```
+    let stopped: Option<TreeListing> =
+        list_trees_with_the_folders_not_listed(&base, &Deadline::after(Duration::ZERO));
+    assert!(
+        stopped.is_none(),
+        "a listing the deadline stopped answers no listing at all, never a part of the base"
+    );
+    // The control: the same base with a deadline that has not passed is listed whole.
+    let whole: TreeListing = list_trees_with_the_folders_not_listed(&base, &deadline())
+        .expect("a fixture base is listed whole");
+    assert_eq!(
+        whole.trees,
+        vec![Tree {
+            path: tree,
+            kind: TreeKind::Legacy,
+        }]
+    );
+}
+
+/// What:
+/// the walk that finds a tree's profile directories is what the locks are taken on.
+/// Why:
+/// A walk the deadline stopped found some of them and not the rest,
+/// and a removal that locked the ones it found would rest on a proof it never finished making.
+/// The answer is its own:
+/// not a folder that could not be listed,
+/// which keeps a tree for another reason.
+#[test]
+fn a_profile_walk_the_deadline_stopped_answers_that_and_finds_no_directory() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000065", None);
+    let stopped: Result<Vec<PathBuf>, WalkUnknown> =
+        profile_dirs_of(&tree, &Deadline::after(Duration::ZERO));
+    assert_eq!(
+        stopped,
+        Err(WalkUnknown::DeadlinePassed),
+        "a walk the deadline stopped says so, and names no directory"
+    );
+    // The control: the same tree with a deadline that has not passed answers its profile directory.
+    let whole: Vec<PathBuf> = profile_dirs_of(&tree, &deadline())
+        .expect("a fixture tree's profile directories are found");
+    assert_eq!(whole, vec![tree.join("debug")]);
+}

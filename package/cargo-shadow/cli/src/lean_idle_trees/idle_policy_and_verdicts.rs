@@ -14,6 +14,8 @@
 //! type TreeOutcome = { tree: string; verdict: TreeVerdict };
 //! type TreeCollection = { outcomes: TreeOutcome[]; judged: number };
 //! ```
+/// Imports which read of every tree the deadline stopped before the pass judged one.
+use super::survey_and_order::SurveyCut;
 /// Imports the owned path type the outcomes carry.
 use std::path::PathBuf;
 /// The idle periods of mechanism C.
@@ -223,7 +225,7 @@ pub struct TreeOutcome {
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct TreeCollection {
     /// One outcome per tree that was judged,
-    /// in the order given.
+    /// in the order the pass judged them.
     pub outcomes: Vec<TreeOutcome>,
     /// How many of the trees it was given the pass judged before the deadline stopped it,
     /// which is the position the next run continues after.
@@ -236,4 +238,17 @@ pub struct TreeCollection {
     /// and the owner decides from a number whether the bar should weigh them
     /// (Medium 3 of the alpha.22 read).
     pub gone_lead_with_relative: usize,
+    /// Which read of every tree the deadline stopped before this pass judged one,
+    /// and nothing when it judged from the whole base.
+    /// Why it is kept:
+    /// a pass that judged nothing has to say what ended it,
+    /// and the records of the base and the age of its trees are two different reads with two different costs.
+    pub stopped_before_judging: Option<SurveyCut>,
+    /// The last tree this pass reached along the path order,
+    /// when it did not judge its whole window;
+    /// the next pass continues after it.
+    /// Why it is a path and not a count:
+    /// the pass judges the oldest write first,
+    /// so the count of judged trees indexes no place in the list.
+    pub resume_after: Option<PathBuf>,
 }

@@ -132,9 +132,33 @@ pub(crate) fn run_mechanism(
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const listing = treesInOrderWithTheFoldersNotListed(found);
+                // const listing = treesInOrderWithTheFoldersNotListed(found, context.deadline);
                 // ```
-                let listing: TreeListing = trees_in_order_with_the_folders_not_listed(found);
+                // What: `listing` is the base's trees and folders, and nothing when the deadline stopped the listing.
+                // Why: a listing of a loaded base is itself longer than a bound, and a pass that named a part of the base as the base
+                // would report a tree it never reached as absent.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const listing = treesInOrderWithTheFoldersNotListed(found, context.deadline); if (listing === undefined) return { lines: ['idle trees: the deadline passed while listing the host build base, so no tree was judged'], resumeAfter: context.progress.after(LongPass.Trees) };
+                // ```
+                let listing: TreeListing = match trees_in_order_with_the_folders_not_listed(
+                    found,
+                    &context.deadline,
+                ) {
+                    Some(whole_base) => whole_base,
+                    None => {
+                        return MechanismReport {
+                            lines: vec![String::from(
+                                "idle trees: the deadline passed while listing the host build base, so no tree was judged",
+                            )],
+                            resume_after: context
+                                .progress
+                                .after(LongPass::Trees)
+                                .map(PathBuf::from),
+                        };
+                    }
+                };
                 let trees: Vec<Tree> = listing.trees;
                 let mut keys: Vec<PathBuf> = Vec::with_capacity(trees.len());
                 for tree in &trees {
@@ -171,9 +195,31 @@ pub(crate) fn run_mechanism(
         },
         Mechanism::Units => {
             // Listing the profile directories reads every tree and every target directory,
-            // and the deadline only starts to apply once a profile directory is judged.
+            // and the deadline reaches that listing, so it is a step a bound can end.
             let listing_began: std::time::Instant = std::time::Instant::now();
-            let profiles: Vec<ListedProfile> = unit_profiles(context.base, context.checkouts);
+            // What: `profiles` is the directories this pass judges, and nothing when the deadline stopped the listing.
+            // Why: a pass that judged part of a listing would report the directories it never reached as absent, and the next pass
+            // lists them again.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const profiles = unitProfiles(context.base, context.checkouts, context.deadline); if (profiles === undefined) return { lines: ['older-compiler sweep: the deadline passed while listing the profile directories, so no profile directory was judged'], resumeAfter: context.progress.after(LongPass.Units) };
+            // ```
+            let profiles: Vec<ListedProfile> = match unit_profiles(
+                context.base,
+                context.checkouts,
+                &context.deadline,
+            ) {
+                Some(found) => found,
+                None => {
+                    return MechanismReport {
+                        lines: vec![String::from(
+                            "older-compiler sweep: the deadline passed while listing the profile directories, so no profile directory was judged",
+                        )],
+                        resume_after: context.progress.after(LongPass::Units).map(PathBuf::from),
+                    };
+                }
+            };
             let listing_seconds: u64 = listing_began.elapsed().as_secs();
             let mut keys: Vec<PathBuf> = Vec::with_capacity(profiles.len());
             for (profile, _cap, _place) in &profiles {

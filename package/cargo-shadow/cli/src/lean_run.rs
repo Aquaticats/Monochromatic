@@ -77,6 +77,10 @@ mod mechanism_dispatch;
 /// The mechanisms a run takes,
 /// what the caller asked for and the order they are taken in.
 mod mechanisms_and_options;
+/// The run-record retention step,
+/// in a file of its own because `lean_run_steps.rs` has no code line left (`rust/max-lines`,
+/// 300).
+pub(crate) mod record_step;
 /// What one mechanism reports and what the run hands it.
 mod report_and_context;
 /// The dated nightlies whose folders exist and that no checkout pins.

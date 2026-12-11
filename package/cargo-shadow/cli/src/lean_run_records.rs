@@ -181,6 +181,9 @@ pub struct RecordsOutcome {
     /// Refusals,
     /// with reasons.
     pub refusals: Vec<String>,
+    /// Whether the deadline stopped the scan the removals rest on,
+    /// so nothing in this directory was judged removable.
+    pub cut: bool,
 }
 
 /// One run record.
@@ -299,16 +302,34 @@ pub fn sweep_run_records(
     for record in &records {
         total += record.bytes;
     }
-    let scan: ScanReport = if dry_run {
-        ScanReport::default()
-    } else {
-        scan_processes(
+    // What: `scan` is the proof every removal below rests on:
+    // nothing in a dry run, which removes nothing,
+    // and nothing when the deadline stopped the scan.
+    // Why: a scan that reported the processes it reached would read as "no process uses this record" about records whose holders it
+    // never looked for, and a dry run asks no scan at all because it removes nothing (Medium 2 of the alpha.22 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scan = dryRun ? undefined : scanProcesses(env.procRoot, [directory], [], env.ownPid, deadline);
+    // ```
+    let scan: Option<ScanReport> = match dry_run {
+        true => None,
+        false => scan_processes(
             &environment.proc_root,
             &[directory],
             &[],
             environment.own_pid,
-        )
+            deadline,
+        ),
     };
+    // What: `cut` says the scan the removals rest on did not finish, so this directory's records are all left.
+    // Why: the summary has to say why nothing went, and a pass that removed nothing in silence reads as a pass with nothing to do.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cut = !dryRun && scan === undefined; outcome.cut = cut;
+    // ```
+    outcome.cut = !dry_run && scan.is_none();
     let trash: PathBuf = directory.join(TRASH_DIRECTORY_NAME);
     if !dry_run {
         let sweep = empty_trash(&trash, deadline);
@@ -346,7 +367,17 @@ pub fn sweep_run_records(
             total = total.saturating_sub(record.bytes);
             continue;
         }
-        if let Some(used) = scan.blocks(&record.path) {
+        // What: a scan the deadline stopped removes nothing, and the loop leaves the rest of the records alone.
+        // Why: the proof of "not in use" is the whole scan, and a record it never reached a holder of may be in use.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (scan === undefined) break;
+        // ```
+        let Some(proof): Option<&ScanReport> = scan.as_ref() else {
+            break;
+        };
+        if let Some(used) = proof.blocks(&record.path) {
             outcome.kept_in_use += 1;
             emit(
                 log,
@@ -379,7 +410,7 @@ pub fn sweep_run_records(
                             record.path.display(),
                             item.identity.device,
                             item.identity.inode,
-                            scan.describe(),
+                            proof.describe(),
                             modes_named(&deleted.modes_added)
                         ),
                     );

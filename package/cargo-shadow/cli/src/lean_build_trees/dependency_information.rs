@@ -38,8 +38,10 @@ use super::{
     SourceScopes,
     directories_read,
     entries_of,
-    profile_dirs_read,
+    profile_dirs_of,
 };
+/// The run's deadline.
+use crate::lean_identity::Deadline;
 /// The answer to whether a path's absence is one a removal may rest on.
 use crate::lean_mounts::confirmed_gone;
 /// The named read of a file's bytes and the test of a path's extension.
@@ -518,10 +520,10 @@ pub(super) fn leads_in(
 }
 
 /// What:
-/// `pub(super) fn lead_files(tree: &Path) -> Result<Vec<PathBuf>, NotRead>` is every dependency-information file of every profile
-/// directory of a tree,
+/// `pub(super) fn lead_files(tree: &Path, deadline: &Deadline) -> Result<Vec<PathBuf>, NotRead>` is every dependency-information file of every
+/// profile directory of a tree,
 /// in one order,
-/// and answers a folder it could not list.
+/// and answers a folder it could not list or a walk the deadline stopped.
 /// Why:
 /// Every one of them is read before a tree is removed on its leads,
 /// because a live source named by a file the reader never reached is exactly the case that removed a live tree
@@ -538,11 +540,22 @@ pub(super) fn leads_in(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const leadFiles = (tree: string): string[] | NotRead => profileDirsRead(tree).flatMap((profile) => [...buildOuts(profile), ...deps(profile)]).sort();
+/// const leadFiles = (tree: string, deadline: Deadline): string[] | NotRead => profileDirsOf(tree, deadline).flatMap((profile) => [...buildOuts(profile), ...deps(profile)]).sort();
 /// ```
-pub(super) fn lead_files(tree: &Path) -> Result<Vec<PathBuf>, NotRead> {
+pub(super) fn lead_files(
+    tree: &Path,
+    deadline: &Deadline,
+) -> Result<Vec<PathBuf>, NotRead> {
     let mut files: Vec<PathBuf> = Vec::new();
-    for profile in profile_dirs_read(tree)? {
+    // What: `profile_dirs_of(tree, deadline)` answers why the walk did not finish as the folder the tree is kept for.
+    // Why: a file in a profile directory this walk never found is a file no lead was read for, and a walk the deadline stopped
+    // leaves the tree for the next pass under a reason that names the tree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const profile of profileDirsOf(tree, deadline).mapErr((why) => why.intoNotRead(tree)) ?? []) { ... }
+    // ```
+    for profile in profile_dirs_of(tree, deadline).map_err(|why| return why.into_not_read(tree))? {
         // What: every listing here answers a folder it could not list, and a profile directory with no `build` or no `deps`
         // folder is an empty listing rather than a failure.
         // Why: the files behind a failed listing are files no lead was read for, and a tree whose `deps` folder denies the way
