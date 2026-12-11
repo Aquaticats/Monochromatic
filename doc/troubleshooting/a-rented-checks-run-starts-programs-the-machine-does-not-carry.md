@@ -1,4 +1,4 @@
-# A rented checks run finds no `node` and no repository linter on the search path it hands its fixtures
+# A rented checks run starts programs the machine does not carry
 
 Unapproved and non-final:
  the owner declares completion.
@@ -25,12 +25,26 @@ Every `the-crate-split-rounds-left-*.unit.test.ts` reading failed at the linter:
 spawn monochromatic-lint ENOENT
 ```
 
+Once those two were answered the same suites met a third missing program,
+because `moveSourceFolder` formats the files a move wrote and refuses the move when the formatter fails:
+
+```text
+the formatter 'rustfmt --edition 2024 --config skip_children=true src/native/lib.rs ...' exited 1 after the move
+wrote its files and before the check command:
+error: 'rustfmt' is not installed for the toolchain 'nightly-2026-12-10-x86_64-unknown-linux-gnu'.
+help: run `rustup component add rustfmt` to install it
+```
+
+Seventy-two cases of `moveSourceFolder`,
+and the same refusal in `moveSourceFiles`,
+were that one missing component.
+
 ## Root cause
 
-Two paths this workstation supplies that a rented machine does not,
-and the same mistake in both:
-a program named by a bare name,
-resolved through a search path that only this machine fills.
+Every program named by a bare name,
+resolved through something only this workstation fills.
+The machine carries the release each one needs;
+what it did not carry was the search path or the component that puts it there.
 
 **The fixtures' `node`.**
 `package/git-policy/cli/bin/native-source-file-move.unit.test.ts`,
@@ -38,7 +52,7 @@ resolved through a search path that only this machine fills.
 stand-in's search path as the stand-in's own folder,
 then `/usr/bin:/bin`.
 Here `/usr/bin/node` answers,
-so `env node` starts the image's own Node and the suite passes.
+so `env node` starts the image's own Node and the suites pass.
 A rented machine keeps the pinned release under `/home/ubuntu/git-policy-cli-rented/node`
 (`RENTED_NODE_PREFIX`) with a link at `/usr/local/bin/node`,
 and neither folder was on that path,
@@ -58,14 +72,23 @@ so the worktree snapshot a rented machine receives does not carry it,
 and a stock Ubuntu image has no `monochromatic-lint` package:
 nothing on the machine answered to the name.
 
-Both failures are the same class as the root-owned folder of
+**The formatter.**
+The shared preparation installs the pinned toolchain with
+`rustup toolchain install <pin> --profile minimal --component clippy`,
+so the machine held `clippy` and no `rustfmt`.
+`rustfmt` is what the mover starts (`package/git-policy/cli/bin/native-source-folder-move.ts`),
+by name,
+from that toolchain,
+and a stock Ubuntu image ships no `rustfmt` of its own either.
+
+Each failure is the same class as the root-owned folder of
 `doc/troubleshooting/a-root-run-gate-program-creates-a-folder-the-accounts-checks-cannot-write.md`:
 a rented machine's environment is not this workstation's,
 and a test that borrows this workstation's shape fails there.
 
 ## Verification
 
-The two readings that prove the fixes,
+The readings that prove the fixes,
 without a rented machine:
 
 ```bash
@@ -73,7 +96,8 @@ mise run //package/git-policy/cli:test:unit -- \
   package/git-policy/cli/bin/native-source-file-move.unit.test.ts \
   package/git-policy/cli/bin/native-source-folder-move.unit.test.ts \
   package/git-policy/cli/bin/native-move-every-source-folder.unit.test.ts \
-  package/git-policy/cli/bin/native-rented-gate-prepare.unit.test.ts
+  package/git-policy/cli/bin/native-rented-gate-prepare.unit.test.ts \
+  package/git-policy/cli/bin/native-rented-machine.unit.test.ts
 ```
 
 The three move suites each hold a case that asks the first `node` of the fixture's own search path to print
@@ -89,9 +113,15 @@ the script downloads the lock's own linter archive with that archive's digest an
 the pin reading returns exactly the lock's row;
 and both of the gate's scripts hand their checks a search path that holds `/usr/local/bin`.
 
-The rented-machine reading is this round's `gr-check-1` checks run:
-the three move suites and every `the-crate-split-rounds-left-*.unit.test.ts` file passed,
-and the checks' log holds no `ENOENT` and no `env: 'node': No such file or directory`.
+The machine-preparation suite holds the formatter case,
+which failed before the component was named and passes after.
+
+The rented-machine reading is this round's second `gr-check-1` checks run,
+after the two preparation changes:
+the three move suites' own controls passed,
+every `the-crate-split-rounds-left-*.unit.test.ts` file passed,
+and the checks' log holds no `spawn monochromatic-lint`,
+no `rustfmt' is not installed` and no `env: 'node': No such file or directory`.
 The round's report records that log beside this doc's commit.
 
 ## What does not work
@@ -118,6 +148,10 @@ The round's report records that log beside this doc's commit.
   The tree is replaced whole at the start of every call,
   so the install would run again on each call,
   and the folder would be the account's copy of a machine-wide tool.
+- **Installing `rustfmt` in the gate's own preparation rather than the shared one.**
+  It is a component of the toolchain the shared preparation installs,
+  and the shared preparation converges the components on every call,
+  so the second call is all a machine needs.
 
 ## Upstream filing decision
 
