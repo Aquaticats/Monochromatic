@@ -84,6 +84,8 @@ fn a_record_a_checkout_left_before_it_moved_is_named_and_kept() {
         directory_of(now.as_path()).join(written.file_name().expect("the record's own name"));
     std::fs::rename(written.as_path(), path.as_path())
         .expect("the checkout moved with its records");
+    // The earlier place is gone with the move: nothing of it stands to be named as standing.
+    std::fs::remove_dir_all(root.join("the-earlier-place")).expect("the earlier place is gone");
     let before: Vec<u8> = bytes_of(path.as_path());
     let lines: String = owed_index_record_lines(now.as_path());
     assert!(

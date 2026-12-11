@@ -1707,24 +1707,35 @@ fn a_stale_owed_index_record_is_named_by_the_report_and_kept() {
     let repo: PathBuf = repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
     let seq: u64 = 7;
+    // What: the record a checkout wrote before it moved, and the move itself.
+    // Why:  A record is written under the Git directory it names, so a record of an earlier place is one the
+    //       checkout carried into its new `.git` directory when it moved.
+    let earlier: PathBuf = root.join("a-checkout-that-moved").join(".git");
     let owed: crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed =
         crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed {
             seq,
             repository: root.join("a-checkout-that-moved"),
-            git_dir: git_dir.clone(),
-            index: root
-                .join("a-checkout-that-moved")
-                .join(".git")
-                .join("index"),
+            git_dir: earlier.clone(),
+            index: earlier.join("index"),
             reference: String::from("refs/heads/main"),
             old: String::from("the value the branch held before the landing"),
             new: String::from("the commit the landing published"),
             paths: vec![b"one.txt".to_vec()],
             derived: false,
         };
-    let record: PathBuf =
+    let written: PathBuf =
         crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
             .expect("the record stands where a landing writes one");
+    let owed_folder: PathBuf =
+        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::directory_of(
+            git_dir.as_path(),
+        );
+    std::fs::create_dir_all(owed_folder.as_path())
+        .expect("the owed folder of the checkout's new place");
+    let record: PathBuf = owed_folder.join(written.file_name().expect("the record's own name"));
+    std::fs::rename(written.as_path(), record.as_path())
+        .expect("the checkout moved with its records");
+    std::fs::remove_dir_all(root.join("a-checkout-that-moved")).expect("the earlier place is gone");
     let before: Vec<u8> = std::fs::read(record.as_path()).expect("the record");
     let (code, stdout, stderr) = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
         let sections: TheDoctorsSections<'_> = TheDoctorsSections {
@@ -1750,7 +1761,7 @@ fn a_stale_owed_index_record_is_named_by_the_report_and_kept() {
         "the record's own file is named: {stderr}"
     );
     assert!(
-        stderr.contains("the repository it names is not there any more"),
+        stderr.contains("that Git directory is not there any more"),
         "the vanished checkout is named for what it is: {stderr}"
     );
     assert_eq!(
