@@ -1,0 +1,354 @@
+/**
+ The record of every write a move makes, which a stop after the first write puts back to the commit it started from.
+ */
+
+import {
+  mkdir,
+  rename,
+  rmdir,
+  symlink,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  dirname,
+  join,
+} from 'node:path';
+import {
+  unstagePaths,
+} from './native-source-folder-move-committing-a-move.ts';
+import type {
+  MoveOptions,
+  WritePlan,
+  UndoStep,
+  UndoAnswer,
+} from './native-source-folder-move-types.ts';
+
+/**
+ Every write one move makes, recorded in the order it makes them, so a stop puts back exactly those paths.
+
+ The record is the move's own, never Git's: a path the move wrote is put back to the bytes it read before the write, and
+ every path the move writes was proved to hold no uncommitted change before the first write, so those bytes are the
+ starting commit's. Git is asked only for the index, which a refused stage can leave holding paths.
+ */
+export class UndoLog {
+  /**
+   The steps the move made, in the order it made them.
+   */
+  readonly #steps: UndoStep[] = [];
+
+  /**
+   Records a rename the move made.
+
+   @param step - the file's old path and its new one
+   */
+  public rename({
+    from,
+    to,
+  }: {
+    readonly from: string;
+    readonly to: string
+  },): void {
+    this.#steps
+      .push({
+        kind: 'rename',
+        from,
+        to,
+      },);
+  }
+
+  /**
+   Records a text the move wrote, with what the path held before.
+
+   @param step - the path and the text it held, or nothing when the move created it
+   */
+  public write({
+    path,
+    before,
+  }: {
+    readonly path: string;
+    readonly before: string | null
+  },): void {
+    this.#steps
+      .push({
+        kind: 'write',
+        path,
+        before,
+      },);
+  }
+
+  /**
+   Records a link the move made under a new name.
+
+   @param step - the link's old path, its new one and the folder it pointed at
+   */
+  public link({
+    from,
+    to,
+    target,
+  }: {
+    readonly from: string;
+    readonly to: string;
+    readonly target: string
+  },): void {
+    this.#steps
+      .push({
+        kind: 'link',
+        from,
+        to,
+        target,
+      },);
+  }
+
+  /**
+   Records a folder the move made.
+
+   @param path - the folder's path under the crate's root
+   */
+  public folderMade({ path, }: { readonly path: string; },): void {
+    this.#steps
+      .push({
+        kind: 'folder-made',
+        path,
+      },);
+  }
+
+  /**
+   Records a folder the move emptied and removed.
+
+   @param path - the folder's path under the crate's root
+   */
+  public folderRemoved({ path, }: { readonly path: string; },): void {
+    this.#steps
+      .push({
+        kind: 'folder-removed',
+        path,
+      },);
+  }
+
+  /**
+   Records a `uses/` link the move wrote where no link stood.
+
+   @param path - the link's path under the crate's root
+   */
+  public linkMade({ path, }: { readonly path: string; },): void {
+    this.#steps
+      .push({
+        kind: 'link-made',
+        path,
+      },);
+  }
+
+  /**
+   Records a `uses/` link the move removed, with the target it held.
+
+   @param step - the link's path under the crate's root and the target the link spelled
+   */
+  public linkRemoved({
+    path,
+    target,
+  }: {
+    readonly path: string;
+    readonly target: string
+  },): void {
+    this.#steps
+      .push({
+        kind: 'link-removed',
+        path,
+        target,
+      },);
+  }
+
+  /**
+   Puts back every path the move wrote, in the reverse of the order it wrote them, and unstages what Git holds.
+
+   @param options - the crate's root, the move's options, the commit the move started from and every path it wrote
+
+   @returns every path the stop put back, and what Git answered for the index
+
+   @example
+ ```ts
+ const putBack = await undo.undoAll({ crateRoot, options, startCommit, written });
+ ```
+   */
+  public async undoAll({
+    crateRoot,
+    options,
+    startCommit,
+    written,
+  }: {
+    readonly crateRoot: string;
+    readonly options: MoveOptions;
+    readonly startCommit: string;
+    readonly written: readonly string[];
+  },): Promise<UndoAnswer> {
+    /**
+     The paths the stop put back, in the order it put them back.
+     */
+    const paths: string[] = [];
+    for (const step of [...this.#steps,].reverse()) {
+      if (step.kind === 'write') {
+        if (step.before === null) await unlink(join(
+          crateRoot,
+          step.path,
+        ),)
+          .catch(function gone(): void {
+            return undefined;
+          },);
+        else await writeFile(
+          join(
+            crateRoot,
+            step.path,
+          ),
+          step.before,
+        );
+        paths.push(step.path,);
+        continue;
+      }
+      if (step.kind === 'rename') {
+        await rename(
+          join(
+            crateRoot,
+            step.to,
+          ),
+          join(
+            crateRoot,
+            step.from,
+          ),
+        );
+        paths.push(step.from,);
+        continue;
+      }
+      if (step.kind === 'link') {
+        await unlink(join(
+          crateRoot,
+          step.to,
+        ),)
+          .catch(function gone(): void {
+            return undefined;
+          },);
+        /**
+         The old path, which a link that became two links has already put back once.
+         */
+        await unlink(join(
+          crateRoot,
+          step.from,
+        ),)
+          .catch(function gone(): void {
+            return undefined;
+          },);
+        await mkdir(
+          dirname(join(
+            crateRoot,
+            step.from,
+          ),),
+          { recursive: true, },
+        );
+        await symlink(
+          step.target,
+          join(
+            crateRoot,
+            step.from,
+          ),
+          'dir',
+        );
+        paths.push(step.from,);
+        continue;
+      }
+      if (step.kind === 'folder-made') {
+        await rmdir(join(
+          crateRoot,
+          step.path,
+        ),)
+          .catch(function stillHolds(): void {
+            return undefined;
+          },);
+        continue;
+      }
+      if (step.kind === 'link-made') {
+        await unlink(join(
+          crateRoot,
+          step.path,
+        ),)
+          .catch(function gone(): void {
+            return undefined;
+          },);
+        paths.push(step.path,);
+        continue;
+      }
+      if (step.kind === 'link-removed') {
+        await mkdir(
+          dirname(join(
+            crateRoot,
+            step.path,
+          ),),
+          { recursive: true, },
+        );
+        await symlink(
+          step.target,
+          join(
+            crateRoot,
+            step.path,
+          ),
+          'dir',
+        );
+        paths.push(step.path,);
+        continue;
+      }
+      await mkdir(
+        join(
+          crateRoot,
+          step.path,
+        ),
+        { recursive: true, },
+      );
+    }
+    return {
+      paths,
+      index: await unstagePaths({
+        options,
+        startCommit,
+        written,
+      },),
+    };
+  }
+}
+
+/**
+ Every path one plan writes, under the crate's root, in the order the move touches them.
+
+ @param options - the plan
+
+ @returns both ends of each rename, each rewritten text, and the two lists
+
+ @example
+ ```ts
+ everyWrittenPath({ plan });
+ ```
+ */
+export function everyWrittenPath({ plan, }: {
+  readonly plan: WritePlan;
+},): readonly string[] {
+  return [
+    ...plan.moved
+      .map(function newEnd(moved): string {
+        return moved.to;
+      },),
+    ...plan.moved
+      .map(function oldEnd(moved): string {
+        return moved.from;
+      },),
+    ...plan.texts
+      .keys(),
+    ...plan.removed,
+    ...plan.linksMade
+      .map(function pathOf(made): string {
+        return made.path;
+      },),
+    ...plan.removedLinks,
+    ...plan.allowList === undefined ? [] : [plan.allowList
+      .path,],
+    ...plan.itemList === undefined ? [] : [plan.itemList
+      .path,],
+  ];
+}

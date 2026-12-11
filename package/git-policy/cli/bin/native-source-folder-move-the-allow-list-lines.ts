@@ -1,0 +1,267 @@
+/**
+ One line of the allow list, rewritten for the move by the branch its first word names, and the proof each line a fan-out adds
+ owes.
+ */
+
+import type {
+  FilePlacement,
+} from './native-source-folder-placement.ts';
+import {
+  aMissingLinkBesideTheMovedFolder,
+  aMissingLinkThatUsesTheMovedFolder,
+  aMissingLinkTheMovedFolderUses,
+} from './native-source-folder-move-a-missing-link-in-the-allow-list.ts';
+import {
+  aGlobLineOfTheMovedFolder,
+  aLinkIntoTheMovedFolder,
+  aLinkOutOfTheMovedFolder,
+} from './native-source-folder-move-a-link-in-the-allow-list.ts';
+import {
+  aGroupFileLineOfTheMovedFolder,
+  aNamesGroupLineOfTheMovedFolder,
+  aNamesGroupLineThatNamesTheMovedFolder,
+  aSummaryMissingLineThatNamesTheMovedFolder,
+} from './native-source-folder-move-a-group-line-in-the-allow-list.ts';
+import {
+  aTwoEndedLineWithANestedEnd,
+} from './native-source-folder-move-a-two-ended-line-in-the-allow-list.ts';
+import {
+  namesGroupOfAFolderInsideTheMovedOne,
+} from './native-source-folder-move-a-folder-named-in-the-allow-list.ts';
+import {
+  splitUseLine,
+  useProof,
+  namesGroupProof,
+} from './native-source-folder-move-a-use-that-proves-a-line.ts';
+import {
+  wordOf,
+} from './native-source-folder-move-reading-the-target-blocks.ts';
+import {
+  summaryMissingLines,
+} from './native-source-folder-move-summary-missing-lines.ts';
+import {
+  targetUsesFolder,
+  shelvesOfTheMove,
+} from './native-source-folder-move-the-folders-a-line-names.ts';
+import {
+  foldersUsed,
+  usesFolder,
+} from './native-source-folder-move-the-links-of-a-move.ts';
+import {
+  folderAfterTheMove,
+  targetsOf,
+  lastSegment,
+} from './native-source-folder-move-the-path-of-each-move.ts';
+import { anAllowListLineTheMoveCannotWrite, } from './native-source-folder-move-the-proof-of-an-allow-list-line.ts';
+import {
+  type AllowLineAnswer,
+  type AllowLineContext,
+  type AllowLineOptions,
+  SourceFolderMoveRefusal,
+} from './native-source-folder-move-types.ts';
+
+
+/**
+ One line of the allow list, rewritten for the move by the branch its first word names, and the proof each line a fan-out adds
+ owes.
+
+ A line names the folder only as a whole path segment of its own words, so `link
+ src/worktree_clone_removal_cancel/uses/testing` names the folder `worktree_clone_removal_cancel` and no part of it is the
+ folder `worktree`.
+
+ @param options - the line, the old folder's name, the placement, the links, both readings of the sources, the group
+ record and the indexes a split answered
+
+ @returns the lines it becomes, with the added ones and their proofs, or nothing when it names neither the folder nor a
+ file of it
+
+ @throws SourceFolderMoveRefusal when the line names the folder in a shape the tool does not rewrite
+
+ @example
+ ```ts
+ const next = allowLine({ line, oldFolder, placements, links, oldSourceText, newSourceText, folderPaths, modulePaths, crateRoot, sourceRoot, group, splitIndexes, levelTake });
+ ```
+ */
+export function allowLine(options: AllowLineOptions,): AllowLineAnswer {
+  const {
+    line,
+    sourceFolder,
+    oldFolder,
+    placements,
+    links,
+    oldSourceText,
+    newSourceText,
+    folderPaths,
+    modulePaths,
+    crateRoot,
+    sourceRoot,
+    group,
+    splitIndexes,
+    levelTake,
+  } = options;
+  /**
+   The old folder's path as the allow list spells it, which is relative to the package.
+   */
+  const oldPath: string = `src/${sourceFolder}`;
+  /**
+   Whether one of the line's own words is the folder's path or stands under it.
+   */
+  if (!line.split(' ',)
+    .some(function namesTheFolder(word): boolean {
+      return (word === oldPath) || word.startsWith(`${oldPath}/`,);
+    },)) return undefined;
+  const words: readonly string[] = line.split(' ',);
+  /**
+   Whether both ends of a two-ended line are the moved folder itself: the rule reads a use inside one folder as no folder
+   dependency at all, so no line can tolerate it and the split writes none for it.
+   */
+  if (((words[0] === 'uses') || (words[0] === 'missing-link'))
+    && (wordOf({
+      words,
+      position: 1,
+    },) === oldPath)
+    && (words.at(-1,) === oldPath)) return {
+      lines: [],
+      added: [],
+    };
+  /**
+   The target folders this move writes, each once.
+   */
+  const eachTarget: readonly string[] = targetsOf({ placements, },);
+  /**
+   The folders each target folder's moved files use after the move, which a `missing-link` line is rewritten by.
+   */
+  const usedByTarget: ReadonlyMap<string, ReadonlySet<string>> = foldersUsed({
+    placements,
+    newSourceText,
+    oldFolder,
+  },);
+  /**
+   The line's second word, which each kind of line reads as its folder or its file.
+   */
+  const second: string = words.length > 1 ? wordOf({
+    words,
+    position: 1,
+  },) : '';
+  const context: AllowLineContext = {
+    ...options,
+    words,
+    oldPath,
+    second,
+    eachTarget,
+    usedByTarget,
+  };
+  if ((words[0] === 'missing-link') && (words[2] === '->')
+    && (words[3] === oldPath)) return aMissingLinkTheMovedFolderUses(context,);
+  if ((words[0] === 'missing-link') && (words[2] === '->')
+    && (words[1] === oldPath)) return aMissingLinkThatUsesTheMovedFolder(context,);
+  if ((words[0] === 'missing-link') && (words[2] === oldPath)) return aMissingLinkBesideTheMovedFolder(context,);
+  if ((words[0] === 'link') && second.startsWith(`${oldPath}/uses/`,)) return aLinkOutOfTheMovedFolder(context,);
+  if ((words[0] === 'link') && second.endsWith(`/uses/${oldFolder}`,)) return aLinkIntoTheMovedFolder(context,);
+  if ((words[0] === 'uses') && (words.length === 4)
+    && (wordOf({
+      words,
+      position: 2,
+    },) === '->')
+    && (wordOf({
+      words,
+      position: 3,
+    },) === oldPath)) {
+    return splitUseLine({
+      other: second,
+      placements,
+      oldSourceText,
+      movedEnd: 'right',
+      folderPaths,
+      crateRoot,
+      splitIndexes,
+      sourceRoot,
+      levelTake,
+    },);
+  }
+  if ((words[0] === 'uses') && (words.length === 4)
+    && (wordOf({
+      words,
+      position: 2,
+    },) === '->')
+    && (second === oldPath)) {
+    return splitUseLine({
+      other: wordOf({
+        words,
+        position: 3,
+      },),
+      placements,
+      oldSourceText,
+      movedEnd: 'left',
+      folderPaths,
+      crateRoot,
+      splitIndexes,
+      sourceRoot,
+      levelTake,
+    },);
+  }
+  if ((words[0] === 'names-group') && second.startsWith(`${oldPath}/`,)) {
+    return namesGroupOfAFolderInsideTheMovedOne({
+      words,
+      oldPath,
+      sourceFolder,
+      placements,
+      newSourceText,
+      folderPaths,
+      crateRoot,
+      sourceRoot,
+      levelTake,
+    },);
+  }
+  if ((words[0] === 'names-group') && (second === oldPath)) {
+    return aNamesGroupLineOfTheMovedFolder(context,);
+  }
+  if ((words[0] === 'names-group') && (wordOf({
+    words,
+    position: 2,
+  },) === oldPath)) {
+    const answer: AllowLineAnswer = aNamesGroupLineThatNamesTheMovedFolder(context,);
+    if (answer !== undefined) return answer;
+  }
+  if ((words[0] === 'summary-missing') && (second === oldPath)) {
+    const answer: AllowLineAnswer = aSummaryMissingLineThatNamesTheMovedFolder(context,);
+    if (answer !== undefined) return answer;
+  }
+  if ((words[0] === 'summary-missing') && (words[2] === oldPath)) {
+    return summaryMissingLines({
+      words,
+      group: words[1] ?? '',
+      placements,
+      oldSourceText,
+      folderPaths,
+      crateRoot,
+      sourceRoot,
+      groupRecord: group,
+      splitIndexes,
+      levelTake,
+    },);
+  }
+  if ((words[0] === 'group-file') && (second === oldPath)) return aGroupFileLineOfTheMovedFolder(context,);
+  if ((words[0] === 'unused-link') && second.startsWith(`${oldPath}/uses/`,)) {
+    /**
+     A link the moved folder held and nothing used. The move writes a link only where a target folder's files use its
+     entry, so no target folder carries an unused one.
+     */
+    return {
+      lines: [],
+      added: [],
+    };
+  }
+  if ((words[0] === 'glob') && second.startsWith(`${oldPath}/`,)) return aGlobLineOfTheMovedFolder(context,);
+  if (((words[0] === 'uses') || (words[0] === 'missing-link')) && (words[2] === '->')
+    && (words.length === 4)) {
+    const answer: AllowLineAnswer = aTwoEndedLineWithANestedEnd(context,);
+    if (answer !== undefined) return answer;
+  }
+  throw new SourceFolderMoveRefusal(
+    anAllowListLineTheMoveCannotWrite({
+      line,
+      word: oldPath,
+    }),
+  );
+}
