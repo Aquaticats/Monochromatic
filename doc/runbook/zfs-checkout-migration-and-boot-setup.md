@@ -438,6 +438,48 @@ Two files carry the route's names for a person and for root:
   It refuses before the path's dataset exists,
   so it runs after the switch at the checkout path.
 
+### Diagnose an unavailable key without changing the checkout
+
+On 2026-12-11T15:56:55-05:00 Codex checked the mount-first decision in a disposable guest.
+An unmounted checkout hid its Git repository.
+A diagnostic repository on another filesystem skipped ZFS checks.
+A repository on a mounted ZFS dataset in the same pool reached them,
+but without configured names the missing mount also hid the layout.
+
+Keep the root-owned configuration in the setup record.
+These are the names for this runbook's layout.
+Preserve other entries and verify each name against the migration inventory.
+
+```jsonc
+// /etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc
+{
+  "cloneMounts": {
+    "checkout": "/home/user/Monochromatic",
+    "checkoutDataset": "zpcachyos/ROOT/cos/home/monochromatic-git-checkout",
+    "parent": "zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets"
+  }
+}
+```
+
+If the gate cannot prove the checkout mount,
+check the key and the mount directly.
+Run the diagnostic command from an accessible Git repository on ZFS with this configuration in place.
+The property read works independently of that repository.
+
+```bash
+# Check the registered checkout dataset without mounting it or loading a key.
+sudo zfs get -H -o property,value encryptionroot,keystatus,mounted zpcachyos/ROOT/cos/home/monochromatic-git-checkout
+git monochromatic-git-policy-cli doctor
+```
+
+The guest reported `keystatus` as `unavailable` and `mounted` as `no`.
+With the layout configured, `zfs: key: finding` named the encryption root
+and `zfs: checkout-mount: finding` named the missing mount.
+After the key provider loaded the key,
+the checkout was mounted and the gate ran again,
+both checks and `zfs: readiness` passed.
+Do not initialize a repository in the exposed directory or write there while the checkout is absent.
+
 ## Give the startup probe its empty snapshot
 
 Codex checked this sequence in a disposable encrypted pool on 2026-12-11T15:50:38-05:00.
@@ -452,8 +494,8 @@ The mounted checkout and working key alone did not enable managed attaches.
 
 Use the checkout's own pool.
 These commands use this machine's existing `zpcachyos/nosnap` parent and the default source.
-If the root configuration names a different `startProbe.dataset` or snapshot,
-check those exact names instead.
+If the root configuration names a different `startProbe.dataset`,
+use that dataset with its `@ready` snapshot.
 The parent must exist and any encryption key it passes to the source must be available when the probe runs.
 
 ```bash

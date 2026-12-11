@@ -260,6 +260,30 @@ The driver destroyed the guest and a separate listing found no machine with the 
 This run exercised the sweep on a file-backed test pool.
 It did not qualify the workstation's kernel or run a migration.
 
+### How to read the key finding on 2026-12-11T15:56:55-05:00
+
+Codex ran the root gate and the public `doctor` command on an encrypted checkout in a disposable guest.
+The checkout and its sibling container inherited a key from their common parent.
+With the key unloaded, `boot-reconcile` exited 2 before listing any clone.
+Without the layout file the mounted-dataset search had no match.
+With the file it reported `checkout propagation: point refused`.
+The mount check comes first in both cases.
+
+The uncovered checkout path had no Git repository.
+Another repository on a non-ZFS filesystem skipped the ZFS report.
+A Git repository on another mounted dataset in the same pool reached the report.
+Without explicit names it could not find the layout.
+With `cloneMounts.checkout`, `cloneMounts.checkoutDataset` and `cloneMounts.parent` configured,
+`doctor` identified the unavailable encryption root and the absent checkout mount separately.
+After loading the key, mounting the checkout and running the gate again,
+the key, checkout mount, checkout record and readiness checks passed.
+The [setup runbook](../../../../doc/runbook/zfs-checkout-migration-and-boot-setup.md)
+gives the configuration and the property read for a machine with no other accessible repository.
+This check covered startup with an empty container.
+The sweep arm supplies the evidence for a real clone.
+No workstation settings were changed.
+The route remains unapproved.
+
 ## The other checks, on the guest
 
 Each of these ran in the guest,
