@@ -922,7 +922,9 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   Every line ends with the file and with what removing it would forget:
   the record is the only statement of which index entries its landing left.
   A record that cannot be read is named with the clause the read gave and kept.
-  Each record is read as a plain file under the report's ceiling,
+  Each record is read as a plain file,
+  so a name holding a pipe answers at once and a file past `SMALL_FILE_LIMIT` is refused with its path named
+  (`opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path/plain_file.rs`),
   and the report changes nothing:
   the remains of a settled obligation stay for the command that removes them,
   and these lines never change the exit status
