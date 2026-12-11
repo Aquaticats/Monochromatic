@@ -34,21 +34,31 @@ const command = ['cargo', 'mutants', '--', '--', '--skip', 'x'];
  Library modules whose tests killed the mutants of three files in the campaigns of 2026-11-02, read from each mutant's
  first failing test (`doc/planning/mutation-campaign-per-mutant-cost.md`), by the mutated file's module.
  Modules of the binary suite are left out: pass 1 does not run that suite.
+
+ The campaign named the pre-split files, and the source split renamed each of them into a file of the folder the placement
+ data gives it. The renames, read with `git log --find-renames --name-status` on the commits that moved each folder:
+ `repo_read_query` is `answers_to_the_wrappers_own_git_queries` (`276bbf11ff`, 75% alike), `repo_read_hook` is
+ `trying_in_process_answers_first` (same commit, 90%), and `repo_read_config_typed` is `typed_configuration_values`
+ (89%); `object_abbreviation` is `short_object_names` (95%) and `repo_read_layout` is `repository_location_without_git`
+ (91%); `lfs_object_plan` is `exact_large_files_a_push_introduces` (`b0740795c2`, 95%) and `candidate_known_content`
+ (`8217343eee`, 93%) is `content_the_parent_commit_already_has`. A killer whose module kept its name
+ (`commit_convergence`, `config_snapshot`, `landed_summary`, `git_system_config`, `capture_invocation`) is named as the
+ campaign wrote it.
  */
 const measuredKillers: Readonly<Record<string, readonly string[]>> = {
-  repo_read_query: [
-    'repo_read_hook',
-    'candidate_known_content',
+  answers_to_the_wrappers_own_git_queries: [
+    'trying_in_process_answers_first',
+    'content_the_parent_commit_already_has',
     'commit_convergence',
     'config_snapshot',
-    'repo_read_config_typed',
+    'typed_configuration_values',
   ],
-  object_abbreviation: ['object_abbreviation', 'landed_summary'],
-  repo_read_layout: [
-    'repo_read_layout',
+  short_object_names: ['short_object_names', 'landed_summary'],
+  repository_location_without_git: [
+    'repository_location_without_git',
     'git_system_config',
     'capture_invocation',
-    'lfs_object_plan',
+    'exact_large_files_a_push_introduces',
   ],
 };
 
@@ -98,7 +108,7 @@ function modulePathOf(module: string): readonly string[] {
 
  @example
  ```ts
- fileOf('repo_read_layout'); // 'src/a_folder/repo_read_layout.rs'
+ fileOf('repository_location_without_git'); // 'src/a_folder/repository_location_without_git.rs'
  ```
  */
 function fileOf(module: string): string {
@@ -122,7 +132,7 @@ function fileOf(module: string): string {
 
  @example
  ```ts
- folderOf('repo_read_query');
+ folderOf('answers_to_the_wrappers_own_git_queries');
  ```
  */
 function folderOf(module: string): string {
@@ -164,7 +174,7 @@ await describe({
          */
         const passOne = await passOneFor({
           crateDirectory,
-          scopes: [fileOf('repo_read_layout')],
+          scopes: [fileOf('repository_location_without_git')],
           command,
         });
         for (const target of slowTestTargets) {
@@ -182,7 +192,7 @@ await describe({
          */
         const passOne = await passOneFor({
           crateDirectory,
-          scopes: [fileOf('object_abbreviation')],
+          scopes: [fileOf('short_object_names')],
           command,
         });
         expect(passOne.command.slice(0, 2)).toEqual(['cargo', 'mutants']);
@@ -201,7 +211,7 @@ await describe({
         })).rejects.toThrow(CargoMutantsToolingError);
         await expect(passOneFor({
           crateDirectory,
-          scopes: ['src/repo_read_*.rs'],
+          scopes: ['src/repository_location_*.rs'],
           command,
         })).rejects.toThrow('literal --file paths');
         await expect(passOneFor({

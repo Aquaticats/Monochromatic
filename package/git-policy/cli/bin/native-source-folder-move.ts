@@ -194,16 +194,26 @@ function wideningSummaryOf({ widened, widenedFields, }: {
 const OLD_TOP_DOCS_PAGE = 'doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md';
 
 /**
+ The marker the planning data writes as a target for an item a named code change takes away, which places nothing.
+ */
+const THE_REMOVED_ITEM_MARKER = '(removed)';
+
+/**
  This tool's own files under the crate's `bin` folder, which a move of the crate's folders reads and rewrites no path in.
 
- The two files hold sentences about the crate that are the tool's own rather than a program's references to it: its source
- spells the paths a move met as its TSDoc examples, and its unit test file spells the folders and crate paths of the
- made-up crates its controls build. A folder name either file holds is fixture text or an example, and a move rewrites no
- path in either, so both stand exactly as they are.
+ The three files hold sentences about the crate that are the tool's own rather than a program's references to it: its
+ source spells the paths a move met as its TSDoc examples, and each unit test file spells the folders and crate paths of
+ the made-up crates its controls build. A folder name one of them holds is fixture text or an example, and a move rewrites
+ no path in any of them, so all three stand exactly as they are.
+
+ The file-keyed move's own test file is here for the same reason as the folder-keyed one: a sweep of 2026-12-10 moved a
+ folder of this crate and rewrote that fixture's `crate::testing::test_support` path, which named the fixture's own folder
+ rather than this crate's, and left the fixture's controls reading a folder its data never placed.
  */
 const THIS_TOOLS_OWN_FILES: readonly string[] = [
   'native-source-folder-move.ts',
   'native-source-folder-move.unit.test.ts',
+  'native-source-file-move.unit.test.ts',
 ];
 
 /**
@@ -751,6 +761,9 @@ async function sourceFilesOf({ crateRoot, }: {
  of its own leaves the row naming a module that declares nothing of that name. Such a row places nothing, and a tool that
  read it silently would report a folder moved while one item's row said nothing about where it went.
 
+ A row whose own target names the removal marker is no such row: the data records the item as one a named change takes
+ away, so nothing of it is left to place and there is no declaration to look for.
+
  @param options - the crate's root, the data and the source root's path under `src/`
 
  @throws SourceFolderMoveRefusal when a single-item row names an item no file of its module declares, naming each row and
@@ -774,7 +787,11 @@ async function refuseRowsThatPlaceNothing({ crateRoot, data, sourceRoot, }: {
    Each row that places nothing, in the data's own key order.
    */
   const findings: string[] = [];
-  for (const [key,] of data.itemPlacements) {
+  for (const [key, target,] of data.itemPlacements) {
+    /**
+     A row the data marks as one a change takes away, which places nothing by its own record.
+     */
+    if (target === THE_REMOVED_ITEM_MARKER) continue;
     /**
      Where the key names one item of a module, and the item it names.
      */

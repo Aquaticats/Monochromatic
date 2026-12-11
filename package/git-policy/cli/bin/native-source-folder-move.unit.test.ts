@@ -198,7 +198,12 @@ const SPLIT_FOLDER_INDEX = [
  const fixture = await makeFixture();
  ```
  */
-async function makeFixture(): Promise<{
+async function makeFixture({ items, }: {
+  /**
+   The single-item rows the data carries, keyed `<module>::<item>`, which a case reads as the mover reads them.
+   */
+  readonly items?: Readonly<Record<string, string>>;
+} = {},): Promise<{
   readonly root: string;
   readonly dataPath: string;
   readonly decidedPath: string;
@@ -221,7 +226,8 @@ async function makeFixture(): Promise<{
   );
   await writeFile(
     dataPath,
-    `${JSON.stringify(FIXTURE_DATA, null, 2,)}\n`,
+    `${JSON.stringify(items === undefined ? FIXTURE_DATA : { ...FIXTURE_DATA, items, }, null, 2,)}
+`,
   );
   const targetTreePath: string = join(
     root,
@@ -1029,7 +1035,16 @@ path = "src/native/main.rs"
     targetTreePath,
     gitLog,
     gitEnvironment: {
-      PATH: `${standInFolder}:/usr/bin:/bin`,
+      /**
+       The stand-in's own folder, then the folder of the Node this run is, because the stand-in begins
+       `#!/usr/bin/env node` and a run whose Node does not stand at `/usr/bin` would otherwise start no stand-in at all.
+       */
+      PATH: [
+        standInFolder,
+        dirname(process.execPath,),
+        '/usr/bin',
+        '/bin',
+      ].join(':',),
       FIXTURE_GIT_LOG: gitLog,
     },
   };
@@ -1376,7 +1391,16 @@ path = "src/native/lib.rs"
     targetTreePath,
     gitLog,
     gitEnvironment: {
-      PATH: `${standInFolder}:/usr/bin:/bin`,
+      /**
+       The stand-in's own folder, then the folder of the Node this run is, because the stand-in begins
+       `#!/usr/bin/env node` and a run whose Node does not stand at `/usr/bin` would otherwise start no stand-in at all.
+       */
+      PATH: [
+        standInFolder,
+        dirname(process.execPath,),
+        '/usr/bin',
+        '/bin',
+      ].join(':',),
       FIXTURE_GIT_LOG: gitLog,
     },
   };
@@ -2784,6 +2808,34 @@ await describe({
     },),
 
     it({
+      name: 'reads a single-item row the data marks as removed as placing nothing, so the folder still moves',
+      fn: async () => {
+        const fixture = await makeFixture({
+          items: {
+            'first_module::first': 'target_folder',
+            'first_module::an_item_that_left': '(removed)',
+          },
+        },);
+        /**
+         The dry run, which no row refuses: the removed item's row places nothing by its own record, and the row naming an
+         item the module declares is no refusal either.
+         */
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/source_folder',
+          dryRun: true,
+          message: 'refactor(cli): a dry run over a data holding one removed item row',
+        },),);
+        expect(report.dryRun,).toBe(true,);
+        expect(report.refused,).toEqual([],);
+        expect(report.placements.map(function sourceOf(placement): string {
+          return placement.source;
+        },),).toContain('native/source_folder/first_module.rs',);
+        expect(await gitCalls({ log: fixture.gitLog, },),).toEqual([],);
+      },
+    },),
+
+    it({
       name: 'refuses a target that already holds a file, naming both paths',
       fn: async () => {
         const fixture = await makeFixture();
@@ -3539,6 +3591,43 @@ await describe({
           fixture,
           sourceFolder: 'native/source_folder',
           message: 'refactor(cli): the mover\'s own unit test file is no path a move rewrites',
+        },),);
+        expect(await readFile(
+          own,
+          'utf8',
+        ),).toBe(example,);
+      },
+    },),
+
+    it({
+      name: 'leaves the file-keyed mover\'s unit test file as it stands, whose fixture strings spell folders a move carries',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The file-keyed mover's own unit test file, whose fixture strings spell one made-up crate and the path of the test
+         support module its data places: a move of this crate's folders rewrites neither.
+         */
+        const example: string = [
+          '/**',
+          ' One control of the file-keyed mover\'s own file, whose fixture strings spell a folder of its made-up crate.',
+          ' */',
+          "const aPath: string = 'src/native/source_folder/first_module.rs';",
+          "const aCratePath: string = 'crate::testing::test_support::fixture';",
+          '',
+        ].join('\n',);
+        const own: string = join(
+          fixture.root,
+          'bin',
+          'native-source-file-move.unit.test.ts',
+        );
+        await writeFile(
+          own,
+          example,
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/source_folder',
+          message: 'refactor(cli): the file-keyed mover\'s own unit test file is no path a move rewrites',
         },),);
         expect(await readFile(
           own,

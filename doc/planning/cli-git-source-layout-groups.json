@@ -202,7 +202,7 @@
     "real_git::RealGitNotFound": "real_git_candidate",
     "real_git::ResolutionInputs": "real_git_candidate",
     "real_git::SearchedCandidate": "real_git_candidate",
-    "real_git::search_path_for_real_git": "real_git_candidate",
+    "real_git_the_search_of_path::search_path_for_real_git": "real_git_candidate",
     "landing_location::LandingLocation": "repo_read_adapter",
     "service_index_marker::Marked": "service_index_identity",
     "bounded_push::run_bounded_push_once": "bounded_push_waiting",
