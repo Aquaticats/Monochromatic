@@ -60,14 +60,16 @@ use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
 /// The one reading of the real Git this module starts is the branch question a settlement asks.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
-/// The repository a start names, which a settlement asks about a branch of one worktree.
+/// The repository a start names,
+/// which a settlement asks about a branch of one worktree.
 use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection;
 /// The request and the answer of one Git start.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitOutput,
     GitRequest,
 };
-/// The repository's own `monochromatic-git-policy-cli.config.jsonc`, read for the one key that keeps a record.
+/// The repository's own `monochromatic-git-policy-cli.config.jsonc`,
+/// read for the one key that keeps a record.
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::load_repository_config;
 /// What the filesystem proves about a place a record names that is not there.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::{
@@ -408,7 +410,8 @@ fn delivered(
 ///  update nothing can install any more,
 ///  and until one is settled `git monochromatic-git-policy-cli doctor` names it after every landing
 ///  for as long as the person leaves it there (issue 6657).
-///  Settling here keeps the rule that one program settles a record: the commit service is the
+///  Settling here keeps the rule that one program settles a record:
+///  the commit service is the
 ///  program that installs index updates and settles their records,
 ///  and `doctor` only says what stands on disk.
 ///  Nothing is lost to a person by settling one:

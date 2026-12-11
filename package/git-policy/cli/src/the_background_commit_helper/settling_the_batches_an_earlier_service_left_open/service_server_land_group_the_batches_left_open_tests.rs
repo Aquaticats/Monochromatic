@@ -5,7 +5,8 @@
 //!  a development run that serves any worktree settles nothing,
 //!  and `git monochromatic-git-policy-cli doctor` leaves the same state exactly as it found it.
 //! Why:
-//!  The settlement is the service's alone: `doctor` is read-only,
+//!  The settlement is the service's alone:
+//!  `doctor` is read-only,
 //!  and a record is renamed away by the one program that installs index updates.
 //!  A record whose settlement no line names is one a person cannot find afterwards,
 //!  because the file and the index it held are gone with the rename.
@@ -134,7 +135,8 @@ fn record_carried_into(world: &World) -> PathBuf {
 }
 
 /// What:
-///  Every name the owed folder holds, with the bytes of each,
+///  Every name the owed folder holds,
+///  with the bytes of each,
 ///  so a control can prove a report changed nothing of it.
 /// Why:
 ///  A report that removed a settled name or rewrote a record would show as a different list or different bytes.

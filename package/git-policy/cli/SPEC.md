@@ -647,8 +647,10 @@ The pass that applies them is described under "The folder of saved copies".
   boolean,
   default `false`.
   It decides what the commit service does with an owed index record whose named index file is gone.
-  With `false`, the service settles one whose branch it can read holds the commit the record's landing made.
-  With `true`, every such record stays where it is and `doctor` goes on naming it.
+  With `false`,
+  the service settles one whose branch it can read holds the commit the record's landing made.
+  With `true`,
+  every such record stays where it is and `doctor` goes on naming it.
 
 The owner decided it (`2026-12-11T11:24:16-05:00`,
 `doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
@@ -660,7 +662,8 @@ The key is the opt-out that keeps the behavior inside the 2026-11-12 safety rule
 which says a command that could destroy a person's data is refused unless the person's own option runs it
 (`doc/decision/cli-git-never-discarding-a-persons-data-means-refusing-with-an-opt-out-owner-answers-2026-11-12.md`).
 Nothing a person can still use is lost to the settling that default runs:
-the branch already holds the landing, and no index file stands to install the update into,
+the branch already holds the landing,
+and no index file stands to install the update into,
 so the record states entries no command can pay,
 and the key is the person's own statement that they still want it named.
 The key is read from the configuration of the repository whose Git directory holds the record,
@@ -955,7 +958,8 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   one whose index file is gone is settled by the service on that same proof,
   and one naming another index file that still stands is settled only by a command working in that index.
   `keepOrphanedOwedIndexRecords` in `monochromatic-git-policy-cli.config.jsonc` keeps every such record
-  where it is, so the report goes on naming it.
+  where it is,
+  so the report goes on naming it.
   Every line ends with the file and with what removing it would forget:
   the record is the only statement of which index entries its landing left.
   A record that cannot be read is named with the clause the read gave and kept.
@@ -21637,7 +21641,8 @@ whose branch it can read holds the commit its landing made,
 and whose repository does not keep it.
 Nothing is left to pay in that state,
 since the branch already holds the landing and no index file stands to install the update into,
-and until the record goes, `doctor` names it after every landing.
+and until the record goes,
+`doctor` names it after every landing.
 The settlement is the rename an ordinary landing makes,
 so a kill between the two leaves either an owed record or none,
 and every settlement is said in the service's log with its batch,

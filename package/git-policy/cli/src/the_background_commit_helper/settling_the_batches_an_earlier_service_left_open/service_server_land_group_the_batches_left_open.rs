@@ -16,7 +16,9 @@
 //!  forever (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
 //!  "Delivered orphaned owed index records (issue 6657)").
 //!  The sweep is the one place the service reads the records of its own worktree,
-//!  so the rule that one program settles a record, and that `doctor` changes nothing, both hold.
+//!  so the rule that one program settles a record,
+//!  and that `doctor` changes nothing,
+//!  both hold.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

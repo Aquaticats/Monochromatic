@@ -7522,12 +7522,14 @@ See "Discarding commands" for the pass.
    boolean,
    default `false`.
   It decides what the commit service does with an owed index record whose named index file is gone.
-  With `false`, the service settles a record once the branch it names holds the commit its landing made,
+  With `false`,
+   the service settles a record once the branch it names holds the commit its landing made,
   and says so in its log with the batch,
   the branch,
   the landed commit,
   the index the record owed and the record's file.
-  With `true`, the record stays where it is and `git monochromatic-git-policy-cli doctor` goes on naming it.
+  With `true`,
+   the record stays where it is and `git monochromatic-git-policy-cli doctor` goes on naming it.
 
 A record is never settled while the index file it names still stands,
 while the branch does not hold its landing,
