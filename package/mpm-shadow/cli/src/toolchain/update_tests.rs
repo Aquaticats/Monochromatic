@@ -728,7 +728,7 @@ fn a_held_tool_whose_plan_entry_changed_keeps_the_row_the_lock_holds_and_the_pla
     let text = format_update_report(&report, false);
     assert!(text.contains("held      npm:wrangler"), "{text}");
     assert!(
-        text.contains("is already current (0 tools moved, 1 tools held)"),
+        text.contains("is already current (0 tools moved, 1 tool held)"),
         "{text}"
     );
     // The plan is ahead of the lock, and every command that reads the pair says so instead of installing
@@ -976,7 +976,7 @@ fn a_failed_lookup_holds_that_tool_at_its_row_and_the_others_move_and_the_lock_i
     );
     let last: &str = text.lines().last().expect("a last line");
     assert!(
-        last.contains("wrote toolchain.lock.json") && last.contains("1 tools held"),
+        last.contains("wrote toolchain.lock.json") && last.contains("1 tool held"),
         "{last}"
     );
 }
@@ -1102,7 +1102,7 @@ fn a_named_update_of_the_tool_whose_lookup_fails_writes_nothing_and_names_it_as_
         "{text}"
     );
     assert!(
-        text.contains("1 lookups failed; toolchain.lock.json was not written"),
+        text.contains("1 lookup failed; toolchain.lock.json was not written"),
         "{text}"
     );
     assert_eq!(report.the_status_of_the_work(false), 1);
@@ -1146,7 +1146,7 @@ fn a_held_tool_the_lock_has_no_row_for_gets_no_row_and_the_others_still_move() {
         text.contains(&format!("held      npm:vite  {VITE_URL}: connection reset")),
         "{text}"
     );
-    assert!(text.contains("1 tools held"), "{text}");
+    assert!(text.contains("1 tool held"), "{text}");
 }
 
 /// A plan of two `cargo-binstall` crates,

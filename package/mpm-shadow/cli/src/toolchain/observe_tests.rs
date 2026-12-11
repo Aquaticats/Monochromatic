@@ -613,7 +613,7 @@ fn a_fully_matching_report_says_so() {
     }];
     assert!(
         format_status(&observations)
-            .ends_with("toolchain list: 1 tools in sync with toolchain.lock.json\n")
+            .ends_with("toolchain list: 1 tool in sync with toolchain.lock.json\n")
     );
 }
 

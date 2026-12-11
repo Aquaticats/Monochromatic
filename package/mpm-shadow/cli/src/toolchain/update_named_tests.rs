@@ -290,7 +290,7 @@ fn naming_a_tool_moves_only_that_row_and_looks_up_only_that_tool() {
         "{text}"
     );
     assert!(
-        text.contains("wrote toolchain.lock.json (1 tools moved"),
+        text.contains("wrote toolchain.lock.json (1 tool moved"),
         "{text}"
     );
 }
@@ -350,7 +350,7 @@ fn check_with_a_name_reports_only_that_tool_and_writes_nothing() {
     );
     assert_eq!(fs::read_to_string(&scope.lock_file).expect("read"), before);
     assert!(runner.calls().is_empty());
-    assert!(format_update_report(&report, true).contains("1 tools would move"));
+    assert!(format_update_report(&report, true).contains("1 tool would move"));
 
     let quiet = FakeHttp::new();
     serve_registries(&quiet, "10.6.0", "4.156.0", "0.9.0", "2026-10-30");
