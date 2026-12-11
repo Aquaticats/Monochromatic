@@ -118,12 +118,16 @@ pub(super) struct AFallback {
 /// ```ts
 /// export function newestOlderReleaseWithAssets(ctx, declaration, repo, tagPrefix, releaseWithNoAsset) {
 ///   let skipped = [`${releaseWithNoAsset} lists no release asset at all`];
+///   const ceiling = tagPrefix === undefined ? undefined : versionAfterPrefix(releaseWithNoAsset, tagPrefix);
+///   let reachedSelectedTag = false;
 ///   let best;
 ///   for (const page of pages()) {
 ///     for (const release of page) {
-///       if (isDraftOrPrerelease(release) || release.tag === releaseWithNoAsset) continue;
+///       if (isDraftOrPrerelease(release)) continue;
+///       if (release.tag === releaseWithNoAsset) { reachedSelectedTag = true; continue; }
+///       if (tagPrefix === undefined && !reachedSelectedTag) continue;
 ///       const version = tagPrefix === undefined ? undefined : versionAfterPrefix(release.tag, tagPrefix);
-///       if (tagPrefix !== undefined && version === undefined) continue;
+///       if (tagPrefix !== undefined && (version === undefined || compareVersions(version, ceiling) >= 0)) continue;
 ///       const reason = reasonItCannotAnswer(release);
 ///       if (reason !== undefined) { skipped.push(`${release.tag} ${reason}`); continue; }
 ///       if (tagPrefix === undefined) return { release, skipped };
@@ -131,6 +135,7 @@ pub(super) struct AFallback {
 ///     }
 ///   }
 ///   if (best !== undefined) return { release: best.release, skipped };
+///   if (tagPrefix === undefined && !reachedSelectedTag) throw new ResolveError("could not establish release order");
 ///   throw new ResolveError(`github.com/${repo} has no release that carries an asset for the platforms looked for: ${list(skipped)}`);
 /// }
 /// ```
@@ -168,6 +173,10 @@ pub(super) fn newest_older_release_with_assets(
     // let stoppedAtCap = false;
     // ```
     let mut stopped_at_cap: bool = false;
+    // The two requests can see different lists. The selected tag fixes the starting position for an ordinary
+    // lookup. A prefixed lookup orders releases by version instead, so even a backport listed first can answer.
+    let mut reached_selected_tag = false;
+    let ceiling = tag_prefix.and_then(|prefix| version_after_prefix(release_with_no_asset, prefix));
     for page in 1..=RELEASE_SEARCH_PAGES {
         let releases: Vec<Value> = a_page_of_the_release_list(ctx, repo, page)?;
         for release in &releases {
@@ -178,24 +187,31 @@ pub(super) fn newest_older_release_with_assets(
                 continue;
             };
             if tag == release_with_no_asset {
+                reached_selected_tag = true;
                 continue;
             }
-            // What: the version this release carries for the program the prefix names, or `None` when the request names
-            //  no prefix (any release can answer) or this release belongs to another program (none can).
+            // What: the version below the selected program's version, or `None` for an unprefixed lookup.
             // Why: the prefix rule is the same one the latest-release search uses, so a fallback never answers with
             //  a release the plan entry did not ask for.
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // const version = tagPrefix === undefined ? undefined : versionAfterPrefix(release.tag, tagPrefix);
-            // if (tagPrefix !== undefined && version === undefined) continue;
+            // if (tagPrefix === undefined && !reachedSelectedTag) continue;
+            // if (tagPrefix !== undefined && (version === undefined || compareVersions(version, ceiling) >= 0)) continue;
             // ```
             let version_of_the_program: Option<&str> = match tag_prefix {
-                Some(prefix) => match version_after_prefix(tag, prefix) {
-                    Some(version) => Some(version),
-                    None => continue,
-                },
-                None => None,
+                Some(prefix) => {
+                    let Some(version) = version_after_prefix(tag, prefix) else {
+                        continue;
+                    };
+                    if !ceiling.is_some_and(|limit| compare_versions(version, limit).is_lt()) {
+                        continue;
+                    }
+                    Some(version)
+                }
+                None if reached_selected_tag => None,
+                None => continue,
             };
             if let Some(reason) = reason_it_cannot_answer(declaration, repo, tag, release) {
                 skipped.push(format!("{tag} {reason}"));
@@ -203,8 +219,7 @@ pub(super) fn newest_older_release_with_assets(
             }
             let Some(version) = version_of_the_program else {
                 // What: the answer for a plan entry that names no prefix.
-                // Why: the release list is ordered as `releases/latest` reads it, so the first release older than the
-                //  skipped one that can answer is the newest older release with files.
+                // Why: after reaching the selected tag, the first matching release is the next one in list order.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
@@ -243,10 +258,16 @@ pub(super) fn newest_older_release_with_assets(
     // ```ts
     // throw new ResolveError(`github.com/${repo} has no release that carries an asset for the platforms looked for: ${list(skipped)}${cap}`);
     // ```
-    let mut message: String = format!(
-        "github.com/{repo} has no release that carries an asset for the platforms looked for: {}",
-        joined_as_a_list(&skipped)
-    );
+    let mut message = if tag_prefix.is_none() && !reached_selected_tag {
+        format!(
+            "github.com/{repo} {release_with_no_asset} {LISTS_NO_RELEASE_ASSET_AT_ALL} and was absent from the non-draft, non-prerelease list searched, so the lookup could not establish which releases were older. Retry after the publisher finishes updating the releases"
+        )
+    } else {
+        format!(
+            "github.com/{repo} has no release that carries an asset for the platforms looked for: {}",
+            joined_as_a_list(&skipped)
+        )
+    };
     if stopped_at_cap {
         message.push_str(&format!(
             "; the search stopped at its cap of {RELEASE_SEARCH_PAGES} pages ({} releases), so older releases were not looked at",
