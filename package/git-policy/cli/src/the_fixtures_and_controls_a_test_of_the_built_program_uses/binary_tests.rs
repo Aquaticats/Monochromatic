@@ -976,9 +976,19 @@ mod service_pruned;
 /// A commit whose private index went while it was staged:
 /// the index file removed,
 /// its scratch tree emptied or replaced,
-/// and the same loss under `--amend`.
+/// the same loss under `--amend`,
+/// and the road real Git builds on a checked-out branch.
 #[path = "binary_private_index_lost_tests.rs"]
 mod private_index_lost;
+
+/// The perturbed empty-tree commit matrix of issue 6380:
+/// both routes a commit takes,
+/// three repository states,
+/// six commit shapes,
+/// four losses,
+/// and the tree every exit-zero commit left compared with real Git's.
+#[path = "binary_empty_tree_commit_matrix_tests.rs"]
+mod empty_tree_commit_matrix;
 
 /// Two commits of one file in one worktree,
 /// the second landing behind the first:
