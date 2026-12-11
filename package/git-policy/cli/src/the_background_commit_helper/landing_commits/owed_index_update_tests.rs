@@ -452,29 +452,38 @@ fn a_configuration_that_cannot_be_loaded_settles_nothing() {
 }
 
 /// What:
-///  A linked worktree's configuration is read from its own worktree,
-///  not from the checkout that holds the common directory.
+///  Ask Git to write both links and report where it put the registration.
 /// Why:
-///  The Git directory of a linked worktree stands under the common directory's `worktrees`,
-///  and only the back-pointer beside it names the worktree whose configuration decides.
-///  A settlement that read the main checkout's file would settle a record the linked worktree keeps.
+///  The file in the checkout starts with `gitdir: `.
+///  The file in the registration contains just a path.
+///  Letting Git write both catches a reader which confuses the two.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(worktreeOfTheGitDirectory(linkedGitDir)).toEqual(topic); expect(settleDeliveredOrphanedRecords(git, linkedGitDir)).toEqual([]);
+/// git(repo, ['worktree', 'add', paths, '--lock', '--detach', topic, 'HEAD']);
+/// return gitText(topic, ['rev-parse', '--absolute-git-dir']);
 /// ```
-#[test]
-fn a_linked_worktrees_own_configuration_decides() {
+fn registration(
+    world: &World,
+    topic: &Path,
+    paths: &str,
+) -> PathBuf {
+    // Lend the fixture's path to Git for this one call.
+    let name: &str = topic.to_str().expect("the fixture path is text");
+    git(
+        world.repository.as_path(),
+        &["worktree", "add", paths, "--lock", "--detach", name, "HEAD"],
+    );
+    // Keep the answer as a path after the text goes out of scope.
+    return PathBuf::from(git_text(topic, &["rev-parse", "--absolute-git-dir"]));
+}
+
+/// The linked worktree alone decides to keep the record and later to settle it.
+fn linked_settings_decide(paths: &str) {
     let world: World = world("owed-delivered-linked-worktree");
     let topic: PathBuf = world.root.join("topic");
-    std::fs::create_dir_all(topic.as_path()).expect("the linked worktree");
-    let linked: PathBuf = world.git_dir.join("worktrees").join("topic");
-    std::fs::create_dir_all(linked.as_path()).expect("the linked worktree's Git directory");
-    std::fs::write(
-        linked.join("gitdir"),
-        format!("gitdir: {}/.git\n", topic.display()).as_bytes(),
-    )
-    .expect("the back-pointer a linked worktree keeps");
+    // Git writes its registration in whichever form this control asks for.
+    let linked: PathBuf = registration(&world, topic.as_path(), paths);
     std::fs::write(
         settings_file_of(topic.as_path()),
         b"{\"keepOrphanedOwedIndexRecords\": true}\n",
@@ -495,6 +504,153 @@ fn a_linked_worktrees_own_configuration_decides() {
         "the linked worktree's own file keeps the record: {settled:?}"
     );
     assert!(path.exists(), "the record is left where it is");
+    // Swap which checkout keeps the record. A failed lookup must fail this half.
+    std::fs::rename(
+        settings_file_of(topic.as_path()),
+        settings_file_of(world.repository.as_path()),
+    )
+    .expect("only the main checkout now keeps records");
+    // Ask the service about the same batch again with the changed settings.
+    let paid = settle_delivered_orphaned_records(&context_of(&world), linked.as_path());
+    assert_eq!(paid.len(), 1, "the linked checkout allows settlement");
+    assert!(!path.exists(), "the linked checkout's record is gone");
+}
+
+/// An absolute registration uses the linked checkout's configuration in both directions.
+#[test]
+fn a_linked_worktrees_own_configuration_decides() {
+    linked_settings_decide("--no-relative-paths");
+}
+
+/// Resolve a relative path from the registration that contains it.
+#[test]
+fn a_linked_worktrees_relative_registration_reaches_its_own_configuration() {
+    linked_settings_decide("--relative-paths");
+}
+
+/// A checkout whose own link no longer agrees cannot authorize settlement.
+#[test]
+fn a_stale_registration_keeps_the_record() {
+    let world: World = world("owed-stale-registration");
+    let topic: PathBuf = world.root.join("topic");
+    // The registration is real, but the checkout's link now points to the main directory.
+    let linked = registration(&world, topic.as_path(), "--no-relative-paths");
+    std::fs::write(
+        topic.join(".git"),
+        format!("gitdir: {}\n", world.git_dir.display()),
+    )
+    .expect("replace the checkout's link");
+    assert_eq!(worktree_of_the_git_directory(linked.as_path()), None);
+    let earlier = world.root.join("moved");
+    let owed = record_of(earlier.as_path(), world.head.as_str());
+    let path = record_carried_into(linked.as_path(), &owed);
+    let paid = settle_delivered_orphaned_records(&context_of(&world), linked.as_path());
+    assert!(paid.is_empty());
+    assert!(path.exists());
+}
+
+/// What:
+///  Read the service's answer and the file together for an update it must keep.
+/// Why:
+///  A rename that failed used to leave the file in place while the answer claimed success.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(settleDeliveredOrphanedRecords(git, gitDir)).toEqual([]);
+/// expect(readFile(path)).toEqual(original);
+/// ```
+fn still_owed(
+    world: &World,
+    path: &Path,
+) {
+    // Read exactly the bytes the service must leave behind.
+    let original = std::fs::read(path).expect("the active record");
+    // Only a successful rename earns a line in the settlement log.
+    let paid = settle_delivered_orphaned_records(&context_of(world), world.git_dir.as_path());
+    assert!(paid.is_empty(), "unexpected settlement {paid:?}");
+    assert_eq!(std::fs::read(path).expect("the record stays"), original);
+}
+
+/// The rename is the point at which the obligation ends.
+#[test]
+fn a_failed_rename_never_claims_a_settlement() {
+    let world = world("owed-rename-refused");
+    let earlier = world.root.join("moved");
+    let owed = record_of(earlier.as_path(), world.head.as_str());
+    let path = record_carried_into(world.git_dir.as_path(), &owed);
+    // A file cannot be renamed over a directory, even when run as root.
+    std::fs::create_dir(settled_name(&world)).expect("deny the rename");
+    still_owed(&world, path.as_path());
+}
+
+/// What:
+///  Place a link at the index name, first dangling and then in a loop.
+/// Why:
+///  Reading through either link fails, but the name and the obligation still stand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// symlink(missing, index); stillOwed(world, path);
+/// symlink(index, missing); stillOwed(world, path);
+/// ```
+#[cfg(unix)]
+#[test]
+fn an_index_link_with_no_readable_target_keeps_its_record() {
+    let world = world("owed-index-link");
+    let earlier = world.root.join("moved");
+    let owed = record_of(earlier.as_path(), world.head.as_str());
+    let path = record_carried_into(world.git_dir.as_path(), &owed);
+    // Both links live inside this test's own folder.
+    std::fs::create_dir_all(owed.git_dir.as_path()).expect("make the index folder");
+    let missing = earlier.join("missing");
+    std::os::unix::fs::symlink(missing.as_path(), owed.index.as_path()).expect("dangling index");
+    still_owed(&world, path.as_path());
+    std::os::unix::fs::symlink(owed.index.as_path(), missing.as_path()).expect("close the loop");
+    still_owed(&world, path.as_path());
+}
+
+/// A loop in a parent gives an error distinct from a missing leaf.
+#[cfg(unix)]
+#[test]
+fn an_unreadable_index_path_is_no_proof_of_absence() {
+    let world = world("owed-index-parent-loop");
+    let earlier = world.root.join("moved");
+    let owed = record_of(earlier.as_path(), world.head.as_str());
+    let path = record_carried_into(world.git_dir.as_path(), &owed);
+    // A loop makes the lookup fail even for a privileged caller.
+    std::os::unix::fs::symlink(earlier.as_path(), earlier.as_path()).expect("loop in a parent");
+    still_owed(&world, path.as_path());
+}
+
+/// A copied record cannot settle a different file with its batch number.
+#[test]
+fn a_record_named_for_a_different_batch_cannot_erase_the_original() {
+    let world = world("owed-batch-mismatch");
+    let earlier = world.root.join("moved");
+    let owed = record_of(earlier.as_path(), world.head.as_str());
+    let original = record_carried_into(world.git_dir.as_path(), &owed);
+    // Keep the delivered content only in the file with the wrong batch name.
+    let other = path_of(world.git_dir.as_path(), BATCH + 1);
+    std::fs::rename(original.as_path(), other.as_path()).expect("misfile the delivered record");
+    std::fs::write(original.as_path(), b"unreadable and still owed").expect("an unreadable record");
+    still_owed(&world, original.as_path());
+    assert!(other.exists(), "the misfiled record also stays");
+}
+
+/// A revision expression can resolve without proving the branch or the landing in the record.
+#[test]
+fn a_revision_expression_cannot_stand_in_for_a_branch_or_a_landing() {
+    let world = world("owed-branch-expression");
+    let earlier = world.root.join("moved");
+    let mut owed = record_of(earlier.as_path(), world.head.as_str());
+    // Git will peel this expression to the real branch tip.
+    owed.reference = format!("{THE_BRANCH}^{{commit}}");
+    let path = record_carried_into(world.git_dir.as_path(), &owed);
+    still_owed(&world, path.as_path());
+    // HEAD resolves today but can move independently of the landing.
+    let moving = record_of(earlier.as_path(), "HEAD");
+    let path = record_carried_into(world.git_dir.as_path(), &moving);
+    still_owed(&world, path.as_path());
 }
 
 /// What:
