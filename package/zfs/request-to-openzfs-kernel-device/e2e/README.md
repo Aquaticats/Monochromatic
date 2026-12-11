@@ -1129,7 +1129,7 @@ the product half belongs to the step that makes the handler's first request.
 ## The wrapper's add and snapshot tests in a prepared guest
 
 Choose the disposable guest by `--name` and select its backend for every step.
-The wrapper's [build command](../../git-policy/cli/e2e/adoption-guest-arms/crate-build.ts)
+The wrapper's [build command](../../../git-policy/cli/e2e/adoption-guest-arms/crate-build.ts)
 packages the dependencies found in the manifests and builds inside the guest.
 The transport can end before a release build finishes.
 The compiler runs detached and the driver waits for its result.
@@ -1155,7 +1155,7 @@ Keep the same log directory.
     teardown and version logs.
     The separate account invocation writes `step10-account.log`.
 
-The [guest run](../../git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md)
+The [guest run](../../../git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md)
 records which checks reached a real device.
 The combined `zfs-add` step also requires a guest that can be power-cycled.
 
