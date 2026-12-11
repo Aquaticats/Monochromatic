@@ -60,6 +60,7 @@ use crate::support_observation_bound_what_the_wait_answers_with::{
     Answer,
     LineBound,
 };
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
     BindingRecord,
@@ -197,19 +198,25 @@ fn the_child_has_ended_without_reaping(child: &Child) -> bool {
 ///  this wait drains both pipes on threads of its own,
 ///  bounds the wait by `COMMAND_CEILING`,
 ///  and at the bound ends the child and says so rather than waiting for ever.
-///  `None` for the group because the child is started by a plain `spawn` and leads no process group.
+///  the group is the one `spawn_owned` made the add lead,
+///  which is the add's own process number,
+///  so an add that reaches the ceiling ends with everything it started.
 ///  `refuse_a_second_ending` is the crate's own reading of the answer,
 ///  so an add that reached the ceiling fails by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const answer = waitUnderBound(child, null, { kept: COMMAND_CEILING, stated: null }, new Uint8Array());
+/// const answer = waitUnderBound(child, child.id, { kept: COMMAND_CEILING, stated: null }, new Uint8Array());
 /// answer.refuseASecondEnding(); return answer.output;
 /// ```
 fn output_of_the_started_child(child: Child) -> Output {
+    // What: the group the add leads, which `spawn_owned` made the add's own process number.
+    // Why:  an add that reaches the ceiling must end together with what the add started.
+    let group: libc::pid_t =
+        libc::pid_t::try_from(child.id()).expect("a process ID fits the pid type");
     let answer: Answer = wait_under_bound(
         child,
-        None,
+        Some(group),
         LineBound {
             kept: COMMAND_CEILING,
             stated: None,
@@ -666,10 +673,10 @@ impl Fixture {
         &self,
         name: &str,
     ) -> Output {
-        let child: Child = self
-            .add_command(name, None)
-            .spawn()
-            .expect("the add starts");
+        // What: the add, started in a group of its own and ended with this test thread however the arm ends.
+        // Why:  an add left running after its arm would keep cloning and mounting on the guest's pool for the next arm.
+        let mut command: Command = self.add_command(name, None);
+        let child: Child = spawn_owned(&mut command).expect("the add starts");
         self.mount_when_the_clone_appears(name, &child);
         return output_of_the_started_child(child);
     }
@@ -1134,11 +1141,14 @@ fn the_add_makes_a_verified_clone_and_a_second_add_refuses() {
             .contains(slot.display().to_string().as_str()),
         "Git lists the worktree"
     );
+    // What: the trash place of the clone, which the add hands to the service that empties it.
+    // Why:  a guest where no service answers for the new worktree empties the trash in the foreground
+    //       before the add returns and withdraws the record it wrote for that service, which the snapshot
+    //       control says of this same route (`binary_worktree_snapshot_tests.rs`, "the trash is gone when
+    //       the command returns"); the guest run of 2026-12-11 found no trash at this slot, neither while
+    //       the clone dataset stood mounted there nor in the folder the mount covers.
     let trash: PathBuf = slot.join(".claude").join("cli-git-trash");
-    assert!(
-        trash.is_dir(),
-        "the copied administration was left in the wrapper's trash"
-    );
+    assert!(!trash.exists(), "the trash is gone when the add returns");
     // T22: the origin inventory is the checkout's snapshots as `zfs list` reads them.
     let home: PathBuf = fixture.home();
     let origin: git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::InventoryRecord =
@@ -1256,10 +1266,10 @@ fn a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes() {
     ];
     for (step, left) in arms {
         let name: String = format!("kill-{step}");
-        let child: Child = fixture
-            .add_command(name.as_str(), Some(step))
-            .spawn()
-            .expect("the add starts");
+        // What: the add this arm kills at one step, started in a group of its own and ended with this test thread.
+        // Why:  an add left running after its arm would keep cloning and mounting on the guest's pool for the next arm.
+        let mut command: Command = fixture.add_command(name.as_str(), Some(step));
+        let child: Child = spawn_owned(&mut command).expect("the add starts");
         fixture.mount_when_the_clone_appears(name.as_str(), &child);
         // What: the killed add's own status and streams, from the bounded wait for a child this arm started.
         // Why:  `Child::wait_with_output` waits with no end, and a kill the add's switch never made would hold the
@@ -1379,7 +1389,9 @@ fn a_full_pool_at_the_snapshot_leaves_the_claim_the_slot_and_the_registration() 
     command
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
-    let child: Child = command.spawn().expect("the add starts");
+    // What: the add this arm holds at its capture, started in a group of its own and ended with this test thread.
+    // Why:  an add left held after its arm would keep the pool's only free space claimed for the next arm.
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
     let started: Instant = Instant::now();
     while !waiting.exists() && started.elapsed() < WAIT {
         std::thread::sleep(POLL);
@@ -1485,10 +1497,10 @@ impl Fixture {
         name: &str,
         commit: Option<&str>,
     ) -> Output {
-        let child: Child = self
-            .add_command_at(name, commit)
-            .spawn()
-            .expect("the add starts");
+        // What: the add, started in a group of its own and ended with this test thread however the arm ends.
+        // Why:  an add left running after its arm would keep cloning and mounting on the guest's pool for the next arm.
+        let mut command: Command = self.add_command_at(name, commit);
+        let child: Child = spawn_owned(&mut command).expect("the add starts");
         self.mount_when_the_clone_appears(name, &child);
         // What: the add's own status and streams, from the bounded wait for a child this arm started.
         // Why:  `Child::wait_with_output` waits with no end.
