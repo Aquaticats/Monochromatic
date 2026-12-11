@@ -590,19 +590,19 @@ fn wait_for_the_session_it_leads(pid: u32) -> Option<u128> {
 ///  A working directory inside a mount is one of the two ways a task keeps a mount busy,
 ///  and it is the commonest holder of a clone:
 ///  a shell standing in the slot.
+///  The arm owns it (`spawn_owned`),
+///  so it leads a process group of its own and the test thread's fixtures end it however the arm ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const held = spawn('sleep', [A_HOLDERS_OWN_END], { cwd: slot });
 /// ```
 fn a_child_whose_working_directory_is(slot: &Path) -> Child {
-    return Command::new("sleep")
-        .arg(A_HOLDERS_OWN_END)
-        .current_dir(slot)
-        .spawn()
-        .unwrap_or_else(|error| {
-            panic!("the child whose working directory is the clone starts: {error}");
-        });
+    let mut command: Command = Command::new("sleep");
+    command.arg(A_HOLDERS_OWN_END).current_dir(slot);
+    return spawn_owned(&mut command).unwrap_or_else(|error| {
+        panic!("the child whose working directory is the clone starts: {error}");
+    });
 }
 
 /// What:
@@ -612,6 +612,8 @@ fn a_child_whose_working_directory_is(slot: &Path) -> Child {
 ///  An open file is the other way a task keeps a mount busy,
 ///  and this arm keeps it apart from the working-directory shape by starting the child in `/`:
 ///  a holder that did both could not say which of the two the pool answered.
+///  The arm owns it (`spawn_owned`),
+///  so it leads a process group of its own and the test thread's fixtures end it however the arm ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -627,13 +629,13 @@ fn a_child_holding_a_file_in(slot: &Path) -> Child {
     // const script = `exec 3<"$0" || exit 9; exec sleep ${A_HOLDERS_OWN_END}`;
     // ```
     let script: String = format!("exec 3<\"$0\" || exit 9; exec sleep {A_HOLDERS_OWN_END}");
-    return Command::new("sh")
+    let mut command: Command = Command::new("sh");
+    command
         .args(["-c", script.as_str(), file.as_str()])
-        .current_dir(Path::new("/"))
-        .spawn()
-        .unwrap_or_else(|error| {
-            panic!("the child holding a file of the clone open starts: {error}");
-        });
+        .current_dir(Path::new("/"));
+    return spawn_owned(&mut command).unwrap_or_else(|error| {
+        panic!("the child holding a file of the clone open starts: {error}");
+    });
 }
 
 /// What:
@@ -644,24 +646,27 @@ fn a_child_holding_a_file_in(slot: &Path) -> Child {
 ///  `--propagation private` makes that copy unshared,
 ///  so the removal's own unmount at the slot takes this process's copy and leaves the namespace's one standing,
 ///  which is exactly the state the act has to end a task to free.
+///  The arm owns it (`spawn_owned`),
+///  so it leads a process group of its own and the test thread's fixtures end it however the arm ends.
+///  `unshare` takes the mount namespace of the child it becomes,
+///  leaving the group and the parent-death signal its start set alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const held = spawn('unshare', ['--mount', '--propagation', 'private', 'sleep', '600']);
 /// ```
 fn a_child_in_a_mount_namespace_of_its_own() -> Child {
-    return Command::new("unshare")
-        .args([
-            "--mount",
-            "--propagation",
-            "private",
-            "sleep",
-            A_HOLDERS_OWN_END,
-        ])
-        .spawn()
-        .unwrap_or_else(|error| {
-            panic!("the child in a mount namespace of its own starts: {error}");
-        });
+    let mut command: Command = Command::new("unshare");
+    command.args([
+        "--mount",
+        "--propagation",
+        "private",
+        "sleep",
+        A_HOLDERS_OWN_END,
+    ]);
+    return spawn_owned(&mut command).unwrap_or_else(|error| {
+        panic!("the child in a mount namespace of its own starts: {error}");
+    });
 }
 
 /// What:
@@ -670,16 +675,17 @@ fn a_child_in_a_mount_namespace_of_its_own() -> Child {
 ///  A run has to say what the act spared and not only what it ended,
 ///  and a neighbour of the run's own is the one process the act is nearest to:
 ///  it stands in this process's namespace and its session.
+///  The arm owns it (`spawn_owned`),
+///  so it leads a process group of its own and the test thread's fixtures end it however the arm ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const bystander = spawn('sleep', [A_HOLDERS_OWN_END]);
 /// ```
 fn a_bystander_of_the_run() -> Child {
-    return Command::new("sleep")
-        .arg(A_HOLDERS_OWN_END)
-        .spawn()
-        .expect("the run's own bystander starts");
+    let mut command: Command = Command::new("sleep");
+    command.arg(A_HOLDERS_OWN_END);
+    return spawn_owned(&mut command).expect("the run's own bystander starts");
 }
 
 /// What:

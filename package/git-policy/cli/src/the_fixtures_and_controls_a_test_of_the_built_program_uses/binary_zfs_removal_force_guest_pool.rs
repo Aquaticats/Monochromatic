@@ -24,6 +24,7 @@ use super::zfs_sweep_guest::{
     zfs,
     zfs_ok,
 };
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
@@ -182,6 +183,8 @@ impl Arm {
     /// Why:
     ///  The removal files one request and waits for its receipt,
     ///  and no single sweep can answer a request the wrapper has not filed yet.
+    ///  The loop is the arm's own child (`spawn_owned`),
+    ///  so it leads a process group of its own and the test thread's fixtures end it however this arm ends.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -194,7 +197,8 @@ impl Arm {
         // whose answer only the handler can give. Its debug lines are printed only where the verbose switch is on, so
         // the sweeper is given it: an arm that reports a receipt's outcome word alone cannot say which reader refused.
         let log: String = the_sweeper_log(self.pool.as_str());
-        return Command::new("sh")
+        let mut command: Command = Command::new("sh");
+        command
             .args([
                 "-c",
                 "while :; do \"$0\" >> \"$1\" 2>&1; sleep 1; done",
@@ -205,9 +209,8 @@ impl Arm {
             .env("MONOCHROMATIC_VERBOSE", "true")
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .expect("the sweeper starts under the installed name");
+            .stderr(Stdio::null());
+        return spawn_owned(&mut command).expect("the sweeper starts under the installed name");
     }
 
     /// End the sweeper this arm started,
