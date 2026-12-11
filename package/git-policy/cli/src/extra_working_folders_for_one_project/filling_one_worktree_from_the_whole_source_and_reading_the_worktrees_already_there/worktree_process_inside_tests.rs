@@ -12,6 +12,7 @@
 
 use super::{
     process_working_inside,
+    process_working_inside_and_the_programs_it_went_past,
     started_before,
 };
 /// The wait for a child the control started and ends itself,
@@ -718,15 +719,66 @@ fn a_hidden_process_whose_name_is_one_the_list_holds_is_gone_past() {
 }
 
 /// What:
+///  A hidden `sshd` is gone past as well,
+///  and the name the walk went past comes back for the notice to name.
+/// Why:
+///   The owner's answer of 2026-12-11 added `sshd` beside the screen locker:
+///  an `sshd` process of this account hides its working folder,
+///  starts when a connection arrives,
+///  and is therefore younger than every worktree made before that connection,
+///  which is the state that keeps a landed worktree.
+///  The name is the kernel's own and short enough that no cut of it is taken,
+///  which is why this control names it whole.
+#[test]
+fn a_hidden_sshd_that_started_after_the_worktree_is_gone_past_and_named() {
+    let root: PathBuf = fixture("process-hidden-sshd");
+    let worktree: PathBuf = root.join("worktree");
+    std::fs::create_dir(worktree.as_path()).expect("a folder a process may work in");
+    let pid: u32 = 5151;
+    // Up for a thousand seconds and started at the 99 900th tick, so it is younger than a folder made ten seconds ago.
+    let table: PathBuf = saying_it_started(
+        a_table_with_a_process_whose_folder_cannot_be_read(pid),
+        pid,
+        1_000,
+        99_900,
+    );
+    saying_its_program_is(table.as_path(), pid, "sshd");
+    // What: the name the walk went past, which the sweep writes into the notice.
+    // Why:  a removal that went past a program silently leaves a person nothing to read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const past = [];
+    // ```
+    let mut past: Vec<String> = Vec::new();
+    assert_eq!(
+        process_working_inside_and_the_programs_it_went_past(
+            worktree.as_path(),
+            &worktree.join(".git"),
+            table.as_path(),
+            Some(Duration::from_secs(10)),
+            &mut past,
+        ),
+        None,
+        "a hidden sshd that started after the worktree was made keeps nothing"
+    );
+    assert_eq!(
+        past,
+        vec![String::from("sshd")],
+        "the answer names the program the removal went past, as the kernel shows it"
+    );
+}
+
+/// What:
 ///  Each program the list holds is written as the kernel shows it,
 ///  which is the first fifteen characters of the program's name,
-///  and the screen locker's entry is `kscreenlocker_g`.
+///  and the two entries are the screen locker's `kscreenlocker_g` and the daemon's `sshd`.
 /// Why:
 ///   An entry written as the program's whole name would never match,
 ///  because the kernel keeps fifteen characters of it,
 ///  so a list that reads well and matches nothing is the failure this control catches.
 ///  A program is added to that list and never to a setting,
-///  which the owner's answer of 2026-12-04 made the decision.
+///  which the owner's answers of 2026-12-04 and 2026-12-11 made the decision.
 #[test]
 fn the_list_holds_each_program_as_the_kernel_shows_it() {
     let source: &str = include_str!("worktree_process_inside.rs");
@@ -742,6 +794,10 @@ fn the_list_holds_each_program_as_the_kernel_shows_it() {
     assert!(
         source.contains("\"kscreenlocker_g\","),
         "the list holds the screen locker under the name the kernel shows, and never its whole name"
+    );
+    assert!(
+        source.contains("\"sshd\","),
+        "the list holds the daemon that serves an ssh connection, which the owner's answer of 2026-12-11 added"
     );
 }
 
