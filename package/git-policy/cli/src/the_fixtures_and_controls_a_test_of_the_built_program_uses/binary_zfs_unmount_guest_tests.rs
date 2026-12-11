@@ -42,6 +42,7 @@ use super::zfs_sweep_guest::{
     zfs_ignored,
     zfs_ok,
 };
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
@@ -248,10 +249,12 @@ fn any_line(
 /// and wait until it is there.
 fn hold_inside(folder: &Path) -> Child {
     let script: String = format!("cd {} && exec sleep 60", folder.display());
-    let mut holder: Child = Command::new("sh")
-        .args(["-c", script.as_str()])
-        .spawn()
-        .expect("the holder starts");
+    // What: the holder, started in a group of its own and ended with this test thread however the arm ends.
+    // Why:  a holder a failed assertion never reached the end of would keep the clone's mount busy past the arm,
+    //  and the guest's own ZFS keeps a reference a lost holder leaves.
+    let mut command: Command = Command::new("sh");
+    command.args(["-c", script.as_str()]);
+    let mut holder: Child = spawn_owned(&mut command).expect("the holder starts");
     let wanted: PathBuf = std::fs::canonicalize(folder).expect("the folder resolves");
     let deadline: Instant = Instant::now() + Duration::from_secs(10);
     while Instant::now() < deadline {

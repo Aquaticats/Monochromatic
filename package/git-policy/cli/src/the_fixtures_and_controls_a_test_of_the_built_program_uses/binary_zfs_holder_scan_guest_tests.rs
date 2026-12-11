@@ -44,6 +44,7 @@ use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::scanning
     scan_holders,
 };
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_fingerprint::{
@@ -641,7 +642,7 @@ fn start_task(
     // ```ts
     // const launcher = spawnOwned(launcherCommand) ?? throw new Error("the task's unshare could not start");
     // ```
-    let launcher: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut launcher_command)
+    let launcher: Child = spawn_owned(&mut launcher_command)
         .unwrap_or_else(|error| panic!("the task's unshare could not start: {error}"));
     // What: `Some(launcher)` puts the started child in the task, which `end` takes out again to reap it bounded.
     // Why:  the field is an `Option` so the bounded wait can take the child by value at the arm's end.
@@ -1202,14 +1203,14 @@ fn the_holder_scan_finds_each_holder_the_guest_can_make() {
     let small: Duration = time_a_scan(clone.as_str(), 5);
     let mut many: Vec<Child> = Vec::with_capacity(CHURN_TASKS);
     for _task in 0..CHURN_TASKS {
-        many.push(
-            Command::new("sleep")
-                .arg(HOLDER_SECONDS.to_string().as_str())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .spawn()
-                .expect("a task starts"),
-        );
+        // What: one live task of the large count, started in a group of its own and ended with this test thread.
+        // Why:  a task a failed assertion never reached the end of would stay in the guest's own task table.
+        let mut task_command: Command = Command::new("sleep");
+        task_command
+            .arg(HOLDER_SECONDS.to_string().as_str())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        many.push(spawn_owned(&mut task_command).expect("a task starts"));
     }
     let large_tasks: usize = live_tasks();
     let large: Duration = time_a_scan(clone.as_str(), 5);
@@ -1641,24 +1642,28 @@ fn confined_consumer(
 /// A task churn:
 /// short-lived processes arriving and leaving while the scan runs.
 fn start_churn() -> Child {
-    return Command::new("sh")
+    // What: the churn's shell loop, started in a group of its own and ended with this test thread.
+    // Why:  a loop a failed assertion never reached the end of would fork in the guest past the run that made it.
+    let mut command: Command = Command::new("sh");
+    command
         .args(["-c", "while : ; do /bin/true; done"])
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .expect("the churn's shell starts");
+        .stderr(Stdio::null());
+    return spawn_owned(&mut command).expect("the churn's shell starts");
 }
 
 /// A task that holds another task's mount namespace open by a handle,
 /// so the namespace outlives its last task.
 fn pin_the_namespace(held_pid: u32) -> Child {
     let script: String = format!("exec 3</proc/{held_pid}/ns/mnt; exec sleep {HOLDER_SECONDS}");
-    return Command::new("sh")
+    // What: the pinning task, started in a group of its own and ended with this test thread.
+    // Why:  a holder a failed assertion never reached the end of would keep the namespace's handle open past the arm.
+    let mut command: Command = Command::new("sh");
+    command
         .args(["-c", script.as_str()])
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .expect("the pinning task starts");
+        .stderr(Stdio::null());
+    return spawn_owned(&mut command).expect("the pinning task starts");
 }
 
 /// Wait,
