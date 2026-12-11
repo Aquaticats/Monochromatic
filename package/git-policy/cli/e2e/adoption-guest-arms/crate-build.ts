@@ -56,6 +56,11 @@ const builds = {
     compilerLog: '/root/step10-wrapper-build.log',
     hostLog: 'step10-wrapper-build.log',
   },
+  batch: {
+    directory: '/opt/zfs-step-16-batch-repo',
+    compilerLog: '/root/step16-wrapper-build.log',
+    hostLog: 'step16-wrapper-build.log',
+  },
 } as const;
 
 /**
@@ -77,7 +82,7 @@ export async function buildInGuest({
   suite = 'adoption',
 }: {
   readonly chosen: GuestFacts;
-  readonly suite?: 'adoption' | 'add';
+  readonly suite?: keyof typeof builds;
 },): Promise<void> {
   /**
    Select the output locations together so a rerun never clears the other suite's tree.
@@ -97,6 +102,12 @@ export async function buildInGuest({
    The guest's whole build, which unpacks the pushed archive and compiles the
    tests the arms run.
    */
+  const compile = suite === 'batch'
+    ? 'cargo test --release --locked --features test-only-switches --lib --no-run'
+    : 'cargo build --release --test native_binary --locked --features test-only-switches';
+  /**
+   The snapshot arms run in the library. The add and adoption tests need the wrapper executable.
+   */
   const script = [
     'set -eu',
     'if test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi',
@@ -109,8 +120,7 @@ export async function buildInGuest({
     'rustc --version',
     'cargo nextest --version',
     `if ! swapon --show | grep --quiet /swapfile; then fallocate --length ${SWAP_GIBIBYTES} /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi`,
-    // Every arm runs the native_binary integration target and the wrapper executable Cargo builds for it.
-    `if CARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked --features test-only-switches > ${shellQuote(compilerLog,)} 2>&1; then status=0; else status=$?; fi`,
+    `if CARGO_BUILD_JOBS=1 ${compile} > ${shellQuote(compilerLog,)} 2>&1; then status=0; else status=$?; fi`,
     `tail --lines=30 ${shellQuote(compilerLog,)}`,
     'exit "$status"',
   ].join('\n',);
