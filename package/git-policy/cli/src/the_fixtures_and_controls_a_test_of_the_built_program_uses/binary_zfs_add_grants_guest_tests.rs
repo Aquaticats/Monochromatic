@@ -54,6 +54,7 @@ use crate::support_observation_bound_what_the_wait_answers_with::{
     Answer,
     LineBound,
 };
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::PathBuf;
@@ -107,19 +108,25 @@ const COMMAND_CEILING: Duration = crate::supervisor_limits::SHARED.backstop;
 ///  this wait drains both pipes on threads of its own,
 ///  bounds the wait by `COMMAND_CEILING`,
 ///  and at the bound ends the child and says so rather than waiting for ever.
-///  `None` for the group because the child is started by a plain `spawn` and leads no process group.
+///  the group is the one `spawn_owned` made the account's add lead,
+///  which is that child's own process number,
+///  so an add that reaches the ceiling ends with everything it started.
 ///  `refuse_a_second_ending` is the crate's own reading of the answer,
 ///  so an add that reached the ceiling fails by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const answer = waitUnderBound(child, null, { kept: COMMAND_CEILING, stated: null }, new Uint8Array());
+/// const answer = waitUnderBound(child, child.id, { kept: COMMAND_CEILING, stated: null }, new Uint8Array());
 /// answer.refuseASecondEnding(); return answer.output;
 /// ```
 fn output_of_the_started_child(child: Child) -> Output {
+    // What: the group the account's add leads, which `spawn_owned` made its own process number.
+    // Why:  an add that reaches the ceiling must end together with what the add started.
+    let group: libc::pid_t =
+        libc::pid_t::try_from(child.id()).expect("a process ID fits the pid type");
     let answer: Answer = wait_under_bound(
         child,
-        None,
+        Some(group),
         LineBound {
             kept: COMMAND_CEILING,
             stated: None,
@@ -974,9 +981,10 @@ fn run_add_as_the_account(
     fixture: &Fixture,
     name: &str,
 ) -> Output {
-    let child: Child = add_command_as_the_account(fixture, name, &[])
-        .spawn()
-        .expect("the account's add starts");
+    // What: the account's add, started in a group of its own and ended with this test thread however the arm ends.
+    // Why:  an add left running after its arm would keep cloning and mounting on the guest's pool for the next arm.
+    let mut command: Command = add_command_as_the_account(fixture, name, &[]);
+    let child: Child = spawn_owned(&mut command).expect("the account's add starts");
     fixture.mount_when_the_clone_appears(name, &child);
     // What: the add's own status and streams, from the bounded wait for a child this arm started.
     // Why:  `Child::wait_with_output` waits with no end, and the add runs while the arm mounts its clone.
@@ -1060,9 +1068,10 @@ fn run_add_as_the_account_without_the_companion(
 ) -> Output {
     let switch: String = format!("{COMPANION_SWITCH_VARIABLE}={COMPANION_DISABLED}");
     let extra: [String; 1] = [switch];
-    let child: Child = add_command_as_the_account(fixture, name, &extra)
-        .spawn()
-        .expect("the account's add starts");
+    // What: the account's add, started in a group of its own and ended with this test thread however the arm ends.
+    // Why:  an add left running after its arm would keep cloning and mounting on the guest's pool for the next arm.
+    let mut command: Command = add_command_as_the_account(fixture, name, &extra);
+    let child: Child = spawn_owned(&mut command).expect("the account's add starts");
     fixture.mount_when_the_clone_appears(name, &child);
     // What: the add's own status and streams, from the bounded wait for a child this arm started.
     // Why:  `Child::wait_with_output` waits with no end, and the add runs while the arm mounts its clone.
