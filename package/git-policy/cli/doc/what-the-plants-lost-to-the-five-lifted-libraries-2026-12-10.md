@@ -188,6 +188,12 @@ Each log is named as the file it was kept as under this round's scratch folder.
   **exit 0**,
   `Found 0 warnings and 0 errors.` on 7 files,
   in `keep/lint-oxlint-after.log`.
+- `node` on each of the nine `native-planted-controls*` files,
+  on `bin/native-planted-parallel.unit.test.ts`,
+  on the repair library's control,
+  and on `bin/every-unit-test-file-of-bin-names-its-suite.unit.test.ts`:
+  eleven `PASS` lines and no `FAIL`,
+  in `keep/node-direct-after.log`.
 
 ## What is still red in `bin/`, and who must take it
 
