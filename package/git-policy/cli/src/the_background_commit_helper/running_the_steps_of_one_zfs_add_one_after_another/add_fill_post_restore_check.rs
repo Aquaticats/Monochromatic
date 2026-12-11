@@ -50,6 +50,7 @@ use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of
     StatFields,
     StoredStat,
 };
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::read_worktree_index;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::parse_index;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::stored_stats;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
@@ -81,14 +82,14 @@ pub(super) fn check_the_written_paths(
     hash_length: usize,
 ) -> Result<usize, String> {
     let seed_path: PathBuf = clone_root.join(".git").join(INDEX_NAME);
-    let seed: Vec<u8> = std::fs::read(seed_path.as_path()).map_err(|error| {
+    let seed: Vec<u8> = read_worktree_index(seed_path.as_path()).map_err(|error| {
         return format!(
             "the clone's copied index {} cannot be read for the post-restore check ({error})",
             seed_path.display()
         );
     })?;
     let written_path: PathBuf = admin_path.join(PENDING_INDEX_NAME);
-    let private: Vec<u8> = std::fs::read(written_path.as_path()).map_err(|error| {
+    let private: Vec<u8> = read_worktree_index(written_path.as_path()).map_err(|error| {
         return format!(
             "the fill's private index {} cannot be read for the post-restore check ({error})",
             written_path.display()

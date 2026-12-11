@@ -50,7 +50,7 @@
 //! `subvolume_index_file_options` holds what a refresh is told and how it ended,
 //! and `subvolume_index_file_rewrite_and_install` rewrites one index and installs the result.
 
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::read_worktree_index;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::IndexLock;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::RefreshOptions;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::RefreshReport;
@@ -69,17 +69,6 @@ use std::path::{
 /// The call the refresh makes at its seam when no control wants one:
 /// none.
 fn do_nothing() {}
-
-/// The largest index file this reads.
-///  A plain file is read to its end,
-/// so the bound is what keeps a file that is not an index from being read whole into memory;
-///  the largest index this repository holds is 3,097,973 bytes (measured 2026-11-09,
-/// one of its linked worktrees' `.git/worktrees/<name>/index`),
-/// and a gigabyte is that with room for a repository several hundred times larger.
-///  The merge pass reads an index up to the same bound (`INDEX_LIMIT_BYTES`,
-/// `combining_two_versions_of_the_same_file/rerunning_a_merge_word_by_word/merge_second_pass_worktree_watch_index.rs`,
-///  which walks the index a window at a time).
-const INDEX_FILE_LIMIT: u64 = 1 << 30;
 
 /// What:
 ///  Rewrite one index file in place and report what happened in one line.
@@ -212,7 +201,7 @@ fn rewrite_under_lock(
             );
         }
     };
-    let bytes: Vec<u8> = match read_plain_file(index_path, INDEX_FILE_LIMIT) {
+    let bytes: Vec<u8> = match read_worktree_index(index_path) {
         Ok(found) => found,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             return (String::from("no index file"), RefreshStatus::NoIndex);

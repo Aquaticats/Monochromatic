@@ -51,6 +51,7 @@
 //! await restoreDirtySnapshot({ source, target, stage, runGit, context }); // throws the reason it cannot be proven
 //! ```
 
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::read_worktree_index;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::parse_index;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_directory_chain::DirectoryChain;
@@ -161,7 +162,7 @@ fn remove_the_files_the_reset_cannot_see(
     conversion: &ConversionEnvironment,
 ) -> Result<usize, String> {
     let index_path: PathBuf = target.index_file();
-    let index: Vec<u8> = std::fs::read(index_path.as_path()).map_err(index_unreadable)?;
+    let index: Vec<u8> = read_worktree_index(index_path.as_path()).map_err(index_unreadable)?;
     let index_seconds: u32 = std::fs::metadata(index_path.as_path())
         .map_err(index_unexamined)?
         .mtime() as u32;
