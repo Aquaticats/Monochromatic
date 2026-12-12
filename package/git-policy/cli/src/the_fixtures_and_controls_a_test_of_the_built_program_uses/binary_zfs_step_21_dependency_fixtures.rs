@@ -1,6 +1,6 @@
 //! What:
 //!  The state plan step 21's dependency arms prepare in the checkout:
-//!  the packed dependency the pnpm arm installs,
+//!  the registry dependency the pnpm arm installs from the home store,
 //!  the Cargo workspace whose lock disagrees with its manifest,
 //!  and the launcher record that names another checkout's lock.
 //! Why:
