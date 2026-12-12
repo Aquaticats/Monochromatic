@@ -4827,3 +4827,32 @@ The checks used disposable fixtures on the mount with `user_subvol_rm_allowed`.
 No reboot or mount change was needed.
 Cold boot remains untested.
 This record is unapproved.
+
+## Git checking objects in the workstation snapshot at 2026-12-12T20:15:08+00:00
+
+Git reported `unable to open object pack directory` and `Permission denied` during the
+[checkout restore check](../runbook/zfs-sanoid-coverage-and-the-space-guard.md).
+`/var/log/audit/audit.log` recorded `apparmor="DENIED"` for `profile="git"`
+on an object folder and the multi-pack index under the hourly snapshot.
+The requested and denied masks were both `r`.
+The file owner and the reader were the same account.
+
+Codex added this owner-only rule to the installed local include.
+The account name in the rule is the first path component of this checkout relative to the home dataset.
+
+```apparmor
+# /etc/apparmor.d/local/git
+owner /home/.zfs/snapshot/autosnap_????-??-??_??:??:??_hourly/user/Monochromatic/.git/objects/{,**} r,
+```
+
+The rule grants read access to this checkout's Git objects in hourly snapshots.
+It adds no permission on saved configuration,
+hooks or working files.
+Codex checked the profile with `apparmor_parser --skip-kernel-load --skip-cache --replace`,
+loaded it and wrote the cache with `apparmor_parser --replace --skip-read-cache --write-cache --show-cache`.
+The kernel profile list showed `git (enforce)`.
+The same reader saw all nine packs.
+The connectivity check passed and the strict check reached the historical tree recorded in the runbook.
+Remove the rule and reload the profile to withdraw access.
+A cold boot remains untested.
+This record is unapproved.

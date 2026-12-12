@@ -13,8 +13,9 @@ effect,
 marks every exclusion for the other snapshotting tools,
 and reports what the space guard can actually prune.
 
-Status:
-TODO | DONE
+Codex checked the shared home dataset and a disposable restore.
+The future datasets and their coverage remain unverified.
+This procedure is incomplete and unapproved.
 
 This page is the agent's act on the owner's authorisation,
 logged,
@@ -202,6 +203,35 @@ The independent sample establishes recovery of those older files only.
 It does not protect the changes since November 9.
 Keep the pre-migration snapshot and the original checkout until the checks in
 [the migration procedure](zfs-checkout-migration-and-boot-setup.md) pass.
+
+### Check the saved Git objects at 2026-12-12T20:15:08+00:00
+
+Codex checked Git separately against the same hourly snapshot.
+A disposable bare repository held copies of `HEAD`,
+the loose and packed refs and then the index.
+The test read the saved object directory directly without alternates or lazy fetching.
+It used no hooks or saved local Git configuration.
+With no object directory attached,
+the connectivity check failed.
+A [read rule](../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md)
+let Git open the saved packs while AppArmor remained in enforce mode.
+
+`git count-objects --verbose` found nine packs with 863,693 entries and 18 loose temporary files reported as garbage.
+The saved index listed 38,781 entries and no unmerged paths.
+`git fsck --connectivity-only --no-reflogs --no-dangling` passed with that index and 4,196 refs.
+All 19,699 distinct nonzero object IDs in 47,076 reflog entries resolved to commits.
+The test read only IDs from the logs.
+
+`git fsck --full --strict --no-dangling --no-reflogs` reported one `treeNotSorted` error.
+Both the saved bytes and the hash reproduce a historical tree.
+It occurs only in [reflog history][saved-tree] among the roots tested.
+The replacement revision on `main` preserves all names,
+modes and blob IDs.
+No history was rewritten and nothing was pruned.
+A strict check of the entire saved object store therefore still fails.
+Check any additional error separately.
+
+[saved-tree]: ../troubleshooting/git-policy-cli-a-pathspec-commit-after-an-add-writes-a-broken-tree.md
 
 ## Steps
 

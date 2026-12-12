@@ -302,3 +302,29 @@ so its branch held a broken tree and its tree read found a file the base commit 
 The fixture now stages nothing and names every path in the commit alone,
 which is the first workaround above;
 every assertion the file holds is unchanged.
+
+## Historical tree in the home snapshot at 2026-12-12T20:15:08+00:00
+
+Codex found a second shape of `treeNotSorted` while checking the
+[workstation snapshot](../runbook/zfs-sanoid-coverage-and-the-space-guard.md).
+The probe did not determine which program wrote this tree.
+The raw bytes,
+including Git's type and size header for hashing,
+gave the reported object ID `9ed3b94e76c0fab010ecaf34bef4c0bb945628c6`.
+All 323 names were distinct.
+One adjacent pair was out of order.
+`layout_allow_list_counted_work.rs` preceded `layout_allow_entries_counted_work.rs`.
+
+A walk of `main` found 729,171 objects.
+A walk of every saved ref and the index found 808,897.
+Neither included this tree.
+Adding the tree itself to the walk produced 808,898 objects and exactly one match.
+Adding the saved reflog tips instead reached the tree under `package/linter/monochromatic-lint/src`
+in `4ee6b1e7ed` and `3f29a334da` from December 6.
+The corresponding directory in `52cf9920b5` on `main` uses tree `6223f3e29f`.
+Sorting the NUL-delimited recursive `git ls-tree` records of each directory and comparing them with `cmp`
+gave identical paths,
+modes and object IDs.
+The probe left all reflogs and objects intact.
+It gives no reason to skip other findings.
+This record is unapproved.
