@@ -73,6 +73,17 @@ fn a_snapshot_made_before_the_record_is_not_proved() {
     let origin: SnapshotOrigin =
         origin_of_the_source(source.as_path(), source.join(".git").as_path())
             .expect("the source is a subvolume");
+    let earlier =
+        crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_info(
+            person.as_path(),
+        )
+        .expect("the snapshot already exists when the source is read");
+    assert!(
+        earlier.transid_at_creation <= origin.after,
+        "the earlier snapshot was made in transaction {}, but the recorded boundary was {}",
+        earlier.transid_at_creation,
+        origin.after,
+    );
     let reason: String = proved_created_after_the_record(person.as_path(), &origin)
         .expect_err("the person's snapshot was made before the record");
     assert!(
