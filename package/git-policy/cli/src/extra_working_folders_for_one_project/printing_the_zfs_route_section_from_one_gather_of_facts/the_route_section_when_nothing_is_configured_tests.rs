@@ -111,7 +111,7 @@ const THE_FIXTURE: &str = "<the fixture>";
 ///  or a line reordered is a change this control refuses.
 ///  The text was taken from a run of this control on a rented machine and
 ///  copied here by a script that read the run's own failure,
-///  with the fixture's own folder replaced by `THE_FIXTURE`;
+///  with places for the fixture's folder and the GUID its pool answers with,
 ///  every other value in it is the fixture's or the design's own.
 ///
 /// In TS you'd write (pseudocode):
@@ -122,7 +122,7 @@ const THE_SECTION: &str = concat!(
     "git monochromatic-git-policy-cli doctor: zfs route: the checks below were answered from one gather of this machine's facts\n",
     "zfs: device: finding: device: <the fixture>/dev/zfs is not there, so no pool read can run on this machine\n",
     "zfs: abi: unknown: the layout gate ran no comparison (the layout gate compared nothing, because this machine's ZFS module is not loaded), so the module's declaration is unproved\n",
-    "zfs: pool: pass: pool zpcachyos answers with GUID 7\n",
+    "zfs: pool: pass: pool zpcachyos answers with GUID <pool GUID>\n",
     "zfs: checkout-dataset: finding: mountpoint: `zpcachyos/ROOT/cos/home/monochromatic-git-checkout`: `mountpoint` is `/home/user/Monochromatic`, and the checkout is mounted at <the fixture>/checkout\n",
     "zfs: checkout-snapdir: pass: `zpcachyos/ROOT/cos/home/monochromatic-git-checkout`'s `snapdir` is `disabled`, so the kernel refuses a snapshot directory's name on the checkout dataset, whose `.zfs/snapshot` an account browsing the checkout meets\n",
     "zfs: container-dataset: pass: `zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets` carries the properties its role requires\n",
@@ -220,8 +220,10 @@ fn a_machine_where_the_route_is_not_configured() -> AScriptedPool {
 /// ```ts
 /// const facts = gather({ places, pool, store, readiness, receipts });
 /// ```
-fn the_gather_of_a_machine_nothing_configures(fixture: &TheFixturesReaders) -> MachineRouteFacts {
-    let pool: AScriptedPool = a_machine_where_the_route_is_not_configured();
+fn the_gather_of_a_machine_nothing_configures(
+    fixture: &TheFixturesReaders,
+    pool: AScriptedPool,
+) -> MachineRouteFacts {
     // What:     `store` is the fixture's own store folder, opened the way the grammar opens one a control reads.
     // Why:      The route opens the live store under root control, and a fixture's folder is this account's.
     let store: Result<SlotIdentityStore, StoreRefusal> = fixture.store();
@@ -283,7 +285,11 @@ fn the_gather_of_a_machine_nothing_configures(fixture: &TheFixturesReaders) -> M
 #[test]
 fn the_section_says_what_a_machine_where_nothing_of_the_route_is_configured_has() {
     let fixture: TheFixturesReaders = TheFixturesReaders::made("unconfigured-route-section");
-    let facts: MachineRouteFacts = the_gather_of_a_machine_nothing_configures(&fixture);
+    let pool: AScriptedPool = a_machine_where_the_route_is_not_configured();
+    let Reading::Read(pool_guid) = pool.pool_guid else {
+        panic!("the fixture must answer the pool identity check");
+    };
+    let facts: MachineRouteFacts = the_gather_of_a_machine_nothing_configures(&fixture, pool);
     let section: String = the_route_section(&facts);
     // What:     the fixture's own folder, which is where every place the section names hangs.
     // Why:      A line names the file it read, and this control compares the rest of the words.
@@ -296,7 +302,8 @@ fn the_section_says_what_a_machine_where_nothing_of_the_route_is_configured_has(
     let stated: String = section
         .replace(escaped.as_str(), THE_FIXTURE)
         .replace(root.to_string_lossy().as_ref(), THE_FIXTURE);
-    assert_eq!(stated, THE_SECTION);
+    let expected: String = THE_SECTION.replace("<pool GUID>", &pool_guid.to_string());
+    assert_eq!(stated, expected);
 }
 
 /// What:
