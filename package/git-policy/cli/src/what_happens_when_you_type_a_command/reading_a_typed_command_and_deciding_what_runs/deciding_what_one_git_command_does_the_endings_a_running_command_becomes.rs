@@ -69,6 +69,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 /// ```
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw OS bytes.
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::destroying_the_origin_snapshot_each_worktree_command_finds::origin_cleanup_look::PendingOrigins;
 use std::path::Path;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -412,6 +413,7 @@ pub(crate) fn run_the_action(
             stderr,
         } => {
             write_stream(&mut std::io::stderr(), stderr.as_str());
+            let pending = origins.as_deref().and_then(PendingOrigins::before_command);
             let keeping_alive: bool = how == HowItRuns::KeepingTheWrapperAlive;
             let effective = if keeping_alive {
                 overlay_with_the_marker(overlay)
@@ -426,7 +428,7 @@ pub(crate) fn run_the_action(
                 forced_arm,
             );
             if matches!(&run, ForwardedRun::Ran(0))
-                && let Some(pending) = origins
+                && let Some(pending) = pending
             {
                 for line in pending.after_success().lines {
                     write_stream(&mut std::io::stderr(), format!("{line}\n").as_str());

@@ -126,7 +126,7 @@ pub struct LookAnswer {
 /// type PendingOrigins = { commonDir: string; listing: CleanupListing | CleanupRefusal };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct PendingOrigins {
+pub(crate) struct PendingOrigins {
     /// The repository whose validated records authorize the attempts.
     common_dir: PathBuf,
     /// What was pending when the command started.
@@ -134,6 +134,23 @@ pub struct PendingOrigins {
 }
 
 impl PendingOrigins {
+    /// What:
+    ///  The repository whose origin folder warrants keeping the wrapper alive.
+    /// Why:
+    ///  Returning just the common directory keeps private record contents out of a public action.
+    ///  A missing directory costs one check. Any other error needs a diagnostic from the reader.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const repository = PendingOrigins.repositoryWithRecords(commonDir);
+    /// ```
+    pub(crate) fn repository_with_records(common_dir: &Path) -> Option<PathBuf> {
+        match origin_cleanups_folder(common_dir).symlink_metadata() {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return None,
+            Ok(_) | Err(_) => return Some(common_dir.to_path_buf()),
+        }
+    }
+
     /// What:
     ///  Keep work for one command only when its repository has a record or a refusal to report.
     /// Why:
@@ -143,7 +160,7 @@ impl PendingOrigins {
     /// ```ts
     /// const pending = PendingOrigins.beforeCommand(commonDir);
     /// ```
-    pub(crate) fn before_command(common_dir: &Path) -> Option<Box<PendingOrigins>> {
+    pub(crate) fn before_command(common_dir: &Path) -> Option<PendingOrigins> {
         let listing: Result<CleanupListing, CleanupRefusal> = match list_the_origin_cleanups(common_dir) {
             Ok(None) => return None,
             Ok(Some(entries)) => {
@@ -154,10 +171,10 @@ impl PendingOrigins {
             }
             Err(error) => Err(error),
         };
-        return Some(Box::new(PendingOrigins {
+        return Some(PendingOrigins {
             common_dir: common_dir.to_path_buf(),
             listing,
-        }));
+        });
     }
 
     /// What:

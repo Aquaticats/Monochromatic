@@ -212,8 +212,8 @@ pub(crate) fn forward_action(
         Some(common) => Some(common.to_path_buf()),
         None => location.common_directory_outside_a_worktree.clone(),
     };
-    let origins: Option<Box<PendingOrigins>> = if retries_origins {
-        common_dir.as_deref().and_then(PendingOrigins::before_command)
+    let origins: Option<PathBuf> = if retries_origins {
+        common_dir.as_deref().and_then(PendingOrigins::repository_with_records)
     } else {
         None
     };

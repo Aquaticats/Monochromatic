@@ -28,7 +28,6 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 /// ```ts
 /// // [string, string][] environment pairs, but byte-preserving.
 /// ```
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::destroying_the_origin_snapshot_each_worktree_command_finds::origin_cleanup_look::PendingOrigins;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
@@ -154,8 +153,8 @@ pub enum Action {
         overlay: Vec<(OsString, OsString)>,
         /// What a copy or removal needs, if the command carries one.
         copy: Option<Box<CopyFacts>>,
-        /// Records the repository already owed when this worktree command began.
-        origins: Option<Box<PendingOrigins>>,
+        /// Common directory to check for older origins immediately before this command runs.
+        origins: Option<PathBuf>,
         /// Warning events written to standard error before Git starts.
         stderr: String,
     },
