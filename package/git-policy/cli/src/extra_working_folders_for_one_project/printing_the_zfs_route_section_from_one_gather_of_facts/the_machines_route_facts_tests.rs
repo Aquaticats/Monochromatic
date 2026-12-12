@@ -394,3 +394,31 @@ fn taking_the_checkout_record_away_changes_exactly_its_own_line() {
     );
     assert!(gone.contains("no record stands there"), "{gone}");
 }
+
+/// What:
+///  A missing Sanoid file leaves its own name and the failed read in the
+///  report the caller receives.
+/// Why:
+///  An unconditional unknown also passes a count of unknown checks.
+///  Only a reason from this fixture can prove the gather looked at its file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(await doctor(withoutSanoidConf())).toContain('/etc/sanoid/sanoid.conf');
+/// ```
+#[test]
+fn the_sanoid_report_names_the_configuration_that_could_not_be_read() {
+    let fixture: TheFixturesReaders = TheFixturesReaders::made("gather-without-sanoid-conf");
+    let pool: AScriptedPool = AScriptedPool::a_healthy_machine();
+    let mounts: ScriptedMountTable = fixture.the_table_it_wrote();
+    let facts: MachineRouteFacts =
+        gathered(&fixture, &pool, &mounts).expect("the missing Sanoid file leaves a report");
+    let reports: Vec<CheckReport> = route_checks(&facts.route);
+    let coverage: &CheckReport = reports
+        .iter()
+        .find(|report| return report.check == Check::Sanoid)
+        .expect("the report includes Sanoid");
+    assert!(coverage.unknown(), "{}", coverage.line());
+    assert!(coverage.line().contains("/etc/sanoid/sanoid.conf"), "{}", coverage.line());
+    assert!(coverage.line().contains("could not be read"), "{}", coverage.line());
+}
