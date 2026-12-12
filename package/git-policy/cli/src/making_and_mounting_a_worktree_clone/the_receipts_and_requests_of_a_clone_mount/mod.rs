@@ -106,7 +106,9 @@
 //! - `unanswered_requests_before_a_command.rs`:
 //!   the check one forwarded command makes,
 //!   one `stat` when nothing waits,
-//!   with no call site until its wiring lands.
+//!   before forwarding to Git.
+//! - `unanswered_requests_while_the_helper_runs.rs`:
+//!   the commit server's receipt and claim checks around a slow device read.
 //! - `mount_request_wait.rs`:
 //!   the wrapper's wait for a matching receipt,
 //!   what it last saw,
@@ -219,12 +221,12 @@ mod unanswered_requests_after_a_nudge;
 /// unanswered requests:
 /// one `stat` when nothing waits,
 /// and the receipt read that removes an answered entry.
-/// It has no call site yet:
-/// a use of this folder by `invocation/` is a new use inside a loop the layout
-/// allow list tolerates,
-/// which no line may record,
-/// so the forwarded path's one line waits for the round that untangles it.
+/// The forwarded path calls it once in `deciding_what_a_wrapped_command_does.rs`.
 pub mod unanswered_requests_before_a_command;
+
+/// Recheck the winning claim and its receipt when the commit server acts on it.
+#[cfg(feature = "zfs-lost-event-nudge")]
+pub(crate) mod unanswered_requests_while_the_helper_runs;
 
 /// The read of one entry of the folder:
 /// no link followed,

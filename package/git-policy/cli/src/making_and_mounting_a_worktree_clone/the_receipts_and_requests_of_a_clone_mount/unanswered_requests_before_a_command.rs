@@ -119,7 +119,7 @@ pub(crate) fn check_at(
 /// Whether the clone's receipt answers one entry:
 /// the same nonce and the same operation,
 /// which is the pair the wait itself compares before it acts.
-fn the_receipt_answers(
+pub(super) fn the_receipt_answers(
     receipts: &ReceiptsFolder,
     entry: &RequestEntry,
 ) -> bool {

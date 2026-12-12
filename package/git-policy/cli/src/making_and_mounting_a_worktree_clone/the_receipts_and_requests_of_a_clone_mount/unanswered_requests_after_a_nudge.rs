@@ -74,6 +74,20 @@ impl UnansweredRequests {
     }
 
     /// What:
+    /// Verify the claim a command handed to the commit server.
+    /// Why:
+    /// A later attempt or a replaced request can have arrived by the time the server reads its message.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return sameEntry(readLatestClaim(name), expected);
+    /// ```
+    pub(super) fn still_owns_the_claim(&self, name: EntryName, expected: &RequestEntry) -> bool {
+        let Ok(held) = open_requests(self.path(), self.account()) else {return false;};
+        return self.current_claim_in(&held, name).as_ref() == Some(expected);
+    }
+
+    /// What:
     /// Publish the helper's answer only for a still current claim.
     /// Why:
     /// Check again after the staged file is on disk.
