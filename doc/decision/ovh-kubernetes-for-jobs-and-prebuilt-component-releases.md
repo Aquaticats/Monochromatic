@@ -125,8 +125,8 @@ Consumer jobs can use those published archives without repeating the release bui
 The Kubernetes API confirmed the namespace gone at 06:01:26 UTC.
 OVHcloud accepted pool deletion at 06:01:27 UTC.
 Kubernetes reported zero nodes at 06:02:17 UTC.
-At 06:02:25 UTC OVHcloud reported zero pools,
-and the separate OVHcloud guest inventory also returned no machines in the branch scan.
+At 06:02:25 UTC OVHcloud reported zero pools.
+The separate OVHcloud guest inventory in the branch scan also returned no machines.
 The free control plane remains.
 Codex removed the temporary cluster credentials from the local run directory.
 These are observations of this run,
