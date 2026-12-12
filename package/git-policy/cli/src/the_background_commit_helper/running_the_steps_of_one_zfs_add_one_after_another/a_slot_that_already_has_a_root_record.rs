@@ -88,13 +88,31 @@ pub(super) fn decline_a_fresh_add_the_handler_cannot_attach(
     else {
         return Ok(None);
     };
+    return the_fallback_for_an_unused_slot(route, device, reason);
+}
+
+/// What:
+///  The fallback only after proving the name is unoccupied.
+/// Why:
+///  A removal plan may be the only surviving evidence of a bound clone.
+///  Check it again under the claim before leaving the add to ordinary Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// refuseIfPlanned(route); checkPathAndPool(route); return decline(reason);
+/// ```
+pub(super) fn the_fallback_for_an_unused_slot(
+    route: &RouteFacts,
+    device: &dyn DatasetReader,
+    reason: String,
+) -> Result<Option<Decline>, StepRefusal> {
     refuse_while_a_plan_stands(route, device)?;
     let destination = route.destination.as_path();
     match std::fs::symlink_metadata(destination) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Ok(_) => {
             return Err(StepRefusal::refused(format!(
-                "{} is occupied. {reason}. Inspect the existing worktree with `git worktree list` before adding at that path",
+                "{} is occupied ({reason}). Inspect the existing worktree with `git worktree list` before adding at that path",
                 destination.display()
             )));
         }
@@ -110,7 +128,7 @@ pub(super) fn decline_a_fresh_add_the_handler_cannot_attach(
         Err(failure) if failure.errno == Some(libc::ENOENT) => {}
         Ok(_) => {
             return Err(StepRefusal::refused(format!(
-                "the clone dataset `{dataset}` still exists. {reason}. Inspect the clone and its registration before adding there"
+                "the clone dataset `{dataset}` still exists ({reason}). Inspect the clone and its registration before adding there"
             )));
         }
         Err(failure) => {

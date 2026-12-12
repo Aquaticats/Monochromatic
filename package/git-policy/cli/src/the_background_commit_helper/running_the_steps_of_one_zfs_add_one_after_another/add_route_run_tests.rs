@@ -303,6 +303,19 @@ fn a_standing_plan_stops_the_record_with_the_commands_that_end_and_cancel_it() {
             Ok(_) => panic!("the standing plan stops the record before its first write"),
             Err(refusal) => refusal,
         };
+    let fallback =
+        super::super::a_slot_that_already_has_a_root_record::the_fallback_for_an_unused_slot(
+            &route,
+            &preflight.device,
+            String::from("the original slot record stands"),
+        );
+    let Err(blocked) = fallback else {
+        panic!("a plan at this name must stop even an ordinary fallback");
+    };
+    assert_eq!(
+        blocked.message, refusal.message,
+        "the fallback names the plan and the same recovery commands as a fresh add"
+    );
     let message: &str = refusal.message.as_str();
     assert!(
         message.contains(plan_path.display().to_string().as_str()),
