@@ -563,21 +563,27 @@ const A_STAND_IN_GIT_THAT_CANNOT_READ_ITS_OBJECT_STORE: &str =
     "#!/bin/sh\nprintf 'fatal: unable to read the object store of the stand-in\\n' >&2\nexit 128\n";
 
 /// What:
-/// A stand-in for a `git` whose `show` never answers,
-/// and not a capture of any program:
-/// the shell replaces itself with a `sleep` of 30 seconds and reads none of the arguments the call was given.
+/// A stand-in for a `git` whose `show` never answers and whose `ls-tree` answers that the base holds the path:
+/// the shell replaces itself with a `sleep` of 30 seconds for `show`,
+/// and prints one `ls-tree` line for every other call.
 /// Why:
-/// The stop of a read is the branch its bound holds,
-/// and a program that answers cannot reach it.
-/// 30 seconds is longer than any bound a control gives this reader,
-/// so the bound is what ends the call,
-/// and the `sleep` is what a stop has to kill.
+/// The stop of a `git show` is the branch this control pins,
+/// and a program that answers its `show` cannot reach it;
+/// the `ls-tree` behind that stop has to answer too,
+/// or the control would pin the stop of the second call instead of the first.
+/// The line's shape is the one `git ls-tree HEAD -- package/cargo-shadow/cli/Cargo.lock` printed on this host
+/// with git 2.56.1 on 2026-12-11,
+/// and its object name is made up:
+/// the reader asks only whether that output is empty,
+/// so no claim about a real Git's object name rests on this stand-in,
+/// which is not a capture of any program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const A_STAND_IN_GIT_THAT_NEVER_ANSWERS = '#!/bin/sh\nexec sleep 30\n';
+/// const A_STAND_IN_GIT_THAT_NEVER_ANSWERS_SHOW_AND_HOLDS_THE_LOCKFILE =
+///   '#!/bin/sh\nif [ "$1" = show ]; then\n  exec sleep 30\nfi\nprintf \'100644 blob 1111111111111111111111111111111111111111\\tpackage/a/one/Cargo.lock\\n\'\nexit 0\n';
 /// ```
-const A_STAND_IN_GIT_THAT_NEVER_ANSWERS: &str = "#!/bin/sh\nexec sleep 30\n";
+const A_STAND_IN_GIT_THAT_NEVER_ANSWERS_SHOW_AND_HOLDS_THE_LOCKFILE: &str = "#!/bin/sh\nif [ \"$1\" = show ]; then\n  exec sleep 30\nfi\nprintf '100644 blob 1111111111111111111111111111111111111111\tpackage/a/one/Cargo.lock\n'\nexit 0\n";
 
 /// What:
 /// A stand-in for a `git` that answers its `show` call and never answers its `ls-tree` one,
@@ -598,17 +604,18 @@ const A_STAND_IN_GIT_THAT_NEVER_ANSWERS: &str = "#!/bin/sh\nexec sleep 30\n";
 const A_STAND_IN_GIT_THAT_ANSWERS_SHOW_AND_NEVER_ANSWERS_LS_TREE: &str = "#!/bin/sh\nif [ \"$1\" = show ]; then\n  printf 'fatal: unable to read the object store of the stand-in\\n' >&2\n  exit 128\nfi\nexec sleep 30\n";
 
 /// What:
-/// The bound the `git ls-tree` control gives both Git calls of the reader:
+/// The bound two controls give both Git calls of the reader:
 /// 5 seconds.
 /// Why:
-/// The `git show` of that control has to start and answer before the second call can be asked at all,
+/// One control needs its stand-in's `show` to answer before the second call can be asked at all,
+/// and the other needs its stand-in's `ls-tree` to answer after a `show` that never answers,
 /// and a bounded call whose start outlasts its bound ends before the program it started has begun.
-/// That whole `show` call of the stand-in,
+/// That whole call of a stand-in that answers at once,
 /// measured on this host on 2026-12-08 three times,
 /// took 0.179 s,
 /// 0.185 s and 0.225 s,
 /// so 5 seconds leaves the answer room and is still far below the 60 seconds the shipped bound is.
-const THE_BOUND_THAT_LETS_THE_FIRST_CALL_ANSWER: Duration = Duration::from_secs(5);
+const THE_BOUND_THAT_LETS_A_STAND_INS_CALL_ANSWER: Duration = Duration::from_secs(5);
 
 /// Issue 6555:
 /// a lockfile the verification base could not be read for was read as an absent one there,
@@ -691,29 +698,40 @@ fn a_base_lockfile_the_read_did_not_answer_for_is_not_read_as_an_absent_one() {
 /// What:
 /// The answer a `git show` that ended at its bound leaves,
 /// and the one line the run says about it:
-/// the lockfile is treated as absent at the base,
-/// so every version in it is checked.
+/// the lockfile of the verification base could not be read,
+/// so whether the base holds that lockfile is unknown,
+/// and the lockfile is not treated as absent at the base.
+/// Issue 6555's first answer read that stop as an absent lockfile at the base,
+/// so every version in it was checked;
+/// the owner chose the unreadable-file behavior for both stops on 2026-12-11
+/// (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
+/// "Read the base lockfile only when Git can answer").
 /// Why:
-/// No control held that answer,
+/// No control held the stop's new answer,
 /// so a change of it would have been green while the README and the doc comments still described it.
-/// The child reads a stand-in `git` that never answers under a bound of 50 ms,
+/// The child reads a stand-in `git` that never answers its `show` and answers its `ls-tree` that the base holds the path,
+/// under a bound long enough for that second call to answer,
 /// and the outer half reads the line the run printed.
 #[test]
-fn a_show_that_ends_at_its_bound_answers_absent_and_says_so() {
+fn a_show_that_ends_at_its_bound_answers_unreadable_and_says_so() {
     // What: `is_the_child()` says whether this is the half the outer one started.
     // Why: the child does the read and returns, and the outer half reads its standard error.
     if is_the_child() {
         let root: PathBuf =
             PathBuf::from(std::env::var(STAND_IN_FOLDER_VARIABLE).expect("the stand-in's folder"));
-        // What: `git_lock_reader_within(root, commit, limit)` is the reader under a bound this control names, and 50 ms is far below what a program needs to start and answer.
-        // Why: the stop is the branch this control is about, and the shipped minute would make the control wait it out.
-        let read = git_lock_reader_within(&root, "the-base", Duration::from_millis(50));
+        // What: `git_lock_reader_within(root, commit, limit)` is the reader under a bound this control names.
+        // Why: the bound has to stop the `show` of this stand-in and still let the `ls-tree` behind it answer.
+        let read = git_lock_reader_within(
+            &root,
+            "the-base",
+            THE_BOUND_THAT_LETS_A_STAND_INS_CALL_ANSWER,
+        );
         let answer: LockBaseRead = read("package/a/one");
         // Macro `assert_eq!`: builds or prints text (or a list) from a template.
         assert_eq!(
             answer,
-            LockBaseRead::Absent,
-            "a `git show` that ended at its bound is not read as an absent lockfile at the base: {answer:?}"
+            LockBaseRead::Unreadable,
+            "a `git show` that ended at its bound is not read as a lockfile the base could not be read for: {answer:?}"
         );
         return;
     }
@@ -722,7 +740,11 @@ fn a_show_that_ends_at_its_bound_answers_absent_and_says_so() {
     // Why: the search path below names that folder, and the stand-in has to be reachable under the name `git`.
     let program: PathBuf = root.path().join("git");
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
-    std::fs::write(&program, A_STAND_IN_GIT_THAT_NEVER_ANSWERS).expect("stand-in");
+    std::fs::write(
+        &program,
+        A_STAND_IN_GIT_THAT_NEVER_ANSWERS_SHOW_AND_HOLDS_THE_LOCKFILE,
+    )
+    .expect("stand-in");
     // Borrow `&program`: lends the value without copying or giving it away.
     std::fs::set_permissions(
         &program,
@@ -748,19 +770,54 @@ fn a_show_that_ends_at_its_bound_answers_absent_and_says_so() {
             ),
         ],
     );
-    // What: `absent_sentence` is the part of the line the stop's own arm adds after the error it prints.
-    // Why: the error's own words carry the bound and the command to run again, so a copy of the whole line here would break on either.
+    // What: `unreadable_line` is the head of the line the run printed for that read, built from the lead the crate itself prints.
+    // Why: a line typed here in full could drift from the one the crate prints, and this control would then judge words nothing prints.
+    let unreadable_line: String = format!(
+        "{WARNING_LEAD}the lockfile of the verification base could not be read for `the-base:./package/a/one/Cargo.lock`"
+    );
+    // Macro `assert!`: builds or prints text (or a list) from a template.
+    assert!(
+        heard.contains(&unreadable_line),
+        "the run does not say that the base's lockfile could not be read: {heard}"
+    );
+    // Macro `assert!`: builds or prints text (or a list) from a template.
+    // What: the line has to name the `git show` that stopped,
+    // and not the `git ls-tree` behind it, whose stop is another control's state.
+    // Why: the two calls fail differently, and only the first one's stop is this control's subject.
+    assert!(
+        heard.contains("`git show the-base:./package/a/one/Cargo.lock`"),
+        "the line does not name the `git show` that stopped: {heard}"
+    );
+    // Macro `assert!`: builds or prints text (or a list) from a template.
+    assert!(
+        heard.contains("did not finish within"),
+        "the line does not carry the stop's own words: {heard}"
+    );
+    // Macro `assert!`: builds or prints text (or a list) from a template.
+    // What: `the base holds that lockfile` is the answer of the `git ls-tree` the reader asked after the stopped `show`.
+    // Why: it is what makes the whole read an unknown answer instead of an absence.
+    assert!(
+        heard.contains("the base holds that lockfile"),
+        "the line does not say what the `git ls-tree` behind the stop answered: {heard}"
+    );
+    // Macro `assert!`: builds or prints text (or a list) from a template.
+    assert!(
+        heard.contains("the lockfile is not treated as absent at the base"),
+        "the line does not say that the lockfile is not an absent one: {heard}"
+    );
+    // What: `absent_sentence` is the part of the superseded line that said this stop is an absence and widens the check to every version.
+    // Why: no line of this read may say it any more, and the new line's own words ("not treated as absent") do not contain it.
     let absent_sentence: &str =
         "the lockfile is treated as absent at the base, so every version in it is checked";
-    // What: `printed` says whether one line of the run begins with the crate's own warning lead and carries that sentence.
-    // Why: the lead and the sentence both come from the code that prints them, and a line printed anywhere else would not be this answer.
-    let printed: bool = heard.lines().any(|line| {
+    // What: `printed_absent` says whether one line of the run begins with the crate's own warning lead and carries that sentence.
+    // Why: the lead and the sentence both come from the code, and a line printed anywhere else would not be this answer.
+    let printed_absent: bool = heard.lines().any(|line| {
         return line.starts_with(WARNING_LEAD) && line.contains(absent_sentence);
     });
     // Macro `assert!`: builds or prints text (or a list) from a template.
     assert!(
-        printed,
-        "the run does not say that the lockfile is treated as absent at the base: {heard}"
+        !printed_absent,
+        "the run still says that the lockfile is treated as absent at the base: {heard}"
     );
 }
 
@@ -784,8 +841,11 @@ fn an_ls_tree_that_ends_at_its_bound_answers_unreadable_and_says_so() {
             PathBuf::from(std::env::var(STAND_IN_FOLDER_VARIABLE).expect("the stand-in's folder"));
         // What: `git_lock_reader_within(root, commit, limit)` is the reader under a bound this control names.
         // Why: the bound has to outlast the `show` of this stand-in and still stop its `ls-tree` long before the shipped minute.
-        let read =
-            git_lock_reader_within(&root, "the-base", THE_BOUND_THAT_LETS_THE_FIRST_CALL_ANSWER);
+        let read = git_lock_reader_within(
+            &root,
+            "the-base",
+            THE_BOUND_THAT_LETS_A_STAND_INS_CALL_ANSWER,
+        );
         let answer: LockBaseRead = read("package/a/one");
         // Macro `assert_eq!`: builds or prints text (or a list) from a template.
         assert_eq!(
