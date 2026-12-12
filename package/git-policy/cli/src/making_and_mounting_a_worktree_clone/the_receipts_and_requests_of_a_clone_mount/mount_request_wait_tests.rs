@@ -187,6 +187,12 @@ fn a_stale_receipt_is_not_an_answer_and_is_reported() {
         message.contains("zfs: unresolved-requests:"),
         "the check a receipt's answer is read under is named: {message}"
     );
+    // The guest report named every clone that asked, including its outstanding requests.
+    assert!(
+        message.contains("the requests it can read")
+            && !message.contains("prints for no clone"),
+        "the receipt check reports requests from the live pool: {message}"
+    );
     assert!(
         message.contains("installs no handler unit"),
         "the sentence says this release installs the journal's unit nowhere: {message}"
