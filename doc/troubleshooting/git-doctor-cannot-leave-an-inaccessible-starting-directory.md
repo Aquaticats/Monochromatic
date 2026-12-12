@@ -45,6 +45,24 @@ The doctor alone returned the error.
 From the accessible filesystem root and the checkout,
 both common directory queries worked and the doctor exited zero.
 
+## Comparison in one guest boot at 2026-12-12T12:51:21+00:00
+
+Codex reproduced the failure with the published `0.6.1-alpha.74` executable.
+From `/root` the unprivileged account got status 2 with that executable and 0 with the build of `b2daab5310`.
+Both returned 0 from `/` and the checkout.
+The same direct `rev-parse` worked with both wrappers and with Git from all three locations.
+The fixed build also handled a configuration value ending in `-C`,
+an empty directory change,
+an absolute one and a relative one in order.
+The clone's files and trusted records passed their checksum checks afterwards.
+
+The [command builder][start] leaves the child in its inherited directory
+only when the request names that same directory and passes Git an absolute first nonempty `-C`.
+A different requested directory,
+a relative first change or a command sent without the prefix still uses the requested working directory.
+The old builder failed the absolute directory control while the ordinary control passed.
+The Kubernetes job then passed all 65 selected tests and both Clippy configurations.
+
 ## Verified workarounds
 
 Start from an accessible directory and use an absolute checkout path.

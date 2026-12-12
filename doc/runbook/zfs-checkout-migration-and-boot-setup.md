@@ -82,9 +82,13 @@ by the same record's section "The moments everything stops".
 Check for a [changed ZFS device number][changed-device] before scheduling the move.
 In a disposable guest,
 the same checkout dataset kept its GUID and inode but received a different device number after an import.
-The published wrapper refused the parent identity and left the clone unmounted.
-A separate startup probe timeout came first on unattended boot.
-Neither case justifies replacing the parent record.
+With version 2 records the service refused the parent identity and left the clone unmounted.
+On 2026-12-12T12:46:36+00:00 Codex tested the published `0.6.1-alpha.74` executable with version 3 records.
+The service attached the intended clone after the checkout device changed from 42 to 55.
+Keep any unproven older record in place.
+A matching name and inode alone cannot establish which dataset holds the folder.
+Check [snapshot coverage](zfs-sanoid-coverage-and-the-space-guard.md) before and after the move.
+The workstation's current home snapshots cannot cover a new child dataset without the configuration change.
 Verify that the probe passes,
 the gate reports a successful sweep and the expected clones are actually mounted.
 

@@ -258,7 +258,27 @@ A separate [doctor start failure](git-doctor-cannot-leave-an-inaccessible-starti
 depended on the invoking account's starting directory.
 The follow-up private mount tests found that a slave mount could pass a shared-group-only check.
 Commit `0fb19ae8a3` also excludes slave and unbindable mounts from the dataset proof.
-Release verification and any workstation move remain separate.
+## Published reboot and propagation checks at 2026-12-12T12:53:23+00:00
+
+Codex installed the same verified x86-64 release `0.6.1-alpha.74` as the service and the Git command.
+The guest reimported the original pool image.
+The root records still named device 42 while the checkout mounted on device 55.
+The startup probe passed and the service attached the intended clone with no failures or refusals.
+The parent and slot records were byte-identical.
+The clone's tracked file,
+Git pointer,
+ignore file and ignored cache matched the saved contents.
+
+With the clone unmounted and ZED stopped,
+Codex made only the checkout mount unbindable in that disposable guest.
+`findmnt` reported `private,unbindable`.
+The published root command exited 2 without publishing readiness or changing the pointer,
+records or clone's requested state.
+The failure named the propagation field,
+then suggested unrelated ACL and key checks.
+Restoring private propagation and starting the services reattached the clone.
+The same file and record checks passed.
+The workstation remains on the shared home dataset.
 
 [setup]: ../runbook/zfs-checkout-migration-and-boot-setup.md
 [reuse]: git-zfs-first-mount-and-repeated-worktree-name.md

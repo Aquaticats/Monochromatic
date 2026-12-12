@@ -180,7 +180,8 @@ A separate live clone reattached after the service restarted and after a new gue
 The ordinary removal after that boot passed too.
 The cache had device 63 where the pin held 64.
 The [mount order check][device-change] found a different result when the checkout itself changed device.
-Treat this as a migration blocker.
+That blocked migration with legacy records.
+The [device check][device-change] records the release that accepted the same dataset with version 3 evidence.
 
 [git71]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.71
 [device-change]: ../../../../doc/troubleshooting/git-zfs-worktree-mount-refused-after-the-device-number-changes.md
@@ -1014,3 +1015,38 @@ A trace showed main-checkout status leave the record alone and a new add remove 
 In the second trial status from the other linked worktree removed it.
 The fixture's service confirmed that it had stopped.
 The [worktree instructions](../README.md) distinguish an interrupted copy from one that ended.
+
+## Use the release across a reboot and a second worktree at 2026-12-12T12:53:23+00:00
+
+Codex checked [the Git release][git74] on the same encrypted guest pool as the [device check][device-change].
+GitHub reported a valid signature for `c893319be4`.
+The Linux x86-64 and ARM64 archives matched the release manifest and GitHub asset hashes.
+Both ELF machine fields matched their targets.
+Only the x86-64 download ran here.
+
+After the reboot,
+`doctor` named the three missing permissions on the disposable fixture.
+Granting the missing descendant permissions brought its delegation check to nine grants and no excess.
+`git worktree add --detach` created a second mounted clone under a new name.
+The parent record kept device 42 and the new record named 55.
+Both named the same checkout GUID.
+The tracked file,
+ignore file and ignored cache agreed with the source.
+
+`git worktree remove` told the caller to stay out while it worked.
+The new clone and its origin disappeared.
+The command preserved the first mount,
+its files,
+its origin and all three root records.
+`doctor` explained why the removed slot retained a record,
+which name to choose for a fresh clone and which routes could reuse a free name.
+A separate [start failure][directory-start] reproduced only from an inaccessible directory.
+
+Commit `2ebc6b350b` pinned both architectures.
+The clean project lock passed for 69 tools.
+Only Git changed in the global lock and its second check selected no updates.
+The installed command matched Git's worktree help,
+alias expansion and unknown option results in a disposable repository.
+
+[git74]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.74
+[directory-start]: ../../../../doc/troubleshooting/git-doctor-cannot-leave-an-inaccessible-starting-directory.md

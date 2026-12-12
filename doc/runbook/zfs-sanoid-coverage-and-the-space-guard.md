@@ -95,6 +95,25 @@ So the pool holds no dataset mounted under the checkout any more:
 `package/vm-builder/cli/output` is an ordinary Git-ignored folder of the checkout.
 Neither the sections of step 1 nor the markers of step 2 name that dataset.
 
+## Workstation check at 2026-12-12T12:48:47+00:00
+
+Codex found 25 direct hourly snapshots of `zpcachyos/ROOT/cos/home`.
+The Sanoid timer was active.
+The noon UTC snapshot exposed the checkout's `.git/HEAD` and `package/git-policy/cli/Cargo.toml`.
+Its `AGENTS.md` matched the working copy by SHA-256.
+This checks a sample on the same pool.
+A whole restore and an off-machine copy remain unverified.
+
+The home section and `template_home` in `/etc/sanoid/sanoid.conf` did not set `recursive`.
+The installed defaults leave it empty.
+The test in `/usr/bin/sanoid` at lines 1075 to 1076 requires a true value or ZFS recursion.
+A newly mounted checkout dataset needs the recursive home policy and exclusions in this procedure.
+Verify a fresh snapshot of the checkout dataset itself after setup.
+The existing user service points at an executable Kopia link.
+Its `kopia-snapshot-all.timer` was disabled and inactive with no last trigger in the unit status.
+That observation establishes neither an independent backup nor its absence.
+No policy changed in this check.
+
 ## Steps
 
 1.  Read the sections the route generates,
