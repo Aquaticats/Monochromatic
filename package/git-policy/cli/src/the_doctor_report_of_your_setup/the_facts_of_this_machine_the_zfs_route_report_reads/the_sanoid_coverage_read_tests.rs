@@ -101,7 +101,11 @@ impl SnapshotMachine {
     /// ```
     fn made(label: &str) -> Self {
         let fixture: TheFixturesReaders = TheFixturesReaders::made(label);
-        let home = fixture.places.home.as_ref().expect("the fixture has a home");
+        let home = fixture
+            .places
+            .home
+            .as_ref()
+            .expect("the fixture has a home");
         let store: PathBuf = home.join(STORE_FROM_HOME);
         make_folder(&store);
         let path: &str = home.to_str().expect("the fixture home is text");
@@ -125,7 +129,12 @@ impl SnapshotMachine {
                 mountpoint.to_str().expect("the fixture path is text"),
             )
             .build();
-            add_property(&mut facts.properties, AUTO_SNAPSHOT_PROPERTY, name, AUTO_SNAPSHOT_OFF);
+            add_property(
+                &mut facts.properties,
+                AUTO_SNAPSHOT_PROPERTY,
+                name,
+                AUTO_SNAPSHOT_OFF,
+            );
             pool = pool.answering(name, Reading::Read(facts));
             names.push(String::from(name));
         }
@@ -162,10 +171,19 @@ impl SnapshotMachine {
     /// ```ts
     /// machine.expectUnknown('mount table');
     /// ```
-    fn expect_unknown(&self, words: &str) {
+    fn expect_unknown(
+        &self,
+        words: &str,
+    ) {
         let report: SanoidReport = self.read();
-        let CheckOutcome::Unknown { reason } = report.outcome else {
-            panic!("expected an unknown about {words}, got {:?}", report.outcome);
+        let CheckOutcome::Unknown {
+            reason,
+        } = report.outcome
+        else {
+            panic!(
+                "expected an unknown about {words}, got {:?}",
+                report.outcome
+            );
         };
         assert!(reason.contains(words), "{reason}");
         assert!(report.lines.is_empty(), "{:?}", report.lines);
@@ -188,20 +206,38 @@ impl SnapshotMachine {
 fn the_sanoid_file_and_pool_change_the_report_and_leave_the_file_alone() {
     let machine = SnapshotMachine::made("coverage-configuration");
     let report = machine.read();
-    let CheckOutcome::Pass { detail } = report.outcome else {
+    let CheckOutcome::Pass {
+        detail,
+    } = report.outcome
+    else {
         panic!("the decided tree and configuration must pass: {report:?}");
     };
     assert!(detail.contains(RECURSIVE_ROOT), "{detail}");
-    assert!(detail.contains(machine.store.to_str().expect("a text path")), "{detail}");
+    assert!(
+        detail.contains(machine.store.to_str().expect("a text path")),
+        "{detail}"
+    );
     let path = &machine.fixture.places.sanoid;
     write_file(path, "");
     let changed = machine.read();
-    assert!(matches!(changed.outcome, CheckOutcome::Finding { .. }), "{changed:?}");
-    assert!(changed.lines.iter().any(|line| {
-        return line.contains("correction:") && line.contains(path.to_str().expect("a text path"))
-            && line.contains(RECURSIVE_ROOT);
-    }), "{:?}", changed.lines);
-    assert!(std::fs::read(path).expect("the empty file remains").is_empty());
+    assert!(
+        matches!(changed.outcome, CheckOutcome::Finding { .. }),
+        "{changed:?}"
+    );
+    assert!(
+        changed.lines.iter().any(|line| {
+            return line.contains("correction:")
+                && line.contains(path.to_str().expect("a text path"))
+                && line.contains(RECURSIVE_ROOT);
+        }),
+        "{:?}",
+        changed.lines
+    );
+    assert!(
+        std::fs::read(path)
+            .expect("the empty file remains")
+            .is_empty()
+    );
 }
 
 /// What:
@@ -265,7 +301,9 @@ fn the_sanoid_store_follows_links_and_requires_a_real_directory() {
 fn the_sanoid_check_does_not_prescribe_settings_for_a_partial_or_foreign_tree() {
     let mut machine = SnapshotMachine::made("coverage-tree");
     let refused = "listing refused by the pool";
-    machine.pool = machine.pool.answering_children(POOL, Err(String::from(refused)));
+    machine.pool = machine
+        .pool
+        .answering_children(POOL, Err(String::from(refused)));
     machine.expect_unknown(refused);
     machine.pool = AScriptedPool::a_healthy_machine();
     machine.expect_unknown(RECURSIVE_ROOT);
