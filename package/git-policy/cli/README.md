@@ -4024,8 +4024,10 @@ It compares the section for home,
 the exclusion sections in file order and their `com.sun:auto-snapshot` markers.
 Read `zfs: sanoid:` on standard error.
 The summary names the affected fields.
-Each `finding:` line gives the detail, followed by `correction:` when a repair is known.
-For example, a changed exclusion marker names the dataset and prints the `zfs set` command.
+Each `finding:` line gives the detail.
+A `correction:` line follows when a repair is known.
+A changed exclusion marker names the dataset and prints the `zfs set` command.
+Read the full section to include these lines and any configuration text that follows them.
 An unknown names what could not be established.
 The report keeps any differences it could prove before the comparison stopped.
 If the layout itself is missing,

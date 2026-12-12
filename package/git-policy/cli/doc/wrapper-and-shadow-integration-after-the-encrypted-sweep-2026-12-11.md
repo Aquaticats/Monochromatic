@@ -361,6 +361,7 @@ The published `0.6.1-alpha.68` executable reached the ZFS section on a mounted c
 It detected a wrong snapshot marker and a recursive setting that would include excluded datasets.
 The [missing correction](../../../../doc/troubleshooting/git-doctor-omitted-the-sanoid-correction.md) reproduced with both changes.
 At `7b27b17c73` the same guest printed the command and the configuration edit.
-On Kubernetes, 47 selected tests passed and the formatter and both Clippy configurations succeeded.
+On Kubernetes,
+47 selected tests passed and the formatter and both Clippy configurations succeeded.
 The test build used the guest's C library target.
 The release workflow builds the distributed binaries separately.

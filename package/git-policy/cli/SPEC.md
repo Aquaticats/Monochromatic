@@ -1013,7 +1013,7 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
 - It reports the ZFS route's checks at the end of that host section,
   after the group drop's report,
   where the checkout Git reports stands on a ZFS dataset:
-  one line per check,
+  one summary per check and the Sanoid comparison's detail and correction lines,
   each answered from one gather of this machine's facts,
   with the marker `git monochromatic-git-policy-cli doctor: zfs route:`,
   and the line that says no clone's group was gathered where this build gathers none.
@@ -11240,7 +11240,7 @@ the exclusion sections in file order,
 the excluded datasets' `com.sun:auto-snapshot=false` markers and coverage of the store.
 The route section prints the Sanoid summary followed by each confirmed difference and available correction.
 A partial comparison keeps its confirmed differences and prints the reason for stopping once.
-A refused read replaces the whole check, including any advisory lines.
+A refused read replaces the whole check and removes any earlier advice.
 All of this output goes to standard error.
 The check sets no property and writes no configuration.
 The guard's separate scope comparison still needs live settings before it can answer for this machine.

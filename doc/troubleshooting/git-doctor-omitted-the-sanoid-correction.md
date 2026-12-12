@@ -70,7 +70,8 @@ mise run //package/git-policy/cli:native:test:host -- the_route_section::tests::
 
 The Sanoid detail test failed at `b61813fa00`.
 The other seven selected tests passed.
-All 47 tests selected across the section, comparison and read paths passed at `7b27b17c73`.
+All 47 tests selected across the section,
+comparison and read paths passed at `7b27b17c73`.
 
 For a live check use a disposable checkout on a mounted ZFS dataset
 and [the documented Sanoid layout](../runbook/zfs-sanoid-coverage-and-the-space-guard.md).
@@ -83,12 +84,17 @@ findmnt --noheadings --output FSTYPE --target "$PWD"
 git monochromatic-git-policy-cli doctor
 ```
 
-- A missing configuration, missing home dataset and missing store each gave an unknown with its own reason.
+- A missing configuration,
+  missing home dataset and missing store each gave an unknown with its own reason.
 - The configured guest reported a pass before and after the changes.
 - Setting the `varcache` exclusion marker to `true` reproduced the missing command with the released archive.
   The corrected program printed the affected dataset and the command.
 - Changing the recursive home section from `yes` to `zfs` reproduced the missing configuration advice.
-  The corrected program named the file, section, current setting and replacement.
+  The corrected program named the file,
+  section,
+  current setting and replacement.
+- A combined run printed both repairs.
+  A symlink in place of the configuration produced one unknown and no correction.
 
 ```text
 # package/git-policy/cli, corrected output from the disposable guest

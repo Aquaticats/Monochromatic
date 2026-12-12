@@ -8,9 +8,9 @@ If the owner must unblock the cluster,
 explain the exact action needed and run suitable work locally in the meantime.
 The correction at 2026-12-12T02:38:07+00:00 ruled out making local execution the default.
 
-Use an [OVHcloud guest](./mvm-gains-an-ovhcloud-backend-billed-by-the-second.md)
-when a check needs its own kernel,
-boot,
+Keep machine-specific checks on an [OVHcloud guest](./mvm-gains-an-ovhcloud-backend-billed-by-the-second.md).
+A guest can provide its own kernel,
+boot sequence,
 mounts or block devices.
 A cluster job can consume a build from GitHub or a checkout without needing a guest.
 
