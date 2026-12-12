@@ -77,6 +77,12 @@ generic property setter.
   every bookmark of one dataset;
   the optional property names travel as
   boolean flags in the input list.
+- `ZFS_IOC_POOL_GET_PROPS` (`0x5a27`).
+  `ZfsDevice::pool_guid` reads the storage pool's persistent `guid.value`.
+  It rejects a missing, mistyped or zero GUID.
+  The root dataset has the same name and its own GUID.
+  Compare the result with `zpool get -H -o value guid <pool>`.
+  The separate `load_guid` property changes on import.
 - `ZFS_IOC_GET_FSACL` (`0x5a29`):
   the delegations granted on one dataset,
   for `doctor`.
