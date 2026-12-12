@@ -220,19 +220,22 @@ enum AddRequest<'a> {
 }
 
 /// What:
-///  Whether the resolved `worktree` arguments request the add command's usage.
+///  Whether the resolved arguments request usage for `worktree` or `worktree add`.
 /// Why:
 ///  Only the option parser can tell `--help` from a lock reason or a literal path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const help = words[0] === 'add' && readAddRequest(words.slice(1)) === 'help';
+/// const args = words[0] === 'add' ? words.slice(1) : words;
+/// const help = readAddRequest(args) === 'help';
 /// ```
 pub(crate) fn add_requests_help(region: &[OsString]) -> bool {
     let Some((verb, words)) = region.split_first() else {
         return false;
     };
-    return verb == "add" && matches!(read_add_request(words), Some(AddRequest::Help));
+    // A leading help switch belongs to worktree itself, even when followed by the word add.
+    let options = if verb == "add" { words } else { region };
+    return matches!(read_add_request(options), Some(AddRequest::Help));
 }
 
 /// What:

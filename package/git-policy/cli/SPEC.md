@@ -1324,6 +1324,7 @@ existing ancestor with the rest as written.
 The option parser distinguishes a request for help from an unrecognized destination.
 `-h` (including inside a short option bundle),
 `--help` and `--help-all` ask Git to print usage.
+This includes help before the subcommand as in `git worktree -h add`.
 Those calls do not start a copy and receive no warning about an unknown destination.
 A value taken by an option such as `--reason` and a path after `--` keep their literal meanings.
 
