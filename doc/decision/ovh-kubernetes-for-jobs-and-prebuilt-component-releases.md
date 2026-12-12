@@ -296,6 +296,19 @@ At CAD 0.68164 per hour the observed window adds an estimated CAD 0.2604.
 The cumulative estimate through that window was CAD 7.9109 before tax.
 It excludes subsequent work and provider adjustments.
 
+### Retire the worker for read-only status and Cargo timeouts at 2026-12-12T18:20:55+00:00
+
+Codex used one `c3-32` pool requested at 18:04:50 UTC.
+The job reused its build directory across revisions,
+collected 124 adopted children and exited successfully.
+The test namespace disappeared,
+OVHcloud reported zero nodes and zero pools,
+and Codex removed the worker's local credentials.
+The measured window adds an estimated CAD 0.1827 at CAD 0.68164 per hour.
+The cumulative estimate was CAD 8.0935 before tax,
+provider rounding or transfer charges.
+It excludes the next event handler checks.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty

@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## ZFS checkout readiness at 2026-12-12T18:04:32+00:00
+## ZFS checkout readiness at 2026-12-12T18:35:22+00:00
 
 Codex checked the merged wrapper and shadows in disposable environments.
 The [integration record][wrapper-checks] distinguishes the failed whole run from the passing focused checks.
@@ -27,7 +27,10 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
   Verify backup and Sanoid coverage and live event delivery before relying on them.
   The [snapshot check](../runbook/zfs-sanoid-coverage-and-the-space-guard.md) records the current guard settings.
   An off-machine restore and coverage of a future child dataset remain unverified.
-- The installed workstation wrapper reports `0.6.1-alpha.81`.
+- Verify ZED filtering and overlapping sweeps after `0a62d385fb`.
+  A live test must check event delivery, the journal and the pending mark on the installed route.
+  The nudge and time budget still require their measurements.
+- The installed workstation wrapper reports `0.6.1-alpha.82`.
   The [integration record][wrapper-checks] covers both unattended boots and removal recovery.
   The [cold startup](../troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md) check
   passed three encrypted guest boots with the revised probe.

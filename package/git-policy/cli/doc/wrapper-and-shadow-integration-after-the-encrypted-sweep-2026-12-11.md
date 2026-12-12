@@ -1324,6 +1324,40 @@ Sonnet reported the weekly quota.
 Codex's checks remain unapproved.
 The workstation checkout was not migrated.
 
+## Check read-only status in Git 0.6.1-alpha.82 at 2026-12-12T18:30:21+00:00
+
+Codex verified [the published Git wrapper][git82] from signed commit `4460bf463c`.
+The release started at `e1b507da29`.
+Runs `49009035813`,
+`49009228335` and `49009378269` checked the version change,
+made the release commit and published the archives.
+The commit changed only the expected version entries in four files.
+Both Linux archives matched GitHub and the published checksums.
+The extracted binaries had the expected x86-64 and AArch64 headers.
+Codex ran only the x86-64 build.
+The project lock change at `129219271e` left the concurrent `rumdl` edit outside the commit.
+The frozen install changed one tool and kept 68.
+The global update changed only Git and kept 59.
+The project and global launchers selected the same executable as the downloaded archive.
+
+- In [the read-only status check](./which-forwarded-commands-take-no-lock.md),
+  the test at `f2acc8545c` found the extra scan and the fix at `4730b9e06f` removed it.
+  The worker passed 35 focused tests and both Clippy configurations.
+  The binary controls passed on the host.
+  The published executable skipped every planted record only when the command allowed that shortcut.
+- Worktree help and alias expansion matched native Git.
+  The unknown option returned 129 without changing the worktrees.
+- The [Cargo timeout tests][cargo-timeouts82]
+  at `1dcdeadd4a` changed test processes only.
+  The worker passed the 43 selected tests.
+  The Cargo release remains `0.1.5-alpha.45`.
+
+The Sonnet review could not run within its weekly quota.
+These checks remain unapproved.
+The ZED filter and overlapping sweeps are separate work after this release.
+
+[cargo-timeouts82]: ../../../../doc/troubleshooting/cargo-shadow-git-timeout-tests-leave-a-sleeper-in-the-process-group.md
+[git82]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.82
 [git81]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.81
 
 [git80]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.80

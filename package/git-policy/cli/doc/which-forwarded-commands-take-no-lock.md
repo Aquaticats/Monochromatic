@@ -175,6 +175,18 @@ configuration value or path after `--` with that spelling keeps the pass.
 So does the environment variable alone.
 The command `git --no-optional-locks add` still needs its mandatory lock.
 
+### Published check at 2026-12-12T18:30:21+00:00
+
+Codex repeated the trace with the published x86-64 `0.6.1-alpha.82` executable.
+With 4,000 planted records and 256 rerere entries,
+`git --no-optional-locks status --short` opened zero of those records,
+down from 512 on `0.6.1-alpha.81`.
+Ordinary `status` and `add` each opened 512 on the new release.
+So did `git -C --no-optional-locks -C .. status` with a directory named for the option.
+The version and revision commands opened none.
+No case opened a planted rerere entry.
+These observations concern the test fixture and measure file access only.
+
 ## What the pass costs, from a trace
 
 The issue's trace of one wrapped `git --version` in this repository's main checkout shows two
