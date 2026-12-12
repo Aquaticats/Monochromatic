@@ -4906,3 +4906,44 @@ Both SHA-256 values were `597ec68af7c94e3b99254ec6176ea05bb73f3eca7d7a3fa434201b
 The reload with `apparmor_parser --replace --skip-read-cache --write-cache --show-cache /etc/apparmor.d/git`
 rewrote the cache.
 `aa-status --json` reported `enforce` for `git`.
+
+## Verify release commits in disposable public keyrings at 2026-12-12T22:58:44+00:00
+
+The project lets the agent keep useful recurring exceptions.
+Codex kept the existing owner rules for hourly checkout snapshots and the Btrfs worktree fixture.
+The benchmark checkout rule stays removed.
+It was specific to the isolated retry measurement.
+
+Verification of published components recurs with fresh public keyrings.
+Codex reproduced `NO_PUBKEY B5690EEEBB952194` for Git release `0.6.1-alpha.84`
+with `/usr/bin/git` and the installed wrapper.
+The `git//gpg` entries in `/var/log/audit/audit.log` show four denied reads of `pubring.kbx`
+and two denied temporary lock creations in the fresh folder.
+The previous exception only covered a single check.
+
+Codex installed a permanent include at `/etc/apparmor.d/local/git_gpg` for the `git//gpg` child profile.
+Use a private `GNUPGHOME` for each check at
+`~/temp/agent/verify-monochromatic-release-signatures-YYYY-MM-DD-hhmmss`,
+with a public keybox and disposable trust database.
+The path suffix matches characters in the positions shown.
+The include allows the owner to read the folder and `pubring.kbx`,
+read and write `trustdb.gpg` and the lock files,
+and link lock names within that pattern.
+It grants no write permission to the public keybox and no access to files containing secret keys.
+
+Codex compared the preprocessed profiles.
+The change was confined to the child include.
+A dry parse with `--skip-kernel-load --skip-cache` printed `Failed to create cache: git`.
+The live reload with `--replace --skip-read-cache --write-cache --show-cache`
+reported `Wrote cache` for `git`.
+Both `git` and `git//gpg` remained in enforce mode.
+The installed include is owned by root with mode `0644` and SHA-256
+`ed5df9de663de8e6fcbd346623c1fe9e6fcb3fd9bb4c0258eb2a2bc55c1b3964`.
+
+With the include loaded,
+both Git programs returned `VALIDSIG 968479A1AFF927E37D1A566BB5690EEEBB952194`
+for Git release commit `c2ad6f82b7` and Cargo release commit `f87388fcd7` in separate keyrings.
+The count of matching denials stayed at six.
+This check installed no key in the account's regular keyring.
+Codex checked the current boot.
+Cold boot and owner review remain open.
