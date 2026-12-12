@@ -305,7 +305,7 @@ impl UnansweredRequests {
         return None;
     }
 
-    /// A test can inspect the actual names, including claims left empty after a crash.
+    /// Tests can inspect even the names left empty by a crash.
     #[cfg(test)]
     pub(crate) fn attempts_of(
         &self,

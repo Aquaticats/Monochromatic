@@ -290,8 +290,10 @@ fn an_empty_claim_does_not_keep_an_answered_folder_alive() {
         attempt: saved.attempt + 1,
         ..saved
     };
-    std::fs::write(folder.path().join(empty.file_name()), b"")
-        .expect("the interrupted claim leaves its name");
+    let path = folder.path().join(empty.file_name());
+    std::fs::write(&path, b"").expect("the interrupted claim leaves its name");
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))
+        .expect("the interrupted claim is private");
     assert_eq!(folder.the_entries(), [(saved, waiting())]);
     folder.remove_answered(&waiting());
     assert!(!folder.stands(), "the empty attempt outlived its request");

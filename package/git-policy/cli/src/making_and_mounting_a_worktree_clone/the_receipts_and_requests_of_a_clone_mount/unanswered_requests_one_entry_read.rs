@@ -141,14 +141,14 @@ pub(super) fn read_or_empty(
             facts.uid()
         )));
     }
-    if facts.len() == 0 {
-        return Ok(None);
-    }
     if facts.mode() & OTHER_WRITERS != 0 {
         return Err(refusal(format!(
             "its mode is {:o}, and only the account may read or write it",
             facts.mode() & 0o777
         )));
+    }
+    if facts.len() == 0 {
+        return Ok(None);
     }
     if facts.len() > MAXIMUM_ENTRY_BYTES as u64 {
         return Err(refusal(format!(
