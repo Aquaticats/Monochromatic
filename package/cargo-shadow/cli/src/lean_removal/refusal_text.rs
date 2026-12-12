@@ -7,13 +7,13 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type Refusal = { changed: { path: string; judged: Identity; found: Identity } } | { gone: string } | { io: { path: string; error: Error } } | { partlyRemoved: { path: string; deleted: Deleted } } | { aFileSystemLeft: { path: string; folder: string } };
+//! type Refusal = { changed: { path: string; judged: ClaimIdentity; found: ClaimIdentity } } | { gone: string } | { io: { path: string; error: Error } } | { partlyRemoved: { path: string; deleted: Deleted } } | { aFileSystemLeft: { path: string; folder: string } };
 //! function modesNamed(modes: string[]): string
 //! ```
 /// Imports what a partly finished deletion did.
 use super::item_and_deletion_record::Deleted;
 /// Imports the identity a refusal reports on both sides of a change.
-use crate::lean_identity::Identity;
+use super::claim_identity::ClaimIdentity;
 /// Imports the error type a failed system call is reported with.
 use std::io;
 /// Imports the owned path type a refusal and a changed directory are named by.
@@ -30,9 +30,9 @@ pub enum Refusal {
         /// The path.
         path: PathBuf,
         /// What was judged.
-        judged: Identity,
+        judged: ClaimIdentity,
         /// What was found.
-        found: Identity,
+        found: ClaimIdentity,
     },
     /// The entry vanished before it was claimed:
     /// another owner removed it.
@@ -113,7 +113,7 @@ impl std::fmt::Display for Refusal {
                 found,
             } => write!(
                 formatter,
-                "{} is not the entry that was judged (device {} inode {} then, device {} inode {} now); nothing was removed",
+                "{} is not the entry that was judged (device {} inode {} then, device {} inode {} now, including a check of the Linux file handle). Nothing was removed",
                 path.display(),
                 judged.device,
                 judged.inode,

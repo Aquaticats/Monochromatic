@@ -36,6 +36,7 @@
 //! ```
 //!
 //! The protocol's parts are one file each:
+//! the file handle and file numbers that identify a claim (`claim_identity.rs`),
 //! the item as it was judged and what a deletion did (`item_and_deletion_record.rs`),
 //! the refusals and the words that show them (`refusal_text.rs`),
 //! the claim into the trash (`claim_into_trash.rs`),
@@ -45,6 +46,8 @@
 /// The name of the trash directory each tool keeps beside what it removes from.
 pub const TRASH_DIRECTORY_NAME: &str = ".cargo-shadow-trash";
 
+/// A claim's device, inode and file handle fingerprint.
+mod claim_identity;
 /// The claim of one item into the trash.
 mod claim_into_trash;
 /// The deletion of a claimed entry.
@@ -56,6 +59,8 @@ mod refusal_text;
 /// The finish of an earlier run's claims.
 mod trash_sweep;
 
+/// Re-exports the identity that follows an item to its deletion.
+pub use self::claim_identity::ClaimIdentity;
 /// Re-exports the claim and the read of an item's identity.
 pub use self::claim_into_trash::{
     claim_into_trash,

@@ -21,6 +21,7 @@
 
 /// The removal primitives.
 use crate::lean_removal::{
+    ClaimIdentity,
     Item,
     claim_into_trash,
     item_of,
@@ -34,12 +35,8 @@ use crate::lean_unit_reader::Unit;
 /// What the protocol reports what it did in,
 /// which this file adds one claimed entry to.
 use crate::lean_unit_removal::ProfileOutcome;
-/// The proof the locks and the process scan made,
-/// and what a claimed entry still has to be checked against.
-use crate::{
-    lean_guard::Guarded,
-    lean_identity::Identity,
-};
+/// The proof the locks and the process scan made.
+use crate::lean_guard::Guarded;
 /// Paths.
 use std::path::{
     Path,
@@ -52,7 +49,7 @@ pub struct Claimed {
     /// Where it now is.
     pub target: PathBuf,
     /// What it was when it was judged.
-    pub identity: Identity,
+    pub identity: ClaimIdentity,
     /// What the removal line says before the deletion adds the mode clause,
     /// held by the first path of a unit;
     /// the other paths of the same unit are covered by that one line.
@@ -83,7 +80,13 @@ pub fn claim_all(
     let mut claimed: Vec<Claimed> = Vec::new();
     let mut serial: u64 = 0;
     for (index, unit) in removals.units.iter().enumerate() {
-        let items: Vec<Item> = items_of_unit(unit);
+        let items = match items_of_unit(unit) {
+            Ok(read) => read,
+            Err(refusal) => {
+                outcome.refusals.push(format!("unit {}: {refusal}", unit.label));
+                continue;
+            }
+        };
         let mut blocked: Option<String> = None;
         for item in &items {
             if let Some(used) = guarded.scan.blocks(&item.path) {
@@ -100,7 +103,7 @@ pub fn claim_all(
             emit(log, format!("kept unit {}: {reason}", unit.label));
             continue;
         }
-        let mut moved: Vec<(PathBuf, Identity)> = Vec::new();
+        let mut moved: Vec<(PathBuf, ClaimIdentity)> = Vec::new();
         let mut failed: bool = false;
         for item in &items {
             serial += 1;
@@ -212,20 +215,24 @@ pub fn claim_all(
 }
 
 /// What:
-/// `pub fn items_of_unit(unit: &Unit) -> Vec<Item>` is the identity of every path of a unit that still exists.
+/// Read every path of the unit that still exists or refuse the unit before moving any of it.
 /// Why:
-/// The identity is the one the removal checks again.
+/// An unreadable identity leaves a path unjudged. It cannot silently count as a path that vanished.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const itemsOfUnit = (unit: Unit): Item[] => unit.paths.flatMap((p) => { try { return [itemOf(p)]; } catch { return []; } });
+/// const itemsOfUnit = (unit: Unit) => unit.paths.flatMap(itemUnlessAlreadyGone);
 /// ```
-pub fn items_of_unit(unit: &Unit) -> Vec<Item> {
-    let mut items: Vec<Item> = Vec::new();
+fn items_of_unit(unit: &Unit) -> Result<Vec<Item>, String> {
+    let mut items = Vec::new();
     for path in &unit.paths {
-        if let Ok(item) = item_of(path) {
-            items.push(item);
+        match item_of(path) {
+            Ok(item) => items.push(item),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => {
+                return Err(format!("cannot identify {} ({error}). Kept the unit", path.display()));
+            }
         }
     }
-    return items;
+    return Ok(items);
 }

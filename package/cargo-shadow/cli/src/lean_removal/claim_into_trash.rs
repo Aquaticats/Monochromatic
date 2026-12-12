@@ -25,10 +25,10 @@
 use super::item_and_deletion_record::Item;
 /// Imports the refusals the claim answers with.
 use super::refusal_text::Refusal;
-/// Imports the device and inode the claim compares and the call that reads them.
-use crate::lean_identity::{
-    Identity,
-    identity_of,
+/// Imports the file numbers and handle fingerprint a claim compares and the call that reads them.
+use super::claim_identity::{
+    ClaimIdentity,
+    claim_identity_of,
 };
 /// Imports the final component of a path as text,
 /// and whether a field of it is a hexadecimal number.
@@ -60,92 +60,77 @@ use std::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const itemOf = (path: string): Item => ({ path, identity: identityOf(path) });
+/// export const itemOf = (path: string): Item => ({ path, identity: claimIdentityOf(path) });
 /// ```
 pub fn item_of(path: &Path) -> io::Result<Item> {
     return Ok(Item {
         path: path.to_path_buf(),
-        identity: identity_of(path)?,
+        identity: claim_identity_of(path)?,
     });
 }
 
+/// A non-hexadecimal prefix keeps an older sweep from parsing this name as an inode-only claim.
+const CLAIM_VERSION: &str = "h1";
+
 /// What:
-/// `fn trash_name(trash: &Path, item: &Item, serial: u64) -> PathBuf` is a name in the trash no other claim can share,
-/// and which records what the claim judged.
+/// Form the prefix carrying the entire judgement and the claim's process, time and serial.
 /// Why:
-/// A claim's own name is the only thing a later sweep can check its judgement against:
-/// the rename that moves the entry into the trash is the write,
-/// so the identity travels with the entry in one atomic step and there is no record to leave behind.
-/// The process id,
-/// the clock and a serial make each claim unique,
-/// so the rename never has to replace.
-/// The device and inode are hexadecimal,
-/// so a long name grows by the fewest characters.
+/// The rename itself persists the identity. If the filesystem cannot fit the original name
+/// after this prefix, a shorter display label preserves all the evidence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const trashName = (trash: string, item: Item, serial: number) => join(trash, `${process.pid}-${Date.now()}-${serial}-${item.identity.device.toString(16)}-${item.identity.inode.toString(16)}-${basename(item.path)}`);
+/// const trashPrefix = (item: Item, serial: number) => [version, pid, now(), serial, ...fields(item.identity)].join('-');
 /// ```
-fn trash_name(
-    trash: &Path,
-    item: &Item,
-    serial: u64,
-) -> PathBuf {
+fn trash_prefix(item: &Item, serial: u64) -> String {
     let nanos: u128 = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
         Ok(elapsed) => elapsed.as_nanos(),
         Err(_) => 0,
     };
-    let base: String = name_of(&item.path);
-    return trash.join(format!(
-        "{}-{nanos}-{serial}-{:x}-{:x}-{base}",
+    return format!(
+        "{CLAIM_VERSION}-{}-{nanos}-{serial}-{:x}-{:x}-{}",
         std::process::id(),
         item.identity.device,
-        item.identity.inode
-    ));
+        item.identity.inode,
+        item.identity.fingerprint_field(),
+    );
 }
 
-/// How many hyphen-separated fields a trash name carries before the entry's own name:
-/// the process id,
-/// the clock,
-/// the claim's serial,
-/// the device and the inode.
-const TRASH_NAME_FIELDS: usize = 5;
-
 /// What:
-/// `pub fn judged_identity_of_trash_name(path: &Path) -> Option<Identity>` is the identity a claim's name records,
-/// and nothing when the name is not one of this tool's claims.
+/// Recover the judged identity only from the current, complete claim format.
 /// Why:
-/// The sweep of a trash directory deletes only what a claim moved there,
-/// so it reads the judgement out of the name rather than judging the entry again:
-/// an entry whose name records no device and inode was never claimed by this tool,
-/// and a hand-made name that happens to look like a claim's is no judgement either.
-/// A name from an older version of this tool has one field fewer and is not read as a claim.
+/// A legacy device and inode can match a replacement. A sweep must have the recorded
+/// handle fingerprint before it can compare an entry, even if its name contains hyphens.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function judgedIdentityOfTrashName(path: string): Identity | undefined  // splits the basename into six fields and parses the device and inode as hexadecimal
+/// const judgedIdentityOfTrashName = (path: string) => parseCurrentClaim(basename(path))?.identity;
 /// ```
-pub fn judged_identity_of_trash_name(path: &Path) -> Option<Identity> {
-    let name: String = name_of(path);
-    let mut fields = name.splitn(TRASH_NAME_FIELDS + 1, '-');
-    let mut numbers: [&str; TRASH_NAME_FIELDS] = [""; TRASH_NAME_FIELDS];
-    for slot in numbers.iter_mut() {
-        let field: &str = fields.next()?;
-        if field.is_empty() || !all_hex(field) {
-            return None;
-        }
-        *slot = field;
-    }
-    let base: &str = fields.next()?;
-    if base.is_empty() {
+pub fn judged_identity_of_trash_name(path: &Path) -> Option<ClaimIdentity> {
+    let name = name_of(path);
+    let (version, rest) = name.split_once('-')?;
+    if version != CLAIM_VERSION {
         return None;
     }
-    let device: u64 = u64::from_str_radix(numbers[3], 16).ok()?;
-    let inode: u64 = u64::from_str_radix(numbers[4], 16).ok()?;
-    return Some(Identity {
-        device,
-        inode,
-    });
+    let (pid, after_process) = rest.split_once('-')?;
+    let (nanos, after_time) = after_process.split_once('-')?;
+    let (serial, evidence) = after_time.split_once('-')?;
+    for number in [pid, nanos, serial] {
+        if number.is_empty() || !number.bytes().all(|byte| return byte.is_ascii_digit()) {
+            return None;
+        }
+    }
+    let (device, after_device) = evidence.split_once('-')?;
+    let (inode, after_inode) = after_device.split_once('-')?;
+    let (digest, base) = after_inode.split_once('-')?;
+    if base.is_empty() || !all_hex(device) || !all_hex(inode) || !all_hex(digest) {
+        return None;
+    }
+    return ClaimIdentity::recorded(
+        u64::from_str_radix(device, 16).ok()?,
+        u64::from_str_radix(inode, 16).ok()?,
+        digest,
+    );
 }
 
 /// What:
@@ -189,7 +174,7 @@ pub fn claim_into_trash_unless_a_file_system_left(
     serial: u64,
     mount_points: &[PathBuf],
 ) -> Result<PathBuf, Refusal> {
-    let before: Identity = match identity_of(&item.path) {
+    let before: ClaimIdentity = match claim_identity_of(&item.path) {
         Ok(found) => found,
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             return Err(Refusal::Gone(item.path.clone()));
@@ -214,40 +199,33 @@ pub fn claim_into_trash_unless_a_file_system_left(
             error,
         });
     }
-    let target: PathBuf = trash_name(trash, item, serial);
-    // What: `left` is the first of the mount points the reason for this removal rests on that the kernel says no file system is
-    // mounted at now.
-    // Why: the rule asked the kernel when it decided this entry was gone, and the locks, the second activity read, the process scan
-    // and the identity read all stand between that question and this rename, so a file system unmounted inside them would rename the
-    // entry of a workspace that is only away (issue 6856).
-    // The question is asked here, after the identity was read and the trash is ready, because this is the last moment at which it can
-    // be asked: the rename is the next system call.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const left = theMountPointWhoseFileSystemLeft(mountPoints)
-    // ```
-    let left: Option<PathBuf> =
-        crate::lean_mounts::the_mount_point_whose_file_system_left(mount_points);
-    if let Some(folder) = left {
-        return Err(Refusal::AFileSystemLeft {
-            path: item.path.clone(),
-            folder,
-        });
-    }
-    match renameat_with(CWD, &item.path, CWD, &target, RenameFlags::NOREPLACE) {
-        Ok(()) => {}
-        Err(code) if code == rustix::io::Errno::NOENT => {
-            return Err(Refusal::Gone(item.path.clone()));
-        }
-        Err(code) => {
-            return Err(Refusal::Io {
+    let prefix = trash_prefix(item, serial);
+    let original = name_of(&item.path);
+    let mut label = original.as_str();
+    let target = loop {
+        let candidate = trash.join(format!("{prefix}-{label}"));
+        let left = crate::lean_mounts::the_mount_point_whose_file_system_left(mount_points);
+        if let Some(folder) = left {
+            return Err(Refusal::AFileSystemLeft {
                 path: item.path.clone(),
-                error: io::Error::from(code),
+                folder,
             });
         }
-    }
-    let after: Identity = match identity_of(&target) {
+        match renameat_with(CWD, &item.path, CWD, &candidate, RenameFlags::NOREPLACE) {
+            Ok(()) => break candidate,
+            Err(rustix::io::Errno::NAMETOOLONG) if label == original && label != "entry" => {
+                label = "entry";
+            }
+            Err(rustix::io::Errno::NOENT) => return Err(Refusal::Gone(item.path.clone())),
+            Err(code) => {
+                return Err(Refusal::Io {
+                    path: item.path.clone(),
+                    error: io::Error::from(code),
+                });
+            }
+        }
+    };
+    let after: ClaimIdentity = match claim_identity_of(&target) {
         Ok(found) => found,
         Err(error) => {
             return Err(Refusal::Io {

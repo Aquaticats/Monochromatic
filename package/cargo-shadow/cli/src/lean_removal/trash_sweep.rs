@@ -13,7 +13,7 @@
 //! what the trash holds is what was claimed,
 //! and a name the claim does not make carries no identity that was judged.
 //! The judgement travels in the claim's name
-//! (`<pid>-<nanoseconds>-<serial>-<device>-<inode>-<the entry's own name>`),
+//! (`h1-<pid>-<nanoseconds>-<serial>-<device>-<inode>-<handle digest>-<name>`),
 //! so an entry whose name records no identity,
 //! or whose identity is no longer the one its name records,
 //! is left where it is and named.
@@ -116,7 +116,7 @@ pub fn emit_sweep(
         crate::lean_run_report::emit(
             log,
             format!(
-                "left {path} in {}: its name records no identity that was judged, so it was not deleted",
+                "left {path} in {}: its name records no identity that was judged with a file handle. Check the entry by hand before removing it",
                 trash.display()
             ),
         );

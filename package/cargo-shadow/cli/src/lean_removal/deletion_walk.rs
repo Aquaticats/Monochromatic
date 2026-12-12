@@ -14,18 +14,20 @@
 //! export function widenedMode(mode: number): number
 //! function openDirectory(path: string, metadata: Stats, walk: Walk): string | undefined
 //! function deleteEntry(path: string, walk: Walk): void
-//! export function deleteClaimed(claimed: string, judged: Identity, countBytes: ByteCount): Deleted  // throws Refusal
-//! export function deleteClaimedAs(claimed: string, judged: Identity, thisUid: number, countBytes: ByteCount): Deleted  // throws Refusal
+//! export function deleteClaimed(claimed: string, judged: ClaimIdentity, countBytes: ByteCount): Deleted  // throws Refusal
+//! export function deleteClaimedAs(claimed: string, judged: ClaimIdentity, thisUid: number, countBytes: ByteCount): Deleted  // throws Refusal
 //! ```
 /// Imports what a completed deletion did.
 use super::item_and_deletion_record::Deleted;
 /// Imports the refusals a deletion answers with.
 use super::refusal_text::Refusal;
-/// Imports the device and inode every deletion is checked against.
-use crate::lean_identity::{
-    Identity,
-    identity_of,
+/// Imports the handle and file numbers every deletion is checked against.
+use super::claim_identity::{
+    ClaimIdentity,
+    claim_identity_of,
 };
+/// Imports the file numbers that let the byte count recognize a hard link.
+use crate::lean_identity::Identity;
 /// Imports how a walk counts an entry's bytes.
 use crate::lean_sizes::ByteCount;
 /// Imports the effective user id,
@@ -274,27 +276,27 @@ fn delete_entry(
 }
 
 /// What:
-/// `pub fn delete_claimed(claimed: &Path, judged: Identity, count_bytes: ByteCount) -> Result<Deleted, Refusal>` deletes a
+/// `pub fn delete_claimed(claimed: &Path, judged: ClaimIdentity, count_bytes: ByteCount) -> Result<Deleted, Refusal>` deletes a
 /// claimed entry after checking its identity once more,
 /// and reports what it removed.
 /// Why:
-/// The device and inode are checked just before the unlink,
+/// The file handle fingerprint, device and inode are checked at the start of deletion,
 /// so nothing but the judged entry is ever deleted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function deleteClaimed(claimed: string, judged: Identity, countBytes: ByteCount): Deleted  // throws Refusal
+/// export function deleteClaimed(claimed: string, judged: ClaimIdentity, countBytes: ByteCount): Deleted  // throws Refusal
 /// ```
 pub fn delete_claimed(
     claimed: &Path,
-    judged: Identity,
+    judged: ClaimIdentity,
     count_bytes: ByteCount,
 ) -> Result<Deleted, Refusal> {
     return delete_claimed_as(claimed, judged, geteuid().as_raw(), count_bytes);
 }
 
 /// What:
-/// `pub(crate) fn delete_claimed_as(claimed: &Path, judged: Identity, this_uid: u32, count_bytes: ByteCount) -> Result<Deleted, Refusal>`
+/// `pub(crate) fn delete_claimed_as(claimed: &Path, judged: ClaimIdentity, this_uid: u32, count_bytes: ByteCount) -> Result<Deleted, Refusal>`
 /// deletes a claimed entry as the given user.
 /// Why:
 /// The directory whose mode a removal may change is the one this user owns,
@@ -302,15 +304,15 @@ pub fn delete_claimed(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function deleteClaimedAs(claimed: string, judged: Identity, thisUid: number, countBytes: ByteCount): Deleted  // throws Refusal
+/// export function deleteClaimedAs(claimed: string, judged: ClaimIdentity, thisUid: number, countBytes: ByteCount): Deleted  // throws Refusal
 /// ```
 pub(crate) fn delete_claimed_as(
     claimed: &Path,
-    judged: Identity,
+    judged: ClaimIdentity,
     this_uid: u32,
     count_bytes: ByteCount,
 ) -> Result<Deleted, Refusal> {
-    let found: Identity = match identity_of(claimed) {
+    let found: ClaimIdentity = match claim_identity_of(claimed) {
         Ok(identity) => identity,
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             return Err(Refusal::Gone(claimed.to_path_buf()));

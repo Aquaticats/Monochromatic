@@ -8,11 +8,11 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type Item = { path: string; identity: Identity };
+//! type Item = { path: string; identity: ClaimIdentity };
 //! type Deleted = { bytes: number; modesAdded: string[]; remaining: string[] };
 //! ```
-/// Imports the device and inode an item was judged by.
-use crate::lean_identity::Identity;
+/// Imports the file numbers and handle fingerprint an item was judged by.
+use super::claim_identity::ClaimIdentity;
 /// Imports the owned path type both records name a path with.
 use std::path::PathBuf;
 /// One thing to remove,
@@ -22,7 +22,7 @@ pub struct Item {
     /// Where it is.
     pub path: PathBuf,
     /// What it was when judged.
-    pub identity: Identity,
+    pub identity: ClaimIdentity,
 }
 
 /// What a completed deletion did.
