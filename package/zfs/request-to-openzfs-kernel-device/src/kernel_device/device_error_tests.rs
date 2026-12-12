@@ -12,6 +12,8 @@
 //! so each variant's text and error number must be its own.
 
 use super::device_error::DeviceError;
+use super::read_requests::pool_guid_from_properties;
+use crate::nvlist::NvList;
 use crate::requests::{
     Error,
     Operation,
@@ -55,6 +57,41 @@ fn an_unstable_reply_says_what_was_asked_for_and_what_is_held() {
     let printed: String = error.to_string();
     assert!(printed.contains("300000"));
     assert!(printed.contains("262144"));
+}
+
+/// Only the persistent GUID identifies the pool across imports.
+#[test]
+fn the_load_guid_and_malformed_properties_cannot_stand_in_for_a_pool_guid() {
+    use std::error::Error as _;
+    let pool: &str = "read-only-pool";
+    let mut load = NvList::new();
+    load.add_u64("value", u64::MIN.saturating_add(1));
+    let mut as_text = NvList::new();
+    as_text.add_str("value", u64::MAX.to_string());
+    let mut zero = NvList::new();
+    zero.add_u64("value", 0);
+    let mut reply = NvList::new();
+    reply.add_nvlist("load_guid", load);
+    assert!(pool_guid_from_properties(pool, &reply).is_err());
+    for invalid in [NvList::new(), as_text, zero] {
+        let mut properties: NvList = reply.clone();
+        properties.add_nvlist("guid", invalid);
+        let error: DeviceError = pool_guid_from_properties(pool, &properties)
+            .expect_err("the pool must answer with its own nonzero unsigned GUID");
+        assert!(matches!(error, DeviceError::InvalidPoolGuid { .. }));
+        assert!(error.to_string().contains(pool));
+        assert!(error.to_string().contains("guid.value"));
+        assert!(error.source().is_none());
+        assert!(error.request().is_none());
+        assert_eq!(error.errno(), None);
+    }
+    let mut persistent = NvList::new();
+    persistent.add_u64("value", u64::MAX);
+    reply.add_nvlist("guid", persistent);
+    assert_eq!(
+        pool_guid_from_properties(pool, &reply).expect("the full unsigned GUID"),
+        u64::MAX
+    );
 }
 
 #[test]
