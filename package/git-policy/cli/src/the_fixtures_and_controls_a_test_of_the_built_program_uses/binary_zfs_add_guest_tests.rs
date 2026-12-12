@@ -555,6 +555,32 @@ impl Fixture {
             .to_string();
     }
 
+    /// Check the storage pool's identity independently of the root dataset that shares its name.
+    fn check_the_pool_guid(
+        &self,
+        record: &BindingRecord,
+    ) {
+        let output: Output = self.openzfs("zpool", &["get", "-H", "-o", "value", "guid", &self.pool]);
+        assert!(
+            output.status.success(),
+            "zpool get guid {} was refused: {}",
+            self.pool,
+            String::from_utf8_lossy(output.stderr.as_slice())
+        );
+        let live: String = String::from_utf8(output.stdout).expect("the pool's decimal GUID");
+        assert_ne!(
+            live.trim(),
+            self.dataset_guid(&self.pool),
+            "the guest must distinguish the pool from its root dataset"
+        );
+        assert_eq!(
+            record.pool_guid.file_name(),
+            live.trim(),
+            "poolGuid must match zpool get guid for {}",
+            self.pool
+        );
+    }
+
     /// The live GUID of one dataset,
     /// as the record writes it.
     fn dataset_guid(
@@ -1107,6 +1133,7 @@ fn the_add_makes_a_verified_clone_and_a_second_add_refuses() {
         "the add says what it made"
     );
     let record: BindingRecord = fixture.binding("whole").expect("the add's binding");
+    fixture.check_the_pool_guid(&record);
     assert_eq!(record.phase, Phase::Filled);
     assert!(
         record.clone_guid.is_some(),
@@ -1766,6 +1793,7 @@ fn read_the_record_back(
         recorded.encode(),
         live.encode()
     );
+    fixture.check_the_pool_guid(&record);
     let guid: String = fixture.dataset_guid(fixture.checkout().as_str());
     assert_eq!(
         record.checkout_dataset_guid.file_name(),
@@ -1825,6 +1853,7 @@ fn boot_before(fixture: &Fixture) {
             recorded, live,
             "the record at {name} names the slot folder's own inode and birth time"
         );
+        fixture.check_the_pool_guid(&record);
         let guid: String = fixture.dataset_guid(fixture.checkout().as_str());
         assert_eq!(
             record.checkout_dataset_guid.file_name(),
