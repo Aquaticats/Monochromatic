@@ -536,49 +536,41 @@ impl ControlGroup {
             crate::failpoints::fires(crate::failpoints::Point::ContainmentUnkillableMember);
         #[cfg(not(test))]
         let unkillable: bool = false;
-        // What:     `let mut unwritten: Option<io::Error> = None` is the error the write into `cgroup.kill` answered, kept until
-        //           the stop knows whether it has a member to signal one by one.
-        // Why:      The fallback sentence says what the stop did, so it is true only of a pass that signals; a group the manager
-        //           has already removed, or one that holds nothing, answers that write with an error of its own (`ENODEV` on this
-        //           host), and the next read then proves the absence or the emptiness instead. Said at the write, the sentence
-        //           would announce a fallback that never happens.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // let unwritten: Error | undefined
-        // ```
-        let mut unwritten: Option<io::Error> = None;
-        if !unkillable {
+        // A write failure alone proves neither emptiness nor a need for signals.
+        // Keep it until the same read that governs the stop can tell us which.
+        let unwritten = if unkillable {
+            None
+        } else {
             match write_text(&self.directory.join("cgroup.kill"), "1") {
-                Ok(()) => {}
+                Ok(()) => None,
                 Err(error) if error.kind() == io::ErrorKind::NotFound => {
                     self.absence_is_verified()?;
                     #[cfg(test)]
                     crate::bounded_run::trace(format_args!("scope proved absent"));
                     return Ok(StopReport::absent(elapsed_since(reading, started)));
                 }
-                // What:     `unwritten = Some(error)` keeps the reason the kill file could not be written, without saying it yet.
-                // Why:      The signal pass below is what the reason is about, and it may never run.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // unwritten = error
-                // ```
-                Err(error) => unwritten = Some(error),
+                Err(error) => Some(error),
+            }
+        };
+        let observed = self.first_population();
+        if let Some(error) = unwritten {
+            // An unexpected write error is still useful when the group has
+            // emptied. ENODEV is routine only after independent confirmation.
+            if matches!(&observed, Ok(Some((_, populated))) if *populated || survivor) {
+                eprintln!("{}", the_fallback_line(&self.directory, &error));
+            } else if observed.is_err() || error.raw_os_error() != Some(Errno::NODEV.raw_os_error()) {
+                eprintln!(
+                    "{WARNING_LEAD}cgroup.kill of {} could not be written ({error})",
+                    self.directory.display()
+                );
             }
         }
-        let events = match fs::File::open(self.directory.join("cgroup.events")) {
-            Ok(found) => found,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                self.absence_is_verified()?;
-                #[cfg(test)]
-                crate::bounded_run::trace(format_args!("scope proved absent"));
-                return Ok(StopReport::absent(elapsed_since(reading, started)));
-            }
-            Err(error) => return Err(error),
+        let Some((events, mut populated)) = observed? else {
+            #[cfg(test)]
+            crate::bounded_run::trace(format_args!("scope proved absent"));
+            return Ok(StopReport::absent(elapsed_since(reading, started)));
         };
         loop {
-            let populated: bool = populated_through(&events)?;
             // What:     `if !populated && !survivor` is the kernel's own proof that nothing is left, and `survivor` is the one
             //           failpoint that overrides it, because that member really outlives every signal and the control is about the
             //           deadline the loop then reaches.
@@ -603,19 +595,6 @@ impl ControlGroup {
                 ));
             }
             if !unkillable {
-                // What:     `if let Some(error) = unwritten.take()` says the fallback sentence at the one moment it is true: the
-                //           kernel reports a member in the scope and the next act is a signal to it.
-                // Why:      A stop that proved the scope gone or empty answers a report before this line, so nothing is said about
-                //           a fallback that never ran, and every other write failure keeps its warning here.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (unwritten !== undefined) { console.error(theFallbackLine(directory, unwritten)); unwritten = undefined }
-                // ```
-                if let Some(error) = unwritten.take() {
-                    let line: String = the_fallback_line(&self.directory, &error);
-                    eprintln!("{line}");
-                }
                 self.signal_members()?;
             }
             let now: Instant = reading.now();
@@ -712,6 +691,33 @@ impl ControlGroup {
             // reading.wait(events, wait);
             // ```
             reading.wait(&events, wait)?;
+            populated = populated_through(&events)?;
+        }
+    }
+
+    /// What:
+    /// Read the population once and keep the file for the next change.
+    /// A missing file counts as absence only after checking the cgroup view.
+    /// Why:
+    /// A kill write can fail while a manager removes an empty scope.
+    /// Only this observation can distinguish that race from a live group
+    /// or a failure to establish what happened.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const observed = await firstPopulation(); // undefined only for verified absence
+    /// ```
+    fn first_population(&self) -> io::Result<Option<(fs::File, bool)>> {
+        match fs::File::open(self.directory.join("cgroup.events")) {
+            Ok(events) => {
+                let populated = populated_through(&events)?;
+                return Ok(Some((events, populated)));
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                self.absence_is_verified()?;
+                return Ok(None);
+            }
+            Err(error) => return Err(error),
         }
     }
 
