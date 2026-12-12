@@ -408,6 +408,26 @@ At CAD 0.68164 per hour this adds an estimated CAD 0.2740.
 The running compute estimate is CAD 9.0942 before tax,
 provider rounding or transfers.
 
+## Test the commit server retry and waiting command at 2026-12-12T22:23:49+00:00
+
+Codex requested one `c3-32` at 21:39:26 UTC and reused the pod's build directory for the server,
+client and waiting command.
+The last selection passed 96 tests with the feature enabled and 64 with it disabled.
+Clippy passed in both builds.
+A separate control selected by a source filter needed Btrfs.
+It passed on the workstation's Btrfs mount.
+No VM ran these checks.
+
+The job exited successfully.
+Its process at PID 1 collected 13 adopted children.
+The worker had no other workloads and the namespace was gone when OVH accepted the deletion at 22:22:58 UTC.
+OVH reported zero nodes and pools at 22:23:49 UTC.
+Codex removed the private allocation records and credentials.
+The request to observed removal interval was 2,662.558 seconds,
+or an estimated CAD 0.5041 at CAD 0.68164 per hour.
+The running estimate is CAD 9.5984 before tax,
+provider rounding or transfers.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
