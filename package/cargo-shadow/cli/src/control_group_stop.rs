@@ -806,6 +806,12 @@ fn write_text(
     path: &Path,
     text: &str,
 ) -> io::Result<()> {
+    // Make only the kill write fail. The stop still has to read cgroup.events
+    // or prove the group's absence through the original cgroup view.
+    #[cfg(test)]
+    if crate::failpoints::fires(crate::failpoints::Point::KillFileNoDevice) {
+        return Err(io::Error::from_raw_os_error(Errno::NODEV.raw_os_error()));
+    }
     let mut file = fs::OpenOptions::new().write(true).open(path)?;
     return file.write_all(text.as_bytes());
 }

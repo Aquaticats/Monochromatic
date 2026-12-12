@@ -875,6 +875,10 @@ fn a_stop_whose_kill_file_answers_an_error_and_whose_group_is_gone_says_nothing_
     // ```
     let heard: String = the_same_test_in_a_child(ONE_STOP, &[(FIXTURE_DIRECTORY, at.as_str())]);
     assert!(
+        heard.contains("could not be written") && heard.contains(&scope.directory().display().to_string()),
+        "a directory in place of cgroup.kill must still be reported: {heard}"
+    );
+    assert!(
         !heard.lines().any(|line| {
             return line == expected;
         }),
@@ -883,7 +887,59 @@ fn a_stop_whose_kill_file_answers_an_error_and_whose_group_is_gone_says_nothing_
 }
 
 /// What:
-/// The positive control of the arm above:
+/// A kill write to a removed group is quiet only after a separate check.
+#[test]
+fn a_missing_device_at_the_kill_write_does_not_prove_the_stop() {
+    if is_the_child() {
+        let scope = the_scope_in(&the_fixture_directory());
+        let reading = StandIn::whose_wait_empties_the_group(scope.directory().join("cgroup.events"));
+        arm(Point::KillFileNoDevice);
+        arm(Point::AbsenceUnverifiable);
+        let result = scope.stop_reading(QUIESCE_BOUND, &reading);
+        assert!(matches!(result, Err(error) if error.to_string().contains("cannot be verified")));
+        return;
+    }
+    let root = scratch();
+    let scope = the_scope_whose_kill_file_answers_an_error(root.path());
+    let at = root.path().display().to_string();
+    let heard = the_same_test_in_a_child(ONE_STOP, &[(FIXTURE_DIRECTORY, &at)]);
+    let reason = io::Error::from_raw_os_error(rustix::io::Errno::NODEV.raw_os_error());
+    assert!(heard.contains(&reason.to_string()), "{heard}");
+    assert!(heard.contains(&scope.directory().display().to_string()), "{heard}");
+    assert!(!heard.contains("signalling the members"), "{heard}");
+}
+
+/// What:
+/// The kernel can refuse a kill between removal and a fresh read.
+/// Why:
+/// Both proofs of emptiness must keep the ordinary shutdown silent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const state of [absent, empty]) { expect(stop(state).stderr).not.toContain("cgroup.kill"); }
+/// ```
+#[test]
+fn a_missing_device_at_the_kill_write_is_quiet_after_either_proof_of_emptiness() {
+    if is_the_child() {
+        let scope = the_scope_in(&the_fixture_directory());
+        arm(Point::KillFileNoDevice);
+        let (report, _) = the_stop_of_an_absent_scope(&scope);
+        assert!(report.empty());
+        return;
+    }
+    let root = scratch();
+    let scope = the_scope_whose_kill_file_answers_an_error(root.path());
+    let at = root.path().display().to_string();
+    let gone = the_same_test_in_a_child(ONE_STOP, &[(FIXTURE_DIRECTORY, &at)]);
+    assert!(!gone.contains("cgroup.kill"), "{gone}");
+    fs::write(scope.directory().join("cgroup.events"), POPULATED_ZERO)
+        .expect("the kernel reports this group empty");
+    let empty = the_same_test_in_a_child(ONE_STOP, &[(FIXTURE_DIRECTORY, &at)]);
+    assert!(!empty.contains("cgroup.kill"), "{empty}");
+}
+
+/// What:
+/// The positive control with a live member:
 /// a group whose `cgroup.kill` answers an error and which really holds a member,
 /// so the stop signals it one by one and the sentence is true.
 /// Why:
@@ -1199,6 +1255,10 @@ fn a_stop_whose_kill_file_answers_an_error_and_whose_absence_cannot_be_verified_
     // const heard = theSameTestInAChild(ONE_STOP, [[FIXTURE_DIRECTORY, at]])
     // ```
     let heard: String = the_same_test_in_a_child(ONE_STOP, &[(FIXTURE_DIRECTORY, at.as_str())]);
+    assert!(
+        heard.contains("could not be written") && heard.contains(&scope.directory().display().to_string()),
+        "a directory in place of cgroup.kill must still be reported: {heard}"
+    );
     assert!(
         !heard.lines().any(|line| {
             return line == expected;
