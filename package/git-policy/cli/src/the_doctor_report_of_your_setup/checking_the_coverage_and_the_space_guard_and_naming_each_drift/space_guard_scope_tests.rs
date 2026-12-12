@@ -98,7 +98,10 @@ fn a_recursive_guard_makes_no_claim_that_its_children_are_untouched() {
     let answer = super::check_space_guard_scope(&facts);
     assert!(matches!(answer.outcome, CheckOutcome::Finding { .. }));
     assert!(
-        !answer.lines.iter().any(|line| return line.contains("cannot prune a snapshot of")),
+        !answer
+            .lines
+            .iter()
+            .any(|line| return line.contains("cannot prune a snapshot of")),
         "{:?}",
         answer.lines
     );
@@ -114,7 +117,10 @@ fn a_guard_on_a_child_never_promises_that_child_is_untouched() {
     assert!(matches!(answer.outcome, CheckOutcome::Finding { .. }));
     let contradiction = format!("cannot prune a snapshot of {WORKTREES}");
     assert!(
-        !answer.lines.iter().any(|line| return line.contains(&contradiction)),
+        !answer
+            .lines
+            .iter()
+            .any(|line| return line.contains(&contradiction)),
         "{:?}",
         answer.lines
     );
