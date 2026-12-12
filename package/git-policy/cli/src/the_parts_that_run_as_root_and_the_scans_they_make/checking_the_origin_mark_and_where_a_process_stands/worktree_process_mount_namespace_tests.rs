@@ -386,7 +386,7 @@ fn an_exited_namespace_copy_reports_the_start_error() {
 fn a_real_process_in_a_copied_mount_namespace_is_not_outside() {
     let root: PathBuf = fixture("mount-namespace-real");
     let ready: PathBuf = root.join("it-waits");
-    let child: Child = started(ChildTest {
+    let started_copy: Child = started(ChildTest {
         exact_test: "the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::worktree_process_mount_namespace::tests::a_process_in_another_mount_namespace_waits",
         environment: &[
             (STAND_IN_ANOTHER_MOUNT_NAMESPACE, ready.as_os_str()),
@@ -416,7 +416,7 @@ fn a_real_process_in_a_copied_mount_namespace_is_not_outside() {
         ..ChildTest::default()
     });
     let mut child =
-        wait_for_the_namespace_copy(child, ready.as_path()).expect("the namespace copy is ready");
+        wait_for_the_namespace_copy(started_copy, ready.as_path()).expect("the namespace copy is ready");
     let entry: PathBuf = Path::new("/proc").join(child.id().to_string());
     // What:     `readlink` of each `ns/mnt` link answers the namespace's own identifier, and the two are compared as
     //           text.
