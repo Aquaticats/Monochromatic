@@ -3966,18 +3966,27 @@ and the plants moved the same arm by 1.141 (1.078 to 1.236) and 1.216
 (1.156 to 1.351),
 so the harness sees a thousand checks and not one.
 
-The nudge on Git commands is off.
-It stands behind the compiled switch `zfs-lost-event-nudge`,
-which no shipped build turns on,
-and its first gap,
-longest gap and waiting command's own nudge delay are owed to measurement M8
-and set in plan step 22,
-so `the_gaps` answers nothing even in a build that turns the switch on.
-Until then a lost mount event is recovered by the triggers that exist:
-a ZED delivery or start,
-a start of the checkout provider,
-the boot unit's reconcile,
-or a lever you fire.
+Released builds leave automatic retry off.
+They can recover a lost notification through a ZED delivery or start,
+the checkout provider starting,
+boot reconciliation or a manual sweep.
+
+The `native:build:zfs-retry-measurement` task builds a separate test binary for measuring retry costs.
+It combines `zfs-lost-event-nudge` with `test-only-switches`.
+Only that combination reads the test intervals
+`CLI_GIT_TEST_ONLY_ZFS_RETRY_FIRST_MS`,
+`CLI_GIT_TEST_ONLY_ZFS_RETRY_LONGEST_MS` and `CLI_GIT_TEST_ONLY_ZFS_RETRY_WAIT_MS`.
+Each must be positive and the first gap must fit within the longest.
+Otherwise the command sends no retry.
+
+A waiting command can offer its own unanswered request once to the running commit server.
+After a gap a forwarded command can claim an attempt and make the same offer.
+The server verifies the claim,
+the live kernel and the clone's identity and intent before writing the sweep property.
+An unavailable server leaves the request eligible for a later attempt.
+The client starts no separate retry process.
+The release intervals depend on the measurements in step 22 of the
+[implementation plan](../../../doc/planning/cli-git-zfs-worktree-implementation-plan.md).
 
 #### The shutdown pass the gate's stop line runs
 
