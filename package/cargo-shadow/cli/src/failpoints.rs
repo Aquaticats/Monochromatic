@@ -592,9 +592,8 @@ pub(crate) mod retire_reads;
 /// `#[path = "failpoints_idle_tree_reads.rs"] pub(crate) mod idle_tree_reads;` declares the switches of the idle-trees pass's own
 /// reads from the file beside this one.
 /// Why:
-/// This file has no code line left (`rust/max-lines`,
-/// 300),
-/// and those switches are the pass's reads rather than another step's one-shot failure.
+/// The idle tree pass has its own directory and removal observations.
+/// Keep those controls with the reads they replace.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
