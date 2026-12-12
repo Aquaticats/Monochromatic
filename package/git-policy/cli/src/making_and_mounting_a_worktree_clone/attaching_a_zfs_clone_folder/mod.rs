@@ -45,8 +45,6 @@
 //!   its device,
 //!   inode,
 //!   owning user.
-//! - `the_checkout_dataset_of_a_held_folder.rs`:
-//!   The permanent ZFS dataset identifier for a parent and slot on one checked mount.
 //! - `clone_slot_git_pointer.rs`:
 //!   The first observation's read of the slot's `.git` pointer:
 //!   a bounded,
@@ -86,6 +84,8 @@
 //!   the one rule the store,
 //!   the walk and the per-slot claim share.
 //! - `clone_slot_walk_names.rs`
+//! - `the_checkout_dataset_of_a_held_folder.rs`:
+//!   The permanent ZFS dataset identifier for a parent and slot on one checked mount.
 //! - `clone_slot_walk_to_the_parent.rs`
 //! - `clone_slot_walk_after_the_attach.rs`
 //! - `slot_identity_store_records.rs`:
