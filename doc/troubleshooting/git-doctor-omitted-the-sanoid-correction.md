@@ -105,6 +105,14 @@ The property still read `true` after the report.
 The file digest matched before and after each check.
 Only the test changed the settings.
 
+## Released correction checked at 2026-12-12T03:36:04+00:00
+
+Codex downloaded the x86-64 GitHub archive for `0.6.1-alpha.69` and verified its SHA-256 against the lock.
+That executable reproduced the corrected output for each change and for both changes together.
+After restoration it reported a pass.
+Pointing `sanoid.conf` at the file through a symlink produced one unknown and no stale correction.
+This check used the disposable OpenZFS guest and left the workstation configuration alone.
+
 ## Using a build without the fix
 
 The [snapshot runbook](../runbook/zfs-sanoid-coverage-and-the-space-guard.md) lists the settings for this layout.

@@ -364,4 +364,18 @@ At `7b27b17c73` the same guest printed the command and the configuration edit.
 On Kubernetes,
 47 selected tests passed and the formatter and both Clippy configurations succeeded.
 The test build used the guest's C library target.
+
+The release driver run `48925117216` and publication run `48925235557` succeeded.
+GitHub published `0.6.1-alpha.69` at 2026-12-12T03:34:47+00:00.
+Codex checked the downloaded x86-64 binary against the same real guest.
+It gave both corrections together and each separately.
+The symlink refusal produced an unknown with no earlier advice.
+The file and the marker still had the supplied values after the report.
+
+One of the 312 source checks at `caa8e080a2` found `FIELD_GUARD_PREFIX` visible outside its module.
+The specification check passed.
+`388fcb12f1` made the label local without widening the allowed list.
+All nine checks selected for the label and its documentation passed on Kubernetes.
+The formatter and both Clippy tasks also passed.
+This visibility change followed publication and has no command output of its own.
 The release workflow builds the distributed binaries separately.

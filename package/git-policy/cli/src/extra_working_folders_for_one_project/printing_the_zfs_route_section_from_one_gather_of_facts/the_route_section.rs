@@ -135,11 +135,11 @@ fn the_sanoid_details(facts: &MachineRouteFacts) -> &[String] {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const section = theRouteSection(gathered); // one marker line, one line per check, one line for the empty clone group
+/// const section = theRouteSection(gathered); // heading, summaries, corrections and any missing groups
 /// ```
 pub(crate) fn the_route_section(facts: &MachineRouteFacts) -> String {
     // What:     `format!` builds the marker line once, with the section's own words after it.
-    // Why:      A reader meets the report's subject before its first check, and every line of it carries the marker.
+    // Why:      The marker introduces the checks and their details on standard error.
     let mut section: String = format!(
         "{ROUTE_SECTION_MARKER} the checks below were answered from one gather of this machine's facts\n"
     );
