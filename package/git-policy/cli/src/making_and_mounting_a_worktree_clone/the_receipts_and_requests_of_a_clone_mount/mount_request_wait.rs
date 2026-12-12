@@ -370,7 +370,7 @@ pub async fn wait_for_answer(
     request: &MountRequest,
     deadline: Duration,
 ) -> Result<CloneMountReceipt, WaitRefusal> {
-    return wait_for_recorded_answer(folder,request,deadline,None).await;
+    return wait_for_recorded_answer(folder, request, deadline, None).await;
 }
 
 /// What:
@@ -384,22 +384,19 @@ pub async fn wait_for_answer(
 /// const answer = await waitForRecordedAnswer(receipts, request, deadline, pending);
 /// ```
 pub(crate) async fn wait_for_recorded_answer(
-    folder:&ReceiptsFolder,
-    request:&MountRequest,
-    deadline:Duration,
-    mut pending:Option<RecordedWait>,
-)->Result<CloneMountReceipt,WaitRefusal>{
+    folder: &ReceiptsFolder,
+    request: &MountRequest,
+    deadline: Duration,
+    mut pending: Option<RecordedWait>,
+) -> Result<CloneMountReceipt, WaitRefusal> {
     let started: tokio::time::Instant = tokio::time::Instant::now();
     let mut last: Option<LastObservation> = None;
     loop {
         // The read is raced against what is left of the deadline, so a read the filesystem holds past its time answers the
         // report rather than the wait: a job of the blocking pool cannot be cancelled, so dropping its handle only stops this
         // wait from hearing it, which is what a deadline asks for.
-        let read = read_the_receipt(folder,request,pending.take(),started,deadline);
-        let observation = match remaining(
-            started.elapsed(),
-            deadline,
-        ) {
+        let read = read_the_receipt(folder, request, pending.take(), started, deadline);
+        let observation = match remaining(started.elapsed(), deadline) {
             None => read.await?,
             Some(left) => tokio::select! {
                 biased;
@@ -407,7 +404,7 @@ pub(crate) async fn wait_for_recorded_answer(
                 () = tokio::time::sleep(left) => return Err(timeout_report(request, last, deadline)),
             },
         };
-        pending=observation.pending;
+        pending = observation.pending;
         match observation.answer {
             Ok(Some(standing)) => match standing {
                 ReceiptStanding::Answer(answer) => return Ok(answer),
@@ -457,30 +454,40 @@ pub(crate) async fn wait_for_recorded_answer(
 /// ```
 async fn read_the_receipt(
     folder: &ReceiptsFolder,
-    request:&MountRequest,
-    mut pending:Option<RecordedWait>,
-    started:tokio::time::Instant,
-    deadline:Duration,
+    request: &MountRequest,
+    mut pending: Option<RecordedWait>,
+    started: tokio::time::Instant,
+    deadline: Duration,
 ) -> Result<Observation, WaitRefusal> {
     #[cfg(test)]
     count_the_read();
     return run_blocking_job({
         let holder: ReceiptsFolder = folder.clone();
-        let expected=request.clone();
+        let expected = request.clone();
         move || {
-            let answer=holder.read(expected.dataset).map(|found|return found.map(|receipt|return standing_of(&expected,&receipt)));
-            if let Some(mut filed)=pending.take(){
-                match &answer{
-                    Ok(Some(ReceiptStanding::Answer(_)))=>filed.answered(),
-                    Ok(_) | Err(ReceiptsRefusal::DirectoryAbsent{..})=>{
-                        let elapsed=started.elapsed();
-                        if elapsed<deadline{filed.still_waiting(elapsed);}
-                        pending=Some(filed);
-                    },
-                    Err(_)=>{}
+            let answer = holder
+                .read(expected.dataset)
+                .map(|found| return found.map(|receipt| return standing_of(&expected, &receipt)));
+            if let Some(mut filed) = pending.take() {
+                match &answer {
+                    Ok(Some(ReceiptStanding::Answer(_))) => filed.answered(),
+                    Ok(_)
+                    | Err(ReceiptsRefusal::DirectoryAbsent {
+                        ..
+                    }) => {
+                        let elapsed = started.elapsed();
+                        if elapsed < deadline {
+                            filed.still_waiting(elapsed);
+                        }
+                        pending = Some(filed);
+                    }
+                    Err(_) => {}
                 }
             }
-            return Observation{answer,pending};
+            return Observation {
+                answer,
+                pending,
+            };
         }
     })
     .await
@@ -493,9 +500,9 @@ async fn read_the_receipt(
 
 /// Carry the one-shot retry with the read that decides it.
 /// Reading the receipt and changing the private record both belong on the blocking pool.
-struct Observation{
-    answer:Result<Option<ReceiptStanding>,ReceiptsRefusal>,
-    pending:Option<RecordedWait>,
+struct Observation {
+    answer: Result<Option<ReceiptStanding>, ReceiptsRefusal>,
+    pending: Option<RecordedWait>,
 }
 
 /// The deadline's report for `request`,

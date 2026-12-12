@@ -55,18 +55,23 @@ impl RecordedWait {
     /// ```ts
     /// const pending = publishOrWarn(common, {dataset, guid, ...intent, writtenAt: now()});
     /// ```
-    pub(crate) fn for_intent(common:&Path,dataset:&str,guid:DatasetGuid,intent:&MountIntent)->Option<Self>{
-        let entry=RequestEntry{
+    pub(crate) fn for_intent(
+        common: &Path,
+        dataset: &str,
+        guid: DatasetGuid,
+        intent: &MountIntent,
+    ) -> Option<Self> {
+        let entry = RequestEntry {
             guid,
-            nonce:intent.nonce.clone(),
-            operation:intent.operation,
-            written_at:now_iso(),
-            outcome:RequestOutcome::Waiting,
-            dataset:dataset.to_owned(),
+            nonce: intent.nonce.clone(),
+            operation: intent.operation,
+            written_at: now_iso(),
+            outcome: RequestOutcome::Waiting,
+            dataset: dataset.to_owned(),
         };
-        return match Self::publish(common,entry){
-            Ok(pending)=>Some(pending),
-            Err(refusal)=>{
+        return match Self::publish(common, entry) {
+            Ok(pending) => Some(pending),
+            Err(refusal) => {
                 crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
                     "mountRequestWait",
                     &format!(

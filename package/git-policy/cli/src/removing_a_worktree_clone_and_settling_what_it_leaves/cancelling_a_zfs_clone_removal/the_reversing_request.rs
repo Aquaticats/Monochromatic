@@ -205,7 +205,7 @@ pub trait TheMountRequest {
 /// const answer = LiveTheMountRequest.open(common, clone, guid)?.requestTheMount(intent);
 /// ```
 pub struct LiveTheMountRequest {
-    common_dir:PathBuf,
+    common_dir: PathBuf,
     clone: String,
     clone_guid: DatasetGuid,
     boot: String,
@@ -229,7 +229,7 @@ impl LiveTheMountRequest {
     /// const request = LiveTheMountRequest.open('pool/clones/one', guid);
     /// ```
     pub fn open(
-        common_dir:&Path,
+        common_dir: &Path,
         clone: &str,
         clone_guid: DatasetGuid,
     ) -> Result<LiveTheMountRequest, CancelRefusal> {
@@ -237,7 +237,7 @@ impl LiveTheMountRequest {
             return CancelRefusal::NoAnswerAtTheDeadline { said: format!("the answer would be matched by this boot's identifier, and {BOOT_ID_PATH} could not be read ({error}).") };
         })?;
         return Ok(LiveTheMountRequest {
-            common_dir:common_dir.to_owned(),
+            common_dir: common_dir.to_owned(),
             clone: String::from(clone),
             clone_guid,
             boot,
@@ -267,7 +267,8 @@ impl TheMountRequest for LiveTheMountRequest {
                     said: refusal.message(),
                 };
             })?;
-        let pending=RecordedWait::for_intent(&self.common_dir,&self.clone,self.clone_guid,intent);
+        let pending =
+            RecordedWait::for_intent(&self.common_dir, &self.clone, self.clone_guid, intent);
         writer.request(intent).map_err(|refusal| {
             return CancelRefusal::TheMountRequestCouldNotBeWritten {
                 said: refusal.message(),
@@ -280,20 +281,24 @@ impl TheMountRequest for LiveTheMountRequest {
             nonce: intent.nonce.clone(),
             boot: self.boot.clone(),
         };
-        let receipt: CloneMountReceipt =
-            match run_on_runtime(wait_for_recorded_answer(&folder, &request, self.deadline,pending)) {
-                Ok(Ok(found)) => found,
-                Ok(Err(refusal)) => {
-                    return Err(CancelRefusal::NoAnswerAtTheDeadline {
-                        said: refusal.message(),
-                    });
-                }
-                Err(refusal) => {
-                    return Err(CancelRefusal::NoAnswerAtTheDeadline {
-                        said: format!("the wait could not run ({refusal})."),
-                    });
-                }
-            };
+        let receipt: CloneMountReceipt = match run_on_runtime(wait_for_recorded_answer(
+            &folder,
+            &request,
+            self.deadline,
+            pending,
+        )) {
+            Ok(Ok(found)) => found,
+            Ok(Err(refusal)) => {
+                return Err(CancelRefusal::NoAnswerAtTheDeadline {
+                    said: refusal.message(),
+                });
+            }
+            Err(refusal) => {
+                return Err(CancelRefusal::NoAnswerAtTheDeadline {
+                    said: format!("the wait could not run ({refusal})."),
+                });
+            }
+        };
         return Ok(MountAnswer::of_receipt(&receipt));
     }
 }

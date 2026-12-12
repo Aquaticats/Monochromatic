@@ -90,13 +90,16 @@ impl TheRemovalCancelling for TheSelfCancellingAnswer {
                 });
             }
         };
-        let mount_request =
-            LiveTheMountRequest::open(request.common_dir,recorded.clone_dataset.as_str(), recorded.clone_guid)
-                .map_err(|refusal| {
-                    return TheCancellationFailed {
-                        sentence: refusal.message(),
-                    };
-                })?;
+        let mount_request = LiveTheMountRequest::open(
+            request.common_dir,
+            recorded.clone_dataset.as_str(),
+            recorded.clone_guid,
+        )
+        .map_err(|refusal| {
+            return TheCancellationFailed {
+                sentence: refusal.message(),
+            };
+        })?;
         let staged: LiveTheStagedFolder<'_> = LiveTheStagedFolder {
             home: home.as_path(),
             common_dir: request.common_dir,

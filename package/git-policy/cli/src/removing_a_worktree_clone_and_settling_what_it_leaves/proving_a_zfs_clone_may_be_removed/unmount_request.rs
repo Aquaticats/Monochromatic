@@ -243,7 +243,7 @@ pub trait RemovalUnmount {
 /// const answer = LiveRemovalUnmount.open(common, clone)?.requestTheUnmount(intent, values, thePoolsAnswer);
 /// ```
 pub struct LiveRemovalUnmount {
-    common_dir:PathBuf,
+    common_dir: PathBuf,
     clone: String,
     boot: String,
     deadline: Duration,
@@ -260,7 +260,10 @@ impl LiveRemovalUnmount {
     /// # Throws
     /// The boot identifier cannot be read,
     /// so no receipt could be matched.
-    pub fn open(common_dir:&Path,clone: &str) -> Result<LiveRemovalUnmount, RemovalStop> {
+    pub fn open(
+        common_dir: &Path,
+        clone: &str,
+    ) -> Result<LiveRemovalUnmount, RemovalStop> {
         let boot: String = std::fs::read_to_string(BOOT_ID_PATH)
             .map(|text| return text.trim().to_string())
             .map_err(|error| {
@@ -270,7 +273,7 @@ impl LiveRemovalUnmount {
                 };
             })?;
         return Ok(LiveRemovalUnmount {
-            common_dir:common_dir.to_owned(),
+            common_dir: common_dir.to_owned(),
             clone: String::from(clone),
             boot,
             deadline: PROVISIONAL_MOUNT_REQUEST_DEADLINE,
@@ -302,7 +305,8 @@ impl RemovalUnmount for LiveRemovalUnmount {
                     said: refusal.message(),
                 };
             })?;
-        let pending=RecordedWait::for_intent(&self.common_dir,&self.clone,the_pools_answer,intent);
+        let pending =
+            RecordedWait::for_intent(&self.common_dir, &self.clone, the_pools_answer, intent);
         writer.request_carrying(intent, values).map_err(|refusal| {
             return RemovalStop::UnmountFailed {
                 step: String::from("intent"),
@@ -318,22 +322,26 @@ impl RemovalUnmount for LiveRemovalUnmount {
         };
         // The wait is the route's own bounded poll, so it runs on the process's runtime and not on a worker a command
         // holds.
-        let receipt: CloneMountReceipt =
-            match run_on_runtime(wait_for_recorded_answer(&folder, &request, self.deadline,pending)) {
-                Ok(Ok(found)) => found,
-                Ok(Err(refusal)) => {
-                    return Err(RemovalStop::UnmountFailed {
-                        step: String::from("receipt"),
-                        said: refusal.message(),
-                    });
-                }
-                Err(refusal) => {
-                    return Err(RemovalStop::UnmountFailed {
-                        step: String::from("receipt"),
-                        said: format!("the wait could not run ({refusal})"),
-                    });
-                }
-            };
+        let receipt: CloneMountReceipt = match run_on_runtime(wait_for_recorded_answer(
+            &folder,
+            &request,
+            self.deadline,
+            pending,
+        )) {
+            Ok(Ok(found)) => found,
+            Ok(Err(refusal)) => {
+                return Err(RemovalStop::UnmountFailed {
+                    step: String::from("receipt"),
+                    said: refusal.message(),
+                });
+            }
+            Err(refusal) => {
+                return Err(RemovalStop::UnmountFailed {
+                    step: String::from("receipt"),
+                    said: format!("the wait could not run ({refusal})"),
+                });
+            }
+        };
         return Ok(UnmountAnswer::of_receipt(&receipt));
     }
 }
