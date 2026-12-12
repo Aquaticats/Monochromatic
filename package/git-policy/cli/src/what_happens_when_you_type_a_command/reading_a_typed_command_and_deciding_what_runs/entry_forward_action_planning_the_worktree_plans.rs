@@ -248,10 +248,14 @@ pub(super) fn plan_removal_target_and_force(
     //
     // In TS you'd write (pseudocode):
     // ```ts
+    // if (current === undefined) return [undefined, 0];
     // const start = copyStartDirectory(command.arguments.slice(0, command.subcommandIndex), current);
     // ```
+    let Some(current) = current else {
+        return (None, 0);
+    };
     let start: Option<PathBuf> =
-        copy_start_directory(&command.arguments[..command.subcommand_index], current?);
+        copy_start_directory(&command.arguments[..command.subcommand_index], current);
     // What: the registered worktree the removal names, or nothing when the words name none this reading follows.
     // Why: a removal the wrapper cannot place is left to Git, and one it can place reaches the slot refusals.
     //

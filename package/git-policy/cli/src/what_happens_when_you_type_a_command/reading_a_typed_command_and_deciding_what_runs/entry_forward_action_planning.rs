@@ -316,12 +316,7 @@ pub(crate) fn forward_action(
     if !copy_bypassed
         && command.route == Route::Direct
         && remove_plan.is_none()
-        && let Some((repository, target)) = seen_before_the_audit
-        && common_dir.as_deref() == Some(repository.as_path())
-        && let Some(notice) = crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_removal_already_the_state::notice_if_both_names_are_gone(
-            repository.as_path(),
-            target.as_path(),
-        )
+        && let Some(notice) = crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_removal_already_the_state::notice_after_the_audit(seen_before_the_audit, common_dir.as_deref())
     {
         return Action::Exit {
             code: 0,

@@ -140,6 +140,27 @@ pub(super) fn notice_if_both_names_are_gone(
     return Some(nothing_left_to_remove_notice(target));
 }
 /// What:
+/// Check the two names only when the post-audit repository matches the one that held the worktree.
+/// Why:
+/// An absent repository or a changed one cannot confirm that this command's removal already happened.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (observed && observed.repository === common) return noticeIfBothNamesAreGone(common, observed.target);
+/// ```
+#[cfg(unix)]
+pub(super) fn notice_after_the_audit(
+    observed: Option<(std::path::PathBuf, std::path::PathBuf)>,
+    common: Option<&Path>,
+) -> Option<String> {
+    let (repository, target) = observed?;
+    if common? != repository.as_path() {
+        return None;
+    }
+    return notice_if_both_names_are_gone(repository.as_path(), target.as_path());
+}
+
+/// What:
 ///  The answer for one removal whose worktree and registration are gone already,
 ///  or nothing when Git must run as it did.
 /// Why:
