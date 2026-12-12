@@ -1721,8 +1721,10 @@ Recorded 2026-12-07T17:59:44-05:00.
   improve what is live without waiting for the owner at each step.
 
 Published on 2026-12-07 by the session:
-the diploma fix (`0fa5a89380`, run 47936059193),
-the Music Player and Safer Trails case studies with the corrected PDFs (`563c8dec43`, run 47938019151),
+the diploma fix (`0fa5a89380`,
+run 47936059193),
+the Music Player and Safer Trails case studies with the corrected PDFs (`563c8dec43`,
+run 47938019151),
 and the about page's Music Player bullet (`c306079552`).
 Open:
 the owner's Figma exports,

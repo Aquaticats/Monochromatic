@@ -108,7 +108,9 @@ Error: Failed to open output file: /home/user/temp/agent/apparmor-mnt-encrypted-
 
 4.  Because the videos live under `/mnt/encrypted/low` rather than `/mnt/encrypted/Videos`,
     `apparmor_parser --dump=expanded-variables /etc/apparmor.d/mpv` resolved `@{user_videos_dirs}` to
-    `/home//*//Videos`, `/mnt//*//Videos`, and sibling mount roots,
+    `/home//*//Videos`,
+    `/mnt//*//Videos`,
+    and sibling mount roots,
     with no entry matching `/mnt/encrypted/low`.
     AppArmor therefore denied `open` (`r`) for every confined player and probe.
     (Unconfined video apps such as `mplayer` and `ghb` have no AppArmor profile on this host.)
@@ -178,7 +180,9 @@ ffmpegthumbnailer -i /mnt/encrypted/low/Rick/rickroll_av1_under1M.webm \
   denials.
 - Before the change,
   Dolphin browsing `/mnt/encrypted/low/Rick/` logged 6 `ffmpegthumbnailer` `open` (`wc`) denials on
-  `/tmp/dolphin-<6>/<6>.png` and 1 `signal` (`receive`, `kill`, `peer="dolphin"`) denial.
+  `/tmp/dolphin-<6>/<6>.png` and 1 `signal` (`receive`,
+  `kill`,
+  `peer="dolphin"`) denial.
 - After the change (negative control A),
   `ffprobe -v error /mnt/encrypted/Archive.sqfs` still exited 1 with `Permission denied` and logged
   `operation="open" profile="ffprobe" name="/mnt/encrypted/Archive.sqfs" requested_mask="r"`.
@@ -197,7 +201,8 @@ every enforcing profile remained in `enforce` mode and every positive control su
 - `vlc` (under `vlc (enforce)`) opened fd `20 -> /mnt/encrypted/low/Rick/rickroll_av1_under1M.webm` with zero denials.
 - `ffmpeg` exited 0 decoding `0.1` s to `-f null -`.
 - `ffmpegthumbnailer` exited 0 and wrote `/tmp/dolphin-AbCdEf/GhIjKl.png`
-  (`PNG image data, 128 x 72, 8-bit/color RGB, non-interlaced`, `12103 bytes`).
+  (`PNG image data, 128 x 72, 8-bit/color RGB, non-interlaced`,
+  `12103 bytes`).
 
 ## Verified workarounds
 
@@ -213,19 +218,45 @@ Appended to `/etc/apparmor.d/tunables/xdg-user-dirs.d/apparmor.d.d/local`:
 
 Reloaded all 27 profiles that reference `@{user_videos_dirs}` directly or through `abstractions/user-read-strict`,
 `abstractions/user-write-strict`,
-or `abstractions/app/chromium` (`mpv`, `vlc`, `ffmpeg`, `ffplay`, `ffprobe`, `ffmpegthumbnailer`, `yt-dlp`, `helium`,
-`firefox.apparmor.d`, `gio-launch-desktop`, `gpg`, `img2txt`, `kactivitymanagerd`, `libreoffice`, and the 13 poppler
+or `abstractions/app/chromium` (`mpv`,
+`vlc`,
+`ffmpeg`,
+`ffplay`,
+`ffprobe`,
+`ffmpegthumbnailer`,
+`yt-dlp`,
+`helium`,
+`firefox.apparmor.d`,
+`gio-launch-desktop`,
+`gpg`,
+`img2txt`,
+`kactivitymanagerd`,
+`libreoffice`,
+and the 13 poppler
 `pdf*` profiles) using `sudo --non-interactive apparmor_parser --replace --skip-read-cache`,
 which also rewrote their early-policy caches under `/etc/apparmor/earlypolicy/201bfc12.0/`.
 
 Tradeoffs and limits:
 
-- Media tools (`mpv`, `vlc`, `ffmpeg`, `ffplay`, `ffprobe`, `yt-dlp`) receive the same owner-matched `rw` (or `rwk`)
+- Media tools (`mpv`,
+  `vlc`,
+  `ffmpeg`,
+  `ffplay`,
+  `ffprobe`,
+  `yt-dlp`) receive the same owner-matched `rw` (or `rwk`)
   access to `/mnt/encrypted/low` as they already have to `~/Videos`,
   which also covers in-place conversion scripts such as `/mnt/encrypted/low/convert_to_av1.ts`.
-- Profiles including `abstractions/user-read-strict` (`firefox`, `helium`, `ffmpegthumbnailer`, poppler tools,
-  `libreoffice`, `gpg`) receive `rk` on `/mnt/encrypted/low`.
-- Other directories on `/mnt/encrypted` (`Backup`, `repository`, `pcloud`, `old-nvme-live-files-2026-11-28`, `temp`,
+- Profiles including `abstractions/user-read-strict` (`firefox`,
+  `helium`,
+  `ffmpegthumbnailer`,
+  poppler tools,
+  `libreoffice`,
+  `gpg`) receive `rk` on `/mnt/encrypted/low`.
+- Other directories on `/mnt/encrypted` (`Backup`,
+  `repository`,
+  `pcloud`,
+  `old-nvme-live-files-2026-11-28`,
+  `temp`,
   and `Archive.sqfs`) remain denied to media profiles.
 - Non-video collections inside `/mnt/encrypted/low` (such as `.cbz` and `.epub` files) are readable by
   `user-read-strict` apps,
@@ -265,7 +296,10 @@ Tradeoffs and limits:
 - Relying on `@{MOUNTS}` including `/mnt/*/`:
   insufficient because media and strict-read profiles restrict `@{MOUNTS}` to named XDG subdirectories.
 - Adding `"low"` to `@{XDG_VIDEOS_DIR}` instead of `/mnt/encrypted/low` to `@{user_videos_dirs}`:
-  widens `~/low`, `/media/*/low`, `/run/media/<user>/*/low`, and `xdg-user-dirs-update` across every mount instead of
+  widens `~/low`,
+  `/media/*/low`,
+  `/run/media/<user>/*/low`,
+  and `xdg-user-dirs-update` across every mount instead of
   scoping the rule to `/mnt/encrypted/low`.
 - Running `apparmor_parser --replace` without `--skip-read-cache` after editing an included tunable:
   risks reusing a cached binary profile compiled before the tunable edit.
@@ -306,7 +340,9 @@ Nothing is filed in this turn.
     `gh search issues --repo roddhjav/apparmor.d ffmpegthumbnailer` returned 0 issues;
     `gh search prs --repo roddhjav/apparmor.d ffmpegthumbnailer` returned 1 merged PR (`#369`,
     `add preview tools`);
-    recent commits on `apparmor.d/profiles-a-f/ffmpegthumbnailer` (`8bba967187`, `5ed4df6916`, `ba186647cd`) show no
+    recent commits on `apparmor.d/profiles-a-f/ffmpegthumbnailer` (`8bba967187`,
+    `5ed4df6916`,
+    `ba186647cd`) show no
     Dolphin rule added yet.
 6.  **Have we prototyped a minimal fix?**
     Not prototyped against an upstream `roddhjav/apparmor.d` clone in this turn;

@@ -1,11 +1,13 @@
 # Music player 0.1.15 logs each Symphonia 0.6.1 Ogg/Opus stream during a cold scan
 
-Diagnosis verified with the installed desktop release on 2026-12-11. Owner review is open.
+Diagnosis verified with the installed desktop release on 2026-12-11.
+Owner review is open.
 
 ## Symptom
 
 Opening a Source Root with uncached Opus tracks can fill the terminal with pairs of `INFO` records
-from `symphonia_format_ogg::demuxer`. Each pair reports successful stream setup.
+from `symphonia_format_ogg::demuxer`.
+Each pair reports successful stream setup.
 
 ```text
 INFO symphonia_format_ogg::demuxer: starting new physical stream
@@ -39,9 +41,12 @@ The background sweep also opens a reader for tracks without an exact peak measur
     return resolve_full_scan(&default_policy(), &mut source);
 ```
 
-Symphonia initializes its Ogg reader on both opens. The stream and mapper messages are `info!` calls in
-`symphonia-format-ogg/src/demuxer.rs:316` and `:336`. The same reader also calls `probe_stream_end`
-for seekable input with a known length at `:403`. [Symphonia 0.6.1 source][demuxer]
+Symphonia initializes its Ogg reader on both opens.
+The stream and mapper messages are `info!` calls in
+`symphonia-format-ogg/src/demuxer.rs:316` and `:336`.
+The same reader also calls `probe_stream_end`
+for seekable input with a known length at `:403`.
+[Symphonia 0.6.1 source][demuxer]
 
 ```rust
 // symphonia-format-ogg/src/demuxer.rs
@@ -74,12 +79,16 @@ pub const DEFAULT_LEVEL: &str = "info";
 
 The installed `music-player 0.1.15` matched `target/release/music-player` in the desktop package.
 `package/music-player/desktop-app/Cargo.lock` resolves `symphonia-format-ogg` to `0.6.1`.
-In an isolated Wayland session with a fresh player cache, the bundled `tone.opus` produced two pairs.
-Adding `offset.opus` produced four pairs with two distinct stream serials. One pair per file appeared
-before the warming sweep started and one per file while it ran. The `tone.wav` control produced zero Ogg messages.
+In an isolated Wayland session with a fresh player cache,
+the bundled `tone.opus` produced two pairs.
+Adding `offset.opus` produced four pairs with two distinct stream serials.
+One pair per file appeared
+before the warming sweep started and one per file while it ran.
+The `tone.wav` control produced zero Ogg messages.
 Both sweeps finished with playback paused.
 
-Run from the repository root. The following launch uses a disposable player home and stops after the observation window.
+Run from the repository root.
+The following launch uses a disposable player home and stops after the observation window.
 The expected `timeout` exit status is `124`.
 
 ```bash
@@ -100,34 +109,53 @@ rg 'starting new physical stream|selected opus mapper|warming sweep finished' "$
 
 A separate file-specific `strace` on a generated 90-second Opus track confirmed two successful `openat` calls.
 Both readers sought to the same position near the end of the file and back to the same opening page.
-The duration reader received 128,955 bytes in 18 reads. The scan worker subsequently recorded `measured; upsert queued`.
+The duration reader received 128,955 bytes in 18 reads.
+The scan worker subsequently recorded `measured; upsert queued`.
 Reopening with that exact cache entry produced zero opens of the audio file during the observed scans.
-Read counts describe bytes delivered to the player, including cached and repeated reads. Timing gains remain unmeasured.
+Read counts describe bytes delivered to the player,
+including cached and repeated reads.
+Timing gains remain unmeasured.
 
 ## Verified workaround
 
 Launch with `RUST_LOG=info,symphonia_format_ogg::demuxer=warn music-player`.
-This hides Ogg demuxer messages below `WARN` and keeps other `INFO` output. The two-track run logged zero Ogg
-messages and still reported sweep completion. Using `symphonia_format_ogg::demuxer=info` brought back all four pairs.
+This hides Ogg demuxer messages below `WARN` and keeps other `INFO` output.
+The two-track run logged zero Ogg
+messages and still reported sweep completion.
+Using `symphonia_format_ogg::demuxer=info` brought back all four pairs.
 
 ## What remains open
 
-The log filter changes output only. The duplicate reader initialization is a candidate for reuse on cold scans.
+The log filter changes output only.
+The duplicate reader initialization is a candidate for reuse on cold scans.
 The duration result would still need to reach the queue before the corresponding peak scan completes.
 An experiment can pass initialized readers to the peak workers in bounded batches and compare
-first visible durations, sweep completion, file descriptors, and memory against the current scan.
+first visible durations,
+sweep completion,
+file descriptors,
+and memory against the current scan.
 Cache hits already bypass both opens in the observed warm run.
 
 ## Upstream filing decision
 
-- Responsibility. Symphonia emits successful stream setup at `INFO` and the desktop player chooses to forward it.
-- Feasibility. A level change is possible, and the consumer filter already controls the visible behavior.
-- Supported use. The input is an ordinary Ogg/Opus file and the reader initialized successfully.
-- Contribution policy. Unreviewed because the investigation identified a consumer-side logging choice.
-- Maintainer interest. No matching issue surfaced in the upstream exact-message search. Maintainer intent is unknown.
-- Prototype. The consumer filter was verified. An upstream patch and clean-runner workflow were outside the diagnosis.
+- Responsibility.
+  Symphonia emits successful stream setup at `INFO` and the desktop player chooses to forward it.
+- Feasibility.
+  A level change is possible,
+  and the consumer filter already controls the visible behavior.
+- Supported use.
+  The input is an ordinary Ogg/Opus file and the reader initialized successfully.
+- Contribution policy.
+  Unreviewed because the investigation identified a consumer-side logging choice.
+- Maintainer interest.
+  No matching issue surfaced in the upstream exact-message search.
+  Maintainer intent is unknown.
+- Prototype.
+  The consumer filter was verified.
+  An upstream patch and clean-runner workflow were outside the diagnosis.
 
 The upstream tracker search for `"starting new physical stream" OR "selected opus mapper"` returned no issues.
-The local filing-scope search found no Symphonia or Ogg entry. There is no issue draft.
+The local filing-scope search found no Symphonia or Ogg entry.
+There is no issue draft.
 
 [demuxer]: https://docs.rs/crate/symphonia-format-ogg/0.6.1/source/src/demuxer.rs#:~:text=starting%20new%20physical%20stream

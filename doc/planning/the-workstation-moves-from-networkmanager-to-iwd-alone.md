@@ -6,7 +6,8 @@ the workstation is running on `iwd` alone with per-network MAC randomization ena
 and `/etc/apparmor.d/iwd` enforced,
 while the second moment (removing NetworkManager's packages after the soak) remains open
 until the owner decides whether to run it now or wait a week.
-After the owner said "Do whatever we need." at 2026-12-09T07:07:45-05:00:
+After the owner said "Do whatever we need."
+at 2026-12-09T07:07:45-05:00:
 
 - `/etc/iwd/main.conf` was replaced with `/root/iwd-alone/main.conf.by-network`
   (`AddressRandomization=network`) and `iwd.service` restarted;
@@ -74,7 +75,8 @@ and the reboot,
 the post-reboot read-backs,
 the per-network `main.conf` swap,
 and the second moment remain open until the owner runs or approves them.
-After the owner said "Do it." at 2026-12-09T07:01:14-05:00,
+After the owner said "Do it."
+at 2026-12-09T07:01:14-05:00,
 the session extracted the page's files into `/root/iwd-alone` (mode `0700`)
 and ran `sh /root/iwd-alone/the-switch` as root,
 which exited 0 at 2026-12-09T07:02:31-05:00.
