@@ -149,7 +149,9 @@ The returned thread paths still name the caller's directory.
   12 after the holder exited and 12 at the closing scan.
 - The sets of thread paths used for root and namespace reads agreed within each pass.
   The counts of live threads differed across runs.
-  They were 190, 189 and 190 in the control and 183, 182 and 182 with the open directory.
+  They were 190,
+189 and 190 in the control and 183,
+182 and 182 with the open directory.
   The trace reported no buffer overruns or dropped events.
 
 With only process events traced,
