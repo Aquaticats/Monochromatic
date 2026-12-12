@@ -3,10 +3,10 @@
 ## Symptom
 
 Codex captured this warning in the Git wrapper's Btrfs generation test.
-The relevant part of `cargo-shadow`'s message after
-`the repository's files cannot say which commit to compare with, so git is asked`
-was
-`9ca0007f7a9bbd08f30357afe82225220a6a7e94 was not seen as a commit in the object files`.
+The message from `cargo-shadow` included both of these statements.
+
+- `the repository's files cannot say which commit to compare with, so git is asked`
+- `9ca0007f7a9bbd08f30357afe82225220a6a7e94 was not seen as a commit in the object files`
 
 Git read that object as a commit with 574 bytes.
 Its delta base was `2e686cc225e6e84536001f25330592b580905e91`.
