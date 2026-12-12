@@ -409,8 +409,8 @@ An available service can still be inactive.
 Check the key and mount separately before starting the gate.
 If boot does not load the key first,
 load it through the machine's normal key provider before bringing the checkout up.
-Use [the key recovery checks](#diagnose-an-unavailable-key-without-changing-the-checkout)
-if the mount is unavailable.
+If the mount is unavailable,
+use [the key recovery checks](#diagnose-an-unavailable-key-without-changing-the-checkout).
 
 ## Write the route's root-owned files
 
