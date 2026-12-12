@@ -449,7 +449,8 @@ pub struct SubvolumeInfo {
     /// The UUID of the subvolume this one is a snapshot of,
     /// all zero for any other subvolume.
     pub parent_uuid: [u8; 16],
-    /// The generation of the subvolume's tree, which can lag a durable write.
+    /// The generation of the subvolume's tree,
+    /// which can lag a durable write.
     pub generation: u64,
     /// The transaction that created this subvolume.
     pub transid_at_creation: u64,

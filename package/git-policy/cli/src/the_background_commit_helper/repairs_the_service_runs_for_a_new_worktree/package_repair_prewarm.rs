@@ -134,7 +134,8 @@ pub fn item_of(
 /// What:
 ///  Which side of the queue write failed and what that step reported.
 /// Why:
-///   A failed wake leaves a record the service can still claim. A failed write leaves no confirmed work.
+///   A failed wake leaves a record the service can still claim.
+///   A failed write leaves no confirmed work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -151,7 +152,8 @@ pub(super) enum PrewarmProblem {
 /// What:
 ///  The error text for a caller that only reports why the hand-over failed.
 /// Why:
-///   The add uses the structured answer. The existing public functions return the original words.
+///   The add uses the structured answer.
+///   The existing public functions return the original words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

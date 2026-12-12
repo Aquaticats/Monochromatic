@@ -20,12 +20,15 @@
 //! journal subvolume still advertises an older tree generation.
 //! A snapshot commits its creation transaction.
 //! Consequently a snapshot already created before that write must precede the write's
-//! change transaction, while our own snapshot can commit in that very transaction.
+//! change transaction,
+//! while our own snapshot can commit in that very transaction.
 //! Keep the committed tree generation as a second lower bound if it has caught up.
-//! These bounds apply to one Btrfs filesystem. A linked worktree can have a Git directory
+//! These bounds apply to one Btrfs filesystem.
+//! A linked worktree can have a Git directory
 //! and journal on a separate filesystem with independent transaction numbers.
 //! Another party can still take a snapshot after our observation and move it onto this name.
-//! This check proves parentage and order, never who made it.
+//! This check proves parentage and order,
+//! never who made it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

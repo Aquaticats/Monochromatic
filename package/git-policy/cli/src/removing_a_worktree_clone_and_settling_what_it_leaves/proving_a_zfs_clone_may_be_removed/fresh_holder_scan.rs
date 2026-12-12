@@ -224,7 +224,8 @@ pub(super) fn check_the_root_scan_before_a_delete(
     };
 }
 
-/// The file can have been replaced by the next request, so do not name its tasks.
+/// The file can have been replaced by the next request,
+/// so do not name its tasks.
 fn no_matching_list(
     files: &ScanFile,
     dataset: DatasetGuid,
@@ -238,7 +239,8 @@ fn no_matching_list(
 }
 
 /// What:
-///  Return the other namespaces in the verified scan, or no report when it saw none.
+///  Return the other namespaces in the verified scan,
+///  or no report when it saw none.
 /// Why:
 ///  The service's own slot was still mounted when it took this reading.
 ///  After the unmount the caller takes a new reading which also checks its own namespace.

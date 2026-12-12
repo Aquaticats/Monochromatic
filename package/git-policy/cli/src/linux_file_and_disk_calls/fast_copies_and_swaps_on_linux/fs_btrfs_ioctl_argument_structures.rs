@@ -174,8 +174,10 @@ const _: () = assert!(std::mem::size_of::<SubvolumeInfoArgs>() == SUBVOLUME_INFO
 /// What:
 ///  The filesystem identity in Linux `struct btrfs_ioctl_fs_info_args` from `linux/btrfs.h`.
 /// Why:
-///  The kernel reads the flags from the tail, so the entire buffer starts at zero.
-///  The filesystem ID follows the two device counters, before the optional fields.
+///  The kernel reads the flags from the tail,
+///  so the entire buffer starts at zero.
+///  The filesystem ID follows the two device counters,
+///  before the optional fields.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -190,7 +192,8 @@ pub(super) struct FilesystemInfoArgs {
     pub(super) num_devices: u64,
     /// Filesystem UUID shared by all its subvolumes.
     pub(super) fsid: [u8; 16],
-    /// Node size through the reserved tail, including the input flags.
+    /// Node size through the reserved tail,
+    /// including the input flags.
     pub(super) remainder: [u8; FILESYSTEM_INFO_BYTES - std::mem::size_of::<[u64; 2]>() - 16],
 }
 

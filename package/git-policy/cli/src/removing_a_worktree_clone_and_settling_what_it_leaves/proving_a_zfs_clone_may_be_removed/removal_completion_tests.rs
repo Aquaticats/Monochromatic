@@ -261,7 +261,8 @@ fn the_origin_record_is_published_before_the_first_snapshot_request() {
 }
 
 /// Even a successful unmount receipt cannot clear the clone without the service's matching scan.
-/// The caller sees no holder here, as in the guest with another account's private mount.
+/// The caller sees no holder here,
+/// as in the guest with another account's private mount.
 #[test]
 fn a_missing_root_scan_stops_the_first_delete_despite_a_clear_caller_scan() {
     use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;

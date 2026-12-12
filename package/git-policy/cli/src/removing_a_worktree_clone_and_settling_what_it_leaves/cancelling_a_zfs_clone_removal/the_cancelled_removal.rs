@@ -53,7 +53,8 @@ pub const CANCELLED_BY_ITSELF: i32 = 1;
 /// What:
 ///  Where a removal stopped.
 /// Why:
-///  The stop names the cause. Only the recorded snapshot outcomes establish what was lost,
+///  The stop names the cause.
+///  Only the recorded snapshot outcomes establish what was lost,
 ///  including a deletion carried forward from an interrupted attempt.
 ///
 /// In TS you'd write (pseudocode):
@@ -69,9 +70,11 @@ pub enum WhereItStopped {
     /// A scan after the unmount saw a holder,
     /// and nothing was destroyed.
     ByAScanAfterTheUnmount,
-    /// A scan saw a holder before a delete, possibly before the first delete.
+    /// A scan saw a holder before a delete,
+    /// possibly before the first delete.
     ByAScanBeforeADelete,
-    /// The root service's report was missing, mismatched or named another mount.
+    /// The root service's report was missing,
+    /// mismatched or named another mount.
     AtTheRootScan,
     /// The head destroy refused `dataset is busy` with the clone's own snapshot list empty.
     AtTheHeadDestroy,

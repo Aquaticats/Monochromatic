@@ -14,7 +14,8 @@
 //!  Before any attach it reads this boot's start-probe record,
 //!  the pool and the checkout,
 //!  because a failed prerequisite authorizes no attachment.
-//!  Once admitted, event sweeps share a run claim and a pending mark.
+//!  Once admitted,
+//!  event sweeps share a run claim and a pending mark.
 //!  A competing trigger asks for one more pass without waiting.
 //!  It reads `.parent` and the record of each slot it reaches and lists no
 //!  name:

@@ -98,7 +98,8 @@ fn a_journal_names(
 ///  so the claim's owner says nothing about who is writing there;
 ///  its own marker does.
 ///  A stage without a recorded object needs a proved exit of the process
-///  that made that very folder, including a copy with no add record.
+///  that made that very folder,
+///  including a copy with no add record.
 ///  Anything less keeps the folder,
 ///  and the reason is the words the person reads.
 ///

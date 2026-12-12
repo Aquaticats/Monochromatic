@@ -438,7 +438,8 @@ fn a_start_probe_that_is_not_root_is_refused_before_the_gate_or_any_write() {
     );
 }
 
-/// A refusal here means the gate was reached. It cannot open the machine's device.
+/// A refusal here means the gate was reached.
+/// It cannot open the machine's device.
 #[test]
 fn an_unrelated_delivery_finishes_before_the_compatibility_check() {
     let places: DispatchPlaces = fixture_places("early-event-filter");

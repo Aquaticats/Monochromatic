@@ -249,7 +249,8 @@ pub(super) fn refused_by_a_locked_holder(
 /// What:
 ///  Refuse the mounts that remain at the root handler's unmount turn.
 /// Why:
-///  Reading and weighing a private copy does not release it. The other account
+///  Reading and weighing a private copy does not release it.
+///  The other account
 ///  may not be able to see the namespace when it checks again before a delete.
 ///
 /// In TS you'd write (pseudocode):

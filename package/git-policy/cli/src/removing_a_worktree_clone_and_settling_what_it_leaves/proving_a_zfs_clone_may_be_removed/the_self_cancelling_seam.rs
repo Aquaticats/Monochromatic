@@ -85,7 +85,8 @@ pub enum TheStopPoint {
     /// The fresh all-namespace scan before a snapshot delete saw a holder,
     /// and the earlier chunks are gone.
     ByAScanBeforeADelete,
-    /// The root service's report was missing, mismatched or named another mount.
+    /// The root service's report was missing,
+    /// mismatched or named another mount.
     AtTheRootScan,
     /// The head destroy was refused `dataset is busy` with the clone's own
     /// snapshot list empty.

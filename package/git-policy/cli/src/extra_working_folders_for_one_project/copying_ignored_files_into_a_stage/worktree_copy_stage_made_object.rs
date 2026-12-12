@@ -85,8 +85,10 @@ const SNAPSHOT_FILESYSTEM_LINE_PREFIX: &str = "snapshotFilesystem=";
 /// The line that holds the UUID of the source subvolume a snapshot was taken from.
 const SNAPSHOT_PARENT_LINE_PREFIX: &str = "snapshotParent=";
 
-/// A legacy `after=` line used the tree generation alone, which could predate an existing
-/// snapshot. Both generations of reader refuse a field they cannot verify.
+/// A legacy `after=` line used the tree generation alone,
+/// which could predate an existing
+/// snapshot.
+/// Both generations of reader refuse a field they cannot verify.
 const AFTER_LINE_PREFIX: &str = "afterJournalChange=";
 
 /// What:
@@ -194,7 +196,8 @@ fn made_text(
 ///  failing a command that was only looking.
 /// The identity line may be absent,
 /// and so may the source and the transaction a record written before the container exists names,
-/// but the source, filesystem and transaction stand or fall together,
+/// but the source,
+/// filesystem and transaction stand or fall together,
 /// and no line may repeat.
 ///
 /// In TS you'd write (pseudocode):

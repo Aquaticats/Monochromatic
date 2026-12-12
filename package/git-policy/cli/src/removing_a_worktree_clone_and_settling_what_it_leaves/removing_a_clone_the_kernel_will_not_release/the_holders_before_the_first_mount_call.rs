@@ -34,7 +34,8 @@
 //!  and the force word keeps only its other part:
 //!  an ordinary removal ends no holder and alters no holder namespace,
 //!  so a holder the scan named stops it before its first mount call.
-//!  A successful forced preflight leaves mounts unchanged too. A surviving
+//!  A successful forced preflight leaves mounts unchanged too.
+//!  A surviving
 //!  copy must stop the handler before a less privileged scan can miss it.
 //!  A scan's own unfinished reads refuse nothing
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,

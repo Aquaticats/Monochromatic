@@ -69,7 +69,8 @@ pub enum RecoveryOutcome {
     /// The bind covered an empty folder while the clone stood at its slot;
     /// the bind is now gone and the ordinary turn may bind again.
     BindRemoved,
-    /// Nothing is staged. A record may survive a return to the normal slot.
+    /// Nothing is staged.
+    /// A record may survive a return to the normal slot.
     NotStaged,
     /// The state could not be finished,
     /// and the step says why.

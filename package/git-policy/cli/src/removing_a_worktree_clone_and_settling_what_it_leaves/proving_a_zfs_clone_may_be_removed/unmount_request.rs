@@ -407,7 +407,8 @@ pub fn verify_the_answer(
 /// What:
 ///  Verify the receipt before looking up the matching holder report.
 /// Why:
-///  Both a new removal and a retry need the same dataset, operation and nonce checks.
+///  Both a new removal and a retry need the same dataset,
+///  operation and nonce checks.
 ///  Only the specific holder refusal can lead to a read of the handler's scan.
 ///
 /// In TS you'd write (pseudocode):

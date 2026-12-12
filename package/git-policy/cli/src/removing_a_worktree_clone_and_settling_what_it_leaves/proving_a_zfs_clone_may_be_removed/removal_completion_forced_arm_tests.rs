@@ -588,7 +588,8 @@ fn a_holder_holding_the_clone(name: &str) -> AHolderHoldingTheClone {
 ///  Wait for this live child to leave the caller's mount namespace or report why it exited.
 /// Why:
 ///  A lookup immediately after spawning `unshare` can still see the parent's namespace.
-///  A dead child cannot make progress. Keep its diagnostic instead of retrying a missing PID.
+///  A dead child cannot make progress.
+///  Keep its diagnostic instead of retrying a missing PID.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

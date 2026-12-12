@@ -334,7 +334,8 @@ const STATED_CHANGE: u64 = STATED_RECORD.generation + 1;
 ///  The record a stated answer fills:
 /// an identity,
 /// a parent,
-/// a tree generation, a change transaction and a creation transaction.
+/// a tree generation,
+/// a change transaction and a creation transaction.
 /// Why:
 ///   The control compares what the reader returns with the structure the request wrote,
 /// so one named value builds both sides,

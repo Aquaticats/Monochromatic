@@ -4068,7 +4068,8 @@ fn btrfs_the_snapshot_created_before_its_record_is_removed() {
 /// What:
 ///  Replay cleanup of a real interrupted add with only the specified change to its evidence.
 /// Why:
-///  The snapshot's parent, creation transaction and ignored content are all genuine.
+///  The snapshot's parent,
+///  creation transaction and ignored content are all genuine.
 ///  An incomplete record must keep even this otherwise eligible copy.
 ///
 /// In TS you'd write (pseudocode):
