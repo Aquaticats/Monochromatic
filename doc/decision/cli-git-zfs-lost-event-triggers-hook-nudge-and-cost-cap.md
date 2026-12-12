@@ -333,4 +333,37 @@ and its output and exit status stay its own.
 The same handoff applies to the waiting command's one retry.
 
 Codex recorded the choice.
-The implementation and the measurements that size the gaps remain unapproved.
+The implementation and its measurements remain unapproved.
+
+## Retry intervals at 2026-12-12T23:20:37+00:00
+
+The project chose a 30-second ceiling.
+Each unanswered request starts with a 250 ms gap.
+Double the gap after each claim until it reaches 30 seconds.
+A waiting command gets one chance at 250 ms.
+It uses the same claim as a forwarded Git command.
+Later attempts require another Git command.
+No timer wakes the repository.
+
+The [guest checks][retry-measurement] matched the host count of 29 registrations.
+A 150 ms delay would interrupt one of the observed unmount waits.
+The older [guest sample][mount-wait] also includes a 219 ms mount wait.
+At 250 ms the first retry falls on the first 50 ms poll boundary beyond both.
+This is a retry delay.
+Keep the separate deadline for a command that gets no reply.
+
+For a permanently unwritable receipt with 28 mounted clones the two ordinary server arms took
+a median of 120.81 ms per pass.
+The unchanged arms compared at 1.002 (0.942 to 1.042).
+One request already at the ceiling under continuous Git use can cost 120 passes per hour,
+about 14.5 seconds of elapsed handler time at that median.
+A minute halves the passes but can double the recovery delay after a repair.
+A 15-second ceiling doubles the passes.
+Other outstanding requests and larger checkouts can cost more.
+This decision leaves the budget for sweeps with no waiting request separate.
+
+Codex recorded the choice.
+The release build and its installation still need verification.
+
+[retry-measurement]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
+[mount-wait]: ../planning/cli-git-zfs-step-22-guest-half-measurements.md

@@ -1974,7 +1974,9 @@ These examples describe a request already at the cap.
 They omit the initial doubling and count elapsed time including waits.
 A larger population can cost more.
 Without a Git command there is no periodic retry.
-The preferred cap remains open.
+The [retry decision][retry-gap-choice] sets the cap at 30 seconds.
+
+[retry-gap-choice]: ../../../../doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md
 
 [keyring84]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [git84]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.84
