@@ -1648,6 +1648,46 @@ The [Dylint driver failure][dylint46] kept `rust/avoidable-closure` out of that 
 [profile46]: ../../../../doc/troubleshooting/cargo-shadow-checkout-target-reported-as-profile-listing-timeout.md
 [handle46]: ../../../../doc/troubleshooting/cargo-shadow-reused-inode-matches-a-trash-claim.md
 [dylint46]: ../../../../doc/troubleshooting/dylint-linting-call-to-declare-lint-misses-the-trailing-comma.md
+## Check scheduled Cargo cleanup at 2026-12-12T22:18:32+00:00
+
+Codex checked the scheduled service through its executable in `/proc` and the user journal.
+This unapproved record covers these passes only.
+The service picked up [Cargo `0.1.5-alpha.46`][cargo46] on its ordinary restart at 2026-12-12T21:51:14+00:00.
+Its older compiler sweep read all 28,778 profile directories and removed no units or incremental directories.
+It judged all 43,844 idle trees and kept them.
+The separate age policy removed 18,769 units and reported 9.91 GiB.
+The service reported 171 unreadable pin files or ledgers and retired no dated compiler.
+
+The [empty directory rule](../../cargo-shadow/cli/README.md) kept every compiler.
+Nineteen distinct recorded workspace names led to three empty test directories.
+A private fixture with those 19 ledgers reproduced all 171 checks.
+A read-only view of the real checkouts and host processes gave the following results
+with a separate copy of the live mount history for each comparison.
+
+- The original view reproduced 171.
+- Hiding the two Cargo test directories left 144.
+- Hiding the old merge scratch left 27.
+- Hiding all three left one unpinned compiler eligible for retirement.
+
+Reusing the private history across these comparisons recorded the test mounts and changed the count to 133.
+The separate copies resolved that error.
+The count measures failed checks.
+It does not count distinct workspaces.
+
+The project authorized removal of only the empty scratch directories at 2026-12-12T22:16:33+00:00.
+After checking ownership,
+mounts and contents,
+Codex used `rmdir` on `~/.cargo/build/dd/2da2c52d7d62d9/tmp`,
+`~/.cargo/build/bf/197d1bb74a6049/tmp`,
+`~/temp/agent/merge-owner-digest-2026-11-29/stretch-ten-lane-b`
+and its then empty scratch parent.
+Both Cargo build directories stayed in place.
+The next ordinary service pass judged 13 dated nightlies and retired
+`nightly-2026-12-05-x86_64-unknown-linux-gnu` alone (823,888,384 bytes).
+The installed directory was absent on inspection.
+Using that compiler again can require another download.
+No scheduler setting or unmounted filesystem check changed.
+
 [keyring84]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [git84]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.84
 [git83]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.83
