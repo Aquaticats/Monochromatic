@@ -2577,6 +2577,13 @@ Six mechanisms
   and the read of a profile directory obeys the run's deadline:
   a walk the deadline stopped is reported as a skip and nothing in that directory is judged,
   because a list a walk did not finish is not the list of what the directory holds.
+  A checkout target with an unreadable directory or a profile beyond the search depth stays intact,
+  including any profiles already found in that target.
+  The sweep still reads the other targets.
+  Its report shows the total excluded and a sample of the paths with the reason for each.
+  If the listing deadline expires,
+  the sweep preserves its starting position and judges no profiles.
+  See [why the sweep used to report a timeout for a deep profile][profile-timeout].
   Both mechanisms of this pass read the same profile directories,
   so the same skip or the same refusal is named once in the report rather than once per mechanism:
   a real pass logged 48 lines of `left alone ... unknown layout` where 24 folders were meant,
@@ -4273,29 +4280,31 @@ recorded in the log line of every removal:
   the proof line says how many processes it could not judge and which kind,
   and closing the rest needs `CAP_SYS_PTRACE` or root,
   which this tool never takes.
-- The entry's device and inode are read when it is judged,
-  before it is moved into a trash directory on the same file system by an atomic rename that never replaces,
-  and again just before it is deleted.
-  A mismatch leaves the entry in the trash under the claim's name and this pass removes nothing more,
-  and the claim's name carries the identity the entry was judged at
-  (`<pid>-<nanoseconds>-<serial>-<device>-<inode>-<the entry's own name>`),
-  because the rename that moves the entry is the write:
-  the judgement travels with the entry in one atomic step and there is no record to create,
-  lose or clean up.
-  The next pass's sweep reads that identity out of the name and deletes only an entry that still has it,
-  by the same check before the unlink as any claim,
-  so what a pass refused is never swept away without being judged again,
-  and no lock,
-  no idle test and no process scan is made again for a swept entry.
-  An entry whose name records no identity,
-  which is a directory somebody made or a name an older version of this tool wrote,
-  is left where it is and named;
-  every entry the sweep deletes and every entry it leaves is named
-  (Low 3 of the second-pass read of `0.1.5-alpha.22`;
-  the sentence before it said a mismatch removes nothing,
-  while the sweep deleted it).
-  The interval between the two reads is the one a swapped path has to fit in,
-  and the cost of the worst case is a rebuild.
+- Each cleanup claim records the device,
+  inode and a SHA-256 fingerprint of the Linux file handle.
+  An inode number can be reused immediately after removal on ext4.
+  The wrapper reads all three values through one descriptor opened without following the final link.
+  It checks them before the move,
+  after the move and at the start of deletion.
+  If a lookup fails,
+  the wrapper names the path and keeps it.
+  An entry that is already gone can drop out of the unit.
+  If the filesystem cannot provide a handle,
+  no new claim is made.
+  A mismatch after the move keeps the entry in the trash for inspection.
+  The check identifies the entry even when its contents change.
+  It cannot exclude a change after the last lookup or protect a subtree against a concurrent writer.
+- The atomic rename into the trash never replaces an entry.
+  Its destination name records the judgement as `h1-<pid>-<nanoseconds>-<serial>-<device>-<inode>-<digest>-<name>`.
+  When the filesystem rejects the length,
+  the wrapper retries with `entry` for the display name and all the original evidence.
+  The next sweep compares this record to the live entry.
+  It does not repeat the process scan or the idle check.
+  It names the entries it removes and any it leaves.
+  Old names without a handle fingerprint,
+  incomplete names and mismatches stay in place.
+  Inspect those entries before manually removing anything.
+  See [why a reused inode can match another entry][reused-claim].
   The sweep runs before the pass decides whether it has anything of its own to remove,
   so the claim a killed pass left in a quiet profile directory is finished and its disk freed rather than kept forever,
   and it stops at the run's deadline with the rest of the trash left to the next pass,
@@ -5199,6 +5208,8 @@ and the `69` ending rests on the controls above.
 [pnpm-resolution]: https://pnpm.io/settings/dependency-resolution
 [pnpm-update]: https://pnpm.io/cli/update
 [pnpm-install]: https://pnpm.io/cli/install
+[profile-timeout]: ../../../doc/troubleshooting/cargo-shadow-checkout-target-reported-as-profile-listing-timeout.md
+[reused-claim]: ../../../doc/troubleshooting/cargo-shadow-reused-inode-matches-a-trash-claim.md
 
 ## Owner answers of 2026-11-10
 
