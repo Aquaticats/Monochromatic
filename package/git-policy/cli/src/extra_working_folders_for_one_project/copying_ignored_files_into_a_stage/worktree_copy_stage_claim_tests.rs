@@ -4057,22 +4057,29 @@ fn btrfs_the_snapshot_created_before_its_record_is_removed() {
     remove(root.as_path());
 }
 
-/// A release that saved only the committed tree generation may have missed an earlier snapshot.
-/// Preserve the folder until an identity or a reliable transaction proves it.
+/// What:
+///  Replay cleanup of a real interrupted add with only the specified change to its evidence.
+/// Why:
+///  The snapshot's parent, creation transaction and ignored content are all genuine.
+///  An incomplete record must keep even this otherwise eligible copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stage = killedSnapshotAddBeforeItsRecord(name);
+/// write(stage.record, change(read(stage.record)));
+/// reapAbandonedStages(stage.common);
+/// assert(exists(stage.ignoredFile) && exists(stage.record));
+/// ```
 #[cfg(target_os = "linux")]
-#[test]
-fn btrfs_an_old_tree_generation_does_not_authorise_removing_a_snapshot() {
-    let Some((root, common, container, _repo)) =
-        killed_snapshot_add_before_its_record("claim-legacy-generation")
-    else {
+fn a_snapshot_with_insufficient_evidence_is_kept(name: &str, change: impl FnOnce(&str) -> String) {
+    let Some((root, common, container, _repo)) = killed_snapshot_add_before_its_record(name) else {
         return;
     };
     let claim = claim_naming_stage(common.as_path(), container.as_path()).expect("the interrupted add");
     let record = made_record_beside_claim(claim.path.as_path());
     let text = std::fs::read_to_string(&record).expect("the snapshot evidence");
-    let old = text.replace("afterJournalChange=", "after=");
-    assert!(old.lines().any(|line| return line.starts_with("after=")));
-    std::fs::write(&record, old).expect("the previous release's record");
+    assert!(text.lines().any(|line| return line.starts_with("afterJournalChange=")));
+    std::fs::write(&record, change(&text)).expect("the evidence under test");
     std::mem::forget(claim);
     let notices = reap_abandoned_stages(common.as_path()).expect("a sweep");
     assert!(
@@ -4084,6 +4091,30 @@ fn btrfs_an_old_tree_generation_does_not_authorise_removing_a_snapshot() {
         "the retained folder must be named: {notices:?}"
     );
     remove(root.as_path());
+}
+
+/// A tree generation alone may predate another snapshot from the same source.
+#[cfg(target_os = "linux")]
+#[test]
+fn btrfs_an_old_tree_generation_does_not_authorise_removing_a_snapshot() {
+    a_snapshot_with_insufficient_evidence_is_kept("claim-legacy-generation", |record| {
+        return record.replace("afterJournalChange=", "after=");
+    });
+}
+
+/// A journal transaction has no ordering relationship with one on another filesystem.
+#[cfg(target_os = "linux")]
+#[test]
+fn btrfs_a_transaction_without_its_filesystem_keeps_the_snapshot() {
+    a_snapshot_with_insufficient_evidence_is_kept("claim-no-filesystem", |record| {
+        let mut previous = String::new();
+        for line in record.split_inclusive('\n') {
+            if !line.starts_with("snapshotFilesystem=") {
+                previous.push_str(line);
+            }
+        }
+        return previous;
+    });
 }
 
 /// What:
