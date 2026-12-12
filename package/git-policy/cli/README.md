@@ -893,6 +893,7 @@ Read-only commands,
   After removal the old folder's identity can still be recorded by root.
   An add to that vacant name uses ordinary Git if no binding,
   destruction plan or clone dataset remains.
+  This ordinary add keeps Git's own lock and checkout options.
   Use a fresh name for a new ZFS clone.
   See [the two cases of a locked add](../../../doc/troubleshooting/git-zfs-first-mount-and-repeated-worktree-name.md).
   A main checkout holding an untracked Git repository of its own,

@@ -5749,8 +5749,8 @@ and every step reads the state a kill at the step before it leaves:
   Every other refusal of the source stops the add with the wrapper's refusal
   exit code before the claim.
   The person's own `--lock`,
-  `--reason` or `--checkout` is refused after the
-  source check,
+  `--reason`,
+  `--checkout` or `--no-checkout` is refused only after checking the source and ruling out a slot decline,
   so a declined add reaches the ladder with the words Git's own `worktree add`
   takes by itself,
   and only an add the route serves reads the sentence about the managed lock it
@@ -11652,6 +11652,11 @@ and neither deletes a folder.
 
 The wrapper creates the folder with mode `0700` only after the `user-cache` pin check,
 and it makes no second folder while one stands for the same GUID.
+The cache can pass its setgid bit to the folder.
+On creation or retry,
+clear that bit only on the account's empty directory of mode `2700`,
+using an open handle that crosses no link or mount.
+A populated folder or another mode is left for the handler to check.
 The pin that check reads is root's record at
 `/var/lib/monochromatic-git-policy-cli/user-cache-pin`:
 one JSON object whose `version` is `v1`,
@@ -11663,7 +11668,9 @@ No release ships the setup that writes it
 (plan step 19,
 and `zfs-root --help` says the same of the setup it names),
 so a removal on a pool stops at the folder step with that refusal until one does;
-a person who needs one writes the file by hand as root before the removal.
+a person who needs one follows
+[the one-time cache setup](../../../doc/runbook/zfs-checkout-migration-and-boot-setup.md#record-the-checkout-accounts-cache-dataset-before-the-first-removal)
+as root before the removal.
 `removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder` is that creation's
 seam,
 and the removal's own step 5 is its one release caller:

@@ -502,6 +502,79 @@ It cannot create the first one.
 Check `zfs: parent-identity: pass` with `git monochromatic-git-policy-cli doctor` as the checkout account.
 Keep the configuration and checkout record owned by root and readable by that account.
 
+### Record the checkout account's cache dataset before the first removal
+
+This is a one-time root operation on the mounted checkout.
+The wrapper needs this record before it can prepare the temporary directory for an unmount.
+The installed unit writer and `record-checkout` do not write the cache record.
+The [cache decision](../decision/cli-git-zfs-staging-under-cache.md) requires both the dataset source
+and the inode of its mounted root.
+The device number describes the mount in this boot and may change.
+
+In a trusted root Bash shell,
+start in the mounted checkout owned by the account that will remove the worktrees.
+Use the account database for its home directory.
+On this machine the expected dataset is `zpcachyos/nosnap/user-cache`.
+Confirm the approved dataset for the machine before running the block.
+Do not substitute a value copied from an unverified mount.
+Keep the mount and account unchanged during setup.
+
+If a record already exists,
+keep it.
+Compare the recorded source and root inode with the intended dataset at the account's `.cache`.
+Stop on disagreement and inspect the mounts before considering a change.
+A different device number alone does not require a new pin.
+For a first installation the check requires the root-owned state directory at mode `0755`.
+A second attempt stops before writing a temporary file.
+An interrupted installation can leave an unpublished `.cache-pin.` file.
+The final move refuses to replace a record that appeared during installation.
+
+```bash
+# doc/runbook/zfs-checkout-migration-and-boot-setup.md
+(
+  set -euo pipefail
+  expected=zpcachyos/nosnap/user-cache
+  owner=$(stat --format=%u .)
+  test "$owner" != 0
+  home=$(getent passwd "$owner" | cut --delimiter=: --fields=6)
+  test -n "$home"
+  cache="$home/.cache"
+  test "$(realpath --canonicalize-existing "$cache")" = "$cache"
+  test "$(stat --format=%u "$cache")" = "$owner"
+  test "$(findmnt --mountpoint "$cache" --noheadings --output=FSTYPE)" = zfs
+  test "$(findmnt --mountpoint "$cache" --noheadings --output=FSROOT)" = /
+  test "$(findmnt --mountpoint "$cache" --noheadings --output=SOURCE)" = "$expected"
+  test "$(zfs get -H -o value mountpoint "$expected")" = "$cache"
+  identity=$(stat --format='%i %d' "$cache")
+  state=/var/lib/monochromatic-git-policy-cli
+  test "$(realpath --canonicalize-existing "$state")" = "$state"
+  test "$(stat --format=%u:%g:%a "$state")" = 0:0:755
+  pin="$state/user-cache-pin"
+  test ! -e "$pin"
+  test ! -L "$pin"
+  pending=$(mktemp --tmpdir="$state" .cache-pin.XXXXXXXXXX)
+  printf '{"version":"v1","kind":"user-cache-pin","source":"%s","root-inode":"%s","device":"%s"}\n' \
+    "$expected" "${identity% *}" "${identity#* }" > "$pending"
+  chmod 0644 "$pending"
+  sync "$pending"
+  test "$(findmnt --mountpoint "$cache" --noheadings --output=SOURCE)" = "$expected"
+  test "$(stat --format='%i %d' "$cache")" = "$identity"
+  mv --update=none-fail --no-target-directory "$pending" "$pin"
+  sync "$state"
+  stat --format='%u:%g %a %n' "$pin"
+  cat "$pin"
+)
+```
+
+The named file must belong to root with mode `0644`.
+Return to the checkout account before running Git.
+On 2026-12-12T08:12:47+00:00 Codex ran this procedure with the guest dataset `zfsrelease/user-cache`.
+The result matched the record used by a successful removal byte for byte.
+Running the same commands with the file present stopped at the existence check.
+The host measurement verified the expected source,
+a ZFS mount root and the checkout user's process identity.
+No record was installed on the workstation.
+
 ### Diagnose an unavailable key without changing the checkout
 
 On 2026-12-11T15:56:55-05:00 Codex checked the mount-first decision in a disposable guest.
