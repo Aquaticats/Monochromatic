@@ -7267,18 +7267,21 @@ and reading the space guard's effective settings for the scope comparison
 the wrapper reading the handler's progress file to give up early,
 whose `gives_up` has no caller outside its own file,
 `worktree_clone_forced_removal/the_progress_file_reads.rs:176`;
-the nudge's gaps,
-where `the_gaps` answers `None` behind the off feature `zfs-lost-event-nudge`,
-with the [commit server responsible for retries](../decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md)
-since 2026-12-12T21:49:55+00:00,
-in `worktree_clone_mount_protocol/unanswered_requests_nudge.rs:90` to `:92`,
-with the feature off at `Cargo.toml:96`;
-and the settle that would destroy what a failed add made,
+the gaps and the cost of retrying through the
+[commit server](../decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md),
+where an add,
+an unmount,
+a cancellation or a later command can now offer a retry with the test delays of
+`native:build:zfs-retry-measurement`.
+Measure the command and server separately and the resulting root passes on the guest before setting any release gap.
+The implementation in `the_receipts_and_requests_of_a_clone_mount/unanswered_requests_nudge.rs`
+leaves the feature off in a normal build.
+Open work also includes the settle that would destroy what a failed add made,
 which `SPEC.md` records as not built,
 under its heading "The add that registers a ZFS clone before it fills the slot",
 in its sentence "That decline is the interim until plan step 16's settle lands".
-Nobody has met the last three and nothing is lost by them,
-so no round is briefed for them.
+The release has no retry schedule yet.
+The settle and the early stop still need checks against a real guest.
 
 Note added 2026-12-11T12:37:28-05:00:
 The [integration record][wrapper-checks] covers the ignored-file copy after a successful clone fill.

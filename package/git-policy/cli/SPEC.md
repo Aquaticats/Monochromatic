@@ -11450,7 +11450,11 @@ A command that now sees a different attempt or request leaves it alone.
 The original `written-at` stays with the request.
 The retry interval starts at the modification time of the file the wrapper actually read.
 
-A command that sees an answering receipt or a wait that verifies its mount removes the answered attempts.
+A command that sees an answering receipt or a wait that verifies its answer removes the answered attempts.
+The command matches the operation and nonce of the clone.
+A wait checks the boot as well.
+A confirmed failure also answers the request.
+A timeout keeps the request available for retry.
 Cleanup checks the nonce,
 operation and dataset again so a racing wait for the same clone survives.
 No age removes an entry that still stands,
@@ -11482,9 +11486,38 @@ the claim of a clone's next attempt and the gaps between attempts,
 is built behind the compiled switch `zfs-lost-event-nudge`,
 which is off.
 The first gap,
-the longest gap and a waiting command's own nudge delay are measurement M8's,
-and `the_gaps` answers nothing until step 22 states them,
-so a build with the switch on still nudges nothing.
+the longest gap and a waiting command's own nudge delay await measurement M8.
+The release sets none of them.
+Only a build with both `zfs-lost-event-nudge` and `test-only-switches` accepts the measurement inputs.
+The `native:build:zfs-retry-measurement` task produces that executable for disposable fixtures.
+Do not install it.
+All of `CLI_GIT_TEST_ONLY_ZFS_RETRY_FIRST_MS`,
+`CLI_GIT_TEST_ONLY_ZFS_RETRY_LONGEST_MS` and `CLI_GIT_TEST_ONLY_ZFS_RETRY_WAIT_MS` must be positive milliseconds.
+The longest gap must cover the first.
+
+With the switch on,
+an add,
+an unmount and a cancellation record the request before writing its intent.
+The wait and a later command can compete to link the next attempt.
+Only the winner offers it to the worktree's commit server.
+The sender checks the peer's account and tries a single nonblocking write.
+It starts no program and waits for no reply.
+If the server is absent or its queue full,
+the claim stays readable for the next retry.
+
+The receiving server checks the account,
+worktree,
+claim and any answering receipt before consulting the kernel gate.
+It reads the dataset on the same open device it would use to write a new nudge.
+The filesystem must have the recorded identifier and a matching local intent.
+A snapshot,
+a volume or an inconsistent or redacted dataset does not qualify.
+A second claim and receipt check follows the device read.
+A successful retry updates the attempt and retires older attempts of that request.
+An absent intent or a different nonce can retire a stale request only past the mount request deadline.
+A refusal to read the device preserves the request.
+The server does this work outside the queue that lands commits.
+
 The check is wired,
 and what it costs a command was measured before it shipped.
 The measurement built the wrapper twice from one commit,
