@@ -86,8 +86,7 @@ fn folder(name: &str) -> UnansweredRequests {
     return UnansweredRequests::at(root.join("zfs-unanswered-requests"), this_account());
 }
 
-/// The gaps a control states,
-/// since no number ships from this build.
+/// A shorter ceiling lets the doubling controls reach the cap in a few attempts.
 const STATED: TheGaps = TheGaps {
     first: Duration::from_secs(1),
     longest: Duration::from_secs(8),
@@ -157,34 +156,35 @@ fn an_attempt_is_due_once_its_gap_has_passed() {
     );
 }
 
-/// This build ships no gaps,
-/// so the switch's numbers are still owed and no command nudges anything.
+/// What:
+/// The first and waiting delays cover the observed prompt replies.
+/// The project chose a thirty-second cap on each unanswered request.
+/// Why:
+/// An absent test override must exercise the same schedule as the release.
+/// See `doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md`.
 #[test]
-fn this_build_ships_no_gaps() {
-    assert_eq!(
-        the_gaps(),
-        None,
-        "step 22 answers the gaps from M8, with the measurement beside each number"
-    );
-    let requests: UnansweredRequests = folder("nudge-no-gaps");
-    let name: EntryName = requests
-        .record_the_request(&waiting())
-        .expect("the control plants an entry");
-    assert_eq!(
-        ask_for_a_nudge(&requests, name, &waiting(), &mut |_, _| panic!(
-            "a build without gaps never sends"
-        )),
-        None,
-        "a build whose gaps are not measured claims nothing"
-    );
-    assert_eq!(
-        std::fs::read_dir(requests.path())
-            .expect("the folder lists")
-            .flatten()
-            .count(),
-        1,
-        "and it writes no attempt"
-    );
+fn the_ordinary_schedule_leaves_prompt_waits_alone_and_limits_later_retries() {
+    let first = Duration::from_millis(250);
+    let longest = Duration::from_secs(30);
+    let expected = TheGaps {
+        first,
+        wait_delay: first,
+        longest,
+    };
+    assert_eq!(the_gaps(), Some(expected));
+    let requests = folder("a-due-command-without-an-override");
+    let entry = waiting();
+    let name = requests.record_the_request(&entry).expect("the wait stands");
+    let file = std::fs::File::open(requests.path().join(name.file_name()))
+        .expect("the waiting entry is readable");
+    file.set_modified(SystemTime::UNIX_EPOCH)
+        .expect("the first gap has elapsed");
+    let mut sent = Vec::new();
+    let claimed = ask_for_a_nudge(&requests, name, &entry, &mut |attempt, _claim| {
+        sent.push(attempt);
+    })
+    .expect("an ordinary Git command claims a due request");
+    assert_eq!(sent, [claimed.file_name()]);
 }
 
 /// The entry's timestamp belongs to the original wait.
