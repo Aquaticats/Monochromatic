@@ -185,14 +185,26 @@ The catalogue rates in Canadian dollars per hour before tax are for the correspo
 - Probe checks on `c3-32` from 09:32:33 to 10:19:27 at CAD 0.68164 per hour.
 - Snapshot recovery on `c3-32` from 10:39:52 to 11:29:51 at CAD 0.68164 per hour.
 - Exported ZFS replay on `d2-8` from 11:06:33 to 11:49:41 at CAD 0.06392 per hour.
+- Checked dataset identity and mount propagation on `c3-32` from 11:49:31 to 12:33:51 at CAD 0.68164 per hour.
+- Real OpenZFS reboot and refusal checks on `d2-8` from 12:14:35 to 13:12:50 at CAD 0.06392 per hour.
+- Git directory selection and mount advice on `c3-32` from 12:38:32 to 13:12:48 at CAD 0.68164 per hour.
 
 Codex multiplied each window in seconds by its rate and divided by 3,600.
-The estimates through 11:49:41 UTC total CAD 4.93 before tax.
+The estimates through 13:12:50 UTC total CAD 5.88 before tax.
 This covers the listed resources only.
 It excludes any transfer fees,
 provider rounding and unobserved time.
 Creation and deletion requests can include time when no node is running.
 Only provider billing can establish the actual charge.
+
+### Reclaim the reboot checks at 2026-12-12T13:13:00+00:00
+
+After the Kubernetes job succeeded,
+Codex confirmed zero test namespaces, worker nodes and node pools.
+The local access file and temporary identifiers were removed.
+The guest shut down cleanly and OVHcloud confirmed deletion of the enclosing machine.
+A separate listing found no VM under that run's prefix.
+The cluster remains available.
 
 ## Proposed agent guidance
 

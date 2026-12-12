@@ -280,6 +280,21 @@ Restoring private propagation and starting the services reattached the clone.
 The same file and record checks passed.
 The workstation remains on the shared home dataset.
 
+## Check the remedy at 2026-12-12T13:11:41+00:00
+
+Codex repeated the unbindable mount case with the Kubernetes build of `67dc8a58f2`.
+The diagnostic named the checkout once,
+showed the mount root and `unbindable` field,
+and advised restoring a private mount.
+It kept the recorded identities and gave no unrelated key or ACL advice.
+Exit 2 left readiness absent.
+The requested state,
+pointer and trusted records still matched.
+Restoring the private mount let the service attach the intended clone again.
+The tracked and ignored files matched.
+This experiment used the development binary for the refusal and the installed release for recovery.
+The new wording still needs a release check.
+
 [setup]: ../runbook/zfs-checkout-migration-and-boot-setup.md
 [reuse]: git-zfs-first-mount-and-repeated-worktree-name.md
 [store]: ../decision/cli-git-zfs-slot-identity-store-format.md

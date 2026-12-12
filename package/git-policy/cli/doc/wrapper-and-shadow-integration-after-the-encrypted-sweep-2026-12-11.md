@@ -1064,6 +1064,15 @@ The live checkout's separate `rumdl` change stayed out of the pin.
 Sonnet returned a weekly limit for both release reads,
 so these results do not include an independent assessment.
 
+## Check a refused mount at 2026-12-12T13:11:41+00:00
+
+Codex separated checkout mount evidence from folder and key remedies.
+The known unbindable mount caused an unrelated permissions suggestion in the released service.
+The [guest replay](../../../../doc/troubleshooting/git-zfs-worktree-mount-refused-after-the-device-number-changes.md) at `67dc8a58f2`
+gave just the mount remedy and preserved the refusal.
+The focused Kubernetes run passed all 17 selected checkout checks and the Rust format check passed.
+That source change still needs a release.
+
 [git75]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.75
 [git74]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.74
 [directory-start]: ../../../../doc/troubleshooting/git-doctor-cannot-leave-an-inaccessible-starting-directory.md
