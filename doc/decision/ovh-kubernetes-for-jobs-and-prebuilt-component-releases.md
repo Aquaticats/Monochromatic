@@ -309,6 +309,22 @@ The cumulative estimate was CAD 8.0935 before tax,
 provider rounding or transfer charges.
 It excludes the next event handler checks.
 
+### Retire the worker for the ZFS event handler at 2026-12-12T18:50:30+00:00
+
+Codex requested a `c3-32` pool at 18:28:54 UTC.
+The same worker reused Cargo downloads and builds for the handler,
+readiness,
+source and Clippy checks.
+User namespace and Btrfs controls ran on the host after the pod denied namespace creation
+and its work directory lacked Btrfs.
+The worker collected eight adopted children and the job succeeded.
+The namespace disappeared before pool deletion.
+OVHcloud reported zero nodes and pools and Codex removed the temporary credentials.
+At CAD 0.68164 per hour the window adds an estimated CAD 0.2453.
+The cumulative estimate was CAD 8.3389 before tax,
+rounding or transfer charges.
+It excludes the next guest.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
