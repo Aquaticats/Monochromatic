@@ -875,7 +875,8 @@ fn a_stop_whose_kill_file_answers_an_error_and_whose_group_is_gone_says_nothing_
     // ```
     let heard: String = the_same_test_in_a_child(ONE_STOP, &[(FIXTURE_DIRECTORY, at.as_str())]);
     assert!(
-        heard.contains("could not be written") && heard.contains(&scope.directory().display().to_string()),
+        heard.contains("could not be written")
+            && heard.contains(&scope.directory().display().to_string()),
         "a directory in place of cgroup.kill must still be reported: {heard}"
     );
     assert!(
@@ -892,7 +893,8 @@ fn a_stop_whose_kill_file_answers_an_error_and_whose_group_is_gone_says_nothing_
 fn a_missing_device_at_the_kill_write_does_not_prove_the_stop() {
     if is_the_child() {
         let scope = the_scope_in(&the_fixture_directory());
-        let reading = StandIn::whose_wait_empties_the_group(scope.directory().join("cgroup.events"));
+        let reading =
+            StandIn::whose_wait_empties_the_group(scope.directory().join("cgroup.events"));
         arm(Point::KillFileNoDevice);
         arm(Point::AbsenceUnverifiable);
         let result = scope.stop_reading(QUIESCE_BOUND, &reading);
@@ -905,7 +907,10 @@ fn a_missing_device_at_the_kill_write_does_not_prove_the_stop() {
     let heard = the_same_test_in_a_child(ONE_STOP, &[(FIXTURE_DIRECTORY, &at)]);
     let reason = io::Error::from_raw_os_error(rustix::io::Errno::NODEV.raw_os_error());
     assert!(heard.contains(&reason.to_string()), "{heard}");
-    assert!(heard.contains(&scope.directory().display().to_string()), "{heard}");
+    assert!(
+        heard.contains(&scope.directory().display().to_string()),
+        "{heard}"
+    );
     assert!(!heard.contains("signalling the members"), "{heard}");
 }
 
@@ -1256,7 +1261,8 @@ fn a_stop_whose_kill_file_answers_an_error_and_whose_absence_cannot_be_verified_
     // ```
     let heard: String = the_same_test_in_a_child(ONE_STOP, &[(FIXTURE_DIRECTORY, at.as_str())]);
     assert!(
-        heard.contains("could not be written") && heard.contains(&scope.directory().display().to_string()),
+        heard.contains("could not be written")
+            && heard.contains(&scope.directory().display().to_string()),
         "a directory in place of cgroup.kill must still be reported: {heard}"
     );
     assert!(

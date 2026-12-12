@@ -558,7 +558,8 @@ impl ControlGroup {
             // emptied. ENODEV is routine only after independent confirmation.
             if matches!(&observed, Ok(Some((_, populated))) if *populated || survivor) {
                 eprintln!("{}", the_fallback_line(&self.directory, &error));
-            } else if observed.is_err() || error.raw_os_error() != Some(Errno::NODEV.raw_os_error()) {
+            } else if observed.is_err() || error.raw_os_error() != Some(Errno::NODEV.raw_os_error())
+            {
                 eprintln!(
                     "{WARNING_LEAD}cgroup.kill of {} could not be written ({error})",
                     self.directory.display()
