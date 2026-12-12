@@ -31,16 +31,14 @@ Changing a GitHub token would leave that rule unchanged.
 ## Repair and verification
 
 Codex verified the executable's owner and mode were `0:0` and `0755`.
-The [companion rule](opensnitch-github-copilot-system-cli.json)
-matches only this absolute path.
+The [companion rule](opensnitch-github-copilot-system-cli.json) matches only this absolute path.
 It grants network access whenever this executable runs,
 including connections outside GitHub.
 It adds no match for the launcher,
 other executables or sibling files.
 The expression matched the program and refused a prefixed path and a suffixed path.
 
-The daemon reloaded `/etc/opensnitchd/rules/allow-github-copilot-system-cli.json`
-at 2026-12-12T08:18:32+00:00.
+The daemon reloaded `/etc/opensnitchd/rules/allow-github-copilot-system-cli.json` at 2026-12-12T08:18:32+00:00.
 The installed file and the repository copy had identical SHA-256 checksums.
 The next command reached model selection.
 The client reported `Model "claude-sonnet-4.6" is not available.`
