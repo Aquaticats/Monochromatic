@@ -493,7 +493,7 @@ pub fn short_letter_reads_stdin(letter: char) -> bool {
 /// so every word after `--` is positional;
 /// `rg --glob --hidden --files` listed no file,
 /// so a long flag's value is the next word even when it starts with a dash;
-/// and `rg --no-config --files` read no file of the two,
+/// and `rg --no-config -e --no-config` named only the visible file,
 /// which is the case this question exists for.
 /// The flag lists above are the only list of what takes a value,
 /// so this walk and the one in `walk_reader.rs` read one grammar.
