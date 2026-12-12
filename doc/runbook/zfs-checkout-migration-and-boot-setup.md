@@ -404,10 +404,8 @@ sudo ln --symbolic --force \
   /etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets
 ```
 
-The program is the wrapper itself,
-because the owner answered "One program only,
-ever"
-(`doc/decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md`).
+The wrapper itself runs the root modes.
+See [the single program decision](../decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md).
 Check the installed bytes with the words that carry no mode:
 
 ```bash
@@ -546,8 +544,7 @@ Never snapshot an existing tree to fill a missing `@ready` or replace an existin
 
 Keep it empty and unmounted.
 Run the snapshot only if creation succeeded.
-The automatic snapshot exclusion in the start probe decision
-also needs its own Sanoid section in the host setup.
+Also give the probe its own Sanoid section to exclude it from automatic snapshots.
 
 ```bash
 # The child inherits encryption from the parent. Neither command mounts it.
