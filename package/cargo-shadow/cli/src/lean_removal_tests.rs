@@ -682,6 +682,81 @@ fn a_trash_entry_whose_name_records_no_judgement_is_left() {
     assert!(named, "the sweep names the entry it left: {sweep:?}");
 }
 
+/// Use the filesystem's own maximum component length so only the display label can be shortened.
+/// The durable identity must still let the next pass finish the original claim.
+#[test]
+fn a_maximum_length_basename_keeps_the_complete_judgement_after_a_restart() {
+    let root = scratch();
+    let trash = root.path().join("trash");
+    let maximum = rustix::fs::statvfs(root.path()).expect("filesystem limits").f_namemax;
+    let name = "x".repeat(usize::try_from(maximum).expect("component length"));
+    let claimed = judged_tree_in_the_trash(root.path(), &trash, &name);
+    let original = item_of(&claimed).expect("identity of the tree after rename");
+    assert_eq!(judged_identity_of_trash_name(&claimed), Some(original.identity));
+    assert_ne!(claimed.file_name(), root.path().join(&name).file_name());
+    let result = empty_trash(&trash, &spare_time());
+    assert!(result.failures.is_empty(), "{result:?}");
+    assert_eq!(result.deleted, [claimed.display().to_string()]);
+    assert!(!claimed.exists());
+}
+
+/// Keep a real claim's device and inode unchanged and replace only the fingerprint.
+/// This exercises the mismatch even on a filesystem which does not immediately reuse an inode.
+#[test]
+fn a_different_fingerprint_alone_keeps_the_entry_on_every_sweep() {
+    let root = scratch();
+    let trash = root.path().join("trash");
+    let label = "original-label-with-hyphens";
+    let claimed = judged_tree_in_the_trash(root.path(), &trash, label);
+    let name = claimed.file_name().expect("claim").to_str().expect("text");
+    let head = name.strip_suffix(label).expect("original name").strip_suffix('-').expect("separator");
+    let (prefix, digest) = head.rsplit_once('-').expect("fingerprint field");
+    let changed_digit = if digest.starts_with('0') { "1" } else { "0" };
+    let changed = format!("{changed_digit}{}", &digest[changed_digit.len()..]);
+    let swapped = trash.join(format!("{prefix}-{changed}-{label}"));
+    let original = item_of(&claimed).expect("live entry").identity;
+    let recorded = judged_identity_of_trash_name(&swapped).expect("other valid fingerprint");
+    assert_eq!((recorded.device, recorded.inode), (original.device, original.inode));
+    assert_ne!(original, recorded);
+    for broken in ["", &digest[changed_digit.len()..], &format!("{digest}0"), &format!("g{digest}")] {
+        let malformed = trash.join(format!("{prefix}-{broken}-{label}"));
+        assert_eq!(judged_identity_of_trash_name(&malformed), None, "{broken}");
+    }
+    fs::rename(&claimed, &swapped).expect("same numbers with a different fingerprint");
+    let payload = swapped.join("file");
+    let contents = fs::read(&payload).expect("fixture data");
+    let outcome = delete_claimed(&swapped, recorded, length_bytes);
+    assert!(matches!(outcome, Err(Refusal::Changed { .. })), "{outcome:?}");
+    let result = empty_trash(&trash, &spare_time());
+    assert!(result.deleted.is_empty(), "{result:?}");
+    assert!(result.failures.iter().any(|failure| return failure.contains("is not the entry that was judged")), "{result:?}");
+    assert_eq!(fs::read(&payload).expect("retained file"), contents);
+}
+
+/// A missing path can safely drop out of a unit.
+/// An unreadable path must refuse the unit even if the preceding path was readable.
+#[test]
+fn the_read_of_a_unit_distinguishes_a_missing_entry_from_a_failed_lookup() {
+    let root = scratch();
+    let regular = root.path().join("regular");
+    let contents = b"keep this unit";
+    fs::write(&regular, contents).expect("regular file");
+    let readable = item_of(&regular).expect("live entry");
+    let mut unit = crate::lean_unit_reader::Unit {
+        label: "readable with another path".to_owned(),
+        compiler: u64::default(),
+        invoked: i64::default(),
+        paths: vec![regular.clone(), root.path().join("already-gone")],
+        last_use: None,
+    };
+    assert_eq!(crate::lean_unit_removal::items_of_unit(&unit).expect("one path remains"), [readable]);
+    let impossible = regular.join("child-of-a-regular-file");
+    unit.paths.push(impossible.clone());
+    let refusal = crate::lean_unit_removal::items_of_unit(&unit).expect_err("unreadable member");
+    assert!(refusal.contains(&impossible.display().to_string()), "{refusal}");
+    assert_eq!(fs::read(&regular).expect("retained file"), contents);
+}
+
 /// A legacy name can still match the current device and inode after another owner has replaced the entry.
 /// The next pass must leave it in the trash without trusting those numbers alone.
 #[test]
