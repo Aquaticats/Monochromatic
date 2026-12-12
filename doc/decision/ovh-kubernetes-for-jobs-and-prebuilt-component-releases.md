@@ -132,6 +132,18 @@ Codex removed the temporary cluster credentials from the local run directory.
 These are observations of this run,
 pending owner review.
 
+## Checking the source changes at 2026-12-12T06:37:08+00:00
+
+Codex used a single `c3-32` worker and kept its compiler cache for the successive repairs.
+The [integration record][checks] separates the Kubernetes tests from the cases needing Btrfs
+or a user service manager on the workstation.
+The job ended successfully at 06:36:05 UTC.
+Kubernetes reported the namespace absent at 06:36:24 UTC before the pool deletion request.
+The guest inventory was empty.
+At 06:37:08 UTC the two APIs reported zero pools and zero nodes in the free cluster.
+Codex removed the run's temporary credentials and checked the directory was gone at 06:37:42 UTC.
+The results await owner review.
+
 ### Compute estimate
 
 Codex used the following resource windows observed on 2026-12-12 in UTC.
@@ -148,9 +160,10 @@ The catalogue rates in Canadian dollars per hour before tax are for the correspo
 - First service worker request on `d2-8` from 04:50:43 to 05:03:57 at CAD 0.06392 per hour.
 - Service builds and live tests on `c3-32` from 04:57:44 to 05:49:35 at CAD 0.68164 per hour.
 - Published service replacement on `c3-8` from 05:51:19 to 06:02:26 at CAD 0.17375 per hour.
+- Source and test fixes on `c3-32` from 06:16:13 to 06:37:08 at CAD 0.68164 per hour.
 
 Codex multiplied each window in seconds by its rate and divided by 3,600.
-The estimates total CAD 1.97 before tax.
+The estimates total CAD 2.21 before tax.
 This covers the listed resources only.
 It excludes any transfer fees,
 provider rounding and unobserved time.
