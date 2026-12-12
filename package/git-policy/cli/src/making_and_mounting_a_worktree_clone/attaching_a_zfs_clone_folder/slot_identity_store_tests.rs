@@ -1229,6 +1229,41 @@ fn an_absent_store_folder_asks_for_the_setup_run_and_a_link_at_a_record_name_is_
 }
 
 /// What:
+///  The same dataset and every folder field except its device number can survive a new mount.
+/// Why:
+///  The kernel can reuse a device number for a different dataset at the next boot.
+///  A successful comparison leaves the root record untouched.
+#[test]
+fn a_remounted_parent_needs_the_same_dataset_and_every_other_field() {
+    let root: PathBuf = fixture("store-remounted-parent");
+    let folder: PathBuf = store_folder(root.as_path());
+    let unbound = identity(std::fs::metadata(&folder).expect("store folder").ino());
+    let dataset = u64::MAX;
+    let token = format!("{}:{dataset}", unbound.encode());
+    let recorded = CloneFolderIdentity::decode(&token).expect("a dataset-bound folder token");
+    let remounted = CloneFolderIdentity {
+        device: recorded.device + 1,
+        ..recorded.clone()
+    };
+    publish_parent_identity(&folder, &recorded, &recorded).expect("setup binds the parent");
+    let path = folder.join(PARENT_RECORD_NAME);
+    let before = std::fs::read_to_string(&path).expect("written parent");
+    assert!(before.contains(&token));
+    publish_parent_identity(&folder, &remounted, &remounted).expect("same dataset after import");
+    let other = format!("{}:{}", unbound.encode(), dataset - 1);
+    let reused = CloneFolderIdentity::decode(&other).expect("a different ZFS dataset");
+    assert!(publish_parent_identity(&folder, &reused, &reused).is_err());
+    assert!(publish_parent_identity(&folder, &unbound, &unbound).is_err());
+    let replacement = CloneFolderIdentity {
+        inode: remounted.inode + 1,
+        ..remounted
+    };
+    assert!(publish_parent_identity(&folder, &replacement, &replacement).is_err());
+    assert_eq!(before, std::fs::read_to_string(&path).expect("same bytes"));
+    remove(&root);
+}
+
+/// What:
 ///  A second setup run whose live parent equals the record succeeds,
 ///  and one whose live parent differs refuses `ParentAlreadyRecorded` and writes nothing.
 /// Why:
