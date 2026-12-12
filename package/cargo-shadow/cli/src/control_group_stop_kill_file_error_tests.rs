@@ -2,7 +2,8 @@
 //! What the stop reports when a cgroup kill write fails.
 //! Why:
 //! A build printed `signalling the members one by one` before checking
-//! whether any remained. The build log alone did not say whether it signalled one.
+//! whether any remained.
+//! The build log alone did not say whether it signalled one.
 //! Reproduce the write and the observation independently.
 //! A directory in place of the file gives a real write error.
 //! A test switch supplies the kernel's `ENODEV` at that same write.
@@ -48,7 +49,8 @@ use super::{
     report::StopReport,
     report::members::MemberStanding,
 };
-/// The stop uses its ordinary bound. The sleeper must outlive the test.
+/// The stop uses its ordinary bound.
+/// The sleeper must outlive the test.
 use crate::bounded_run::{
     QUIESCE_BOUND,
     STALL_CEILING,
@@ -108,8 +110,9 @@ impl Drop for Member {
 /// What:
 /// Model the kernel notification on the first wait after signalling.
 /// Why:
-/// The group files are ordinary files. Polling them cannot observe a
-/// cgroup change. The parent checks the actual signal separately.
+/// The group files are ordinary files.
+/// Polling them cannot observe a cgroup change.
+/// The parent checks the actual signal separately.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -300,7 +303,8 @@ fn a_confirmed_empty_group_silences_only_the_missing_device_error() {
     check_quiet_race(root.path(), &scope);
 }
 
-/// The ordinary race is quiet. The other error survives without a claim of signals.
+/// The ordinary race is quiet.
+/// The other error survives without a claim of signals.
 fn check_quiet_race(
     root: &Path,
     scope: &ControlGroup,
