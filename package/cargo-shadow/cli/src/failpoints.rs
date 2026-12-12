@@ -189,7 +189,8 @@ pub enum Point {
     ContainmentSurvivor,
     /// The stop of a scope after the program started fails with an error.
     ContainmentStopError,
-    /// Only the write to `cgroup.kill` returns `ENODEV`. The read must still prove the stop.
+    /// Only the write to `cgroup.kill` returns `ENODEV`.
+    /// The read must still prove the stop.
     KillFileNoDevice,
     /// The kill of a scope and every signal the stop sends miss its members,
     /// so a real member is alive when the bound passes:
