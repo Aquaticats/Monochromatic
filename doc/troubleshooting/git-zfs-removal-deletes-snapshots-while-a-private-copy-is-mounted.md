@@ -1,0 +1,99 @@
+# ZFS removal deletes a snapshot while a private copy stays mounted
+
+## Symptom
+
+With Git `0.6.1-alpha.78` on both sides,
+`git worktree remove --force --force` lost a snapshot of a managed clone.
+A different account still had the clone mounted in its own mount namespace.
+The root service had identified that copy.
+The wrapper reported the lost snapshot accurately,
+cancelled after the head destroy returned `EBUSY` and remounted the checkout.
+Cancellation cannot bring the snapshot back.
+Only disposable guest data was involved.
+
+## Root cause
+
+In `package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves`
+at release commit `0077e3c33e`,
+the handler accepted the result of planning how to end the holders.
+A successful plan did not establish that the mounts had gone.
+
+```rust
+// removing_a_clone_the_kernel_will_not_release/the_holders_before_the_first_mount_call.rs
+            Ok(_plan) => None,
+```
+
+Before each delete the Git process took a new reading as the caller.
+It did not also require the root service's evidence for the unmount it had just accepted.
+
+```rust
+// proving_a_zfs_clone_may_be_removed/removal_completion_holder_scan.rs
+    let scan = input
+        .holders
+        .holders_of(plan.facts.clone_dataset.as_str(), plan.facts.clone_guid)?;
+```
+
+The account's scan and the service's scan can disagree.
+An incomplete read alone does not imply a holder.
+The root scan had a positive match by dataset,
+request and namespace.
+The guest did not establish which read caused the caller to miss the mount.
+
+## Verification at 2026-12-12T15:38:17+00:00
+
+Codex tested a throwaway checkout in a CachyOS guest with OpenZFS.
+Use the published client and service,
+the checkout delegations from the setup runbook and an independent control clone.
+In the disposable guest,
+start an idle process as a different unprivileged account in its own private mount namespace.
+Keep its working directory outside the clone.
+Confirm its mount table still names the clone.
+Save the GUIDs of the checkout,
+the control,
+the clone and a fresh snapshot of the clone.
+Determine loss from the pool inventory by GUID and the plan,
+independently of the command's exit and wording.
+
+### Refusal and successful retry
+
+- An ordinary removal while the other namespace held the clone refused and kept a fresh snapshot.
+  The ordinary and single-force refusals each named the namespace and process on the earlier clone.
+- With the holder stopped,
+  retry removed the intended clone and its origin.
+  It reported the prior loss and the snapshot deleted on retry.
+  The checkout and control retained their identities and contents.
+  The service kept the record needed to recognise a reused slot.
+- A separate unheld clone with a snapshot completed its requested removal.
+
+### Cases that lost a snapshot before refusal
+
+- With a child mount below the private copy,
+  the two-force command deleted `@proof-before-structural-refusal` at 2026-12-12T15:34:47+00:00.
+  The service had named process `609` in namespace `4026532343`.
+  The private mount and its child were still there after cancellation.
+- Without a child mount or an open path inside the clone,
+  the same command deleted `@plain-proof`.
+  Process `1978` still had the copy.
+  Both failures had matching root reports and no incomplete reads in those reports.
+
+## Verified workaround
+
+On this release keep the ordinary refusal,
+close the private copy,
+then retry with the intended inventory verified.
+Avoid two forces while a copy is mounted.
+Inspect any previous loss before cancelling or retrying.
+
+## What does not work
+
+A refusal for lack of a destroy delegation stopped the test before it could exercise snapshot deletion.
+Codex restored the checkout and clone grants in the guest before the loss controls.
+An empty snapshot list checks [the wording of a cancellation][words] only.
+
+## Upstream filing
+
+The wrapper chose to send a snapshot request.
+No upstream defect is established.
+The replacement and its guest verification remain open and unapproved.
+
+[words]: git-zfs-removal-reports-snapshot-loss-before-any-delete.md

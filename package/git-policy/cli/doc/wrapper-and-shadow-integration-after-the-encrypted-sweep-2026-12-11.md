@@ -1164,6 +1164,27 @@ The tracked lockfile stayed unchanged.
 This is a test of the wrapper and its background service with one registry package.
 The multi-package checkout and migration remain unapproved.
 
+## Released cancellation and retry at 2026-12-12T15:39:41+00:00
+
+Codex verified [Git 0.6.1-alpha.78][git78] from signed commit `0077e3c33e`.
+The dry run `48990094827`,
+publication `48990298292` and Cargo publication `48990450120` ran on GitHub.
+Both Linux archives matched their digests and their x86-64 and AArch64 ELF targets.
+The lock change in `a8159967cc` selected only Git.
+The frozen install and the lock check passed.
+The installed client matched the release on the version,
+ten help invocations and the invalid option control.
+The AArch64 binary was inspected only.
+
+The [reported losses and retry][retry78] matched the guest's inventory.
+The check also reproduced [snapshot loss with a private copy][private78].
+The disposable guest and its host are gone.
+The Sonnet review returned no verdict.
+Qualification and migration are open and unapproved.
+
+[retry78]: ../../../../doc/troubleshooting/git-zfs-removal-reports-snapshot-loss-before-any-delete.md
+[private78]: ../../../../doc/troubleshooting/git-zfs-removal-deletes-snapshots-while-a-private-copy-is-mounted.md
+[git78]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.78
 [git77]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.77
 
 [git76]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.76

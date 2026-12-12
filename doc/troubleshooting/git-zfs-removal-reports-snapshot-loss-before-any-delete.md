@@ -37,7 +37,7 @@ In the old implementation,
 a clear staging folder with a current record returned `Finished` without reading the mount at the slot.
 The controls reproduced that answer even with the clone mounted back at its slot.
 That explains how Git could skip a new unmount and run into its own mount.
-The guest retry remains the check of this explanation.
+The released retry subsequently passed with a new unmount and a live slot.
 The fresh unmount intent was in the pool history.
 The last holder scan still named the previous attempt.
 A scan with another nonce cannot identify a current holder.
@@ -141,8 +141,22 @@ The checks overlap with the targeted runs.
 The Sonnet reviewer returned its weekly limit before a verdict at 2026-12-12T15:05:40+00:00.
 There is no independent release verdict.
 
+## Released guest verification at 2026-12-12T15:39:41+00:00
+
+Codex ran `0.6.1-alpha.78` as both the Git client and the service.
+The ordinary and single-force refusals named the root scan's process and namespace.
+The two-force refusal at the busy head reported that this attempt destroyed no snapshots when the list was empty.
+With a real snapshot it named the [actual loss][mounted].
+An explicit cancellation also reported that loss.
+After stopping the holder,
+retry on the remounted slot completed,
+naming both the earlier loss and the second snapshot destroyed on retry.
+The checkout and control clone retained their GUIDs and contents.
+
+[mounted]: git-zfs-removal-deletes-snapshots-while-a-private-copy-is-mounted.md
+
 ## Upstream filing
 
 Nothing to add upstream.
 The incorrect words come from this repository's wrapper.
-The fix and the guest rerun remain unapproved and open.
+The release remains unapproved.
