@@ -34,6 +34,7 @@
 //! await zfs('unmount <clone>'); await rm(join(slot, '.git')); await classify();
 //! ```
 
+use super::zfs_slot_state_guest_fixture::pool_guid_of;
 use super::zfs_sweep_guest::{
     CHECKOUT_VARIABLE,
     GUEST_VARIABLE as SWEEP_GUEST_VARIABLE,
@@ -318,7 +319,7 @@ fn write_the_record(
             FolderIdentity::of_folder(registration).expect("the registration's identity reads"),
         ),
         pool: String::from(pool),
-        pool_guid: guid_of(sbin, pool),
+        pool_guid: pool_guid_of(sbin, pool),
         origin_snapshot: format!("{checkout_dataset}@{ORIGIN}"),
         origin_snapshot_guid: None,
         origin_snapshot_createtxg: None,

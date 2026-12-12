@@ -107,6 +107,21 @@ fn value_of(
     return said.trim().to_string();
 }
 
+/// Read the pool independently of the wrapper, even though its root dataset has the same name.
+pub(super) fn pool_guid_of(
+    sbin: &str,
+    pool: &str,
+) -> DatasetGuid {
+    let (ok, said, error) = zfs(
+        sbin,
+        "zpool",
+        &["get", "-H", "-o", "value", "guid", pool],
+        None,
+    );
+    assert!(ok, "zpool get guid {pool} failed with {said}{error}");
+    return DatasetGuid::parse(said.trim()).expect("the storage pool answers with a GUID");
+}
+
 /// One dataset's canonical GUID.
 pub(super) fn guid_of(
     sbin: &str,
@@ -171,7 +186,7 @@ fn record_at(
         registration: Some(place.registration.as_os_str().as_encoded_bytes().to_vec()),
         registration_identity: Some(registration_identity),
         pool: place.pool.clone(),
-        pool_guid: guid_of(sbin, place.pool.as_str()),
+        pool_guid: pool_guid_of(sbin, place.pool.as_str()),
         origin_snapshot: snapshot.clone(),
         origin_snapshot_guid: Some(guid_of(sbin, snapshot.as_str())),
         origin_snapshot_createtxg: Some(

@@ -40,6 +40,7 @@ use super::zfs_slot_state_guest_fixture::{
     createtxg_of,
     git,
     guid_of,
+    pool_guid_of,
     intent_word,
     publish,
     publish_for_the_snapshot,
@@ -499,7 +500,7 @@ impl ASceneToMake<'_> {
             open_or_create_home(place.common.as_path()).expect("the record home opens");
         let record: InventoryRecord = InventoryRecord {
             kind: InventoryKind::Origin,
-            pool_guid: guid_of(sbin, place.pool.as_str()),
+            pool_guid: pool_guid_of(sbin, place.pool.as_str()),
             dataset: place.checkout_dataset.clone(),
             dataset_guid: guid_of(sbin, place.checkout_dataset.as_str()),
             bounds: origin_snapshot.clone(),
