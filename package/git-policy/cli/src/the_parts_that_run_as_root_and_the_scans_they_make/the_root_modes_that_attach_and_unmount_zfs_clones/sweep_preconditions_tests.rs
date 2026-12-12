@@ -375,8 +375,7 @@ fn a_record_enables_the_route_only_when_it_passed_for_this_boot() {
 ///  and the refusal names the record and the modes a person runs.
 /// Why:
 ///  The record is the only evidence that this boot's kernel passed the arms,
-///  so its absence is a boot that attaches nothing rather than a boot that
-///  guesses.
+///  so its absence is a boot that attaches nothing rather than a boot that guesses.
 #[test]
 fn a_boot_with_no_record_attaches_nothing() {
     let fixture: Fixture = Fixture::new("no-record").with_checkout(None);
@@ -626,8 +625,7 @@ fn a_record_of_another_module_is_stale_through_the_read_the_sweep_makes() {
 ///  source version or build ID differs from the running one is stale,
 ///  and a file that is no `v1` `probe-result` is refused as such.
 /// Why:
-///  The SPEC's rule is that a record whose fingerprint differs from the running
-///  kernel,
+///  The SPEC's rule is that a record whose fingerprint differs from the running kernel,
 ///  module or boot is stale,
 ///  and comparing the boot and the verdict alone would accept a record written
 ///  before a module reload within one boot.
@@ -741,8 +739,7 @@ fn a_record_of_another_kernel_or_module_is_stale() {
 ///  and a mount that cannot be read is unknown,
 ///  which admits nothing.
 /// Why:
-///  The design's measured move refused `EINVAL` under a shared checkout and
-///  passed once only the checkout was private,
+///  The design's measured move refused `EINVAL` under a shared checkout and passed once only the checkout was private,
 ///  so this route requires a not-shared immediate parent.
 #[test]
 fn a_shared_checkout_is_not_ready() {

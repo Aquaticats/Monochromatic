@@ -41,10 +41,8 @@ pub const BOOT_ID_PATH: &str = "/proc/sys/kernel/random/boot_id";
 ///  blocks the route,
 ///  or the checkout's protected entry a run may not serve a clone under.
 /// Why:
-///  A person has to tell "the probe never wrote a record here" from "the probe
-///  ran and its `fsmount` arm failed",
-///  because the first is a boot unit that did not run and the second is a kernel
-///  the route cannot attach on.
+///  A person has to tell "the probe never wrote a record here" from "the probe ran and its `fsmount` arm failed",
+///  because the first is a boot unit that did not run and the second is a kernel the route cannot attach on.
 ///  The covered entry's own two causes are here beside them,
 ///  because every one of these sentences reaches a person through the same mode and the same journal line.
 ///
@@ -101,9 +99,11 @@ pub enum ProbeRefusal {
     TimedOut {
         /// The record that describes this boot's probe.
         path: PathBuf,
-        /// What was still running when the deadline passed, if known.
+        /// What was still running when the deadline passed,
+        /// if known.
         in_flight: Option<String>,
-        /// What the worker last finished reporting, if known.
+        /// What the worker last finished reporting,
+        /// if known.
         last_finished: Option<String>,
     },
     /// The record is no `v1` `probe-result` of this build's shape.

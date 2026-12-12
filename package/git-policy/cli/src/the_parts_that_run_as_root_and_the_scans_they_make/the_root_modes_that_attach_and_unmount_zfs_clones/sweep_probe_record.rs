@@ -2,8 +2,7 @@
 //!  This boot's identifier,
 //!  the start probe's record for it,
 //!  the verdict the record carries,
-//!  and the fingerprint lines a record must agree with before any run makes a
-//!  raw request:
+//!  and the fingerprint lines a record must agree with before any run makes a raw request:
 //!  the kernel release,
 //!  the module's version,
 //!  its source version and its build identity.
@@ -12,8 +11,7 @@
 //!  because an arm that could not run keeps the managed route blocked
 //!  (`doc/decision/cli-git-zfs-start-probe.md`,
 //!  Q4),
-//!  and the SPEC's own rule is that a record whose fingerprint differs from the
-//!  running kernel,
+//!  and the SPEC's own rule is that a record whose fingerprint differs from the running kernel,
 //!  module or boot is stale
 //!  (`package/git-policy/cli/SPEC.md`,
 //!  "The start probe").
@@ -87,8 +85,7 @@ pub enum ProbeStanding {
 ///  This boot's identifier,
 ///  as the kernel's own file spells it.
 /// Why:
-///  The readiness record and the probe's record are both compared with this
-///  boot,
+///  The readiness record and the probe's record are both compared with this boot,
 ///  so a record another boot wrote is stale rather than ready.
 ///
 /// In TS you'd write (pseudocode):
@@ -133,8 +130,7 @@ fn line_of(
 /// What:
 ///  Whether the start probe's record enables a managed attach for this boot.
 /// Why:
-///  The record is the only evidence that this boot's kernel passed the
-///  probe's arms,
+///  The record is the only evidence that this boot's kernel passed the probe's arms,
 ///  and its verdict is written by the mode itself rather than inferred.
 ///
 /// In TS you'd write (pseudocode):
@@ -228,16 +224,11 @@ pub fn read_probe_standing(path: &Path) -> Result<ProbeStanding, ProbeRefusal> {
 }
 
 /// What:
-///  Whether the record is this build's `v1` `probe-result` and pins the running
-///  kernel,
+///  Whether the record is this build's `v1` `probe-result` and pins the running kernel,
 ///  module and boot.
 /// Why:
-///  The SPEC's own rule is that "a record whose fingerprint differs from the
-///  running kernel,
-///  module or boot is stale"
-///  and that "`passed` enables managed attaches for this boot and module
-///  identity"
-///  (`package/git-policy/cli/SPEC.md`,
+///  The SPEC's own rule is that "a record whose fingerprint differs from the running kernel,
+///  module or boot is stale" and that "`passed` enables managed attaches for this boot and module identity" (`package/git-policy/cli/SPEC.md`,
 ///  "The start probe").
 ///  Comparing the boot and the verdict alone would accept a record written
 ///  before a module reload within one boot,
