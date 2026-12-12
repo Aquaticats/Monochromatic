@@ -2277,6 +2277,9 @@ its smallest flavor in stock,
 its active images,
 and the three quota numbers as what is used of what may be used.
 See [Regions and quota](#regions-and-quota).
+If the flavor lookup says
+[`region bhs5 not found`](doc/when-ovhcloud-cannot-find-a-region-from-the-create-example.md),
+copy the exact name from the project's list into `--location` or `MVM_OVH_REGIONS`.
 
 ### Keypair storage
 
