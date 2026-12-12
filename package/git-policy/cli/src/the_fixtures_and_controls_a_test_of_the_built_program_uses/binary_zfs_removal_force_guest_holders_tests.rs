@@ -1929,7 +1929,8 @@ fn a_holder_in_a_unit_of_its_own(slot: &Path) -> u32 {
             THE_UNITS_OWN_DEADLINE.as_secs_f64()
         );
     }
-    let status: std::process::ExitStatus = started.wait().expect("the manager client's exit status");
+    let status: std::process::ExitStatus =
+        started.wait().expect("the manager client's exit status");
     assert!(
         status.success(),
         "{THE_UNIT_MAKER} could not start sleep in {} for {THE_ENDABLE_HOLDERS_UNIT}.service ({status})",
@@ -1937,7 +1938,9 @@ fn a_holder_in_a_unit_of_its_own(slot: &Path) -> u32 {
     );
     let tasks: Vec<u32> = the_units_processes(THE_ENDABLE_HOLDERS_UNIT);
     let [pid] = tasks.as_slice() else {
-        panic!("{THE_ENDABLE_HOLDERS_UNIT}.service should hold sleep alone after exec, found {tasks:?}");
+        panic!(
+            "{THE_ENDABLE_HOLDERS_UNIT}.service should hold sleep alone after exec, found {tasks:?}"
+        );
     };
     return *pid;
 }
