@@ -1,0 +1,110 @@
+# Git wrapper 0.6.1-alpha.77 reports lost ZFS snapshots on a cancelled removal before any delete
+
+## Symptom
+
+On a disposable guest at 2026-12-12T14:19:26+00:00,
+`git worktree remove --force --force` reported
+`snapshots were destroyed and cannot be restored.`
+The clone had no snapshots of its own and the plan said `attempts=0`.
+Repeating with one snapshot and later without a holder printed the same words.
+The snapshot's name and GUID survived each refusal.
+The cancellation command reported `No snapshot was destroyed.`
+The first report also said it kept the staging folder,
+record and claim while reporting a missing claim directory.
+
+## Root cause
+
+Paths here are relative to `package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves/`.
+In the released source,
+`cancelling_a_zfs_clone_removal/the_cancelled_removal.rs:88` inferred loss from how far the removal got.
+
+```rust
+// cancelling_a_zfs_clone_removal/the_cancelled_removal.rs
+WhereItStopped::ByAScanBeforeADelete
+| WhereItStopped::AtTheHeadDestroy
+| WhereItStopped::TheForcedArmsFailure => false,
+```
+
+The report chose its first sentence in `cancelling_a_zfs_clone_removal/the_cancelled_removal.rs:220`
+from that answer,
+even with an empty list of destroyed names.
+
+```rust
+// cancelling_a_zfs_clone_removal/the_cancelled_removal.rs
+loss = if self.stop.destroyed_nothing() { "nothing was destroyed and every snapshot survives." } else { "snapshots were destroyed and cannot be restored." }
+```
+
+That explains the warning.
+Why the retry after the holder left still saw the clone at its own slot is a separate open question.
+The fresh unmount intent was in the pool history.
+The last holder scan still named the previous attempt.
+A scan with another nonce cannot identify a current holder.
+
+## Verification at 2026-12-12T14:24:42+00:00
+
+Codex ran `monochromatic-git-policy-cli-v0.6.1-alpha.77` in both the root handler and the Git client
+on CachyOS with OpenZFS.
+Use a disposable managed checkout with the root handler active.
+The commands that remove worktrees can destroy data and two forces can end processes.
+Only use them on expendable clones in a guest with no other users.
+The read-only checks in that checkout for the test clone named `held-copy` were as follows.
+
+```sh
+# From the checkout root in the guest
+clone="$(findmnt --noheadings --output SOURCE --mountpoint "$PWD/.claude/worktrees/held-copy")"
+guid="$(zfs get -H -o value guid "$clone")"
+zfs list -H -r -t snapshot -o name,guid "$clone"
+cat ".git/monochromatic-git-policy-cli/clone-destruction-plans/$guid"
+cat "/run/git-worktree-clone-mount-results/$guid.holder-scan"
+cat "/run/git-worktree-clone-mount-results/$guid"
+```
+
+### Working cases
+
+- Another account held a private mount copy.
+  Ordinary removal and one force each stopped with exit 1 and a fresh matching `holder-held` answer.
+  The root file named the namespace,
+  its representative task and the separate mount.
+  The task's working directory was `/`.
+  The clone mount,
+  datasets,
+  trusted folder records,
+  registrations and file hashes were unchanged.
+- A fresh separate clone with its own snapshot and no holder removed successfully.
+  Git reported the snapshot,
+  clone and origin cleanup.
+  The slot and registration were gone.
+
+### Failing cases
+
+- Neither the ordinary refusal nor `git monochromatic-git-policy-cli doctor` identified the task.
+  The account could read the scan.
+- With a bind below the private copy,
+  two forces left both that copy and its child in place.
+  The final receipt was a fresh mount answer under another nonce.
+  The head refusal claimed snapshot loss even with zero delete attempts.
+- With `@proof-before-structural-refusal` on the clone,
+  the plan showed `planned` and the same GUID remained live.
+  Two ordinary retries after the only private holder exited also stopped at the clone's own mount.
+  No command in this sequence changed the files in either clone.
+
+## Verified workaround for checking the report
+
+After these self-cancellations,
+`git monochromatic-git-policy-cli cancel-worktree-removal held-copy` reported the existing mount,
+the retained plan and no loss.
+It issued no new request in this state.
+Cancellation can change the desired mount state on an active removal.
+Use the read-only checks to inspect first.
+They establish the identities still present and cannot restore anything already lost.
+
+## What does not work
+
+Retrying the old plan after the private namespace went away repeated the warning.
+Reading a historical task number as evidence of who holds the mount now can implicate another process.
+
+## Upstream filing
+
+Nothing to add upstream.
+The incorrect words come from this repository's wrapper.
+The fix and the guest rerun remain unapproved and open.

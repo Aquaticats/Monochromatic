@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## ZFS checkout readiness at 2026-12-12T14:08:15+00:00
+## ZFS checkout readiness at 2026-12-12T14:24:42+00:00
 
 Codex checked the merged wrapper and shadows in disposable environments.
 The [integration record][wrapper-checks] distinguishes the failed whole run from the passing focused checks.
@@ -36,10 +36,11 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
   Keep an older record without enough evidence blocked after a device change.
   The owner decides release qualification and chooses the migration and reboot windows.
   Use the [setup runbook][checkout-page] for the current checks and rollback procedure.
-- Check the release against a copy of the clone mount in a separate namespace in a disposable guest.
-  Verify that a refusal leaves the original mount intact and publishes the root scan.
+- Fix the [cancelled removal report][snapshot-loss] and verify a retry after the holding namespace exits.
+  Name the holders the root scan saw only for the correct request.
 - Measure storage on the workstation pool only once the checkout is on its own dataset.
 
+[snapshot-loss]: ../troubleshooting/git-zfs-removal-reports-snapshot-loss-before-any-delete.md
 [trusted-dataset]: ../decision/cli-git-zfs-slot-identity-store-format.md
 [device-refusal]: ../troubleshooting/git-zfs-worktree-mount-refused-after-the-device-number-changes.md
 [wrapper-checks]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
@@ -11402,11 +11403,8 @@ and a copy that ended always leaves its record.
   and names the two ways forward.
   The forced path keeps its refusals and its order;
   the page is now `package/git-policy/cli/doc/the-order-an-unmount-turn-reads-every-holder-namespace-before-its-first-mount-call-2026-12-07T14-01-08-05-00.md`.
-  Named,
-  not held:
-  no guest arm types an ordinary removal whose clone another namespace holds,
-  so that scene is shown only by controls with stated seams;
-  the wrapper prints no holder the scan named on this path
+  The [live guest check][snapshot-loss] exercised an ordinary refusal across accounts.
+  The wrapper prints no holder the scan named on this path
   (the handler's sentence carries them and `verify_the_answer` keeps only the
   step word),
   and its `holder-held` sentence points a person at the scan file,

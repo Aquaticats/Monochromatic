@@ -33,8 +33,10 @@ the owner chose "Refuse first (Recommended)" on 2026-11-30
 and a two-force removal now makes the refusals its own reads can make before it asks for the unmount,
 with the endings still after the plan
 ("The order as it is built now").
-The root handler's read is still owed,
-and a clone whose own unmount a process of the command's own mount namespace stops is another round's design.
+The root handler's read landed in `7cfb215ea7`.
+The [guest run at 2026-12-12T14:24:42+00:00](git-zfs-removal-reports-snapshot-loss-before-any-delete.md)
+confirmed the read on ordinary removal and one force.
+The task that holds a file open in the command's own mount namespace is a separate case.
 The mending options at "The two ways to mend it,
 ranked" are the proposal the owner answered,
 and the section stays as it was written.
