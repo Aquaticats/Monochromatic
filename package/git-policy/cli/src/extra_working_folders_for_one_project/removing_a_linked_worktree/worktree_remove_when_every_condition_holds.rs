@@ -413,7 +413,7 @@ pub fn remove_with(
             }
             Err(reason) => {
                 let report: String = pending_deletion_report(target, reason.as_str());
-                warn(TAG, report.as_str());
+                debug(TAG, report.as_str());
                 return RemoveOutcome::Refused(report);
             }
         };
@@ -424,7 +424,7 @@ pub fn remove_with(
     {
         let report: String =
             snapshots_ahead_report(target, registration.admin.as_path(), reason.as_str());
-        warn(TAG, report.as_str());
+        debug(TAG, report.as_str());
         return RemoveOutcome::Refused(report);
     }
     // Nothing this program does not own stands in the registration it is about to empty
@@ -436,7 +436,7 @@ pub fn remove_with(
             &held,
         )
     {
-        warn(TAG, report.as_str());
+        debug(TAG, report.as_str());
         return RemoveOutcome::Refused(report);
     }
     // The walk and the clear above took time, and the destroy names the held subvolume, so the names and the lock are looked
@@ -538,7 +538,7 @@ pub fn remove_with(
                     }
                     Err(reason) => {
                         let report: String = pending_deletion_report(target, reason.as_str());
-                        warn(TAG, report.as_str());
+                        debug(TAG, report.as_str());
                         return RemoveOutcome::Refused(report);
                     }
                     Ok(VolumesBelow::Clear | VolumesBelow::Unreadable(_)) => {}

@@ -563,8 +563,9 @@ fn a_volume_the_ignore_rules_do_not_cover_refuses_without_force_and_is_left_with
     );
     let said: String = stderr_of(&refused);
     assert_eq!(refused.code, Some(1), "a refusal changes nothing: {said}");
-    assert!(
-        said.matches("this removal changed nothing").count() == 1,
+    assert_eq!(
+        said.matches("this removal changed nothing").count(),
+        1,
         "the refusal says once what the command did: {said}"
     );
     assert!(

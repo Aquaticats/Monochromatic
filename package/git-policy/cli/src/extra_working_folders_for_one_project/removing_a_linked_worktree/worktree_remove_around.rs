@@ -195,7 +195,7 @@ pub(crate) fn refusal_beside_a_volume(
                 reported,
             },
         );
-    warn(TAG, report.as_str());
+    debug(TAG, report.as_str());
     return RemoveOutcome::Refused(report);
 }
 
