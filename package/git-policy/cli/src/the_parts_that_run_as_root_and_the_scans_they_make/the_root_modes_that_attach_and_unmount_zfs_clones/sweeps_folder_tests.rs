@@ -78,6 +78,10 @@ fn a_folder_another_account_owns_is_refused_in_words() {
     let root: std::path::PathBuf = fixture("sweeps-folder-owner");
     let directory: std::path::PathBuf = root.join("sweeps");
     std::fs::create_dir_all(directory.as_path()).expect("the fixture folder");
+    // An inherited setgid bit and the process mask both affect a fresh directory.
+    // Compare all the mode bits with the fixture before the refusal.
+    let before: std::fs::Metadata =
+        std::fs::metadata(directory.as_path()).expect("the newly created folder");
     // The proof is asked for an owner this account is not, which is the state a folder another account made leaves.
     let folder: SweepsFolder = SweepsFolder::at(directory.clone(), owner() + 1);
     let refusal: String = folder.prepare().expect_err("another account's folder");
@@ -89,13 +93,13 @@ fn a_folder_another_account_owns_is_refused_in_words() {
         refusal.contains(directory.to_string_lossy().as_ref()),
         "the refusal names the folder: {refusal}"
     );
+    let after: std::fs::Metadata =
+        std::fs::metadata(directory.as_path()).expect("the folder that was refused");
+    assert_eq!(after.ino(), before.ino(), "the original directory remains");
+    assert_eq!(after.uid(), before.uid(), "the owner stays the same");
     assert_eq!(
-        std::fs::metadata(directory.as_path())
-            .expect("the folder that was refused")
-            .permissions()
-            .mode()
-            & 0o7777,
-        0o755,
+        after.mode(),
+        before.mode(),
         "the refused folder keeps the mode it was made with"
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
