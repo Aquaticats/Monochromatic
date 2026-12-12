@@ -29,7 +29,8 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::StepGuard;
-/// Read only real `-C` operands, skipping empty paths and values of other options.
+/// Read only real `-C` operands,
+/// skipping empty paths and values of other options.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::directory_changes;
 /// Private exclusive files for standard input.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_scratch;
