@@ -198,8 +198,14 @@ and does not descend
 the configured dataset and the destroy line).
 The project kept that scope
 (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
-"Space-pressure pruning" under "Project decisions"),
-so `doctor` reports what it cannot free:
+"Space-pressure pruning" under "Project decisions").
+The Sanoid check in `git doctor` reads the snapshot configuration and the datasets.
+It does not read the guard service and its overrides.
+Until it does,
+verify the installed service's effective `DATASET`,
+the script it runs and that script's snapshot selector separately.
+With the decided settings,
+the following stay outside the guard's reach.
 
 - the hourlies of every dataset under the home dataset,
   which includes the checkout's own dataset and every clone;
@@ -207,11 +213,13 @@ so `doctor` reports what it cannot free:
   whose blocks stay for as long as the clone lives;
 - every snapshot whose name does not begin `autosnap_`.
 
-A guard that descends,
-or one configured for another dataset,
-is a finding rather than a pass,
-because the first destroys a living worktree's history before its expiry and
-the second never prunes the hourlies that fill the pool.
+In the wrapper's scope check,
+a guard that descends,
+targets a different dataset or selects a prefix other than `autosnap_` is a finding.
+Any such change invalidates this list.
+A recursive guard could prune a child's history.
+A guard moved to the checkout itself could prune the very snapshots the list says it cannot reach.
+A different prefix could select snapshots outside Sanoid's rotation.
 
 ## What this page does not cover
 
