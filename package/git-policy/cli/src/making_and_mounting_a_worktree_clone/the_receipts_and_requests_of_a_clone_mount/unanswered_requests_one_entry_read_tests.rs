@@ -65,6 +65,35 @@ fn folder_with_one_entry(name: &str) -> (UnansweredRequests, EntryName) {
     return (folder, attempt);
 }
 
+/// A line filed under another clone's name cannot authorize cleanup for either clone.
+#[test]
+fn the_dataset_in_the_filename_must_match_the_entry() {
+    let (folder, attempt) = folder_with_one_entry("entry-with-the-wrong-dataset");
+    let other = DatasetGuid::parse((guid().value() + 1).to_string().as_str())
+        .expect("a different dataset number");
+    let different = RequestEntry {
+        guid: other,
+        ..waiting()
+    };
+    std::fs::write(folder.path().join(attempt.file_name()), different.text())
+        .expect("the fixture substitutes a complete entry for another dataset");
+    let _refused = read_one(folder.path(), this_account(), attempt)
+        .expect_err("the file and line must agree on the clone");
+    assert!(folder.the_entries().is_empty());
+}
+
+/// Replacing an invalid byte by a Unicode character would ask about another dataset.
+#[test]
+fn the_dataset_name_must_survive_the_read_byte_for_byte() {
+    let (folder, attempt) = folder_with_one_entry("entry-with-an-invalid-dataset-byte");
+    let mut bytes = waiting().text().trim_end().as_bytes().to_vec();
+    *bytes.last_mut().expect("the dataset ends the line") = u8::MAX;
+    std::fs::write(folder.path().join(attempt.file_name()), bytes)
+        .expect("the fixture changes the last byte of the dataset");
+    let _refused = read_one(folder.path(), this_account(), attempt)
+        .expect_err("a corrupt byte must never become part of a different dataset name");
+}
+
 /// An entry the account wrote reads back as itself.
 #[test]
 fn an_entry_the_account_wrote_reads_back() {

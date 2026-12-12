@@ -155,6 +155,39 @@ fn this_build_ships_no_gaps() {
     );
 }
 
+/// Two commands read the same due attempt before either starts writing.
+/// One completes the claim before the other lists the names again.
+#[test]
+fn a_second_reader_of_the_same_due_attempt_cannot_claim_the_following_gap() {
+    let requests = folder("one-nudge-for-two-readers");
+    let observed = waiting();
+    let _first = requests
+        .record_the_request(&observed)
+        .expect("the waiting entry is published");
+    let won = claim_the_next_attempt(&requests, &observed).expect("one claim wins");
+    assert_eq!(claim_the_next_attempt(&requests, &observed), None);
+    assert_eq!(requests.the_entries()[0].0, won);
+}
+
+/// An older reader may still be waiting to claim when a new intent replaces its nonce.
+#[test]
+fn an_obsolete_claim_cannot_cover_a_newer_waiting_request() {
+    let requests = folder("an-obsolete-reader-and-a-new-intent");
+    let observed = waiting();
+    let _first = requests
+        .record_the_request(&observed)
+        .expect("the waiting entry is published");
+    let newer = RequestEntry {
+        nonce: RequestNonce::fresh().expect("the next request has a fresh nonce"),
+        ..observed.clone()
+    };
+    let current = requests
+        .record_the_request(&newer)
+        .expect("the new wait takes its own name");
+    assert_eq!(claim_the_next_attempt(&requests, &observed), None);
+    assert_eq!(requests.the_entries(), [(current, newer)]);
+}
+
 /// The first claim takes the number past the waiting entry,
 /// and a later claim takes the number past the claim,
 /// which is what spaces a clone's attempts by its gaps.
