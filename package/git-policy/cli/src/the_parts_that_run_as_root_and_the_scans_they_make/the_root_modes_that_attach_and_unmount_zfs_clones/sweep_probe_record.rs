@@ -168,6 +168,17 @@ pub fn probe_standing(
     if verdict == "passed" {
         return Ok(ProbeStanding::Passed);
     }
+    if verdict == "timed-out" {
+        // Only a failed step fills verdict-step. A timeout reports its progress separately.
+        let progress = |key: &str| {
+            return line_of(record, key).filter(|word| !word.is_empty() && word != "none");
+        };
+        return Err(ProbeRefusal::TimedOut {
+            path: path.to_path_buf(),
+            in_flight: progress("in-flight"),
+            last_finished: progress("last-finished"),
+        });
+    }
     let step: String =
         line_of(record, "verdict-step").unwrap_or_else(|| return String::from("none"));
     return Err(ProbeRefusal::Blocked {

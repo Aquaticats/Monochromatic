@@ -97,6 +97,15 @@ pub enum ProbeRefusal {
         /// The step the verdict names.
         step: String,
     },
+    /// A deadline stopped the worker before a failure could name a step.
+    TimedOut {
+        /// The record that describes this boot's probe.
+        path: PathBuf,
+        /// What was still running when the deadline passed, if known.
+        in_flight: Option<String>,
+        /// What the worker last finished reporting, if known.
+        last_finished: Option<String>,
+    },
     /// The record is no `v1` `probe-result` of this build's shape.
     NotARecord {
         /// The path that was read.
@@ -177,6 +186,23 @@ impl ProbeRefusal {
                 "the start probe's record {path:?} names the boot {} and this boot is {boot}, so the record is another boot's",
                 named.as_deref().unwrap_or("no boot at all")
             ),
+            ProbeRefusal::TimedOut {
+                path,
+                in_flight,
+                last_finished,
+            } => {
+                let progress = in_flight.as_ref().map_or_else(
+                    || String::from("no step in progress was recorded"),
+                    |step| format!("the step in progress was `{step}`"),
+                );
+                let completed = last_finished.as_ref().map_or_else(
+                    || String::from("no completed step was recorded"),
+                    |step| format!("the last completed step was `{step}`"),
+                );
+                format!(
+                    "the start probe's record {path:?} carries the verdict `timed-out`. At the deadline {progress} and {completed}. The managed route is blocked for this boot"
+                )
+            }
             ProbeRefusal::Blocked {
                 path,
                 verdict,
