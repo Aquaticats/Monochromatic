@@ -1479,38 +1479,65 @@ function gateChangeArm(options: Options): void {
 
 //region Entry point
 
-/** The steps by name, and the whole run. */
 /**
- What:
-  Run the steps in order and destroy the guest afterwards,
-  keeping the guest only when `--keep-guest` was given.
- Why:
-  The step 3 arm's own steps pull their logs before they end,
-  so a failed run of them leaves the same evidence a run of `all` leaves,
-  and
-   the guest is thrown away either way.
+ Run a whole suite on a guest this invocation created.
+
+ Creation owns recovery from a failed request. A refused name can belong to another run.
+ Start the cleanup scope only after creation has returned.
+
+ @param checked - requested suite, guest name and retention settings
+
+ @throws Error for the first failing operation, including a failed deletion after a successful suite
  */
-function runThenDestroy(checked: Options, ordered: readonly ((checkedStep: Options) => void)[]): void {
-  let failure: unknown = null;
+function runThenDestroy(checked: Options): void {
+  create(checked);
+  /**
+   The wrapper arm pulls its own logs. Only the binding suites need the separate recording step.
+   */
+  const wrapper = checked.step === 'arm';
+  /**
+   Keep the suite's failure even when this run also fails to record or release its guest.
+   */
+  let result: { readonly failed: false; } | { readonly failed: true; readonly error: unknown; };
   try {
-    for (const each of ordered) each(checked);
-  } catch (thrown) {
-    failure = thrown;
+    prepare(checked);
+    if (wrapper)
+      step3(checked);
+    else {
+      run(checked);
+      record(checked);
+    }
+    result = { failed: false, };
   }
-  if (checked.keepGuest) {
-    console.log(`zfs fixture: --keep-guest kept '${checked.name}' to inspect and destroy`);
-  } else {
-    try {
-      destroy(checked);
-    } catch (destruction) {
-      console.error(`zfs fixture: destroying '${checked.name}' also failed: ${destruction}`);
+  catch (error) {
+    result = {
+      failed: true,
+      error,
+    };
+    if (!wrapper) {
+      try {
+        record(checked);
+      }
+      catch (recordFailure) {
+        console.error(`zfs step 2 fixture: recording '${checked.name}' also failed: ${String(recordFailure,)}`,);
+      }
     }
   }
-  if (failure !== null)
-    throw failure;
+  if (checked.keepGuest)
+    console.log(`zfs fixture: --keep-guest kept '${checked.name}' to inspect and destroy`,);
+  else {
+    try {
+      destroy(checked);
+    }
+    catch (destruction) {
+      if (!result.failed)
+        throw destruction;
+      console.error(`zfs fixture: destroying '${checked.name}' also failed: ${String(destruction,)}`,);
+    }
+  }
+  if (result.failed)
+    throw result.error;
 }
-
-//region The step 10 arm: the whole ZFS add, its kills and its resumes
 
 /**
  The step 10 arm's fixture root, above the checkout dataset's mountpoint.
@@ -1953,59 +1980,8 @@ const steps: Record<string, (checked: Options) => void> = {
   destroy,
   wrapper: step3,
   pool: step3Pool,
-  arm: (checked: Options): void => {
-    runThenDestroy(checked, [create, prepare, step3,]);
-  },
-  all: (checked: Options): void => {
-    let failure: unknown = null;
-    let created: boolean = false;
-    try {
-      create(checked);
-      // From here the guest is this run's to destroy. A `create` that threw removed
-      // any machine it had asked for itself, so `all` has nothing to destroy when it
-      // never returned, and a name it could not remove is in its own failure.
-      created = true;
-      prepare(checked);
-      run(checked);
-      record(checked);
-    } catch (thrown) {
-      failure = thrown;
-    }
-    if (failure !== null && created) {
-      // A failed step still leaves the suite logs in the guest this run made:
-      // try to record them, so a run that reached both suites keeps its logs,
-      // and never let a failed record replace the step's failure.
-      try {
-        record(checked);
-      } catch (recordFailure) {
-        // The step's own failure is the report; a failed record is reported
-        // beside it, never in place of it.
-        console.error(`zfs step 2 fixture: recording '${checked.name}' also failed: ${recordFailure}`);
-      }
-    }
-    if (checked.keepGuest && created) {
-      console.log(`zfs step 2 fixture: --keep-guest kept '${checked.name}' to inspect and destroy`);
-    } else if (!checked.keepGuest && created) {
-      // The guest this run created is destroyed even when a later step failed,
-      // so a failed run leaves nothing running; a failed destruction is
-      // reported beside the step's failure rather than in place of it.
-      try {
-        destroy(checked);
-      } catch (destruction) {
-        if (failure === null)
-          throw destruction;
-        console.error(`zfs step 2 fixture: destroying '${checked.name}' also failed: ${destruction}`);
-      }
-    } else if (!checked.keepGuest) {
-      console.error(
-        `zfs step 2 fixture: this run created no guest under '${checked.name}', so it destroyed none; ` +
-          `a create that failed removed the machine it asked for on backend '${checked.backend.kind}' itself, ` +
-          `and its own failure names any machine it could not remove`,
-      );
-    }
-    if (failure !== null)
-      throw failure;
-  },
+  arm: runThenDestroy,
+  all: runThenDestroy,
 };
 
 //region The step 7 arms: the intent, the receipt and the nudge
