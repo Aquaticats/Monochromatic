@@ -325,8 +325,7 @@ fn release_the_claim(
 /// Why:
 ///  Linux inherits the cache's group bit even with an owner-only mkdir mode.
 ///  The handler records exactly 0700.
-///  Work through the held directory with
-///  no link or mount crossing.
+///  Work through the held directory with no link or mount crossing.
 ///  Never supply permissions missing at creation,
 ///  or change a folder a previous removal left behind.
 ///

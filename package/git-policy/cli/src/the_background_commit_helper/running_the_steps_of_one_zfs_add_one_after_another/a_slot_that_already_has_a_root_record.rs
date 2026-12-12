@@ -1,11 +1,9 @@
 //! What:
 //!  The check a fresh add makes before writing an intent under a reused name.
 //! Why:
-//!  Removing a managed worktree can remove the folder and leave its root-owned
-//!  identity.
+//!  Removing a managed worktree can remove the folder and leave its root-owned identity.
 //!  A new folder cannot claim that identity.
-//!  Checking while holding
-//!  the slot claim keeps an interrupted add on its own resume path and lets an
+//!  Checking while holding the slot claim keeps an interrupted add on its own resume path and lets an
 //!  unused slot take the same fallback as a source the fill cannot restore.
 //!
 //! In TS you'd write (pseudocode):
@@ -26,8 +24,7 @@ use std::path::Path;
 /// What:
 ///  What prevents the handler from accepting a new folder under this name.
 /// Why:
-///  Only an absent slot record under the recorded parent makes this the
-///  handler's first observation.
+///  Only an absent slot record under the recorded parent makes this the handler's first observation.
 ///  No add can repair an identity mismatch.
 ///
 /// In TS you'd write (pseudocode):

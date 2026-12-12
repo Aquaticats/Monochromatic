@@ -258,8 +258,7 @@ fn a_folder_that_stands_is_no_second_folder() {
 }
 
 /// What:
-///  A new folder under a group-inheriting cache meets the unmount handler's
-///  exact mode check,
+///  A new folder under a group-inheriting cache meets the unmount handler's exact mode check,
 ///  and a retry keeps an existing folder untouched.
 /// Why:
 ///  Linux passes setgid from a directory to its new children even when the

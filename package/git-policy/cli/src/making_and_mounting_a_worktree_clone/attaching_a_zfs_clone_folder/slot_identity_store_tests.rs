@@ -42,8 +42,7 @@ use std::path::{
 /// Why:
 ///  A reader must never create a store.
 ///  Only setup may do that,
-///  and it must
-///  refuse another account's writable directory and any link in its place.
+///  and it must refuse another account's writable directory and any link in its place.
 #[cfg(target_os = "linux")]
 #[test]
 fn setup_makes_only_the_missing_store_under_root_control() {

@@ -162,13 +162,10 @@ impl SlotIdentityStore {
     ///  making just its own directory if absent.
     /// Why:
     ///  Setup follows checkout recording,
-    ///  which establishes the root-owned
-    ///  containing directory.
-    ///  Hold and check that directory before creating
-    ///  a name in it.
+    ///  which establishes the root-owned containing directory.
+    ///  Hold and check that directory before creating a name in it.
     ///  A racing setup can win the name.
-    ///  In either case the
-    ///  result must pass the same checks as the store every reader opens.
+    ///  In either case the result must pass the same checks as the store every reader opens.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
