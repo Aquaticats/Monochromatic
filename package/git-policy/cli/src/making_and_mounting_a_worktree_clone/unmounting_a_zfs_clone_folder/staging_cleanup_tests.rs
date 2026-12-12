@@ -259,7 +259,7 @@ fn a_folder_that_stands_is_no_second_folder() {
 
 /// What:
 ///  A new folder under a group-inheriting cache meets the unmount handler's exact mode check,
-///  and a retry keeps an existing folder untouched.
+///  and retrying a removal repairs only an empty private folder with the extra bit.
 /// Why:
 ///  Linux passes setgid from a directory to its new children even when the
 ///  caller supplies only owner permissions to mkdirat.
@@ -269,7 +269,7 @@ fn a_folder_that_stands_is_no_second_folder() {
 /// setGroupInheritance(cache); makeStagingFolder(cache, guid); expect(mode(folder)).toBe(0o700);
 /// ```
 #[test]
-fn a_new_staging_folder_sheds_an_inherited_group_bit_only_on_creation() {
+fn a_private_empty_staging_folder_sheds_group_inheritance_on_creation_or_retry() {
     use std::os::unix::fs::{
         MetadataExt,
         PermissionsExt,
@@ -290,9 +290,33 @@ fn a_new_staging_folder_sheds_an_inherited_group_bit_only_on_creation() {
     assert!(make_staging_folder(&fixture.cache, guid()).expect("make a fresh folder"));
     assert_eq!(mode(&fixture.folder), required);
     std::fs::set_permissions(&fixture.folder, std::fs::Permissions::from_mode(inherited))
-        .expect("model a folder with a mode this run must not change");
-    assert!(!make_staging_folder(&fixture.cache, guid()).expect("see the existing folder"));
+        .expect("model a staging folder left by the old build");
+    let original = fixture
+        .folder
+        .metadata()
+        .expect("the original folder")
+        .ino();
+    assert!(!make_staging_folder(&fixture.cache, guid()).expect("retry a removal"));
+    assert_eq!(mode(&fixture.folder), required);
+    assert_eq!(
+        fixture.folder.metadata().expect("after retry").ino(),
+        original
+    );
+
+    let file = fixture.folder.join("keep");
+    std::fs::write(&file, b"keep").expect("give the directory another use");
+    std::fs::set_permissions(&fixture.folder, std::fs::Permissions::from_mode(inherited))
+        .expect("repeat the mode on a nonempty folder");
+    assert!(!make_staging_folder(&fixture.cache, guid()).expect("the handler checks its contents"));
     assert_eq!(mode(&fixture.folder), inherited);
+    assert_eq!(std::fs::read(&file).expect("preserved content"), b"keep");
+
+    std::fs::remove_file(&file).expect("make the directory empty again");
+    let other = inherited | libc::S_IXGRP;
+    std::fs::set_permissions(&fixture.folder, std::fs::Permissions::from_mode(other))
+        .expect("a permission outside the one change a retry recognizes");
+    assert!(!make_staging_folder(&fixture.cache, guid()).expect("leave the other mode alone"));
+    assert_eq!(mode(&fixture.folder), other);
 }
 
 /// What:

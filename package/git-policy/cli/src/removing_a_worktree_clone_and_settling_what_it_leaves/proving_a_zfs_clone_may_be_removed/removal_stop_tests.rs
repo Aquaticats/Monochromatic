@@ -416,6 +416,35 @@ fn the_unmounts_stop_says_no_force_count_ends_the_holder_that_stopped_it() {
 }
 
 /// What:
+///  A refusal of the staging folder describes its requirements without claiming a holder blocked the unmount.
+/// Why:
+///  A real refusal left an empty folder with a group bit from its cache and the clone at its slot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(message("staging-folder")).toContain("0700");
+/// ```
+#[test]
+fn a_staging_folder_refusal_explains_the_checks_without_claiming_a_holder() {
+    let stop = RemovalStop::UnmountFailed {
+        step: String::from("staging-folder"),
+        said: String::from("the handler cancelled this request"),
+    };
+    let text = stop.message();
+    for part in [
+        "staging-folder",
+        "empty",
+        "0700",
+        "cache",
+        "owner",
+        "cancelled",
+    ] {
+        assert!(text.contains(part), "{part} missing in {text}");
+    }
+    assert!(!text.contains("find what holds the clone"), "{text}");
+}
+
+/// What:
 ///  The words a shell gives the program for one printed command,
 ///  read from the part of it before the value the sentence asks a person to fill in.
 /// Why:
