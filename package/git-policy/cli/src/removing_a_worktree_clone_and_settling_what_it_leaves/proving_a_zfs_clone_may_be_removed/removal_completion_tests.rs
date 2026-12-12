@@ -207,7 +207,9 @@ fn a_healthy_removal_destroys_the_snapshots_the_head_and_the_origin_and_frees_th
     let text: String = done.text();
     assert!(text.contains("is destroyed"), "{text}");
     assert!(
-        text.contains("which frees the slot for the next add"),
+        text.contains("The worktree name can be used again")
+            && text.contains("an ordinary checkout")
+            && text.contains("a new name for a ZFS clone"),
         "{text}"
     );
 }
