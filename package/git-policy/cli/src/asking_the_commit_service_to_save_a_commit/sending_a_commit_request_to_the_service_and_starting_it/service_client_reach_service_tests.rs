@@ -335,6 +335,7 @@ fn the_first_inactive_answer_asks_the_manager_to_start_the_unit() {
                 &mut announced,
                 &mut crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ReachTrace::default(),
                 false,
+                false,
             );
             let asked_of_the_manager: Vec<String> = asked();
             let (reader, version, _release) = reached.unwrap_or_else(|failure| {
@@ -406,6 +407,7 @@ fn a_unit_the_manager_holds_no_such_unit_for_is_asked_to_start() {
                 &mut announced,
                 &mut crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ReachTrace::default(),
                 false,
+                false,
             );
             let asked_of_the_manager: Vec<String> = asked();
             let (reader, version, _release) = reached.unwrap_or_else(|failure| {
@@ -467,6 +469,7 @@ fn a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start() {
                 &mut notices,
                 &mut announced,
                 &mut crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ReachTrace::default(),
+                false,
                 false,
             )
             .expect_err("nothing answers and no manager can start anything");
@@ -764,6 +767,7 @@ fn a_greeting_four_seconds_late_lands_the_commit_and_nothing_is_restarted() {
                 &mut announced,
                 &mut crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ReachTrace::default(),
                 false,
+                false,
             )
             .expect("a greeting that is late still lands the commit");
             assert_eq!(version, PROTOCOL_VERSION);
@@ -833,6 +837,7 @@ fn a_unit_that_never_greets_ends_the_wait_at_the_start_ceiling_and_nothing_is_as
                 &mut std::io::sink(),
                 &mut announced,
                 &mut crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ReachTrace::default(),
+                false,
                 false,
             );
             let asked_of_the_manager: Vec<String> = asked();
@@ -938,6 +943,7 @@ fn a_running_unit_that_greets_nothing_ends_the_wait_without_a_restart() {
                 &mut notices,
                 &mut announced,
                 &mut crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ReachTrace::default(),
+                false,
                 false,
             );
             let asked_of_the_manager: Vec<String> = asked();
@@ -1061,6 +1067,7 @@ fn an_address_that_answers_nothing_with_no_manager_to_ask_is_named_truly() {
                 &mut announced,
                 &mut crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ReachTrace::default(),
                 false,
+                false,
             )
             .expect_err("nothing answered, so nothing is reached");
             assert!(
@@ -1160,6 +1167,7 @@ fn an_address_nothing_listens_on_is_the_service_that_did_not_start() {
                 &mut announced,
                 &mut crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ReachTrace::default(),
                 false,
+                false,
             )
             .expect_err("nothing listens, so nothing is reached");
             // No manager can be asked here, so no unit was named to one and none answered.
@@ -1222,6 +1230,7 @@ fn a_unit_the_manager_calls_failed_is_asked_to_start_again_and_the_service_is_re
                 &mut std::io::sink(),
                 &mut announced,
                 &mut crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ReachTrace::default(),
+                false,
                 false,
             );
             let asked_of_the_manager: Vec<String> = asked();
@@ -1364,6 +1373,7 @@ fn the_notice_of_a_wait_with_no_manager_reaches_the_person_before_the_wait_ends(
                 &mut announced,
                 &mut crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ReachTrace::default(),
                 false,
+                false,
             )
             .expect_err("nothing answered, so nothing is reached");
             let waited: Duration = began.elapsed();
@@ -1461,6 +1471,7 @@ fn a_start_the_manager_reports_as_under_way_is_not_described_as_never_asked_for(
                 &mut announced,
                 &mut crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ReachTrace::default(),
                 false,
+                false,
             )
             .expect_err("nothing greets while the manager says a start is under way");
             let asked_of_the_manager: Vec<String> = asked();
@@ -1536,6 +1547,7 @@ fn a_unit_the_manager_holds_no_such_unit_for_is_not_described_as_a_manager_that_
                 &mut std::io::sink(),
                 &mut announced,
                 &mut crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ReachTrace::default(),
+                false,
                 false,
             )
             .expect_err("nothing answers, and the manager holds no such unit");
