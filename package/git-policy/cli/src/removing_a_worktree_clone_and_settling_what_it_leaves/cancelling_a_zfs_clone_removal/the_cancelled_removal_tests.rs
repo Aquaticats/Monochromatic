@@ -114,6 +114,7 @@ fn an_empty_destroyed_list_does_not_promise_that_history_from_prior_attempts_sur
         WhereItStopped::InStaging,
         WhereItStopped::ByAScanAfterTheUnmount,
         WhereItStopped::ByAScanBeforeADelete,
+        WhereItStopped::AtTheRootScan,
         WhereItStopped::AtTheHeadDestroy,
         WhereItStopped::TheForcedArmsFailure,
     ] {
@@ -239,6 +240,7 @@ fn every_stop_point_says_which_one_it_is_and_where_it_stopped() {
         WhereItStopped::InStaging,
         WhereItStopped::ByAScanAfterTheUnmount,
         WhereItStopped::ByAScanBeforeADelete,
+        WhereItStopped::AtTheRootScan,
         WhereItStopped::AtTheHeadDestroy,
         WhereItStopped::TheForcedArmsFailure,
     ] {
@@ -247,6 +249,12 @@ fn every_stop_point_says_which_one_it_is_and_where_it_stopped() {
             a_cancellation(&format!("every-{stop:?}"), stop, &[], &[]);
         assert_eq!(done.stop, stop);
         let text: String = done.lines().join("\n");
+        if stop != WhereItStopped::InStaging {
+            assert!(
+                !text.contains("The request that was blocked is the removal's `unmount`"),
+                "a later stop cannot blame the unmount: {text}"
+            );
+        }
         assert!(text.contains(stop.clause()), "{stop:?}: {text}");
         assert!(
             text.contains("tank/wt/fix-flaky-test"),
