@@ -470,3 +470,47 @@ fn a_typed_forced_removal_through_the_executable_is_real_gits() {
     );
     remove(&made.fixture);
 }
+
+/// What:
+///  A registration keeping a submodule repository stops the command and gives the person one refusal.
+/// Why:
+///  A check that prints the refusal itself reports it twice and can give advice even after a concurrent removal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const modules = putSubmoduleRepositoryBesideRegistration();
+/// expect(removeWorktree().stderr.matchAll(reason)).toHaveLength(1);
+/// expect(exists(modules)).toBe(true);
+/// ```
+#[test]
+fn a_submodule_repository_in_the_registration_is_reported_once_and_kept() {
+    let fixture: Fixture = fixture("binary-typed-registered-submodule");
+    let repo: PathBuf = repository(&fixture, std::ffi::OsStr::new("repo"));
+    std::fs::write(repo.join("tracked.txt"), b"one\n").expect("a tracked file");
+    git(&fixture, &repo, &["add", "--", "tracked.txt"]);
+    git(&fixture, &repo, &["commit", "--quiet", "--message=tracked"]);
+    git(
+        &fixture,
+        &repo,
+        &["worktree", "add", "--quiet", "--detach", "../topic"],
+    );
+    let topic: PathBuf = fixture.root.join("topic");
+    let registration: String =
+        String::from_utf8(git(&fixture, &topic, &["rev-parse", "--absolute-git-dir"]).stdout)
+            .expect("the fixture's Git directory");
+    let modules: PathBuf = Path::new(registration.trim_end()).join("modules");
+    let submodule: PathBuf = modules.join("library");
+    std::fs::create_dir_all(&submodule).expect("registration holds a submodule");
+    git(&fixture, &submodule, &["init", "--quiet", "--bare"]);
+    let observed: Observed = run_wrapped(&fixture, &repo, &["worktree", "remove", "../topic"]);
+    let said: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(1), "{said}");
+    assert_eq!(
+        said.matches("keeps the `modules` folder").count(),
+        1,
+        "the caller reports the refusal once: {said}",
+    );
+    assert!(topic.join("tracked.txt").is_file());
+    assert!(submodule.join("HEAD").is_file());
+    remove(&fixture);
+}
