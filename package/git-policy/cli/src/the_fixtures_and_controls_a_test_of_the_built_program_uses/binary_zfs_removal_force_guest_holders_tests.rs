@@ -1922,15 +1922,13 @@ fn a_holder_in_a_unit_of_its_own(slot: &Path) -> u32 {
     let mut started: Child = spawn_owned(&mut command).unwrap_or_else(|error| {
         panic!("the guest's own manager is asked for a unit of its own: {error}")
     });
-    if !wait_for_the_manager_client(&mut started) {
+    let Some(status) = wait_for_the_manager_client(&mut started) else {
         let (word, _gone): (String, bool) = what_became_of(&mut started);
         panic!(
             "the guest's own manager answers `{THE_UNIT_MAKER} --unit {THE_ENDABLE_HOLDERS_UNIT}` within {} s: the kernel answered {word}",
             THE_UNITS_OWN_DEADLINE.as_secs_f64()
         );
-    }
-    let status: std::process::ExitStatus =
-        started.wait().expect("the manager client's exit status");
+    };
     assert!(
         status.success(),
         "{THE_UNIT_MAKER} could not start sleep in {} for {THE_ENDABLE_HOLDERS_UNIT}.service ({status})",
@@ -1949,27 +1947,28 @@ fn a_holder_in_a_unit_of_its_own(slot: &Path) -> u32 {
 ///  Wait,
 ///  bounded,
 ///  until one program the arm started has finished by itself,
-///  and answer whether it did.
+///  and return its exit status or nothing when the bound expires.
 /// Why:
 ///  `what_became_of` ends the child at once when it is still running,
 ///  and a manager's client ended mid-call never sends the signal it was started for,
 ///  which left the arm's cleanup waiting a minute for a unit no one asked to end.
-///  So a call whose whole work is the manager's is given time to finish,
-///  and `what_became_of` ends it only after that bound passed.
+///  The caller uses the status the bounded read already observed.
+///  Only a child still unaccounted for at the deadline needs `what_became_of`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// while (Date.now() < deadline) { if (child.exitCode !== null) return true; await sleep(20); } return false;
+/// while (Date.now() < deadline) { if (child.exitCode !== null) return child.exitCode; await sleep(20); }
+/// return undefined;
 /// ```
-fn wait_for_the_manager_client(child: &mut Child) -> bool {
+fn wait_for_the_manager_client(child: &mut Child) -> Option<std::process::ExitStatus> {
     let deadline: Instant = Instant::now() + THE_UNITS_OWN_DEADLINE;
     while Instant::now() < deadline {
-        if let Ok(Some(_status)) = child.try_wait() {
-            return true;
+        if let Ok(Some(status)) = child.try_wait() {
+            return Some(status);
         }
         std::thread::sleep(Duration::from_millis(20));
     }
-    return false;
+    return None;
 }
 
 /// What:
@@ -2005,7 +2004,7 @@ fn end_the_unit_the_arm_started() {
     let mut ended: Child = spawn_owned(&mut kill).unwrap_or_else(|error| {
         panic!("the guest's manager is asked to end the arm's own unit: {error}")
     });
-    if !wait_for_the_manager_client(&mut ended) {
+    if wait_for_the_manager_client(&mut ended).is_none() {
         let (word, _gone): (String, bool) = what_became_of(&mut ended);
         panic!(
             "the guest's manager answers `{THE_UNIT_ENDER} kill --signal=SIGKILL {THE_ENDABLE_HOLDERS_UNIT}.service` within {} s, so the signal is not sent: the kernel answered {word}",
