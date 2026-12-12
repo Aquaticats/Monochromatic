@@ -265,7 +265,7 @@ pub(crate) fn add_property(
 
 /// One number property in the shape OpenZFS returns it,
 /// whose source is the dataset itself.
-fn add_number_property(
+pub(crate) fn add_number_property(
     properties: &mut NvList,
     name: &str,
     dataset: &str,

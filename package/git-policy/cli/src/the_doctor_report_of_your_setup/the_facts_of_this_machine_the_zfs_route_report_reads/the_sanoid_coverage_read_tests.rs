@@ -36,6 +36,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 /// Dataset properties in the kernel's reply shape.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_datasets::{
     DatasetBuilder,
+    add_number_property,
     add_property,
 };
 /// One mount row from the same fixture builder as the checkout.
@@ -45,6 +46,10 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     CHECKOUT_DATASET,
     POOL,
 };
+/// The boot setting that must survive an unreadable snapshot marker.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_limits::CANMOUNT_OFF;
+/// An operating system path can hold a name that is not text.
+use std::os::unix::ffi::OsStrExt;
 /// The outcome and the correction lines the person sees.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::sanoid_report::SanoidReport;
 /// One scripted reply.
@@ -62,7 +67,7 @@ use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and
     generated_text,
 };
 /// The properties carried by the raw pool response.
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::CloneObjectFacts;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::{CloneObjectFacts, PropertyValue};
 /// A fixture makes its own store and a link to it.
 use std::path::PathBuf;
 
@@ -307,4 +312,87 @@ fn the_sanoid_check_does_not_prescribe_settings_for_a_partial_or_foreign_tree() 
     machine.expect_unknown(refused);
     machine.pool = AScriptedPool::a_healthy_machine();
     machine.expect_unknown(RECURSIVE_ROOT);
+}
+
+/// What:
+///  A malformed marker on the pool root leaves boot settings on a child visible.
+/// Why:
+///  The boot check needs every dataset even after snapshot coverage becomes unknown.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { tree, nested } = inspectPoolWithBadMarker();
+/// assert(tree.error.includes(markerName) && nested.some(setting => setting.dataset === child));
+/// ```
+#[test]
+fn an_unreadable_snapshot_marker_keeps_the_boot_settings_of_later_datasets() {
+    let mut machine = SnapshotMachine::made("coverage-marker");
+    let path = machine.fixture.checkout.join("nested");
+    let child = format!("{CHECKOUT_DATASET}/nested");
+    let nested = DatasetBuilder::healthy(&child, path.to_str().expect("the fixture path is text"))
+        .canmount(CANMOUNT_OFF)
+        .build();
+    machine.pool = machine
+        .pool
+        .answering(&child, Reading::Read(nested))
+        .answering_children(RECURSIVE_ROOT, Ok(vec![child.clone()]));
+    let mut numeric = DatasetBuilder::healthy(POOL, "none").build();
+    add_number_property(
+        &mut numeric.properties,
+        AUTO_SNAPSHOT_PROPERTY,
+        POOL,
+        u64::from(false),
+    );
+    let mut malformed = DatasetBuilder::healthy(POOL, "none").build();
+    malformed.properties.add_str(AUTO_SNAPSHOT_PROPERTY, AUTO_SNAPSHOT_OFF);
+    for facts in [numeric, malformed] {
+        machine.pool = machine.pool.answering(POOL, Reading::Read(facts));
+        let inventory = the_pool_inventory(&machine.pool, &machine.fixture.checkout, CHECKOUT_DATASET)
+            .expect("a malformed snapshot marker leaves the boot check usable");
+        let [setting] = inventory.nested.as_slice() else {
+            panic!("the walk missed the nested dataset {child}");
+        };
+        assert_eq!(setting.dataset, child);
+        assert_eq!(setting.canmount, PropertyValue::Number(CANMOUNT_OFF));
+        machine.expect_unknown(AUTO_SNAPSHOT_PROPERTY);
+    }
+}
+
+/// What:
+///  The plain file check refuses a link even when it resolves to the decided configuration.
+/// Why:
+///  Reading its target would report on a different file from the one the check names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// machine.linkConfigurationToOtherFile();
+/// machine.expectUnknown('sanoid.conf');
+/// ```
+#[test]
+fn a_symlink_in_place_of_the_sanoid_configuration_is_not_read() {
+    let machine = SnapshotMachine::made("coverage-config-link");
+    let path = &machine.fixture.places.sanoid;
+    let elsewhere = path.with_extension("elsewhere");
+    std::fs::rename(path, &elsewhere).expect("move the fixture configuration");
+    std::os::unix::fs::symlink(&elsewhere, path).expect("link to the moved configuration");
+    machine.expect_unknown("sanoid.conf");
+}
+
+/// What:
+///  A store link resolves to an existing directory with a non-text component.
+/// Why:
+///  A replacement character must never select another dataset's mount point.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// machine.linkStoreToDirectoryWithoutATextName();
+/// machine.expectUnknown('UTF-8');
+/// ```
+#[test]
+fn the_sanoid_comparison_never_substitutes_text_for_a_store_path() {
+    let machine = SnapshotMachine::made("coverage-non-text");
+    let elsewhere = machine.store.with_file_name(std::ffi::OsStr::from_bytes(&[u8::MAX]));
+    std::fs::rename(&machine.store, &elsewhere).expect("move the fixture store");
+    std::os::unix::fs::symlink(&elsewhere, &machine.store).expect("link to the moved store");
+    machine.expect_unknown("UTF-8");
 }
