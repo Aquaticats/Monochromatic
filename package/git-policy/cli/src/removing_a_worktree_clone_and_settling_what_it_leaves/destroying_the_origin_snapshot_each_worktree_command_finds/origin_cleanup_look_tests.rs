@@ -24,6 +24,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_wr
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::destroying_the_origin_snapshot_each_worktree_command_finds::origin_cleanup_look::{
     LookAnswer,
     OriginCleanupLook,
+    PendingOrigins,
     the_origin_cleanup_look,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_publication::CleanupFolder;
@@ -46,6 +47,35 @@ use std::rc::Rc;
 
 /// The moment every look records.
 const NOW: &str = "2026-11-25T09:15:01-05:00";
+
+/// A removal publishes its own record only after it unmounts and destroys the clone.
+/// This command must not ask the kernel again for an origin it has just failed to destroy.
+#[test]
+fn a_worktree_command_does_not_retry_the_record_it_has_just_created() {
+    let (common, folder) = a_folder("created-during-command");
+    let other = folder.path().join("notes.txt");
+    std::fs::write(&other, b"foreign").expect("an older entry");
+    let earlier = PendingOrigins::before_command(&common).expect("the older entry");
+    let own = an_owed_record();
+    folder.publish(&own).expect("the removal keeps its own pending origin");
+    let old_report = earlier.attempt_records(&|_| panic!("the new record is not an older origin"));
+    assert_eq!(old_report.refused, 1);
+    assert!(old_report.lines[0].contains("notes.txt"));
+    assert!(folder.path().join(&own.origin_snapshot).exists());
+    let later = PendingOrigins::before_command(&common).expect("the next command sees the origin");
+    let attempts: Cell<usize> = Cell::new(0);
+    let answer = later.attempt_records(&|record| {
+        assert_eq!(record, &own);
+        attempts.set(attempts.get() + 1);
+        return super::CleanupOutcome::Finished { destroyed: None };
+    });
+    assert_eq!(attempts.get(), 1);
+    assert_eq!(answer.finished, 1);
+    assert!(!folder.path().join(&own.origin_snapshot).exists());
+    assert_eq!(std::fs::read(other).expect("the foreign entry remains"), b"foreign");
+    std::fs::remove_dir_all(common).expect("remove the fixture");
+}
+
 
 /// One throwaway common directory with the cleanup folder made.
 fn a_folder(name: &str) -> (PathBuf, CleanupFolder) {
