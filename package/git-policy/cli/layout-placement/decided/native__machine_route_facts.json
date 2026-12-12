@@ -33,7 +33,7 @@
     "crate": "cli",
     "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
     "file": "the_cancel_command_read",
-    "why": "The checkout's cancel executable and the user allowed to run it are machine facts the doctor reads to check the ZFS route."
+    "why": "The doctor reports the command this build accepts to cancel a ZFS removal, so this reader takes its name and usage from the command grammar."
   },
   "native/machine_route_facts/the_checkout_record_read.rs": {
     "crate": "cli",
