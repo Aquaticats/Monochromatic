@@ -24,6 +24,7 @@
 //! expect(run(wrappedGit, ['worktree', 'add', '--det', '../one']).stderr).toMatch(/^monochromatic-git-policy-cli: copied /);
 //! ```
 
+use super::support::stub_manual_viewer;
 use super::worktree_copy::{
     needle,
     repository_with_rules,
@@ -152,6 +153,7 @@ fn an_abbreviated_long_option_gets_the_copy() {
 #[test]
 fn worktree_add_help_keeps_gits_output_without_a_copy_notice() {
     let fixture = fixture("worktree-add-help");
+    stub_manual_viewer(&fixture);
     let repo = repository_with_rules(&fixture, true);
     for arguments in [
         vec!["worktree", "add", "-h"],
@@ -191,6 +193,7 @@ fn worktree_add_help_keeps_gits_output_without_a_copy_notice() {
 #[test]
 fn worktree_add_help_as_a_value_or_after_the_separator_still_copies() {
     let fixture = fixture("worktree-add-help-value");
+    stub_manual_viewer(&fixture);
     let repo = repository_with_rules(&fixture, true);
     let reason = run_wrapped(
         &fixture,
