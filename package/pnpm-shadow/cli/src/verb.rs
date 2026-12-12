@@ -226,11 +226,11 @@ fn invocation(arguments: &[OsString]) -> Option<Invocation<'_>> {
     let mut words = arguments
         .iter()
         .map(OsString::as_os_str)
-        .take_while(|word| *word != "--");
+        .take_while(|word| return *word != "--");
     while let Some(word) = words.next() {
         let bytes = word.as_bytes();
         let text = word.to_str();
-        if text.is_some_and(|name| HELP_OR_VERSION_WORDS.contains(&name)) {
+        if text.is_some_and(|name| return HELP_OR_VERSION_WORDS.contains(&name)) {
             result.help_or_version = true;
             continue;
         }
@@ -249,10 +249,10 @@ fn invocation(arguments: &[OsString]) -> Option<Invocation<'_>> {
             }
             value
         } else {
-            if text.is_some_and(|name| VALUE_OPTIONS.contains(&name)) {
+            if text.is_some_and(|name| return VALUE_OPTIONS.contains(&name)) {
                 words.next()?;
             } else if result.verb.is_none() && !bytes.starts_with(b"-") {
-                if !recursive && text.is_some_and(|name| RECURSIVE_VERBS.contains(&name)) {
+                if !recursive && text.is_some_and(|name| return RECURSIVE_VERBS.contains(&name)) {
                     recursive = true;
                 } else {
                     result.verb = Some(word);

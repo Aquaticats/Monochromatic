@@ -325,7 +325,10 @@ fn the_directory_option_respects_value_boundaries_and_never_falls_back_on_bad_in
     ];
     for line in ordinary {
         let output = run_shadow(&caller, &path, line, 0);
-        assert!(String::from_utf8_lossy(&output.stderr).contains("left-pad"), "{line:?}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("left-pad"),
+            "{line:?}"
+        );
     }
 }
 
