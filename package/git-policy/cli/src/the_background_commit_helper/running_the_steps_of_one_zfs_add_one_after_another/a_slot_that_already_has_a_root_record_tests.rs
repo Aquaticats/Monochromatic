@@ -24,8 +24,9 @@ fn a_previous_slots_identity_keeps_a_fresh_add_off_the_clone_route() {
     std::fs::create_dir_all(&parent).expect("prepare the checkout");
     let folder = root.join("identities");
     let name = "event-live";
-    let reason =
-        || why_a_new_folder_cannot_be_recorded(&root, name, SlotIdentityStore::open(&folder));
+    let reason = || {
+        return why_a_new_folder_cannot_be_recorded(&root, name, SlotIdentityStore::open(&folder));
+    };
     assert!(
         reason().is_some(),
         "a missing store cannot serve a new mount"
