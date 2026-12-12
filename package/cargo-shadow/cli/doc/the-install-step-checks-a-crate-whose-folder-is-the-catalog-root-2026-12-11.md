@@ -1,12 +1,10 @@
 # The install step checks a crate whose folder is the catalog root
 
-Unapproved and non-final;
-only the project owner declares completion.
-Written by a session (an agent) on 2026-12-11 as Round 874,
-from the owner's answer of 2026-12-11 in
-`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`
-("`cargo-shadow` catalog-root crate support",
-the shim install step extension).
+This agent record is unapproved.
+Only the project owner declares completion.
+The 2026-12-11 run recorded as Round 874 implements the [catalog root decision][root-crate] for the install step.
+
+[root-crate]: ../../../../doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md
 
 ## What the step did until this round
 
@@ -42,9 +40,8 @@ finding N-1).
   A skip now says nothing to a person,
   which is what the README says of a workspace without a `Cargo.lock`.
 - `write_stamp` takes the crate root the step read instead of rebuilding it from the crate dir.
-  A stamp that recorded `./Cargo.lock` where the next call asks about `Cargo.lock`
-  never answered,
-  and a crate at the catalog root would have been re-checked on every call.
+  A stamp recording `./Cargo.lock` missed the next lookup for `Cargo.lock`.
+  This would have forced a recheck on every call at the catalog root.
   A control found this before the change:
   `a_crate_at_the_catalog_root_has_its_stale_lockfile_updated_and_then_costs_no_cargo`,
   which was red on the first form of the change.
@@ -56,10 +53,9 @@ Every control is in `src/install_step_tests.rs` unless this page names another f
 - A single crate at the catalog root,
   holding `Cargo.toml` and `Cargo.lock`:
   `a_crate_at_the_catalog_root_has_its_stale_lockfile_updated_and_then_costs_no_cargo`
-  brings its stale lockfile in line and then reads back the pass it recorded under `.`,
-  and `a_crate_at_the_catalog_root_is_held_to_the_catalog_policy`
-  refuses a release the policy refuses,
-  restores the lockfile and finds no skip line.
+  brings its stale lockfile in line and then reads back the pass it recorded under `.`.
+  The policy test rejects a disallowed release and checks the restored lockfile and the absence of a skip line.
+  Its name is `a_crate_at_the_catalog_root_is_held_to_the_catalog_policy`.
 - A member of a workspace whose root is the catalog root and holds a root crate:
   `a_member_is_checked_through_the_workspace_lockfile_at_the_catalog_root`,
   run from the member and from the root,
@@ -80,17 +76,13 @@ Every control is in `src/install_step_tests.rs` unless this page names another f
   and `an_exclude_that_names_another_folder_keeps_the_member_in_the_workspace`
   for an `exclude` that is about some other folder.
 
-Each of these was red on the code before the change,
-and their panic messages quote the old skip line:
-`keep/red-controls-on-the-code-2026-12-11.log` in
-`~/temp/agent/cargo-shadow-cli-catalog-root-crate-in-shim-install-step-scratch/`
-holds that run,
-seven controls failed and the two neighbouring controls passed.
+The original run recorded seven failing controls and two passing neighbours.
+The panic messages quoted the old skip line.
+The log was `keep/red-controls-on-the-code-2026-12-11.log` in the run's scratch folder.
 
 ## How cargo decides these layouts, measured
 
-`cargo metadata --offline --no-deps --format-version 1` run in each fixture
-answered these workspace roots
+Each fixture reported a workspace root through `cargo metadata --offline --no-deps --format-version 1`
 (cargo 1.102.0-nightly,
 `17f7fa48a`,
 2026-12-05,
@@ -124,8 +116,8 @@ and follows `exclude` because cargo does.
 
 The stamps and the remembered policy passes are filed under the crate dir,
 which is `.` for the catalog root,
-so that crate's files are `.cache/cargo-shadow/stamps/..json` and
-`.cache/cargo-shadow/verified/..<digest>.ok`.
+so the stamp is `.cache/cargo-shadow/stamps/..json`.
+The verification file is `.cache/cargo-shadow/verified/..<digest>.ok`.
 Both names are derived from the crate dir and nothing reads them but this tool.
 The `./Cargo.lock` a journal line prints for such a crate comes from the same spelling.
 
@@ -149,8 +141,8 @@ No line says the step checks nothing,
 and the fixture gained `.cache/cargo-shadow/stamps/..json`,
 `.cache/cargo-shadow/verified/..<digest>.ok`,
 the journal folder and the lock file.
-The run's two streams are `keep/end-to-end-root-run-stderr.log` and
-`keep/end-to-end-root-run-stdout.json`.
+The run wrote standard error to `keep/end-to-end-root-run-stderr.log`.
+It wrote standard output to `keep/end-to-end-root-run-stdout.json`.
 
 ## How the shim and repository commands agree
 
@@ -176,8 +168,9 @@ The Git reader takes that name or an empty relative path and reads the root's ow
 ## What was run, by whom, and what it shows
 
 This session (an agent) ran the crate's own tasks and the linter over the touched paths on 2026-12-11.
-The logs a reader needs are in
-`~/temp/agent/cargo-shadow-cli-catalog-root-crate-in-shim-install-step-scratch/keep/`:
+The run used this scratch folder for the logs it produced.
+
+`~/temp/agent/cargo-shadow-cli-catalog-root-crate-in-shim-install-step-scratch/keep/`
 
 - `red-controls-on-the-code-2026-12-11.log`:
   seven of the round's controls failing on the code before it,
@@ -205,11 +198,10 @@ The logs a reader needs are in
 - `end-to-end-root-run-stderr.log` and `end-to-end-root-run-stdout.json`:
   the run of the built binary quoted above.
 
-Three doc-comment reflows in `src/workspace.rs`,
-`src/workspace_tests.rs` and `src/install_step_tests.rs`
-follow the linter's own `--fix` for its line-break rule,
-and they came after the test task ran;
-`cargo fmt --check` and `cargo check --tests` were run again after them and ended clean.
+After the test run,
+the linter reflowed comments in `src/workspace.rs`,
+`src/workspace_tests.rs` and `src/install_step_tests.rs`.
+The subsequent `cargo fmt --check` and `cargo check --tests` both passed.
 
 No process,
 unit or container of this round is left running;
