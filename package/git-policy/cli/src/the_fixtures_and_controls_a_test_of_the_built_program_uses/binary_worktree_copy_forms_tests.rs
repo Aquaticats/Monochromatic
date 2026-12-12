@@ -152,6 +152,10 @@ fn worktree_add_help_keeps_gits_output_without_a_copy_notice() {
     stub_manual_viewer(&fixture);
     let repo = repository_with_rules(&fixture, true);
     for arguments in [
+        vec!["worktree", "-h", "add"],
+        vec!["worktree", "--help", "add"],
+        vec!["worktree", "--help-all", "add"],
+        vec!["worktree", "-hh", "add"],
         vec!["worktree", "add", "-h"],
         vec!["worktree", "add", "--help"],
         vec!["worktree", "add", "--help-all"],
