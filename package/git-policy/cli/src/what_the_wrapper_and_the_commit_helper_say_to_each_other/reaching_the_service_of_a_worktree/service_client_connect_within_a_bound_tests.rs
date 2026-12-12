@@ -272,7 +272,7 @@ fn the_connect_bound_is_the_silence_a_working_service_keeps() {
 #[test]
 fn a_zfs_retry_cannot_wait_for_space_in_the_commit_server_queue() {
     let full = a_full_queue("retry-full");
-    let failure = connect_within_for(&Bind::Path(full.socket.clone()),Duration::ZERO)
+    let failure = connect_within_for(&Bind::Path(full.socket.clone()), Duration::ZERO)
         .expect_err("the unserved listener has no room for the retry");
-    assert_eq!(failure.kind(),std::io::ErrorKind::WouldBlock);
+    assert_eq!(failure.kind(), std::io::ErrorKind::WouldBlock);
 }

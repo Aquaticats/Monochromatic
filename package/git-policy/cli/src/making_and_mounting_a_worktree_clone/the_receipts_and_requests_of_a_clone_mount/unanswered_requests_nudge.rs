@@ -195,10 +195,10 @@ pub(crate) fn ask_for_a_nudge(
     folder: &UnansweredRequests,
     name: EntryName,
     entry: &RequestEntry,
-    offer: &mut dyn FnMut(String,String),
+    offer: &mut dyn FnMut(String, String),
 ) -> Option<EntryName> {
     let gaps: TheGaps = the_gaps()?;
-    return claim_and_offer(folder,name,entry,SystemTime::now(),&gaps,offer);
+    return claim_and_offer(folder, name, entry, SystemTime::now(), &gaps, offer);
 }
 
 /// What:
@@ -217,11 +217,14 @@ pub(crate) fn claim_and_offer(
     entry: &RequestEntry,
     now: SystemTime,
     gaps: &TheGaps,
-    offer: &mut dyn FnMut(String,String),
+    offer: &mut dyn FnMut(String, String),
 ) -> Option<EntryName> {
-    let winner = claim_when_due(folder,name,entry,now,gaps)?;
-    let claim = RequestEntry {outcome:RequestOutcome::Claimed, ..entry.clone()};
-    offer(winner.file_name(),claim.text());
+    let winner = claim_when_due(folder, name, entry, now, gaps)?;
+    let claim = RequestEntry {
+        outcome: RequestOutcome::Claimed,
+        ..entry.clone()
+    };
+    offer(winner.file_name(), claim.text());
     return Some(winner);
 }
 

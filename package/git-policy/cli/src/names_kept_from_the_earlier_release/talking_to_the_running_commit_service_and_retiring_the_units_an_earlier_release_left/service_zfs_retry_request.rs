@@ -40,12 +40,27 @@ use std::time::Duration;
 /// ```ts
 /// return stream.sameAccount && stream.tryWrite(frame) === frame.length;
 /// ```
-fn send_to(address: &Bind, git_dir: &Path, attempt: String, claim: String) -> bool {
-    let Ok(mut stream) = connect_within_for(address,Duration::ZERO) else {return false;};
-    if !connection_is_this_account(&stream) || stream.set_nonblocking(true).is_err() {return false;}
-    let mut line = encode_client(&ClientMessage::RetryZfs {git_dir:git_dir.to_path_buf(),attempt,claim});
+fn send_to(
+    address: &Bind,
+    git_dir: &Path,
+    attempt: String,
+    claim: String,
+) -> bool {
+    let Ok(mut stream) = connect_within_for(address, Duration::ZERO) else {
+        return false;
+    };
+    if !connection_is_this_account(&stream) || stream.set_nonblocking(true).is_err() {
+        return false;
+    }
+    let mut line = encode_client(&ClientMessage::RetryZfs {
+        git_dir: git_dir.to_path_buf(),
+        attempt,
+        claim,
+    });
     line.push('\n');
-    return stream.write(line.as_bytes()).is_ok_and(|count| return count == line.len());
+    return stream
+        .write(line.as_bytes())
+        .is_ok_and(|count| return count == line.len());
 }
 
 /// What:
@@ -58,11 +73,19 @@ fn send_to(address: &Bind, git_dir: &Path, attempt: String, claim: String) -> bo
 /// const address = socketOf(runtimeDir(), instanceOf(gitDir));
 /// if (address) sendTo(address, gitDir, attempt, claim);
 /// ```
-pub(crate) fn offer(git_dir: &Path,attempt:String,claim:String) {
-    let Some(runtime) = runtime_directory() else {return;};
-    let Ok(instance) = try_instance_of(git_dir) else {return;};
-    let address = socket_address_of(&runtime,&instance);
-    let _offered = send_to(&address,git_dir,attempt,claim);
+pub(crate) fn offer(
+    git_dir: &Path,
+    attempt: String,
+    claim: String,
+) {
+    let Some(runtime) = runtime_directory() else {
+        return;
+    };
+    let Ok(instance) = try_instance_of(git_dir) else {
+        return;
+    };
+    let address = socket_address_of(&runtime, &instance);
+    let _offered = send_to(&address, git_dir, attempt, claim);
 }
 
 /// Real sockets with an absent and a deliberately silent listener.

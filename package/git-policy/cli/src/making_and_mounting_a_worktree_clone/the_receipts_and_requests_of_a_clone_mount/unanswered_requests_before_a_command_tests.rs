@@ -112,9 +112,10 @@ fn the_check_reads_nothing_without_a_folder_and_removes_an_answered_entry() {
     let (requests, receipts, root): (UnansweredRequests, ReceiptsFolder, PathBuf) =
         folders("check-no-folder");
     let common_dir: PathBuf = root.join("git");
-    check_before_a_command(Some(common_dir.as_path()),
+    check_before_a_command(
+        Some(common_dir.as_path()),
         #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
-        |_,_| panic!("no folder means no retry"),
+        |_, _| panic!("no folder means no retry"),
     );
     assert!(
         !common_dir.join(crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_folder::REQUESTS_FOLDER_NAME)
@@ -212,9 +213,10 @@ fn a_repository_with_no_common_directory_reads_nothing() {
     // What: the call takes no path at all, which is the answer a layout this reader declines gives.
     // Why:  it can neither stat, list nor unlink anything, so the command pays nothing for a repository the
     //       wrapper could not place (the design's L18 and A12).
-    check_before_a_command(None,
+    check_before_a_command(
+        None,
         #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
-        |_,_| panic!("no common directory means no retry"),
+        |_, _| panic!("no common directory means no retry"),
     );
 }
 

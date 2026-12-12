@@ -76,8 +76,10 @@ pub(crate) fn checks_this_thread_made() -> usize {
 /// ```
 pub fn check_before_a_command(
     common_dir: Option<&Path>,
-    #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
-    mut offer: impl FnMut(String,String),
+    #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))] mut offer: impl FnMut(
+        String,
+        String,
+    ),
 ) {
     let Some(where_the_git_directory_is) = common_dir else {
         return;
@@ -89,7 +91,9 @@ pub fn check_before_a_command(
     CHECKS_THIS_THREAD_MADE.with(|count| return count.set(count.get() + 1));
     let folder: UnansweredRequests =
         UnansweredRequests::in_the_common_dir(where_the_git_directory_is);
-    check_with_receipts(&folder, &ReceiptsFolder::live(),
+    check_with_receipts(
+        &folder,
+        &ReceiptsFolder::live(),
         #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
         &mut offer,
     );
@@ -110,8 +114,10 @@ pub fn check_before_a_command(
 fn check_with_receipts(
     folder: &UnansweredRequests,
     receipts: &ReceiptsFolder,
-    #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
-    offer: &mut dyn FnMut(String, String),
+    #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))] offer: &mut dyn FnMut(
+        String,
+        String,
+    ),
 ) {
     if !folder.stands() {
         return;
@@ -122,7 +128,7 @@ fn check_with_receipts(
             continue;
         }
         #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
-        super::unanswered_requests_nudge::ask_for_a_nudge(folder,name,&entry,offer);
+        super::unanswered_requests_nudge::ask_for_a_nudge(folder, name, &entry, offer);
         #[cfg(not(all(target_os = "linux", feature = "zfs-lost-event-nudge")))]
         let _no_nudge_in_this_build = name;
     }
@@ -145,10 +151,15 @@ pub(super) fn the_receipt_answers(
 
 /// A control that only examines the receipt must never send anything to an account's live service.
 #[cfg(test)]
-fn check_at(folder: &UnansweredRequests, receipts: &ReceiptsFolder) {
-    check_with_receipts(folder, receipts,
+fn check_at(
+    folder: &UnansweredRequests,
+    receipts: &ReceiptsFolder,
+) {
+    check_with_receipts(
+        folder,
+        receipts,
         #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
-        &mut |_,_| panic!("a build without measured gaps cannot deliver a request"),
+        &mut |_, _| panic!("a build without measured gaps cannot deliver a request"),
     );
 }
 

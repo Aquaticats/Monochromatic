@@ -171,7 +171,9 @@ fn this_build_ships_no_gaps() {
         .record_the_request(&waiting())
         .expect("the control plants an entry");
     assert_eq!(
-        ask_for_a_nudge(&requests, name, &waiting(), &mut |_,_| panic!("a build without gaps never sends")),
+        ask_for_a_nudge(&requests, name, &waiting(), &mut |_, _| panic!(
+            "a build without gaps never sends"
+        )),
         None,
         "a build whose gaps are not measured claims nothing"
     );
@@ -492,24 +494,55 @@ fn a_common_directory_the_command_cannot_write_in_claims_nothing() {
 
 #[test]
 fn the_command_offers_the_published_claim_once_and_a_lost_handoff_is_retryable() {
-    let requests=folder("the-command-hands-a-claim-to-the-server");
-    let entry=waiting();
-    let name=requests.record_the_request(&entry).expect("the wait stands");
-    let now=SystemTime::now()+STATED.longest;
-    let mut messages=Vec::new();
-    let winner=super::claim_and_offer(&requests,name,&entry,now,&STATED,&mut |attempt,claim| {
-        let (held,current)=requests.the_entries().pop().expect("the claim must precede the message");
-        assert_eq!(current.outcome,RequestOutcome::Claimed);
-        assert_eq!(held.file_name(),attempt);
-        assert_eq!(current.text(),claim);
-        messages.push((attempt,claim));
-    }).expect("a due request wins one link");
-    assert_eq!(messages.len(),1);
-    assert!(super::claim_and_offer(&requests,name,&entry,now,&STATED,&mut |_,_| panic!("a lost link cannot send")).is_none());
-    let (latest,claim)=requests.the_entries().pop().expect("a lost message keeps its retry");
-    assert_eq!(latest,winner);
-    assert!(super::claim_and_offer(&requests,latest,&claim,now+STATED.longest,&STATED,&mut |attempt,text| messages.push((attempt,text))).is_some());
-    assert_eq!(messages.len(),2);
-    assert_ne!(messages[0].0,messages[1].0);
-    assert_eq!(messages[0].1,messages[1].1);
+    let requests = folder("the-command-hands-a-claim-to-the-server");
+    let entry = waiting();
+    let name = requests
+        .record_the_request(&entry)
+        .expect("the wait stands");
+    let now = SystemTime::now() + STATED.longest;
+    let mut messages = Vec::new();
+    let winner = super::claim_and_offer(
+        &requests,
+        name,
+        &entry,
+        now,
+        &STATED,
+        &mut |attempt, claim| {
+            let (held, current) = requests
+                .the_entries()
+                .pop()
+                .expect("the claim must precede the message");
+            assert_eq!(current.outcome, RequestOutcome::Claimed);
+            assert_eq!(held.file_name(), attempt);
+            assert_eq!(current.text(), claim);
+            messages.push((attempt, claim));
+        },
+    )
+    .expect("a due request wins one link");
+    assert_eq!(messages.len(), 1);
+    assert!(
+        super::claim_and_offer(&requests, name, &entry, now, &STATED, &mut |_, _| panic!(
+            "a lost link cannot send"
+        ))
+        .is_none()
+    );
+    let (latest, claim) = requests
+        .the_entries()
+        .pop()
+        .expect("a lost message keeps its retry");
+    assert_eq!(latest, winner);
+    assert!(
+        super::claim_and_offer(
+            &requests,
+            latest,
+            &claim,
+            now + STATED.longest,
+            &STATED,
+            &mut |attempt, text| messages.push((attempt, text))
+        )
+        .is_some()
+    );
+    assert_eq!(messages.len(), 2);
+    assert_ne!(messages[0].0, messages[1].0);
+    assert_eq!(messages[0].1, messages[1].1);
 }
