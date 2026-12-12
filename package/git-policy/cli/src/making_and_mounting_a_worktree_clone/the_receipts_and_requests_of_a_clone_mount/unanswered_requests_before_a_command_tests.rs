@@ -224,3 +224,8 @@ fn a_repository_with_no_common_directory_reads_nothing() {
 #[cfg(feature = "zfs-lost-event-nudge")]
 #[path = "unanswered_requests_while_the_helper_runs_tests.rs"]
 mod while_the_helper_runs;
+
+/// A separate clock drives the wait and the ordinary command against the same folder.
+#[cfg(feature = "zfs-lost-event-nudge")]
+#[path = "unanswered_requests_during_a_wait_tests.rs"]
+mod during_a_wait;
