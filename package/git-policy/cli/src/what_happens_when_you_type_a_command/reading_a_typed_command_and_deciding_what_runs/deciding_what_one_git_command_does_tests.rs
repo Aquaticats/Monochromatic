@@ -652,7 +652,7 @@ fn repository_with_rules_file(root: &Path) -> (PathBuf, PathBuf) {
 fn settled_facts(action: Action) -> crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::CopyFacts{
     match action {
         Action::ForwardSettled {
-            copy,
+            copy: Some(copy),
             ..
         } => return *copy,
         other => panic!("expected a settled forward, got {other:?}"),
