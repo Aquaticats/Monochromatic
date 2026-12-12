@@ -148,6 +148,11 @@ pub(crate) async fn relink_with(
                 },
                 ..
             }) => repaired += 1,
+            // A service runs the tool inline. Another hand-over would leave the result unproved.
+            Some(Finding {
+                outcome: Outcome::Queued { detail, .. },
+                ..
+            }) => failures.push(format!("{}: another job was queued instead of running the tool ({detail})", tool.name())),
             Some(Finding {
                 outcome:
                     Outcome::Failed {

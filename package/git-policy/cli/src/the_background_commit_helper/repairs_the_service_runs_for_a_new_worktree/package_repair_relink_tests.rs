@@ -464,7 +464,7 @@ fn a_handed_over_relinks_line_names_the_queue_and_the_record() {
         held.work_dir.display()
     );
     let finding: Finding = handed_over(RelinkTool::Pnpm, 2_100, destination.as_path(), &held);
-    let Outcome::Repaired {
+    let Outcome::Queued {
         detail,
         ..
     } = &finding.outcome
@@ -524,7 +524,7 @@ fn the_record_the_handed_over_line_names_is_the_one_the_queue_holds() {
         "the queue holds this add's own record: {queued:?}"
     );
     let finding: Finding = handed_over(RelinkTool::Pnpm, 2_100, destination.as_path(), &held);
-    let Outcome::Repaired {
+    let Outcome::Queued {
         detail,
         ..
     } = &finding.outcome

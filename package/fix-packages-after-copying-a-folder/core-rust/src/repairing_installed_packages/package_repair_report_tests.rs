@@ -115,6 +115,43 @@ fn a_mix_prints_both_kinds_unless_quiet() {
     assert!(quiet.contains("run Toolchain instead"), "{quiet}");
 }
 
+/// What:
+///  A service receipt and an inline repair share one line, even with a separate failure.
+/// Why:
+///   The add times the hand-over. Only the service can time the queued tool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = render(path, [finished, queued, failed], false);
+/// assert(line.includes('queued') && !line.includes('work at its new location'));
+/// ```
+#[test]
+fn a_queue_receipt_never_promises_working_packages() {
+    let received: Finding = Finding {
+        tool: Tool::Pnpm,
+        outcome: Outcome::Queued {
+            detail: String::from("pnpm record"),
+            millis: 300,
+        },
+    };
+    let repairs: [Finding; 2] = [worked(Tool::Cargo, 2_100), received];
+    let line: String = render(destination().as_path(), &repairs, false);
+    assert!(line.contains("Cargo detail in 2.1 s"), "{line}");
+    assert!(line.contains("pnpm record, queued in 0.3 s"), "{line}");
+    assert!(!line.contains("work at its new location"), "{line}");
+    assert_eq!(line.lines().count(), 1, "{line}");
+    assert!(render(destination().as_path(), &repairs, true).is_empty());
+
+    let mut partial: Vec<Finding> = repairs.to_vec();
+    partial.push(failed(Tool::Toolchain));
+    let loud: String = render(destination().as_path(), &partial, false);
+    assert!(loud.contains("part of"), "{loud}");
+    assert!(loud.contains("queued") && loud.contains("run Toolchain instead"), "{loud}");
+    let quiet: String = render(destination().as_path(), &partial, true);
+    assert_eq!(quiet.lines().count(), 1, "{quiet}");
+    assert!(quiet.contains("run Toolchain instead"), "{quiet}");
+}
+
 /// When some repair failed the success line says it covers part of the state,
 /// so it is not read as the whole.
 #[test]

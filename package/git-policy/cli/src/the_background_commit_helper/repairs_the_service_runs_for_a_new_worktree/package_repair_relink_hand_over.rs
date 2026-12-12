@@ -122,10 +122,10 @@ pub(crate) fn handed_over(
     record: &WrittenRecord,
 ) -> Finding {
     let (as_report, detail): (Tool, &str) = match tool {
-        RelinkTool::Pnpm => (Tool::Pnpm, "pnpm will relink the copied node_modules here"),
+        RelinkTool::Pnpm => (Tool::Pnpm, "pnpm will try to relink the copied node_modules here"),
         RelinkTool::Toolchain => (
             Tool::Toolchain,
-            "mpm-shadow will rebuild the toolchain links here",
+            "mpm-shadow will try to rebuild the toolchain links here",
         ),
     };
     tracing::debug!(
@@ -159,7 +159,7 @@ pub(crate) fn handed_over(
     );
     return Finding {
         tool: as_report,
-        outcome: Outcome::Repaired {
+        outcome: Outcome::Queued {
             detail: format!(
                 "{detail}, because the commit service runs it after this command returns; its record {id} shows its progress in {progress}"
             ),

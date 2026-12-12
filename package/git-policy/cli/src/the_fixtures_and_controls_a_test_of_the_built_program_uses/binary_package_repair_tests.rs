@@ -161,7 +161,10 @@ fn available_or_acknowledged(
     return false;
 }
 
-/// Words of the line that reports a repair that worked.
+/// Both a receipt and a completed repair name the destination.
+const REPORT_WORDS: &str = "package-manager state of";
+
+/// Only a completed repair can make this claim.
 const REPAIRED_WORDS: &str = "work at its new location";
 
 /// Words of the line that reports a repair that could not finish.
@@ -1087,7 +1090,7 @@ fn pnpm_runs_in_the_new_worktree_only() {
         "{lines:?}"
     );
     assert!(
-        stderr_of(&created).contains(REPAIRED_WORDS),
+        stderr_of(&created).contains(REPORT_WORDS),
         "{}",
         stderr_of(&created)
     );
@@ -1156,7 +1159,7 @@ fn no_checkout_and_the_opt_out_start_nothing() {
     );
     for printed in [stderr_of(&bare), stderr_of(&opted_out)] {
         assert!(
-            !printed.contains(REPAIRED_WORDS) && !printed.contains(PENDING_WORDS),
+            !printed.contains(REPORT_WORDS) && !printed.contains(PENDING_WORDS),
             "{printed}"
         );
     }
@@ -1492,7 +1495,7 @@ fn quiet_runs_the_repair_and_says_nothing_about_success() {
     let created: Observed = add(&fixture, repo.as_path(), &["--quiet"], "one", "../one");
     assert_eq!(recorded(record.as_path()).len(), 1);
     assert!(
-        !stderr_of(&created).contains(REPAIRED_WORDS),
+        !stderr_of(&created).contains(REPORT_WORDS),
         "{}",
         stderr_of(&created)
     );
@@ -1529,7 +1532,7 @@ fn a_failing_pnpm_never_fails_the_add() {
     let printed: String = stderr_of(&created);
     let line: &str = printed
         .lines()
-        .find(|line: &&str| return line.contains("package-manager state of"))
+        .find(|line: &&str| return line.contains(REPORT_WORDS))
         .expect("one line about the repair");
     assert!(
         !line.contains(REPAIRED_WORDS),

@@ -1,6 +1,6 @@
 //! What:
 //!  What a worktree repair tells the person:
-//! one line when the repairs worked,
+//! one line for repairs finished or queued,
 //! and one plain line per repair that could not
 //!  finish,
 //! each naming the command that finishes it;
@@ -14,7 +14,7 @@
 //! and which,
 //! so a
 //!  failure is always printed (even under `--quiet`,
-//! which silences only the report of success).
+//! which silences only the reports of completed and queued work).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -33,7 +33,7 @@ use std::time::Duration;
 /// What:
 ///  The tool a finding is about.
 /// Why:
-///   The success line names the tools that did work.
+///   The report names tools that ran and tools the service will try.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -52,12 +52,12 @@ pub enum Tool {
 /// What:
 ///  How one repair ended.
 /// Why:
-///   A success carries what was done and how long it took;
-/// a failure carries the reason and the command that finishes it.
+///   A completed repair and a queue receipt measure different work.
+/// A failure carries the reason and the command that finishes it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Outcome = { kind: 'repaired'; detail: string; millis: number } | { kind: 'failed'; reason: string; runInstead: string };
+/// type Outcome = { kind: 'repaired' | 'queued'; detail: string; millis: number } | { kind: 'failed'; reason: string; runInstead: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Outcome {
@@ -69,8 +69,14 @@ pub enum Outcome {
         /// Wall time in milliseconds.
         millis: u128,
     },
-    /// The repair could not finish;
-    /// the worktree is usable but still holds the source's state for this tool.
+    /// The service accepted work whose result is not yet known.
+    Queued {
+        /// The requested work and where to check it.
+        detail: String,
+        /// Wall time of the hand-over in milliseconds.
+        millis: u128,
+    },
+    /// The tool did not finish and can have changed the copied state.
     Failed {
         /// Why,
         /// in a phrase.
@@ -258,7 +264,7 @@ fn single_line(text: &str) -> String {
 /// What:
 ///  The lines to print for one worktree:
 /// failures always,
-/// successes unless quiet.
+/// completed and queued work unless quiet.
 /// Why:
 ///   Under `--quiet` the add prints nothing it can leave out,
 /// but a worktree that still needs a command is never silent.
@@ -274,26 +280,38 @@ pub fn render(
 ) -> String {
     let shown: String = destination.display().to_string();
     let mut text: String = String::new();
-    let mut worked: Vec<String> = Vec::new();
+    let mut reports: Vec<String> = Vec::new();
+    let mut queued: bool = false;
     let mut partial: bool = false;
     for finding in findings {
         match &finding.outcome {
             Outcome::Repaired {
                 detail,
                 millis,
-            } => worked.push(format!("{detail} in {}", seconds(*millis))),
+            } => reports.push(format!("{detail} in {}", seconds(*millis))),
+            Outcome::Queued {
+                detail,
+                millis,
+            } => {
+                queued = true;
+                reports.push(format!("{detail}, queued in {}", seconds(*millis)));
+            }
             Outcome::Failed {
                 ..
             } => partial = true,
         }
     }
-    if !worked.is_empty() && !quiet {
+    if !reports.is_empty() && !quiet {
         let scope: &str = if partial {
             "part of the package-manager state"
         } else {
             "the package-manager state"
         };
-        text.push_str(format!("monochromatic-git-policy-cli: made {scope} of {shown} work at its new location: {}.\n", worked.join("; ")).as_str());
+        if queued {
+            text.push_str(format!("monochromatic-git-policy-cli: {scope} of {shown} has work queued: {}.\n", reports.join("; ")).as_str());
+        } else {
+            text.push_str(format!("monochromatic-git-policy-cli: made {scope} of {shown} work at its new location: {}.\n", reports.join("; ")).as_str());
+        }
     }
     for finding in findings {
         if let Outcome::Failed {
