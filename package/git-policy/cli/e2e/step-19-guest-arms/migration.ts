@@ -150,6 +150,7 @@ const writeTheUnitsForTheMigratedCheckout: string = `${installedProgram} monochr
  Ask the running manager which checkout would trigger the boot service.
 
  @param checkout - expected path for this phase of the switch
+
  @returns commands that refuse a stale dependency even if the service file looks correct
  */
 function requireLoadedCheckout(checkout: string,): readonly string[] {
