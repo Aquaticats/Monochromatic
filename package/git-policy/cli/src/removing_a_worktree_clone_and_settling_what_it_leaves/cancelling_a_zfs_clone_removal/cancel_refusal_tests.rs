@@ -162,6 +162,24 @@ fn every_arm_says_what_it_found_and_the_way_forward() {
 }
 
 #[test]
+fn keeping_the_staging_folder_does_not_undo_the_confirmed_mount() {
+    let reason = "the staging claim folder does not exist";
+    let refusal = CancelRefusal::TheStagedStateIsKept {
+        step: String::from("claim-folder"),
+        said: String::from(reason),
+    };
+    let message = refusal.message();
+    assert_eq!(refusal.exit_code(), THE_OPERATION_FAILED);
+    assert!(message.contains(reason), "{message}");
+    assert!(message.contains("claim-folder"), "{message}");
+    assert!(message.contains("the clone at its slot"), "{message}");
+    assert!(message.contains("staging cleanup"), "{message}");
+    assert!(message.contains("zfs: staging"), "{message}");
+    assert!(!message.contains("not reversed"), "{message}");
+    assert!(!message.contains("git worktree remove"), "{message}");
+}
+
+#[test]
 fn the_unknown_outcome_names_the_snapshot_its_guid_and_the_removal_to_resume() {
     let refusal: CancelRefusal = CancelRefusal::AnUnknownOutcome {
         snapshot: String::from("tank/clone@sanoid-hourly-2026-11-22_03"),
