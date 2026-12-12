@@ -367,6 +367,68 @@ fn a_helper_killed_before_it_records_leaves_the_claim_and_the_attempt_under_it()
 /// no link,
 /// no claim,
 /// and no line.
+/// A killed helper may leave both a readable claim and an empty attempt.
+/// The next result must be readable before either lower name goes.
+#[test]
+fn a_recorded_nudge_leaves_one_durable_result_with_the_original_request_time() {
+    let requests = folder("record-a-nudge-after-an-empty-attempt");
+    let original = waiting();
+    let first = requests.record_the_request(&original).expect("waiting request");
+    let empty = EntryName { guid: first.guid, attempt: first.attempt + 1 };
+    let held = std::fs::File::create_new(requests.path().join(empty.file_name())).expect("empty claim");
+    held.set_permissions(std::os::unix::fs::PermissionsExt::from_mode(0o600)).expect("private claim");
+    let claim = claim_the_next_attempt(&requests, first, &original).expect("claim beyond the empty attempt");
+    let claimed = RequestEntry { outcome: RequestOutcome::Claimed, ..original.clone() };
+    assert_eq!(requests.attempts_of(guid()), [first.attempt, empty.attempt, claim.attempt]);
+    assert!(requests.record_the_nudge_result(claim, &claimed, RequestOutcome::Nudged));
+    assert_eq!(requests.attempts_of(guid()), [claim.attempt]);
+    let result = RequestEntry { outcome: RequestOutcome::Nudged, ..original };
+    assert_eq!(requests.the_entries(), [(claim, result.clone())]);
+    assert!(!requests.record_the_nudge_result(claim, &claimed, RequestOutcome::RefusedGate));
+    assert_eq!(requests.the_entries(), [(claim, result)]);
+}
+
+/// The helper's promise covers its own attempt only.
+/// A later retry wins even if the earlier helper finishes first.
+#[test]
+fn a_late_helper_leaves_a_new_claim_and_all_of_its_lower_attempts_untouched() {
+    let requests = folder("an-older-helper-cannot-compete-with-a-newer-claim");
+    let original = waiting();
+    let first = requests.record_the_request(&original).expect("waiting request");
+    let old = claim_the_next_attempt(&requests, first, &original).expect("first helper");
+    let claimed = RequestEntry { outcome: RequestOutcome::Claimed, ..original.clone() };
+    let new = claim_the_next_attempt(&requests, old, &claimed).expect("later helper");
+    assert!(!requests.record_the_nudge_result(old, &claimed, RequestOutcome::Nudged));
+    assert_eq!(requests.attempts_of(guid()), [first.attempt, old.attempt, new.attempt]);
+    assert_eq!(requests.the_entries(), [(new, claimed.clone())]);
+    assert!(requests.record_the_nudge_result(new, &claimed, RequestOutcome::RefusedDevice));
+    assert_eq!(requests.attempts_of(guid()), [new.attempt]);
+    let refused = RequestEntry { outcome: RequestOutcome::RefusedDevice, ..original };
+    assert_eq!(requests.the_entries(), [(new, refused)]);
+}
+
+/// Replacing a request can reuse every number in a folder that was removed and made again.
+/// The nonce is part of the claim even when both helpers have the same name.
+#[test]
+fn a_late_helper_cannot_replace_the_same_attempt_number_of_another_request() {
+    let requests = folder("a-nudge-under-another-waits-number");
+    let original = waiting();
+    let first = requests.record_the_request(&original).expect("waiting request");
+    let old = claim_the_next_attempt(&requests, first, &original).expect("first helper");
+    let stale = RequestEntry { outcome: RequestOutcome::Claimed, ..original.clone() };
+    requests.remove_answered(&original);
+    assert!(!requests.record_the_nudge_result(old, &stale, RequestOutcome::Nudged));
+    assert!(!requests.stands());
+    let later = RequestEntry { nonce: RequestNonce::fresh().expect("fresh request"), ..original };
+    let start = requests.record_the_request(&later).expect("new wait");
+    let new = claim_the_next_attempt(&requests, start, &later).expect("new helper");
+    assert_eq!(old, new);
+    assert!(!requests.record_the_nudge_result(old, &stale, RequestOutcome::RefusedDevice));
+    assert_eq!(requests.attempts_of(guid()), [start.attempt, new.attempt]);
+    let current = RequestEntry { outcome: RequestOutcome::Claimed, ..later };
+    assert_eq!(requests.the_entries(), [(new, current)]);
+}
+
 #[test]
 fn a_common_directory_the_command_cannot_write_in_claims_nothing() {
     let requests: UnansweredRequests = folder("nudge-read-only");
