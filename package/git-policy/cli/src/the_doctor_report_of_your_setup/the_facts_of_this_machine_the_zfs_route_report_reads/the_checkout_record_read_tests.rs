@@ -128,3 +128,23 @@ fn a_file_that_is_not_the_record_answers_the_readers_own_reason() {
     assert!(why.contains("it is not JSON"), "{why}");
     assert!(!why.contains("Nothing was written"), "{why}");
 }
+
+/// The caller's own folder is no substitute for the one containing the root checkout record.
+#[test]
+fn the_caller_cannot_substitute_the_checkout_record_folder() {
+    let mut fixture: TheFixturesReaders = TheFixturesReaders::made("record-caller-substitution");
+    let _record = fixture.write_the_record();
+    fixture.places.route_file_owner = fixture.places.route_file_owner.wrapping_add(1);
+    let facts: CheckoutRecordFacts =
+        the_checkout_record(&fixture.places, fixture.checkout.as_path());
+    let TheRecordAtThePath::Unreadable {
+        why,
+    } = facts.reading
+    else {
+        panic!("the report accepted the caller's folder");
+    };
+    assert!(
+        why.contains(&format!("user {}", fixture.places.route_file_owner)),
+        "{why}"
+    );
+}

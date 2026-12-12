@@ -84,6 +84,9 @@ const SANOID_CONFIGURATION: &str = "/etc/sanoid/sanoid.conf";
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct TheRoutePlaces {
+    /// The account that may write the handler's settings and checkout record.
+    /// The caller who asks for a diagnosis need not own either file.
+    pub route_file_owner: u32,
     /// The handler's configuration file.
     pub configuration: PathBuf,
     /// The file whose sections Sanoid reads on this machine.
@@ -142,6 +145,7 @@ impl TheRoutePlaces {
     /// ```
     pub(crate) fn live() -> Self {
         return TheRoutePlaces {
+            route_file_owner: crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_paths_and_modes::ROOT_OWNER,
             configuration: PathBuf::from(CONFIGURATION_PATH),
             sanoid: PathBuf::from(SANOID_CONFIGURATION),
             checkout_record: PathBuf::from(CHECKOUT_RECORD_PATH),
@@ -189,6 +193,7 @@ impl TheRoutePlaces {
     #[cfg(test)]
     pub(crate) fn under(root: &Path) -> Self {
         return TheRoutePlaces {
+            route_file_owner: rustix::process::geteuid().as_raw(),
             configuration: below(root, Path::new(CONFIGURATION_PATH)),
             sanoid: below(root, Path::new(SANOID_CONFIGURATION)),
             checkout_record: below(root, Path::new(CHECKOUT_RECORD_PATH)),

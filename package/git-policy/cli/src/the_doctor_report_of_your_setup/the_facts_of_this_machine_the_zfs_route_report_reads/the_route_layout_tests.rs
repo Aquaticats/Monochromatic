@@ -162,3 +162,21 @@ fn write_configuration_text(
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o644))
         .expect("the configuration's mode");
 }
+
+/// A readable file the caller owns must not guide the report about a different account's installation.
+#[test]
+fn the_caller_cannot_substitute_a_configuration_for_the_installed_one() {
+    let root: PathBuf = fixture("layout-caller-substitution");
+    let mut places: TheRoutePlaces = TheRoutePlaces::under(root.as_path());
+    write_configuration(
+        places.configuration.as_path(),
+        root.join("checkout").as_path(),
+    );
+    places.route_file_owner = places.route_file_owner.wrapping_add(1);
+    let why: String = the_routes_layout(&places, &no_mount_table())
+        .expect_err("the caller cannot choose the handler's settings");
+    assert!(
+        why.contains(&format!("user {}", places.route_file_owner)),
+        "{why}"
+    );
+}
