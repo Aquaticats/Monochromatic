@@ -131,6 +131,16 @@ including omission of a missing or unrelated scan and the matching task.
 The task named the namespace at scan time.
 The message cannot establish a current holder.
 
+## Candidate verification at 2026-12-12T15:16:29+00:00
+
+The new empty-list control failed against the unscoped wording and passed on `c0e7fa032d`.
+Kubernetes passed the 467 selected tests including source layout checks and both Clippy configurations.
+The host passed the real namespace case `a_holder_makes_the_staged_unmount_busy_then_it_succeeds`
+on that same source after the pod refused `unshare`.
+The checks overlap with the targeted runs.
+The Sonnet reviewer returned its weekly limit before a verdict at 2026-12-12T15:05:40+00:00.
+There is no independent release verdict.
+
 ## Upstream filing
 
 Nothing to add upstream.

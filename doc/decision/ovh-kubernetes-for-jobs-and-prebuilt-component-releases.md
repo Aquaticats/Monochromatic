@@ -191,9 +191,10 @@ The catalogue rates in Canadian dollars per hour before tax are for the correspo
 - Released mount check and offline package repair on `d2-8` from 13:25:50 to 13:41:23 at CAD 0.06392 per hour.
 - Package queue and repair checks on `c3-32` from 13:38:32 to 14:00:16 at CAD 0.68164 per hour.
 - Real private mount copies on `d2-8` from 14:09:26 to 14:24:42 at CAD 0.06392 per hour.
+- Removal recovery checks on `c3-32` from 14:30:47 to 15:16:29 at CAD 0.68164 per hour.
 
 Codex multiplied each window in seconds by its rate and divided by 3,600.
-The closed windows through 14:24:42 UTC total CAD 6.16 before tax.
+The closed windows through 15:16:29 UTC total CAD 6.68 before tax.
 This covers the listed resources only.
 It excludes any transfer fees,
 provider rounding and unobserved time.
@@ -236,6 +237,17 @@ The kernel test reused the prepared image and the released binary.
 Codex shut down the guest and checked the host process and serial console after the agent socket closed.
 OVHcloud confirmed deletion of the host and a new listing matched no instance.
 This window adds an estimated CAD 0.0163 before tax.
+
+### Reuse the test build for ZFS cancellation and retry at 2026-12-12T15:16:29+00:00
+
+One `c3-32` worker reused its build and registry caches through the failing and corrected runs.
+The [guest incident](../troubleshooting/git-zfs-removal-reports-snapshot-loss-before-any-delete.md)
+lists the checks that needed a separate namespace.
+The terminal stage passed 467 selected tests and both Clippy configurations.
+Codex verified that Kubernetes removed the namespace,
+no other workload remained on the worker and OVHcloud removed the pool.
+The cluster showed no nodes or pools.
+The measured window adds an estimated CAD 0.52 before tax.
 
 ## Proposed agent guidance
 
