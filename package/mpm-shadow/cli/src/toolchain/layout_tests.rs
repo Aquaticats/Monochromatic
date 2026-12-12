@@ -256,7 +256,10 @@ fn uv_tool_directory_follows_the_precedence_of_uv_tool_dir_bin() {
         uv_tool_bin_dir(&xdg.with("UV_TOOL_BIN_DIR", relative), &home),
         Path::new(relative)
     );
-    assert_eq!(uv_tool_bin_dir(&xdg.with("UV_TOOL_BIN_DIR", ""), &home), bin);
+    assert_eq!(
+        uv_tool_bin_dir(&xdg.with("UV_TOOL_BIN_DIR", ""), &home),
+        bin
+    );
     let ignored = xdg.with("XDG_BIN_HOME", "relative-xdg-bin");
     assert_eq!(uv_tool_bin_dir(&ignored, &home), data.join("../bin"));
     assert_eq!(
