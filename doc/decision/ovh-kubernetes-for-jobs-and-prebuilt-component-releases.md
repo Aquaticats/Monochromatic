@@ -144,6 +144,24 @@ At 06:37:08 UTC the two APIs reported zero pools and zero nodes in the free clus
 Codex removed the run's temporary credentials and checked the directory was gone at 06:37:42 UTC.
 The results await owner review.
 
+## Check cold boots and release installs at 2026-12-12T10:36:44+00:00
+
+The Kubernetes jobs used `c3-32` nodes for source builds and shared each job's Cargo output across changes.
+A repeated invocation built the same test candidate again at `c11b3c7b65`.
+Codex removed the redundant build from the command.
+The last job ended at 10:18:05 UTC.
+The namespace was gone at 10:18:24 UTC.
+At 10:19:26 UTC the provider reported zero pools and Kubernetes reported zero nodes.
+Codex checked that the run's temporary credential directory was gone at 10:19:55 UTC.
+
+The encrypted checkout tests needed their own kernel and startup services.
+The `d2-8` ran those [guest cases][checks] with the published executables.
+Codex saved a private,
+checksum-verified archive of the isolated guest and its pending cleanup test for reuse.
+OVHcloud reported the machine absent at 10:36:44 UTC.
+The subsequent inventory showed zero machines.
+These are Codex's measurements and await owner review.
+
 ### Compute estimate
 
 Codex used the following resource windows observed on 2026-12-12 in UTC.
@@ -161,9 +179,13 @@ The catalogue rates in Canadian dollars per hour before tax are for the correspo
 - Service builds and live tests on `c3-32` from 04:57:44 to 05:49:35 at CAD 0.68164 per hour.
 - Published service replacement on `c3-8` from 05:51:19 to 06:02:26 at CAD 0.17375 per hour.
 - Source and test fixes on `c3-32` from 06:16:13 to 06:37:08 at CAD 0.68164 per hour.
+- ZFS kernel and service checks on `d2-8` from 06:52:44 to 10:36:44 at CAD 0.06392 per hour.
+- Git integration on `c3-32` from 07:07:51 to 08:36:45 at CAD 0.68164 per hour.
+- Git help and startup checks on `c3-32` from 08:38:55 to 09:07:03 at CAD 0.68164 per hour.
+- Probe checks on `c3-32` from 09:32:33 to 10:19:27 at CAD 0.68164 per hour.
 
 Codex multiplied each window in seconds by its rate and divided by 3,600.
-The estimates total CAD 2.21 before tax.
+The estimates total CAD 4.31 before tax.
 This covers the listed resources only.
 It excludes any transfer fees,
 provider rounding and unobserved time.
