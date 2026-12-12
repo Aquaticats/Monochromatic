@@ -423,15 +423,32 @@ and the setup says which.
 
 ## Write the route's root-owned files
 
-The root-owned program every unit line starts is installed from this release's build and linked for ZED:
+Use the release archive the repository lock selects.
+Run the installation from the trusted checkout as the usual account.
+It verifies the archive and can reuse a matching installation.
+Use the actual program under `current`.
+The `git` launcher on `PATH` can be the tool manager's dispatcher.
 
 ```bash
-sudo install -D --mode=0755 --owner=root --group=root \
-  package/git-policy/cli/target/release/monochromatic-git-policy-cli \
-  /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets
-sudo ln --symbolic --force \
-  /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets \
-  /etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets
+# doc/runbook/zfs-checkout-migration-and-boot-setup.md
+mise run toolchain:install -- --frozen-lockfile
+data="${XDG_DATA_HOME:-$HOME/.local/share}"
+tool="$data/monochromatic-dev/toolchain/cargo-monochromatic-git-policy-cli"
+bin="$tool/current/monochromatic-git-policy-cli"
+"$bin" monochromatic-git-policy-cli zfs-root --version
+```
+
+Check the version against `cargo:monochromatic-git-policy-cli` in `toolchain.lock.json`.
+Stop on a failed install, missing file or version difference.
+Keep the source and destination in the same shell.
+Install the root program and the event link during setup, while the route is inactive.
+
+```bash
+# doc/runbook/zfs-checkout-migration-and-boot-setup.md
+handler=/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets
+sudo install -D --mode=0755 --owner=root --group=root "$bin" "$handler" &&
+  cmp "$bin" "$handler" &&
+  sudo ln --symbolic --force "$handler" /etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets
 ```
 
 The wrapper itself runs the root modes.
@@ -474,6 +491,35 @@ Two files carry the route's names for a person and for root:
   It writes `/var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json`.
   It refuses before the path's dataset exists,
   so it runs after the switch at the checkout path.
+
+### Prepare the worktrees folder before the gate runs
+
+From the verified, mounted checkout, let the usual account create its worktrees folder.
+Give root a separate folder for the records under `/var/lib`.
+Preserve an existing store and its records.
+Stop if the store is a link, has a different owner or allows another account to write.
+
+```bash
+# doc/runbook/zfs-checkout-migration-and-boot-setup.md
+mkdir --parents .claude/worktrees
+store=/var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities
+if ! test -e "$store" && ! test -L "$store"
+then
+  sudo install --directory --owner=root --group=root --mode=0755 "$store"
+fi
+stat --format='%F %u:%g %a %n' "$store" .claude/worktrees
+```
+
+Expect a directory owned by `0:0` with mode `755` for the store.
+The checkout account owns `.claude/worktrees`.
+The gate checks the mounted checkout before it records that folder as `.parent`,
+even when there are no clones.
+It accepts the same identity on the next run.
+If the identity changed, preserve the records and investigate before any adoption.
+`adopt-worktree-parent` only replaces a verified existing record.
+It cannot create the first one.
+Check `zfs: parent-identity: pass` with `git monochromatic-git-policy-cli doctor` as the checkout account.
+Keep the configuration and checkout record owned by root and readable by that account.
 
 ### Diagnose an unavailable key without changing the checkout
 
