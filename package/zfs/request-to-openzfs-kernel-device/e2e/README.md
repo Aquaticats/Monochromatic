@@ -119,25 +119,24 @@ The run's own log names are `step7-pool.log`,
   destroys that pool,
   and pulls the logs back.
   `arm` runs `create`,
- `prepare` and `wrapper` in order and destroys the guest,
-  which is how one green run is made from nothing.
-- `record` writes the versions and the teardown state to the log directory and pulls
-  the suite logs back to it.
-- `destroy` destroys the guest and records what `mvm list` holds afterwards.
-- `all` runs those five in order,
-  destroys the guest its own `create` returned even when a later step fails,
-  so a failed run leaves nothing running,
-  and attempts `record` first when its own `create` returned,
-  which pulls both suite logs when a run reached both suites;
-  a `create` that threw removed the machine it had asked for itself,
-  so `all` destroys nothing of its own then,
-  and a machine that removal could not take is named in the create's own failure.
-  `--keep-guest` skips the destruction,
-  so a failed run's guest can be inspected and its logs pulled by hand.
-  `--log-dir <dir>` moves the logs (default
-  `target/e2e-logs` under this package),
-  and `--crate <dir>` names the crate to
-  push.
+  `prepare` and `wrapper` in order.
+- `record` writes the versions and teardown state to the log directory and pulls the suite logs.
+- `destroy` requests deletion by name and records the backend listing.
+  Check that this is your guest before running it.
+- `all` creates and prepares the guest,
+  runs the binding suites and records their logs.
+  A failed suite still gets a recording attempt.
+  A failed recording cannot replace the original failure.
+
+Both `arm` and `all` release the guest after a successful creation even if a later step fails.
+An occupied name or unreadable listing stops both commands before deletion.
+The creation step handles its own partial request.
+If the provider refuses cleanup,
+the error names the retained guest.
+The [ownership check](../../../../doc/troubleshooting/zfs-guest-arm-requests-deletion-after-refusing-a-name.md) uses a private backend.
+`--keep-guest` leaves the created guest running for inspection until you destroy it.
+`--log-dir <dir>` moves the logs (default `target/e2e-logs` under this package),
+and `--crate <dir>` names the crate to push.
 
 Nothing runs as root on this host,
 and the host's `/dev/zfs` is never opened by a
@@ -680,7 +679,13 @@ not a recipe detail.
   for the plan's later arms.
 - Rust and `cargo-nextest`:
   the pinned Rust `1.100.0` through the pinned `rustup` release,
-  then the pinned `cargo-nextest 0.9.152`;
+  then the published `cargo-nextest 0.9.152` Linux executable.
+  The guest reuses an existing executable.
+  If it is missing,
+  the installer verifies the release archive in `/root` against the pinned SHA-256.
+  A missing or corrupt archive triggers a download from the same upstream release.
+  A checksum mismatch on that download stops setup before extraction.
+  The installer stages the extracted file before moving it into `/root/.cargo/bin`.
   `versions.log` records what a run actually used.
   The apt packages float with the image,
   which `versions.log` records too.

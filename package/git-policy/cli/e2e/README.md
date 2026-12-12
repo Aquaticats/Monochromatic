@@ -829,6 +829,17 @@ so they detect the regression.
   so windows often contain none;
   the synthetic scenarios do not add binary or rename cases of their own.
 
+## Retain a guest for inspection
+
+The `all` commands in `forced-act-guest.ts`,
+`deferred-origin-check-guest.ts` and `doctor-zfs-route-guest.ts`
+release the guest they created even if a later step fails.
+If deletion also fails,
+look for the guest name alongside the original failure.
+`--keep-guest` retains a created guest after either success or failure.
+Charges can continue until you run the driver's `destroy` step with the same backend and name.
+Omit `--keep-guest` when destroying it.
+
 ## The backend a guest driver drives
 
 Every guest driver takes the machine its guest lives on from one place,
@@ -1818,19 +1829,16 @@ and none of those may run on a person's machine
 (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 "Measurements owed").
 It borrows the ZFS binding's guest recipe for the parts that are not the wrapper's
-(`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`):
-`create` and `prepare` make an Ubuntu 24.04 guest with OpenZFS 2.4.4 and the Rust toolchain,
-`build` compiles the library's test binary in a container on this host and packs it,
-`run` pushes that pack,
-starts the arm from the binary it holds,
-and pulls `forced-act-arm.log` back,
-and `destroy` takes the guest away.
-`all` starts the build before the guest exists,
-so the machine's billed window carries the arm and no compile,
-and then runs create,
-prepare,
-the stop measurement,
-`run` and destroy in order.
+(`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`).
+The driver's `prepare` uses the shared recipe's `prepare-zfs`.
+It sets up OpenZFS 2.4.4 and skips the Rust toolchain.
+`build` compiles the library's tests in a host container and packs them.
+`run` pushes the pack,
+starts the test and retrieves `forced-act-arm.log`.
+`all` starts the build before requesting the guest.
+It waits for the build after guest preparation,
+measures the stop and runs the pushed binary.
+A failed build or guest step still releases a successfully created guest by default.
 
 Nothing compiles this crate in the guest.
 An arm started with `cargo nextest run` compiles whatever the round pushed before it runs it,
