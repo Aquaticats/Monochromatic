@@ -1236,6 +1236,43 @@ fn an_absent_store_folder_asks_for_the_setup_run_and_a_link_at_a_record_name_is_
 }
 
 /// What:
+///  A record needs its own header and an unambiguous nonzero GUID.
+/// Why:
+///  Neither a truncated proof nor an added GUID in legacy bytes can grant new authority.
+#[test]
+fn a_changed_header_cannot_upgrade_or_strip_a_dataset_proof() {
+    let root = fixture("store-proof-versions");
+    let folder = store_folder(&root);
+    let store = SlotIdentityStore::open(&folder).expect("fixture store");
+    let name = "saved";
+    let path = folder.join(name);
+    let mut saved = identity(std::fs::metadata(&folder).expect("store folder").ino());
+    let legacy = saved.encode();
+    saved.checkout_guid = std::num::NonZeroU64::new(u64::MAX);
+    let record = StoredIdentity::Slot {
+        name: name.to_owned(),
+        identity: saved.clone(),
+    };
+    let header = record.header();
+    assert_ne!(header, STORE_HEADER);
+    let bytes = format!("{header}\n{}\n", record.encode());
+    std::fs::write(&path, &bytes).expect("bound slot");
+    assert_eq!(store.slot(name).expect("valid slot proof"), saved);
+    let lost = format!("{header}\nslot {name} {legacy}\n");
+    let added = format!("{STORE_HEADER}\n{}\n", record.encode());
+    for invalid in [lost, added] {
+        std::fs::write(&path, &invalid).expect("crossed header");
+        assert!(matches!(store.slot(name), Err(StoreRefusal::Line { .. })));
+    }
+    for guid in ["", "0", "01", "+1", "-1", "1:2", "a", &format!("{}0", u64::MAX)] {
+        let bad = format!("{header}\nslot {name} {legacy}:{guid}\n");
+        std::fs::write(&path, &bad).expect("untrusted slot");
+        assert!(matches!(store.slot(name), Err(StoreRefusal::Line { .. })), "{guid}");
+    }
+    remove(&root);
+}
+
+/// What:
 ///  The same dataset and every folder field except its device number can survive a new mount.
 /// Why:
 ///  The kernel can reuse a device number for a different dataset at the next boot.

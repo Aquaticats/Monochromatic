@@ -192,7 +192,30 @@ fn each_field_alone_is_told_apart() {
         CloneFolderField::AccessAcl,
         CloneFolderField::DefaultAcl,
     ];
+    let bound = CloneFolderIdentity {
+        checkout_guid: std::num::NonZeroU64::new(u64::MAX),
+        ..base.clone()
+    };
+    assert!(base.differences_after_mount(&bound).is_empty());
+    assert_eq!(
+        bound.differences_after_mount(&base),
+        vec![CloneFolderField::CheckoutDataset],
+        "a record with a GUID requires the GUID even on the original device"
+    );
     for (other, field) in changed.iter().zip(expected.iter()) {
+        let live = CloneFolderIdentity {
+            checkout_guid: bound.checkout_guid,
+            device: bound.device + 1,
+            ..other.clone()
+        };
+        let after_import = bound.differences_after_mount(&live);
+        if *field == CloneFolderField::Device {
+            assert!(after_import.is_empty());
+            assert_eq!(bound.differences(&live), vec![*field], "two live reads");
+            assert_eq!(base.differences_after_mount(&live), vec![*field], "legacy");
+        } else {
+            assert_eq!(after_import, vec![*field], "changed {}", field.name());
+        }
         assert_eq!(
             base.differences(other),
             vec![*field],
