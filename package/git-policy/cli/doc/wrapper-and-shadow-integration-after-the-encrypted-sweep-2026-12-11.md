@@ -462,3 +462,95 @@ The first pnpm attempt and its direct control both printed `ERR_PNPM_STORE_DIR_O
 The diagnostic named `pnpm-store-operation-locks` and `Read-only file system (os error 30)`.
 Setting `XDG_RUNTIME_DIR` to a private writable directory fixed that fixture.
 The container kept its read-only root.
+
+## Isolated command and fixture checks at 2026-12-12T04:33:18+00:00
+
+Codex ran these checks on a temporary OVHcloud Kubernetes worker.
+The container ran as an unprivileged user with a read-only root.
+The application files and the compiler cache lived in the job's writable directory.
+This record is unapproved.
+
+### Git worktrees and snapshots
+
+The real Sanoid guest had already exercised the snapshot checks.
+The additional controls at `60101eed2f` and `5afc22e694` protect the test fixture itself.
+A mismatched machine name stops the fixture before it prepares the pool.
+Creating the fixture directory must succeed exclusively.
+An occupied directory and a symlink to a directory both caused a refusal and retained the existing image.
+The built test rejected a deliberately wrong guest name before setup.
+The test with no guest setting returned from its skip branch.
+It gives no further evidence about ZFS in the container.
+
+In a separate live use of the installed Git wrapper,
+the release workflow published `e913992faf` while Codex committed `3fbe890cfe`.
+The wrapper published merge `94be662c61`,
+advanced the checkout and retained unrelated edits.
+Codex confirmed both parents and compared the local ref with `git ls-remote`.
+
+### Installed commands
+
+- The first checkout's search link followed `current` when another checkout installed
+  `0.2.3-alpha.10` over `0.2.3-alpha.9`.
+  The first link kept its inode and modification time.
+  The old payload had gone.
+  With a config file containing `--hidden`,
+  direct ripgrep found a hidden file for both `rg -e --no-config` and `rg --regexp --no-config`.
+  The old checkout's link refused each unbounded walk with status 2 and named `RIPGREP_CONFIG_PATH`.
+  Both `rg --no-config -e --no-config` and `rg -e --no-config .` matched direct output.
+  The control had to give ripgrep a null input device.
+  An empty pipe made ripgrep read standard input and returned status 1 on both sides.
+- Cargo through `0.1.5-alpha.43` gave the same `metadata --offline --format-version 1` result as direct Cargo.
+  A real `cargo check --offline` succeeded and left the fixture lock unchanged.
+- A clean install of `mpm` found a difference between the installed package and the exposed commands.
+  The [uv directory check](../../../../doc/troubleshooting/mpm-shadow-cannot-find-the-tools-uv-installed.md)
+  records the failing release,
+  the working override and the corrected install.
+
+### The names on a stopped chain
+
+The four suites all reproduced the same missing second lookup before `eb025d5d36`.
+An extra end-to-end test at `517b5c4fd4` reproduced it with a link outside an empty `PATH`.
+The fix compares names before deciding whether to print a second result.
+A missing entry now produces an explicit sentence.
+
+Codex ran `cargo`,
+`mpm`,
+`pnpm` and `rg` by absolute path with a marker at the chain limit.
+For each command,
+the search path held both names,
+neither name,
+only the marker's name or only the running name.
+All 16 combinations printed the marker's lookup first and the running command's lookup second on one line,
+wrote nothing to standard output and returned status 2.
+The first attempt populated the folder as it went,
+so its first commands could see only some links.
+The counted run created and checked every link before it started any command.
+
+### Package results
+
+- The pnpm suite passed 220 tests with one skipped.
+- The mpm suite passed 1618 tests with nine skipped.
+  The earlier missing-toolchain control inherited a system `rustup` dependency.
+  At `785fe049cf` the fixture supplies its own empty listing and refuses other Rust manager calls.
+- Search passed 347 tests with one skipped.
+  The clean container needed the lock's ripgrep 16.0.0.
+  The page inventory had missed the literal `--no-config` guide.
+  A group kill left the dead tool in the process table while the container's first process had yet to reap it.
+  At `67afaa5aae` the signal tests adopt the tool and collect its actual termination status.
+  The positive control still observes the running tool when only its parent dies.
+  The focused run after formatting passed the page check and both signals without adding any zombie.
+- Cargo passed 1353 tests on the worker.
+  Of the remaining tests,
+  30 were skipped and 202 failed.
+  The failures included tests that require a delegated cgroup,
+  a machine identity,
+  tracing or a writable runtime directory.
+  Codex selected the 202 failed names from the worker log.
+  All 202 passed on the Linux workstation.
+  These are results across two environments.
+
+All four packages passed their Rust format and Clippy tasks.
+Claude Sonnet reviewed the shared stop change and the uv lookup separately.
+The live uv check found both link targets kept the parent step.
+The lookup can therefore recognize the stored prefix under the same environment.
+A changed launch environment remains a separate case.
