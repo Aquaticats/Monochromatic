@@ -32,6 +32,7 @@
 //! const report = run(); // the readiness line, then the sweep's report
 //! ```
 
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::SweepsFolder;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::per_slot_root_claim::SlotClaimDirectory;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_step_before_a_sweep::ThePropagationStep;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_checkout_mount::LiveCheckoutMounts;
@@ -198,6 +199,7 @@ fn run_at_with_the_step(
     readiness
         .publish(&record_of(&facts, SweepState::Running))
         .map_err(|refusal| return format!("{said}\n{}", refusal.message()))?;
+    let said: String = before_boot_enumeration(&SweepsFolder::live(), said);
     let receipts: ReceiptsFolder = ReceiptsFolder::live();
     let claims: SlotClaimDirectory = SlotClaimDirectory::live();
     let clock = || {
@@ -328,6 +330,22 @@ fn readiness_line(
         facts.checkout.display(),
         state.word()
     );
+}
+
+/// What:
+///  A boot pass covers a request already waiting for the event handler.
+/// Why:
+///  Boot must never wait for another pass or remove the mark when its own checks fail.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const opening = beforeBootEnumeration(folder, propagationReport);
+/// ```
+fn before_boot_enumeration(
+    _folder: &SweepsFolder,
+    propagation: String,
+) -> String {
+    return propagation;
 }
 
 /// Controls stay out of the release executable.

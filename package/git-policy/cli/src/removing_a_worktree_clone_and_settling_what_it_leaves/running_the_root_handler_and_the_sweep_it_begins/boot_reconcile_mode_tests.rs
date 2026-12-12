@@ -16,7 +16,16 @@
 
 use super::{
     ReconcilePlaces,
+    SweepsFolder,
+    before_boot_enumeration,
     run_at_with_the_step,
+};
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::pass_mark::write_the_mark;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::{
+    ClaimAnswer,
+    MarkReading,
+    take_the_run_claim,
+    the_mark_is_there,
 };
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SLOT_IDENTITY_STORE_PATH;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::{
@@ -189,4 +198,59 @@ fn a_refused_propagation_step_publishes_no_readiness() {
         !PathBuf::from(&places.store).exists(),
         "a refused boot wrote no store"
     );
+}
+
+/// A boot that can enumerate covers the outstanding mark even while a ZED pass holds its claim.
+#[test]
+fn readiness_clears_a_mark_without_taking_the_event_claim() {
+    let fixture: Fixture = Fixture::new("readiness-and-event");
+    let folder: SweepsFolder = SweepsFolder::at(
+        fixture.path.join("sweeps"),
+        rustix::process::geteuid().as_raw(),
+    );
+    let ClaimAnswer::Held(held) = take_the_run_claim(&folder) else {
+        panic!("the event could not take its claim");
+    };
+    write_the_mark(&folder).expect("mark for another sweep");
+    let opening: &str = "the checkout is private";
+    assert_eq!(before_boot_enumeration(&folder, String::from(opening)), opening);
+    assert_eq!(the_mark_is_there(&folder), MarkReading::Absent);
+    assert!(held.path().is_file());
+    held.release().expect("the event still owns its claim");
+}
+
+/// A broken folder cannot hold back readiness or let it remove a mark from somewhere else.
+#[test]
+fn readiness_reports_an_unusable_folder_and_leaves_the_mark_alone() {
+    let fixture: Fixture = Fixture::new("unsafe-marks-folder");
+    let target: SweepsFolder = SweepsFolder::at(
+        fixture.path.join("target"),
+        rustix::process::geteuid().as_raw(),
+    );
+    target.prepare().expect("make the target");
+    write_the_mark(&target).expect("the other folder has a mark");
+    let link: SweepsFolder = SweepsFolder::at(
+        fixture.path.join("sweeps"),
+        rustix::process::geteuid().as_raw(),
+    );
+    std::os::unix::fs::symlink(target.directory(), link.directory()).expect("substituted folder");
+    let report: String = before_boot_enumeration(&link, String::from("private checkout"));
+    assert!(report.starts_with("private checkout"), "{report}");
+    assert!(report.contains("cannot be used"), "{report}");
+    assert!(target.pass_mark_path().is_file());
+}
+
+/// Failure to remove the mark is reported before the pass continues.
+#[test]
+fn readiness_reports_a_mark_that_cannot_be_removed() {
+    let fixture: Fixture = Fixture::new("mark-is-a-directory");
+    let folder: SweepsFolder = SweepsFolder::at(
+        fixture.path.join("sweeps"),
+        rustix::process::geteuid().as_raw(),
+    );
+    folder.prepare().expect("make the folder");
+    std::fs::create_dir(folder.pass_mark_path()).expect("substituted mark");
+    let report: String = before_boot_enumeration(&folder, String::from("private checkout"));
+    assert!(report.contains("could not be removed"), "{report}");
+    assert!(folder.pass_mark_path().is_dir());
 }

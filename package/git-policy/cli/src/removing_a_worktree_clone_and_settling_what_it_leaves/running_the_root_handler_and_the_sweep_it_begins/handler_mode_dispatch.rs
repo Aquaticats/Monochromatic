@@ -468,9 +468,11 @@ pub fn run_behind_at(
             report_line(crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::version_line().as_str());
             EXIT_DONE
         }
-        HandlerMode::AttachingSweep => {
-            report(answer_a_delivery(gate, &places.sweep, &EventIdentity::live()))
-        }
+        HandlerMode::AttachingSweep => report(answer_a_delivery(
+            gate,
+            &places.sweep,
+            &EventIdentity::live(),
+        )),
         HandlerMode::BootReconcile => report(behind_the_gate(gate, || {
             return boot_reconcile_mode::run_at(&places.reconcile, &places.readiness);
         })),
