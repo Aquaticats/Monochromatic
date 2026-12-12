@@ -2070,9 +2070,9 @@ A further forwarded command retired the pending folder.
 
 The receipt now confirmed the mount.
 The binding still said `cloned` and the slot held a copy of the checkout's `.git` directory.
-From the original checkout,
-the same `git worktree add --quiet --detach .claude/worktrees/lost-wait-new-deadline`
-kept the binding nonce,
+In the original checkout,
+repeat `git worktree add --quiet --detach .claude/worktrees/lost-wait-new-deadline`.
+That kept the binding nonce,
 finished at `filled` and left a `.git` file.
 Git in that slot then resolved its common directory to the checkout and could read the index.
 
@@ -2109,6 +2109,40 @@ Clippy passed in the production and test configurations.
 A missing unmount receipt also led to advice about a holder when none had been identified.
 The control at `4a513748fa` exposed it and `22898f5211` changed that branch.
 The confirmed holder keeps its own advice.
+
+### Check cancellation even when the command fails
+
+The guest at `b1418569c4` restored the first clone and confirmed a mount receipt.
+The cleanup error still said the removal was not reversed and suggested another removal.
+The control at `39ecb891d6` caught the contradiction.
+The correction at `059c2a1add` kept exit 1 and distinguished cleanup from the observed mount.
+
+Use the second late unmount as a fresh case and the default build at `f3c9f2eb21` for the cancellation.
+The command returned 1 with the missing claim folder and the advice to retain the staging folder.
+The live mount at ID 325 had the original dataset GUID,
+the answer named the new mount request and no pending entry remained.
+A repeat left the same mount ID,
+request value and receipt bytes.
+The clone and origin snapshot count stayed at 30.
+No force or manual cleanup was needed to inspect the files.
+
+### Check the folder list against the handler's actual output
+
+The handler left 154 empty folders and 154 regular JSON records in the guest cache.
+The old `doctor` stopped at the first record with the finding that it was a file.
+A test that looked up the expected folders at `6359eaf44d` passed with the defect.
+The additional check at `f3c9f2eb21` measured the entire returned set.
+With the file type filter disabled in the worker,
+it got four entries when the fixture had two folders.
+With the production code restored,
+all 281 selected cases passed.
+
+The change at `279c2089be` excludes only regular files with a complete record or temporary name.
+The guest check reported the 154 folders as empty and at mode `0700`.
+It still reported a directory created under a spare valid record name.
+The fixture removed that directory with `rmdir`.
+The test also covers a link to a file and a regular file whose name has no dataset number.
+No staging claim writer or automatic deletion was added.
 
 [keyring84]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [git84]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.84
