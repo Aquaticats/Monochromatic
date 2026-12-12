@@ -259,6 +259,44 @@ fn a_folder_that_stands_is_no_second_folder() {
 }
 
 /// What:
+///  A new folder under a group-inheriting cache meets the unmount handler's
+///  exact mode check, and a retry keeps an existing folder untouched.
+/// Why:
+///  Linux passes setgid from a directory to its new children even when the
+///  caller supplies only owner permissions to mkdirat.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// setGroupInheritance(cache); makeStagingFolder(cache, guid); expect(mode(folder)).toBe(0o700);
+/// ```
+#[test]
+fn a_new_staging_folder_sheds_an_inherited_group_bit_only_on_creation() {
+    use std::os::unix::fs::{
+        MetadataExt,
+        PermissionsExt,
+    };
+
+    let fixture = fixture("cache-with-group-inheritance");
+    std::fs::remove_dir(&fixture.folder).expect("the fixture starts without a staging folder");
+    let required = 0o700;
+    let inherited = libc::S_ISGID | required;
+    let mode = |folder: &std::path::Path| {
+        return folder.metadata().expect("the folder can be read").mode() & 0o7777;
+    };
+    fixture
+        .cache
+        .set_permissions(std::fs::Permissions::from_mode(inherited))
+        .expect("the cache passes its group to new folders");
+    assert_eq!(mode(&fixture.cache_path), inherited);
+    assert!(make_staging_folder(&fixture.cache, guid()).expect("make a fresh folder"));
+    assert_eq!(mode(&fixture.folder), required);
+    std::fs::set_permissions(&fixture.folder, std::fs::Permissions::from_mode(inherited))
+        .expect("model a folder with a mode this run must not change");
+    assert!(!make_staging_folder(&fixture.cache, guid()).expect("see the existing folder"));
+    assert_eq!(mode(&fixture.folder), inherited);
+}
+
+/// What:
 ///  A link at the folder's name is refused rather than read as the folder.
 /// Why:
 ///  The answer that keeps a standing folder is about a directory,
