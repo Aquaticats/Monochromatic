@@ -1566,8 +1566,7 @@ fn a_newest_release_whose_asset_list_cannot_be_read_fails_and_no_older_release_i
         let page: String = the_release_list_url(1);
         let older: String =
             a_listed_release("v2.8.0", false, false, &["tool-2.8.0-linux-x64.tar.gz"]);
-        rig.http
-            .serve(&page, format!("[{older}]").as_bytes());
+        rig.http.serve(&page, format!("[{older}]").as_bytes());
         // What: the failure the answer is read as.
         // Why: a resolution here would be the older version locked on a guess.
         //
@@ -1614,7 +1613,8 @@ fn a_newest_release_whose_asset_list_cannot_be_read_fails_and_no_older_release_i
 /// expect(error.message).toContain('github.com/o/r v2.8.0');
 /// ```
 #[test]
-fn a_fallback_candidate_whose_asset_list_cannot_be_read_fails_and_the_older_release_is_not_locked() {
+fn a_fallback_candidate_whose_asset_list_cannot_be_read_fails_and_the_older_release_is_not_locked()
+{
     let mut rig = Rig::new();
     let declaration = github_declaration(&mut rig, None);
     rig.http.serve(

@@ -56,6 +56,9 @@ mod tag_names;
 /// The fallback for a newest release that carries no file.
 mod the_newest_older_release_with_assets;
 
+/// Imports the asset list reader,
+/// which fails on an answer whose list could not be read.
+use self::releases::assets_of_release;
 /// Imports the release lookups this file chooses between.
 use self::releases::latest_release;
 /// Re-exports the bounds of the release-list searches,
@@ -76,9 +79,6 @@ pub use self::releases::{
     find_asset,
     release_by_tag,
 };
-/// Imports the asset list reader,
-/// which fails on an answer whose list could not be read.
-use self::releases::assets_of_release;
 /// Imports the tag rules this file chooses between.
 use self::tag_names::{
     latest_release_with_prefix,
