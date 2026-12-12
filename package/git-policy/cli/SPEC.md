@@ -11238,7 +11238,10 @@ a missing directory or an unverified holder gives an unknown with the reason.
 `sanoid_report` compares the recursive home section,
 the exclusion sections in file order,
 the excluded datasets' `com.sun:auto-snapshot=false` markers and coverage of the store.
-Confirmed differences give corrections on standard error.
+The route section prints the Sanoid summary followed by each confirmed difference and available correction.
+A partial comparison keeps its confirmed differences and prints the reason for stopping once.
+A refused read replaces the whole check, including any advisory lines.
+All of this output goes to standard error.
 The check sets no property and writes no configuration.
 The guard's separate scope comparison still needs live settings before it can answer for this machine.
 See the [setup record](../../../doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md).

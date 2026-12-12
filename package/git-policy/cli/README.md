@@ -4023,8 +4023,11 @@ the datasets in the checkout pool and the filesystem holding `$HOME/.local/share
 It compares the section for home,
 the exclusion sections in file order and their `com.sun:auto-snapshot` markers.
 Read `zfs: sanoid:` on standard error.
-A finding includes a correction.
+The summary names the affected fields.
+Each `finding:` line gives the detail, followed by `correction:` when a repair is known.
+For example, a changed exclusion marker names the dataset and prints the `zfs set` command.
 An unknown names what could not be established.
+The report keeps any differences it could prove before the comparison stopped.
 If the layout itself is missing,
 the route section explains that before it can report individual checks.
 
