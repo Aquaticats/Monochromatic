@@ -117,7 +117,8 @@ const buildScript = [
   'cd /opt/lost-events/crate/package/git-policy/cli',
   'export PATH=/root/.cargo/bin:$PATH',
   'if ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi',
-  'CARGO_BUILD_JOBS=1 cargo build --release --tests --locked --features test-only-switches > /root/lost-event-build.log 2>&1',
+  'CARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked --features test-only-switches'
+  + ' > /root/lost-event-build.log 2>&1',
   'tail --lines=3 /root/lost-event-build.log',
   'built=$(find target/release/deps -maxdepth 1 -name "native_binary-*" -type f -perm -u+x | head --lines=1)',
   'test -n "$built"',

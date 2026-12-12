@@ -2,7 +2,7 @@
  The two scripts plan step 19's shutdown arm runs in its guest, and the variables and pool they name.
 
  Both scripts are the arm's own commands, kept as lines a person reads rather than as strings built at the call site: the
- build unpacks this worktree and compiles the crate's test targets, and the arm runs one `nextest` filterset and then
+ build unpacks this worktree and compiles `native_binary`, and the arm runs one `nextest` filterset and then
  refuses a log that lacks a claim it made. Every name used by one script and not the other lives here too, because a name
  is one name whichever script reads it.
  */
@@ -159,7 +159,7 @@ export function buildScript(): string {
     // and a swap file are what make the build fit.
     `if ! swapon --show | grep --quiet /swapfile; then fallocate --length ${SWAP_GIBIBYTES} /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi`,
     'free',
-    'cargo build --release --tests --locked --features test-only-switches --jobs 1',
+    'cargo build --release --test native_binary --locked --features test-only-switches --jobs 1',
   ]
     .join('\n',);
 }

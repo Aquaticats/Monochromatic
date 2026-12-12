@@ -255,7 +255,7 @@ function buildScript(): string {
     'free',
     `if ! swapon --show | grep --quiet /swapfile; then fallocate --length ${SWAP_GIBIBYTES} /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi`,
     'free',
-    'cargo build --release --tests --locked --features test-only-switches --jobs 1',
+    'cargo build --release --test native_binary --locked --features test-only-switches --jobs 1',
   ].join('\n',);
 }
 

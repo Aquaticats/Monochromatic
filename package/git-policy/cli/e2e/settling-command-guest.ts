@@ -318,7 +318,7 @@ async function run({ chosen, }: { readonly chosen: GuestFacts; },): Promise<void
     'free',
     `if ! swapon --show | grep --quiet /swapfile; then fallocate --length ${SWAP_GIBIBYTES} /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi`,
     'free',
-    'cargo build --release --tests --locked --features test-only-switches --jobs 1',
+    'cargo test --release --lib --no-run --locked --features test-only-switches --jobs 1',
   ].join('\n',);
   await startDetachedGuestScript({
     chosen,

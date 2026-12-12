@@ -171,7 +171,8 @@ export async function buildInGuest({
     // are what make the build fit.
     `if ! swapon --show | grep --quiet /swapfile; then fallocate --length ${SWAP_GIBIBYTES} /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi`,
     'free',
-    'CARGO_BUILD_JOBS=1 cargo build --release --tests --locked > /root/step21-build.log 2>&1',
+    // The guest runs only native_binary. Building all tests also linked the unused library harness on the rented guest.
+    'CARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked > /root/step21-build.log 2>&1',
     'tail --lines=3 /root/step21-build.log',
   ].join('\n',);
   await startDetachedGuestScript({

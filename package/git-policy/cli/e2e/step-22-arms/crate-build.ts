@@ -86,7 +86,7 @@ export async function buildInGuest({
     // file are what make the build fit; the customer's own guest-arm drivers measure the same bound.
     `if ! swapon --show | grep --quiet /swapfile; then fallocate --length ${SWAP_GIBIBYTES} /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi`,
     'free',
-    'CARGO_BUILD_JOBS=1 cargo build --release --tests --locked > /root/step22-build.log 2>&1',
+    'CARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked > /root/step22-build.log 2>&1',
     'tail --lines=3 /root/step22-build.log',
   ].join('\n',);
   await detachedStep({
