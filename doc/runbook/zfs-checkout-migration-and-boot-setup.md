@@ -818,6 +818,23 @@ stat --format='%F %u:%g %a %n' "$store" "$store/.parent"
 
 On a fresh store expect root ownership,
 mode `755` on the directory and `644` on its parent record.
+Check the version line in `$store/.parent` and each slot record.
+For a fresh version 3 record,
+compare its last field with the checkout dataset GUID from `zfs get -H -o value guid` on that dataset.
+Use the checkout dataset for the parent and for the slot beneath a clone.
+A mounted clone hides that slot.
+A matching live mount and GUID can account for a change of device alone.
+The inode,
+owner,
+mode and both access lists must still agree.
+Keep the root records in place.
+A version 2 record lacks that proof and still requires its original device number.
+If the numbers differ,
+keep the clone unmounted and [inspect the recorded and live evidence][renumbered-checkout].
+Never copy the current GUID into an old file or delete a record to make the gate pass.
+
+[renumbered-checkout]: ../troubleshooting/git-zfs-worktree-mount-refused-after-the-device-number-changes.md
+
 An older gate can start without leaving a parent record.
 If that happened,
 verify the installed release and read the gate's journal before adding a worktree.

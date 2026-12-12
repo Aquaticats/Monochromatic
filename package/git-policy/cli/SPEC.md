@@ -6247,6 +6247,9 @@ tracked file is deleted.
 No command mounts an existing clone in this release,
 so that action names the intended-state property a person may write and the sweep that
 attaches it.
+On entering removal the state and evidence describe the slot before any destructive step.
+The next safe action asks the caller to stay out until the command finishes.
+A fresh attempt and a resumed destruction plan both replace the advice for an idle mount.
 The report is printed by the add's refusal at a slot a record already calls `filled`,
 and by the removal's refusal of a slot a whole clone is bound to,
 with the link's report beside it when the pointer or the registration needs one.
@@ -9818,6 +9821,20 @@ so an ACL change is compared byte for byte and cannot pass a mode-only check.
 The design's item 2 measured exactly that drift:
 an ACL change with the mode unchanged.
 
+For ZFS the gate also reads the source of the mount held open at the canonical checkout.
+The mount must expose the dataset root at the checkout path and must be private.
+The worktrees parent and each uncovered slot must share that very mount.
+The reader asks OpenZFS for the dataset's GUID and checks the mount again.
+It refuses an empty GUID,
+an inconsistent dataset,
+a snapshot or an unreadable ZFS answer.
+
+A record with a GUID always requires that same GUID from the live checkout,
+even when the device number has been reused.
+Only then can the saved device number differ.
+A legacy record still needs the exact saved device number.
+A matching parent cannot supply missing evidence for an older slot.
+Comparisons between live observations still include the device number.
 Two identities are compared field by field,
 in a fixed order,
 and the refusal reports every field that differs and both recorded and found values.
@@ -9844,7 +9861,16 @@ An entry whose name begins with a dot is never read as a record,
 except `.parent`,
 which is the parent folder's record.
 
-Each record file is the version 2 header line and exactly one record line.
+Each record file has a versioned header and exactly one record line.
+For a whole private ZFS checkout the writer uses version 3.
+The permanent dataset GUID is the last colon-separated field,
+in nonzero unsigned decimal without a sign or leading zeros.
+The version 3 reader requires that proof on both the parent and each slot it compares across a change of device.
+The version 2 grammar has no GUID.
+A record with a header from one version and fields from the other is refused.
+A reader that only understands version 2 refuses the new header.
+
+The version 2 examples show what an older gate can leave on disk.
 The parent folder's record,
 at `.parent`:
 
@@ -9874,7 +9900,8 @@ and a comment may only follow it.
 A record's three fields are its kind (`parent` or `slot`),
 its key (`-` for the parent folder,
 the slot's name for a slot),
-and its identity token `device:inode:owner:mode:access:default`.
+and its identity token `device:inode:owner:mode:access:default:guid` in version 3.
+Version 2 ends at `default`.
 The key is the name the record is filed under,
 so a record copied or hard-linked to another name refuses rather than deciding another slot's binding.
 The mode is four octal digits of permission bits,
@@ -9951,8 +9978,9 @@ and the two lines' parse.
 Nothing in it lists the folder,
 so a read costs the same whatever the store holds.
 A file larger than `RECORD_MAXIMUM_BYTES` is refused by that bound rather than read into memory,
-and the bound is 262,538 bytes,
-derived from the kernel's own limits rather than chosen:
+and the bound is 262,559 bytes.
+The bound accounts for the widest token and the name at the kernel's limit,
+including the colon and up to 20 decimal digits of the dataset GUID,
 two ACLs of `MAXIMUM_ACL_BYTES` at two hexadecimal characters a byte,
 the widest digits each other identity field holds,
 the `slot ` prefix,
@@ -10036,8 +10064,9 @@ because no reader reads a staging name
 The parent folder's record has two writers.
 The setup run publishes `.parent` only where it is absent,
 and a second setup run compares the live parent with the record it finds before it makes any name:
-an equal folder is success,
-and only a difference refuses `ParentAlreadyRecorded`.
+a match across mounts leaves the original file intact.
+The service never adds a GUID to an existing legacy record by inferring a dataset from the current path.
+A difference the mount check cannot explain refuses `ParentAlreadyRecorded`.
 Two first runs that both find `.parent` absent still publish once,
 and the loser of that link compares what the winner left,
 so the boot unit's normal case pays no staging file,

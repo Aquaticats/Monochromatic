@@ -2982,6 +2982,16 @@ Copy out of the slot whatever you keep in an ignored file before you remove it.
 A holder is ended by no force count:
 the stop points below cancel the removal and put the clone back,
 which the round that would pass a holder has not built.
+The state and evidence in a removal notice describe the slot before that attempt.
+Stay out of the worktree until the command finishes,
+including when it resumes a previous attempt.
+If the command is interrupted,
+check `git monochromatic-git-policy-cli doctor` before retrying.
+A completed removal can leave a protected slot record after its worktree folder has gone.
+Keep the record.
+Choose a fresh name for a new ZFS clone.
+Reusing a free recorded name takes the reflink or ordinary Git route.
+
 The command says the removal runs before it runs:
 one line naming the slot,
 that a whole managed clone is bound to it and that Git does not run,

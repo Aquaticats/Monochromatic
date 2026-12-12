@@ -77,7 +77,8 @@ thread_local! {
 ///  The widest identity token is two ACLs of `MAXIMUM_ACL_BYTES` at two hexadecimal characters a byte,
 ///  plus the device,
 ///  inode,
-///  owner and mode fields and five colons;
+///  owner,
+///  mode and dataset GUID fields and the colons between them,
 ///  the widest record line is `slot `,
 ///  a name of at most `SLOT_NAME_MAXIMUM_BYTES` bytes,
 ///  a space,

@@ -158,7 +158,7 @@ impl StoredIdentity {
 ///  The record a file filed under `filed_under` holds,
 ///  or the line that stopped it.
 /// Why:
-///   A record file is the version 2 header and exactly one record line,
+///   A record file is its own version's header and exactly one record line,
 ///  and a file that is partly written,
 ///  holds a second record or holds a key another name belongs to refuses:
 ///  nothing is attached to a slot until the file reads whole.
