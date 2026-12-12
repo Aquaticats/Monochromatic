@@ -50,6 +50,21 @@ mod binary_support_an_edited_repository_with_a_short_runtime_directory;
 #[path = "../the_background_commit_helper/the_unit_files_an_earlier_release_left/the_unit_files_an_earlier_release_left.rs"]
 mod the_unit_files_an_earlier_release_left;
 
+/// What:
+/// Bring the clone mount and removal modules into this test crate's root.
+/// Why:
+/// The planted plan is also compiled inside the library.
+/// Its `crate::` paths reach the same writers here without an alias in the library index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { makingAndMountingAWorktreeClone, removingAWorktreeClone } from './git-policy-cli.ts';
+/// ```
+use git_policy_cli::{
+    making_and_mounting_a_worktree_clone,
+    removing_a_worktree_clone_and_settling_what_it_leaves,
+};
+
 /// The destruction plan a control plants,
 /// published by the removal's own writer;
 /// the same file the unit tests use,
