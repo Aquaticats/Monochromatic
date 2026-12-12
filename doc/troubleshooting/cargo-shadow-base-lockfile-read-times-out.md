@@ -1,15 +1,20 @@
-# cargo-shadow refuses a build when its read of the base lockfile times out
+# A base lockfile timeout made cargo-shadow reject unchanged versions
 
 `cargo` in this repository is cargo-shadow.
 Before it runs the command it was given,
 it compares the package's `Cargo.lock` with the lockfile at its verification base,
 and it verifies only the locked versions that are new since that base.
-One case widens that check to every version in the lockfile:
-a read of the base's lockfile that did not finish inside its bound.
+Before the fix a slow read could make the check cover every version in the lockfile.
+The [decision on Git timeouts](../decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md)
+keeps an unreadable base separate from a confirmed absence.
+
+Codex checked the fix in this repository.
+This record is non-final and unapproved and does not establish which build is installed.
 
 ## Symptom
 
-A round's first `cargo test` in a worktree refused to run the tests and printed:
+In a worktree, `cargo test` stopped before running tests.
+The original diagnostic follows.
 
 ```text
 cargo-shadow: comparing lockfiles with origin/main (61274c4d32e110b92e1f5e4a16b3ab23b72e262a)
@@ -27,24 +32,30 @@ and the two flagged crates had been locked there for days.
 
 ## Cause
 
-`package/cargo-shadow/cli/src/git_base.rs` reads the base lockfile with a bounded `git show`,
-and the bound is `GIT_CALL_SECONDS`:
-60 seconds,
-from `package/cargo-shadow/cli/src/git_refs_environment.rs`.
-On a timeout it prints the warning above and answers with an empty lockfile text,
-so every locked version counts as one that no lockfile held at the base.
-That direction fails safe for the trust policy,
-checking more versions rather than fewer,
-but a trust finding about an old release then refuses a command whose own package never changed.
+`package/cargo-shadow/cli/src/git_refs_environment.rs:127` sets `GIT_CALL_SECONDS` to 60.
+When `git show` exceeded that bound, the reader returned `LockBaseRead::Absent`.
+That made every locked version count as new.
+A trust finding about an old release could then block a command whose package never changed.
+
+The timeout arm at `72361085aa` ended like this.
+
+```rust
+// package/cargo-shadow/cli/src/git_base.rs:381 to 385 at 72361085aa
+                eprintln!(
+                    "{WARNING_LEAD}{error}; the lockfile is treated as absent at the base, so every version in it is checked"
+                );
+                // `LockBaseRead::Absent`: the variant that means the base holds no lockfile for that crate root.
+                LockBaseRead::Absent
+```
 
 The bound is reachable on a busy host:
 on this one the same `git show` took 21.4 seconds when measured by hand,
 with 61 GB of memory and 10 CPUs under about twenty concurrent agent builds.
 That measurement was `time git show 61274c4d32e110b92e1f5e4a16b3ab23b72e262a:package/git-policy/cli/Cargo.lock | wc -l`.
 
-## What a round does
+## Using a build without the fix
 
-Run the command again once the base read finishes inside its bound.
+Retry the command once Git can read the base inside its bound.
 The second attempt printed `verifying 0 versions newly locked since the base`,
 ran the tests,
 and passed.
@@ -55,9 +66,25 @@ and reviewing `cpufeatures@0.3.1` and `rowan@0.15.18` is the owner's decision
 (`doc/decision/rust-dependency-catalog.md`,
 section "Update and tightening").
 
-## What would end this
+## Handling an unreadable base at 2026-12-11T21:01:31-05:00
 
-Either cargo-shadow reads the base lockfile without a bound a busy host can reach,
-or a timeout there is reported as an unknown base that refuses the run,
-not as one that widens the trust check,
-so a busy host fails the command with its real cause rather than with two old releases.
+`af6210e9e9` changed the timeout in `git_lock_reader_within` to use `base_lock_without_an_answer`.
+After a failed `git show` that function asks `git ls-tree` whether the path exists at the same base.
+Only a successful empty listing proves absence and triggers the full check.
+If the path exists or the listing fails or times out, the warning names the read and the path.
+The reader returns `LockBaseRead::Unreadable`.
+
+The ordinary shim warns and runs Cargo with `--locked` unless the command already enforces the lock.
+This allows a build to proceed without verifying the age and trust of versions new since the base.
+Cargo still rejects an operation that needs to change the lockfile.
+Explicit `cargo-shadow install --frozen-lockfile` and `cargo-shadow update` fail.
+Retry when Git can answer to run the comparison.
+Neither timeout changes the duration of the bound.
+
+Run `mise run //package/cargo-shadow/cli:test`.
+The `git_base_tests` control for a stopped `git show` failed at `72361085aa` with
+`left: Absent` and `right: Unreadable`.
+After the fix the controls for both timeouts and for a genuinely absent path passed.
+The merged checkout ran 1,550 tests with 30 skipped by the package task.
+The test controls use a shortened bound for Git in a disposable directory.
+The original host workload was not replayed.
