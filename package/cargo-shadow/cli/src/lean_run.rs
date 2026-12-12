@@ -338,3 +338,8 @@ pub fn grace_note() -> String {
 #[cfg(test)]
 #[path = "lean_run_tests.rs"]
 mod lean_run_tests;
+
+/// The checkout and shared profile listing controls.
+#[cfg(test)]
+#[path = "lean_run_checkout_profile_tests.rs"]
+mod lean_run_checkout_profile_tests;
