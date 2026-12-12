@@ -51,6 +51,8 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 /// ```ts
 /// // string, but byte-preserving and with path rules.
 /// ```
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan_copy_destination::add_requests_help;
+use crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::a_prune_that_removes_nothing;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -276,4 +278,41 @@ pub(super) fn plan_removal_target_and_force(
     // A matched target proves that the command and its remove subcommand precede these options.
     let force = count_of_the_force(&command.arguments[command.subcommand_index + 2..]);
     return (Some(target), force);
+}
+
+/// What:
+///  The selected worktree commands that may retry an owed origin after a successful run.
+/// Why:
+///  Only Git's resolved builtins can establish which repository operation succeeded.
+///  A help page or a prune preview must leave all pending records untouched.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const retry = retriesPendingOrigins(resolved);
+/// ```
+pub(super) fn retries_pending_origins(command: &ResolvedCommand) -> bool {
+    if !cfg!(target_os = "linux") || !command.is_builtin() || command.word() != b"worktree" {
+        return false;
+    }
+    let Some((verb, words)) = command.region().split_first() else {
+        return false;
+    };
+    match verb.as_encoded_bytes() {
+        b"add" => return !add_requests_help(command.region()),
+        b"prune" if a_prune_that_removes_nothing(command.region()) => return false,
+        b"remove" | b"list" | b"prune" | b"repair" => {}
+        _ => return false,
+    }
+    for word in words {
+        let bytes: &[u8] = word.as_encoded_bytes();
+        if bytes == b"--" {
+            break;
+        }
+        if bytes == b"--help" || bytes == b"--help-all"
+            || (bytes.starts_with(b"-") && !bytes.starts_with(b"--") && bytes.contains(&b'h'))
+        {
+            return false;
+        }
+    }
+    return true;
 }

@@ -171,7 +171,7 @@ fn started_in(
 fn settled_facts(action: Action) -> CopyFacts {
     return match action {
         Action::ForwardSettled {
-            copy,
+            copy: Some(copy),
             ..
         } => *copy,
         other => panic!("expected a settled forward, got {other:?}"),
@@ -2674,7 +2674,7 @@ fn a_removals_refusal_is_reached_below_the_top(
     let action: Action = plan_invocation(words.as_slice(), &[], &inputs(bound.root.as_path()));
     let (facts, said_first): (CopyFacts, String) = match action {
         Action::ForwardSettled {
-            copy,
+            copy: Some(copy),
             stderr,
             ..
         } => (*copy, stderr),

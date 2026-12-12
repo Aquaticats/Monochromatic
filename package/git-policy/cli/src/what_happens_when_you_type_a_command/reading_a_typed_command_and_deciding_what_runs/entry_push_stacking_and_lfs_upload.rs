@@ -164,8 +164,9 @@ pub(crate) fn stack_if_push(
             arguments,
             overlay,
             copy,
+            origins: None,
             stderr,
-        } => (real_git, arguments, overlay, Some(copy), stderr),
+        } => (real_git, arguments, overlay, copy, stderr),
         other => return other,
     };
     let context: GitContext = GitContext {
@@ -224,7 +225,8 @@ pub(crate) fn stack_if_push(
             real_git,
             arguments: forwarded,
             overlay,
-            copy: facts,
+            copy: Some(facts),
+            origins: None,
             stderr: stderr_with_locks,
         },
         None => Action::Forward {

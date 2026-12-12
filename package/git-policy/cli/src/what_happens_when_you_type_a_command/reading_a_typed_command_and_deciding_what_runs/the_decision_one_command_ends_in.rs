@@ -28,6 +28,7 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 /// ```ts
 /// // [string, string][] environment pairs, but byte-preserving.
 /// ```
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::destroying_the_origin_snapshot_each_worktree_command_finds::origin_cleanup_look::PendingOrigins;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
@@ -143,7 +144,7 @@ pub enum Action {
     /// Forward a command that the linked-worktree copy settles:
     ///  run Git as a child,
     ///  recover a copy a dead process left first,
-    ///  copy the ignored state into the worktree the command created.
+    ///  copy ignored state when requested and retry older origins after successful worktree commands.
     ForwardSettled {
         /// The selected real Git executable.
         real_git: PathBuf,
@@ -151,8 +152,10 @@ pub enum Action {
         arguments: Vec<OsString>,
         /// Variables added to the inherited environment.
         overlay: Vec<(OsString, OsString)>,
-        /// What the copy needs to know about the invocation.
-        copy: Box<CopyFacts>,
+        /// What a copy or removal needs, if the command carries one.
+        copy: Option<Box<CopyFacts>>,
+        /// Records the repository already owed when this worktree command began.
+        origins: Option<Box<PendingOrigins>>,
         /// Warning events written to standard error before Git starts.
         stderr: String,
     },
@@ -270,6 +273,7 @@ pub fn with_leading_notice(
             arguments,
             overlay,
             copy,
+            origins,
             stderr,
         } => {
             return Action::ForwardSettled {
@@ -277,6 +281,7 @@ pub fn with_leading_notice(
                 arguments,
                 overlay,
                 copy,
+                origins,
                 stderr: format!("{lead}{stderr}"),
             };
         }

@@ -408,26 +408,34 @@ pub(crate) fn run_the_action(
             arguments,
             overlay,
             copy,
+            origins,
             stderr,
         } => {
             write_stream(&mut std::io::stderr(), stderr.as_str());
-            let copy_facts = Some(&*copy);
-            if how == HowItRuns::KeepingTheWrapperAlive {
-                return Ending::Done(status_of_forwarded(run_forwarded_git(
-                    real_git.as_path(),
-                    arguments.as_slice(),
-                    overlay_with_the_marker(overlay).as_slice(),
-                    copy_facts,
-                    forced_arm,
-                )));
-            }
-            Ending::Done(finish_forwarded(run_forwarded_git(
+            let keeping_alive: bool = how == HowItRuns::KeepingTheWrapperAlive;
+            let effective = if keeping_alive {
+                overlay_with_the_marker(overlay)
+            } else {
+                overlay
+            };
+            let run: ForwardedRun = run_forwarded_git(
                 real_git.as_path(),
                 arguments.as_slice(),
-                overlay.as_slice(),
-                copy_facts,
+                effective.as_slice(),
+                copy.as_deref(),
                 forced_arm,
-            )))
+            );
+            if matches!(&run, ForwardedRun::Ran(0))
+                && let Some(pending) = origins
+            {
+                for line in pending.after_success().lines {
+                    write_stream(&mut std::io::stderr(), format!("{line}\n").as_str());
+                }
+            }
+            if keeping_alive {
+                return Ending::Done(status_of_forwarded(run));
+            }
+            Ending::Done(finish_forwarded(run))
         }
         Action::ForwardPush {
             forward,

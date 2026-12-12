@@ -56,6 +56,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// The worktree plans this decision reads from the resolved command.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::entry_forward_action_planning_the_worktree_plans::{
     plan_copy_destination,
+    retries_pending_origins,
     plan_removal_target_and_force,
     plan_the_callers_removal,
     plan_worktree_add,
@@ -72,6 +73,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 /// ```
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw OS bytes.
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::destroying_the_origin_snapshot_each_worktree_command_finds::origin_cleanup_look::PendingOrigins;
 use std::path::{
     Path,
     PathBuf,
@@ -184,7 +186,9 @@ pub(crate) fn forward_action(
             return names_a_removal
                 && count_of_the_force(&read.arguments[read.subcommand_index + 2..]) == 0;
         });
+    let retries_origins: bool = retries_pending_origins(&command);
     if !writes_index
+        && !retries_origins
         && copy_bypassed
         && !slot_command_the_global_hides
         && !an_unforced_removal_keeps_its_questions
@@ -207,6 +211,11 @@ pub(crate) fn forward_action(
     let common_dir: Option<PathBuf> = match common_directory(&location.identity) {
         Some(common) => Some(common.to_path_buf()),
         None => location.common_directory_outside_a_worktree.clone(),
+    };
+    let origins: Option<Box<PendingOrigins>> = if retries_origins {
+        common_dir.as_deref().and_then(PendingOrigins::before_command)
+    } else {
+        None
     };
     #[cfg(target_os = "linux")]
     if let Some(read) = slot_command.as_ref()
@@ -246,7 +255,8 @@ pub(crate) fn forward_action(
                 real_git,
                 arguments: forwarded_arguments,
                 overlay,
-                copy: Box::new(CopyFacts {
+                origins,
+                copy: Some(Box::new(CopyFacts {
                     identity: location.identity,
                     common_dir,
                     creates: false,
@@ -257,7 +267,17 @@ pub(crate) fn forward_action(
                     removal_target: Some(target),
                     removal_force,
                     quiet: false,
-                }),
+                })),
+                stderr,
+            };
+        }
+        if origins.is_some() {
+            return Action::ForwardSettled {
+                real_git,
+                arguments: forwarded_arguments,
+                overlay,
+                copy: None,
+                origins,
                 stderr,
             };
         }
@@ -375,19 +395,20 @@ pub(crate) fn forward_action(
         None
     };
     if !writes_index {
-        let Some(facts) = copy else {
+        if copy.is_none() && origins.is_none() {
             return Action::Forward {
                 real_git,
                 arguments: forwarded_arguments,
                 overlay,
                 stderr,
             };
-        };
+        }
         return Action::ForwardSettled {
             real_git,
             arguments: forwarded_arguments,
             overlay,
-            copy: Box::new(facts),
+            copy: copy.map(Box::new),
+            origins,
             stderr,
         };
     }
