@@ -49,6 +49,8 @@ pub(crate) struct RecordingCalls {
     pub mount_ids: RefCell<VecDeque<u64>>,
     /// The mount table the path test and the report read.
     pub table: RefCell<Vec<MountFacts>>,
+    /// A failed full-table read leaves descriptor-specific reads available.
+    pub table_refusal: RefCell<Option<StagingCallRefusal>>,
     /// The facts `mount_facts` answers,
     /// and whether it refuses.
     pub facts: RefCell<Option<MountFacts>>,
@@ -84,6 +86,7 @@ impl Default for RecordingCalls {
             mount_id: 41,
             mount_ids: RefCell::new(VecDeque::new()),
             table: RefCell::new(Vec::new()),
+            table_refusal: RefCell::new(None),
             facts: RefCell::new(None),
             facts_by_id: RefCell::new(Vec::new()),
             observed: PathBuf::from("/fixture/slot"),
@@ -286,6 +289,9 @@ impl StagingCalls for RecordingCalls {
 
     fn mount_table(&self) -> Result<Vec<MountFacts>, StagingCallRefusal> {
         self.note(StagingCall::MountTable, String::new());
+        if let Some(refusal) = self.table_refusal.borrow().as_ref() {
+            return Err(refusal.clone());
+        }
         return Ok(self.table.borrow().clone());
     }
 

@@ -22,7 +22,14 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_identity::StagedFolderIdentity;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_record::write_record;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_record_text::StagedFolderRecord;
-use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount_recovery_outcome::StagedSweep;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount_recovery_outcome::{
+    RecoveryOutcome,
+    StagedSweep,
+};
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_call_words::{
+    StagingCall,
+    StagingCallRefusal,
+};
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_contract::StagingCalls;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_control::RecordingCalls;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_folder_name;
@@ -51,6 +58,9 @@ fn guid() -> DatasetGuid {
     return DatasetGuid::parse("808").expect("the fixture GUID parses");
 }
 
+/// The source in the current boot's staging record.
+const RECORDED_CLONE: &str = "pool/clones/one";
+
 /// A cache fixture with a staging folder and one record of this boot.
 fn fixture(name: &str) -> (std::path::PathBuf, std::fs::File, UserCachePin) {
     let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join(name);
@@ -63,7 +73,7 @@ fn fixture(name: &str) -> (std::path::PathBuf, std::fs::File, UserCachePin) {
         std::fs::File::open(folder_path.as_path()).expect("the fixture folder opens");
     let record: StagedFolderRecord = StagedFolderRecord {
         component: staging_folder_name(guid()),
-        dataset: String::from("pool/clones/one"),
+        dataset: String::from(RECORDED_CLONE),
         guid: guid(),
         identity: StagedFolderIdentity::of(&folder).expect("the fixture identity is read"),
         handle_type: 1,
@@ -417,19 +427,17 @@ fn the_fixture_pin(cache: &std::fs::File) -> UserCachePin {
 }
 
 /// What:
-///  The folder's name landing on the cache's own mount is finished by the next run.
+///  Recover a current record with nothing mounted over its staging folder.
 /// Why:
-///  Nothing stands on the folder,
-///  so the clone and its bind are already gone and the waiting command is owed
-///  the `done` receipt it never got.
+///  The same empty folder can accompany a completed unmount or a clone returned to its slot.
+///  Keep the folder reads identical and vary only what the slot's mount table shows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(recoverAStagedUnmount(sweep, slot, 41)).toEqual({ kind: 'finished', mountId: 41 });
+/// recoverEmptyStage({ name, sources, unreadable });
 /// ```
-#[test]
-fn a_finished_state_is_finished_by_the_next_run() {
-    let (root, cache, _pin) = fixture("recover-finished");
+fn recover_empty_stage(name: &str, sources: &[&str], unreadable: bool) -> RecoveryOutcome {
+    let (root, cache, _pin) = fixture(name);
     let pin = the_fixture_pin(&cache);
     let calls = RecordingCalls::default();
     let held = std::fs::File::open(root.join(staging_folder_name(guid())).as_path())
@@ -437,26 +445,77 @@ fn a_finished_state_is_finished_by_the_next_run() {
     *calls.open_handle.borrow_mut() = Some(Ok(held));
     let at_the_name = std::fs::File::open(root.as_path()).expect("the fixture cache opens");
     calls.open_by_name.borrow_mut().push_back(Ok(at_the_name));
-    // The cache's own row, then the name's own two reads: a folder on the cache's mount reports the cache's number.
-    calls.mount_ids.borrow_mut().extend([7, 7, 7]);
-    calls.facts_by_id.borrow_mut().push((
-        7,
-        crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin::cache_mount_facts(&cache)
-            .expect("the cache row reads"),
-    ));
+    let cache_row = crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin::cache_mount_facts(&cache)
+        .expect("the cache row reads");
+    let cache_id = cache_row.mount_id;
+    // The cache, the folder and its parent all answer on the same mount.
+    calls.mount_ids.borrow_mut().extend([cache_id, cache_id, cache_id]);
+    calls.facts_by_id.borrow_mut().push((cache_id, cache_row));
+    let slot = root.join("slot");
+    let mut mount = cache_id;
+    for source in sources {
+        mount += 1;
+        calls.table.borrow_mut().push(row(
+            mount,
+            cache_id,
+            std::path::Path::new("/"),
+            slot.as_path(),
+            source,
+        ));
+    }
+    if unreadable {
+        *calls.table_refusal.borrow_mut() = Some(StagingCallRefusal {
+            call: StagingCall::MountTable,
+            errno: libc::EIO,
+            detail: String::from("the slot table is unreadable"),
+        });
+    }
     let outcome = crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount_recovery::recover_a_staged_unmount(
         &sweep_of(root.as_path(), &cache, &pin, &calls),
-        root.join("slot").as_path(),
-        41,
+        slot.as_path(),
+        calls.mount_id,
     );
+    assert!(!calls.ran(StagingCall::Unmount));
+    return outcome;
+}
+
+#[test]
+fn a_finished_state_is_finished_by_the_next_run() {
     assert_eq!(
-        outcome,
-        crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount_recovery_outcome::RecoveryOutcome::Finished {
-            mount_id: 41
-        },
-        "{outcome:?}"
+        recover_empty_stage("recover-finished", &[], false),
+        RecoveryOutcome::Finished {
+            mount_id: RecordingCalls::default().mount_id,
+        }
     );
-    assert!(!calls.ran(crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_call_words::StagingCall::Unmount));
+}
+
+#[test]
+fn a_clone_returned_to_its_slot_needs_the_ordinary_unmount_even_with_a_current_record() {
+    assert_eq!(
+        recover_empty_stage("recover-returned", &[RECORDED_CLONE], false),
+        RecoveryOutcome::NotStaged
+    );
+}
+
+#[test]
+fn a_foreign_or_covered_slot_never_earns_an_unmount_receipt() {
+    for (name, sources) in [
+        ("recover-foreign-slot", &["pool/other"][..]),
+        ("recover-covered-slot", &[RECORDED_CLONE, "pool/other"][..]),
+        ("recover-stacked-slot", &[RECORDED_CLONE, RECORDED_CLONE][..]),
+    ] {
+        let answer = recover_empty_stage(name, sources, false);
+        assert!(matches!(answer, RecoveryOutcome::Refused { .. }), "{answer:?}");
+    }
+}
+
+#[test]
+fn a_slot_whose_table_cannot_be_read_never_earns_an_unmount_receipt() {
+    let answer = recover_empty_stage("recover-unreadable-slot", &[], true);
+    let RecoveryOutcome::Refused { said, .. } = answer else {
+        panic!("the unreadable table must stop the unmount: {answer:?}");
+    };
+    assert!(said.contains("slot table is unreadable"), "{said}");
 }
 
 /// What:
