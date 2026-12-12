@@ -7241,7 +7241,8 @@ So nothing in the code keeps an add off the route once the migration has mounted
 
 The code still leaves these undone,
 each named by the package's own records and none of them met by a run:
-the backup coverage check, which still answers unknown,
+the backup coverage check,
+which still answers unknown,
 and reading the space guard's effective settings for the scope comparison
 (the Sanoid configuration comparison itself now runs from `the_sanoid_coverage_read`),
 the wrapper reading the handler's progress file to give up early,

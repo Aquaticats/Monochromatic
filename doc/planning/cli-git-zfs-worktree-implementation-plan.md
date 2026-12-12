@@ -56,7 +56,8 @@ The code of steps 18 to 21 is reached by a person's command now:
 the sweep checks the checkout's covered entry before its first attach (merge `6b957824ed`)
 and sets the checkout private first (merge `0902097df3`),
 and an add's finish compares the watches after the fill (merge `2c049fcbce`).
-For step 20, `doctor` now calls `the_sanoid_coverage_read` and `sanoid_report`.
+For step 20,
+`doctor` now calls `the_sanoid_coverage_read` and `sanoid_report`.
 The boot check shares its pool walk with the comparison.
 The visible ZFS mount must confirm which dataset holds the resolved pnpm store.
 An unreadable input gives the check's reason for an unknown.

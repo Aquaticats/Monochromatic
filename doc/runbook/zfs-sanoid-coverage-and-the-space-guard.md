@@ -165,16 +165,20 @@ Neither the sections of step 1 nor the markers of step 2 name that dataset.
     so both are set.
 
 3.  Run `git monochromatic-git-policy-cli doctor` and read `zfs: sanoid:` on standard error.
-    If the route cannot name the layout, address that first.
+    If the route cannot name the layout,
+    address that first.
     The comparison reads the plain file `/etc/sanoid/sanoid.conf`,
     the datasets in the checkout pool and the resolved directory `$HOME/.local/share/pnpm/store`.
     The mount table and the dataset tree must agree about which ZFS dataset holds that directory.
-    A finding can name a section to add, a value to change, a section to move after its ancestor,
+    A finding can name a section to add,
+    a value to change,
+    a section to move after its ancestor,
     or a `zfs set` correction.
     An unknown names the missing evidence.
     Neither result changes a setting.
     Use the guard's actual service settings and program to check its scope separately.
-    The snapshot comparison cannot prove retention, pruning or recovery.
+    The snapshot comparison cannot prove retention,
+    pruning or recovery.
 
 4.  Ask Sanoid to prove the coverage before trusting it.
     A run in simulate mode prints what it would snapshot and changes nothing:

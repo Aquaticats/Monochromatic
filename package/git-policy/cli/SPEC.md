@@ -11232,15 +11232,18 @@ The boot and snapshot checks share that bounded walk.
 An unreadable snapshot marker leaves the boot check's nested dataset settings available.
 The comparison resolves the directory `$HOME/.local/share/pnpm/store`.
 The deepest enclosing dataset mount must agree with the source of its visible ZFS mount.
-A partial inventory, a missing directory or an unverified holder gives an unknown with the reason.
+A partial inventory,
+a missing directory or an unverified holder gives an unknown with the reason.
 
-`sanoid_report` compares the recursive home section, the exclusion sections in file order,
+`sanoid_report` compares the recursive home section,
+the exclusion sections in file order,
 the excluded datasets' `com.sun:auto-snapshot=false` markers and coverage of the store.
 Confirmed differences give corrections on standard error.
 The check sets no property and writes no configuration.
 The guard's separate scope comparison still needs live settings before it can answer for this machine.
 The [setup record](../../../doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md)
-describes configuration, the snapshot simulation and the limits of the guard.
+describes configuration,
+the snapshot simulation and the limits of the guard.
 
 #### The wrapper's side and its deadline
 

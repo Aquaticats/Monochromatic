@@ -3715,7 +3715,8 @@ which is the file the boot's nested-dataset unit reads before it mounts under th
 The checkout's covered entry answers the underlay entry's own verdict,
 the cancel command's line answers from the command's own usage,
 and the `sanoid` line compares the machine with the project's snapshot rules
-when the configuration, the pool and the pnpm store can be read.
+when the configuration,
+the pool and the pnpm store can be read.
 The backup coverage check still answers unknown,
 because the arm that reads which paths a configured backup job can see,
 and whether a restore brings the checkout back with its origins still pinned,
@@ -4019,14 +4020,17 @@ and this release ships neither the trigger nor its findings.
 Once the route's layout is known,
 `git monochromatic-git-policy-cli doctor` reads `/etc/sanoid/sanoid.conf`,
 the datasets in the checkout pool and the filesystem holding `$HOME/.local/share/pnpm/store`.
-It compares the section for home, the exclusion sections in file order and their `com.sun:auto-snapshot` markers.
+It compares the section for home,
+the exclusion sections in file order and their `com.sun:auto-snapshot` markers.
 Read `zfs: sanoid:` on standard error.
 A finding includes a correction.
 An unknown names what could not be established.
-If the layout itself is missing, the route section explains that before it can report individual checks.
+If the layout itself is missing,
+the route section explains that before it can report individual checks.
 
 The comparison writes no configuration or properties.
-A pass does not test backup recovery, retention or the space guard's live settings.
+A pass does not test backup recovery,
+retention or the space guard's live settings.
 See the [snapshot setup and guard limits](../../../doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md).
 
 ### The Git lock a managed clone's registration holds
