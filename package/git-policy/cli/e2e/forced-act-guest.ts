@@ -7,7 +7,7 @@
  removes a directory, so no control on a person's machine may run it. This driver borrows the ZFS binding's guest
  recipe for the parts that are not the wrapper's
  (`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`): it creates the Ubuntu 24.04 guest and prepares it
- with OpenZFS 2.4.4 and the Rust toolchain, builds the library's test binary in a container on this host, pushes it,
+ with OpenZFS 2.4.4, builds the library's test binary in a container on this host, pushes it,
  runs the arm from it, and destroys the guest. Nothing compiles this crate in the guest: an arm started with
  `cargo nextest run` compiles whatever the round pushed before it runs it, which is issue 6733.
 
@@ -36,14 +36,12 @@
  and the arm makes it a third time.
 
  Usage: mise exec -- node e2e/forced-act-guest.ts <create|prepare|build|user-manager|run|arm|release|destroy|all> [--name <guest>] [--log-dir <dir>]
-        [--image <mvm template>] [--kernel-release <release>]
+        [--image <mvm template>] [--kernel-release <release>] [--keep-guest]
  `--image` names a custom `mvm` template, such as step 23's CachyOS one, and the recipe then checks what the template
  already carries instead of installing OpenZFS into an Ubuntu guest; `--kernel-release` names the release that template
  must boot. A run that names neither gets the Ubuntu 24.04 guest this driver always made.
- `create` refuses a name `mvm list` already reports, and `all` destroys only a guest its own `create` returned.
- `--image` names a custom `mvm` template, such as step 23's CachyOS one, and the recipe then checks what the template
- already carries instead of installing OpenZFS into an Ubuntu guest; `--kernel-release` names the release that template
- must boot. A run that names neither gets the Ubuntu 24.04 guest this driver always made.
+ `create` refuses a name `mvm list` already reports. After a successful create, `all` destroys its guest
+ even on failure unless `--keep-guest` asks to leave it running.
 
  The evidence of one run is `forced-act-arm.log`, pulled back into the log directory, and a run passes only when it
  carries every `FORCEDACT` line below and no `SKIPPED` line, so an arm that returned without running fails the run
@@ -65,6 +63,7 @@ import {
 import {
   guest,
 } from '../bin/mvm-guest-script.ts';
+import { runWholeGuestRun, } from '../bin/mvm-guest-whole-run.ts';
 import {
   type GuestDriverOptions,
   type RunArguments,
@@ -170,14 +169,14 @@ async function create(chosen: GuestDriverOptions,): Promise<void> {
 }
 
 /**
- Install OpenZFS 2.4.4, the Rust toolchain and `cargo-nextest` in the guest.
+ Prepare OpenZFS for the library test binary built outside this guest.
 
  @param chosen - the run's options
  */
 async function prepare(chosen: GuestDriverOptions,): Promise<void> {
   await recipe({
     chosen,
-    step: 'prepare',
+    step: 'prepare-zfs',
     extraArgumentWords: recipeExtraArguments(),
   },);
 }
@@ -240,7 +239,7 @@ function recipeExtraArguments(): readonly string[] {
  Push the binary the `build` step packed, and run the arm from it.
 
  The guest unpacks the binary the round built and starts it, so nothing compiles in the guest and the machine's billed
- window carries the arm (issue 6733). `all` starts the build before the guest exists, so the window carries no compile.
+ window carries the arm (issue 6733). `all` overlaps the host build with guest preparation.
 
  @param chosen - the run's options
 
@@ -435,27 +434,40 @@ async function destroy(chosen: GuestDriverOptions,): Promise<void> {
  */
 async function all(chosen: GuestDriverOptions,): Promise<void> {
   /**
-   The container's build, started here so the machine's own window opens after it began and carries no compile.
+   Start the build before requesting a guest. Observe both results even if creation or preparation fails.
+   Waiting for the binary inside the work step puts a failed build under the same cleanup as a failed arm.
    */
-  const building: Promise<string> = buildTheLibtestBinary({ chosen, },);
+  const building = buildTheLibtestBinary({ chosen, },);
   /**
-   How the guest's creation and preparation ended, and how the build ended beside them: both are awaited, so a build that
-   failed while the guest was being made is reported rather than lost as an unhandled rejection.
+   The guest run reports the first failed step, including a build failure before either arm.
+   The outer wait lets an outstanding build finish writing its logs after an early guest failure.
    */
-  const [made, built] = await Promise.allSettled([
-    (async function createAndPrepare(): Promise<void> {
-      await create(chosen,);
-      await prepare(chosen,);
-    })(),
+  const [guestRun,] = await Promise.allSettled([
+    runWholeGuestRun({
+      chosen,
+      label: 'forced act guest',
+      keepGuest: chosen.keepGuest,
+      steps: {
+        async create() {
+          await create(chosen,);
+        },
+        async prepare() {
+          await prepare(chosen,);
+        },
+        async work() {
+          await building;
+          await measureTheStop(chosen,);
+          await run(chosen,);
+        },
+        async destroy() {
+          await destroy(chosen,);
+        },
+      },
+    },),
     building,
   ],);
-  if (made.status === 'rejected')
-    throw made.reason;
-  if (built.status === 'rejected')
-    throw built.reason;
-  await measureTheStop(chosen,);
-  await run(chosen,);
-  await destroy(chosen,);
+  if (guestRun.status === 'rejected')
+    throw guestRun.reason;
 }
 
 /**
