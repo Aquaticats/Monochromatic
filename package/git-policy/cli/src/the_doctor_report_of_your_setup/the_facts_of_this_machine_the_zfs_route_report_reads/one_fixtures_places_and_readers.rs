@@ -65,7 +65,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::ScriptedMountTable;
 /// One fixture folder of the run's own,
 /// removed when the test thread ends.
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix;
 /// The facts of a checkout's covered entry,
 /// and the reading of one.
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_read::{
@@ -226,7 +226,11 @@ impl TheFixturesReaders {
     /// const fixture = TheFixturesReaders.made('the-gather');
     /// ```
     pub(crate) fn made(name: &str) -> Self {
-        let root: PathBuf = fixture(name);
+        // systemd spells each dash as `\x2d` in the mount unit derived from the whole checkout path.
+        // The encrypted and unencrypted controls both reached 258 bytes for one drop-in directory here.
+        // Keep each case recognizable while leaving the shared helper in charge of process and call isolation.
+        let label: String = name.replace('-', "_");
+        let root: PathBuf = fixture_with_prefix("doctor", label.as_str());
         let places: TheRoutePlaces = TheRoutePlaces::under(root.as_path());
         let checkout: PathBuf = root.join("checkout");
         let cache: PathBuf = places.the_cache_or_why().expect("a fixture names a home");
