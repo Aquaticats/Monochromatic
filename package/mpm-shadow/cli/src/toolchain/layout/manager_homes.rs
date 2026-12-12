@@ -1,7 +1,7 @@
 //! What:
 //! Where the package managers keep their homes and binaries:
 //! `$CARGO_HOME` and its `bin` directory,
-//! `$UV_TOOL_BIN_DIR`,
+//! uv's executable directory,
 //! `$PNPM_HOME`,
 //! the pnpm home spelled by the directories' physical paths,
 //! and the bin directories a child process needs on `PATH`.
@@ -51,12 +51,12 @@ pub fn cargo_bin_dir(
 }
 
 /// What:
-/// `$UV_TOOL_BIN_DIR`,
-/// default `~/.local/bin`:
-/// the directory uv links a tool's console scripts into.
+/// The directory `uv tool dir --bin` names for a tool's console scripts.
 /// Why:
 /// The mpm-uvx route searches it for a tool's programs,
 /// and the manager-installs record asks it which programs a uv tool put there.
+/// Match `uv_dirs::user_executable_directory`. Only XDG paths have to be absolute.
+/// Keep `..` in the path so a linked data directory is traversed before taking its parent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,10 +66,20 @@ pub fn uv_tool_bin_dir(
     env: &EnvMap,
     home: &Path,
 ) -> PathBuf {
-    return match env.get("UV_TOOL_BIN_DIR") {
-        Some(directory) => PathBuf::from(directory),
-        None => home.join(".local").join("bin"),
-    };
+    if let Some(directory) = env.get("UV_TOOL_BIN_DIR") {
+        return PathBuf::from(directory);
+    }
+    if let Some(directory) = env.get("XDG_BIN_HOME")
+        && Path::new(directory).is_absolute()
+    {
+        return PathBuf::from(directory);
+    }
+    if let Some(directory) = env.get("XDG_DATA_HOME")
+        && Path::new(directory).is_absolute()
+    {
+        return Path::new(directory).join("../bin");
+    }
+    return home.join(".local").join("bin");
 }
 
 /// What:
