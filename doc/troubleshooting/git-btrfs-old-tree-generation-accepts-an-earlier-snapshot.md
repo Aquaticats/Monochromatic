@@ -18,8 +18,7 @@ records the source identity and an ordering limit,
 then requests a snapshot.
 The older limit at `0077e3c33e` used the journal's tree generation alone.
 In `package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/`,
-`worktree_copy_stage_snapshot_origin.rs:88` shows how
-the record was built with these fields.
+`worktree_copy_stage_snapshot_origin.rs:88` shows how the record was built.
 
 ```rust
 // worktree_copy_stage_snapshot_origin.rs

@@ -223,6 +223,14 @@ These fractions describe instrumented failures only.
 They do not isolate the cause of the difference between boots.
 The uninstrumented starts identify a real failure independent of the tracing.
 
+A further trace that included a successful boot counted 643 thread roots and 39 mount tables.
+The guest's `fuse_request_send` events showed 169 `FUSE_GETATTR` requests inside followed thread roots.
+Opening the tables also caused 39 `FUSE_LOOKUP` and 39 `FUSE_GETATTR` requests.
+The service was active,
+the encrypted dataset IDs were unchanged and the control file checksums matched.
+The `fuse_request_sent` event did not show those requests on this kernel.
+One successful boot does not resolve the cold failures.
+
 Keep the existing deadline and refusal controls.
 Check whether reading roots only when selecting a mount table can preserve the reader order,
 all namespace visits and the full holder checks.
