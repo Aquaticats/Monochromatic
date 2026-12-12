@@ -200,6 +200,56 @@ fn no_config_after_a_double_dash_does_not_stop_the_read() {
     );
 }
 
+/// A `--no-config` word that ripgrep reads as a value is a value,
+/// not the switch,
+/// so the file is still read:
+/// the word after a value-taking flag is that flag's value,
+/// so is the word after a one-letter cluster ending in a value letter,
+/// and a value spelled inside one word with `=` reaches no flag at all.
+/// Measured with ripgrep 16.0.0:
+/// with a configuration file holding `--hidden`,
+/// `rg -e --no-config` searched the hidden file,
+/// so that word was the pattern and not the switch.
+#[test]
+fn no_config_as_a_value_does_not_stop_the_read() {
+    let directory = crate::test_scratch::scratch();
+    let path = file(directory.path(), "rgrc", b"--hidden\n");
+    let expected = RipgrepConfig::Words {
+        path: path.clone(),
+        words: texts(&["--hidden"]),
+    };
+
+    for arguments in [
+        &["-e", "--no-config"][..],
+        &["--regexp", "--no-config"],
+        &["-ne", "--no-config"],
+        &["-ue", "--no-config"],
+        &["-e", "--no-config", "visible.txt"],
+        &["--glob", "--no-config"],
+        &["--glob=--no-config", "needle"],
+        &["-e=--no-config"],
+        &["-e--no-config"],
+        &["--regexp=--no-config"],
+        &["-e", "--no-config", "--", "--no-config"],
+    ] {
+        assert_eq!(
+            read(Some(path.clone().into_os_string()), &texts(arguments)),
+            expected,
+            "{arguments:?}"
+        );
+    }
+
+    // The switch itself still stops the read,
+    // and it does so beside a `--no-config` that is a value.
+    assert_eq!(
+        read(
+            Some(path.into_os_string()),
+            &texts(&["--no-config", "-e", "--no-config"]),
+        ),
+        RipgrepConfig::NotRead
+    );
+}
+
 /// One word per line after trimming whitespace,
 /// with comments and blank lines dropped,
 /// and the file's own path kept beside them.

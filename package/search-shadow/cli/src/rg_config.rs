@@ -26,6 +26,10 @@
 //! a pipe,
 //! a socket or a device hands out bytes one reader consumes,
 //! so the shadow says its words cannot be known (`words_are_known`).
+//! The switch that stops the read is the one ripgrep parses as a flag:
+//! a `--no-config` word that is a flag's value (`rg -e --no-config`) or that stands after `--` is ripgrep's
+//! pattern or a path,
+//! so the file is still read (`rg_flags.rs`, `command_line_stops_config`).
 //! Gotcha:
 //! A regular file is read twice:
 //! once here and again when ripgrep starts.
@@ -97,6 +101,20 @@ use std::path::{
 };
 
 /// What:
+/// `use crate::rg_flags::command_line_stops_config;` binds the question whether ripgrep parses a `--no-config`
+/// flag on this command line,
+/// which the flag lists and the word walk of `rg_flags.rs` answer.
+/// Why:
+/// That word stops the read only where ripgrep reads a flag,
+/// and which word is a flag is ripgrep's own grammar rather than a comparison of the words this file could make.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { commandLineStopsConfig } from './rg-flags.ts';
+/// ```
+use crate::rg_flags::command_line_stops_config;
+
+/// What:
 /// `pub const CONFIG_PATH_VARIABLE: &str = "RIPGREP_CONFIG_PATH";` is ripgrep's own name for the variable
 /// that holds the configuration file's path (`&str` is a borrowed read-only text;
 /// `String` is the owned sibling).
@@ -110,19 +128,6 @@ use std::path::{
 /// export const CONFIG_PATH_VARIABLE = 'RIPGREP_CONFIG_PATH';
 /// ```
 pub const CONFIG_PATH_VARIABLE: &str = "RIPGREP_CONFIG_PATH";
-
-/// What:
-/// `const NO_CONFIG_FLAG: &str = "--no-config";` is the one word that makes ripgrep ignore the file
-/// (spelled `--no-config` in ripgrep's manual).
-/// Why:
-/// When the word is on the command line ripgrep reads no file at all,
-/// so the shadow must not read one either.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const NO_CONFIG_FLAG = '--no-config';
-/// ```
-const NO_CONFIG_FLAG: &str = "--no-config";
 
 /// What:
 /// `pub enum RipgrepConfig { ... }` declares a type whose value is exactly one of four named cases:
@@ -149,7 +154,7 @@ const NO_CONFIG_FLAG: &str = "--no-config";
 pub enum RipgrepConfig {
     /// ripgrep reads no configuration file:
     /// the variable is unset or empty,
-    /// or `--no-config` is on the command line.
+    /// or the command line carries a `--no-config` flag.
     NotRead,
     /// The words ripgrep prepends to the command line,
     /// and the file they were read from.
@@ -341,35 +346,6 @@ pub fn read(
         path,
         words,
     };
-}
-
-/// What:
-/// `fn command_line_stops_config(command_line: &[String]) -> bool` answers whether `--no-config` stands on the
-/// command line as a flag.
-/// Why:
-/// After `--` every word is positional,
-/// so a `--no-config` there is ripgrep's pattern or path and stops nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function commandLineStopsConfig(args: string[]): boolean {
-/// for (const token of args) {
-///     if (token === '--') return false;
-///     if (token === '--no-config') return true;
-/// }
-/// return false;
-/// }
-/// ```
-fn command_line_stops_config(command_line: &[String]) -> bool {
-    for token in command_line {
-        if token == "--" {
-            return false;
-        }
-        if token == NO_CONFIG_FLAG {
-            return true;
-        }
-    }
-    return false;
 }
 
 /// What:

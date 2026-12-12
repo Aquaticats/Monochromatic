@@ -75,6 +75,7 @@ use crate::rg_config::RipgrepConfig;
 
 /// What:
 /// The next `use` imports the questions the flag lists answer:
+/// which piece of a word is a long flag's name,
 /// whether a long flag or a short letter is one ripgrep's manual names at all,
 /// whether it takes a value,
 /// whether it widens a walk,
@@ -98,6 +99,7 @@ use crate::rg_flags::{
     long_flag_hidden_change,
     long_flag_ignore_change,
     long_flag_lists_paths,
+    long_flag_name,
     long_flag_only_prints,
     long_flag_reads_stdin,
     long_flag_takes_value,
@@ -170,33 +172,6 @@ pub struct WalkDescription {
     /// Those paths are search paths although no word of the command line names one,
     /// so a pipe beside them is dropped and a wide run beside them is bounded.
     pub paths_from_a_flag: bool,
-}
-
-/// What:
-/// `fn long_flag_name(token: &str) -> &str` declares a private function that takes a borrowed text slice and
-/// returns a borrowed slice of it (the same text cut at the first `=`).
-/// Why:
-/// `--glob=*.ts` and `--glob` must both be recognized as `--glob`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function longFlagName(token: string): string { return token.split('=')[0]; }
-/// ```
-fn long_flag_name(token: &str) -> &str {
-    // What:     `if let Some((before, _)) = token.split_once('=')` runs the block only when the text contains `=`.
-    // `split_once` returns an `Option` of a pair; `Some((before, _))` unwraps it, naming the left piece
-    // `before` and discarding the right one with `_`.
-    // Why:      Keep only the flag name.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const index = token.indexOf('=');
-    // if (index !== -1) return token.slice(0, index);
-    // ```
-    if let Some((before, _)) = token.split_once('=') {
-        return before;
-    }
-    return token;
 }
 
 /// What:

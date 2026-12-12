@@ -120,6 +120,9 @@ and each name says what its file decides:
   `apply_unrestricted_step`),
   and `words_ripgrep_reads`,
   which answers which words ripgrep parses given its configuration file.
+  `long_flag_name` moved to `src/rg_flags.rs` on 2026-12-11,
+  where the flag names live and where the configuration read asks whether a word is a flag at all
+  (`command_line_stops_config`).
 - `src/rg_refusal.rs`,
   new and 88 code lines,
   decides whether an `rg` run is refused and what the line says:

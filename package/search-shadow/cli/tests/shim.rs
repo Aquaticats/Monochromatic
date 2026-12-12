@@ -3105,6 +3105,102 @@ fn refuses_a_wide_walk_that_a_ripgrep_configuration_file_adds() {
 }
 
 /// What:
+/// `fn a_no_config_pattern_is_not_the_switch_that_stops_the_read(root, path_variable)` runs one fixture repository
+/// through a configuration file holding `--hidden`,
+/// with `--no-config` spelled once as the pattern of `-e` or `--regexp`
+/// and once as the switch itself.
+/// Why:
+/// ripgrep reads the word after a value-taking flag as that flag's value,
+/// so `rg -e --no-config` searches for the word and applies the file's `--hidden`,
+/// while `rg --no-config -e --no-config` reads no file at all.
+/// A shadow that takes the value for the switch lets the first walk through hidden files and ignores the whole file,
+/// and one that takes the switch for a value refuses a search a person needs.
+/// The fake real `rg` here stands in for the run that would follow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aNoConfigPatternIsNotTheSwitchThatStopsTheRead(root, pathVariable) { ... }
+/// ```
+#[test]
+fn a_no_config_pattern_is_not_the_switch_that_stops_the_read() {
+    let (root, path_variable) = make_world();
+    let repository = root.path().join("repository");
+    fs::create_dir_all(repository.join(".git")).expect("make a repository root");
+
+    let widening = root.path().join("ripgreprc");
+    fs::write(&widening, "--hidden\n").expect("write the configuration file");
+    let widening_text = widening.display().to_string();
+    let widening_env = [("RIPGREP_CONFIG_PATH", widening_text.as_str())];
+
+    // The word is the pattern and the file's `--hidden` still widens the walk, so the refusal stands.
+    for arguments in [
+        &["-e", "--no-config"][..],
+        &["--regexp", "--no-config"],
+        &["-ne", "--no-config"],
+    ] {
+        let refused = run_rg(
+            root.path(),
+            &texts(arguments),
+            &repository,
+            &path_variable,
+            &widening_env,
+        );
+        let refusal_text = String::from_utf8_lossy(&refused.stderr).to_string();
+        assert_eq!(
+            refused.status.code(),
+            Some(2),
+            "{arguments:?} is a wide walk and must be refused: {refusal_text}"
+        );
+        assert!(
+            refusal_text.contains("RIPGREP_CONFIG_PATH"),
+            "{arguments:?} must name the file that widened the walk: {refusal_text}"
+        );
+        assert!(
+            refused.stdout.is_empty(),
+            "the real tool must not have run for {arguments:?}"
+        );
+    }
+
+    // A named path bounds the same walk, so exactly that search runs.
+    let bounded = run_rg(
+        root.path(),
+        &texts(&["-e", "--no-config", "."]),
+        &repository,
+        &path_variable,
+        &widening_env,
+    );
+    assert_eq!(
+        bounded.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&bounded.stderr)
+    );
+    assert!(
+        String::from_utf8_lossy(&bounded.stdout).contains("REAL -e --no-config ."),
+        "the bounded search did not reach the real tool"
+    );
+
+    // The switch itself stops the read, so the same words run over the command line alone.
+    let without_config = run_rg(
+        root.path(),
+        &texts(&["--no-config", "-e", "--no-config"]),
+        &repository,
+        &path_variable,
+        &widening_env,
+    );
+    assert_eq!(
+        without_config.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&without_config.stderr)
+    );
+    assert!(
+        String::from_utf8_lossy(&without_config.stdout).contains("REAL --no-config -e --no-config"),
+        "the typed switch did not reach the real tool"
+    );
+}
+
+/// What:
 /// `fn refuses_what_a_person_typed_though_the_configuration_file_fails(root, path_variable, configuration_file)`
 /// runs one fixture repository through the three refusals and one bounded search,
 /// with `RIPGREP_CONFIG_PATH` naming a file that cannot be read.

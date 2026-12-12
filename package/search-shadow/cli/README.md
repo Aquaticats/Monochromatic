@@ -148,7 +148,13 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   one shell argument per line after trimming whitespace,
   and a line starting with `#` is ignored.
   So `--hidden` on a line of that file is refused exactly as `--hidden` typed beside the pattern,
-  and `--no-config` on the command line stops both reads.
+  and a `--no-config` that ripgrep parses as a flag stops both reads.
+  The switch is the flag and nothing else,
+  so a `--no-config` that is a flag's value or that stands after `--` is a pattern or a path and leaves the read
+  standing:
+  with a file holding `--hidden`,
+  `rg -e --no-config` searches for that word and is refused as the widened walk it is,
+  while `rg --no-config -e --no-config` reads no file and runs.
   The bytes are split as bytes,
   because that is what ripgrep parses:
   a line that is not valid UTF-8 is still one argument,
