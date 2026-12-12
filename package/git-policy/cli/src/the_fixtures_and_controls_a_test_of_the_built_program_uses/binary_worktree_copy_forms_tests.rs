@@ -139,6 +139,92 @@ fn an_abbreviated_long_option_gets_the_copy() {
     remove(&fixture);
 }
 
+/// What:
+///  Git's successful help response must not report a missed copy or prepare a worktree.
+/// Why:
+///  The absence of a destination is expected for help.
+///  Git can reach the help option inside a bundle or after an operand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(run(wrappedGit, ['worktree', 'add', '-h']).stderr).toBe('');
+/// ```
+#[test]
+fn worktree_add_help_keeps_gits_output_without_a_copy_notice() {
+    let fixture = fixture("worktree-add-help");
+    let repo = repository_with_rules(&fixture, true);
+    for arguments in [
+        vec!["worktree", "add", "-h"],
+        vec!["worktree", "add", "--help"],
+        vec!["worktree", "add", "--help-all"],
+        vec!["worktree", "add", "-qh"],
+        vec!["worktree", "add", "../never-created", "--help"],
+        vec!["-c", "alias.wta=worktree add", "wta", "-h"],
+    ] {
+        let observed = run_wrapped(&fixture, repo.as_path(), arguments.as_slice());
+        assert_eq!(
+            observed.code,
+            Some(0),
+            "{arguments:?} {}",
+            stderr_of(&observed)
+        );
+        assert!(!observed.stdout.is_empty(), "{arguments:?}");
+        assert!(
+            observed.stderr.is_empty(),
+            "{arguments:?} {}",
+            stderr_of(&observed)
+        );
+        assert!(!fixture.root.join("never-created").exists());
+    }
+    remove(&fixture);
+}
+
+/// What:
+///  Keep copying when the help spelling is an option value or a literal destination.
+/// Why:
+///  Searching the whole argument list for a help word loses a real worktree copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(copyFor(['--detach', '--', '--help'])).toContain(rulesFile);
+/// ```
+#[test]
+fn worktree_add_help_as_a_value_or_after_the_separator_still_copies() {
+    let fixture = fixture("worktree-add-help-value");
+    let repo = repository_with_rules(&fixture, true);
+    let reason = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--detach",
+            "--lock",
+            "--reason",
+            "--help",
+            "../locked",
+        ],
+    );
+    assert_copied(&fixture, &reason, "locked");
+    let literal = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "--detach", "--", "--help"],
+    );
+    assert_eq!(literal.code, Some(0), "{}", stderr_of(&literal));
+    assert!(
+        stderr_of(&literal).starts_with(COPIED),
+        "{}",
+        stderr_of(&literal)
+    );
+    assert_eq!(
+        std::fs::read(repo.join("--help").join(RULES_FILE)).expect("copied rules"),
+        format!("{}\n", needle()).into_bytes(),
+    );
+    remove(&fixture);
+}
+
 /// An exact name wins over longer names it is a prefix of,
 /// and a `--no-` form of an abbreviation negates it.
 #[test]
