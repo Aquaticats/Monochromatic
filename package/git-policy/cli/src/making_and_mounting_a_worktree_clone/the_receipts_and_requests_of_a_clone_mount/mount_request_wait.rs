@@ -79,6 +79,21 @@ pub const PROVISIONAL_MOUNT_REQUEST_DEADLINE: Duration = Duration::from_millis(3
 pub const MOUNT_REQUEST_POLL_INTERVAL: Duration = Duration::from_millis(50);
 
 /// What:
+///  Advice shared by the caller watching a slot and the callers waiting for a receipt.
+///
+/// Why:
+///  A request can outlive its command even if writing the local record failed.
+///  Only a build that offers recorded work to the commit server can promise that trigger.
+pub(crate) const NEXT_RETRY_AFTER_A_DEADLINE: &str = if cfg!(all(
+    target_os = "linux",
+    feature = "zfs-lost-event-nudge"
+)) {
+    " If the request is still in `zfs-unanswered-requests`, the next Git command in this repository that the wrapper forwards after the retry gap can ask the running commit server for another sweep. With no Git commands there is no periodic retry."
+} else {
+    ""
+};
+
+/// What:
 ///  What the wait last saw when its deadline passed,
 ///  where it saw anything.
 /// Why:
@@ -182,14 +197,8 @@ impl WaitRefusal {
                     Some(observation) => observation.word(),
                     None => String::from("No receipt was on the file at the deadline."),
                 };
-                // Only the build with retries can offer the remaining request to a server.
-                // A request can outlive a failure to record it in the common Git directory.
-                #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
-                let retry: &str = " If the request is still in `zfs-unanswered-requests`, the next Git command in this repository that the wrapper forwards after the retry gap can ask the running commit server for another sweep. With no Git commands there is no periodic retry.";
-                #[cfg(not(all(target_os = "linux", feature = "zfs-lost-event-nudge")))]
-                let retry: &str = "";
                 format!(
-                    "no result for this request was filed within {deadline_millis} milliseconds, so the {operation} was not confirmed in the caller's view. The request is operation `{operation}` under nonce {} for dataset GUID {} in boot {}. {observed} A deadline is not cancellation: the durable request stays on the clone and a later sweep may still act on it, so inspect before writing another request.{retry} Ways forward: read the receipt files under {RESULTS_DIRECTORY}, one per clone dataset and named for that dataset's GUID, and check the slot's mount state before resuming the command that requested this {operation}. {NO_DOCTOR_LINE_AND_NO_INSTALLED_UNIT}; do not retry a conflicting request until the clone's intent and mount state have been verified.",
+                    "no result for this request was filed within {deadline_millis} milliseconds, so the {operation} was not confirmed in the caller's view. The request is operation `{operation}` under nonce {} for dataset GUID {} in boot {}. {observed} A deadline is not cancellation: the durable request stays on the clone and a later sweep may still act on it, so inspect before writing another request.{NEXT_RETRY_AFTER_A_DEADLINE} Ways forward: read the receipt files under {RESULTS_DIRECTORY}, one per clone dataset and named for that dataset's GUID, and check the slot's mount state before resuming the command that requested this {operation}. {NO_DOCTOR_LINE_AND_NO_INSTALLED_UNIT}; do not retry a conflicting request until the clone's intent and mount state have been verified.",
                     request.nonce.as_str(),
                     request.dataset.file_name(),
                     request.boot
