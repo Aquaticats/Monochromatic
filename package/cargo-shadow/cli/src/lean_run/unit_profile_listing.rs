@@ -27,10 +27,10 @@ use crate::lean_policy::{
     HOST_PROFILE_CAP_BYTES,
     IN_TREE_PROFILE_CAP_BYTES,
 };
-/// The sample size used when a folder could not be listed.
-use crate::lean_run_report::FOLDER_EXAMPLES;
 /// Imports the target directories of one checkout.
 use crate::lean_run_discovery::target_directories;
+/// The sample size used when a folder could not be listed.
+use crate::lean_run_report::FOLDER_EXAMPLES;
 /// Imports the borrowed and owned path types a profile directory is named by.
 use std::path::{
     Path,
@@ -92,7 +92,11 @@ pub(crate) struct ProfileListing {
 
 impl ProfileListing {
     /// Keep a bounded sample while counting every incomplete target exactly once.
-    fn leave_target_alone(&mut self, target: &Path, refusal: NotRead) {
+    fn leave_target_alone(
+        &mut self,
+        target: &Path,
+        refusal: NotRead,
+    ) {
         self.skipped += 1;
         if self.examples.len() < FOLDER_EXAMPLES {
             self.examples.push(format!(
@@ -105,7 +109,10 @@ impl ProfileListing {
     }
 
     /// Explain which targets the profile count excludes and how to check again.
-    pub(crate) fn report_skipped_targets(self, lines: &mut Vec<String>) {
+    pub(crate) fn report_skipped_targets(
+        self,
+        lines: &mut Vec<String>,
+    ) {
         if self.skipped == 0 {
             return;
         }
@@ -153,7 +160,9 @@ pub fn unit_profiles(
                 }
             };
             for profile in found {
-                listing.profiles.push((profile, IN_TREE_PROFILE_CAP_BYTES, ProfilePlace::Checkout));
+                listing
+                    .profiles
+                    .push((profile, IN_TREE_PROFILE_CAP_BYTES, ProfilePlace::Checkout));
             }
         }
     }
@@ -170,7 +179,11 @@ pub fn unit_profiles(
             match profile_dirs_of(&tree.path, deadline) {
                 Ok(inside_the_tree) => {
                     for profile in inside_the_tree {
-                        listing.profiles.push((profile, HOST_PROFILE_CAP_BYTES, ProfilePlace::Shared));
+                        listing.profiles.push((
+                            profile,
+                            HOST_PROFILE_CAP_BYTES,
+                            ProfilePlace::Shared,
+                        ));
                     }
                 }
                 Err(WalkUnknown::DeadlinePassed) => return None,

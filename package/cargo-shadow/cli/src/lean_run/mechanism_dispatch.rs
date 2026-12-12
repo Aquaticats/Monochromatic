@@ -205,11 +205,7 @@ pub(crate) fn run_mechanism(
             // ```ts
             // const listing = unitProfiles(context.base, context.checkouts, context.deadline); if (listing === undefined) return { lines: ['older-compiler sweep: the deadline passed while listing the profile directories, so no profile directory was judged'], resumeAfter: context.progress.after(LongPass.Units) };
             // ```
-            let listing = match unit_profiles(
-                context.base,
-                context.checkouts,
-                &context.deadline,
-            ) {
+            let listing = match unit_profiles(context.base, context.checkouts, &context.deadline) {
                 Some(found) => found,
                 None => {
                     return MechanismReport {

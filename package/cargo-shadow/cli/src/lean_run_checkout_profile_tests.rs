@@ -8,17 +8,33 @@
 use std::{
     collections::HashSet,
     fs,
-    path::{Path, PathBuf},
+    path::{
+        Path,
+        PathBuf,
+    },
     time::Duration,
 };
 
 use crate::lean_build_trees::PROFILE_DEPTH;
 use crate::lean_identity::Deadline;
-use crate::lean_progress::{LongPass, Progress};
-use crate::lean_run::{Mechanism, MechanismReport, RunContext, RunOptions, run_mechanism};
+use crate::lean_progress::{
+    LongPass,
+    Progress,
+};
+use crate::lean_run::{
+    Mechanism,
+    MechanismReport,
+    RunContext,
+    RunOptions,
+    run_mechanism,
+};
 use crate::lean_rustup_toolchains::Pins;
 use crate::lean_test_support::{
-    ANSWER_WITHIN, a_deadline_that_does_not_pass, make_profile, make_tree, real_environment,
+    ANSWER_WITHIN,
+    a_deadline_that_does_not_pass,
+    make_profile,
+    make_tree,
+    real_environment,
 };
 use crate::test_scratch::scratch;
 
@@ -69,7 +85,14 @@ fn a_deep_checkout_profile_keeps_only_its_target_and_reports_why() {
     let target = checkout.join("target");
     let shallow = make_profile(&target, "debug");
     let libraries = target.join("dylint/libraries/nightly");
-    assert_eq!(libraries.strip_prefix(&target).expect("inside the target").components().count(), PROFILE_DEPTH);
+    assert_eq!(
+        libraries
+            .strip_prefix(&target)
+            .expect("inside the target")
+            .components()
+            .count(),
+        PROFILE_DEPTH
+    );
     let deep = make_profile(&libraries, "release");
     let other = make_profile(&checkout.join("package/category/name/target"), "debug");
     let shared = make_tree(&checkout.join("base"), "ab/00000000000001", None);
@@ -77,7 +100,10 @@ fn a_deep_checkout_profile_keeps_only_its_target_and_reports_why() {
     let lines = report.lines.join("\n");
     let reachable = [other, shared.join("debug")];
     let count = reachable.len();
-    assert!(lines.contains(&format!("{count} of {count} profile directories read")), "{lines}");
+    assert!(
+        lines.contains(&format!("{count} of {count} profile directories read")),
+        "{lines}"
+    );
     assert!(lines.contains(&deep.display().to_string()), "{lines}");
     assert!(lines.contains("deeper than"), "{lines}");
     assert!(!lines.contains("deadline passed"), "{lines}");
@@ -87,7 +113,12 @@ fn a_deep_checkout_profile_keeps_only_its_target_and_reports_why() {
     let recovered = units_in(checkout, a_deadline_that_does_not_pass(), None);
     let count_with_shallow = count + usize::from(shallow.is_dir());
     let resumed = recovered.lines.join("\n");
-    assert!(resumed.contains(&format!("{count_with_shallow} of {count_with_shallow} profile directories read")), "{resumed}");
+    assert!(
+        resumed.contains(&format!(
+            "{count_with_shallow} of {count_with_shallow} profile directories read"
+        )),
+        "{resumed}"
+    );
     assert!(!resumed.contains("deeper than"), "{resumed}");
 }
 
@@ -97,9 +128,16 @@ fn a_checkout_profile_listing_cut_by_the_deadline_keeps_its_starting_position() 
     let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let previous = make_profile(&root.path().join("target"), "debug");
-    let report = units_in(root.path(), Deadline::after(Duration::ZERO), Some(previous.clone()));
+    let report = units_in(
+        root.path(),
+        Deadline::after(Duration::ZERO),
+        Some(previous.clone()),
+    );
     assert_eq!(report.resume_after, Some(previous));
     let lines = report.lines.join("\n");
-    assert!(lines.contains("the deadline passed while listing"), "{lines}");
+    assert!(
+        lines.contains("the deadline passed while listing"),
+        "{lines}"
+    );
     assert!(!lines.contains("profile directories read"), "{lines}");
 }
