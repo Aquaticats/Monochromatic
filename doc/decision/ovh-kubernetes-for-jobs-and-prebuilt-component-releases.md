@@ -269,6 +269,19 @@ OVHcloud reported zero pools and zero nodes.
 Codex removed the local copies of the credentials for this run.
 The estimated window adds CAD 0.5523 before tax.
 
+### Trace guest startup and reuse the build worker at 2026-12-12T17:29:48+00:00
+
+The kernel trace and cold boots used a VM.
+Kubernetes handled Rust tests and Clippy on a `c3-32` worker.
+The worker reused build outputs across Git and Cargo changes.
+The VM ran downloaded release binaries against the same disposable pool image.
+Codex confirmed the worker job ended,
+the namespace was gone,
+the OVHcloud pool and node lists were empty and the instance was removed.
+The measured request to removal windows add an estimated CAD 0.3383 for the worker and CAD 0.0648 for the VM before tax.
+The cumulative estimate at that point was CAD 7.6505 before tax.
+This estimate excludes the next worker.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty

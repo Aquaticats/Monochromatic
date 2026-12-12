@@ -1229,6 +1229,62 @@ The retry cleared the inherited setgid bit,
 completed the requested removal and kept that directory and its record.
 These guest controls are unapproved.
 
+## Boot, removal and copy checks with Git 0.6.1-alpha.80 at 2026-12-12T17:29:48+00:00
+
+Codex verified [the Git archives][git80] from signed commit `e3288b568b`.
+At `952bc1f145` the dry run and publication ran as `49001937453` and `49002116582`.
+Archive run `49002254731` supplied Linux x86-64 and AArch64 binaries.
+Both checksums and machine types matched.
+The release changed only Cargo package versions and lock entries.
+The pin at `089bdc9147` preserved the other tools.
+The frozen install matched the x86-64 archive byte for byte.
+Help,
+a worktree alias and an unknown option agreed with Git without changing registrations.
+The AArch64 binary was inspected only.
+
+- The [startup probe][probe79] kept the existing deadline.
+  The encrypted guest completed three cold starts with the new build,
+  including one traced start.
+  The previous build passed both interleaved comparisons after two earlier failures.
+  The traced reduction in requests does not guarantee every boot will succeed.
+- A separate mount of the clone in a private namespace stopped even `git worktree remove --force --force`.
+  The report named namespace `4026532343` and mount `458`.
+  The holder's working directory was `/`.
+  Codex checked the dataset and snapshot IDs,
+  mount,
+  records,
+  registration and file checksums before and after refusal.
+  After the holder exited,
+  ordinary removal succeeded and listed the destroyed snapshot.
+  The checkout controls were intact.
+  The maximum number of incomplete reads in one caller scan was 198.
+  The separate root service receipt for that unmount covered 11 namespaces with no incomplete reads.
+- The installed Git removed only the [staged copy][copy79] with evidence of an exited maker.
+  Live,
+  missing,
+  invalid and unproven records left their data in place.
+
+The release review returned a provider quota notice.
+Codex's evidence remains unapproved.
+The workstation checkout stayed in place.
+
+## Cargo 0.1.5-alpha.45 at 2026-12-12T17:34:00+00:00
+
+The [packed commit check][cargo-delta] used signed [release][cargo45] commit `79f5d89eb8`.
+The dry,
+publish and archive runs were `49003422638`,
+`49003580318` and `49003739423`.
+The Linux archives matched the published checksums and expected machine types.
+Only package versions and lock entries changed in the release commit.
+The pin at `71a91ae96f` left the other tools alone.
+The installed project launchers for Git and Cargo matched the extracted x86-64 binaries.
+The global toolchain did not change.
+The release review encountered the same quota.
+Codex's checks remain unapproved.
+
+[git80]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.80
+[cargo45]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-cargo-shadow-v0.1.5-alpha.45
+[cargo-delta]: ../../../../doc/troubleshooting/cargo-shadow-packed-delta-commit.md
 [retained]: ../README.md
 [retention]: https://github.com/Aquaticats/Monochromatic/issues/6678
 

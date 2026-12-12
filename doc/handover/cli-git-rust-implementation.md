@@ -27,10 +27,12 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
   Verify backup and Sanoid coverage and live event delivery before relying on them.
   The [snapshot check](../runbook/zfs-sanoid-coverage-and-the-space-guard.md) records the current guard settings.
   An off-machine restore and coverage of a future child dataset remain unverified.
-- The installed workstation wrapper reports `0.6.1-alpha.79`.
+- The installed workstation wrapper reports `0.6.1-alpha.80`.
   The [integration record][wrapper-checks] covers both unattended boots and removal recovery.
-  Restore reliable [cold startup](../troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md).
-  The released probe missed its deadline twice on unattended boots and passed on manual retry.
+  The [cold startup](../troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md) check
+  passed three encrypted guest boots with the revised probe.
+  The previous build passed its interleaved controls too after two unattended failures.
+  Keep the startup deadline and refusal checks on the workstation.
   Codex verified the [approved dataset check][trusted-dataset] on a [changed device number][device-refusal].
   The published service also refused an unbindable checkout and recovered on a private mount.
   Keep an older record without enough evidence blocked after a device change.

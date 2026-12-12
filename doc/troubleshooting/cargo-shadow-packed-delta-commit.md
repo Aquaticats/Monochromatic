@@ -75,6 +75,24 @@ mise run //package/cargo-shadow/cli:test:debug -- a_packed_delta_names_the_commi
 - The same group includes a truncated pack control.
   Passing that control means the reader refused to certify the damaged entry.
 
+## Installed release at 2026-12-12T17:33:32+00:00
+
+Codex ran `cargo metadata --offline --locked --format-version=1`
+through the installed project launcher at `0.1.5-alpha.45`.
+The disposable repository contained a whole commit and commits packed against a base by offset or by object ID.
+Git's own object listing identified each arrangement.
+For each uncached base,
+the launcher compared the lockfile with the commit that Git resolved as the upstream.
+The delta warnings identified `OFS_DELTA` and `REF_DELTA` respectively.
+All invocations preserved the lockfile and returned identical metadata.
+
+Repacking the same commit reused its previous check.
+Moving the upstream to a previously unchecked delta required a new comparison.
+Repeating that command reused verification.
+These controls used a disposable runtime without a user manager.
+They exercised object reading and caching only.
+Codex's checks remain unapproved.
+
 ## Verified workarounds
 
 Keep Git's own batch check.

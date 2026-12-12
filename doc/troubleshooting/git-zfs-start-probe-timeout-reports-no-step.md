@@ -249,7 +249,33 @@ The Kubernetes job passed 57 focused tests,
 176 broader checks and both Clippy configurations.
 The selections overlap.
 The release review returned a Sonnet quota message.
-A new cold boot comparison remains open and unapproved.
+## Cold starts from identical encrypted images at 2026-12-12T17:29:48+00:00
+
+Codex installed the same verified release on both ends of each request.
+From a preserved disk image,
+the guest booted with `0.6.1-alpha.79` traced,
+`0.6.1-alpha.80` untraced,
+`.79` untraced,
+`.80` untraced and `.80` traced.
+Each new boot ID reached an active service.
+Dataset IDs and control file checksums matched throughout.
+The release kept the 350 ms bound.
+The old failures did not recur in these controls,
+so the passes alone cannot establish a change in failure rate.
+
+The traces recorded 1,581,325 and 1,629,052 entries with no CPU reporting drops or overruns.
+The old worker read 643 namespace links and followed 643 thread roots.
+The new worker read 601 namespace links and followed 37 thread roots.
+The number of file server attribute requests inside those root checks fell from 169 to 34.
+Thread populations differ across boots.
+
+Both probes opened 39 mount tables.
+The 37 tables of other processes caused 74 file server requests in the old probe and none in the revised one.
+The revised probe opened those tables relative to the directory it already held.
+The two opens of its own table still caused four requests in each boot.
+This identifies the work avoided during the instrumented comparison.
+It leaves the actual workstation boot and release qualification open.
+Codex's checks are unapproved.
 
 ## What does not work
 

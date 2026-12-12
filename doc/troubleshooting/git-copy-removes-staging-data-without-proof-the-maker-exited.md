@@ -92,4 +92,14 @@ Commit `75e3be1fef` adds a control for the misleading operation name.
 The controls for missing and malformed ownership and a missing PID namespace all reproduced the misleading notice.
 They passed at `175c478408` after the change to name the copy and withhold add removal commands.
 
+## Installed release at 2026-12-12T17:29:48+00:00
+
+Codex exercised `git worktree add` with `0.6.1-alpha.80` in disposable repositories.
+A record proving the maker had exited allowed cleanup.
+A live maker,
+no record,
+a damaged record and a record without the maker's namespace all left the staged bytes intact.
+The retained copies were identified without suggesting an add or a removal command for those paths.
+The checks are unapproved.
+
 [spec]: ../../package/git-policy/cli/SPEC.md
