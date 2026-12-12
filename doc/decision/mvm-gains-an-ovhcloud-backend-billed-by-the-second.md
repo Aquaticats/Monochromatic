@@ -397,6 +397,9 @@ so that a GPU family OVHcloud adds later cannot be picked.
 
 ## All guest work runs on OVHcloud, 2026-11-28
 
+The [compute and release decision](./ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md)
+clarifies which jobs need a guest and which run on Kubernetes.
+
 Typed by the owner at about 2026-11-28T07:30-05:00:
 
 > Set a reminder for yourself for OVH for 8am.
