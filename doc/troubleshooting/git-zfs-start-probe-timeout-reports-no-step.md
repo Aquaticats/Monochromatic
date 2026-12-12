@@ -181,6 +181,15 @@ The distinct device mismatch still stopped reconciliation.
 No test extended the deadline or rewrote an identity.
 This measurement is specific to the guest's shared root.
 
+### Check the published executable on 2026-12-12T10:33:19+00:00
+
+Codex booted the published x86-64 `0.6.1-alpha.72` with different encrypted checkout images.
+Each boot recorded a single passing probe before the first observation.
+Both results reported `last-finished teardown` and `in-flight none`.
+One checkout attached its worktree automatically.
+The [different device number](git-zfs-worktree-mount-refused-after-the-device-number-changes.md)
+stopped the other after the probe passed.
+
 ## Verified workarounds
 
 Read and save the result on the affected boot before another probe replaces it.

@@ -169,6 +169,18 @@ Both returned 2.
 The worktree remained unmounted and the recorded identities and probe result retained their hashes.
 The control for another inode still named the administrator's adoption command.
 
+### Repeat the boot with the release at 2026-12-12T10:33:19+00:00
+
+Codex verified the published x86-64 executable `0.6.1-alpha.72` on both guests.
+The freshly recorded checkout kept device 55 and inode 162 for the parent.
+At 10:28:44 UTC one passing probe led to an automatic attachment on the original clone.
+The parent on the older checkout kept inode 42 while its device changed from 62 to 55.
+One passing probe led to a refusal with exit status 2.
+This time the journal named both pairs and explained why a repeated setup cannot resolve the difference.
+The parent and slot records,
+checkout GUID and clone GUID stayed intact.
+The device policy remains unchanged.
+
 ## What does not work
 
 A restart with the checkout still on the changed device never changed that device or repaired the records.

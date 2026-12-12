@@ -6,6 +6,66 @@ The owner decides on release qualification and the time to move the checkout.
 [The decisions](../../../../doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md)
 give the intended behavior.
 
+## Check the published wrapper on 2026-12-12T10:33:19+00:00
+
+Commit `970a3037e5` published [Git 0.6.1-alpha.72][published-probe] in run `48962253347`.
+The release includes the [change to the startup probe][timeout].
+Commit `ed23b11978` passed both Clippy tasks and the 39 selected tests in Kubernetes.
+The run before the variable rename passed 460 selected tests at `d2fe36ef89`.
+The experiment at `dadafa8b6f` failed the rule against changing the working directory.
+Commit `1930566c5a` replaced it with directory handles before publication.
+An Ubuntu VM hosted the CachyOS guest under KVM.
+The installed tool ran inside CachyOS.
+
+Codex checked each Linux archive against its GitHub digest and checksum file.
+The ELF headers identified x86-64 and AArch64.
+Only x86-64 ran.
+The frozen install changed one tool and left 68 unchanged.
+Commit `d2b7cb93ad` contains the generated Git update alone.
+Both the global executable and the repository launcher reported the release.
+The help and invalid option checks matched Git and the Git registrations stayed intact.
+The final Claude Sonnet review attempt hit the weekly usage limit.
+Release qualification remains open.
+
+### Verify a worktree across a cold boot
+
+The installed binary recorded a new encrypted checkout and wrote its startup files.
+With no delegation the add named six missing grants.
+The identity store kept its parent alone,
+the clone container remained empty and Git listed only the checkout.
+After the named grants,
+the unprivileged add created a clone.
+The startup service stopped and detached it.
+Codex exported the pool and booted from that image.
+The probe passed once at 10:28:44 UTC.
+Before a call to Git or a retry,
+the worktree was on its own encrypted ZFS clone.
+The checkout and the parent retained device 55 and their original inode numbers.
+The clone GUID,
+the root records,
+the binding and all five unit files matched.
+The tracked file and ignored cache file matched their initial checksums.
+
+On the older checkout the probe passed once at 10:33:19 UTC.
+The service [refused the changed device][device] and kept the records.
+These checks did not move the workstation checkout.
+
+### Check removal and recovery
+
+With only the add permissions,
+the head destroy failed with `errno 1` after unmount.
+Granting only descendant `destroy` under the clone container let the retry finish that removal.
+The checkout snapshot remained with a blocked record.
+With the full nine grants the next add and removal succeeded and reclaimed their own snapshot.
+The old snapshot and its record remained through `list`,
+`add` and `remove`.
+The mounted slot also drew a `slot-identity` finding.
+Both reports need correction.
+
+[published-probe]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.72
+[timeout]: ../../../../doc/troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md
+[device]: ../../../../doc/troubleshooting/git-zfs-worktree-mount-refused-after-the-device-number-changes.md
+
 ## Check diagnostics on the encrypted checkout on 2026-12-12T09:54:15+00:00
 
 The [probe timeout](../../../../doc/troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md) and the
