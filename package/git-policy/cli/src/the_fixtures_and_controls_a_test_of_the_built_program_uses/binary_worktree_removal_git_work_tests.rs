@@ -139,6 +139,12 @@ fn a_typed_unforced_removal_through_the_executable_keeps_git_work() {
         said.contains(&made.commit[..12]),
         "the refusal names the commit: {said}"
     );
+    assert_eq!(
+        said.matches("keeps Git work that a removal would destroy")
+            .count(),
+        1,
+        "only the final answer tells the person whether forcing would discard work: {said}"
+    );
     assert!(
         said.contains("--force"),
         "the refusal names real Git's own forced command: {said}"
@@ -184,6 +190,12 @@ fn a_removal_that_carries_the_copy_skip_keeps_git_work_and_names_it() {
     assert!(
         said.contains(&made.commit[..12]),
         "the refusal names the commit: {said}"
+    );
+    assert_eq!(
+        said.matches("keeps Git work that a removal would destroy")
+            .count(),
+        1,
+        "only the final answer tells the person whether forcing would discard work: {said}"
     );
     assert!(
         made.worktree.join("tracked.txt").is_file(),
