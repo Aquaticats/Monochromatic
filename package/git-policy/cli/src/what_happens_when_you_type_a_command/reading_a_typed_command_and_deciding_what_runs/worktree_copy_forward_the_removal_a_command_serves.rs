@@ -224,7 +224,9 @@ pub(super) fn remove_by_subvolume(
             last_look: None,
         });
     match outcome {
-        RemoveOutcome::LeftToGit => return None,
+        RemoveOutcome::LeftToGit => {
+            return crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_removal_already_the_state::the_removal_is_already_the_state(facts);
+        }
         RemoveOutcome::Removed | RemoveOutcome::DestroyedInPlace => {
             // Exact terminal output: the person runs a destroy that cannot be undone and accepts the risk that comes with it, which a forced removal words differently because nothing was checked for changes, and which a destroy made here words differently because nothing waits for the commit service then.
             let handed_over: bool = outcome == RemoveOutcome::Removed;
@@ -295,6 +297,10 @@ pub(super) fn remove_by_subvolume(
             }));
         }
         RemoveOutcome::Refused(report) => {
+            // Another removal can finish during the proof. Never reinterpret an incomplete change of our own.
+            if let Some(done) = crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_removal_already_the_state::the_removal_is_already_the_state(facts) {
+                return Some(done);
+            }
             // A refusal is not a failure of a step: nothing changed, and the status is the one every refusal of this wrapper
             // uses.
             // What:     the refusal, marked as one that looked at no freed name, because nothing was removed at all.

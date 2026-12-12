@@ -182,6 +182,12 @@ pub(super) fn plan_with_real_git(
     if let Some(globals) = guarded.globals_that_place_the_command.as_deref() {
         checks.facts = git_facts(real_git.as_path(), globals, overlay.as_slice());
     }
+    #[cfg(unix)]
+    let seen_before_the_audit: Option<(PathBuf, PathBuf)> =
+        crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::entry_forward_action_planning::removal_seen_before_the_audit(
+            &stripped,
+            &mut checks,
+        );
     // `match` picks by variant and binds the fields each ending carries.
     match run_wrapped_command(&stripped, environment, &mut checks) {
         // `arguments: forwarded` binds the field under a new name.
@@ -200,7 +206,8 @@ pub(super) fn plan_with_real_git(
                 forwarded,
                 overlay,
                 stderr,
-                environment,
+                #[cfg(unix)]
+                seen_before_the_audit,
                 copy_bypassed,
                 &mut checks,
             );

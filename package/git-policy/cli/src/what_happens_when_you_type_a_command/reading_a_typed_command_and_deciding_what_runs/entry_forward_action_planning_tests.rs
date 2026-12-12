@@ -21,7 +21,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // const action = forwardAction(realGit, args, overlay, printed, env, false, checks);
+//! // const action = forwardAction(realGit, args, overlay, printed, undefined, false, checks);
 //! // expect(action.stderr).toBe(printed + theFailure);
 //! ```
 #![cfg(unix)]
@@ -306,7 +306,7 @@ fn the_stage_s_lines_lead_the_failure_when_the_location_cannot_be_read() {
         the_arguments(),
         isolated_overlay(),
         printed.clone(),
-        &[],
+        None,
         false,
         &mut checks,
     ));
@@ -354,7 +354,7 @@ fn the_stage_s_lines_lead_the_failure_when_the_configuration_cannot_be_read() {
         the_arguments(),
         isolated_overlay(),
         printed,
-        &[],
+        None,
         false,
         &mut checks,
     ));

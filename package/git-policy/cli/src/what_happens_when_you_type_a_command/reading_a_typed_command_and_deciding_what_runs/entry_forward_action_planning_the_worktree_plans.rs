@@ -50,6 +50,7 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 /// ```ts
 /// // string, but byte-preserving and with path rules.
 /// ```
+use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
@@ -158,10 +159,11 @@ pub(super) fn plan_copy_destination(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function planWorktreeRemove(command: ResolvedCommand, commonDir?: string, current?: string): RemovePlan | undefined;
+/// function planWorktreeRemove(arguments: string[], index: number, commonDir?: string, current?: string): RemovePlan | undefined;
 /// ```
 pub(super) fn plan_worktree_remove(
-    command: &ResolvedCommand,
+    arguments: &[OsString],
+    subcommand_index: usize,
     common_dir: Option<&Path>,
     current: Option<&Path>,
 ) -> Option<RemovePlan> {
@@ -173,7 +175,7 @@ pub(super) fn plan_worktree_remove(
     // const start = startDirectory(command.arguments.slice(0, command.subcommandIndex), current);
     // if (start === undefined) return undefined;
     // ```
-    let start: PathBuf = start_directory(&command.arguments[..command.subcommand_index], current?)?;
+    let start: PathBuf = start_directory(&arguments[..subcommand_index], current?)?;
     // What: the removal plan, read from the words, the start directory and the common directory.
     // Why: the ladder serves only the forms that table knows, and Git takes the rest.
     //
@@ -181,12 +183,7 @@ pub(super) fn plan_worktree_remove(
     // ```ts
     // return parseRemovePlan(command.arguments, command.subcommandIndex, start, commonDir);
     // ```
-    return parse_remove_plan(
-        command.arguments.as_slice(),
-        command.subcommand_index,
-        start.as_path(),
-        common_dir,
-    );
+    return parse_remove_plan(arguments, subcommand_index, start.as_path(), common_dir);
 }
 
 /// What:

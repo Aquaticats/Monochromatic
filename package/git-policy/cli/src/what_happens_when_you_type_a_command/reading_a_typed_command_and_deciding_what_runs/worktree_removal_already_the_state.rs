@@ -120,6 +120,25 @@ pub(super) fn nothing_left_to_remove_notice(target: &Path) -> String {
 }
 
 /// What:
+///  The one notice an observed removal can give when another command took both the registration and the folder.
+/// Why:
+///  A broken link still occupies a name. An unreadable registry or folder proves nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (noRegistrationNames(common, target) && absentEvenAsALink(target)) return notice(target);
+/// ```
+pub(super) fn notice_if_both_names_are_gone(
+    common_dir: &Path,
+    target: &Path,
+) -> Option<String> {
+    if !common_dir.is_dir() || !no_registration_names(common_dir, target) || !holds_nothing(target)
+    {
+        return None;
+    }
+    return Some(nothing_left_to_remove_notice(target));
+}
+/// What:
 ///  The answer for one removal whose worktree and registration are gone already,
 ///  or nothing when Git must run as it did.
 /// Why:
@@ -158,15 +177,9 @@ pub(super) fn the_removal_is_already_the_state(facts: &CopyFacts) -> Option<Serv
     // const commonDir = commonDirectory(facts.identity); if (!commonDir) return undefined;
     // ```
     let common_dir: &Path = common_directory(&facts.identity)?;
-    if !no_registration_names(common_dir, plan.target.as_path()) {
-        return None;
-    }
-    if !holds_nothing(plan.target.as_path()) {
-        return None;
-    }
     // Exact terminal output: the person asked for a removal that had already happened, and the one line says which
     // worktree is gone and that this command removed nothing.
-    let notice: String = nothing_left_to_remove_notice(plan.target.as_path());
+    let notice: String = notice_if_both_names_are_gone(common_dir, plan.target.as_path())?;
     let _written = writeln!(std::io::stderr(), "{notice}");
     // What: the success of a removal that had already happened, marked as an answer that still owes the look at the
     //       name it freed, because Git did not look at it and a writer may have put something back.

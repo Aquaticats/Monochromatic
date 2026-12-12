@@ -77,6 +77,37 @@ use std::path::{
     PathBuf,
 };
 /// What:
+///  Remember the repository and worktree that a direct removal named before the audit read the folder.
+/// Why:
+///  An audit can finish after another command removed both names. Keep only an observation.
+///  Every destructive step must get its own removal plan from a fresh reading.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (directRemoval && registered) return [commonDirectory, worktreePath];
+/// ```
+#[cfg(unix)]
+pub(super) fn removal_seen_before_the_audit(
+    invocation: &crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::wrapper_invocation::StrippedInvocation,
+    checks: &mut ShippedChecks<GitFacts>,
+) -> Option<(PathBuf, PathBuf)> {
+    use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::GlobalOutcome;
+    let index: usize = invocation.layout.prefix_len;
+    let words: &[OsString] = invocation.arguments.as_slice();
+    if invocation.controls.skip_worktree_copy
+        || invocation.layout.outcome != GlobalOutcome::Command
+        || words.get(index)?.as_encoded_bytes() != b"worktree"
+        || words.get(index + 1)?.as_encoded_bytes() != b"remove"
+    {
+        return None;
+    }
+    let location: RepositoryLocation = checks.facts.location().ok()?;
+    let common: &Path = common_directory(&location.identity)?;
+    let seen: RemovePlan =
+        plan_worktree_remove(words, index, Some(common), checks.start_directory.path())?;
+    return Some((common.to_path_buf(), seen.target));
+}
+/// What:
 ///  Choose how a forwarded command runs:
 ///  plainly,
 ///  under the landing lock when it writes the real index,
@@ -96,7 +127,7 @@ pub(crate) fn forward_action(
     arguments: Vec<OsString>,
     overlay: Vec<(OsString, OsString)>,
     mut stderr: String,
-    environment: &[(OsString, OsString)],
+    #[cfg(unix)] seen_before_the_audit: Option<(PathBuf, PathBuf)>,
     copy_bypassed: bool,
     checks: &mut ShippedChecks<GitFacts>,
 ) -> Action {
@@ -110,7 +141,7 @@ pub(crate) fn forward_action(
     };
     let command: ResolvedCommand = resolve_forwarded_command(
         &context,
-        environment,
+        checks.environment.as_slice(),
         arguments.as_slice(),
         checks.start_directory.path(),
     );
@@ -313,13 +344,32 @@ pub(crate) fn forward_action(
     //  carry out: the wrapper cannot destroy that subvolume in place of the `git` the shell starts.
     let remove_plan: Option<RemovePlan> = if command.word() == b"worktree" {
         plan_worktree_remove(
-            &command,
+            command.arguments.as_slice(),
+            command.subcommand_index,
             common_dir.as_deref(),
             checks.start_directory.path(),
         )
     } else {
         None
     };
+    // Only an observed removal can already have happened. The fresh plan remains the only one a destroy may use.
+    #[cfg(unix)]
+    if !copy_bypassed
+        && command.route == Route::Direct
+        && remove_plan.is_none()
+        && let Some((repository, target)) = seen_before_the_audit
+        && common_dir.as_deref() == Some(repository.as_path())
+        && let Some(notice) = crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_removal_already_the_state::notice_if_both_names_are_gone(
+            repository.as_path(),
+            target.as_path(),
+        )
+    {
+        return Action::Exit {
+            code: 0,
+            stdout: String::new(),
+            stderr: format!("{stderr}{notice}\n"),
+        };
+    }
     // The refusal of a removal of a bound slot reads the worktree in every spelling Git accepts, the double force included, and
     // a form it does not serve still has to reach that refusal (`SPEC.md`, "Removal of a ZFS worktree clone").
     //  The command it reads is the one Git will run, so a `!` alias the resolver could follow reaches the same refusal.
@@ -401,7 +451,7 @@ pub(crate) fn forward_action(
             overlay,
             identity: location.identity,
             command,
-            environment: environment.to_vec(),
+            environment: checks.environment.clone(),
             copy,
         }),
         stderr,
