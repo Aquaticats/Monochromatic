@@ -181,6 +181,26 @@ fn the_holding_dataset_is_the_deepest_mount_point_not_the_longest_name() {
     );
 }
 
+/// A dataset mounted at the filesystem root holds every absolute path outside
+/// the more specific mounts. A relative path cannot prove where the store is.
+#[test]
+fn the_root_mount_holds_store_paths_outside_a_deeper_mount() {
+    let mut tree: MeasuredTree = a_tree();
+    let root: &str = "tank/system";
+    tree.datasets.push(MeasuredDataset {
+        name: String::from(root),
+        mountpoint: Some(String::from("/")),
+        auto_snapshot: None,
+    });
+    assert_eq!(tree.holding_dataset("/"), Some(root));
+    assert_eq!(tree.holding_dataset("/other/pnpm/store"), Some(root));
+    assert_eq!(
+        tree.holding_dataset("/fixture/home/.local/share/pnpm/store"),
+        Some("tank/home")
+    );
+    assert_eq!(tree.holding_dataset("other/pnpm/store"), None);
+}
+
 /// A path next to a mount point but not under it is held by nothing there,
 /// and a dataset with no path mount point holds nothing.
 #[test]
