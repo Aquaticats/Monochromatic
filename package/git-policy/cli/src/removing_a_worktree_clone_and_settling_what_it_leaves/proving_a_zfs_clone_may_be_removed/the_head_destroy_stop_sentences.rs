@@ -30,8 +30,16 @@ pub(super) fn the_head_destroy_was_refused_sentence(
     errno: Option<u32>,
     names: &[String],
 ) -> String {
+    // With only the add grants, OpenZFS refused an unmounted clone with EPERM.
+    // A holder that survives the retry has its own diagnostic.
+    let advice: &str = match errno.and_then(|number| return i32::try_from(number).ok()) {
+        Some(libc::EPERM | libc::EACCES) => {
+            "The kernel denied permission. Run `git monochromatic-git-policy-cli doctor` as the account removing the worktree and check the delegation report. Ask the administrator to verify `mount` and `destroy` on descendants of the clone container. If both grants are present, check the system's access rules for this account."
+        }
+        _ => "Check the pool's error and the remaining snapshots. If anything still holds the clone, release it.",
+    };
     return format!(
-        "the head destroy of this clone did not take it (errno {}), and every name the pool still answers is:\n{}\nThe clone stands with what this run proved about it, and the plan records the request its head word names. Ways forward: release what holds the clone and run the removal again, which adopts the plan and destroys nothing twice.",
+        "the head destroy of this clone did not take it (errno {}), and every name the pool still answers is:\n{}\n{advice} Keep the removal plan. After correcting the problem, run the removal again to resume that plan without repeating completed steps.",
         match errno {
             Some(held) => held.to_string(),
             None => String::from("none"),
