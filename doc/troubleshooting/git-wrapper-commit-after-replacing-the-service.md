@@ -65,18 +65,20 @@ let service: Service = start_service(&fixture, name.as_str(), None);
 The fix keeps the host selected for this worktree and reuses its ordinary starter and marker.
 In `service_client_reach_service_the_waits_own_steps.rs:97` and `:218`,
 a wait following a retirement request can make one start when the address has no listener.
+Since `356ce102ed` the starter also requires time left in the greeting budget.
 The same check cannot start anything after the command has already used a service.
 
 ```rust
 // service_client_reach_service_the_waits_own_steps.rs
 let mut may_replace: bool = after_retirement_request && !service_seen;
 // In the empty-address arm
-if may_replace && let Activation::ByWrapper(host) = &config.activation {
+if may_replace
+    && let Activation::ByWrapper(host) = &config.activation
+    && let Some(remaining) = config.start_wait.checked_sub(started.elapsed())
+    && !remaining.is_zero()
+{
     may_replace = false;
-    super::service_server_start_by_the_wrapper::start_the_server_within(
-        host,
-        config.start_wait.saturating_sub(started.elapsed()),
-    )?;
+    super::service_server_start_by_the_wrapper::start_the_server_within(host, remaining)?;
     continue;
 }
 ```
