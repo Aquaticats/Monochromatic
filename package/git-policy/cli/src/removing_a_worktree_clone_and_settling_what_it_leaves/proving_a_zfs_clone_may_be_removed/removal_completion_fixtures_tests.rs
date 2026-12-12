@@ -1435,6 +1435,19 @@ impl LivePool {
 }
 
 impl RemovalPoolReads for LivePool {
+    fn pool_guid(
+        &self,
+        pool: &str,
+    ) -> Result<DatasetGuid, String> {
+        for (name, answer) in &self.identities {
+            if name == pool {
+                return DatasetGuid::parse(&answer.stats.dds_guid.to_string())
+                    .map_err(|error| return format!("the pool GUID is invalid ({error:?})"));
+            }
+        }
+        return Err(format!("no scripted storage pool named `{pool}`"));
+    }
+
     fn identity(
         &self,
         name: &str,

@@ -105,6 +105,13 @@ impl MutablePool {
 }
 
 impl RemovalPoolReads for MutablePool {
+    fn pool_guid(
+        &self,
+        pool: &str,
+    ) -> Result<DatasetGuid, String> {
+        return Err(format!("the origin cleanup fixture has no pool GUID for `{pool}`"));
+    }
+
     fn identity(
         &self,
         name: &str,

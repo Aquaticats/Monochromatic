@@ -171,13 +171,18 @@ pub fn prove_the_lineage(
     origin_inventory: &InventoryRecord,
     history: &RemovalHistory,
 ) -> Result<ProvenRemoval, RemovalStop> {
-    let pool: ObjectIdentity = identity_of(reads, recorded.pool.as_str())?;
-    if pool.guid != recorded.pool_guid {
+    let pool_guid: DatasetGuid = reads.pool_guid(recorded.pool.as_str()).map_err(|reason| {
+        return RemovalStop::DoesNotAnswer {
+            object: recorded.pool.clone(),
+            reason,
+        };
+    })?;
+    if pool_guid != recorded.pool_guid {
         return Err(RemovalStop::IdentityDiffers {
             object: recorded.pool.clone(),
             field: "poolGuid",
             recorded: recorded.pool_guid.file_name(),
-            live: pool.guid.file_name(),
+            live: pool_guid.file_name(),
         });
     }
     let clone_identity: DatasetIdentity =
@@ -280,7 +285,7 @@ pub fn prove_the_lineage(
     let own_snapshots: Vec<PlanSnapshot> = inventory.own_snapshots(recorded.clone_createtxg);
     return Ok(ProvenRemoval {
         identities: ProvenIdentities {
-            pool_guid: pool.guid,
+            pool_guid,
             clone,
             origin_dataset,
             origin_snapshot,
@@ -336,7 +341,12 @@ pub fn prove_the_live_lineage(
     recorded: &RecordedBinding,
     origin_inventory: &InventoryRecord,
 ) -> Result<ProvenRemoval, RemovalStop> {
-    let pool: ObjectIdentity = identity_of(reads, recorded.pool.as_str())?;
+    let pool_guid: DatasetGuid = reads.pool_guid(recorded.pool.as_str()).map_err(|reason| {
+        return RemovalStop::DoesNotAnswer {
+            object: recorded.pool.clone(),
+            reason,
+        };
+    })?;
     let clone_reply: DatasetIdentity =
         reads
             .identity(recorded.clone_dataset.as_str())
@@ -389,7 +399,7 @@ pub fn prove_the_live_lineage(
     let every: Vec<PlanSnapshot> = inventory.every_snapshot();
     return Ok(ProvenRemoval {
         identities: ProvenIdentities {
-            pool_guid: pool.guid,
+            pool_guid,
             clone,
             origin_dataset,
             origin_snapshot,

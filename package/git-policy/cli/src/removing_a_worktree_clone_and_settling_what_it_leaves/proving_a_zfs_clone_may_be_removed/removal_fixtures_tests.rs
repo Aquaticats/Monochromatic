@@ -232,6 +232,17 @@ impl ScriptedPool {
 }
 
 impl RemovalPoolReads for ScriptedPool {
+    fn pool_guid(
+        &self,
+        pool: &str,
+    ) -> Result<DatasetGuid, String> {
+        let Some(answer) = self.identity_at(pool) else {
+            return Err(format!("no scripted storage pool named `{pool}`"));
+        };
+        return DatasetGuid::parse(&answer.stats.dds_guid.to_string())
+            .map_err(|error| return format!("the pool GUID is invalid ({error:?})"));
+    }
+
     fn identity(
         &self,
         name: &str,

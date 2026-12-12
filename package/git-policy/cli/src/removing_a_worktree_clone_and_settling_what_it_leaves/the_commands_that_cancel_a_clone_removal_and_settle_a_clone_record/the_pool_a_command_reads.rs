@@ -103,6 +103,13 @@ impl ThePoolACommandReadsWhenAsked {
 }
 
 impl RemovalPoolReads for ThePoolACommandReadsWhenAsked {
+    fn pool_guid(
+        &self,
+        pool: &str,
+    ) -> Result<DatasetGuid, String> {
+        return self.the_removal_s_reads()?.pool_guid(pool);
+    }
+
     fn identity(
         &self,
         name: &str,

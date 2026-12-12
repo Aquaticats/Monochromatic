@@ -52,9 +52,19 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface RemovalPoolReads { identity(name); snapshotsOf(dataset, guid); bookmarksOf(dataset, guid); }
+/// interface RemovalPoolReads { poolGuid(pool); identity(name); snapshotsOf(dataset, guid); bookmarksOf(dataset, guid); }
 /// ```
 pub trait RemovalPoolReads {
+    /// The persistent identity of the storage pool.
+    ///
+    /// # Throws
+    ///
+    /// Why the pool properties did not yield an identity.
+    fn pool_guid(
+        &self,
+        pool: &str,
+    ) -> Result<DatasetGuid, String>;
+
     /// One dataset's or snapshot's identity and property reply.
     ///
     /// # Throws
@@ -130,6 +140,16 @@ impl LiveRemovalReads {
 }
 
 impl RemovalPoolReads for LiveRemovalReads {
+    fn pool_guid(
+        &self,
+        pool: &str,
+    ) -> Result<DatasetGuid, String> {
+        let value: u64 = self.device.pool_guid(pool).map_err(|error| {
+            return format!("the storage pool {pool} did not answer with its GUID ({error})");
+        })?;
+        return guid_of(value, pool);
+    }
+
     fn identity(
         &self,
         name: &str,

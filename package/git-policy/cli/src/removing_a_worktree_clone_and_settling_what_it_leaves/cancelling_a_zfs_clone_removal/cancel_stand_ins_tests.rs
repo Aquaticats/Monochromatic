@@ -434,6 +434,16 @@ pub struct TwoClones<'a> {
 }
 
 impl RemovalPoolReads for TwoClones<'_> {
+    fn pool_guid(
+        &self,
+        pool: &str,
+    ) -> Result<DatasetGuid, String> {
+        return match self.switched.get() {
+            true => self.after.pool_guid(pool),
+            false => self.before.pool_guid(pool),
+        };
+    }
+
     fn identity(
         &self,
         name: &str,
