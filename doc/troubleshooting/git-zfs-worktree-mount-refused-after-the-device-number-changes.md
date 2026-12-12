@@ -293,7 +293,13 @@ pointer and trusted records still matched.
 Restoring the private mount let the service attach the intended clone again.
 The tracked and ignored files matched.
 This experiment used the development binary for the refusal and the installed release for recovery.
-The new wording still needs a release check.
+Codex repeated the refusal with the published `0.6.1-alpha.76` service at 2026-12-12T13:30:50+00:00.
+The checkout mount marked unbindable stopped the service with exit 2.
+It identified the checkout once and gave no advice to change folder permissions or load an encryption key.
+The readiness file was absent until the private mount was restored and reconciliation succeeded.
+The trusted records for the parent and the original slot,
+the cloned files and the pointer matched their checksums.
+This is a guest observation and remains unapproved.
 
 [setup]: ../runbook/zfs-checkout-migration-and-boot-setup.md
 [reuse]: git-zfs-first-mount-and-repeated-worktree-name.md

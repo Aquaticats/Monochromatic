@@ -1071,7 +1071,24 @@ The known unbindable mount caused an unrelated permissions suggestion in the rel
 The [guest replay](../../../../doc/troubleshooting/git-zfs-worktree-mount-refused-after-the-device-number-changes.md) at `67dc8a58f2`
 gave just the mount remedy and preserved the refusal.
 The focused Kubernetes run passed all 17 selected checkout checks and the Rust format check passed.
-That source change still needs a release.
+Codex then ran the [published build][git76] through the same refusal and recovery.
+
+## Verify the published service at 2026-12-12T13:30:50+00:00
+
+Codex checked both Linux release archives against GitHub's asset digests,
+the release checksums and their ELF architectures.
+Commit `3e6235a571` selected `0.6.1-alpha.76`.
+The frozen install changed Git alone and a second pass changed nothing.
+The released checkout passed the tool digest check.
+The disposable help check covered the supported forms and a rejected unknown option.
+The independent release review remained unavailable.
+The prebuilt x86-64 CLI and root helper matched in the guest.
+The [refusal record](../../../../doc/troubleshooting/git-zfs-worktree-mount-refused-after-the-device-number-changes.md)
+distinguishes the unsafe mount from a changed folder or a missing key.
+This is a check by Codex.
+Release qualification and the migration window remain open.
+
+[git76]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.76
 
 [git75]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.75
 [git74]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.74

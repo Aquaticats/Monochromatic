@@ -46,7 +46,7 @@ Version 3 appends the nonzero checkout dataset GUID to each folder's own record.
 The [record grammar](../../package/git-policy/cli/SPEC.md) keeps older records readable under the strict device check.
 A version 2 record is never rewritten merely because the live path or numbers match.
 Codex tested the new and old records on a disposable pool.
-See the [guest record][device-change] for the two outcomes and the outstanding release check.
+See the [guest record][device-change] for the two outcomes and the published refusal check.
 
 [device-change]: ../troubleshooting/git-zfs-worktree-mount-refused-after-the-device-number-changes.md
 
