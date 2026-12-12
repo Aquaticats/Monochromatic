@@ -4856,3 +4856,28 @@ The connectivity check passed and the strict check reached the historical tree r
 Remove the rule and reload the profile to withdraw access.
 A cold boot remains untested.
 This record is unapproved.
+## Git verifying a release against a disposable public keyring at 2026-12-12T16:01:06-05:00
+
+This record is unapproved.
+Codex checked the GitHub signature on the Git wrapper release commit `c2ad6f82b7`.
+Both `/usr/bin/git verify-commit --raw` and the wrapper reported `NO_PUBKEY B5690EEEBB952194`.
+The extracted payload matched GitHub's copy byte for byte and `gpgv` returned `VALIDSIG`.
+The audit log showed `git//gpg` denying the open of `pubring.kbx`
+and creation of the lock file under the disposable `GNUPGHOME`.
+
+The existing child profile includes `local/git_gpg`.
+For this check alone Codex added owner access in that include,
+confined to `~/temp/agent/released-git-and-real-zfs-events-2026-12-12/signatures-for-this-build`.
+The directory and `pubring.kbx` were readable.
+The trust database and the public key and trust database locks could be read and written.
+The `.#lk*` names could be read, written and linked to one another or to the named locks inside that directory.
+The initial link rule missed GPG's extra lock name ending in `x` and its trust database write.
+With both allowed,
+both commands returned `VALIDSIG` and the matching denial count stayed at 16.
+
+Codex compared the temporary include to its saved contents before removing it.
+Reloading with `apparmor_parser --replace --skip-read-cache --write-cache --show-cache /etc/apparmor.d/git`
+wrote the cache.
+Preprocessing with `--preprocess --skip-cache` confirmed that the child profile remained
+and the temporary directory was absent.
+No lasting grant or workstation trust assignment was needed.
