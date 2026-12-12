@@ -844,6 +844,8 @@ Read-only commands,
   a second add run from it creates its worktree,
   writes one line saying that the worktree received no ignored state and why,
   and names the commands that have the copy made once the first add has finished.
+  `git worktree add -h` and `git worktree add --help` print Git's usage without a copy warning.
+  A lock reason or a destination spelled `--help` still belongs to a real add.
   The wrapper reads the destination of every form Git's option parser accepts (abbreviated long options resolved as Git
    resolves them,
   bundled short options,

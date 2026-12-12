@@ -1321,6 +1321,12 @@ The parent directories of the destination need not exist:
 Git creates them,
 and the destination is the real path of the nearest
 existing ancestor with the rest as written.
+The option parser distinguishes a request for help from an unrecognized destination.
+`-h` (including inside a short option bundle),
+`--help` and `--help-all` ask Git to print usage.
+Those calls do not start a copy and receive no warning about an unknown destination.
+A value taken by an option such as `--reason` and a path after `--` keep their literal meanings.
+
 A form the reading does not know or Git rejects (an unknown option,
 an ambiguous prefix,
 a value on a flag,

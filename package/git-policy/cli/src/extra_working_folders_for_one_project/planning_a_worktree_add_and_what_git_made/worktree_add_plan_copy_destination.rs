@@ -210,7 +210,56 @@ pub fn copy_start_directory(
 }
 
 /// What:
-///  The operands of a `git worktree add`:
+///  The two successful requests Git recognizes after `worktree add`.
+/// Why:
+///  Printing help succeeds without registering a worktree.
+///  An unknown form still needs the existing warning if Git succeeds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AddRequest = 'help' | { operands: string[] };
+/// ```
+enum AddRequest<'a> {
+    /// Print usage without creating a directory.
+    Help,
+    /// A path and possibly a commit to check out there.
+    Create(Vec<&'a OsString>),
+}
+
+/// What:
+///  Whether the resolved `worktree` arguments request the add command's usage.
+/// Why:
+///  Only the option parser can tell `--help` from a lock reason or a literal path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const help = words[0] === 'add' && readAddRequest(words.slice(1)) === 'help';
+/// ```
+pub(crate) fn add_requests_help(region: &[OsString]) -> bool {
+    let Some((verb, words)) = region.split_first() else {
+        return false;
+    };
+    return verb == "add" && matches!(read_add_request(words), Some(AddRequest::Help));
+}
+
+/// What:
+///  The path and optional commit of an actual creation.
+/// Why:
+///  Neither usage nor an unknown form names a safe copy destination.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const operands = request === 'help' ? undefined : request?.operands;
+/// ```
+pub(crate) fn copy_add_operands(region: &[OsString]) -> Option<Vec<&OsString>> {
+    return match read_add_request(region)? {
+        AddRequest::Help => None,
+        AddRequest::Create(operands) => Some(operands),
+    };
+}
+
+/// What:
+///  Detect a help option or collect the operands of `git worktree add`,
 /// the path and the optional commit-ish,
 /// with every option skipped the way Git's
 ///  `parse_options` skips it.
@@ -228,9 +277,9 @@ pub fn copy_start_directory(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function copyAddOperands(region: string[]): string[] | undefined;
+/// function readAddRequest(region: string[]): AddRequest | undefined;
 /// ```
-pub(crate) fn copy_add_operands(region: &[OsString]) -> Option<Vec<&OsString>> {
+fn read_add_request(region: &[OsString]) -> Option<AddRequest<'_>> {
     let mut operands: Vec<&OsString> = Vec::new();
     let mut tokens = region.iter();
     while let Some(token) = tokens.next() {
@@ -239,6 +288,8 @@ pub(crate) fn copy_add_operands(region: &[OsString]) -> Option<Vec<&OsString>> {
             operands.push(token);
         } else if bytes == b"--" || bytes == b"--end-of-options" {
             operands.extend(tokens.by_ref());
+        } else if bytes == b"--help" || bytes == b"--help-all" {
+            return Some(AddRequest::Help);
         } else if let Some(long) = bytes.strip_prefix(b"--") {
             let resolved: LongOption<'_> = resolve_long(std::str::from_utf8(long).ok()?)?;
             take_value(
@@ -251,6 +302,9 @@ pub(crate) fn copy_add_operands(region: &[OsString]) -> Option<Vec<&OsString>> {
             // Bundled short options: flags stand alone, and `b` or `B` takes the rest of the token or the next token.
             let letters: &[u8] = &bytes[1..];
             for (position, letter) in letters.iter().enumerate() {
+                if *letter == b'h' {
+                    return Some(AddRequest::Help);
+                }
                 let option: &AddOption = option_for_short_letter(*letter)?;
                 if option.takes == Takes::Required {
                     if position + 1 == letters.len() {
@@ -262,7 +316,7 @@ pub(crate) fn copy_add_operands(region: &[OsString]) -> Option<Vec<&OsString>> {
         }
     }
     return if (1..=2).contains(&operands.len()) {
-        Some(operands)
+        Some(AddRequest::Create(operands))
     } else {
         None
     };

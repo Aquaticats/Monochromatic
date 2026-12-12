@@ -39,6 +39,8 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Whether an add's own words ask for quiet.
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan::add_is_quiet;
+/// Whether Git will print usage instead of making a new worktree.
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan_copy_destination::add_requests_help;
 /// The facts a forward carries,
 /// and whether the copy applies to its words.
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::{
@@ -293,7 +295,14 @@ pub(crate) fn forward_action(
             stderr: format!("{stderr}{}", config_invalid_event(&error)),
         };
     }
-    let creates: bool = creates_worktrees(&command);
+    let is_add = creates_worktrees(&command);
+    let destination: Option<PathBuf> = if is_add {
+        plan_copy_destination(&command, checks.start_directory.path())
+    } else {
+        None
+    };
+    // A successful help request creates nothing. Revisit an unresolved add only.
+    let creates = is_add && (destination.is_some() || !add_requests_help(command.region()));
     let add_plan: Option<AddPlan> = if creates {
         plan_worktree_add(&command, checks.start_directory.path())
     } else {
@@ -303,11 +312,6 @@ pub(crate) fn forward_action(
     // the form, so an add it hands to plain Git still prints no line a quiet add would suppress.
     let quiet: bool =
         creates && add_is_quiet(command.arguments.as_slice(), command.subcommand_index);
-    let destination: Option<PathBuf> = if creates {
-        plan_copy_destination(&command, checks.start_directory.path())
-    } else {
-        None
-    };
     let remove_plan: Option<RemovePlan> = plan_the_callers_removal(
         &command,
         common_dir.as_deref(),
