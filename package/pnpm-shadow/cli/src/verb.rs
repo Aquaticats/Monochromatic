@@ -21,7 +21,14 @@
 
 /// Imports the owned operating-system text type:
 /// arguments may be invalid UTF-8.
-use std::ffi::OsString;
+use std::ffi::{
+    OsStr,
+    OsString,
+};
+/// Borrow option prefixes and paths without changing a non-text byte.
+use std::os::unix::ffi::OsStrExt;
+/// The resolved directory is owned independently of the argument list.
+use std::path::PathBuf;
 
 /// What:
 /// `pub const INSTALL_CLASS_VERBS: [&str; 24] = [...]` is the fixed list of pnpm commands,
@@ -164,26 +171,101 @@ pub const VALUE_OPTIONS: [&str; 20] = [
 pub const HELP_OR_VERSION_WORDS: [&str; 4] = ["--help", "-h", "--version", "-v"];
 
 /// What:
-/// `fn words_before_double_dash(arguments: &[OsString]) -> Vec<String>` turns the arguments into text and stops at a literal `--`.
+/// The parts of a command line the advisory needs, borrowed from pnpm's original arguments.
 /// Why:
-/// Everything after `--` belongs to a script or a tool,
-/// never to pnpm's own grammar.
+/// Only pnpm changes directories. The shadow needs the same starting point for its scan,
+/// even when the option follows the verb or the path contains bytes outside UTF-8.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function wordsBeforeDoubleDash(args: string[]): string[] { const end = args.indexOf('--'); return end === -1 ? args : args.slice(0, end); }
+/// type Invocation = { verb?: string; directory?: Buffer; helpOrVersion: boolean };
 /// ```
-fn words_before_double_dash(arguments: &[OsString]) -> Vec<String> {
-    let mut words: Vec<String> = Vec::new();
-    for argument in arguments {
-        // `to_string_lossy().to_string()` copies the argument as owned text, replacing invalid UTF-8 with a placeholder.
-        let word: String = argument.to_string_lossy().to_string();
-        if word == "--" {
-            break;
+#[derive(Default)]
+struct Invocation<'a> {
+    verb: Option<&'a OsStr>,
+    directory: Option<&'a OsStr>,
+    help_or_version: bool,
+}
+
+/// What:
+/// Read a short option taking a value, including a group such as `-rC../app`.
+/// Why:
+/// The first value option owns the rest of the word. In `-F-Capp` the filter is `-Capp`.
+/// An empty tail means the value follows in a separate word. An explicit equals sign stays
+/// until the caller can distinguish a missing argument from an explicitly empty value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function shortValue(word: Buffer): { option: 'C' | 'F'; tail: Buffer } | undefined
+/// ```
+fn short_value(word: &[u8]) -> Option<(u8, &[u8])> {
+    let mut tail = word.strip_prefix(b"-")?;
+    while let Some((&flag, rest)) = tail.split_first() {
+        match flag {
+            b'C' | b'F' => return Some((flag, rest)),
+            b'r' | b'w' | b'y' => tail = rest,
+            _ => return None,
         }
-        words.push(word);
     }
-    return words;
+    return None;
+}
+
+/// What:
+/// Read the verb and pnpm's directory in a single walk up to the script separator.
+/// Why:
+/// pnpm accepts `--dir` anywhere on either side of the verb, but only once.
+/// A missing or repeated directory leaves no reliable workspace. pnpm diagnoses its own arguments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function invocation(args: Buffer[]): Invocation | undefined
+/// ```
+fn invocation(arguments: &[OsString]) -> Option<Invocation<'_>> {
+    let mut result = Invocation::default();
+    let mut recursive = false;
+    let mut words = arguments
+        .iter()
+        .map(OsString::as_os_str)
+        .take_while(|word| *word != "--");
+    while let Some(word) = words.next() {
+        let bytes = word.as_bytes();
+        let text = word.to_str();
+        if text.is_some_and(|name| HELP_OR_VERSION_WORDS.contains(&name)) {
+            result.help_or_version = true;
+            continue;
+        }
+        let directory = if word == "--dir" {
+            words.next()?
+        } else if let Some(value) = bytes.strip_prefix(b"--dir=") {
+            OsStr::from_bytes(value)
+        } else if let Some((flag, tail)) = short_value(bytes) {
+            let value = if tail.is_empty() {
+                words.next()?
+            } else {
+                OsStr::from_bytes(tail.strip_prefix(b"=").unwrap_or(tail))
+            };
+            if flag == b'F' {
+                continue;
+            }
+            value
+        } else {
+            if text.is_some_and(|name| VALUE_OPTIONS.contains(&name)) {
+                words.next()?;
+            } else if result.verb.is_none() && !bytes.starts_with(b"-") {
+                if !recursive && text.is_some_and(|name| RECURSIVE_VERBS.contains(&name)) {
+                    recursive = true;
+                } else {
+                    result.verb = Some(word);
+                }
+            }
+            continue;
+        };
+        if directory.is_empty() || result.directory.is_some() {
+            return None;
+        }
+        result.directory = Some(directory);
+    }
+    return Some(result);
 }
 
 /// What:
@@ -202,28 +284,7 @@ fn words_before_double_dash(arguments: &[OsString]) -> Vec<String> {
 /// export function findVerb(args: string[]): string | undefined
 /// ```
 pub fn find_verb(arguments: &[OsString]) -> Option<String> {
-    let words: Vec<String> = words_before_double_dash(arguments);
-    let mut index: usize = 0;
-    let mut looked_through_recursive: bool = false;
-    while index < words.len() {
-        let word: &String = &words[index];
-        if word.starts_with('-') {
-            // An option that takes a value also consumes the next word; any other option is one word.
-            if VALUE_OPTIONS.contains(&word.as_str()) {
-                index += 2;
-            } else {
-                index += 1;
-            }
-            continue;
-        }
-        if !looked_through_recursive && RECURSIVE_VERBS.contains(&word.as_str()) {
-            looked_through_recursive = true;
-            index += 1;
-            continue;
-        }
-        return Some(word.clone());
-    }
-    return None;
+    return Some(invocation(arguments)?.verb?.to_string_lossy().into_owned());
 }
 
 /// What:
@@ -244,34 +305,36 @@ pub fn is_checked_verb(verb: &str) -> bool {
     return INSTALL_CLASS_VERBS.contains(&verb) || MANIFEST_EDITING_VERBS.contains(&verb);
 }
 
+/// The arguments alone decide whether an advisory belongs to this command.
+/// Only a caller that needs the scan touches the file system.
+pub fn warning_makes_sense(arguments: &[OsString]) -> bool {
+    return checked_invocation(arguments).is_some();
+}
+
+/// Keep the public command test and the shim's choice of workspace on the same reading.
+fn checked_invocation(arguments: &[OsString]) -> Option<Invocation<'_>> {
+    let command = invocation(arguments)?;
+    if command.help_or_version || !is_checked_verb(command.verb?.to_str()?) {
+        return None;
+    }
+    return Some(command);
+}
+
 /// What:
-/// `pub fn warning_makes_sense(arguments: &[OsString]) -> bool` says whether the manifest warning belongs to this run.
+/// Resolve the starting directory for a checked command using the path pnpm acts on.
 /// Why:
-/// True only for a checked verb (`is_checked_verb`) with no help or version word in front of `--`:
-/// `pnpm install --help` and
-/// `pnpm add -h` install nothing,
-/// so a warning there would not make sense.
-/// An unrecognised command line says no,
-/// because a
-/// missed advisory costs less than a walk and a message nobody asked for.
+/// Searching upward from a symlink's parent can otherwise cross into the wrong workspace.
+/// If pnpm cannot enter that directory, leave the error to pnpm and skip the advisory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function warningMakesSense(args: string[]): boolean {
-///   if (wordsBeforeDoubleDash(args).some((w) => HELP_OR_VERSION_WORDS.includes(w))) return false;
-///   const verb = findVerb(args);
-///   return verb !== undefined && isCheckedVerb(verb);
-/// }
+/// function warningStart(args: Buffer[]): Path | undefined
 /// ```
-pub fn warning_makes_sense(arguments: &[OsString]) -> bool {
-    for word in words_before_double_dash(arguments) {
-        if HELP_OR_VERSION_WORDS.contains(&word.as_str()) {
-            return false;
-        }
-    }
-    let verb: String = match find_verb(arguments) {
-        Some(found) => found,
-        None => return false,
+pub(crate) fn warning_start(arguments: &[OsString]) -> Option<PathBuf> {
+    let command = checked_invocation(arguments)?;
+    let Some(directory) = command.directory else {
+        return std::env::current_dir().ok();
     };
-    return is_checked_verb(&verb);
+    let resolved = std::fs::canonicalize(directory).ok()?;
+    return resolved.is_dir().then_some(resolved);
 }

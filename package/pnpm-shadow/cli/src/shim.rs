@@ -2,7 +2,7 @@
 //! The shadow mode:
 //! when the binary is started as `pnpm`,
 //! it warns about manifest problems in the workspace of the
-//! current directory,
+//! working directory selected by pnpm,
 //! finds the real `pnpm` on PATH,
 //! runs it as a child with the arguments untouched,
 //! waits for it,
@@ -161,8 +161,8 @@ use crate::shadow_notice::{
     notice_text,
     top_level_request,
 };
-/// Imports the rule that says whether the manifest warning makes sense for a command line.
-use crate::verb::warning_makes_sense;
+/// Imports the rule selecting the directory from which this command's workspace is found.
+use crate::verb::warning_start;
 
 /// What:
 /// `pub fn exit_code_of(status: ExitStatus) -> i32` turns a finished child's status into the number the shadow exits with.
@@ -384,15 +384,12 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         return EXEC_FAILED_EXIT_CODE;
     }
 
-    // The scope is the user's: the warning only where it makes sense, which is a command that resolves or changes
-    // dependencies (`verb.rs`). Every other command line, `pnpm --version` and `pnpm run` among them, does no scan at all,
-    // so the wrapper adds only its fixed cost. The warning comes first and goes to standard error, so pnpm's standard
-    // output stays exactly pnpm's. An instance started by an earlier instance (hops above zero) does not warn again.
+    // Only the first shadow checks the workspace. pnpm receives the caller's working directory and all original
+    // arguments, so a relative `--dir` reaches it exactly once, including when the option follows the command.
     if hops == 0
-        && warning_makes_sense(&arguments)
-        && let Ok(current) = env::current_dir()
+        && let Some(start) = warning_start(&arguments)
     {
-        warn_about_workspace(&current, &mut std::io::stderr());
+        warn_about_workspace(&start, &mut std::io::stderr());
     }
 
     // What:     `env::var_os("PATH")` reads the PATH variable as operating-system text (an `OsString`, whose

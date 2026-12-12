@@ -5,7 +5,7 @@ EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 Shadows `pnpm`.
 Before a pnpm command that resolves or changes dependencies,
 or that writes a `package.json`,
-it checks the `package.json` files of the pnpm workspace that contains the current directory,
+it checks the `package.json` files of the workspace that pnpm acts on,
 warns on standard error about every dependency version that is not `catalog:`,
 `catalog:<name>` or `workspace:*`,
 then runs the real `pnpm` with the arguments untouched.
@@ -126,8 +126,13 @@ until the owner names it and it joins `MANIFEST_EDITING_VERBS`.
 
 - The workspace is found like pnpm finds it:
   the nearest directory,
-  starting at the current directory and going up,
+  starting at pnpm's working directory and going up,
   that holds `pnpm-workspace.yaml`.
+  By default the scan starts where you ran the command.
+  `pnpm --dir ../app install` and `pnpm pkg get name -C ../app` start it in `../app` instead.
+  A link is resolved before walking up.
+  The shadow leaves the caller's directory and all arguments unchanged.
+  A missing, repeated or unusable directory leaves the diagnostic to pnpm.
   Only the file's presence is tested;
   the YAML is never read.
   With no such directory the shadow says nothing and pnpm runs.
