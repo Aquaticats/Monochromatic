@@ -24,7 +24,7 @@ use std::path::Path;
 /// What:
 ///  Visit numeric threads with their path relative to the open folder.
 /// Why:
-///  Both reads of a thread use the same procfs even if the original name moves.
+///  Return the open directory so table reads can use that same procfs even if its name moves.
 ///  A process can disappear while we are listing it.
 ///  Keep visiting the remaining processes when that happens.
 ///
@@ -39,7 +39,7 @@ pub(super) fn visit_threads(
     root: &Path,
     threads_folder: &str,
     mut visit: impl FnMut(BorrowedFd<'_>, &Path, u32),
-) -> std::io::Result<()> {
+) -> std::io::Result<Dir> {
     let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC;
     let mut listing = Dir::new(open(root, flags, Mode::empty())?)?;
     while let Some(read_entry) = listing.next() {
@@ -68,5 +68,5 @@ pub(super) fn visit_threads(
             visit(proc, &task.join(name), tid);
         }
     }
-    return Ok(());
+    return Ok(listing);
 }

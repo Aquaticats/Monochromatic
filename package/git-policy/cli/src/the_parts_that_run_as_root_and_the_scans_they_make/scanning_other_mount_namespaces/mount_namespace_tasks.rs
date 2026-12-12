@@ -96,7 +96,7 @@ impl RootIdentity {
     }
 
     /// Follow the root link from the same open directory that supplied the thread names.
-    fn of_at(
+    pub(super) fn of_at(
         directory: impl AsFd,
         path: &Path,
     ) -> Option<Self> {
@@ -506,6 +506,87 @@ pub struct ListingRequest<'a> {
     pub readers_root: Option<RootIdentity>,
 }
 
+/// One open procfs and the observations made through it.
+/// A holder scan keeps every root identity.
+/// The boot probe keeps relative paths until it needs a table.
+pub(crate) struct GroupedThreads<T> {
+    /// The same directory the thread listing used.
+    pub(crate) directory: rustix::fs::Dir,
+    /// Thread IDs in increasing order inside each mount namespace.
+    pub(crate) namespaces: std::collections::BTreeMap<String, Vec<(u32, T)>>,
+    /// A link failure must remain visible even if a different thread has a readable table.
+    pub(crate) unreadable: Vec<UnreadableLink>,
+}
+
+/// What:
+///  Collect all namespace links and retain each caller's evidence for a thread.
+/// Why:
+///  The probe and holder scan must visit the same threads and report the same unreadable links.
+///  Only the holder scan needs every thread's root up front.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// visitThreads(procRoot, (proc, relative, tid) => groupByNamespace(tid, describe(proc, relative)));
+/// ```
+///
+/// # Errors
+/// The procfs directory could not be listed.
+fn group_threads<T>(
+    proc_root: &Path,
+    mut describe: impl FnMut(std::os::fd::BorrowedFd<'_>, &Path) -> T,
+) -> Result<GroupedThreads<T>, ListingRefusal> {
+    let mut namespaces: std::collections::BTreeMap<String, Vec<(u32, T)>> =
+        std::collections::BTreeMap::new();
+    let mut unreadable: Vec<UnreadableLink> = Vec::new();
+    let directory = visit_threads(proc_root, THREADS_FOLDER, |proc, relative, tid| {
+        match task_link_at(proc, relative) {
+            TaskLink::Namespace(namespace) => {
+                namespaces.entry(namespace).or_default().push((tid, describe(proc, relative)));
+            }
+            TaskLink::Ended => return,
+            TaskLink::Unreadable {
+                reason,
+            } => unreadable.push(UnreadableLink {
+                thread: proc_root.join(relative),
+                reason,
+            }),
+        }
+    })
+    .map_err(|error| {
+        return ListingRefusal {
+            path: proc_root.to_path_buf(),
+            reason: error.to_string(),
+        };
+    })?;
+    for threads in namespaces.values_mut() {
+        threads.sort_by_key(|(tid, _thread)| return *tid);
+    }
+    return Ok(GroupedThreads {
+        directory,
+        namespaces,
+        unreadable,
+    });
+}
+
+/// What:
+///  Collect the relative path of each task for the boot probe.
+/// Why:
+///  A probe with no reader root prefers known roots in thread order.
+///  It can stop following root links once it has the namespace's table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return groupThreads(procRoot, (_proc, relative) => relative);
+/// ```
+///
+/// # Errors
+/// The procfs directory could not be listed.
+pub(crate) fn threads_for_the_probe(
+    proc_root: &Path,
+) -> Result<GroupedThreads<PathBuf>, ListingRefusal> {
+    return group_threads(proc_root, |_proc, relative| return relative.to_path_buf());
+}
+
 /// What:
 ///  Read every live thread's namespace under one `/proc` root and group them,
 ///  keeping every link it could not read.
@@ -523,46 +604,20 @@ pub struct ListingRequest<'a> {
 pub fn threads_by_mount_namespace(
     request: &ListingRequest<'_>
 ) -> Result<NamespaceListing, ListingRefusal> {
-    let mut grouped: std::collections::BTreeMap<String, Vec<(u32, ThreadAt)>> =
-        std::collections::BTreeMap::new();
-    let mut unreadable: Vec<UnreadableLink> = Vec::new();
-    visit_threads(request.proc_root, THREADS_FOLDER, |proc, relative, tid| {
-        // Callers still need the full path to read mountinfo or name a refusal.
-        let thread = request.proc_root.join(relative);
-        match task_link_at(proc, relative) {
-            TaskLink::Namespace(namespace) => {
-                let root: RootAt = match RootIdentity::of_at(proc, &relative.join(ROOT_LINK)) {
-                    Some(identity) => RootAt::Known(identity),
-                    None => RootAt::Unknown {
-                        reason: String::from("its root could not be read"),
-                    },
-                };
-                grouped.entry(namespace).or_default().push((
-                    tid,
-                    ThreadAt {
-                        thread,
-                        root,
-                    },
-                ));
-            }
-            TaskLink::Ended => return,
-            TaskLink::Unreadable {
-                reason,
-            } => unreadable.push(UnreadableLink {
-                thread,
-                reason,
-            }),
-        }
-    })
-    .map_err(|error| {
-        return ListingRefusal {
-            path: request.proc_root.to_path_buf(),
-            reason: error.to_string(),
+    let groups = group_threads(request.proc_root, |proc, relative| {
+        let root = match RootIdentity::of_at(proc, &relative.join(ROOT_LINK)) {
+            Some(identity) => RootAt::Known(identity),
+            None => RootAt::Unknown {
+                reason: String::from("its root could not be read"),
+            },
+        };
+        return ThreadAt {
+            thread: request.proc_root.join(relative),
+            root,
         };
     })?;
-    let mut namespaces: Vec<MountNamespaceTasks> = Vec::with_capacity(grouped.len());
-    for (namespace, mut threads) in grouped {
-        threads.sort_by_key(|(tid, _thread)| return *tid);
+    let mut namespaces = Vec::with_capacity(groups.namespaces.len());
+    for (namespace, threads) in groups.namespaces {
         namespaces.push(MountNamespaceTasks {
             namespace,
             threads: threads
@@ -573,11 +628,10 @@ pub fn threads_by_mount_namespace(
     }
     return Ok(NamespaceListing {
         namespaces,
-        unreadable,
+        unreadable: groups.unreadable,
     });
 }
 
-/// Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "mount_namespace_tasks_tests.rs"]
 mod tests;
