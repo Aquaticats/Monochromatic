@@ -116,8 +116,12 @@ function options({
 },): Options {
   return {
     step: argumentsRead.step,
-    archive: argumentsRead.values.get('--test-archive',)
-      ?? resolve(import.meta.dirname, '../target/verification/native-tests.tar.zst',),
+    archive: argumentsRead.values
+      .get('--test-archive',)
+      ?? resolve(
+        import.meta.dirname,
+        '../target/verification/native-tests.tar.zst',
+      ),
     name: argumentsRead.values
       .get('--name',)
       ?? defaultGuestName,
@@ -194,6 +198,7 @@ async function destroy(chosen: Options,): Promise<void> {
  Install the verified binary and run the delivery cases.
 
  @param chosen - the run's guest and log folder
+
  @param binary - the test target verified before creating the guest
 
  @throws Error naming the step that refused, or the marker a pulled log lacks
@@ -261,7 +266,10 @@ async function runWithTheCheckedBinary(chosen: Options,): Promise<void> {
   /**
    A fresh directory for one member, removed on success or a refused step.
    */
-  await using directory = await mkdtempDisposable(resolve(chosen.logDir, 'zed-test-',),);
+  await using directory = await mkdtempDisposable(resolve(
+    chosen.logDir,
+    'zed-test-',
+  ),);
   /**
    The one test executable checked before the first chargeable operation.
    */

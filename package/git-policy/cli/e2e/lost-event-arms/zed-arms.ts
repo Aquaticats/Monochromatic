@@ -5,7 +5,7 @@
  run at once, a stale receipt, and a pending unmount across a restart. Their evidence is the installed zedlet's own
  log and the receipts under `/run`, which the judge reads back in the guest.
 
- Everything the script changes is the guest's own: its file-backed pool, its `/etc/zfs/zed.d`, its `zfs-zed.service`
+ Everything the script changes is the guest's own: its file-backed pool, its ZED configuration, its `zfs-zed.service`
  and its `/run`. Nothing here reaches a person's machine, which is why the driver names the guest and the judge refuses
  outside it.
 
@@ -85,7 +85,7 @@ export const expectedArmMarkers: readonly string[] = [
   'LOST-EVENT replay=answered',
   'LOST-EVENT dropped-without-a-caller=equal',
   'LOST-EVENT dropped-with-a-caller=no-receipt',
-  'LOST-EVENT zedlets-at-once=',
+  'LOST-EVENT overlap-deliveries=',
   'LOST-EVENT stale-receipt=replaced',
   'LOST-EVENT pending-unmount=answered',
   'LOST-EVENT cases-done',
@@ -108,7 +108,11 @@ function casesScript(): string {
     'INTENT=org.monochromatic:git-worktree-clone-mount-desired-state',
     'NUDGE=org.monochromatic:git-worktree-clone-mount-sweep-nonce',
     // Refuse an occupied guest before touching its ZED service, pool or receipts.
-    'handler=/etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets',
+    // The binding recipe builds ZED under its own prefix. Packaged ZED reads /etc.
+    'zedlets=/etc/zfs/zed.d',
+    'if test -x /opt/openzfs-2.4.4/sbin/zed; then zedlets=/opt/openzfs-2.4.4/etc/zfs/zed.d; fi',
+    'test -d "$zedlets"',
+    'handler=$zedlets/history_event-mount_git_worktree_clone_datasets',
     'for path in "$handler" /opt/lost-events/pool.img /opt/lost-events/zedlet /opt/lost-events/delivery.log /opt/lost-events/pass.log /run/git-worktree-clone-mount-results /run/git-worktree-clone-mount-sweeps; do',
     '  if test -e "$path" || test -L "$path"; then echo "the fixture needs a clean guest, found $path" >&2; exit 1; fi',
     'done',
@@ -173,7 +177,7 @@ function casesScript(): string {
     `zfs set $NUDGE="$(nonce)" ${pool}/clones/one &`,
     'wait',
     'wait_for_deliveries $((delivered + 2))',
-    'echo "LOST-EVENT zedlets-at-once=$(grep --count "^start " /opt/lost-events/delivery.log)"',
+    'echo "LOST-EVENT overlap-deliveries=$(($(deliveries) - delivered))"',
     "# 5. A stale receipt: an older nonce's receipt is on disk when a fresh request's event is delivered.",
     'stale=$(nonce)',
     `request "$stale" mount ${pool}/clones/one "$guid"`,
