@@ -24,6 +24,7 @@
 //! ```
 
 use super::clone_folder_identity::CloneFolderIdentity;
+use super::the_checkout_dataset_of_a_held_folder::{capture_parent, capture_slot};
 use super::clone_slot_walk::{
     HeldCloneSlot,
     HoldCloneSlotRequest,
@@ -136,7 +137,7 @@ fn hold_the_walk(
     store: &SlotIdentityStore,
     slot_record: SlotRecord,
 ) -> Result<HeldCloneSlot, CloneSlotRefusal> {
-    let parent_identity: CloneFolderIdentity = CloneFolderIdentity::capture(&parent)
+    let parent_identity: CloneFolderIdentity = capture_parent(&checkout_handle, &parent, &canonical)
         .map_err(|error| return fields_refusal(".claude/worktrees", &error))?;
     let slot_name: &OsStr = OsStr::new(request.slot);
     let component: String = slot_component(request.slot);
@@ -156,10 +157,10 @@ fn hold_the_walk(
             detail: String::new(),
         }));
     }
-    let slot_identity: CloneFolderIdentity = CloneFolderIdentity::capture(&reading)
+    let slot_identity: CloneFolderIdentity = capture_slot(&parent, &parent_identity, &reading)
         .map_err(|error| return fields_refusal(component.as_str(), &error))?;
     let recorded_parent: CloneFolderIdentity = store.parent().map_err(CloneSlotRefusal::Store)?;
-    let parent_fields = recorded_parent.differences(&parent_identity);
+    let parent_fields = recorded_parent.differences_after_mount(&parent_identity);
     if !parent_fields.is_empty() {
         return Err(CloneSlotRefusal::ParentIdentity {
             checkout: canonical.clone(),
@@ -171,7 +172,7 @@ fn hold_the_walk(
     if slot_record == SlotRecord::Compared {
         let recorded_slot: CloneFolderIdentity =
             store.slot(request.slot).map_err(CloneSlotRefusal::Store)?;
-        let slot_fields = recorded_slot.differences(&slot_identity);
+        let slot_fields = recorded_slot.differences_after_mount(&slot_identity);
         if !slot_fields.is_empty() {
             return Err(CloneSlotRefusal::SlotIdentity {
                 slot: request.slot.to_string(),

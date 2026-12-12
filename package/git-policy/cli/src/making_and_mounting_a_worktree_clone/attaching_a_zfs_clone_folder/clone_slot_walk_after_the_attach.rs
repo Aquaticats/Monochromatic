@@ -19,6 +19,7 @@
 //! ```
 
 use super::clone_folder_identity::CloneFolderIdentity;
+use super::the_checkout_dataset_of_a_held_folder::capture_parent;
 use super::clone_slot_walk::{
     FreshSlotLookup,
     LookAgainAtSlotRequest,
@@ -98,9 +99,9 @@ pub fn mount_id_at_the_held_target(
 pub fn look_again_at_the_slot(
     request: &LookAgainAtSlotRequest<'_>
 ) -> Result<FreshSlotLookup, CloneSlotRefusal> {
-    let (_checkout, parent, _canonical): (std::fs::File, std::fs::File, PathBuf) =
+    let (checkout, parent, canonical): (std::fs::File, std::fs::File, PathBuf) =
         walk_to_the_parent(request.checkout)?;
-    let parent_identity: CloneFolderIdentity = CloneFolderIdentity::capture(&parent)
+    let parent_identity: CloneFolderIdentity = capture_parent(&checkout, &parent, &canonical)
         .map_err(|error| return fields_refusal(".claude/worktrees", &error))?;
     let slot_name: &OsStr = OsStr::new(request.slot);
     let component: String = slot_component(request.slot);

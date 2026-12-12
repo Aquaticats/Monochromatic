@@ -45,6 +45,8 @@
 //!   its device,
 //!   inode,
 //!   owning user.
+//! - `the_checkout_dataset_of_a_held_folder.rs`:
+//!   The permanent ZFS dataset identifier for a parent and slot on one checked mount.
 //! - `clone_slot_git_pointer.rs`:
 //!   The first observation's read of the slot's `.git` pointer:
 //!   a bounded,
@@ -113,9 +115,12 @@
 /// read as the kernel's own bytes.
 mod clone_folder_identity_acl;
 
-/// The six fields the route records for one folder,
+/// The folder fields and optional checkout dataset GUID,
 /// their compare and their store token.
 pub mod clone_folder_identity;
+
+/// Read the checkout dataset through a held mount before comparing saved folder identities.
+pub(crate) mod the_checkout_dataset_of_a_held_folder;
 
 /// Why the slot identity store could not be read,
 /// added to or rewritten.

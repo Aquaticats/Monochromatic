@@ -22,6 +22,7 @@
 //! ```
 
 use super::clone_folder_identity::CloneFolderIdentity;
+use super::the_checkout_dataset_of_a_held_folder::capture_parent;
 use super::clone_slot_walk::HeldWorktreesParent;
 use super::clone_slot_walk_names::{
     WORKTREES_PARENT_NAMES,
@@ -99,7 +100,7 @@ pub(super) fn walk_to_the_parent(
 /// # Errors
 /// The walk's refusal at the checkout or at any canonical component.
 pub fn hold_the_worktrees_parent(checkout: &Path) -> Result<HeldWorktreesParent, WalkRefusal> {
-    let (_checkout_handle, parent, canonical): (std::fs::File, std::fs::File, PathBuf) =
+    let (checkout_handle, parent, canonical): (std::fs::File, std::fs::File, PathBuf) =
         walk_to_the_parent(checkout).map_err(|refusal| {
             return match refusal {
                 CloneSlotRefusal::Walk(walk) => walk,
@@ -110,7 +111,7 @@ pub fn hold_the_worktrees_parent(checkout: &Path) -> Result<HeldWorktreesParent,
                 },
             };
         })?;
-    let identity: CloneFolderIdentity = CloneFolderIdentity::capture(&parent).map_err(|error| {
+    let identity: CloneFolderIdentity = capture_parent(&checkout_handle, &parent, &canonical).map_err(|error| {
         return WalkRefusal {
             component: WORKTREES_PARENT_NAMES.join("/"),
             reason: WalkRefusalReason::UnreadableFields,
