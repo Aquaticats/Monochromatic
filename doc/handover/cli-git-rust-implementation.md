@@ -28,7 +28,8 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
   The [snapshot check](../runbook/zfs-sanoid-coverage-and-the-space-guard.md) records the current guard settings.
   An off-machine restore and coverage of a future child dataset remain unverified.
 - Verify ZED filtering and overlapping sweeps after `0a62d385fb`.
-  A live test must check event delivery, the journal and the pending mark on the installed route.
+  A live test must check event delivery,
+  the journal and the pending mark on the installed route.
   The nudge and time budget still require their measurements.
 - The installed workstation wrapper reports `0.6.1-alpha.82`.
   The [integration record][wrapper-checks] covers both unattended boots and removal recovery.

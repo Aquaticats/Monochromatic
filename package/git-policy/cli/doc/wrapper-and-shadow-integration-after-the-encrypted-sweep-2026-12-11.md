@@ -1347,8 +1347,7 @@ The project and global launchers selected the same executable as the downloaded 
   The published executable skipped every planted record only when the command allowed that shortcut.
 - Worktree help and alias expansion matched native Git.
   The unknown option returned 129 without changing the worktrees.
-- The [Cargo timeout tests][cargo-timeouts82]
-  at `1dcdeadd4a` changed test processes only.
+- The [Cargo timeout tests][t82] at `1dcdeadd4a` changed test processes only.
   The worker passed the 43 selected tests.
   The Cargo release remains `0.1.5-alpha.45`.
 
@@ -1356,7 +1355,7 @@ The Sonnet review could not run within its weekly quota.
 These checks remain unapproved.
 The ZED filter and overlapping sweeps are separate work after this release.
 
-[cargo-timeouts82]: ../../../../doc/troubleshooting/cargo-shadow-git-timeout-tests-leave-a-sleeper-in-the-process-group.md
+[t82]: ../../../../doc/troubleshooting/cargo-shadow-git-timeout-tests-leave-a-sleeper-in-the-process-group.md
 [git82]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.82
 [git81]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.81
 
