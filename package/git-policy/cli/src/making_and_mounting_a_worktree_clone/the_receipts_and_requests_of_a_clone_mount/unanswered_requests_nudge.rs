@@ -181,8 +181,8 @@ pub(crate) fn claim_when_due(
 ///  Ask for one nudge of an entry the receipt does not answer,
 ///  when its attempt has waited its gap.
 /// Why:
-///   The gap and the claim are the whole of the command's part:
-///  everything else is the helper's,
+///  The command offers one message after winning the next claim.
+///  Only the commit server opens the device,
 ///  and a command that lost the link writes nothing more and prints nothing.
 ///  A build whose gaps are not measured asks for nothing at all.
 ///
@@ -195,9 +195,34 @@ pub(crate) fn ask_for_a_nudge(
     folder: &UnansweredRequests,
     name: EntryName,
     entry: &RequestEntry,
+    offer: &mut dyn FnMut(String,String),
 ) -> Option<EntryName> {
     let gaps: TheGaps = the_gaps()?;
-    return claim_when_due(folder, name, entry, SystemTime::now(), &gaps);
+    return claim_and_offer(folder,name,entry,SystemTime::now(),&gaps,offer);
+}
+
+/// What:
+/// Publish the winning attempt before offering exactly that record to the commit server.
+/// Why:
+/// A lost message, a server restart or a refusal must leave the same durable fallback as a killed helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const winner = claimWhenDue(entry, now, gaps);
+/// if (winner) offer(winner.name, winner.claim);
+/// ```
+pub(crate) fn claim_and_offer(
+    folder: &UnansweredRequests,
+    name: EntryName,
+    entry: &RequestEntry,
+    now: SystemTime,
+    gaps: &TheGaps,
+    offer: &mut dyn FnMut(String,String),
+) -> Option<EntryName> {
+    let winner = claim_when_due(folder,name,entry,now,gaps)?;
+    let claim = RequestEntry {outcome:RequestOutcome::Claimed, ..entry.clone()};
+    offer(winner.file_name(),claim.text());
+    return Some(winner);
 }
 
 /// Controls stay out of the release executable.

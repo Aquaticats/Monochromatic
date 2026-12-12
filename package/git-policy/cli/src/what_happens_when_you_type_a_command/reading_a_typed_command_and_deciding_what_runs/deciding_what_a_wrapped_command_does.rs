@@ -185,6 +185,13 @@ pub fn run_wrapped_command<F: RepositoryFacts>(
     //       its compiled switch, so a release without that switch only reads and removes an answered entry.
     crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_before_a_command::check_before_a_command(
         checks.facts.known_common_dir().as_deref(),
+        #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+        |attempt,claim| {
+            // Only the link winner needs the worktree's own Git directory or the account's socket.
+            if let Some(git_dir) = checks.facts.known_git_dir() {
+                crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::service_zfs_retry_request::offer(&git_dir,attempt,claim);
+            }
+        },
     );
     // A held commit that no reference of the repository can hold stops the command before Git removes the only
     //  references that name it (`worktree_removal_held_commits.rs`).

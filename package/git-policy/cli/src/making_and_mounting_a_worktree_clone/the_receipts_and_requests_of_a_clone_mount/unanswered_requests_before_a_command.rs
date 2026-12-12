@@ -74,7 +74,11 @@ pub(crate) fn checks_this_thread_made() -> usize {
 /// if (!folder.stands()) return; // one stat
 /// checkAt(folder, ReceiptsFolder.live());
 /// ```
-pub fn check_before_a_command(common_dir: Option<&Path>) {
+pub fn check_before_a_command(
+    common_dir: Option<&Path>,
+    #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+    mut offer: impl FnMut(String,String),
+) {
     let Some(where_the_git_directory_is) = common_dir else {
         return;
     };
@@ -85,7 +89,10 @@ pub fn check_before_a_command(common_dir: Option<&Path>) {
     CHECKS_THIS_THREAD_MADE.with(|count| return count.set(count.get() + 1));
     let folder: UnansweredRequests =
         UnansweredRequests::in_the_common_dir(where_the_git_directory_is);
-    check_at(&folder, &ReceiptsFolder::live());
+    check_with_receipts(&folder, &ReceiptsFolder::live(),
+        #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+        &mut offer,
+    );
 }
 
 /// What:
@@ -100,9 +107,11 @@ pub fn check_before_a_command(common_dir: Option<&Path>) {
 /// for (const [name, entry] of folder.theEntries())
 ///   if (answered(receipts, entry)) folder.removeAnswered(entry);
 /// ```
-pub(crate) fn check_at(
+fn check_with_receipts(
     folder: &UnansweredRequests,
     receipts: &ReceiptsFolder,
+    #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+    offer: &mut dyn FnMut(String, String),
 ) {
     if !folder.stands() {
         return;
@@ -112,7 +121,10 @@ pub(crate) fn check_at(
             folder.remove_answered(&entry);
             continue;
         }
-        the_nudge_a_due_entry_asks_for(folder, name, &entry);
+        #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+        super::unanswered_requests_nudge::ask_for_a_nudge(folder,name,&entry,offer);
+        #[cfg(not(all(target_os = "linux", feature = "zfs-lost-event-nudge")))]
+        let _no_nudge_in_this_build = name;
     }
 }
 
@@ -131,34 +143,13 @@ pub(super) fn the_receipt_answers(
     return receipt.nonce == entry.nonce && receipt.operation == entry.operation;
 }
 
-/// What:
-///  Ask for a nudge of one entry the receipt does not answer,
-///  in a build whose nudge switch is on.
-/// Why:
-///   The switch is a compiled one,
-///  so a release built without it carries no nudge at all and the command path
-///  reads nothing of the folder beyond the answered entries it removes
-///  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
-///  "Counts and numbers this design does not ship").
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// if (NUDGE_IS_COMPILED) askForANudge(folder, name, entry);
-/// ```
-fn the_nudge_a_due_entry_asks_for(
-    folder: &UnansweredRequests,
-    name: EntryName,
-    entry: &RequestEntry,
-) {
-    // What: a build without the switch compiles no nudge, so its command path names none of this.
-    // Why:  the switch is the coordinator's requirement in the record, which states that the nudge ships only
-    //       after M8 sizes its gaps, and step 22 turns it on.
-    #[cfg(feature = "zfs-lost-event-nudge")]
-    crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_nudge::ask_for_a_nudge(
-        folder, name, entry,
+/// A control that only examines the receipt must never send anything to an account's live service.
+#[cfg(test)]
+fn check_at(folder: &UnansweredRequests, receipts: &ReceiptsFolder) {
+    check_with_receipts(folder, receipts,
+        #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+        &mut |_,_| panic!("a build without measured gaps cannot deliver a request"),
     );
-    #[cfg(not(feature = "zfs-lost-event-nudge"))]
-    let _no_nudge_in_this_build = (folder, name, entry);
 }
 
 /// Controls stay out of the release executable.
