@@ -66,6 +66,10 @@ import {
   theWrapperFolder,
   theWrapperPath,
 } from './migration-doctor-report.ts';
+import {
+  restoreBootPlan,
+  saveBootPlan,
+} from './migration-boot-plan.ts';
 import { theUnmountedEntryStep, } from './migration-unmounted-entry.ts';
 import {
   migrationCheckout,
@@ -91,21 +95,6 @@ import {
  ```
  */
 const writeTheMigratedConfiguration: string = `printf '{\\n  "cloneMounts": {\\n    "checkout": "${migrationCheckout}",\\n    "checkoutDataset": "${migrationCheckoutDataset}",\\n    "parent": "${migrationHomeDataset}/monochromatic-git-worktree-clone-datasets"\\n  }\\n}\\n' > ${configurationPath}`;
-
-/**
- What:
-  The command that writes the configuration naming the boot layout's own checkout, which the page's rollback step writes.
- Why:
-  one machine serves one checkout, and the guest's own served checkout is the boot arms', so the page puts that layout's
-  configuration back and this text is the one spelling of it beside the boot layout's own paths
-  (`fixture.ts`, `checkoutPath` and `checkoutDataset`).
-
- In TS you'd write (pseudocode):
- ```ts
- const writeTheBootLayoutConfiguration = `printf '%s\\n' '{' ... > ${configurationPath}`;
- ```
- */
-const writeTheBootLayoutConfiguration: string = `printf '%s\\n' '{' '  "cloneMounts": {' '    "checkout": "/home/zfs-step19-fixture/home/monochromatic-git-checkout",' '    "checkoutDataset": "zfsstep19/ROOT/home/monochromatic-git-checkout",' '    "parent": "zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets"' '  }' '}' > ${configurationPath}`;
 
 /**
  One step of the page, as the guest runs it.
@@ -192,6 +181,8 @@ const steps: readonly MigrationStep[] = [
     name: 'before-anything',
     section: 'Before anything',
     commands: [
+      ...requireLoadedCheckout(checkoutPath,),
+      ...saveBootPlan,
       'apt-get --option Acquire::Retries=2 --yes install lsof rsync > /root/step19-migration-packages.log 2>&1',
       // The page's step 1: a holder is a session to end first, so a holder stops the page rather than being forced.
       'if lsof +D /home/zfs-step19-migration/Monochromatic > /dev/null 2>&1; then echo "a process holds the checkout"; exit 1; fi',
@@ -331,6 +322,8 @@ const steps: readonly MigrationStep[] = [
     name: 'roll-back',
     section: 'Roll back, if a check fails',
     commands: [
+      ...restoreBootPlan,
+      ...requireLoadedCheckout(checkoutPath,),
       `zfs unmount ${migrationCheckout}`,
       `zfs set mountpoint=${migrationStaging} ${migrationCheckoutDataset}`,
       `zfs destroy ${migrationCheckoutDataset}`,
@@ -342,11 +335,6 @@ const steps: readonly MigrationStep[] = [
       `chattr -i ${migrationCheckout}`,
       `lsattr -d ${migrationCheckout}`,
       `zfs list -H -o name -r ${migrationPool}`,
-      // The guest's own served checkout is the boot arms', so their configuration and record come back.
-      writeTheBootLayoutConfiguration,
-      `chmod 0644 ${configurationPath}`,
-      `rm --force ${checkoutRecord}`,
-      `${installedProgram} monochromatic-git-policy-cli zfs-root record-checkout --checkout /home/zfs-step19-fixture/home/monochromatic-git-checkout || true`,
       ...requireLoadedCheckout(checkoutPath,),
       'echo "STEP19-MIGRATION rolled-back=yes"',
     ],
