@@ -385,23 +385,32 @@ and the checkout's `keystatus` stays `unavailable`,
 so a boot with no key provider comes up with no checkout,
 and the gate then refuses for the checkout's own state rather than for its ordering.
 
-Name the unit the machine loads keys with,
-because the gate's key lines exist for it and the boot needs it before `zfs-mount.service`:
+Check which service,
+if any,
+loads the key before the boot gate starts.
 
 ```bash
+# Read the system manager's unit files and loaded units.
 systemctl list-unit-files 'zfs-load-key*'
 systemctl list-units --all 'zfs-load-key*' 'zfs-load-key@*'
 ```
 
-A packaged OpenZFS on Debian and Ubuntu ships `zfs-load-key.service` and its per-dataset `zfs-load-key@.service`;
-the upstream tree this route's guests are built from ships neither,
-and Ubuntu 24.04's image masks `zfs-load-key.service` in `/usr/lib/systemd/system`.
-Where the machine has one,
-`zfs-root record-checkout`'s own line and the gate's two key lines name it and
-this page's setup writes it into the record;
-where it has none,
-the checkout is unencrypted or the key is loaded by the person before the gate runs,
-and the setup says which.
+An installed template and the state of a running instance answer different questions.
+On the disposable encrypted guest,
+the global service was masked.
+The test template appeared as `static` in the first listing even with no loaded instance in the second.
+The checkout record does not select a key service.
+`write-boot-units` leaves the key service out of the gate's `Requires=` and `After=` lines.
+Running it again leaves that ordering unchanged.
+
+For an encrypted checkout,
+`doctor` asks the system manager about the service for the dataset that owns the key.
+An available service can still be inactive.
+Check the key and mount separately before starting the gate.
+If boot does not load the key first,
+load it through the machine's normal key provider before bringing the checkout up.
+Use [the key recovery checks](#diagnose-an-unavailable-key-without-changing-the-checkout)
+if the mount is unavailable.
 
 ## Write the route's root-owned files
 
