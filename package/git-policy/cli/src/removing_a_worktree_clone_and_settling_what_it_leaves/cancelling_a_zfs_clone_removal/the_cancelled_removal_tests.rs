@@ -113,6 +113,9 @@ fn an_arm_that_destroyed_nothing_says_every_snapshot_survives() {
         WhereItStopped::BeforeTheMove,
         WhereItStopped::InStaging,
         WhereItStopped::ByAScanAfterTheUnmount,
+        WhereItStopped::ByAScanBeforeADelete,
+        WhereItStopped::AtTheHeadDestroy,
+        WhereItStopped::TheForcedArmsFailure,
     ] {
         let done: TheSelfCancellationDone = a_cancellation(
             &format!("nothing-{stop:?}"),
@@ -177,6 +180,18 @@ fn an_arm_that_destroyed_a_chunk_reports_each_name_and_that_it_cannot_be_restore
         "the way forward names the command: {text}"
     );
     assert_eq!(done.exit_code(), CANCELLED_BY_ITSELF);
+}
+
+/// A retry can reach a holder before deleting anything else and still owe the earlier losses.
+#[test]
+fn a_holder_on_a_resumed_removal_does_not_hide_the_snapshots_already_destroyed() {
+    let prior = "tank/clone@lost-on-the-last-attempt";
+    let done = a_cancellation("resumed", WhereItStopped::InStaging, &[prior], &[]);
+    let text: String = done.lines().join("\n");
+    assert!(text.contains(prior), "{text}");
+    assert!(text.contains("cannot be restored"), "{text}");
+    assert!(!text.contains("nothing was destroyed"), "{text}");
+    assert!(!text.contains("every snapshot survives"), "{text}");
 }
 
 #[test]
