@@ -890,6 +890,11 @@ Read-only commands,
   A kill at any step leaves the claim,
   the slot and the registration,
   and the next add at the slot resumes from the phase the record names.
+  After removal the old folder's identity can still be recorded by root.
+  An add to that vacant name uses ordinary Git if no binding,
+  destruction plan or clone dataset remains.
+  Use a fresh name for a new ZFS clone.
+  See [the two cases of a locked add](../../../doc/troubleshooting/git-zfs-first-mount-and-repeated-worktree-name.md).
   A main checkout holding an untracked Git repository of its own,
   which the restore's `git clean --force -d` keeps,
   or a directory where its index records a file,

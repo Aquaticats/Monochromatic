@@ -6,6 +6,17 @@ The owner decides on release qualification and the time to move the checkout.
 [The decisions](../../../../doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md)
 give the intended behavior.
 
+## Test the installed Git wrapper with real ZFS events on 2026-12-12T07:53:45+00:00
+
+The [guest record](../../../../doc/troubleshooting/git-zfs-first-mount-and-repeated-worktree-name.md) separates a missing parent record on first boot
+from the retained record of a removed slot.
+The guest attached an interrupted clone,
+resumed its original add,
+and used the ordinary add for a vacated name.
+The release review also identified an existing staging directory left with mode `2700`.
+Codex reproduced the refusal without losing the clone.
+Recovery and the pin setup remain under test.
+
 ## What landed together
 
 The integration started at `14a0092aee` with a Cargo shim merge in progress.

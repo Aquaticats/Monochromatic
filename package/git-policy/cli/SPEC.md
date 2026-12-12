@@ -5759,6 +5759,13 @@ and every step reads the state a kill at the step before it leaves:
   `<slot>.claim.<n>`,
   in `<common>/monochromatic-git-policy-cli/worktree-clones/v1/`.
   A live owner refuses the add with its process id.
+- With the claim held and no binding to resume,
+  check the root record of the worktrees parent and the proposed name.
+  If the handler cannot accept a new folder there,
+  release the claim and decline to the ordinary add only after proving the name vacant,
+  the destruction plan absent and the clone dataset absent.
+  Any uncertainty in these proofs stops the add.
+  No declined add replaces or deletes a root identity.
 - The record's first version is written before any mutation beyond the claim.
   It holds the claim's generation,
   the add's random nonce,
