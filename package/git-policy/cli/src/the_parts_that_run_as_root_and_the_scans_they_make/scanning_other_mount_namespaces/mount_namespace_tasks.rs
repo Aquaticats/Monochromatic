@@ -7,35 +7,28 @@
 //! Why:
 //!  Two readers ask which mount namespaces a machine has:
 //!  the start probe's arm 7,
-//!  which compares the set it expected with the set that mentions the probe's
-//!  source,
+//!  which compares the set it expected with the set that mentions the probe's source,
 //!  and the root handler's holder scan,
 //!  which reports who holds a clone
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Mounts held by other namespaces").
 //!  Both group the same way:
 //!  the kernel's own `mnt:[...]` text,
-//!  read once per **thread** and never
-//!  guessed from a pid,
-//!  so two threads of one namespace are one namespace and one table is read for
-//!  both,
+//!  read once per **thread** and never guessed from a pid,
+//!  so two threads of one namespace are one namespace and one table is read for both,
 //!  and a thread that unshared a namespace of its own is its own group
 //!  ([`THREADS_FOLDER`],
 //!  and `unshare(2)` on the mount namespace).
-//!  A process whose leader has ended while a thread lives is read through that
-//!  thread,
-//!  because every thread's link is read and the leader's ending is not the
-//!  process's.
-//!  A link that answers an error other than a thread's ending is kept and
-//!  named,
+//!  A process whose leader has ended while a thread lives is read through that thread,
+//!  because every thread's link is read and the leader's ending is not the process's.
+//!  A link that answers an error other than a thread's ending is kept and named,
 //!  never skipped:
 //!  a handler without `CAP_SYS_PTRACE` may read no other account's link,
 //!  and a scan that dropped those threads would miss a holder and say nothing.
 //!  Each thread's root is read too,
 //!  because a table is rendered from the root of the task it is read through:
 //!  a task chrooted away from a mount renders a table without it,
-//!  so each namespace's own root is worked out from its threads and a table is
-//!  read through a thread at that root
+//!  so each namespace's own root is worked out from its threads and a table is read through a thread at that root
 //!  (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`,
 //!  "Whether the scan reads every thread and every root").
 //!  Reading tasks is done from a `/proc` root the caller names,
@@ -117,8 +110,7 @@ impl RootIdentity {
 ///  How one thread's root was read.
 /// Why:
 ///   A root this reader may not read is not the same as a root that differs:
-///  the first says nothing and the second says the thread renders its mount
-///  table from another root,
+///  the first says nothing and the second says the thread renders its mount table from another root,
 ///  so the two are separate answers.
 ///
 /// In TS you'd write (pseudocode):
@@ -140,8 +132,7 @@ pub enum RootAt {
 
 /// What:
 ///  One thread of one task,
-///  and the root its mount table would be rendered
-///  from.
+///  and the root its mount table would be rendered from.
 /// Why:
 ///   The thread is the path a table is read through,
 ///  so it travels with the group it was put in.
@@ -161,8 +152,7 @@ pub struct ThreadAt {
 }
 
 impl ThreadAt {
-    /// Whether this thread's table is rendered from the root the reader
-    /// compares against.
+    /// Whether this thread's table is rendered from the root the reader compares against.
     pub fn is_at_the_readers_root(
         &self,
         readers_root: Option<RootIdentity>,
@@ -178,8 +168,7 @@ impl ThreadAt {
 ///  One mount namespace and every live thread of it,
 ///  in the order the kernel lists the threads that answered.
 /// Why:
-///   The threads are kept so a table read can try them in the order that finds
-///  a mount above another task's root,
+///   The threads are kept so a table read can try them in the order that finds a mount above another task's root,
 ///  and so a report can name the thread whose table it read.
 ///
 /// In TS you'd write (pseudocode):
@@ -203,8 +192,7 @@ pub struct MountNamespaceTasks {
 ///  so the root to read at is the namespace's own and not any thread's:
 ///  a namespace made by `unshare(2)` inherits the reader's root,
 ///  a container's is the one all of its tasks share,
-///  and a namespace whose tasks disagree while none is at the reader's root
-///  has no root this reader can name.
+///  and a namespace whose tasks disagree while none is at the reader's root has no root this reader can name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -213,8 +201,7 @@ pub struct MountNamespaceTasks {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum NamespaceRoot {
     /// The reader's own root,
-    /// which a namespace made after the reader's
-    /// inherits.
+    /// which a namespace made after the reader's inherits.
     Readers,
     /// One root every thread of the namespace shares.
     Shared(RootIdentity),
@@ -293,8 +280,7 @@ impl MountNamespaceTasks {
     /// then the ones whose root could be read,
     /// then the ones whose root could not.
     /// Why:
-    ///  A thread at the namespace's root sees every mount a chrooted one
-    ///  cannot,
+    ///  A thread at the namespace's root sees every mount a chrooted one cannot,
     ///  and a thread whose root could not be read may be anywhere,
     ///  so it is tried last.
     pub fn threads_in_reading_order(
@@ -319,11 +305,9 @@ impl MountNamespaceTasks {
         return at_the_root;
     }
 
-    /// Whether any thread of this namespace renders its table from the reader's
-    /// root.
+    /// Whether any thread of this namespace renders its table from the reader's root.
     /// Why:
-    ///  A namespace whose every thread is chrooted away cannot be shown to hold
-    ///  nothing:
+    ///  A namespace whose every thread is chrooted away cannot be shown to hold nothing:
     ///  the table read through one of them omits everything above its root.
     pub fn has_a_thread_at(
         &self,
@@ -372,11 +356,9 @@ impl ListingRefusal {
 ///  One link this reader could not read,
 ///  and why.
 /// Why:
-///  A link the kernel refuses to show says the thread is there and its
-///  namespace is unknown,
+///  A link the kernel refuses to show says the thread is there and its namespace is unknown,
 ///  which is a holder the scan cannot rule out;
-///  naming it keeps a reduced capability set from turning into a silent clear
-///  answer.
+///  naming it keeps a reduced capability set from turning into a silent clear answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -408,8 +390,7 @@ pub enum TaskLink {
     Namespace(String),
     /// The thread ended between the listing and this read.
     Ended,
-    /// The link could not be read for a reason the thread's ending does not
-    /// explain.
+    /// The link could not be read for a reason the thread's ending does not explain.
     Unreadable {
         /// What the read answered.
         reason: String,
@@ -436,11 +417,9 @@ pub struct NamespaceListing {
     pub unreadable: Vec<UnreadableLink>,
 }
 
-/// Whether one error is the thread having ended between the listing and the
-/// read:
+/// Whether one error is the thread having ended between the listing and the read:
 /// `ENOENT` for a thread that is gone,
-/// `ESRCH` and `EINVAL` for one the kernel
-/// is taking down.
+/// `ESRCH` and `EINVAL` for one the kernel is taking down.
 /// Why:
 ///  Every other error is a refusal this reader must report,
 ///  so the three that mean "it ended" are written once.
@@ -460,8 +439,7 @@ pub fn is_a_thread_that_ended(error: &std::io::Error) -> bool {
 ///  What one `ns/mnt` link says about the thread it belongs to.
 /// Why:
 ///   The identity is the kernel's own text and never a count this code keeps,
-///  and the two failures are kept apart because only one of them may be
-///  dropped.
+///  and the two failures are kept apart because only one of them may be dropped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -492,8 +470,7 @@ fn task_link_at(
 ///  The namespace identity one link names,
 ///  or nothing when it names none.
 /// Why:
-///  A caller that wants the reader's own namespace names one link and wants
-///  only its target.
+///  A caller that wants the reader's own namespace names one link and wants only its target.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -529,10 +506,8 @@ pub struct ListingRequest<'a> {
 ///  Read every live thread's namespace under one `/proc` root and group them,
 ///  keeping every link it could not read.
 /// Why:
-///   Grouping before any table is read keeps the read to one table per
-///  namespace however many threads share it,
-///  which is what makes the scan's cost follow the namespaces rather than the
-///  thread count.
+///   Grouping before any table is read keeps the read to one table per namespace however many threads share it,
+///  which is what makes the scan's cost follow the namespaces rather than the thread count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
