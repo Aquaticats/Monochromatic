@@ -44,7 +44,9 @@ use std::time::SystemTime;
 /// return hasCommonPointer(gitDir) ? resolveCommonPointer(gitDir) : gitDir;
 /// ```
 fn common_directory(git_dir: &Path) -> Option<PathBuf> {
-    if !git_dir.is_absolute() {return None;}
+    if !git_dir.is_absolute() {
+        return None;
+    }
     return match bytes_named(git_dir).ok()? {
         None => Some(git_dir.to_path_buf()),
         Some(_) => common_directory_named_by(git_dir),
@@ -60,13 +62,20 @@ fn common_directory(git_dir: &Path) -> Option<PathBuf> {
 /// ```ts
 /// if (name.guid === claim.guid && claim.outcome === "claimed") return {name, claim};
 /// ```
-fn expected_claim(attempt: &str, text: &str) -> Option<(EntryName,RequestEntry)> {
+fn expected_claim(
+    attempt: &str,
+    text: &str,
+) -> Option<(EntryName, RequestEntry)> {
     let name = EntryName::parse(attempt).ok()?;
     let claim = parse_entry(text).ok()?;
-    if name.guid != claim.guid || name.file_name() != attempt || claim.outcome != RequestOutcome::Claimed || claim.text() != text {
+    if name.guid != claim.guid
+        || name.file_name() != attempt
+        || claim.outcome != RequestOutcome::Claimed
+        || claim.text() != text
+    {
         return None;
     }
-    return Some((name,claim));
+    return Some((name, claim));
 }
 
 /// What:
@@ -80,17 +89,32 @@ fn expected_claim(attempt: &str, text: &str) -> Option<(EntryName,RequestEntry)>
 /// if (!isSameClone(found, claim)) return "unknown";
 /// return localIntentMatches(found, claim) ? write : checkIfSuperseded(found, claim);
 /// ```
-fn compare_intent<Write>(claim: &RequestEntry, found: &DatasetIdentity, write: Write) -> NextAction<Write> {
+fn compare_intent<Write>(
+    claim: &RequestEntry,
+    found: &DatasetIdentity,
+    write: Write,
+) -> NextAction<Write> {
     let stats = &found.stats;
-    if stats.dds_guid != claim.guid.value() || stats.dds_is_snapshot != 0
-        || stats.dds_inconsistent != 0 || stats.origin().is_empty() {
+    if stats.dds_guid != claim.guid.value()
+        || stats.dds_is_snapshot != 0
+        || stats.dds_inconsistent != 0
+        || stats.origin().is_empty()
+    {
         return NextAction::RefusedDevice;
     }
-    return match read_intent(Some(&found.properties),&claim.dataset) {
-        IntentReading::Request(intent) if intent.nonce != claim.nonce => NextAction::NoMatchingIntent,
-        IntentReading::Request(intent) if intent.operation == claim.operation => NextAction::Write(write),
+    return match read_intent(Some(&found.properties), &claim.dataset) {
+        IntentReading::Request(intent) if intent.nonce != claim.nonce => {
+            NextAction::NoMatchingIntent
+        }
+        IntentReading::Request(intent) if intent.operation == claim.operation => {
+            NextAction::Write(write)
+        }
         IntentReading::Absent => NextAction::NoMatchingIntent,
-        IntentReading::Request(_) | IntentReading::Inherited {..} | IntentReading::Refused(_) => NextAction::RefusedDevice,
+        IntentReading::Request(_)
+        | IntentReading::Inherited {
+            ..
+        }
+        | IntentReading::Refused(_) => NextAction::RefusedDevice,
     };
 }
 
@@ -103,9 +127,14 @@ fn compare_intent<Write>(claim: &RequestEntry, found: &DatasetIdentity, write: W
 /// ```ts
 /// return writeSweepNonce() ? "nudged" : classifyWriteFailure();
 /// ```
-fn write_nonce(device: &ZfsDevice, clone: &str) -> NudgeResult {
-    let Ok(nonce) = RequestNonce::fresh() else {return NudgeResult::Refused;};
-    return match device.set_prop(clone,&nudge_property(&nonce)) {
+fn write_nonce(
+    device: &ZfsDevice,
+    clone: &str,
+) -> NudgeResult {
+    let Ok(nonce) = RequestNonce::fresh() else {
+        return NudgeResult::Refused;
+    };
+    return match device.set_prop(clone, &nudge_property(&nonce)) {
         Ok(_) => NudgeResult::Written,
         Err(error) if error.errno() == Some(libc::ENOENT) => NudgeResult::CloneGone,
         Err(_) => NudgeResult::Refused,
@@ -122,14 +151,25 @@ fn write_nonce(device: &ZfsDevice, clone: &str) -> NudgeResult {
 /// const device = openIfCompatible();
 /// return checkIdentity(device.read(claim.dataset), () => writeNonce(device, claim.dataset));
 /// ```
-fn prepare(gate: &dyn BeforeRequests, claim: &RequestEntry) -> NextAction<impl FnOnce() -> NudgeResult> {
+fn prepare(
+    gate: &dyn BeforeRequests,
+    claim: &RequestEntry,
+) -> NextAction<impl FnOnce() -> NudgeResult> {
     if let Verdict::Refused(reason) = gate.verdict() {
-        return if reason.step == CompatibilityStep::Device {NextAction::RefusedDevice} else {NextAction::RefusedGate};
+        return if reason.step == CompatibilityStep::Device {
+            NextAction::RefusedDevice
+        } else {
+            NextAction::RefusedGate
+        };
     }
-    let Ok(device) = ZfsDevice::open() else {return NextAction::RefusedDevice;};
-    let Ok(found) = device.objset_stats(&claim.dataset) else {return NextAction::RefusedDevice;};
+    let Ok(device) = ZfsDevice::open() else {
+        return NextAction::RefusedDevice;
+    };
+    let Ok(found) = device.objset_stats(&claim.dataset) else {
+        return NextAction::RefusedDevice;
+    };
     let dataset = claim.dataset.clone();
-    return compare_intent(claim, &found, move || return write_nonce(&device,&dataset));
+    return compare_intent(claim, &found, move || return write_nonce(&device, &dataset));
 }
 
 /// What:
@@ -142,11 +182,28 @@ fn prepare(gate: &dyn BeforeRequests, claim: &RequestEntry) -> NextAction<impl F
 /// ```ts
 /// if (isOrdinaryAccount()) retryCurrentClaim(directory, message);
 /// ```
-pub(crate) fn handle(git_dir: &Path, attempt: &str, text: &str) {
+pub(crate) fn handle(
+    git_dir: &Path,
+    attempt: &str,
+    text: &str,
+) {
     let account = rustix::process::geteuid();
-    if account.is_root() || account != rustix::process::getuid() {return;}
-    let Some((name,claim)) = expected_claim(attempt,text) else {return;};
-    let Some(directory) = common_directory(git_dir) else {return;};
+    if account.is_root() || account != rustix::process::getuid() {
+        return;
+    }
+    let Some((name, claim)) = expected_claim(attempt, text) else {
+        return;
+    };
+    let Some(directory) = common_directory(git_dir) else {
+        return;
+    };
     let folder = UnansweredRequests::in_the_common_dir(&directory);
-    retry_a_claim(&folder,&ReceiptsFolder::live(),name,&claim,SystemTime::now(),|| return prepare(&LiveGate,&claim));
+    retry_a_claim(
+        &folder,
+        &ReceiptsFolder::live(),
+        name,
+        &claim,
+        SystemTime::now(),
+        || return prepare(&LiveGate, &claim),
+    );
 }
