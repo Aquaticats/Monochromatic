@@ -154,3 +154,8 @@ pub(crate) fn capture_slot(
         ..CloneFolderIdentity::capture(slot)?
     });
 }
+
+/// Controls for the evidence available from the checkout mount.
+#[cfg(test)]
+#[path = "the_checkout_dataset_of_a_held_folder_tests.rs"]
+mod tests;
