@@ -211,3 +211,8 @@ fn a_repository_with_no_common_directory_reads_nothing() {
     //       wrapper could not place (the design's L18 and A12).
     check_before_a_command(None);
 }
+
+/// Real files around a stand-in for the slow device read and write.
+#[cfg(feature = "zfs-lost-event-nudge")]
+#[path = "unanswered_requests_while_the_helper_runs_tests.rs"]
+mod while_the_helper_runs;
