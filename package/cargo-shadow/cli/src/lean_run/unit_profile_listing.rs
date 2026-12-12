@@ -84,12 +84,13 @@ pub type ListedProfile = (PathBuf, u64, ProfilePlace);
 pub(crate) struct ProfileListing {
     /// The sorted list that progress positions index.
     pub(crate) profiles: Vec<ListedProfile>,
-    /// Number of entire checkout targets omitted, including those outside the sample.
+    /// Count every omitted checkout target even when the sample is full.
     skipped: usize,
     /// Concrete target paths and reasons for keeping them.
     examples: Vec<String>,
 }
 
+/// Count targets separately from the profile list used to resume a pass.
 impl ProfileListing {
     /// Keep a bounded sample while counting every incomplete target exactly once.
     fn leave_target_alone(

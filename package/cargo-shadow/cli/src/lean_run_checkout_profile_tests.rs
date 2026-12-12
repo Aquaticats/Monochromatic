@@ -41,7 +41,8 @@ use crate::test_scratch::scratch;
 /// What:
 /// Run the units pass with a known starting position and clock.
 /// Why:
-/// A timeout must preserve the previous position, while a local refusal must let the pass finish.
+/// A timeout must preserve the previous position.
+/// A local refusal must let the pass finish.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
