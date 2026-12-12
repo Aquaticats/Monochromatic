@@ -326,7 +326,7 @@ async function build({ chosen, }: { readonly chosen: GuestFacts; },): Promise<vo
     // short. The arm runs the same test binary either way.
     'export CARGO_BUILD_JOBS=2',
     'if cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1;'
-    + ' then status=0; else status=$?; fi',
+      + ' then status=0; else status=$?; fi',
     'grep --extended-regexp "^(error|warning)" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true',
     'tail --lines=5 /root/sanoid-coverage-build.log',
     'exit $status',
