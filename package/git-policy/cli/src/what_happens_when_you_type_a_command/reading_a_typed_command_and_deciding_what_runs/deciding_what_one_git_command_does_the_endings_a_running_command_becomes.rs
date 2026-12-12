@@ -413,7 +413,7 @@ pub(crate) fn run_the_action(
             stderr,
         } => {
             write_stream(&mut std::io::stderr(), stderr.as_str());
-            let pending = origins.as_deref().and_then(PendingOrigins::before_command);
+            let prior_origins = origins.as_deref().and_then(PendingOrigins::before_command);
             let keeping_alive: bool = how == HowItRuns::KeepingTheWrapperAlive;
             let effective = if keeping_alive {
                 overlay_with_the_marker(overlay)
@@ -428,7 +428,7 @@ pub(crate) fn run_the_action(
                 forced_arm,
             );
             if matches!(&run, ForwardedRun::Ran(0))
-                && let Some(pending) = pending
+                && let Some(pending) = prior_origins
             {
                 for line in pending.after_success().lines {
                     write_stream(&mut std::io::stderr(), format!("{line}\n").as_str());
