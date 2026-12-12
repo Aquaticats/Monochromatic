@@ -30,7 +30,8 @@ pub const LINE_PREFIX: &str = "warning: ";
 
 /// What:
 /// `pub const RULE_SUMMARY: &str = "...";` is the closing paragraph:
-/// the rule, the effect of this advice and when the warning appears.
+/// the rule,
+/// the effect of this advice and when the warning appears.
 /// Why:
 /// The scan runs before the search for the real pnpm.
 /// Only a successful start can pass through pnpm's arguments and exit status.

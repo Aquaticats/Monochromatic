@@ -19,7 +19,9 @@ It cannot tell whether pnpm will start.
 The first line names the workspace and counts the findings and notes.
 The closing line includes this advice.
 
-> This warning is advice only. It does not block pnpm. If pnpm starts,
+> This warning is advice only.
+> It does not block pnpm.
+> If pnpm starts,
 > it receives your original arguments and returns its own exit status.
 
 The search still names the shadow,
@@ -41,6 +43,8 @@ Codex shortened the advice so a successful run need not explain possible lookup 
 The missing-program test requires a conditional warning and the real refusal.
 The successful launch test checks that the stand-in receives `install --frozen-lockfile`
 and that the caller receives the stand-in's distinct status.
+All nine focused tests of the shortened advice passed.
+Clippy and the Rust formatting check passed too.
 Use `mise run //package/pnpm-shadow/cli:test` to check those cases together.
 
 This account is unapproved.

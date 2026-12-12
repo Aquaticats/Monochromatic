@@ -464,7 +464,8 @@ const EMPTY_ENTRY_FOLDER: &str = "entry-empty";
 
 /// What:
 /// `fn an_empty_folder_behind_the_shadow(world: &World) -> PathBuf` makes a folder in the world's scratch root that
-/// holds nothing, and answers its path.
+/// holds nothing,
+/// and answers its path.
 /// Why:
 /// A lookup that passes the shadow's own link and then an empty folder finds no program,
 /// so the warning a person sees there is followed by the shadow's own missing-tool line rather than by pnpm.
