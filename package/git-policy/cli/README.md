@@ -3213,12 +3213,16 @@ retry ordinary removal.
 A retry checks whether a rollback has already put the clone back at the worktree path.
 An empty staging folder alone cannot prove that the unmount finished.
 
-A removal cancels itself and puts the clone back at its slot when a holder blocks it
-at each of the three stop points `SPEC.md` names:
-the handler's rollback of an unmount a holder kept busy,
-the fresh scan before a snapshot delete,
-and the head destroy refused `dataset is busy` after the clone's own snapshots were gone.
-Its report names the holder,
+Two forces can ask the wrapper to end eligible holders.
+A private mount still visible at the service check stops the removal even then.
+Before each snapshot deletion and before deleting the clone,
+Git requires the matching service scan and also checks the caller's current view.
+If the scan is missing,
+belongs to a different request or identifies another mount,
+Git stops the deletion and tries to remount the worktree.
+It also cancels when a holder blocks unmounting,
+the caller finds a holder before a delete or the clone is still busy after its snapshots are gone.
+The report names any holder the scan identified,
 what was destroyed and that no cancellation restores it,
 and the way back,
 and the plan it leaves records the outcomes.
@@ -8953,6 +8957,11 @@ Git's own pointer goes,
 a file that arrived there meanwhile moves into the worktree it belongs to,
 and the folder goes once it is empty,
 so a swap interrupted before that cleanup leaves no folder you are told to remove yourself.
+If the add stopped before recording the new snapshot's identity,
+Git checks the source and the transaction of the last journal change.
+A record with only the older `after=` cutoff leaves the folder in place.
+Check the reported folder for work you need before removing it yourself.
+
 A stage a plain copy fills has no record of an object its creation made,
 and the process that took its name decides it instead:
 the `.maker` record names that process by its number,
@@ -8973,9 +8982,9 @@ which is the one thing a person removes for it.
 A claim whose own token names no PID namespace is judged by the number and the start it carries on this command's own
 table,
 and that judgement only decides whether the stage is visited:
-the `.maker` record is what decides the folder,
-and a record that cannot name the process table its maker's number belongs to keeps the stage and says which part was
-missing.
+Git checks the `.maker` file or the process identity in the claim when that file is absent.
+Missing or malformed evidence,
+an unknown PID namespace or a claim that now names another folder leaves the stage in place.
 That is what removes a stage whose add was killed long ago:
 not the passing of time but the proof that nothing of that add runs.
 The line that says so names the process,

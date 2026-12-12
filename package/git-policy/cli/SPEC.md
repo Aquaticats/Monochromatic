@@ -3824,14 +3824,14 @@ The two proofs are the record written beside the stage's claim
 `worktree_copy_stage_made_object.rs`)
 and that record's own accounting of the folder
 (`worktree_copy_stage_entries_the_record_accounts_for.rs`).
-A copy's own container is not held to that record,
-because a copy creates one and records the registration it fills as the step after it:
-a container whose binding names the destination it fills is the copy's own and goes,
-and so does a container that holds nothing at all,
-which is the state a kill between the container's creation and that record leaves,
-because an empty folder holds nothing that can be lost
-and only the copy's own private claim chose its name;
-a container holding anything else is reported and kept.
+For an interrupted plain copy without a creation record,
+the wrapper must prove that the maker of this exact stage has gone.
+If its claim or maker evidence cannot identify the process or the PID namespace,
+the stage stays.
+Once the maker is proved gone the stage goes whole,
+including later arrivals,
+subject to the private path,
+pending journal and live filling command checks.
 The claim goes with the stage it names,
 and with the records of the add once the destination settles.
 A stage name can hold the directory Git made and not a staged copy at all:
@@ -5523,16 +5523,19 @@ leaves.
 That record also names the source the snapshot is taken from,
 in `snapshotParent=<the source subvolume's UUID in lowercase hexadecimal>`,
 and the transaction its creation must follow,
-in `after=<the generation of the subvolume holding the journal directory>`,
-read from the last flushed write before this record,
-which is the binding record the add writes immediately before the snapshot rung,
-because the filesystem writes both facts into every subvolume itself
-(`BTRFS_IOC_GET_SUBVOL_INFO`):
-the subvolume a snapshot was taken from,
-and the transaction that created it.
+in `afterJournalChange=<the last transaction excluded by the journal write>`.
+The add writes its binding before it asks for the snapshot.
+A durable write can still be in the Btrfs log while the tree generation lags.
+`BTRFS_IOC_GET_SUBVOL_INFO` gives the tree generation and the last change transaction.
+Take the greater of the generation and the transaction immediately before the change.
+An earlier snapshot already committed its own creation.
+The add's snapshot can commit in the transaction of the change itself.
+No change transaction means no evidence.
+A legacy `after=` field by itself may predate an earlier snapshot,
+so the folder stays.
 The source's UUID is read for every btrfs subvolume,
 a nested one as much as the filesystem's top-level one,
-and the same request is the one that reads the journal directory's generation
+and the same request reads the journal directory's generation and change transaction
 and the stage's own record,
 so all three reads rest on that answer.
 Before `c5615e51eb`
@@ -7169,12 +7172,12 @@ The three refusals the deferred-destroy decision fixes are unchanged,
 and the deferred-origin check that refused reports itself the same way whether a person's
 removal reaches it or a resuming run does.
 
-The removal has three stop points at which it cancels itself and puts the clone back at its slot,
-and each is the project's own decision
+The removal cancels itself and puts the clone back at its slot when a holder blocks a request
 (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`,
 "A removal that meets a holder cancels itself"):
 the mount handler's rollback of an unmount a holder kept busy,
-the fresh all-namespace scan before a snapshot delete that saw a holder,
+a missing or mismatched root scan for this unmount or one that identified another mount,
+the fresh all-namespace scan before a delete that saw a holder,
 and the head destroy the kernel refused `dataset is busy` after every one of the clone's own
 snapshots was gone.
 Each writes a `mount` request on the clone under a fresh nonce,
@@ -7381,7 +7384,7 @@ It never relaxes the identity check on attachment.
 What this release does not do:
 
 - It ends no holder and forces no mount.
-  A holder stops the removal at each of the three stop points,
+  When a holder stops the removal,
   the clone goes back with every loss reported,
   and no force count ends a process,
   unmounts what a namespace holds or locks a session.
@@ -8218,12 +8221,13 @@ which the turn asks through `src/making_and_mounting_a_worktree_clone/unmounting
 the order it keeps,
 the namespaces it reads and the file it publishes are
 `package/git-policy/cli/doc/the-order-an-unmount-turn-reads-every-holder-namespace-before-its-first-mount-call-2026-12-07T14-01-08-05-00.md`).
-At one force and none the same read refuses a holder the scan named,
-with `holder-held` and a sentence that names every namespace that keeps a copy,
-the mount point and the task each was read through,
-and the two ways forward:
-end the holder,
-or run the removal with the two forces that hand the holders to the forced arm.
+For any force count,
+a private mount still visible in that reading stops the handler before its first mount change.
+The two-force checks keep their specific refusals.
+Planning how to end a holder does not establish that its mount has gone.
+`holder-held` identifies each visible namespace,
+mount point and task through which the service read it.
+Release the remaining mounts before retrying.
 The force word keeps only its other part,
 which is the ending of a holder and the taking of a copy out of a namespace.
 A removal whose requester sits inside what the act would end stops twice in this release.
@@ -8233,8 +8237,16 @@ The refusal prints the scan time,
 the number of incomplete namespace reads and each other namespace's task and mount points.
 If the file fails validation or names no other namespace,
 the message omits the list.
-These details are only for diagnosis.
+Task numbers are only for diagnosis.
 A task can exit after the scan and another can acquire its number.
+Before each snapshot request and the head destroy,
+the client also requires a service report matching this plan's unmount nonce,
+dataset GUID and name.
+A missing or mismatched report or one with another namespace stops that request and triggers cancellation.
+The service saw the ordinary slot before it unmounted it.
+The subsequent caller scan checks that the caller's own namespace is now clear.
+An incomplete read alone identifies no holder.
+The service report cannot replace the caller's fresh scan.
 The decision those reads hand their findings to refuses a holder the never-end set's own half holds where a read hands it one,
 with `caller-protected-holds`
 (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/holder_preflight.rs`,
@@ -8841,7 +8853,7 @@ the record `<identifier>.made` beside the claim names the container whose creati
 its lines being `stage=<the container's bytes in lowercase hexadecimal>`,
 `object=<device:inode:birth seconds:birth nanoseconds>` when the identity is recorded,
 and `written=<seconds>.<nanoseconds>`,
-with `snapshotParent=<the source's UUID>` and `after=<the transaction the creation must follow>`
+with `snapshotParent=<the source's UUID>` and `afterJournalChange=<the transaction the creation must follow>`
 on a record written before the snapshot exists,
 and the object at the container's name is still that identity,
 and no entry of the folder is born after the record's `written` instant
@@ -8858,11 +8870,13 @@ the notice names the stage,
 the reason nothing in it was changed,
 and the commands that remove it (`btrfs subvolume delete` for a snapshot,
 `chmod -R u+w` and `rm -r` for a plain folder).
-A stage an add left with no `<identifier>.made` record beside its claim,
-which is every stage a plain copy fills before its first journal stands,
-is decided instead by the record of the process that made it,
-`<identifier>.maker` beside the claim:
-its lines are `stage=<the container's bytes in lowercase hexadecimal>`,
+An add with no `<identifier>.made` record and a plain copy without an add record
+both require a proved dead maker for the exact folder the claim still names.
+If present,
+the record of the process that made it is `<identifier>.maker` beside the claim.
+A missing maker file can fall back to the process identity in the claim.
+Missing or unreadable proof keeps the stage.
+The maker file contains `stage=<the container's bytes in lowercase hexadecimal>`,
 `pid=<the process that took the claim>`,
 and `identity=<its birth identity>#<the boot>#<the PID namespace number>#<the machine ID>`,
 each part after the first left out when its writer could not read it,
@@ -8887,12 +8901,9 @@ A process proved gone removes the folder whole,
 in the words that name the process and say the boot or the start that proved it;
 anything a person put there since goes with it,
 which the notice says.
-The fourteen stage folders this release found on this machine are what the owner's answer of 2026-11-29 covers
-(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-"The fourteen leftover stage folders go with the wrapper's next install"):
-they go with this release's install,
-and that answer decides no later folder's rule,
-which the revised proposal `doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree.md` still asks.
+The project confirmed whole folder removal for a proved dead maker in issue 6296
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`).
+The permission does not extend to a stage whose maker cannot be judged.
 A stage a command of this wrapper is filling is never removed,
 whoever the claim beside it names:
 `<identifier>.<owner>.taking` in the journal root names the one command that copies into one destination,

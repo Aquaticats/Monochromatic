@@ -13,8 +13,9 @@ Only disposable guest data was involved.
 
 ## Root cause
 
-In `package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves`
-at release commit `0077e3c33e`,
+Both extracts use paths under
+`package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves`.
+At release commit `0077e3c33e`,
 the handler accepted the result of planning how to end the holders.
 A successful plan did not establish that the mounts had gone.
 
@@ -94,6 +95,20 @@ An empty snapshot list checks [the wording of a cancellation][words] only.
 
 The wrapper chose to send a snapshot request.
 No upstream defect is established.
-The replacement and its guest verification remain open and unapproved.
+## Candidate checks at 2026-12-12T16:16:26+00:00
+
+The two-force idle copy control failed before `8a2111f3e6`.
+It passed with both a complete scan and an unrelated incomplete read.
+A scan with only an incomplete read still passed.
+With a successful unmount receipt and no corresponding scan,
+the test in `c00d9765ab` reached the fixture's snapshot requests.
+Commit `a03e27f65d` stopped those requests and preserved the plan.
+The file controls checked another request,
+a different source and a service scan with only the expected slot.
+The caller still takes its own fresh reading.
+Commit `8531668aba` removed the claim that every cancellation followed a failed unmount.
+
+Sonnet returned its weekly limit instead of a release verdict.
+The guest verification and release qualification remain open and unapproved.
 
 [words]: git-zfs-removal-reports-snapshot-loss-before-any-delete.md
