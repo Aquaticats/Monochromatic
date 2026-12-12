@@ -91,9 +91,9 @@ const REACH_PASSAGES: &[ReachPassage] = &[
         in_readme: "#### The shutdown pass the gate's stop line runs",
     },
     ReachPassage {
-        topic: "Sanoid coverage and the space guard's scope",
-        in_spec: "#### Sanoid coverage and the space guard's scope, built and reached by no command",
-        in_readme: "#### Sanoid coverage and the space guard's scope, built and reached by no command",
+        topic: "the doctor command's Sanoid coverage check",
+        in_spec: "#### How `doctor` checks Sanoid coverage",
+        in_readme: "#### How `doctor` checks Sanoid coverage",
     },
     ReachPassage {
         topic: "the clone route's repair and its watches",
