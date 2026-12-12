@@ -19,8 +19,7 @@
 //! The binding write before the snapshot can be durable through the Btrfs log while the
 //! journal subvolume still advertises an older tree generation.
 //! A snapshot commits its creation transaction.
-//! Consequently a snapshot already created before that write must precede the write's
-//! change transaction,
+//! Consequently a snapshot already created before that write must precede the write's change transaction,
 //! while our own snapshot can commit in that very transaction.
 //! Keep the committed tree generation as a second lower bound if it has caught up.
 //! These bounds apply to one Btrfs filesystem.

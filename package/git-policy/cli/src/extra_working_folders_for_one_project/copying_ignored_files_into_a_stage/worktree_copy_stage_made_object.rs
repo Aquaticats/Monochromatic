@@ -86,8 +86,7 @@ const SNAPSHOT_FILESYSTEM_LINE_PREFIX: &str = "snapshotFilesystem=";
 const SNAPSHOT_PARENT_LINE_PREFIX: &str = "snapshotParent=";
 
 /// A legacy `after=` line used the tree generation alone,
-/// which could predate an existing
-/// snapshot.
+/// which could predate an existing snapshot.
 /// Both generations of reader refuse a field they cannot verify.
 const AFTER_LINE_PREFIX: &str = "afterJournalChange=";
 
