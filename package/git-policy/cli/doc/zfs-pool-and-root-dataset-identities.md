@@ -32,7 +32,8 @@ zpool get -H -o value guid zfsstep10
 zfs get -H -p -o value guid zfsstep10
 ```
 
-Compare `doctor` and the recorded `poolGuid` with the first OpenZFS answer.
+Compare the pool check and the worktree binding's `poolGuid` with the first OpenZFS answer.
+The separate checkout record stores a dataset GUID and the pool's name.
 The second identifies the root dataset.
 Keep a mismatched worktree and its registration while verifying the pool and the work in the clone.
 Do not rewrite the record from a matching name.

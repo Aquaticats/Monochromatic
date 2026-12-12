@@ -405,6 +405,13 @@ sudo ln --symbolic --force \
 ```
 
 The wrapper itself runs the root modes.
+Check for `zfs: handler-installation: pass` in the route report.
+The root program must be executable by its owner and deny group and other writes.
+Keep the ZED name as a link to the program.
+[The link diagnostic][event-link] explains how to verify older builds that flag this layout.
+
+[event-link]: ../../package/git-policy/cli/doc/doctor-and-the-installed-zed-event-link.md
+
 See [the single program decision](../decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md).
 Check the installed bytes with the words that carry no mode:
 
@@ -496,6 +503,8 @@ zfs get -H -p -o value guid zpcachyos
 
 The GUID in `zfs: pool: pass` must match the `zpool` answer.
 The `zfs` answer belongs to the root dataset.
+The worktree binding's `poolGuid` must match the pool.
+The checkout record instead stores the checkout dataset's `guid` and the pool name in `pool`.
 An older wrapper can report a pass while printing that dataset's GUID instead.
 If the pool value is missing or differs,
 stop before using the route and check the installed build and pool.
@@ -708,6 +717,13 @@ so a shutdown reports the unmount refusal and still ends.
 
 ## What is still owed before this page is final
 
+Codex repeated the migration and rollback on 2026-12-11T20:23:48-05:00.
+The migrated checkout passed the pool, checkout record, handler installation and service unit checks.
+The unmounted read passed the immutable entry check.
+The [guest record][migrated-guest] lists the other findings and what the rollback restored.
+
+[migrated-guest]: ../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md
+
 Run in a throwaway guest on 2026-11-27 by plan step 19's own round
 (`package/git-policy/cli/e2e/zfs-step-19-guest.ts`):
 the migration and its rollback on a disposable layout,
@@ -793,24 +809,7 @@ Still owed:
   in `doc/planning/cli-git-zfs-private-propagation-guest-measurements.md`,
   and whether the trigger stays is still the project's to decide,
   which neither that page nor this one does.
-- `doctor`'s `checkout-record` line on a real checkout:
-  `doctor` prints the route's report now,
-  a marker line and one line per check,
-  the checkout's own dataset,
-  the boot setup's plan and files,
-  the boot findings and the immutable covered entry among them
-  (see `SPEC.md`,
-  "The ZFS route's checks"),
-  and the record's line came in `96625da5c5` (2026-12-07T07:26:01-05:00).
-  A run read the report on a checkout this page's migration made,
-  in `package/git-policy/cli/doc/doctor-s-route-report-on-the-checkout-the-pages-migration-made-2026-12-04.md`
-  (merged `4e86bb2917`,
-  2026-12-05T01:27:10-05:00),
-  and that reading is older than the line:
-  no run has read `checkout-record` on a checkout the migration made.
-- The ZED half of this page:
-  the zedlet's install,
-  its AppArmor rules in `/etc/apparmor.d/local/zed`,
+- The AppArmor rules in `/etc/apparmor.d/local/zed`
   and the ordering arms of a live ZED (replay,
   dropped events,
   concurrent zedlets,
