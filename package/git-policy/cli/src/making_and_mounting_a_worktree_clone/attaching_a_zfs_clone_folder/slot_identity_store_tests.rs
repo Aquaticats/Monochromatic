@@ -1244,8 +1244,24 @@ fn a_second_setup_run_compares_the_live_parent_with_the_parent_record() {
         .expect("the first setup run publishes the parent record");
     publish_parent_identity(folder.as_path(), &live, &live)
         .expect("a second run finds the same folder and succeeds");
+    // The same ZFS checkout came back with another device number after a guest boot.
+    let remounted = CloneFolderIdentity {
+        device: live.device + 1,
+        ..live.clone()
+    };
+    let refused: StoreRefusal = publish_parent_identity(folder.as_path(), &remounted, &remounted)
+        .expect_err("an inode alone cannot prove this is the recorded parent");
+    let message: String = refused.message();
+    assert!(
+        message.contains("only the device number changed")
+            && message.contains("same inode")
+            && message.contains("ZFS dataset")
+            && message.contains("slot records")
+            && !message.contains("it compares equal"),
+        "{message}"
+    );
     let mut moved: CloneFolderIdentity = live.clone();
-    moved.inode = 461;
+    moved.inode = live.inode + 1;
     let refused: StoreRefusal = publish_parent_identity(folder.as_path(), &moved, &moved)
         .expect_err("the live folder is not the recorded one");
     assert!(
@@ -1254,8 +1270,9 @@ fn a_second_setup_run_compares_the_live_parent_with_the_parent_record() {
     );
     let message: String = refused.message();
     assert!(
-        message.contains("adopt-worktree-parent"),
-        "the adoption is named: {message}"
+        message.contains("adopt-worktree-parent")
+            && !message.contains("only the device number changed"),
+        "a replaced folder still names adoption: {message}"
     );
     let read: SlotIdentityStore =
         SlotIdentityStore::open(folder.as_path()).expect("the store opens");
