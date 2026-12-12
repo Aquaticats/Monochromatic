@@ -354,3 +354,13 @@ Codex ran the built `mpm-shadow outdated watchexec` against GitHub in a disposab
 The new release had an empty list.
 The command kept `2.8.0`,
 returned 0 and left the digests of the plan and lock unchanged.
+
+## Snapshot corrections in the Git report on 2026-12-12T03:25:41+00:00
+
+The published `0.6.1-alpha.68` executable reached the ZFS section on a mounted checkout.
+It detected a wrong snapshot marker and a recursive setting that would include excluded datasets.
+The [missing correction](../../../../doc/troubleshooting/git-doctor-omitted-the-sanoid-correction.md) reproduced with both changes.
+At `7b27b17c73` the same guest printed the command and the configuration edit.
+On Kubernetes, 47 selected tests passed and the formatter and both Clippy configurations succeeded.
+The test build used the guest's C library target.
+The release workflow builds the distributed binaries separately.
