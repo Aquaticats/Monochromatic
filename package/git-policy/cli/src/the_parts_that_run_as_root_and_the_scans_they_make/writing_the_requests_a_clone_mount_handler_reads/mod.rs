@@ -12,6 +12,8 @@
 //!
 //! - `clone_mount_intent_write.rs`:
 //!   the wrapper's request and nudge payloads and the gated writes.
+//! - `a_retry_the_commit_server_receives.rs`:
+//!   the commit server's verification and use of a claimed attempt.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,6 +23,10 @@
 //! ```
 /// The wrapper's intent and nudge writes behind the gate.
 pub mod clone_mount_intent_write;
+
+/// A retry a command sent to its commit server after winning the next attempt.
+#[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+pub(crate) mod a_retry_the_commit_server_receives;
 
 /// The wrapper's payloads and its gated writer.
 pub use clone_mount_intent_write::{
