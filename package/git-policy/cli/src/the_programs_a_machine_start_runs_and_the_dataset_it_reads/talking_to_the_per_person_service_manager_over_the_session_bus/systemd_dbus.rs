@@ -33,12 +33,10 @@
 //! `:134` to `:143`).
 //! `Reload` is deliberately absent:
 //! it makes the manager re-read every unit it holds,
-//! so its cost grows with
-//!  everything else the manager runs and it holds the manager's own event loop while it lasts
+//! so its cost grows with everything else the manager runs and it holds the manager's own event loop while it lasts
 //! (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
 //! Nothing here may ask for it.
-//! The owner chose `zbus` 6 over the
-//!  hand-written client that stood here (2026-11-07:
+//! The owner chose `zbus` 6 over the hand-written client that stood here (2026-11-07:
 //! "zbus 6,
 //! and I suppose the lack of a blocking api can be worked around."):
 //!  `zbus` 6 has no blocking client,
@@ -46,10 +44,8 @@
 //!  (`foundation/lazy_runtime.rs`),
 //! which builds on the first need,
 //! until their callers are asynchronous (plan step T11).
-//! A
-//!  connection kept between calls keeps its reading tasks on the runtime's workers,
-//! so a `Bus` is usable across the waits of a
-//!  caller.
+//! A connection kept between calls keeps its reading tasks on the runtime's workers,
+//! so a `Bus` is usable across the waits of a caller.
 //! The hand-written wire format (`systemd_dbus_wire_format.rs`) is read from outside this crate by the fuzz target,
 //! which the format's own file names,
 //! so it stays until step T13 removes it.
@@ -106,8 +102,7 @@ pub struct Bus {
 ///  Runs `work` on the process's runtime and gives up when `deadline` has passed.
 /// Why:
 ///  One deadline covers the connect (the handshake and `Hello` are inside the connection's build) and each call,
-/// so a bus that
-///  accepts and says nothing never holds a commit longer.
+/// so a bus that accepts and says nothing never holds a commit longer.
 /// A call from inside the runtime is refused with a plain connection error
 ///  rather than waiting for the runtime from within it.
 ///
@@ -174,8 +169,7 @@ impl Bus {
     /// but a caller that spends time between calls (waiting for a service to
     ///  stop) must bound each phase by its own budget:
     /// a slow phase must not make the next one fail,
-    /// and a query must not run
-    ///  past the phase it belongs to.
+    /// and a query must not run past the phase it belongs to.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -193,8 +187,7 @@ impl Bus {
     /// answered by the reply that belongs to it.
     /// Why:
     ///   A return is the receiver's confirmation (a stop returns once the job is queued);
-    /// an error reply comes back
-    ///  with its name and text so the caller can say what to do.
+    /// an error reply comes back with its name and text so the caller can say what to do.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -282,8 +275,7 @@ impl Bus {
     ///  (`systemd.unit(5)`,
     /// `Requires=`),
     /// which would cut the batch of a helper that is running.
-    /// This mode applies the job to
-    ///  the named unit only.
+    /// This mode applies the job to the named unit only.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -307,15 +299,12 @@ impl Bus {
     /// `deactivating`,
     /// `inactive`,
     /// `failed`),
-    /// or nothing when the manager
-    ///  does not hold the unit.
+    /// or nothing when the manager does not hold the unit.
     /// Why:
     ///   A stop call returns when the job is queued,
     /// so only this state says the unit and its processes are gone.
-    /// `GetUnit`
-    ///  answers the unit's object path and the property read answers a variant holding the state text.
-    /// A unit that is not
-    ///  loaded,
+    /// `GetUnit` answers the unit's object path and the property read answers a variant holding the state text.
+    /// A unit that is not loaded,
     /// or that unloads between the two calls,
     /// is not running.
     ///

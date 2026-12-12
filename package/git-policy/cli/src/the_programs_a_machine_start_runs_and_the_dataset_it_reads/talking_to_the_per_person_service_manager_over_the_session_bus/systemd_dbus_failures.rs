@@ -53,8 +53,7 @@ pub(crate) fn malformed(error: impl std::fmt::Display) -> CallError {
 ///  A `zbus` failure as the call's error:
 /// a method error keeps its name and text,
 /// a handshake error is an authentication error,
-/// and
-///  running out of time on the socket is a timeout.
+/// and running out of time on the socket is a timeout.
 /// Why:
 ///  The callers tell a refusal of the manager,
 /// a failed login,

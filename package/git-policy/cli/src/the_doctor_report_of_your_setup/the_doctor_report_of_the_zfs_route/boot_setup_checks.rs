@@ -1,14 +1,12 @@
 //! What:
 //!  The boot and shutdown units plan step 19 installs,
-//!  judged against what stands on the machine and against the datasets
-//!  measured under the checkout:
+//!  judged against what stands on the machine and against the datasets measured under the checkout:
 //!  every file this build's plan writes,
 //!  the provider the gate orders itself on,
 //!  the key-loading unit when the machine has one,
 //!  the two time bounds,
 //!  the drop-ins beside the gate,
-//!  and `canmount` on every dataset whose mountpoint lies inside the
-//!  checkout.
+//!  and `canmount` on every dataset whose mountpoint lies inside the checkout.
 //! Why:
 //!  the owner's answer V7 asks `doctor` to print the whole boot setup:
 //!  the provider,
@@ -22,10 +20,8 @@
 //!  plan step 19,
 //!  "What it builds").
 //!  A file nobody installed runs nothing at boot,
-//!  a file whose text an older release or a hand edit wrote runs lines this
-//!  build did not decide,
-//!  and a dataset left `canmount=on` is mounted by `zfs mount -a` before the
-//!  gate proved the checkout,
+//!  a file whose text an older release or a hand edit wrote runs lines this build did not decide,
+//!  and a dataset left `canmount=on` is mounted by `zfs mount -a` before the gate proved the checkout,
 //!  which is what V4 set `noauto` to prevent.
 //!  The lines are read from the gate's own text,
 //!  so a gate that lost its provider line or its key lines is a finding
@@ -104,8 +100,7 @@ const REQUIRES_PREFIX: &str = "Requires=";
 /// Why:
 ///  a person reading the report needs the provider's name,
 ///  the bounds and the drop-in paths to compare with their own notes,
-///  and a finding that named only "a file differs" would send them to diff a
-///  folder of units.
+///  and a finding that named only "a file differs" would send them to diff a folder of units.
 ///  A finding outranks an unknown here,
 ///  as the clone and key checks do,
 ///  because a file nobody installed is a fact whatever a second path answered.
@@ -332,8 +327,7 @@ fn pass_detail(
 ///  systemd appends a repeated directive's words,
 ///  and this build's gate carries one `After=` line for the key-loading unit
 ///  and another for the provider,
-///  so a reader that stopped at the first line would judge the provider
-///  against the key unit's line.
+///  so a reader that stopped at the first line would judge the provider against the key unit's line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

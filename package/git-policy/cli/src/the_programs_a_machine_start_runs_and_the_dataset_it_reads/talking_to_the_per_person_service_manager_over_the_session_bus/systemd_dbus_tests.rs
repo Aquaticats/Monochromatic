@@ -1,13 +1,10 @@
 //! Controls for the minimal D-Bus client:
 //! the layout of a call against the specification worked out by hand,
-//! the reading
-//!  of replies built by hand,
+//! the reading of replies built by hand,
 //! and whole exchanges against a peer that speaks the bus's side.
-//! The ban on the client's module reads each call of the wire format by its name and refuses a rename of a
-//! builder;
+//! The ban on the client's module reads each call of the wire format by its name and refuses a rename of a builder;
 //! it does not see a call a macro of another file expands to,
-//! nor a name a glob import (`use super::*;`)
-//! brings into scope,
+//! nor a name a glob import (`use super::*;`) brings into scope,
 //! so a reader checks each of those in a file that adds one.
 
 use super::*;
@@ -44,8 +41,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 
 /// What:
 ///  The target the two layout controls build a call against:
-///  a member of the user manager that this release
-///  asks for nowhere.
+///  a member of the user manager that this release asks for nowhere.
 /// Why:
 ///  The layout of a call against the specification is the same for every member,
 ///  and a target the client sends is held by the client's own member list;
@@ -127,8 +123,7 @@ fn hand_message(
 
 /// A call without arguments has the layout the specification gives:
 /// sixteen bytes of fixed header and array length,
-/// then
-///  four fields on eight-byte boundaries,
+/// then four fields on eight-byte boundaries,
 /// the whole header padded to eight,
 /// and no body.
 #[test]
@@ -561,8 +556,7 @@ fn error_return(
 
 /// An object path and a variant holding a string are read as the first text of a reply;
 /// a variant holding another type,
-/// or
-///  one cut short,
+/// or one cut short,
 /// is not.
 #[test]
 fn an_object_path_and_a_string_variant_are_read() {
@@ -704,8 +698,7 @@ fn a_signature_field_without_its_end_byte_is_not_obeyed() {
 
 /// The state query asks `GetUnit`,
 /// then reads `ActiveState` from the unit's object,
-/// and a unit the manager does not hold has no
-///  state.
+/// and a unit the manager does not hold has no state.
 #[test]
 fn the_state_of_a_unit_is_read_from_its_object_and_an_unloaded_unit_has_none() {
     let root = short_directory("state");
@@ -824,8 +817,7 @@ fn installed_disabled_masked_and_unreadable_services_give_different_answers() {
 /// A peer that answers `Hello`,
 /// reads the next call,
 /// answers it after `delay` (never,
-/// when it has no `answer`) and then holds the
-///  connection open for `hold`.
+/// when it has no `answer`) and then holds the connection open for `hold`.
 fn serve_after_hello(
     listener: UnixListener,
     delay: Duration,
@@ -848,8 +840,7 @@ fn serve_after_hello(
 }
 
 /// A call that gets no answer within the time it was given fails as a timeout within that time,
-/// whatever time the connection
-///  was given;
+/// whatever time the connection was given;
 /// a silent bus is not a refused or a broken connection.
 #[test]
 fn a_call_is_bounded_by_the_time_it_was_given_and_a_timeout_is_told_apart() {
@@ -868,8 +859,7 @@ fn a_call_is_bounded_by_the_time_it_was_given_and_a_timeout_is_told_apart() {
 }
 
 /// The time given to the calls that follow replaces what was left of the connection's own,
-/// so a phase that was slow does not
-///  make the next one fail.
+/// so a phase that was slow does not make the next one fail.
 #[test]
 fn a_new_time_replaces_what_was_left_of_the_connections() {
     let root = short_directory("within-extends");
@@ -956,8 +946,7 @@ fn an_error_reply_names_the_error() {
 /// A refused authentication,
 /// a socket nobody listens on,
 /// and a bus that never answers are told apart,
-/// the last within
-///  the bound.
+/// the last within the bound.
 #[test]
 fn refusals_missing_sockets_and_silence_are_told_apart() {
     let root = short_directory("refused");
@@ -1080,8 +1069,7 @@ fn a_bus_that_accepts_and_never_answers_ends_at_the_deadline() {
 /// The client speaks through `zbus` (the owner,
 /// 2026-11-07:
 /// "zbus 6,
-/// and I suppose the lack of a blocking api can be worked
-///  around.")
+/// and I suppose the lack of a blocking api can be worked around.")
 /// and no longer writes the wire itself:
 /// no socket of its own,
 /// no hand-written call or reply.
@@ -1345,8 +1333,7 @@ fn the_client_speaks_through_zbus_and_no_longer_writes_the_wire_itself() {
 /// What:
 ///  Every spelling of the wire the client may not write:
 ///  a socket's type wherever it is named,
-///  a builder called by its
-///  path or with its types written out,
+///  a builder called by its path or with its types written out,
 ///  a read of a socket,
 ///  and a rename of a builder.
 /// Why:
@@ -1366,8 +1353,7 @@ const SPELLINGS_OF_THE_WIRE: &[&str] = &[
 /// What:
 ///  The lines the client's module may still write:
 ///  the `use` list that re-exports the format under its own names,
-///  and
-///  the format's own two builders.
+///  and the format's own two builders.
 /// Why:
 ///  The client re-exports `decode_reply` and `encode_call` so the format has one name,
 ///  which writes no call,
