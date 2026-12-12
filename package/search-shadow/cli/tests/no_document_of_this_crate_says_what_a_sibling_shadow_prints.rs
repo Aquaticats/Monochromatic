@@ -503,6 +503,10 @@ const THE_PAGES: &[(&str, &str)] = &[
         include_str!("../doc/a-configuration-file-the-shadow-cannot-read-stops-no-refusal.md"),
     ),
     (
+        "doc/a-no-config-that-is-a-pattern-leaves-the-configuration-read-standing.md",
+        include_str!("../doc/a-no-config-that-is-a-pattern-leaves-the-configuration-read-standing.md"),
+    ),
+    (
         "doc/both-streams-forwarded-what-a-merged-file-orders-and-what-it-costs/README.md",
         include_str!(
             "../doc/both-streams-forwarded-what-a-merged-file-orders-and-what-it-costs/README.md"
