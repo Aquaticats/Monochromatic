@@ -190,7 +190,11 @@ fn read_slot(
             };
         }
     };
-    let identity: CloneFolderIdentity = match CloneFolderIdentity::capture(&folder) {
+    let identity: CloneFolderIdentity = match crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::the_checkout_dataset_of_a_held_folder::capture_slot(
+        &parent.folder,
+        &parent.identity,
+        &folder,
+    ) {
         Ok(identity) => identity,
         Err(error) => {
             return SlotReading::Unresolved {
@@ -200,7 +204,7 @@ fn read_slot(
             };
         }
     };
-    return match recorded.differences(&identity).first() {
+    return match recorded.differences_after_mount(&identity).first() {
         Some(field) => SlotReading::Differs {
             field: *field,
         },

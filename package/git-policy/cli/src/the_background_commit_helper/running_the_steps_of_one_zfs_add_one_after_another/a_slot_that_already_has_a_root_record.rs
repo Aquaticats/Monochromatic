@@ -48,7 +48,7 @@ fn why_a_new_folder_cannot_be_recorded(
         Ok(parent) => parent,
         Err(error) => return Some(error.message()),
     };
-    if let Some(field) = recorded.differences(&held.identity).first() {
+    if let Some(field) = recorded.differences_after_mount(&held.identity).first() {
         return Some(format!(
             "the worktrees directory {} differs from its root record in {}. Inspect the directory and its record with `git monochromatic-git-policy-cli doctor` before another managed add",
             held.canonical.display(),

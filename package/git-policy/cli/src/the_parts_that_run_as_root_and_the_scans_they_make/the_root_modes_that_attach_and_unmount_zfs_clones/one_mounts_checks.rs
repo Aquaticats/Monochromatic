@@ -98,9 +98,8 @@ pub(crate) fn verify_the_mount(
     calls: &dyn StagingCalls,
 ) -> Result<CheckedMount, String> {
     let fresh: FreshSlotLookup = lookups.fresh_lookup(checkout, candidate.slot.as_str())?;
-    let moved: Vec<&'static str> = fresh
-        .parent_identity
-        .differences(recorded_parent)
+    let moved: Vec<&'static str> = recorded_parent
+        .differences_after_mount(&fresh.parent_identity)
         .iter()
         .map(|field| return field.name())
         .collect();

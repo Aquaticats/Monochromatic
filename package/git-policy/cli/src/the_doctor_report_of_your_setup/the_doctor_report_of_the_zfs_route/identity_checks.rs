@@ -203,7 +203,7 @@ pub fn check_parent_identity(facts: &ParentIdentityFacts) -> CheckOutcome {
             return finding(refusal.component.clone(), refusal.message());
         }
     };
-    let fields: Vec<CloneFolderField> = recorded.differences(found);
+    let fields: Vec<CloneFolderField> = recorded.differences_after_mount(found);
     if fields.is_empty() {
         return pass(String::from(
             "the live `.claude/worktrees` folder is the one the store recorded",
