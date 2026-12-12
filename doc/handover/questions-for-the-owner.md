@@ -241,13 +241,6 @@ and no round waits for any of them.
   no run has built `mpm-shadow` or `cargo-shadow` for `musl`,
   and both link C code.
   No run has met a `musl` machine installing these tools.
-- What a read of the base's lockfile answers in `cargo-shadow` when it is stopped at its bound.
-  Today a stopped first Git call reads as an absent lockfile,
-  which widens the check and has refused a build over unchanged releases (issue 6555),
-  and a stopped second call reads as unreadable,
-  which warns and runs the command unchecked.
-  The options are the third question of `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`.
-  That page's lines 730 to 760 describe the tree before `fcd7e68c1c` and are brought up to date before the question is put.
 - Whether the cost rule's bound of three times real Git stands for a commit that corrects 20,000 files.
   The shape measured 2.9155,
   2.9507 and 2.8689 times real Git after the merge `1b06cb8a24`,
@@ -3056,61 +3049,6 @@ A refresh of that one resolution closes both alerts,
 and it changes which `cross-spawn` the packager runs.
 Saying nothing keeps the lockfile as it is.
 
-## Veto open: two things rounds of the shadow tools built their own way, each for the owner to keep or change (recorded 2026-12-01T20:58:38-05:00)
-
-Each is built and merged as described,
-and each is written whole in its issue,
-with the files and lines.
-Saying nothing keeps what is built.
-
-### What `pnpm-shadow` prints when it finds no real `pnpm` (issue 6867)
-
-Built:
-the block of entries passed over always names this shadow's own program first,
-with the advice to keep it and put the folder that holds the real `pnpm` on `PATH` behind it;
-and a `PATH` folder that holds no `pnpm` at all is left out of the block,
-which the closing line says.
-What that gives up:
-every failing run prints one line for an entry the reader must keep,
-and the number of entries in the block cannot be matched with the entries of `PATH`.
-The other ways:
-say nothing about the shadow's own program,
-after which the count still cannot be matched and the closing line has to explain an entry the list did not name;
-or print a line for every folder that holds no `pnpm`,
-which the round judged buries the entries that matter.
-The round gave no ranking;
-it put both to the owner as open questions.
-
-To change either,
-write under this heading which one and to which way.
-
-### What `search-shadow` does when one stream is a terminal and the other is redirected (issue 6868)
-
-The owner's answer of 2026-12-01 was a cap of 8 MiB on each stream.
-It did not say what a run does when only one of the two streams is a terminal.
-Built:
-each stream decides for itself.
-A call such as `rg pattern 2> messages` typed at a terminal is now a child run of the shadow,
-with the messages capped at 8,388,608 bytes and the terminal's standard output unbounded;
-before the build it was the real tool with nothing capped.
-The mirror case caps standard output and writes the stop line to the terminal.
-What the built way gives up:
-one more process and one pipe copy,
-no bound on the stream that is a terminal,
-and a first-time change for a person who redirects only standard error.
-The other ways,
-with what each gives up as the issue states it:
-pipe both streams whenever either is no terminal,
-which bounds both and takes the terminal away from a tool that draws on it whenever standard error is redirected;
-one count over both streams,
-which the owner's answer set aside;
-keep the real tool whenever standard output is a terminal,
-which leaves a flood of messages to a file unbounded.
-The round gave no ranking.
-
-To change it,
-write under this heading which way.
-
 ## Settled by the session at 2026-12-02T04:53:10-05:00, veto open: issue 6836 is closed on the state it names (recorded 2026-12-01T16:56:12-05:00)
 
 The session closed issue 6836 at 2026-12-02T04:53:10-05:00:
@@ -3793,36 +3731,6 @@ The round gave no ranking of the two.
 
 If you write nothing,
 the three typed reads stand.
-To veto,
-write under this heading what you want,
-or say so in the session.
-
-## Veto open: `search-shadow` caps a redirected stream while the other is a terminal (recorded 2026-12-01T12:13:32-05:00)
-
-Your answer gave standard error a bound of its own,
-8 MiB on each stream,
-and the round that built it merged as `ad3b75f85d`.
-One case your answer did not name:
-a command typed at a terminal with one stream redirected,
-for example `rg x 2> messages`.
-Until now a terminal on standard output meant the shadow replaced itself with the real tool and capped nothing.
-Now each stream that is no terminal gets its own pipe and its own cap,
-so in that example the messages are cut at 8,388,608 bytes with the stop line,
-the tool runs as a child of the shadow,
-and what goes to the terminal stays unbounded.
-The session takes it as built,
-because it is your rule read plainly:
-a stream that is not a terminal is capped,
-and one that is a terminal never is.
-What it costs,
-by the round's own words:
-one more process and one pipe copy for a stream nothing watches,
-neither measured.
-The other ways the round did not take:
-pipe both streams whenever either is redirected,
-which would take the terminal from the tool,
-or cap nothing while either stream is a terminal,
-as before.
 To veto,
 write under this heading what you want,
 or say so in the session.
@@ -5173,10 +5081,7 @@ in the order the read gives:
     Before it is asked the page must state the wrapper's share from one round's measurement,
     name the opt-out the wrapper already has (`--no-worktree-copy`),
     and correct the reason its ranking gives.
-3.  What a stopped call leads to
-    (the page's third question),
-    after the work lands and after a design that tells an absent lockfile from an unreadable one.
-4.  Whether a cache of base lockfiles may exist
+3.  Whether a cache of base lockfiles may exist
     (the page's fourth question),
     which the page says can wait.
 

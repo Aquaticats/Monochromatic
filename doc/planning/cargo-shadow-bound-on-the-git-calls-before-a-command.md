@@ -715,6 +715,15 @@ and the shim turns it into a refusal.
 
 ### What follows each stop
 
+The account of stopped lockfile reads here records the failure that motivated issue 6555.
+On `2026-12-11T20:43:12-05:00` the owner
+[chose the unreadable-file behavior](../decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md)
+for a timeout in either `git show` or `git ls-tree`.
+A failed `git show` can mean an absent path or a read error.
+Only a successful empty `git ls-tree` establishes absence.
+A stopped read can no longer justify treating every version as new.
+The duration of the bound remains a separate question.
+
 A stopped base read fails the install step as an operational failure,
 and the shim prints the stop text
 and then adds `--locked` unless the command already carried it

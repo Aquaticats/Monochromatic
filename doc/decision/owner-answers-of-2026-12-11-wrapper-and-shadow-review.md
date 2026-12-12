@@ -138,3 +138,42 @@ filing the upstream `oxlint` issue remains held pending explicit approval of tha
 ## `AGENTS.md` `ASK` rule tightening
 
 The owner approved (`2026-12-11T11:30:48-05:00`) tightening `ASK` in `AGENTS.md` so internal test or fixture choices with no end-user effect are decided and noted autonomously rather than queued as owner questions.
+
+## Cargo lockfile timeouts and redirected streams at 2026-12-11T20:43:28-05:00
+
+Codex recorded these answers from the question tool.
+The implementation and verification record remains non-final.
+
+### Read the base lockfile only when Git can answer
+
+For issue 6555 the owner chose the existing unreadable-file behavior for both timeouts.
+A timeout in `git show` or the follow-up `git ls-tree` means the base lockfile could not be read.
+An ordinary Cargo invocation warns and runs with `--locked`.
+The build can proceed without the comparison of release age and trust.
+An explicit `cargo-shadow install --frozen-lockfile` or `cargo-shadow update` fails.
+
+Only a confirmed absence at the base makes every version count as new in this comparison.
+This avoids rejecting a build over unchanged versions when a slow read times out.
+The answer leaves the time limit, the route check and the handling of a missing base revision alone.
+It settles the lockfile part of question 3 in
+[the Git call proposal](../planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md).
+
+### Keep the terminal attached during a search
+
+For issue 6868 the owner kept the behavior introduced at `ad3b75f85d`.
+In `rg pattern 2>messages` the tool runs as a child with standard output still on the terminal.
+The shadow counts the redirected standard error through a pipe and caps it at 8 MiB.
+With the redirection reversed the same rule applies to standard output.
+This preserves terminal rendering and leaves terminal output unbounded.
+It costs a child process and one copy through a pipe for the redirected stream.
+Piping both streams would take the terminal from the program.
+Running it directly when standard output is a terminal would leave the log unbounded.
+
+### Explain the path search when pnpm is missing
+
+For issue 6867 the owner kept two independent choices.
+The message names the shadow's own executable and explains which entry to keep
+and where to put the real `pnpm`.
+That repeats an entry on each failure.
+The diagnostic omits folders with no `pnpm` entry and says so.
+It keeps the entries that can be repaired visible at the cost of a list shorter than `PATH`.
