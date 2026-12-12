@@ -283,6 +283,40 @@ fn the_marker_the_real_program_was_started_with(stdout: &str) -> String {
 }
 
 /// What:
+///  A start by absolute path can reach a shadow whose own name is absent from PATH.
+/// Why:
+///  The command running the shadow and the one in its marker can each be missing.
+///  The diagnostic has to report both empty searches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = runAtTheCap(absoluteShadowLink, { PATH: '', markerTool: otherName });
+/// for (const name of [otherName, tool]) expect(output.stderr).toContain(noProgram(name));
+/// ```
+#[test]
+fn a_shadow_outside_path_at_the_cap_reports_both_missing_programs() {
+    let root = scratch();
+    let (link, _) = a_shadow_beside_a_real_program(root.path());
+    let mut command = command_for(&link, &[]);
+    command.env(
+        ARRIVAL_VARIABLE,
+        marker_naming_a_tool(
+            STARTER_ANOTHER_TOOL,
+            MAX_ARRIVAL_HOPS,
+            TOOL_OF_ANOTHER_SHADOW,
+        ),
+    );
+    let output = finished(run_bounded(command));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(ARRIVAL_EXIT_CODE), "{stderr}");
+    for name in [TOOL_OF_ANOTHER_SHADOW, TOOL] {
+        let absent = format!("No program called `{name}` is on the PATH it was given.");
+        assert!(stderr.contains(&absent), "{stderr}");
+    }
+    assert!(output.stdout.is_empty(), "{stderr}");
+}
+
+/// What:
 /// A marker at the cap written for the direct parent stops the shadow before it looks anything up:
 /// one line,
 /// status 2,
