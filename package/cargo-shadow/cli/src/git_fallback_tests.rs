@@ -450,6 +450,76 @@ fn a_truncated_or_malformed_loose_object_is_not_confirmed_as_a_commit() {
     );
 }
 
+/// What:
+///  Ask Git to pack two commits with the same body and to identify a commit stored as a delta.
+/// Why:
+///  The commit itself is valid.
+///  Only Git can confirm it when the native reader cannot reconstruct its body.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const delta = gitObjects.find(object => object.type === 'commit' && object.deltaBase);
+/// checkBase(delta.name, 'stored as a delta');
+/// ```
+fn check_delta_base(offset_setting: &str, expected_kind: &str) {
+    use crate::git_objects::confirm_commit;
+
+    let fixture = fixture("topic");
+    let run = |args: &[&str]| return git(fixture.root.path(), &fixture.work, args);
+    // Use a real text file as the shared commit body so even these empty commits have shared bytes.
+    let message = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
+    let commit = ["commit", "--quiet", "--allow-empty", "--file", message];
+    run(&commit);
+    run(&commit);
+    run(&["-c", offset_setting, "repack", "-a", "-d", "-f", "--quiet"]);
+    let objects = run(&[
+        "cat-file",
+        "--batch-all-objects",
+        "--batch-check=%(objecttype) %(objectname) %(deltabase)",
+    ]);
+    let (name, packed_base) = objects
+        .lines()
+        .filter_map(|line| return line.strip_prefix("commit "))
+        .filter_map(|fields| return fields.split_once(' '))
+        .find(|(_name, base)| return base.bytes().any(|byte| return byte != b'0'))
+        .expect("Git must actually have stored a commit as a delta");
+    assert_eq!(run(&["cat-file", "-t", name]), "commit");
+    let common = fixture.work.join(".git");
+    assert!(common.join("objects/pack").is_dir());
+    assert!(git_peels(&fixture, packed_base));
+    run(&["branch", "base", name]);
+    write_config(&fixture, TOPIC_TRACKS_BASE);
+    let selected = resolve_trust_base_with(&fixture.work, false, None, &controlled(&fixture));
+    assert_eq!(selected.commit, Ok(name.to_owned()));
+    assert_eq!(selected.git_starts, 1, "one batch confirms the commit");
+    let reason = confirm_commit(&common, name).expect_err("Git must resolve the delta");
+    assert!(reason.contains(name), "{reason}");
+    assert!(reason.contains(".pack") && reason.contains("offset"), "{reason}");
+    assert!(reason.contains("stored as a delta") && reason.contains(expected_kind), "{reason}");
+}
+
+/// Both ways of referring to the base of a delta must explain the fallback in the command's log.
+#[test]
+fn a_packed_delta_names_the_commit_and_why_git_must_check_it() {
+    if is_the_child() {
+        check_delta_base("repack.useDeltaBaseOffset=true", "OFS_DELTA");
+        check_delta_base("repack.useDeltaBaseOffset=false", "REF_DELTA");
+        return;
+    }
+    let heard = the_same_test_in_a_child(Duration::from_secs(180), &[]);
+    for kind in ["OFS_DELTA", "REF_DELTA"] {
+        assert!(
+            heard.lines().any(|line| {
+                return line.contains(WARNING_LEAD)
+                    && line.contains(kind)
+                    && line.contains("stored as a delta")
+                    && line.contains(".pack");
+            }),
+            "{heard}"
+        );
+    }
+}
+
 /// Review finding (3a 4):
 /// a pack entry that is cut off after its type byte is not a commit.
 #[test]
