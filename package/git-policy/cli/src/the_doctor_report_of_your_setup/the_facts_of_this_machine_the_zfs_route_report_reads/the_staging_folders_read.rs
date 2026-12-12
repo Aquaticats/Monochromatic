@@ -46,7 +46,11 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     is_derived_folder_name,
 };
 /// The prefix every staging folder's name begins with.
-use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::STAGING_FOLDER_PREFIX;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::{
+    STAGING_FOLDER_PREFIX,
+    TEMPORARY_SUFFIX,
+    guid_of_record_name,
+};
 
 /// The folder a cache is reported under when the environment names no home,
 /// which is the one name the design would have used.
@@ -160,9 +164,27 @@ fn the_staging_names(cache: &std::path::Path) -> Result<Vec<String>, String> {
             );
         })?;
         let name: String = one_entry.file_name().to_string_lossy().into_owned();
-        if name.starts_with(STAGING_FOLDER_PREFIX) {
-            names.push(name);
+        if !name.starts_with(STAGING_FOLDER_PREFIX) {
+            continue;
         }
+        // The handler's regular record and its temporary file share the folder's prefix.
+        // A link, malformed name or directory still belongs in the report.
+        let record = guid_of_record_name(&name).is_ok()
+            || name
+                .strip_suffix(TEMPORARY_SUFFIX)
+                .is_some_and(is_derived_folder_name);
+        if record {
+            let kind = one_entry.file_type().map_err(|error| {
+                return format!(
+                    "the type of {} could not be read ({error}), so the staging folder list is uncertain",
+                    one_entry.path().display()
+                );
+            })?;
+            if kind.is_file() {
+                continue;
+            }
+        }
+        names.push(name);
     }
     return Ok(names);
 }
