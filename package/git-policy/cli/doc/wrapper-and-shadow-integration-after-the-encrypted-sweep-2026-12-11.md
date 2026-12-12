@@ -20,6 +20,9 @@ cover retrying with an attached clone and preserving the cache record.
 A clean shutdown left another clone unmounted,
 and ordinary removal refused to assume its contents could be discarded.
 
+The [boot service checks](../../../../doc/troubleshooting/git-zfs-doctor-boot-units-in-the-encrypted-guest.md) distinguish
+a changed unit file from a missing dependency and verify the ZED link on this image.
+
 ## What landed together
 
 The integration started at `14a0092aee` with a Cargo shim merge in progress.

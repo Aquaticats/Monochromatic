@@ -3714,6 +3714,13 @@ the two bounds,
 the installed files' identity,
 and each dataset that is not `canmount=noauto`,
 with the `zfs set` that settles it.
+On an encrypted checkout,
+`doctor` asks the system manager whether the encryption root has a usable key-loading unit.
+If that read fails the result is unknown.
+A `key-unit` finding can occur with an unchanged gate.
+The installer does not add the missing ordering when run again.
+The [boot service checks](../../../doc/troubleshooting/git-zfs-doctor-boot-units-in-the-encrypted-guest.md)
+explain that case and how the report checks the ZED service link.
 The checkout record's line names the record's root-owned path,
 whether a record stands there,
 the checkout that record names,

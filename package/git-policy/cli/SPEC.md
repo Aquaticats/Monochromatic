@@ -10953,6 +10953,12 @@ at the paths systemd reads:
   `doctor` reports whether the machine has such a unit,
   and a machine with one gets a gate that can run before the key is loaded,
   which the provider drop-in's reload repairs after `zfs mount -a`.
+  On an encrypted checkout `doctor` reads the system manager's `GetUnitFileState` for that encryption root.
+  A missing or masked loader needs no gate dependency.
+  Failure to read the unit state leaves the check unknown.
+  The file comparison accepts the installer output or the exact gate with the named key dependency.
+  When that loader exists and its ordering is absent,
+  the finding is `key-unit` even if the installed file matches the installer.
 - No nested dataset's unit is written either,
   because no reader inventories the datasets whose mountpoint lies inside the
   checkout.
