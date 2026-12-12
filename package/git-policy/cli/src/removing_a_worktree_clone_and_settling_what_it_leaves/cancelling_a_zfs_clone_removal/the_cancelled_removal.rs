@@ -53,8 +53,8 @@ pub const CANCELLED_BY_ITSELF: i32 = 1;
 /// What:
 ///  Where a removal stopped.
 /// Why:
-///  Each point destroyed a different amount of history and leaves the clone in a different place,
-///  and the report's first line and its holder sentence depend on which one it is.
+///  The stop names the cause. Only the recorded snapshot outcomes establish what was lost,
+///  including a deletion carried forward from an interrupted attempt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,8 +69,7 @@ pub enum WhereItStopped {
     /// A scan after the unmount saw a holder,
     /// and nothing was destroyed.
     ByAScanAfterTheUnmount,
-    /// A scan before a delete saw a holder,
-    /// and the earlier chunks are gone.
+    /// A scan saw a holder before a delete, possibly before the first delete.
     ByAScanBeforeADelete,
     /// The head destroy refused `dataset is busy` with the clone's own snapshot list empty.
     AtTheHeadDestroy,
@@ -80,22 +79,6 @@ pub enum WhereItStopped {
 }
 
 impl WhereItStopped {
-    /// Whether nothing of the clone's history was destroyed at this point.
-    ///
-    /// Why:
-    ///  The report says either that every snapshot survives or which ones do not,
-    ///  and the stop point is what decides which sentence is true.
-    pub fn destroyed_nothing(self) -> bool {
-        return match self {
-            WhereItStopped::BeforeTheMove
-            | WhereItStopped::InStaging
-            | WhereItStopped::ByAScanAfterTheUnmount => true,
-            WhereItStopped::ByAScanBeforeADelete
-            | WhereItStopped::AtTheHeadDestroy
-            | WhereItStopped::TheForcedArmsFailure => false,
-        };
-    }
-
     /// The clause the report's first line carries.
     pub fn clause(self) -> &'static str {
         return match self {
@@ -217,7 +200,7 @@ impl TheSelfCancellationDone {
             "removal of `{slot}` cancelled itself: {clause}, so {loss} The clone is mounted at its slot.",
             slot = self.slot,
             clause = self.stop.clause(),
-            loss = if self.stop.destroyed_nothing() { "nothing was destroyed and every snapshot survives." } else { "snapshots were destroyed and cannot be restored." }
+            loss = if self.destroyed.is_empty() { "nothing was destroyed and every snapshot survives." } else { "snapshots were destroyed and cannot be restored." }
         ));
         lines.push(format!(
             "The request that was blocked is the removal's `unmount`; the removal wrote a fresh `mount` request under nonce `{nonce}` and the handler answered it, observing mount {mount_id}. The clone's dataset is `{dataset}` (GUID `{guid}`).",
@@ -249,7 +232,7 @@ impl TheSelfCancellationDone {
                 lines.push(String::from("The removal's staging folder, its record and its claim are gone."));
             }
             StagedSettlement::Retained { step, said } => lines.push(format!(
-                "The staging folder, its record and its claim are kept and reported ({step}: {said})."
+                "Staging cleanup stopped ({step}: {said}). Check which of the folder, record and claim remain."
             )),
         }
         match &self.plans {
@@ -264,7 +247,7 @@ impl TheSelfCancellationDone {
                 path,
                 ..
             } => lines.push(format!(
-                "The destruction plan at {} stands as the loss record.",
+                "The destruction plan at {} records the outcomes of the removal attempts.",
                 path.display()
             )),
         }
