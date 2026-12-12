@@ -845,3 +845,63 @@ fn the_stop_a_handler_s_holder_word_names_says_what_ends_the_holder() {
         );
     }
 }
+
+/// What:
+///  A permission refusal points to the caller's delegation and keeps the retry on its existing plan.
+/// Why:
+///  An encrypted checkout with only the add grants returned EPERM with no holder.
+///  Repeating the same removal after granting descendant destroy resumed that plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const code of [EPERM, EACCES]) expect(theStop(code)).toContain('doctor');
+/// ```
+#[test]
+fn a_permission_refusal_of_the_clone_destroy_names_the_delegation_check() {
+    for code in [libc::EPERM, libc::EACCES] {
+        let errno: u32 = u32::try_from(code).expect("the permission error is positive");
+        let stop: RemovalStop = RemovalStop::TheHeadDestroyWasRefused {
+            errno: Some(errno),
+            names: vec![String::from("clone@still-there")],
+        };
+        let said: String = stop.message();
+        assert!(said.contains(&format!("errno {errno}")), "{said}");
+        for expected in [
+            "clone@still-there",
+            "git monochromatic-git-policy-cli doctor",
+            "delegation",
+            "`destroy`",
+            "`mount`",
+            "descendants",
+            "run the removal again",
+            "plan",
+        ] {
+            assert!(said.contains(expected), "{expected}: {said}");
+        }
+        assert!(!said.contains("release what holds"), "{said}");
+    }
+}
+
+/// What:
+///  A missing error or an unrelated error gives no evidence of a permission refusal.
+/// Why:
+///  The same diagnostic must keep the remaining names without directing the caller to grant access.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const code of [undefined, EIO]) expect(theStop(code)).not.toContain('delegation');
+/// ```
+#[test]
+fn the_clone_destroy_does_not_guess_a_permission_error() {
+    let io_error: u32 = u32::try_from(libc::EIO).expect("the I/O error is positive");
+    for errno in [None, Some(io_error)] {
+        let stop: RemovalStop = RemovalStop::TheHeadDestroyWasRefused {
+            errno,
+            names: Vec::new(),
+        };
+        let said: String = stop.message();
+        assert!(said.contains("no snapshot of this clone is left"), "{said}");
+        assert!(said.contains("run the removal again"), "{said}");
+        assert!(!said.contains("delegation"), "{said}");
+    }
+}
