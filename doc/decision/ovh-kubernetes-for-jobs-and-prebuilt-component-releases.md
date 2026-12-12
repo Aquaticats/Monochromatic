@@ -188,9 +188,10 @@ The catalogue rates in Canadian dollars per hour before tax are for the correspo
 - Checked dataset identity and mount propagation on `c3-32` from 11:49:31 to 12:33:51 at CAD 0.68164 per hour.
 - Real OpenZFS reboot and refusal checks on `d2-8` from 12:14:35 to 13:12:50 at CAD 0.06392 per hour.
 - Git directory selection and mount advice on `c3-32` from 12:38:32 to 13:12:48 at CAD 0.68164 per hour.
+- Released mount check and offline package repair on `d2-8` from 13:25:50 to 13:41:23 at CAD 0.06392 per hour.
 
 Codex multiplied each window in seconds by its rate and divided by 3,600.
-The estimates through 13:12:50 UTC total CAD 5.88 before tax.
+The closed windows through 13:41:23 UTC total CAD 5.90 before tax.
 This covers the listed resources only.
 It excludes any transfer fees,
 provider rounding and unobserved time.
@@ -206,6 +207,14 @@ The local access file and temporary identifiers were removed.
 The guest shut down cleanly and OVHcloud confirmed deletion of the enclosing machine.
 A separate listing found no VM under that run's prefix.
 The cluster remains available.
+
+### Offline recovery checks at 2026-12-12T13:41:23+00:00
+
+Codex powered off the guest after the released service and the registry tests.
+OVHcloud confirmed that the enclosing VM was gone and a separate prefix listing was empty.
+The unapproved estimate for this window is CAD 0.0166.
+The `c3-32` Kubernetes worker requested at 13:38:32 UTC for the repair diagnostics is outside that total.
+It reuses one Cargo cache for the Git and package repair tasks.
 
 ## Proposed agent guidance
 
