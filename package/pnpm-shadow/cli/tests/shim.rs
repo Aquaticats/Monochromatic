@@ -247,6 +247,88 @@ fn only_commands_that_resolve_or_change_dependencies_warn() {
     }
 }
 
+/// What:
+/// Run the built shim in one workspace and point pnpm at another by a relative link.
+/// Why:
+/// A scan of the caller misses an actual problem in the selected project and reports an unrelated one in reverse.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = run(caller, ['--dir', '../other project', 'pkg', 'get', 'name']);
+/// assert(answer.stderr.includes(realpath('../other project')) && answer.stdout === expected);
+/// ```
+#[test]
+fn the_directory_option_selects_the_workspace_for_the_warning_and_reaches_pnpm_intact() {
+    let caller = make_world();
+    let target = make_world();
+    let path = path_of(&[&caller.shadow_directory, &caller.fake_directory]);
+    let directory = "../other project";
+    std::os::unix::fs::symlink(&target.workspace, caller.workspace.join(directory))
+        .expect("link the other workspace beside the caller");
+    let root = target.workspace.canonicalize().expect("the target root");
+    let absolute = root.to_str().expect("a text path");
+    let lines: &[&[&str]] = &[
+        &["--dir", directory, "pkg", "get", "name"],
+        &["--dir=../other project", "install"],
+        &["pkg", "get", "name", "-C", absolute],
+        &["-C../other project", "add", "x"],
+        &["-C=../other project", "patch-commit", "a.patch"],
+        &["-rC", directory, "install"],
+        &["-rC../other project", "pkg", "get", "name"],
+    ];
+    for (here, there) in [(CLEAN, LITERAL), (LITERAL, CLEAN)] {
+        write_workspace(&caller, here);
+        write_workspace(&target, there);
+        for line in lines {
+            let output = run_shadow(&caller, &path, line, DISTINCT_EXIT_CODE);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert_eq!(output.status.code(), Some(DISTINCT_EXIT_CODE), "{line:?}");
+            assert_eq!(
+                String::from_utf8_lossy(&output.stdout),
+                format!("{FAKE_MARKER} {}\n", line.join(" ")),
+                "{line:?}"
+            );
+            if there == LITERAL {
+                assert!(stderr.contains(absolute), "{line:?} {stderr}");
+                assert!(stderr.contains("left-pad"), "{line:?} {stderr}");
+            } else {
+                assert!(stderr.is_empty(), "{line:?} {stderr}");
+            }
+        }
+    }
+}
+
+/// An invalid directory belongs to pnpm's own diagnostic.
+/// A script argument or filter value that looks like a directory option must leave the scan alone.
+#[test]
+fn the_directory_option_respects_value_boundaries_and_never_falls_back_on_bad_input() {
+    let caller = make_world();
+    write_workspace(&caller, LITERAL);
+    let path = path_of(&[&caller.shadow_directory, &caller.fake_directory]);
+    let invalid: &[&[&str]] = &[
+        &["install", "--dir"],
+        &["--dir=", "install"],
+        &["install", "-C", "missing"],
+        &["install", "-C", "package.json"],
+        &["--dir", ".", "pkg", "get", "name", "-C."],
+        &["install", "--dir", "--"],
+    ];
+    for line in invalid {
+        let output = run_shadow(&caller, &path, line, DISTINCT_EXIT_CODE);
+        assert_eq!(output.status.code(), Some(DISTINCT_EXIT_CODE), "{line:?}");
+        assert!(output.stderr.is_empty(), "{line:?} {:?}", output.stderr);
+    }
+    let ordinary: &[&[&str]] = &[
+        &["install", "--", "-C", "missing"],
+        &["--filter=--dir=missing", "install"],
+        &["-F-Cmissing", "install"],
+    ];
+    for line in ordinary {
+        let output = run_shadow(&caller, &path, line, 0);
+        assert!(String::from_utf8_lossy(&output.stderr).contains("left-pad"), "{line:?}");
+    }
+}
+
 #[test]
 fn commands_that_edit_a_manifest_warn_and_read_only_commands_stay_silent() {
     let world = make_world();
