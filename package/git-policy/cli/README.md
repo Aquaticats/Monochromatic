@@ -3973,8 +3973,7 @@ boot reconciliation or a manual sweep.
 
 The `native:build:zfs-retry-measurement` task builds a separate test binary for measuring retry costs.
 It combines `zfs-lost-event-nudge` with `test-only-switches`.
-Only that combination reads the test intervals
-`CLI_GIT_TEST_ONLY_ZFS_RETRY_FIRST_MS`,
+Only that combination reads the test intervals `CLI_GIT_TEST_ONLY_ZFS_RETRY_FIRST_MS`,
 `CLI_GIT_TEST_ONLY_ZFS_RETRY_LONGEST_MS` and `CLI_GIT_TEST_ONLY_ZFS_RETRY_WAIT_MS`.
 Each must be positive and the first gap must fit within the longest.
 Otherwise the command sends no retry.

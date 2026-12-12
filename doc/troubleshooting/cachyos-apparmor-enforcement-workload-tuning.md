@@ -4922,8 +4922,7 @@ and two denied temporary lock creations in the fresh folder.
 The previous exception only covered a single check.
 
 Codex installed a permanent include at `/etc/apparmor.d/local/git_gpg` for the `git//gpg` child profile.
-Use a private `GNUPGHOME` for each check at
-`~/temp/agent/verify-monochromatic-release-signatures-YYYY-MM-DD-hhmmss`,
+Use a private `GNUPGHOME` at `~/temp/agent/verify-monochromatic-release-signatures-YYYY-MM-DD-hhmmss`,
 with a public keybox and disposable trust database.
 The path suffix matches characters in the positions shown.
 The include allows the owner to read the folder and `pubring.kbx`,
@@ -4934,8 +4933,7 @@ It grants no write permission to the public keybox and no access to files contai
 Codex compared the preprocessed profiles.
 The change was confined to the child include.
 A dry parse with `--skip-kernel-load --skip-cache` printed `Failed to create cache: git`.
-The live reload with `--replace --skip-read-cache --write-cache --show-cache`
-reported `Wrote cache` for `git`.
+The live reload with `--replace --skip-read-cache --write-cache --show-cache` reported `Wrote cache` for `git`.
 Both `git` and `git//gpg` remained in enforce mode.
 The installed include is owned by root with mode `0644` and SHA-256
 `ed5df9de663de8e6fcbd346623c1fe9e6fcb3fd9bb4c0258eb2a2bc55c1b3964`.
