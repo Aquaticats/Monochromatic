@@ -30,13 +30,11 @@
 
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::{
-    ListingRequest,
     MOUNT_TABLE_FILE,
-    MountNamespaceTasks,
     TaskTableAttempt,
     is_of_source,
-    read_one_namespace,
-    threads_by_mount_namespace,
+    mount_namespace_tasks::threads_for_the_probe,
+    namespace_table_reads::read_for_probe,
 };
 use std::path::{
     Path,
@@ -229,11 +227,7 @@ pub fn scan_namespaces(
 ///  namespace that thread is in is unknown,
 ///  and an arm that compared a set it could not read would compare nothing.
 pub fn namespaces_outside(proc_root: &Path) -> Result<Vec<NamespaceTable>, ScanRefusal> {
-    let listing = threads_by_mount_namespace(&ListingRequest {
-        proc_root,
-        readers_root: None,
-    })
-    .map_err(|refusal| {
+    let listing = threads_for_the_probe(proc_root).map_err(|refusal| {
         return ScanRefusal::Proc {
             path: refusal.path,
             reason: refusal.reason,
@@ -245,10 +239,15 @@ pub fn namespaces_outside(proc_root: &Path) -> Result<Vec<NamespaceTable>, ScanR
             reason: link.reason.clone(),
         });
     }
-    let groups: Vec<MountNamespaceTasks> = listing.namespaces;
-    let mut tables: Vec<NamespaceTable> = Vec::with_capacity(groups.len());
-    for group in groups {
-        let read = read_one_namespace(&group, None);
+    let proc = listing.directory.fd().map_err(|error| {
+        return ScanRefusal::Proc {
+            path: proc_root.to_path_buf(),
+            reason: error.to_string(),
+        };
+    })?;
+    let mut tables = Vec::with_capacity(listing.namespaces.len());
+    for (namespace, threads) in listing.namespaces {
+        let read = read_for_probe(proc, proc_root, namespace, &threads);
         for attempt in &read.attempts {
             if let TaskTableAttempt::Unreadable {
                 thread,

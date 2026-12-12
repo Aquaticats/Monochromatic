@@ -632,6 +632,7 @@ pub fn threads_by_mount_namespace(
     });
 }
 
+/// Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "mount_namespace_tasks_tests.rs"]
 mod tests;

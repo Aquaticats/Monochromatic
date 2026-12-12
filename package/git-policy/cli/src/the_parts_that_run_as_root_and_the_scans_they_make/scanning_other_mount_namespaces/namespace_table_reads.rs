@@ -37,12 +37,17 @@
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::mount_namespace_tasks::{
     MountNamespaceTasks,
+    ROOT_LINK,
     RootIdentity,
     is_a_thread_that_ended,
 };
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{
     MountFacts,
     parse_mount_table,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    read_plain_file,
+    read_plain_file_at,
 };
 use std::path::{
     Path,
@@ -203,38 +208,107 @@ pub fn read_one_namespace(
 ) -> NamespaceTableRead {
     let mut attempts: Vec<TaskTableAttempt> = Vec::with_capacity(1);
     for thread in group.threads_in_reading_order(readers_root) {
-        let table_path: PathBuf = thread.thread.join(MOUNT_TABLE_FILE);
-        match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
-            table_path.as_path(),
-            MOUNT_TABLE_LIMIT,
-        ) {
-            Ok(bytes) => {
-                attempts.push(TaskTableAttempt::Read {
-                    thread: thread.thread.clone(),
-                    mounts: parse_mount_table(bytes.as_slice()),
-                });
-                break;
-            }
-            Err(error) => {
-                let reason: String = error.to_string();
-                attempts.push(if is_a_thread_that_ended(&error) {
-                    TaskTableAttempt::Ended {
-                        thread: thread.thread.clone(),
-                        reason,
-                    }
-                } else {
-                    TaskTableAttempt::Unreadable {
-                        thread: thread.thread.clone(),
-                        reason,
-                    }
-                });
-            }
+        let table_path = thread.thread.join(MOUNT_TABLE_FILE);
+        let bytes = read_plain_file(&table_path, MOUNT_TABLE_LIMIT);
+        if record_attempt(&mut attempts, &thread.thread, bytes) {
+            break;
         }
     }
     return NamespaceTableRead {
         namespace: group.namespace.clone(),
         attempts,
     };
+}
+
+/// What:
+///  Record a table or a failed read and say whether the search found a table.
+/// Why:
+///  Probes and holder scans must agree on which failures mean that the thread ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// attempts.push(tableOrReason(thread, result));
+/// return result.ok;
+/// ```
+fn record_attempt(
+    attempts: &mut Vec<TaskTableAttempt>,
+    path: &Path,
+    result: std::io::Result<Vec<u8>>,
+) -> bool {
+    let thread = path.to_path_buf();
+    match result {
+        Ok(bytes) => {
+            attempts.push(TaskTableAttempt::Read {
+                thread,
+                mounts: parse_mount_table(bytes.as_slice()),
+            });
+            return true;
+        }
+        Err(error) => {
+            let reason = error.to_string();
+            attempts.push(if is_a_thread_that_ended(&error) {
+                TaskTableAttempt::Ended {
+                    thread,
+                    reason,
+                }
+            } else {
+                TaskTableAttempt::Unreadable {
+                    thread,
+                    reason,
+                }
+            });
+            return false;
+        }
+    }
+}
+
+/// What:
+///  Read the probe's representative from the open procfs in thread ID order,
+///  deferring threads whose root could not be read.
+/// Why:
+///  The probe has no reader root.
+///  With a shared root every thread qualifies equally.
+///  Otherwise the existing reader prefers all known roots to all unknown ones.
+///  In either case a successful table ends the need to look up later roots.
+///  A failed table remains in the report even if another thread succeeds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const path of threads) {
+///   if (!rootAt(proc, path)) deferred.push(path);
+///   else if (tryTable(path)) return report;
+/// }
+/// for (const path of deferred) if (tryTable(path)) break;
+/// return report;
+/// ```
+pub(crate) fn read_for_probe(
+    proc: std::os::fd::BorrowedFd<'_>,
+    proc_root: &Path,
+    namespace: String,
+    threads: &[(u32, PathBuf)],
+) -> NamespaceTableRead {
+    let mut read = NamespaceTableRead {
+        namespace,
+        attempts: Vec::with_capacity(1),
+    };
+    let mut deferred: Vec<&Path> = Vec::new();
+    let mut try_table = |relative: &Path| {
+        let bytes = read_plain_file_at(proc, &relative.join(MOUNT_TABLE_FILE), MOUNT_TABLE_LIMIT);
+        return record_attempt(&mut read.attempts, &proc_root.join(relative), bytes);
+    };
+    for (_tid, relative) in threads {
+        if RootIdentity::of_at(proc, &relative.join(ROOT_LINK)).is_none() {
+            deferred.push(relative);
+        } else if try_table(relative) {
+            return read;
+        }
+    }
+    for relative in deferred {
+        if try_table(relative) {
+            break;
+        }
+    }
+    return read;
 }
 
 /// Controls stay out of the release executable.
