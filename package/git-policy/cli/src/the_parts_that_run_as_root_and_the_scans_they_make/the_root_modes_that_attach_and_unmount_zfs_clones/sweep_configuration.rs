@@ -4,19 +4,15 @@
 //!  the pinned clone parent dataset whose immediate children it sweeps,
 //!  and the checkout it walks from.
 //! Why:
-//!  The sweep attaches nothing without a parent to enumerate and a checkout to
-//!  walk,
-//!  and a clone's origin is a snapshot of the checkout dataset rather than of
-//!  the container,
+//!  The sweep attaches nothing without a parent to enumerate and a checkout to walk,
+//!  and a clone's origin is a snapshot of the checkout dataset rather than of the container,
 //!  so it reads three names
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "ZED reconciliation and mount safety",
-//!  which names
-//!  `/etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc`,
+//!  which names `/etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc`,
 //!  and "Dataset and path layout",
 //!  where the checkout dataset and the container are siblings).
-//!  The project answered on 2026-11-22 that everything works by default with no
-//!  configuration file
+//!  The project answered on 2026-11-22 that everything works by default with no configuration file
 //!  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 //!  "With no configuration file"):
 //!  an entry the file holds wins,
@@ -26,18 +22,15 @@
 //!  A name that matches none,
 //!  or several,
 //!  is a refusal that lists what was found rather than a guess.
-//!  The project also answered on 2026-11-21 that the start probe's two names sit
-//!  inside one `startProbe` object
+//!  The project also answered on 2026-11-21 that the start probe's two names sit inside one `startProbe` object
 //!  (`doc/decision/cli-git-zfs-start-probe.md`,
 //!  "Answers of 2026-11-21,
 //! after the probe was built",
 //!  answer "C:
 //! nest under one key");
 //!  the `cloneMounts` object beside it is this route's own extension,
-//!  and the two checkouts it names are required to be one folder when a file
-//!  names both,
-//!  because a probe that passed for one checkout says nothing about a walk that
-//!  starts at another.
+//!  and the two checkouts it names are required to be one folder when a file names both,
+//!  because a probe that passed for one checkout says nothing about a walk that starts at another.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -120,8 +113,7 @@ pub struct SweepConfiguration {
 ///  One text member the configuration may carry.
 /// Why:
 ///  Every entry is optional now,
-///  so the same reading serves all of them and a value of the wrong type is
-///  still a refusal.
+///  so the same reading serves all of them and a value of the wrong type is still a refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -208,8 +200,7 @@ fn discovered<T>(
 ///  The checkout the sweep walks and the dataset it is on.
 /// Why:
 ///  A file entry wins,
-///  and each entry it leaves out is found from the mount table rather than from
-///  the other entry's guess:
+///  and each entry it leaves out is found from the mount table rather than from the other entry's guess:
 ///  a path alone takes its dataset from the mount the path is on,
 ///  a dataset alone takes its path from the one mount of it,
 ///  and neither takes both from the one mounted instance of the design's leaf.
@@ -249,14 +240,12 @@ fn checkout_of(
 }
 
 /// What:
-///  Read the sweep's three names out of one configuration document and one
-///  mount table.
+///  Read the sweep's three names out of one configuration document and one mount table.
 /// Why:
 ///  The document is parsed once and every name comes from the same bytes,
 ///  so a file changed between two reads cannot make them disagree,
 ///  and a file that is not there is read as one that names nothing,
-/// which is
-///  the project's answer of 2026-11-22.
+/// which is the project's answer of 2026-11-22.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -364,8 +353,7 @@ pub fn parse_configuration(
 ///  and a control hands in a fixture file,
 ///  so nothing here names the installed path itself;
 ///  a missing file is the answer "names nothing" rather than a refusal,
-/// which is
-///  what the project's answer of 2026-11-22 changed.
+/// which is what the project's answer of 2026-11-22 changed.
 ///  The file names the datasets root acts on,
 ///  so it is opened without following a link and refused unless this program's
 ///  own account owns it and no group or other write bit is set

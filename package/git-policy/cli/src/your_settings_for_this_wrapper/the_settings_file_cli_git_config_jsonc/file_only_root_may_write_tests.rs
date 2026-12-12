@@ -73,8 +73,7 @@ fn a_file_this_account_alone_may_write_is_read() {
 }
 
 /// No file at the path is no refusal:
-/// the caller's own answer for a missing file is what the project answered in
-/// 2026-11-22.
+/// the caller's own answer for a missing file is what the project answered in 2026-11-22.
 #[test]
 fn an_absent_file_is_no_text_and_no_refusal() {
     let root: PathBuf = fixture("root-write-absent");

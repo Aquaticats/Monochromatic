@@ -9,8 +9,7 @@
 //! Why:
 //!  The accepted design makes the cleanup `rmdir`-only and never recursive,
 //!  stops at any mount,
-//!  and removes a name only where its own claim and that claim's recorded
-//!  identity agree with it
+//!  and removes a name only where its own claim and that claim's recorded identity agree with it
 //!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 //!  "What the wrapper removes and when";
 //!  `doc/decision/cli-git-zfs-staging-under-cache.md`,
@@ -51,8 +50,7 @@ use std::path::{
 ///  One folder's cleanup and every fact it is judged by.
 /// Why:
 ///  The claim's folder,
-/// the account's cache and the live mount table travel
-///  together,
+/// the account's cache and the live mount table travel together,
 ///  so a removal cannot check one clone's claim against another folder.
 ///
 /// In TS you'd write (pseudocode):
@@ -326,8 +324,10 @@ fn release_the_claim(
 ///  Drop an inherited setgid bit on a directory this call just made.
 /// Why:
 ///  Linux inherits the cache's group bit even with an owner-only mkdir mode.
-///  The handler records exactly 0700. Work through the held directory with
-///  no link or mount crossing. Never supply permissions missing at creation,
+///  The handler records exactly 0700.
+///  Work through the held directory with
+///  no link or mount crossing.
+///  Never supply permissions missing at creation,
 ///  or change a folder a previous removal left behind.
 ///
 /// In TS you'd write (pseudocode):
@@ -387,8 +387,7 @@ pub fn create_the_staging_folder(
 ///  The account's cache folder reached from its home,
 ///  which the cancel command's staged-state settle opens before it cleans a folder.
 /// Why:
-///  The accessor keeps the deliberate one-mount hop in this module beside the
-///  cleanup that reads the same descriptor.
+///  The accessor keeps the deliberate one-mount hop in this module beside the cleanup that reads the same descriptor.
 ///  Its caller is `removing_a_worktree_clone_and_settling_what_it_leaves/cancelling_a_zfs_clone_removal/the_staged_state.rs`
 ///  (plan step 17),
 ///  built on its own branch while `1f5aa01430` removed this function from `main` as uncalled.
@@ -410,8 +409,7 @@ pub fn the_account_cache(home: &Path) -> Result<std::fs::File, String> {
 ///  A folder that stands already is the state the step owes,
 ///  which is what an interrupted removal of the same clone leaves,
 ///  and a clone that removal left mounted on the folder covers its name,
-///  so the strict open the creation makes behind an `EEXIST` crosses nothing and
-///  refuses `EXDEV`.
+///  so the strict open the creation makes behind an `EEXIST` crosses nothing and refuses `EXDEV`.
 ///  That the name holds a directory is therefore asked on its own,
 ///  and the handler finishes the interrupted unmount from its own record.
 ///

@@ -6,10 +6,8 @@
 //!  what the settle removed,
 //!  and what could not be finished.
 //! Why:
-//!  The design requires the removal to print what disappeared and what remains and to keep
-//!  per-name results,
-//!  because the printed report is the only trace of a destruction that outlives the removal
-//!  beyond its records
+//!  The design requires the removal to print what disappeared and what remains and to keep per-name results,
+//!  because the printed report is the only trace of a destruction that outlives the removal beyond its records
 //!  (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
 //!  "Which resume path a removal takes";
 //!  `doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`,

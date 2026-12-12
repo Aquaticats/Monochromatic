@@ -1,26 +1,21 @@
 //! What:
 //!  The plan's boot arm,
-//! in three phases a driver splits across a guest's own
-//!  reboots:
+//! in three phases a driver splits across a guest's own reboots:
 //!  write every file of the plan where systemd reads it and enable the gate,
 //!  then read what the manager did with them after the guest rebooted,
 //!  then take them away again.
 //! Why:
-//!  A unit text can be right as a string and its ordering still decide
-//!  differently once a boot runs it,
+//!  A unit text can be right as a string and its ordering still decide differently once a boot runs it,
 //!  so the plan is installed and the guest rebooted,
-//! and the reading after the
-//!  reboot names the manager's own state rather than the file it parsed
+//! and the reading after the reboot names the manager's own state rather than the file it parsed
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 19,
 //!  "Acceptance tests":
 //!  "Perform an actual reboot and shutdown with idle and busy legacy clones",
 //!  "Delay or fail import,
 //!  key loading and checkout mounting;
-//!  assert no nested dataset attaches or creates mountpoint folders in the
-//!  home underlay").
-//!  The phases are separate runs because no test of this crate reboots the
-//!  machine under itself:
+//!  assert no nested dataset attaches or creates mountpoint folders in the home underlay").
+//!  The phases are separate runs because no test of this crate reboots the machine under itself:
 //!  the driver starts the reboot between them and waits until the guest answers
 //!  again (the shape step 10's own split arms use).
 //!  On any other machine every phase prints `SKIPPED` and returns.
@@ -35,8 +30,7 @@
 //!  `CLI_GIT_ZFS_STEP19_NESTED_MOUNTPOINT` to the nested dataset's mountpoint,
 //!  `CLI_GIT_ZFS_STEP19_NESTED_DIRECT` and its two neighbours to a second
 //!  nested dataset whose mountpoint is one name under the checkout,
-//!  and `CLI_GIT_ZFS_STEP19_SLOT` to the slot of one managed clone while a
-//!  clone is expected to stand.
+//!  and `CLI_GIT_ZFS_STEP19_SLOT` to the slot of one managed clone while a clone is expected to stand.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -120,8 +114,7 @@ pub const MOUNT_TABLE: &str = "/proc/self/mountinfo";
 /// How long a reading waits for the gate to settle after a boot.
 /// Value:
 ///  180 s,
-/// which is the owner's own start bound of `5min` less the part of it a boot
-///  spends before the gate is started,
+/// which is the owner's own start bound of `5min` less the part of it a boot spends before the gate is started,
 /// and the wait answers at once in every run measured so far.
 const SETTLE_DEADLINE: Duration = Duration::from_secs(180);
 
@@ -224,8 +217,7 @@ fn property_of(
 /// Whether one path is a mount in the kernel's own table.
 ///
 /// Why:
-///  the answer comes from the kernel rather than from a `findmnt` that could be
-///  reading another namespace,
+///  the answer comes from the kernel rather than from a `findmnt` that could be reading another namespace,
 /// and the guest's own root account reads its own table.
 fn is_mounted(path: &Path) -> bool {
     let table: String = std::fs::read_to_string(MOUNT_TABLE)
@@ -461,10 +453,8 @@ fn remove() {
 ///
 /// Why:
 ///  the phase reaches the guest's OpenZFS by its own path,
-/// because the recipe
-///  installs it outside the account's `PATH`,
-/// and a command that failed must
-///  name itself here rather than at the reading after the reboot.
+/// because the recipe installs it outside the account's `PATH`,
+/// and a command that failed must name itself here rather than at the reading after the reboot.
 fn zfs(arguments: &[&str]) -> String {
     let sbin: String = std::env::var(SBIN_VARIABLE)
         .unwrap_or_else(|_| panic!("{SBIN_VARIABLE} names the guest's zfs userspace"));
@@ -484,16 +474,12 @@ fn zfs(arguments: &[&str]) -> String {
 ///  left as the gate's own probe wrote it where it passed.
 /// Why:
 ///  the gate's `ExecStartPre` runs the start probe,
-///  and a record the sweep cannot read refuses the reconciliation before it attaches
-///  anything,
+///  and a record the sweep cannot read refuses the reconciliation before it attaches anything,
 ///  so a clone arm with no readable record would prove nothing about the boot.
-///  The probe writes its own record on a machine whose module and userspace it
-///  checks,
+///  The probe writes its own record on a machine whose module and userspace it checks,
 ///  and where this guest's own probe could not,
-///  the record is written here in the mode's own shape from the live
-///  fingerprint,
-///  which is the fixture plan step 8's guest arm writes for the same
-///  reason.
+///  the record is written here in the mode's own shape from the live fingerprint,
+///  which is the fixture plan step 8's guest arm writes for the same reason.
 fn ensure_a_passing_probe_record() {
     let path: PathBuf =
         crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_probe_record::probe_record_path();

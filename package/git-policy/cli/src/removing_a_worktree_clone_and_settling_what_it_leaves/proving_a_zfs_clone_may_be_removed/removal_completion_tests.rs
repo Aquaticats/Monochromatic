@@ -328,10 +328,8 @@ fn a_holder_seen_before_the_first_request_stops_the_removal_and_sends_nothing() 
 ///  after a fresh enumeration of the clone,
 ///  and the mark is the one field only that second check reads:
 ///  the batch's check met an unmarked origin and went ahead,
-///  so a removal that kept that answer and destroyed the head would reap a snapshot a mark
-///  had just been set on.
-///  The control that marks the origin before the head in `removal_destruction_tests` drives the
-///  destruction step,
+///  so a removal that kept that answer and destroyed the head would reap a snapshot a mark had just been set on.
+///  The control that marks the origin before the head in `removal_destruction_tests` drives the destruction step,
 ///  not this one,
 ///  so this is the only control that holds the second check's place in the whole removal.
 #[test]
@@ -696,8 +694,7 @@ fn the_report_counts_every_refused_link_and_not_the_lines_it_names() {
 ///  "Which resume path a removal takes").
 ///  The plan's head stands and its clone answers,
 ///  which is the head-present path,
-///  and the clone's own intent is the `unmount` request a person's cancellation
-///  left.
+///  and the clone's own intent is the `unmount` request a person's cancellation left.
 #[test]
 fn a_kept_plan_is_resumed_without_a_request_for_a_name_it_records_as_destroyed() {
     let fixture: RemovalFixture = a_fixture("completion-resume-kept");
@@ -784,8 +781,7 @@ fn a_kept_plan_is_resumed_without_a_request_for_a_name_it_records_as_destroyed()
 }
 
 /// What:
-///  A plan that reads and names another origin than the add's record refuses the
-///  removal and changes nothing.
+///  A plan that reads and names another origin than the add's record refuses the removal and changes nothing.
 /// Why:
 ///  No record wins when the plan and the binding disagree:
 ///  the removal refuses before the first delete,
@@ -1206,15 +1202,12 @@ fn locate(
 }
 
 /// What:
-///  A stop that comes after two forces deleted a person's lock says the lock is
-///  gone,
+///  A stop that comes after two forces deleted a person's lock says the lock is gone,
 ///  before the sentence of the step that stopped.
 /// Why:
 ///  Two forces delete the lock at the entry's first steps,
-///  and the report that names that act is printed only by a removal that
-///  finishes,
-///  so a refusal afterwards used to leave the person's protection gone and say
-///  nothing of it
+///  and the report that names that act is printed only by a removal that finishes,
+///  so a refusal afterwards used to leave the person's protection gone and say nothing of it
 ///  (`doc/planning/cli-git-zfs-add-time-git-lock-design.md`;
 ///  the alpha.54 read's M1 and the alpha.55 read's L3).
 ///  The order stops at the Git settle here,

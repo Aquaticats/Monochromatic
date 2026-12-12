@@ -6,16 +6,13 @@
 //! Why:
 //!  The handler's configuration names the datasets root acts on,
 //!  so a file another account could rewrite would make every entry advisory,
-//!  and a link at the path would let the account point root at a file of its
-//!  choosing
+//!  and a link at the path would let the account point root at a file of its choosing
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "ZED reconciliation and mount safety").
-//!  The store folder and the `/run` directories already prove the same two
-//!  terms through their own descriptors
+//!  The store folder and the `/run` directories already prove the same two terms through their own descriptors
 //!  (`slot_identity_store_control.rs`,
 //!  `root_owned_directory.rs`),
-//!  and the configuration file is the one path the root-run modes read that had
-//!  no such proof.
+//!  and the configuration file is the one path the root-run modes read that had no such proof.
 //!  The owner is the account the kernel reports for this process,
 //!  which is root for every installed caller of the root modes;
 //!  a control that runs as an account reads its own fixture file,
@@ -46,8 +43,7 @@ pub const WRITABLE_BY_OTHERS: u32 = 0o022;
 ///  or why it could not be read.
 /// Why:
 ///   The two terms a caller has to fix are its owner and its write bits,
-///  and telling them apart from a read error says which command a person runs
-///  next.
+///  and telling them apart from a read error says which command a person runs next.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,10 +109,8 @@ impl FileControlRefusal {
     /// with no sentence about the route and no remedy:
     /// each caller appends what settles the case for it.
     ///
-    /// A file that could not be opened or read at all is a read failure and
-    /// not a control one,
-    /// and this says what the kernel answered so each caller keeps its own
-    /// sentence for that case.
+    /// A file that could not be opened or read at all is a read failure and not a control one,
+    /// and this says what the kernel answered so each caller keeps its own sentence for that case.
     pub fn reason(&self) -> String {
         return match self {
             FileControlRefusal::Link {
@@ -152,12 +146,10 @@ impl FileControlRefusal {
 ///  or nothing when no file is there,
 ///  requiring the owner the kernel reports for this process.
 /// Why:
-///   A missing configuration file is the answer "names nothing" rather than a
-///  refusal,
+///   A missing configuration file is the answer "names nothing" rather than a refusal,
 ///  which is the project's answer of 2026-11-22,
 ///  while a file that is there must be one this program alone may write.
-///  The descriptor is opened once and both the owner and the bytes are read
-///  from it,
+///  The descriptor is opened once and both the owner and the bytes are read from it,
 ///  so a name replaced between the two reads cannot change what was judged.
 ///
 /// In TS you'd write (pseudocode):

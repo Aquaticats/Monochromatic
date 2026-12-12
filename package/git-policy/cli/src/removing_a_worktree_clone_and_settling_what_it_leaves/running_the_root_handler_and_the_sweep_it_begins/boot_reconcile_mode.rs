@@ -21,14 +21,11 @@
 //!  The project adopted one deviation with its veto open:
 //!  a `running` record is published before the sweep as well,
 //!  so a crash mid-sweep leaves a state `doctor` can show,
-//!  while the design's sentence names only the publish after the
-//!  reconciliation
+//!  while the design's sentence names only the publish after the reconciliation
 //!  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 //!  "Adopted with the project's veto open").
-//!  A readiness record published instead of a failed prerequisite would promise
-//!  a route the boot does not have:
-//!  a failed prerequisite therefore publishes nothing and authorizes no
-//!  attachment.
+//!  A readiness record published instead of a failed prerequisite would promise a route the boot does not have:
+//!  a failed prerequisite therefore publishes nothing and authorizes no attachment.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -133,8 +130,7 @@ impl ReconcilePlaces {
 ///  with the propagation step the release runs.
 /// Why:
 ///  The release path takes the installed places and a control takes fixtures,
-///  and the order the checks and the sweep and the two readiness writes run in is
-///  the same for both.
+///  and the order the checks and the sweep and the two readiness writes run in is the same for both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -253,8 +249,10 @@ fn run_at_with_the_step(
 /// What:
 ///  Publish the first worktrees parent identity or check the one already there.
 /// Why:
-///  The pool, checkout mount and its covered entry have passed their checks.
-///  Even with no clones yet, the first event needs a parent it can compare.
+///  The pool,
+///  checkout mount and its covered entry have passed their checks.
+///  Even with no clones yet,
+///  the first event needs a parent it can compare.
 ///  Hold the first folder while looking it up again before publication.
 ///  Only an administrator's adoption can replace a different recorded folder.
 ///
@@ -288,8 +286,7 @@ fn record_or_check_the_parent(
 ///  built from the facts the checks read.
 /// Why:
 ///  The record's fields are exactly those facts,
-///  and a field longer than the record's bound is refused before the writer is
-///  asked,
+///  and a field longer than the record's bound is refused before the writer is asked,
 ///  so a record the reader would refuse is never published.
 ///
 /// In TS you'd write (pseudocode):

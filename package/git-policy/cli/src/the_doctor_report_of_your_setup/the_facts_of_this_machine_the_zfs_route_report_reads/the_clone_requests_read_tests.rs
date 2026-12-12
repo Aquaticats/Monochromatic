@@ -5,8 +5,7 @@
 //!  a property the grammar refuses,
 //!  and a receipt the folder's owner term refuses.
 //! Why:
-//!  A request with no receipt of this boot is the one work item a person can
-//!  act on,
+//!  A request with no receipt of this boot is the one work item a person can act on,
 //!  while a property or a receipt nobody could read proves nothing,
 //!  so the two arms must be shown apart from a fixture folder.
 //!
@@ -61,8 +60,7 @@ const A_NONCE: &str = "0123456789abcdef0123456789abcdef";
 ///  and a clone whose property names none answers no request.
 /// Why:
 ///  The unresolved-requests check compares a nonce with a receipt's,
-///  so a request read from another clone's property would report work nobody
-///  asked for.
+///  so a request read from another clone's property would report work nobody asked for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,13 +87,11 @@ fn a_clone_that_asks_answers_its_nonce_and_one_that_asks_nothing_answers_none() 
 }
 
 /// What:
-///  A property the grammar refuses answers the requests' check an unknown
-///  naming the clone,
+///  A property the grammar refuses answers the requests' check an unknown naming the clone,
 ///  and the clone keeps no nonce.
 /// Why:
 ///  Words this route refuses prove nothing about the request,
-///  so reporting the clone as unresolved would accuse it of asking for work
-///  nobody can read.
+///  so reporting the clone as unresolved would accuse it of asking for work nobody can read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

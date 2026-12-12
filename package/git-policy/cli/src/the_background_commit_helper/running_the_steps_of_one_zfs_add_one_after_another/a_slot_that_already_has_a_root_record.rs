@@ -2,7 +2,9 @@
 //!  The check a fresh add makes before writing an intent under a reused name.
 //! Why:
 //!  Removing a managed worktree can remove the folder and leave its root-owned
-//!  identity. A new folder cannot claim that identity. Checking while holding
+//!  identity.
+//!  A new folder cannot claim that identity.
+//!  Checking while holding
 //!  the slot claim keeps an interrupted add on its own resume path and lets an
 //!  unused slot take the same fallback as a source the fill cannot restore.
 //!
@@ -25,7 +27,8 @@ use std::path::Path;
 ///  What prevents the handler from accepting a new folder under this name.
 /// Why:
 ///  Only an absent slot record under the recorded parent makes this the
-///  handler's first observation. No add can repair an identity mismatch.
+///  handler's first observation.
+///  No add can repair an identity mismatch.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -71,8 +74,8 @@ fn why_a_new_folder_cannot_be_recorded(
 ///  Decline before creating an intent when the root records rule out an attach.
 /// Why:
 ///  A missing binding alone cannot justify going around a standing removal,
-///  an occupied folder or a clone. Refuse uncertain answers while the caller
-///  still holds the claim.
+///  an occupied folder or a clone.
+///  Refuse uncertain answers while the caller still holds the claim.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

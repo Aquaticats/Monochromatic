@@ -2,10 +2,8 @@
 //!  a main checkout on this test machine's own filesystem keeps the ordinary add,
 //!  a command that creates no worktree with a known plan is never the route's,
 //!  every add the route serves is repaired after its fill and is copied no ignored files,
-//!  a removal's plan that still names the clone refuses the record's first write
-//!  in the plan stop's own sentence,
-//!  and a checkout whose source the fill's own restore would refuse makes the
-//!  runner decline before the claim,
+//!  a removal's plan that still names the clone refuses the record's first write in the plan stop's own sentence,
+//!  and a checkout whose source the fill's own restore would refuse makes the runner decline before the claim,
 //!  with the one line that names the check and the paths it found,
 //!  so the add reaches the ladder with nothing of the route's own written,
 //!  and it reaches the ladder with the person's own lock words too,
@@ -217,14 +215,12 @@ fn the_route_finishes_every_add_it_serves_after_the_fill() {
 ///  and the words the person reads are the stop's own sentence,
 ///  with the one command that ends the plan and the cancel command beside it.
 /// Why:
-///  The command the person reads follows from the plan's head word and the clone
-///  the pool can find
+///  The command the person reads follows from the plan's head word and the clone the pool can find
 ///  (`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`,
 ///  choice 2C),
 ///  and this is the add's second of two plan reads,
 ///  so it must print what the preflight's read prints for the same state.
-///  The device is a file this control opens because a host control may not open
-///  `/dev/zfs`:
+///  The device is a file this control opens because a host control may not open `/dev/zfs`:
 ///  every pool read through it refuses,
 ///  which is the absence no pool could prove,
 ///  and a `present` head beside it is the settling command's state.
@@ -344,16 +340,12 @@ fn a_standing_plan_stops_the_record_with_the_commands_that_end_and_cancel_it() {
 }
 
 /// What:
-///  A record written by an add that was given another request refuses the
-///  resume,
+///  A record written by an add that was given another request refuses the resume,
 ///  and its sentence names the record's own file.
 /// Why:
-///  The sentence said `git worktree remove` removed the worktree and its
-///  records,
-///  and Git's removal deletes the registration and the slot folder while the
-///  binding record stays,
-///  so a person who followed it was left with a slot that refused every add and
-///  no command that removed the record
+///  The sentence said `git worktree remove` removed the worktree and its records,
+///  and Git's removal deletes the registration and the slot folder while the binding record stays,
+///  so a person who followed it was left with a slot that refused every add and no command that removed the record
 ///  (the release pass's run t1).
 ///  The way forward names the file to delete instead.
 ///
@@ -415,8 +407,7 @@ fn a_record_written_for_another_request_names_the_file_git_leaves_behind() {
 }
 
 /// What:
-///  A main checkout holding an untracked Git repository of its own makes the
-///  route's runner decline,
+///  A main checkout holding an untracked Git repository of its own makes the route's runner decline,
 ///  before it takes the claim,
 ///  so every write of the route's own stays unmade.
 /// Why:
@@ -428,11 +419,9 @@ fn a_record_written_for_another_request_names_the_file_git_leaves_behind() {
 ///  (`SPEC.md`,
 ///  "What this release does not yet do").
 ///  On a machine with the pool,
-///  a run that did not decline would take the claim and then meet the restore's
-///  refusal with nothing to settle it.
+///  a run that did not decline would take the claim and then meet the restore's refusal with nothing to settle it.
 ///  No control on this machine can reach that far,
-///  so what this one proves is the answer and the absence of every write before
-///  the pool would have been read.
+///  so what this one proves is the answer and the absence of every write before the pool would have been read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -512,8 +501,7 @@ fn an_untracked_repository_makes_the_runner_decline_before_the_claim() {
 }
 
 /// What:
-///  An add naming the person's own lock from a source the route declines reaches
-///  the ladder with its words,
+///  An add naming the person's own lock from a source the route declines reaches the ladder with its words,
 ///  before the claim.
 /// Why:
 ///  The runner is what the wrapper's add path calls,

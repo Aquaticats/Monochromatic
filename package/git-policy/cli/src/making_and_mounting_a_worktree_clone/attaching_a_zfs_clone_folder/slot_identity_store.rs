@@ -158,11 +158,16 @@ impl SlotIdentityStore {
     }
 
     /// What:
-    ///  Open the store for boot setup, making just its own directory if absent.
+    ///  Open the store for boot setup,
+    ///  making just its own directory if absent.
     /// Why:
-    ///  Setup follows checkout recording, which establishes the root-owned
-    ///  containing directory. Hold and check that directory before creating
-    ///  a name in it. A racing setup can win the name. In either case the
+    ///  Setup follows checkout recording,
+    ///  which establishes the root-owned
+    ///  containing directory.
+    ///  Hold and check that directory before creating
+    ///  a name in it.
+    ///  A racing setup can win the name.
+    ///  In either case the
     ///  result must pass the same checks as the store every reader opens.
     ///
     /// In TS you'd write (pseudocode):
@@ -171,7 +176,8 @@ impl SlotIdentityStore {
     /// ```
     ///
     /// # Errors
-    /// Refuses an unsafe container and a missing, unsafe or uncreatable store.
+    /// Refuses an unsafe container and a missing,
+    /// unsafe or uncreatable store.
     pub(super) fn open_for_setup(path: &Path) -> Result<SlotIdentityStore, StoreRefusal> {
         let (Some(container), Some(name)) = (path.parent(), path.file_name()) else {
             return Err(StoreRefusal::Write {

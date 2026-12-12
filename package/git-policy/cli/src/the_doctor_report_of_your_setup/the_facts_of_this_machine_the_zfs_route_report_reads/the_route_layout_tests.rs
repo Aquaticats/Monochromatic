@@ -86,8 +86,7 @@ fn a_file_naming_three_answers_the_three_it_holds() {
 ///  A file another account could write stops the gather,
 ///  with the file's path in the sentence.
 /// Why:
-///  A configuration another account can rewrite names the datasets root acts
-///  on,
+///  A configuration another account can rewrite names the datasets root acts on,
 ///  so the route refuses it and the report names the file to repair.
 ///
 /// In TS you'd write (pseudocode):
@@ -118,8 +117,7 @@ fn a_file_another_account_could_write_is_refused_with_its_path() {
 ///  A text that is not one JSONC document stops the gather,
 ///  with the file's path in the sentence.
 /// Why:
-///  A report about a layout read from a file nobody could parse would name
-///  datasets the file never spelled.
+///  A report about a layout read from a file nobody could parse would name datasets the file never spelled.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

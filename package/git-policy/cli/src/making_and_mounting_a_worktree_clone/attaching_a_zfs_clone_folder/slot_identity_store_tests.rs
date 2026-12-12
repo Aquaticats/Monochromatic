@@ -40,7 +40,9 @@ use std::path::{
 /// What:
 ///  A fresh setup creates the store itself and a repeat leaves its record alone.
 /// Why:
-///  A reader must never create a store. Only setup may do that, and it must
+///  A reader must never create a store.
+///  Only setup may do that,
+///  and it must
 ///  refuse another account's writable directory and any link in its place.
 #[cfg(target_os = "linux")]
 #[test]
@@ -1270,8 +1272,7 @@ fn a_second_setup_run_compares_the_live_parent_with_the_parent_record() {
 ///  "Two writers with two intents"),
 ///  so the boot unit pays no durable write,
 ///  no failed link,
-///  no unlink and no folder `fsync`
-///  to learn that the record is there,
+///  no unlink and no folder `fsync` to learn that the record is there,
 ///  and a kill during that window leaves no staging litter.
 #[test]
 fn a_second_setup_run_that_finds_the_same_parent_makes_no_name() {

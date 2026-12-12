@@ -8,10 +8,8 @@
 //!  A refusal that repeats its finding twice,
 //!  or that chains two clauses about the sweep acting on nothing,
 //!  makes a reader work out which half carries the fact,
-//!  so each sentence is built here from one cause clause and one remedy
-//!  clause,
-//!  and the entries a file can carry are named once rather than in every
-//!  refusal.
+//!  so each sentence is built here from one cause clause and one remedy clause,
+//!  and the entries a file can carry are named once rather than in every refusal.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -279,12 +277,10 @@ impl ConfigurationRefusal {
     }
 
     /// The entries a configuration file can carry,
-    /// which settle the look-up for every person who reads a refusal about this
-    /// file,
+    /// which settle the look-up for every person who reads a refusal about this file,
     /// and the answer a file that leaves them out gets.
     /// Why:
-    ///  The wrapper and the root modes both find every entry a file leaves out from this process's own
-    ///  mount table,
+    ///  The wrapper and the root modes both find every entry a file leaves out from this process's own mount table,
     ///  so a reader who has no file needs no setup a release does not carry,
     ///  and the names are written once rather than in every refusal.
     fn entries(&self) -> String {

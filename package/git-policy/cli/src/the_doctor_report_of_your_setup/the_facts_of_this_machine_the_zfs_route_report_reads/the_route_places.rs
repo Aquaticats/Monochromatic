@@ -1,8 +1,7 @@
 //! What:
 //!  Every path this machine's route facts are read from,
 //!  named once,
-//!  so the gathering code resolves no path of its own and a control reads a
-//!  fixture folder instead of this machine's.
+//!  so the gathering code resolves no path of its own and a control reads a fixture folder instead of this machine's.
 //! Why:
 //!  The design fixes each place:
 //!  the handler's configuration,
@@ -13,8 +12,7 @@
 //!  the ZFS device,
 //!  the mount table and this boot's identifier
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
-//!  "ZFS reconciliation and mount safety" and
-//!  "Dataset and path layout";
+//!  "ZFS reconciliation and mount safety" and "Dataset and path layout";
 //!  `crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths`).
 //!  The account's cache is not one of them:
 //!  it hangs under the managed account's home,
@@ -22,10 +20,8 @@
 //!  so it is a reading rather than a constant
 //!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 //!  "The staging target and who creates it").
-//!  A place named here and read elsewhere is a fixture root away from a value
-//!  test,
-//!  which is why every reader takes its place from this value and none writes
-//!  a path of its own.
+//!  A place named here and read elsewhere is a fixture root away from a value test,
+//!  which is why every reader takes its place from this value and none writes a path of its own.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -73,10 +69,8 @@ const SANOID_CONFIGURATION: &str = "/etc/sanoid/sanoid.conf";
 ///  Every place this machine's route facts are read from,
 ///  each held as a path this value owns.
 /// Why:
-///  One value keeps the release's constants and a control's fixture in one
-///  shape,
-///  so the gathering code takes no path argument of its own and a test reads
-///  no path of this machine.
+///  One value keeps the release's constants and a control's fixture in one shape,
+///  so the gathering code takes no path argument of its own and a test reads no path of this machine.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -173,16 +167,13 @@ impl TheRoutePlaces {
 
     /// What:
     ///  The same places under one folder a control made,
-    ///  so every read lands on a file the control wrote and none on this
-    ///  machine's.
+    ///  so every read lands on a file the control wrote and none on this machine's.
     /// Why:
     ///  A value test proves what a read answers for a file that is absent,
     ///  a file of the wrong kind and a file of the right one,
-    ///  and each of those needs a path no other test and no live machine
-    ///  shares.
+    ///  and each of those needs a path no other test and no live machine shares.
     ///  The device is the one fact a fixture cannot stand in for,
-    ///  so a control that gathers hands in a scripted pool and never reaches
-    ///  `/dev/zfs`
+    ///  so a control that gathers hands in a scripted pool and never reaches `/dev/zfs`
     ///  (`super::the_machines_pool_answers`).
     ///
     /// In TS you'd write (pseudocode):
@@ -227,8 +218,7 @@ impl TheRoutePlaces {
     ///  Every staging fact hangs under this one name,
     ///  and a machine whose environment names no home must be told so rather
     ///  than read as if its cache were the file system's root,
-    ///  so the same sentence is the reason a check answers unknown and the
-    ///  reason no staging bind can be looked for.
+    ///  so the same sentence is the reason a check answers unknown and the reason no staging bind can be looked for.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -253,8 +243,7 @@ impl TheRoutePlaces {
 const CACHE_FOLDER_NAME: &str = ".cache";
 
 /// Why the account's cache cannot be named,
-/// which is the one name the design would have used and the environment's own
-/// silence.
+/// which is the one name the design would have used and the environment's own silence.
 const THE_CACHE_WITHOUT_A_HOME: &str = "the environment names no home, so the account's cache folder cannot be named and `.cache` could be any account's";
 
 /// The folder a control's fixture home carries,
@@ -270,10 +259,8 @@ const HOME_IN_A_FIXTURE: &str = "home";
 ///  A report that looked at one place would call a wired machine unwired.
 ///  A source build's own prefix is no third place:
 ///  systemd reads its unit folders and not `/opt`,
-///  so a source build's unit is the one a package or an administrator
-///  installed into one of these two,
-///  and a test guest's prefix holds a fixture's copy rather than a place this
-///  route may name
+///  so a source build's unit is the one a package or an administrator installed into one of these two,
+///  and a test guest's prefix holds a fixture's copy rather than a place this route may name
 ///  (the alpha.55 no-change read's L4:
 ///  `/opt/openzfs-2.4.4/lib/systemd/system/zfs-zed.service` was a constant of
 ///  this module and of the guest's recipe alone).
@@ -291,8 +278,7 @@ const ZED_UNIT_PLACES: &[&str] = &[
 ///  The places a link enabling ZED's unit may stand.
 /// Why:
 ///  Enabling a unit writes a wants link under the target that wants it,
-///  and a package's unit may be wanted by the multi-user target or carry its
-///  own wants folder,
+///  and a package's unit may be wanted by the multi-user target or carry its own wants folder,
 ///  so both shapes count as enabled.
 ///
 /// In TS you'd write (pseudocode):
@@ -341,8 +327,7 @@ fn the_zedlets_folder() -> PathBuf {
 ///  or nothing when it names none or names an empty one.
 /// Why:
 ///  The staging folder hangs under the account's own home,
-///  and an empty variable would make `.cache` a folder at the file system's
-///  root rather than under a home.
+///  and an empty variable would make `.cache` a folder at the file system's root rather than under a home.
 ///  `var_os` is the read that keeps bytes a home may hold and text cannot.
 ///
 /// In TS you'd write (pseudocode):
@@ -370,10 +355,8 @@ fn home_named_by_the_environment() -> Option<PathBuf> {
 /// Why:
 ///  A control's fixture must keep the shape the release reads
 ///  (`etc/monochromatic-git-policy-cli/…`),
-///  so a reader that names the file says the same words in a report either
-///  way,
-///  and `Path::join` given an absolute path would replace the root instead of
-///  hanging the place under it.
+///  so a reader that names the file says the same words in a report either way,
+///  and `Path::join` given an absolute path would replace the root instead of hanging the place under it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

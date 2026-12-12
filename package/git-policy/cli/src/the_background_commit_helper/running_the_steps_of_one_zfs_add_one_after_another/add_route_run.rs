@@ -4,8 +4,7 @@
 //!  the preflight,
 //!  the claim,
 //!  the phases a resume continues from,
-//!  and the end that repairs the new
-//!  worktree and hands its trash over.
+//!  and the end that repairs the new worktree and hands its trash over.
 //! Why:
 //!  The wrapper's one add path asks this before it builds a ladder,
 //!  and the ordinary path keeps every add on another filesystem,
@@ -26,13 +25,10 @@
 //!  because a decline that said nothing left a person taking Git's own checkout
 //!  for a clone (issue 6680).
 //!  A failed or killed add keeps the claim,
-//!  the slot and the locked
-//!  registration,
-//!  and the next add at the slot reads the record's phase and
-//!  continues from it
+//!  the slot and the locked registration,
+//!  and the next add at the slot reads the record's phase and continues from it
 //!  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
-//!  A0 to A12 and
-//!  W5 and W6 of the fourth check).
+//!  A0 to A12 and W5 and W6 of the fourth check).
 //!  The fallback that finishes a failed add with Git's own checkout is step 11's,
 //!  so this release refuses nothing it cannot resume.
 //!  The record's own writes and checks are `add_route_run_record.rs`'s,
@@ -113,10 +109,8 @@ pub const FILLED_NOTE: &str = "monochromatic-git-policy-cli: made the worktree a
 /// Why:
 ///  `None` is the answer for every add the route does not serve,
 ///  which is every add on another filesystem,
-///  every add in a checkout that is
-///  not the design's dataset,
-///  and every add whose source the fill's own restore
-///  would refuse until the settle that cleans up after it lands
+///  every add in a checkout that is not the design's dataset,
+///  and every add whose source the fill's own restore would refuse until the settle that cleans up after it lands
 ///  (`crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_source_the_restore_cannot_prove`).
 ///  A decline after the gate prints one line first,
 ///  naming the check that declined the add,
@@ -195,8 +189,7 @@ pub fn run_a_zfs_add(
 /// Why:
 ///  The decline is the preflight's,
 ///  and it stands before the claim,
-///  so a declined add leaves nothing this route would resume and reaches the
-///  ladder with nothing changed,
+///  so a declined add leaves nothing this route would resume and reaches the ladder with nothing changed,
 ///  carrying the line the entry point prints for it.
 fn run_the_route(
     route: &RouteFacts,

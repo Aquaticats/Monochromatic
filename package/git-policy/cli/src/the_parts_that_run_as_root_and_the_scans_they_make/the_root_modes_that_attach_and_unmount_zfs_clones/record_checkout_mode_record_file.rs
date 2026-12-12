@@ -8,10 +8,8 @@
 //! Why:
 //!  `record_checkout_mode.rs` decides which facts to write and would go over the
 //!  file-size limit carrying the file's own handling too,
-//!  and that decision reads and writes the record through these functions and
-//!  nothing else,
-//!  so a reader holds the file's permissions and its atomicity apart from the
-//!  proofs that choose the facts.
+//!  and that decision reads and writes the record through these functions and nothing else,
+//!  so a reader holds the file's permissions and its atomicity apart from the proofs that choose the facts.
 //!  Every refusal here is the record's own:
 //!  a folder another account could write,
 //!  a file that is not the record this route wrote,
@@ -46,8 +44,7 @@ use std::path::{
 ///  or nothing when the file is not there.
 /// Why:
 ///   The read refuses a file another account could write,
-///  and a file that is not the record this mode writes is a refusal rather than
-///  a difference,
+///  and a file that is not the record this mode writes is a refusal rather than a difference,
 ///  because a record nobody could read decides nothing.
 ///
 /// In TS you'd write (pseudocode):
@@ -155,8 +152,7 @@ pub(crate) fn read_record_owned_by(
 
 /// What:
 ///  Write the record,
-///  making its folder when that is absent and refusing one another account
-///  could write.
+///  making its folder when that is absent and refusing one another account could write.
 /// Why:
 ///   The record is root's,
 ///  so a folder or a file another account could rewrite would make every proof
@@ -291,8 +287,7 @@ fn make_the_record_folder(folder: &Path) -> Result<(), RecordCheckoutFailure> {
 /// Why:
 ///  The record decides which checkout the route places a mount under,
 ///  so the folder it stands in is part of the proof,
-///  and a folder another account could add a file to would let that account
-///  answer for the route.
+///  and a folder another account could add a file to would let that account answer for the route.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
