@@ -225,7 +225,7 @@ pub fn claim_all(
 /// ```ts
 /// const itemsOfUnit = (unit: Unit) => unit.paths.flatMap(itemUnlessAlreadyGone);
 /// ```
-fn items_of_unit(unit: &Unit) -> Result<Vec<Item>, String> {
+pub fn items_of_unit(unit: &Unit) -> Result<Vec<Item>, String> {
     let mut items = Vec::new();
     for path in &unit.paths {
         match item_of(path) {
