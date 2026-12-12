@@ -65,6 +65,17 @@ use std::path::{
 /// named in the coverage runbook.
 const SANOID_CONFIGURATION: &str = "/etc/sanoid/sanoid.conf";
 
+/// The service manager the doctor asks about the checkout's key loader.
+/// A fixture answers the same question without contacting the host.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) enum KeyUnitFiles {
+    /// Read the current boot's system manager over its own bus.
+    System,
+    /// The fixture's installed name or the reason it could not be read.
+    #[cfg(test)]
+    Fixture(Result<Option<String>, String>),
+}
+
 /// What:
 ///  Every place this machine's route facts are read from,
 ///  each held as a path this value owns.
@@ -114,6 +125,8 @@ pub(crate) struct TheRoutePlaces {
     /// The folder the boot and shutdown units are installed in,
     /// which the boot setup's check reads each planned file under.
     pub system_unit_directory: PathBuf,
+    /// How to find out whether the named key-loading service is installed.
+    pub key_units: KeyUnitFiles,
     /// The ZFS device the pool is read through.
     pub device: PathBuf,
     /// The kernel's table of the caller's own mounts.
@@ -159,6 +172,7 @@ impl TheRoutePlaces {
                 .map(|place| return PathBuf::from(place))
                 .collect(),
             system_unit_directory: PathBuf::from(SYSTEM_UNIT_DIRECTORY),
+            key_units: KeyUnitFiles::System,
             device: PathBuf::from(DEVICE_PATH),
             mount_table: PathBuf::from(MOUNTINFO_PATH),
             boot_identity: PathBuf::from(BOOT_ID_PATH),
@@ -204,6 +218,7 @@ impl TheRoutePlaces {
                 .map(|place| return below(root, Path::new(place)))
                 .collect(),
             system_unit_directory: below(root, Path::new(SYSTEM_UNIT_DIRECTORY)),
+            key_units: KeyUnitFiles::Fixture(Ok(None)),
             device: below(root, Path::new(DEVICE_PATH)),
             mount_table: below(root, Path::new(MOUNTINFO_PATH)),
             boot_identity: below(root, Path::new(BOOT_ID_PATH)),

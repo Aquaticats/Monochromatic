@@ -303,7 +303,7 @@ fn pass_detail(
             "the key-loading unit `{name}` exists and the gate requires it and starts after it"
         ),
         None => String::from(
-            "this machine has no key-loading unit for the checkout's encryption root, so the gate names none",
+            "this machine has no key-loading unit available for the checkout's encryption root, so the gate names none. If the checkout is encrypted, load the key before the gate starts",
         ),
     };
     let start: String = first_word_after(facts.gate.planned_text.as_str(), START_BOUND_PREFIX)

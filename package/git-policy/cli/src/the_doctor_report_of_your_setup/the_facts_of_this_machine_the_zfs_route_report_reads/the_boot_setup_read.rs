@@ -38,7 +38,7 @@ use super::one_look_at_a_path::the_path_state;
 /// The key-loading unit this machine's boot starts.
 use super::the_machines_pool_answers::the_key_loading_unit;
 /// The places every install path is read under.
-use super::the_route_places::TheRoutePlaces;
+use super::the_route_places::{KeyUnitFiles, TheRoutePlaces};
 /// The unknown a read that failed answers.
 use super::the_unknown_a_failed_read_answers::the_unknown_of;
 /// The values every unit text of the plan is built from,
@@ -150,7 +150,7 @@ pub(crate) fn the_boot_setup_read(reads: TheBootSetupRead<'_>) -> BootSetupFacts
         datasets,
         unread,
     } = reads;
-    let key_unit: Option<String> = the_unit_or_unknown(datasets, unread);
+    let key_unit: Option<String> = the_unit_or_unknown(&places.key_units, datasets, unread);
     let (gate, others): (PlannedFileReading, Vec<PlannedFileReading>) =
         the_planned_files(places, checkout, key_unit.as_deref(), unread);
     let nested: Vec<NestedDatasetSetting> = the_datasets_or_unknown(settings, unread);
@@ -163,10 +163,48 @@ pub(crate) fn the_boot_setup_read(reads: TheBootSetupRead<'_>) -> BootSetupFacts
 }
 
 /// What:
-///  The key-loading unit this machine's boot starts for the checkout,
-///  or nothing when the checkout dataset names no encryption root.
+///  Keep the per-dataset loader only if systemd can use its unit file.
 /// Why:
-///  the question is answered over the pool's own replies,
+///  A machine that loads the key before starting the gate may have no key-loading service.
+///  The encryption root alone establishes the possible unit name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return await manager.hasUnitFile(name) ? name : undefined;
+/// ```
+fn the_available_loader(
+    source: &KeyUnitFiles,
+    candidate: Option<String>,
+) -> Result<Option<String>, String> {
+    use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::talking_to_the_per_person_service_manager_over_the_session_bus::{
+        systemd_dbus::Bus,
+        systemd_dbus_manager_calls_and_error_names::EXCHANGE_WAIT,
+    };
+
+    let Some(name) = candidate else {
+        return Ok(None);
+    };
+    let available = match source {
+        KeyUnitFiles::System => {
+            let socket = Path::new("/run/dbus/system_bus_socket");
+            let manager = Bus::connect(socket, EXCHANGE_WAIT).map_err(|error| {
+                return format!("the key-loading service `{name}` could not be checked on {} ({error:?}). Check the system bus and run doctor again", socket.display());
+            })?;
+            manager.unit_file_is_available(&name).map_err(|error| {
+                return format!("systemd could not establish whether the key-loading service `{name}` is installed ({error:?}). Check the unit file and run doctor again");
+            })?
+        }
+        #[cfg(test)]
+        KeyUnitFiles::Fixture(answer) => answer.clone()?.as_ref() == Some(&name),
+    };
+    return Ok(available.then_some(name));
+}
+
+/// What:
+///  The key-loading unit this machine's boot starts for the checkout,
+///  or nothing when there is no encryption root or no available loader.
+/// Why:
+///  The name comes from the pool,
 ///  so it is asked where those replies live
 ///  (`super::the_machines_pool_answers::the_key_loading_unit`).
 ///  A reply nobody could read leaves the name unproved,
@@ -177,10 +215,13 @@ pub(crate) fn the_boot_setup_read(reads: TheBootSetupRead<'_>) -> BootSetupFacts
 /// const unit = theUnitOrUnknown(datasets, unread); // 'zfs-load-key@…service' | undefined
 /// ```
 fn the_unit_or_unknown(
+    source: &KeyUnitFiles,
     datasets: &[DatasetFacts],
     unread: &mut Vec<CheckReport>,
 ) -> Option<String> {
-    return match the_key_loading_unit(datasets) {
+    let available = the_key_loading_unit(datasets)
+        .and_then(|candidate| return the_available_loader(source, candidate));
+    return match available {
         Ok(named) => named,
         Err(why) => {
             unread.push(the_unknown_of(Check::ServiceUnit, why.as_str()));

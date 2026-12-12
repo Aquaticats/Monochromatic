@@ -175,7 +175,9 @@ fn a_machine_with_the_plan(
 ) -> (TheFixturesReaders, AScriptedPool, Vec<TheInstalledFile>) {
     // What:     the fixture's places, readers and checkout, at the design's own state.
     // Why:      Every place the gather reads comes from this value, so no read lands on this machine.
-    let fixture: TheFixturesReaders = TheFixturesReaders::made(name);
+    let mut fixture = TheFixturesReaders::made(name);
+    fixture.places.key_units =
+        super::super::the_route_places::KeyUnitFiles::Fixture(Ok(key_unit.map(String::from)));
     // What:     the plan's files written at the fixture's install paths.
     // Why:      A control that changes one file takes it from this list rather than spelling a path of its own.
     let installed: Vec<TheInstalledFile> = fixture.install_the_plan(key_unit);
@@ -444,6 +446,31 @@ fn an_encryption_root_without_a_key_service_accepts_the_installed_plan() {
     assert!(line.starts_with("zfs: service-unit: pass: "), "{line}");
     assert!(line.contains("has no key-loading unit"), "{line}");
     assert!(line.contains("load the key"), "{line}");
+}
+
+/// What:
+///  An unreadable manager leaves the service check unknown.
+/// Why:
+///  The gate without a key dependency is correct only if the manager confirms the loader is absent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(serviceUnitLine(encryptedCheckout, unavailableBus)).toContain("unknown");
+/// ```
+#[test]
+fn an_unreadable_key_service_lookup_does_not_claim_the_unit_is_absent() {
+    let scripted = AScriptedPool::a_healthy_machine().answering(
+        CHECKOUT_DATASET,
+        Reading::Read(DatasetBuilder::checkout().encrypted(KEY_LOADED).build()),
+    );
+    let (mut fixture, pool, _installed) =
+        a_machine_with_the_plan("boot-setup-key-manager-unreadable", scripted, None);
+    let failure = "the fixture could not read the manager";
+    fixture.places.key_units =
+        super::super::the_route_places::KeyUnitFiles::Fixture(Err(String::from(failure)));
+    let line = the_service_unit_line(&fixture, &pool);
+    assert!(line.starts_with("zfs: service-unit: unknown: "), "{line}");
+    assert!(line.contains(failure), "{line}");
 }
 
 /// What:
