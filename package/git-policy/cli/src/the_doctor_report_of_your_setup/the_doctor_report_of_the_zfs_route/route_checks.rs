@@ -54,6 +54,7 @@ use super::cancel_command_checks::CancelCommandFacts;
 use super::check_outcome::{
     Check,
     CheckReport,
+    unknown,
 };
 /// The checkout record the route's boot gate reads,
 /// and the read of it the gather made.
@@ -96,7 +97,16 @@ use super::staging_folder_checks::{
     check_staging_bind_propagation,
     check_staging_folder,
 };
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
+    CloneSlotRefusal,
+    WORKTREES_PARENT_NAMES,
+    WalkRefusalReason,
+};
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_clone_check::verify;
+use super::zfs_checks_reading::Reading;
+use std::path::{Path, PathBuf};
 use super::store_listing::{
+    RecordFacts,
     StoreListingFacts,
     check_staging_forms,
     check_store_entries,
@@ -257,6 +267,70 @@ pub struct RouteFacts {
 }
 
 /// What:
+///  Identify a single whole clone mounted at the recorded slot where the folder walk stopped.
+/// Why:
+///  The service's mount covers the directory whose identity the walk checks.
+///  The live report already reads the protected slot record, the pool and the mount table.
+///  A parent boundary, extra mount or unproved clone keeps the walk's original finding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const visible = cloneCoveringTheRecordedSlot(slot, facts);
+/// ```
+fn clone_covering_the_recorded_slot<'a>(
+    slot: &SlotIdentityFacts,
+    facts: &'a RouteFacts,
+) -> Option<&'a str> {
+    let Some(CloneSlotRefusal::Walk(walk)) = &slot.refusal else {
+        return None;
+    };
+    if walk.reason != WalkRefusalReason::BoundaryCrossed {
+        return None;
+    }
+    let parent: PathBuf = WORKTREES_PARENT_NAMES.iter().collect();
+    let relative = parent.join(&slot.slot);
+    if relative.as_os_str() != walk.component.as_str() {
+        return None;
+    }
+    let stored = facts
+        .store
+        .slots
+        .iter()
+        .find(|entry| return entry.name == slot.slot)?;
+    if !matches!(&stored.facts, RecordFacts::Read { recorded } if recorded == &slot.slot) {
+        return None;
+    }
+    let target = facts.mounts.checkout_path.join(relative);
+    let mut rows = facts
+        .mounts
+        .rows
+        .iter()
+        .filter(|row| return row.mount_point == target);
+    let row = rows.next()?;
+    if rows.next().is_some() || row.filesystem_type != "zfs" || row.root != Path::new("/") {
+        return None;
+    }
+    let container = facts
+        .datasets
+        .iter()
+        .find(|data| return matches!(data.role, DatasetRole::Container))?;
+    let dataset = facts.datasets.iter().find(|data| {
+        return matches!(data.role, DatasetRole::Clone) && data.name == row.source;
+    })?;
+    let Reading::Read(object) = &dataset.reading else {
+        return None;
+    };
+    if object.name != row.source {
+        return None;
+    }
+    let verified = verify(object, &container.name, &facts.mounts.checkout_dataset).ok()?;
+    if verified.slot != slot.slot {
+        return None;
+    }
+    return Some(row.source.as_str());
+}
+
+/// What:
 ///  Every report plan step 18's checks produce,
 ///  in print order.
 /// Why:
@@ -310,10 +384,14 @@ pub fn route_checks(facts: &RouteFacts) -> Vec<CheckReport> {
         check_parent_identity(&facts.parent_identity),
     ));
     for slot in &facts.slots {
-        reports.push(CheckReport::new(
-            Check::SlotIdentity,
-            check_slot_identity(slot),
-        ));
+        let outcome = match clone_covering_the_recorded_slot(slot, facts) {
+            Some(dataset) => unknown(format!(
+                "the ZFS clone `{dataset}` is mounted at slot `{}`. It hides the underlying folder, so its recorded identity cannot be checked while mounted. If a check is needed, run doctor again when the clone is unmounted.",
+                slot.slot
+            )),
+            None => check_slot_identity(slot),
+        };
+        reports.push(CheckReport::new(Check::SlotIdentity, outcome));
     }
     reports.push(CheckReport::new(
         Check::StoreEntries,

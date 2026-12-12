@@ -39,7 +39,9 @@ fn covered_slot() -> RouteFacts {
     let mut facts: RouteFacts = healthy_route_facts();
     // The live report reads the container's datasets and the mount table without a per-clone report.
     facts.clones.clear();
-    let clone_object = facts.datasets.iter_mut()
+    let clone_object = facts
+        .datasets
+        .iter_mut()
         .find(|dataset| return matches!(dataset.role, DatasetRole::Clone))
         .expect("the container lists a clone");
     let Reading::Read(object) = &mut clone_object.reading else {
@@ -141,10 +143,14 @@ fn doctor_keeps_the_boundary_finding_for_unproved_mounts() {
     unrecorded.store.slots.clear();
     finding(&unrecorded);
     let mut unchecked = covered_slot();
-    unchecked.datasets.retain(|dataset| return !matches!(dataset.role, DatasetRole::Clone));
+    unchecked
+        .datasets
+        .retain(|dataset| return !matches!(dataset.role, DatasetRole::Clone));
     finding(&unchecked);
     let mut other_origin = covered_slot();
-    let clone_object = other_origin.datasets.iter_mut()
+    let clone_object = other_origin
+        .datasets
+        .iter_mut()
         .find(|dataset| return matches!(dataset.role, DatasetRole::Clone))
         .expect("clone dataset");
     let Reading::Read(object) = &mut clone_object.reading else {
