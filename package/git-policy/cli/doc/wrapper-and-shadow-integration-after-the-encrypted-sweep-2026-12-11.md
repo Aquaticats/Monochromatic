@@ -379,3 +379,44 @@ All nine checks selected for the label and its documentation passed on Kubernete
 The formatter and both Clippy tasks also passed.
 This visibility change followed publication and has no command output of its own.
 The release workflow builds the distributed binaries separately.
+
+## Released tools checked on 2026-12-12T03:36:49+00:00
+
+Codex verified the GitHub assets and committed the generated lock entries.
+This record is unapproved.
+The checks cover Linux x86-64 execution and the archive bytes for Linux AArch64.
+No AArch64 process ran in these checks.
+
+- `git-policy-cli` shipped `0.6.1-alpha.69` with the Sanoid corrections.
+  `bd04ee4041` replaced the `0.6.1-alpha.68` pin from `0ec93a7934`.
+- `cargo-shadow` shipped `0.1.5-alpha.43` through publication run `48921757539`.
+- `search-shadow` shipped `0.2.3-alpha.10` through publication run `48921296794`.
+- `pnpm-shadow` shipped `0.1.3-alpha.8` through publication run `48921004435`.
+- `mpm-shadow` shipped `0.2.7-alpha.44` through publication run `48921502432`.
+
+The [compute decision](../../../../doc/decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md)
+records which jobs used the existing cluster.
+The first Kubernetes job verified the five releases at `0ec93a7934` and their checksum files.
+The build job checked both replacement Git archives against the updated lock on download and again from cache.
+All ten URLs and digests at `bd04ee4041` matched GitHub.
+In the isolated checkout `toolchain:lock:check` verified 69 entries.
+`toolchain:outdated` found no change to any of the five entries.
+The unrelated local `rumdl` change stayed outside both commits.
+
+### Controls that failed and were repaired
+
+At `ca2ae13d2a` the Git run passed 13753 tests and failed one with 65 skipped.
+The failing documentation check expected the report to leave Sanoid disconnected.
+`0a54e26181` required both guides to describe the connected check.
+It passed alone and in the source checks.
+These targeted results do not turn the original full run green.
+
+When Cargo tried to stop a group that had already ended,
+the kernel could report `No such device (os error 19)` on `cgroup.kill`.
+The implementation at `ade55e28ff` checks whether work remains before announcing a fallback.
+The Cargo run passed 1555 tests and skipped 30.
+Genuine errors still appear.
+
+At `15c74d50dc` the guest drivers restrict compilation to the test targets their arms use.
+After the indentation correction at `95dfa807d7`,
+the Git package type check passed and Oxlint reported zero warnings and errors across the eight edited drivers.

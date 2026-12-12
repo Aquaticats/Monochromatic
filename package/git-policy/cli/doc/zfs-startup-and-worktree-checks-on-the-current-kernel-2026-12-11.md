@@ -451,3 +451,29 @@ The workstation was neither migrated nor rebooted.
 [link-check]: doctor-and-the-installed-zed-event-link.md
 [rehearsal]: ../../../../doc/runbook/zfs-checkout-migration-and-boot-setup.md
 [stale-plan]: when-systemd-keeps-the-migration-path-after-rollback.md
+
+## Real kernel checks on 2026-12-12T03:36:04+00:00
+
+Codex used a disposable Ubuntu 24.04 guest running OpenZFS `2.4.4-1`.
+The [integration record](wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md)
+covers the released report and the flags selected by the test builds.
+This record is unapproved.
+
+- The step 21 guest arm emitted all 20 required markers.
+  Both checkouts had the expected dependency inside the project.
+- The doctor arm emitted all 32 required markers.
+  The release and the test fixture now read the pool GUID from the pool.
+  The fixture installs the ZED event link to the executable.
+  An older guest can have a regular file there.
+  Inspect that path before reusing such a guest.
+  The fixture refuses an occupied path instead of overwriting it.
+- The Sanoid arm emitted all 13 required markers with the installed control and the measured version.
+  The arm leaves the file-backed pool in its disposable guest.
+  Destroying that guest removed the fixture.
+- The release archive `0.6.1-alpha.69` showed the changes for a wrong property and a wrong configuration value.
+  The [reproduction](../../../../doc/troubleshooting/git-doctor-omitted-the-sanoid-correction.md)
+  includes the unknown case and the checks that the report made no repair.
+
+The guest driver finished its destroy step.
+The provider listing returned no guest with the run's name or the rented gate prefix.
+The workstation checkout has not been migrated.

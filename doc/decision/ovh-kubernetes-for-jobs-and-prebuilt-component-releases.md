@@ -52,6 +52,36 @@ A Git guest that had already compiled the integration tests supplied matching ex
 Codex checked the digest after both transfers and the guest ran the named tests.
 The test executables stay private to the run.
 
+## Worker and cache checks on 2026-12-12T03:40:58+00:00
+
+Codex used the `d2-8` node to verify the published archives while the `c3-32` node built Git's test targets.
+Only the latter needed a Rust compiler.
+The builder had 16 virtual CPUs and the job requested 13.
+The catalogue read by `mvm --backend ovh sizes --location BHS5 --server-type c3-32`
+gave CAD 0.68164 per hour before tax for an instance with local storage and a public IPv4 address.
+These are catalogue rates for the sizes.
+No invoice or comparison with a smaller build worker was available.
+
+The build kept the downloaded tools and a Cargo target directory across revisions in the same job.
+On an unchanged offline build of `a5b137be85`,
+Cargo marked 334 of 334 artifacts fresh.
+The cache disappeared with the job.
+Use versioned GitHub archives and the lock's digest across jobs.
+Keep builds that enable test switches out of the installation path.
+No compiled test executable was attached to a release.
+
+The Kubernetes job and the ZFS guest had different C libraries.
+The test build targeted the guest's glibc 2.39.
+Codex checked the transfer digest before running the named tests in the guest.
+The guest supplied the kernel and mounts.
+The cluster did the builds and source checks.
+
+The provider reported no pools at 2026-12-12T03:40:37+00:00.
+Kubernetes had no nodes.
+The test namespace was empty but its deletion still needed the metrics API.
+Keep the last worker until the namespace is gone.
+The [integration record][checks] records the cleanup and installation checks.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
