@@ -3195,8 +3195,7 @@ fn a_no_config_pattern_is_not_the_switch_that_stops_the_read() {
         String::from_utf8_lossy(&without_config.stderr)
     );
     assert!(
-        String::from_utf8_lossy(&without_config.stdout)
-            .contains("REAL --no-config -e --no-config"),
+        String::from_utf8_lossy(&without_config.stdout).contains("REAL --no-config -e --no-config"),
         "the typed switch did not reach the real tool"
     );
 }
