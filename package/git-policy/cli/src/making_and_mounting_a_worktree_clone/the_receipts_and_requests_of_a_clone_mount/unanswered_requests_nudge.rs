@@ -1,32 +1,14 @@
 //! What:
-//!  The nudge a command asks for on behalf of a waiting clone:
-//!  the gap after which one attempt is due,
-//!  the claim whose link decides which command of a burst owns it,
-//!  which is the whole of the command's part:
-//!  the helper that writes the claim's nonce is step 22's,
-//!  with the helper's own mode and the gaps below.
+//!  Claim a retry of a waiting clone's request when its last attempt is old enough.
+//!  The exclusive link decides which command may offer the attempt to the commit server.
 //! Why:
-//!  A nudge is one change of the clone's sweep nonce,
-//!  and the command must not wait for the gate,
-//!  the device or the write,
-//!  so the command claims an attempt and a detached helper pays the route
-//!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
-//!  "How often,
-//! and the burst" and V17).
-//!  The gap doubles from the first to the longest and stops there,
-//!  and a request that nothing can answer is nudged for as long as it stands,
-//!  which the project accepted with its cost
-//!  ("A further answer:
-//! how long a lost request keeps being nudged").
-//!  This file is compiled only under the `zfs-lost-event-nudge` feature,
-//!  which is off:
-//!  the first gap,
-//!  the longest gap and the helper's run are step 22's,
-//!  and `the_gaps` answers nothing until they are measured.
+//!  The caller can continue without waiting for the kernel check or the property write.
+//!  The interval doubles to the project's ceiling and stays there until the request is answered.
+//!  See `doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const gaps = theGaps(); if (!gaps) return;
+//! const gaps = theGaps();
 //! if (!isDue(attempt, written, now, gaps)) return;
 //! const claim = claimTheNextAttempt(folder, entry); // one link winner
 //! ```
@@ -50,11 +32,8 @@ use std::time::{
 ///  The two gaps one entry's attempts are spaced by,
 ///  and the delay after which a waiting command nudges for itself.
 /// Why:
-///   No number ships from here:
-///  measurement M8 sizes all three,
-///  because they decide what a command pays and what one nudge costs root
-///  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
-///  "The measurement owed").
+///  The observed prompt waits size the first gap and a waiting command's own delay.
+///  The longest gap bounds the rate of root sweeps for a request nothing can answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -74,22 +53,30 @@ pub(crate) struct TheGaps {
 }
 
 /// What:
-///  The gaps this build ships,
-///  which is none:
-///  step 22 answers them from M8 with the measurement beside each number.
+///  Use the measured schedule unless a test build supplies a complete override.
 /// Why:
-/// A build used for measurement accepts its inputs only through the test-only switches.
-/// Neither the installed build nor a missing input supplies a default.
+///  At the guest's 50 ms polling interval the first boundary after the observed 219 ms wait is 250 ms.
+///  The project chose 30 seconds with 28 mounted clones and an unwritable receipt.
+///  See `doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md`
+///  and `package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const theGaps = () => undefined; // step 22: { first, longest, waitDelay }
+/// const gaps = measurementOverride() ?? { first: prompt, waitDelay: prompt, longest: ceiling };
 /// ```
-pub(crate) fn the_gaps() -> Option<TheGaps> {
-    #[cfg(feature="test-only-switches")]
-    return measurement_gaps(crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text);
-    #[cfg(not(feature = "test-only-switches"))]
-    return None;
+pub(crate) fn the_gaps() -> TheGaps {
+    const PROMPT_WAIT: Duration = Duration::from_millis(250);
+    #[cfg(feature = "test-only-switches")]
+    if let Some(gaps) = measurement_gaps(
+        crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text,
+    ) {
+        return gaps;
+    }
+    return TheGaps {
+        first: PROMPT_WAIT,
+        longest: Duration::from_secs(30),
+        wait_delay: PROMPT_WAIT,
+    };
 }
 
 /// The measured delays are inputs to a disposable fixture.
@@ -244,11 +231,10 @@ fn claim_if(
 ///  The command offers one message after winning the next claim.
 ///  Only the commit server opens the device,
 ///  and a command that lost the link writes nothing more and prints nothing.
-///  A build whose gaps are not measured asks for nothing at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const gaps = theGaps(); if (!gaps) return;
+/// const gaps = theGaps();
 /// if (!isDue(...)) return; claimTheNextAttempt(folder, entry);
 /// ```
 pub(crate) fn ask_for_a_nudge(
@@ -257,7 +243,7 @@ pub(crate) fn ask_for_a_nudge(
     entry: &RequestEntry,
     offer: &mut dyn FnMut(String, String),
 ) -> Option<EntryName> {
-    let gaps: TheGaps = the_gaps()?;
+    let gaps: TheGaps = the_gaps();
     return claim_and_offer(folder, name, entry, SystemTime::now(), &gaps, offer);
 }
 

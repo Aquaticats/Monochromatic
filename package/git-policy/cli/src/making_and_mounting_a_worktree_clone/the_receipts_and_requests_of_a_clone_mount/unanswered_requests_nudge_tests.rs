@@ -171,7 +171,7 @@ fn the_ordinary_schedule_leaves_prompt_waits_alone_and_limits_later_retries() {
         wait_delay: first,
         longest,
     };
-    assert_eq!(the_gaps(), Some(expected));
+    assert_eq!(the_gaps(), expected);
     let requests = folder("a-due-command-without-an-override");
     let entry = waiting();
     let name = requests.record_the_request(&entry).expect("the wait stands");
@@ -317,8 +317,7 @@ fn one_name_has_one_link_winner() {
 ///  answered,
 ///  and the clone's trigger survives it.
 ///  The killed process is a `sleep` the control owns,
-///  which stands in the helper until step 22 brings the helper's own mode and
-///  spawn:
+///  standing in for a commit server that never records its result.
 ///  what the folder must show is the claim and the attempt under it,
 ///  whatever process failed to record.
 #[test]

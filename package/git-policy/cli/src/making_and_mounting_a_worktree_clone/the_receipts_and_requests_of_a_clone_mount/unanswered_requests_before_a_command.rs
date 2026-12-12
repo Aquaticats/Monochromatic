@@ -16,10 +16,8 @@
 //!  a command that cannot write its `.git` leaves the trigger unavailable for
 //!  its own repository,
 //!  and the next trigger or `doctor` recovers the clone.
-//!  The nudge itself stands behind its compiled switch:
-//!  `ask_for_a_nudge` is called only in a build that turns
-//!  `zfs-lost-event-nudge` on,
-//!  which step 22 does once M8 sizes the gaps.
+//!  Linux enables `zfs-lost-event-nudge` by default.
+//!  Without it the command still retires requests answered by a receipt.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

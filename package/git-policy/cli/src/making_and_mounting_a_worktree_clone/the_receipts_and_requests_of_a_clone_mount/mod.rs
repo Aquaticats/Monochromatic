@@ -215,8 +215,7 @@ pub mod unanswered_requests_refusals;
 pub mod unanswered_requests_folder;
 
 /// The nudge a command asks for on a waiting clone's behalf,
-/// compiled only where the `zfs-lost-event-nudge` switch is on,
-/// which is off until step 22 sizes its gaps with M8.
+/// enabled in the ordinary Linux build through `zfs-lost-event-nudge`.
 #[cfg(feature = "zfs-lost-event-nudge")]
 pub(crate) mod unanswered_requests_nudge;
 

@@ -109,25 +109,26 @@ impl RecordedWait {
     /// What:
     /// Check the delay only after an unsuccessful observation and before sleeping again.
     /// Why:
-    /// The ordinary build has no delay and makes no extra receipt or socket call.
+    /// Once a receipt answers the request there is no reason to ask the server to retry.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// if (gaps) wait.whenDue(elapsed, gaps, receipts, offer);
+    /// wait.whenDue(elapsed, gaps, receipts, offer);
     /// ```
     pub(crate) fn still_waiting(
         &mut self,
         elapsed: Duration,
     ) {
         #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
-        if let Some(gaps) = the_gaps()
-            && self.pending.is_some()
-            && elapsed >= gaps.wait_delay
         {
+            let gaps = the_gaps();
+            if self.pending.is_none() || elapsed < gaps.wait_delay {
+                return;
+            }
             let Some(common) = self.folder.path().parent().map(Path::to_path_buf) else {
                 return;
             };
-            self.when_due(elapsed,&gaps,&ReceiptsFolder::live(),&mut |attempt,claim| {
+            self.when_due(elapsed, &gaps, &ReceiptsFolder::live(), &mut |attempt, claim| {
                 crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::service_zfs_retry_request::offer(&common,attempt,claim);
             });
         }
