@@ -274,16 +274,29 @@ fn a_timed_out_probe_reports_its_progress_and_still_blocks_the_sweep() {
             "{message}"
         );
     }
-    for progress in ["", "last-finished none\nin-flight none\n"] {
-        let refusal: ProbeRefusal = probe_standing(
-            format!("{header}{progress}").as_str(),
-            boot.as_str(),
-            path,
-        )
-        .expect_err("missing progress still blocks the sweep");
+    for (progress, expected) in [
+        ("", "no step in progress was recorded"),
+        (
+            "last-finished none\nin-flight none\n",
+            "no completed step was recorded",
+        ),
+        (
+            "last-finished unmount\nin-flight \n",
+            "last completed step was `unmount`",
+        ),
+        (
+            "in-flight closing-scan\n",
+            "step in progress was `closing-scan`",
+        ),
+    ] {
+        let refusal: ProbeRefusal =
+            probe_standing(format!("{header}{progress}").as_str(), boot.as_str(), path)
+                .expect_err("missing progress still blocks the sweep");
         let message: String = refusal.message();
         assert!(
-            message.contains("timed-out") && !message.contains("`none`"),
+            message.contains("timed-out")
+                && !message.contains("`none`")
+                && message.contains(expected),
             "{message}"
         );
     }
