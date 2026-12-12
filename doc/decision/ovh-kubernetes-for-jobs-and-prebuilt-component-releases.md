@@ -200,7 +200,8 @@ Only provider billing can establish the actual charge.
 ### Reclaim the reboot checks at 2026-12-12T13:13:00+00:00
 
 After the Kubernetes job succeeded,
-Codex confirmed zero test namespaces, worker nodes and node pools.
+Codex confirmed zero test namespaces,
+worker nodes and node pools.
 The local access file and temporary identifiers were removed.
 The guest shut down cleanly and OVHcloud confirmed deletion of the enclosing machine.
 A separate listing found no VM under that run's prefix.
