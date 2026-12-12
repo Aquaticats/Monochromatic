@@ -35,6 +35,8 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
 [checkout-checks]: ../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md
 [owner-answers]: ../decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md
 [checkout-page]: ../runbook/zfs-checkout-migration-and-boot-setup.md
+[split-result]: the-split-of-the-git-wrapper-handed-to-another-model-for-three-days.md
+[compute]: ../decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md
 
 ## How the work is laid out
 
@@ -64,20 +66,14 @@ Neither an initiative nor a sub-initiative is ever an entry in the task list.
 Each is the owner's,
 and each stays in force until the owner changes it.
 
-- The wrapper's split comes first,
-  ahead of the ZFS route,
-  by the owner's words of 2026-12-07:
-  "Prioritize the split.
-  Because we're losing tons of money and time on this."
-  and "Make decisions yourself until after the split."
-  It is finished when the command that reads the tree says so and the owner declares it,
-  not when a round merges.
-  Until then wrapper feature rounds that have not started wait,
-  the coordinating session decides what it would otherwise ask,
-  and every answer it gives the owner says how many of the split's thirteen rounds read done
-  (`doc/planning/a-hold-placed-for-a-goal-lifts-only-when-a-command-reads-the-goal-as-reached.md`,
-  recorded at 2026-12-07T19:20:04-05:00).
-- The ZFS route comes first among the rest.
+- At 2026-12-10T11:49:04-05:00 the owner declared the split finished.
+  The [split handover][split-result] records the passing tree check and the decision.
+  Questions held in [the owner list](questions-for-the-owner.md) stay there until the owner opens the review.
+- Follow the [compute and release decisions][compute] for the wrapper and shadows.
+  Use OVHcloud Kubernetes for work it can run,
+  save guest machines for tests that require them,
+  and use the published archives for installs.
+- The ZFS route comes first among the remaining work.
   Heavy use of worktrees waits for it,
   by the owner's word of 2026-11-18:
   "We shouldn't use worktrees heavily before we implement the zfs parts for the git wrapper."
