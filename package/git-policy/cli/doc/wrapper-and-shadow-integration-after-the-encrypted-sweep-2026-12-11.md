@@ -1658,8 +1658,7 @@ It judged all 43,844 idle trees and kept them.
 The separate age policy removed 18,769 units and reported 9.91 GiB.
 The service reported 171 unreadable pin files or ledgers and retired no dated compiler.
 
-The [empty directory rule](../../../cargo-shadow/cli/README.md#keeping-the-build-folders-lean)
-kept every compiler.
+The [empty directory rule][lean-empty] kept every compiler.
 Nineteen distinct recorded workspace names led to three empty test directories.
 A private fixture with those 19 ledgers reproduced all 171 checks.
 A read-only view of the real checkouts and host processes gave the following results
@@ -1689,6 +1688,7 @@ The installed directory was absent on inspection.
 Using that compiler again can require another download.
 No scheduler setting or unmounted filesystem check changed.
 
+[lean-empty]: ../../../cargo-shadow/cli/README.md#keeping-the-build-folders-lean
 [keyring84]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [git84]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.84
 [git83]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.83

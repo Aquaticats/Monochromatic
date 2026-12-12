@@ -90,8 +90,7 @@ fn expected_claim(
 /// Check the live clone and distinguish evidence of a superseded request from a failed read.
 /// Why:
 /// A recycled name does not prove the old clone is gone.
-/// Only an absent intent or a different nonce on
-/// the same clone can end a stale wait after its deadline.
+/// Only an absent intent or a different nonce on the same clone can end a stale wait after its deadline.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

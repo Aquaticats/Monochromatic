@@ -43,9 +43,7 @@ pub struct MountRequest {
 /// What:
 ///  Why a receipt on the file is not this request's answer.
 /// Why:
-///   A stale result is another request's answer,
-///  and the caller must know which field differed rather than wait on a file
-///  it believes is its own.
+/// The caller needs to know which field identifies the receipt as another request's answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -135,8 +133,7 @@ pub enum ReceiptStanding {
 /// Why:
 ///   The comparison is one place,
 ///  so the live wait and every control decide the same way,
-///  and the dataset GUID is checked first because the file name already
-///  names it.
+///  and the dataset GUID is checked first because the file name already names it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
