@@ -367,6 +367,14 @@ const held = machines.find(function sameName(machine: Machine,): boolean {
 
 if (verb === 'list') {
   /**
+   A failed listing before a run can claim a guest.
+   */
+  const refused = await control({ controlName: 'list-exit', },);
+  if (refused !== '') {
+    console.error('stand-in mvm: cannot list machines',);
+    process.exit(Number(refused,),);
+  }
+  /**
    What the listing answers instead, and whether it answers it at all, once a destroy was asked for.
    */
   const failureAfterDestroy = await control({ controlName: 'list-exit-after-destroy', },);

@@ -11,6 +11,7 @@
 // Why the controls are all written: the stand-in reads every control file a scenario could set, so an empty file is
 //        the control a scenario did not set, and no existence test stands between a scenario and its meaning.
 
+import { spawnSync, } from 'node:child_process';
 import {
   mkdir,
   readFile,
@@ -95,6 +96,7 @@ const CONTROL_NAMES: readonly string[] = [
   'disappear-after-listings',
   'exec-exit',
   'exec-message',
+  'list-exit',
   'list-exit-after-destroy',
   'listings-seen',
 ];
@@ -178,7 +180,7 @@ export type Run = {
  @returns the environment the step's `mvm` calls are given
  */
 async function writeTheScenario({ scenario, }: {
-  readonly scenario: Scenario;
+  readonly scenario: Omit<Scenario, 'bounds'>;
 },): Promise<Readonly<Record<string, string>>> {
   await rm(
     WORK,
@@ -336,6 +338,53 @@ function whatTheStepSaid({
   catch (caught) {
     return String(caught,);
   }
+}
+
+/**
+ Run a whole recipe with the same private machine store as the isolated create step.
+ Only the stand-in and Node are reachable on its search path.
+
+ @param scenario - listing and command answers from the stand-in
+
+ @param step - command that takes responsibility for its guest
+
+ @returns process refusal, provider calls and surviving machines
+
+ @throws Error when starting the recipe fails
+ */
+export async function runTheGuestRecipe({ scenario, step, }: {
+  readonly scenario: Omit<Scenario, 'bounds'>;
+  readonly step: 'all' | 'arm';
+},): Promise<Run> {
+  /**
+   Start the actual command, so a refusal returned by create also reaches the outer cleanup code.
+   */
+  const result = spawnSync(
+    process.execPath,
+    [
+      join(
+        import.meta.dirname,
+        'run-fixture.ts',
+      ),
+      step,
+      '--backend',
+      scenario.backend,
+      '--name',
+      scenario.machineName ?? 'guest-a',
+      '--log-dir',
+      LOG_FOLDER,
+    ],
+    {
+      env: await writeTheScenario({ scenario, },),
+      encoding: 'utf8',
+    },
+  );
+  if (result.error !== undefined)
+    throw result.error;
+  return {
+    said: result.status === 0 ? '' : result.stderr,
+    ...await whatTheStandInAnswered(),
+  };
 }
 
 /**
