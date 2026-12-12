@@ -534,7 +534,7 @@ version = "0.1.3"
 
 [[package]]
 name = "monochromatic-mpm-shadow"
-version = "0.2.7-alpha.43"
+version = "0.2.7-alpha.44"
 dependencies = [
  "clap",
  "flate2",
