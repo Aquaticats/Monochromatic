@@ -1241,13 +1241,14 @@ fn a_worktree_removed_in_the_second_it_was_added_goes_around_its_volume() {
 }
 
 /// What:
-///  A subvolume with a registered submodule keeps its worktree and its repository and prints one reason.
+///  Resuming an interrupted removal leaves the new submodule repository and the nested volume in place.
 /// Why:
-///  An ordinary folder goes straight to Git. Only the subvolume runs the checks before a destroy.
+///  A fresh proof leaves a registered submodule to Git. A resumed removal must make its own check.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const volume = await addWorktree();
+/// interruptRemoval(volume);
 /// const repository = registerSubmodule(volume);
 /// expect(refusalCount(remove(volume))).toBe(1);
 /// expect(repository.head).toExist();
@@ -1260,7 +1261,7 @@ fn a_subvolume_whose_registration_keeps_a_submodule_is_refused_once() {
         remove(&fixture);
         return;
     }
-    let repo: PathBuf = a_repository_with_rules(&fixture, "");
+    let repo: PathBuf = a_repository_with_rules(&fixture, "snap/\n");
     let added: Observed = run_wrapped(
         &fixture,
         &repo,
@@ -1270,10 +1271,10 @@ fn a_subvolume_whose_registration_keeps_a_submodule_is_refused_once() {
     let topic: PathBuf = fixture.root.join("topic");
     assert!(is_subvolume_root(&topic).expect("probe"));
     age_tracked_files(&fixture, &topic);
-    let registration: String =
-        String::from_utf8(git(&fixture, &topic, &["rev-parse", "--absolute-git-dir"]).stdout)
-            .expect("the fixture's Git directory");
-    let library: PathBuf = Path::new(registration.trim_end()).join("modules/library");
+    let volume: PathBuf = a_volume_at(&topic, "snap", "kept across the interrupted removal");
+    let before: Vec<String> = tree_of(&volume);
+    let record: PathBuf = killed_in_the_pass(&fixture, &repo, &topic);
+    let library: PathBuf = the_registration_of(&repo, &topic).join("modules/library");
     std::fs::create_dir_all(&library).expect("a repository in the registration");
     git(&fixture, &library, &["init", "--quiet", "--bare"]);
     let refused: Observed = run_wrapped(&fixture, &repo, &["worktree", "remove", "../topic"]);
@@ -1284,7 +1285,8 @@ fn a_subvolume_whose_registration_keeps_a_submodule_is_refused_once() {
         1,
         "only the caller reports the refusal: {said}",
     );
-    assert!(topic.join("tracked.txt").is_file());
+    assert!(record.is_file());
+    assert_eq!(tree_of(&volume), before);
     assert!(library.join("HEAD").is_file());
     assert!(listing(&fixture, &repo).contains("/topic\n"));
     remove(&fixture);
