@@ -49,6 +49,7 @@ import { guest, } from '../../bin/mvm-guest-script.ts';
 import { installThePlan, } from './boot.ts';
 
 import {
+  checkoutPath,
   fixtureRoot,
   installedProgram,
   migrationImage,
@@ -154,6 +155,17 @@ type MigrationStep = {
  ```
  */
 const writeTheUnitsForTheMigratedCheckout: string = `${installedProgram} monochromatic-git-policy-cli zfs-root write-boot-units --checkout ${migrationCheckout} --replace`;
+
+/**
+ A preexisting service file can survive rollback even after Git and the checkout record look right.
+ Ask the running manager which checkout would trigger the boot service.
+ */
+function requireLoadedCheckout(checkout: string,): readonly string[] {
+  return [
+    'loaded_checkout=$(systemctl show --value --property=RequiresMountsFor reconcile-git-worktree-clone-mounts.service)',
+    `test "$loaded_checkout" = "${checkout}"`,
+  ];
+}
 
 /**
  The environment every step starts with.
@@ -300,6 +312,7 @@ const steps: readonly MigrationStep[] = [
       // root mode").
       writeTheUnitsForTheMigratedCheckout,
       'systemctl daemon-reload',
+      ...requireLoadedCheckout(migrationCheckout,),
       'systemctl show --property=TimeoutStartUSec,TimeoutStopUSec,DropInPaths,CanReload reconcile-git-worktree-clone-mounts.service',
       // The page's own note: verify reports one line per unit whose mount unit the manager learned from the mount table,
       // and this checkout is a mount the manager learns that way.
@@ -334,8 +347,10 @@ const steps: readonly MigrationStep[] = [
       `chmod 0644 ${configurationPath}`,
       `rm --force ${checkoutRecord}`,
       `${installedProgram} monochromatic-git-policy-cli zfs-root record-checkout --checkout /home/zfs-step19-fixture/home/monochromatic-git-checkout || true`,
-      'echo "STEP19-MIGRATION rolled-back=yes"'
+      ...requireLoadedCheckout(checkoutPath,),
+      'echo "STEP19-MIGRATION rolled-back=yes"',
     ],
+    markers: ['STEP19-MIGRATION rolled-back=yes',],
   },
 ];
 
