@@ -804,15 +804,9 @@ fn a_stop_after_the_unmount_says_the_clone_left_its_slot_and_the_way_back() {
 }
 
 /// What:
-///  The stop a failed unmount whose step is the handler's own holder word prints
-///  the sentence for a holder an ordinary removal ends none of.
+///  A holder refusal explains how to free the mount without guessing a force count.
 /// Why:
-///  The handler refuses an ordinary removal at a holder it found before its first mount call
-///  (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`,
-///  "The owner's answer of 2026-12-07:
-///  root scans at every removal"),
-///  and the two forces that end such a holder are that removal's way forward,
-///  so the sentence every other failed step prints would tell a person the opposite of what their next run does.
+///  Even a caller that supplied two forces can receive this step.
 #[test]
 fn the_stop_a_handler_s_holder_word_names_says_what_ends_the_holder() {
     let stop: RemovalStop = RemovalStop::UnmountFailed {
@@ -823,7 +817,7 @@ fn the_stop_a_handler_s_holder_word_names_says_what_ends_the_holder() {
     };
     let said: String = stop.message();
     for expected in [
-        "fewer than two forces were given",
+        "another mount of the clone",
         "the clone stays at its slot",
         "the handler answered `cancelled` with errno 0",
         "run the removal again",
@@ -835,6 +829,7 @@ fn the_stop_a_handler_s_holder_word_names_says_what_ends_the_holder() {
         );
     }
     for unwanted in [
+        "fewer than two forces were given",
         "`doctor` prints the holders it finds",
         "no force count reaches the holder that stopped this unmount",
         "could not",

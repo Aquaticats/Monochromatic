@@ -39,18 +39,11 @@ pub(super) fn the_holders_sentence(stop: &RemovalStop) -> String {
 }
 
 /// What:
-///  The sentence a removal prints when the handler stopped before its first
-///  mount call over a holder its scan named,
-///  the removal carrying fewer than two forces.
+///  Explain a mount the root handler still sees before an unmount.
 /// Why:
-///  The handler files the scan beside its receipt and this sentence is all a
-///  person sees of it,
-///  so the sentence says what the file holds and the two ways forward:
-///  end the holder,
-///  or run the removal with the two forces that hand the holders to the forced
-///  arm.
-///  An ordinary removal ends no holder,
-///  so the stop is the clone's own protection and not a fault of the machine's.
+///  The receipt names the step and carries no force count.
+///  The user may already have tried two forces.
+///
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -58,7 +51,7 @@ pub(super) fn the_holders_sentence(stop: &RemovalStop) -> String {
 /// ```
 pub(super) fn the_holder_the_handler_named(said: &str) -> String {
     return format!(
-        "The root handler found another mount of the clone before its first mount call. This removal left the holder running because fewer than two forces were given. No mount changed and the clone stays at its slot.\n{said}\nEnd the job that holds the mount or let it finish, then run the removal again. With two forces the removal can end tasks selected by a fresh scan. Unsaved work can be lost. The removal protects its own command, the account's user manager, the control groups above its own unit and the machine's first process."
+        "The root handler found another mount of the clone before its first mount call. The handler stopped and the clone stays at its slot.\n{said}\nCheck which job keeps the mount. Let it finish or save its work and stop it, then run the removal again. With two forces the removal can end tasks selected by a fresh scan. Unsaved work can be lost. If a private mount remains, even two forces stop here."
     );
 }
 

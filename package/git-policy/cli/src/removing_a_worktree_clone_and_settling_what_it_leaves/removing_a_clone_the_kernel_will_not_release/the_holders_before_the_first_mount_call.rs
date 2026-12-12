@@ -4,7 +4,7 @@
 //!  the scan file published beside the receipt,
 //!  and the answer the count this removal carried makes of what the scan named:
 //!  the read-only preflight over every holder namespace for a forced removal,
-//!  and one refusal for an ordinary removal that ends no holder.
+//!  and a refusal for a surviving mount under any force count.
 //! Why:
 //!  "No forced removal may end a process or change a mount before it knows it can
 //!  finish with every holder namespace it will meet.
@@ -34,6 +34,8 @@
 //!  and the force word keeps only its other part:
 //!  an ordinary removal ends no holder and alters no holder namespace,
 //!  so a holder the scan named stops it before its first mount call.
+//!  A successful forced preflight leaves mounts unchanged too. A surviving
+//!  copy must stop the handler before a less privileged scan can miss it.
 //!  A scan's own unfinished reads refuse nothing
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 //!  "One answer of 2026-12-01:
@@ -83,7 +85,7 @@ use super::the_sentence_of_a_refusal_of_the_read::{
     refused_by_a_locked_holder,
     the_blind_spots,
     the_copy_the_slot_states,
-    the_holders_an_ordinary_removal_leaves,
+    the_mounts_the_preflight_still_sees,
     the_sentence_of_a_refused_namespace,
 };
 use super::the_tasks_a_holder_namespace_has::AHolderNamespacesTasks;
@@ -258,10 +260,14 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
                 .as_str(),
             );
         }
-        if !at.forced {
-            return the_holders_an_ordinary_removal_leaves(&scan, at);
+        // Read every forced refusal before the generic holder report. The plan is read-only.
+        // Even a task with no open path can keep a private mount after a successful preflight.
+        if at.forced
+            && let Some(refusal) = self.the_preflight_of(&scan, at)
+        {
+            return Some(refusal);
         }
-        return self.the_preflight_of(&scan, at);
+        return the_mounts_the_preflight_still_sees(&scan, at);
     }
 
     /// What:

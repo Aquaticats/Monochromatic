@@ -285,10 +285,8 @@ impl RemovalStop {
                 "the clone is proved destroyed and the settle finished, and the removal's own records could not go: {} ({said}). Nothing is destroyed again by a later run. Ways forward: remove what the message names once you have read it; the plan is the last witness and is removed only after the binding's files are proved gone.",
                 path.display()
             ),
-            // What: the handler's own word for a holder it found before an ordinary removal's first mount call, which
-            //       is the one failed unmount a force count does pass.
-            // Why:  two forces are that holder's ending, so the sentence every other failed step prints would tell a
-            //       person the opposite of what their next run does.
+            // What: the handler still sees another mount before its first mount call.
+            // Why: the receipt cannot tell us how many forces the caller supplied.
             //
             // In TS you'd write (pseudocode):
             // ```ts

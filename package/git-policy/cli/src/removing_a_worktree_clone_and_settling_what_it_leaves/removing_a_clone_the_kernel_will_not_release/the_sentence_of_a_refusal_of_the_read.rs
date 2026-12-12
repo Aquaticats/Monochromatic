@@ -247,27 +247,16 @@ pub(super) fn refused_by_a_locked_holder(
 }
 
 /// What:
-///  The turn's refusal where the scan named a holder and this removal ends none,
-///  or nothing where it named none.
+///  Refuse the mounts that remain at the root handler's unmount turn.
 /// Why:
-///  The owner answered on 2026-12-07 that root scans at every removal,
-///  so an ordinary removal files the same scan a forced one does and stops at
-///  a holder in another mount namespace before its first mount call,
-///  because ending a holder or moving a copy out of a namespace happens only
-///  under two forces.
-///  The holder's mounts are the scan's own,
-///  and the sentence names each of them,
-///  so a person can end the process or unit that keeps it.
-///  It says a mount namespace keeps a copy and never that the namespace is
-///  another one,
-///  because a scan whose own namespace could not be read names every namespace
-///  as a holder.
+///  Reading and weighing a private copy does not release it. The other account
+///  may not be able to see the namespace when it checks again before a delete.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const refused = theHoldersAnOrdinaryRemovalLeaves(scan, slot);   // undefined when the scan named none
+/// const refusal = theMountsThePreflightStillSees(scan, slot);
 /// ```
-pub(super) fn the_holders_an_ordinary_removal_leaves(
+pub(super) fn the_mounts_the_preflight_still_sees(
     scan: &HolderScan,
     at: &TheSlotTheBindIsAbout<'_>,
 ) -> Option<UnmountOutcome> {
@@ -278,30 +267,24 @@ pub(super) fn the_holders_an_ordinary_removal_leaves(
     return Some(UnmountOutcome::Refused {
         step: String::from(RefusalWord::HolderHeld.word()),
         errno: 0,
-        said: the_sentence_of_the_holders_an_ordinary_removal_leaves(named.as_str(), scan),
+        said: describe_remaining_mounts(named.as_str(), scan, at.forced),
         mount: None,
     });
 }
 
 /// What:
-///  The sentence an ordinary removal prints for the holders a scan named:
-///  every mount of the clone in another namespace,
-///  the task each was read through,
-///  what the removal changed,
-///  and the ways forward.
+///  Name each mount that kept the clone in use and how to release it.
 /// Why:
-///  A removal ends no holder without two forces,
-///  so a person's next act is either to free the holder or to ask for those
-///  words,
-///  and a sentence that named neither would leave them where the timeout left
-///  them before this read existed
-///  (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`,
-///  "How the person is told when the scan finds a holder").
-///  The line a person runs again is the one function this crate already spells,
-///  so both sentences that name it spell it one way.
-fn the_sentence_of_the_holders_an_ordinary_removal_leaves(
+///  A caller that already asked for two forces needs to hear what is still mounted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const message = describeRemainingMounts({ slot, scan, forced });
+/// ```
+fn describe_remaining_mounts(
     slot: &str,
     scan: &HolderScan,
+    forced: bool,
 ) -> String {
     let mut held: String = String::new();
     for holder in &scan.holders {
@@ -334,6 +317,14 @@ fn the_sentence_of_the_holders_an_ordinary_removal_leaves(
             " {unfinished} read(s) of the scan could not be completed, and the scan's own file beside the receipt names them.\n"
         )
     };
+    if forced {
+        return format!(
+            "A private copy of {} is still mounted after the checks for two forces. The handler stopped before changing a mount.\n\
+             {held}{incomplete}\
+             Check which job keeps the mount, let it finish or stop it after saving its work, then retry the removal.\n",
+            quoted(slot),
+        );
+    }
     return format!(
         "the removal of {} stopped before it changed anything: a mount namespace keeps a copy of the clone, and this removal ends no holder, because fewer than two forces were given.\n\
          {held}{incomplete}\
