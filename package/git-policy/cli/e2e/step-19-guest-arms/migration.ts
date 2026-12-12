@@ -3,16 +3,13 @@
  layout the guest can throw away: its own pool, its own home dataset, a real Git history with a linked worktree at the
  checkout path, and one dataset mounted inside it.
 
- Each step is one guest command with `set -x`, so its log holds the command it ran and what the command answered, which is
- the evidence the runbook asks a person to keep. Every deletion path here is written literally (`AGENTS.md` rule `RLW`),
- because this arm removes its own pool, image and folder at the end.
+ Each step runs as root in the disposable guest and records the commands and their answers.
+ The guest must have its boot layout and checkout record. The migration pool and paths must be unused.
+ Rollback keeps the migration pool, its home snapshot and both images for inspection until guest disposal.
 
- The page's commands are run as the guest's root without `sudo`: the page's own first line says every step runs as root, and
- `sudo` is not installed in the guest.
-
- The page's "Write the units" section gains the command that writes them, which no run of this arm typed before: the
- page's own line, with `--replace` because this guest's unit folder already holds the plan the boot arm wrote for
- another checkout.
+ The runbook's unit writer takes `--replace` here because this guest already serves another checkout.
+ The driver saves the boot plan before the switch, checks the manager's live checkout on each side,
+ and restores the saved files and mount dependencies before it unmounts the temporary checkout.
 
  After that step and before the page's rollback, one step reads what a person would read next: the report the installed
  program's own `doctor` prints with the migrated checkout as its working directory, the section's marker line, one line
@@ -21,8 +18,7 @@
  run rather than a green one whose lines nobody counted
  (`package/git-policy/cli/SPEC.md`, "The ZFS route's checks"; rule `TRV`).
 
- That reading is the one arm this page's migration had left unshown, and it is a reading no run had taken. Three planted
- faults take it red, each named by `STEP19_MIGRATION_DOCTOR_FAULT` in the driver's own environment and each put back before
+ The driver can plant faults named by `STEP19_MIGRATION_DOCTOR_FAULT` in its own environment and put them back before
  the step ends: a configuration naming the boot layout's checkout instead of the migrated one, the checkout record taken
  away before `doctor` runs, and one check's line dropped from the section by a build of this crate with that line removed.
  The faults exist so the reading is shown able to fail, and they change nothing a release run does: a run that names no
