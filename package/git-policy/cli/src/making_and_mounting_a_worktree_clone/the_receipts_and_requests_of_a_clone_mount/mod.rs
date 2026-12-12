@@ -100,10 +100,9 @@
 //!   the helper's recorded outcome,
 //!   and the removal of a clone's attempts.
 //! - `unanswered_requests_nudge.rs`:
-//!   the gaps,
-//!   the claim whose link decides the one owner,
-//!   and the outcome a helper records,
-//!   compiled only under the nudge switch.
+//!   the gaps and the claim whose link decides the one owner.
+//! - `unanswered_requests_after_a_nudge.rs`:
+//!   the helper's durable outcome and retirement of earlier attempts.
 //! - `unanswered_requests_before_a_command.rs`:
 //!   the check one forwarded command makes,
 //!   one `stat` when nothing waits,
@@ -211,6 +210,10 @@ pub mod unanswered_requests_folder;
 /// which is off until step 22 sizes its gaps with M8.
 #[cfg(feature = "zfs-lost-event-nudge")]
 pub(crate) mod unanswered_requests_nudge;
+
+/// The helper's result and retirement of earlier attempts of the same request.
+#[cfg(feature = "zfs-lost-event-nudge")]
+mod unanswered_requests_after_a_nudge;
 
 /// The check one forwarded command makes in its repository's folder of
 /// unanswered requests:

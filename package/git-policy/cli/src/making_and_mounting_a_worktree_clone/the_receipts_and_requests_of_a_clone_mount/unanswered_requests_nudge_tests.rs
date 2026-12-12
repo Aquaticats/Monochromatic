@@ -362,11 +362,6 @@ fn a_helper_killed_before_it_records_leaves_the_claim_and_the_attempt_under_it()
     );
 }
 
-/// A common directory the wrapper cannot write in stops the command there:
-/// no staging write,
-/// no link,
-/// no claim,
-/// and no line.
 /// A killed helper may leave both a readable claim and an empty attempt.
 /// The next result must be readable before either lower name goes.
 #[test]
@@ -429,6 +424,11 @@ fn a_late_helper_cannot_replace_the_same_attempt_number_of_another_request() {
     assert_eq!(requests.the_entries(), [(new, current)]);
 }
 
+/// A common directory the wrapper cannot write in stops the command there:
+/// no staging write,
+/// no link,
+/// no claim,
+/// and no line.
 #[test]
 fn a_common_directory_the_command_cannot_write_in_claims_nothing() {
     let requests: UnansweredRequests = folder("nudge-read-only");

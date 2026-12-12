@@ -70,7 +70,7 @@ pub(crate) const REQUESTS_FOLDER_NAME: &str = "zfs-unanswered-requests";
 const FOLDER_MODE: u32 = 0o700;
 
 /// Only the account that asked for the mount may read or change its record.
-const ENTRY_MODE: u32 = 0o600;
+pub(super) const ENTRY_MODE: u32 = 0o600;
 
 /// What:
 ///  The folder of unanswered requests of one repository,
