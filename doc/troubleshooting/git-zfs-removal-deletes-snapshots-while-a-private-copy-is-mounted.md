@@ -107,7 +107,42 @@ a different source and a service scan with only the expected slot.
 The caller still takes its own fresh reading.
 Commit `8531668aba` removed the claim that every cancellation followed a failed unmount.
 
-Sonnet returned its weekly limit instead of a release verdict.
-The guest verification and release qualification remain open and unapproved.
+## Released refusal and retry at 2026-12-12T16:55:14+00:00
+
+Codex checked the x86-64 release `0.6.1-alpha.79` at both ends in a disposable encrypted guest.
+
+- With a private mount in another process's namespace,
+  ordinary and single-force removal refused.
+  Two forces also refused,
+  both with no mount below that copy and with a child mount.
+  Each attempt left the clone,
+  snapshot GUID,
+  contents,
+  registration,
+  service record and mounts in place.
+  The service recorded the holder under a new request.
+- A `0.6.1-alpha.78` client and the new service also kept the copy.
+  The old client's hint about the force count was inaccurate.
+- The new client and an old service exercised the later guard.
+  The unmount receipt matched the scan's request.
+  The scan reported a remaining private holder and no incomplete reads.
+  The client cancelled removal and a fresh mount receipt confirmed reattachment.
+  The snapshot survived.
+  A separate warning about the missing staging claim directory still needs investigation.
+- Once the private holder exited,
+  ordinary removal succeeded.
+  The wrapper named the two snapshots it removed.
+  The clone,
+  registration and removal plan were gone.
+  The slot identity record remained.
+  The check also reported 200 incomplete namespace reads.
+  Incomplete reads alone do not prove a holder under the current policy.
+  A separate clone with a snapshot and no private holder also passed.
+
+The checks are unapproved.
+Sonnet returned its weekly limit before giving a release verdict.
+See the [unattended startup results][probe] for the separate boot failure.
+
+[probe]: git-zfs-start-probe-timeout-reports-no-step.md
 
 [words]: git-zfs-removal-reports-snapshot-loss-before-any-delete.md

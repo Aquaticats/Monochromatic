@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## ZFS checkout readiness at 2026-12-12T15:39:41+00:00
+## ZFS checkout readiness at 2026-12-12T16:55:14+00:00
 
 Codex checked the merged wrapper and shadows in disposable environments.
 The [integration record][wrapper-checks] distinguishes the failed whole run from the passing focused checks.
@@ -27,19 +27,18 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
   Verify backup and Sanoid coverage and live event delivery before relying on them.
   The [snapshot check](../runbook/zfs-sanoid-coverage-and-the-space-guard.md) records the current guard settings.
   An off-machine restore and coverage of a future child dataset remain unverified.
-- The installed workstation wrapper reports `0.6.1-alpha.78`.
+- The installed workstation wrapper reports `0.6.1-alpha.79`.
   The [integration record][wrapper-checks] covers both unattended boots and removal recovery.
-  Both boots passed the [startup probe](../troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md).
+  Restore reliable [cold startup](../troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md).
+  The released probe missed its deadline twice on unattended boots and passed on manual retry.
   Codex verified the [approved dataset check][trusted-dataset] on a [changed device number][device-refusal].
-  The published reboot and removal checks passed in the guest.
   The published service also refused an unbindable checkout and recovered on a private mount.
   Keep an older record without enough evidence blocked after a device change.
   The owner decides release qualification and chooses the migration and reboot windows.
   Use the [setup runbook][checkout-page] for the current checks and rollback procedure.
 - The [cancellation and retry checks][snapshot-loss] passed in the guest.
-  Keep two-force removals away from [clones with private mount copies][private-loss].
-  Check that the service refuses before the first mount change and that the client requires the matching scan.
-  Repeat both loss cases with the candidate and check the successful retry.
+  Both ends protected [clones with private mount copies][private-loss] in the encrypted guest.
+  Investigate the missing staging directory warning on recovery with an older service.
 - Measure storage on the workstation pool only once the checkout is on its own dataset.
 
 [private-loss]: ../troubleshooting/git-zfs-removal-deletes-snapshots-while-a-private-copy-is-mounted.md

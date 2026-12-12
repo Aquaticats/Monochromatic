@@ -200,6 +200,34 @@ grep -E '^(boot|time|verdict|verdict-step|in-flight|last-finished) ' /run/git-wo
 journalctl --boot --unit=reconcile-git-worktree-clone-mounts.service --no-pager
 ```
 
+## Encrypted guest with the released wrapper at 2026-12-12T16:55:14+00:00
+
+Codex saw `verdict timed-out` on two uninstrumented cold starts with `0.6.1-alpha.79`.
+The reported steps were `move` and `closing-scan`.
+On the first boot the encrypted checkout mounted but the worktree did not.
+The readiness file was absent.
+Starting the same unit again without changing the binary or the datasets restored the worktree.
+That retry does not qualify unattended startup.
+
+The guest used a virtiofs root and its own encrypted pool.
+A scheduler trace of the worker reported 31% of its interval running.
+Its other time included both runnable waits and blocked calls.
+A separate system call trace counted 644 mount namespace links and 644 followed thread roots.
+The worker opened 35 mount tables before it exited.
+The root lookups took 16.5% of that traced interval.
+Another instrumented boot counted 656 links and 656 root lookups,
+30 mount tables and 22.4% in root lookups.
+The trace included entry and exit for each counted lookup.
+The worker reached the closing scan in both traces.
+These fractions describe instrumented failures only.
+They do not isolate the cause of the difference between boots.
+The uninstrumented starts identify a real failure independent of the tracing.
+
+Keep the existing deadline and refusal controls.
+Check whether reading roots only when selecting a mount table can preserve the reader order,
+all namespace visits and the full holder checks.
+Codex's verification remains unapproved.
+
 ## What does not work
 
 `verdict-step none` alone does not identify a timeout.
