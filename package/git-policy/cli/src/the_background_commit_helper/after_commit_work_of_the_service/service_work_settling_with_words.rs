@@ -29,9 +29,27 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     DONE,
     FAILED,
 };
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::MAX_TRIES;
 use std::path::Path;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
+
+/// What:
+///  What the queue does when a retryable item's claim expires.
+/// Why:
+///   Recovery counts this attempt before it compares the count with `MAX_TRIES`.
+/// The journal must not promise a further run once the record is due to move to `failed`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const step = tries + 1 < MAX_TRIES ? 'pending' : 'failed';
+/// ```
+fn when_the_claim_expires(tries: u32) -> &'static str {
+    if tries.saturating_add(1) < MAX_TRIES {
+        return "the record returns to the queue when its claim expires";
+    }
+    return "the retry limit is reached and the record moves to failed when its claim expires";
+}
 
 /// What:
 ///  Settle one item whose kind answers with words rather than a push:
@@ -43,7 +61,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// so the account of them is one function.
 /// A retried item is settled by nothing here:
 /// its claim keeps its lease,
-/// and the lease running out is what returns the record to `pending` with one more try
+/// and the lease running out returns the record to `pending` or moves it to `failed` at the limit
 /// (`work_item_recovery.rs`),
 /// which is the retry the answer asked for.
 ///  The look that kept it answers that moment as when to look at this directory again
@@ -105,7 +123,7 @@ pub(crate) async fn settle_with_the_words(
             say_it_failed(
                 kind,
                 &item,
-                format!("{reason}; this is tried again when its claim runs out").as_str(),
+                format!("{reason}. {}", when_the_claim_expires(item.item.tries)).as_str(),
             );
             return Some(held);
         }

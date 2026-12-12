@@ -176,6 +176,29 @@ fn settled_in(
 }
 
 /// What:
+///  Check the journal at the same boundary the queue uses to give up a record.
+/// Why:
+///   A failed offline install promised another attempt on its final try.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// assert(whenTheClaimExpires(MAX_TRIES - 1).includes('failed'));
+/// ```
+#[test]
+fn the_last_retryable_failure_names_the_end_of_the_record() {
+    for tries in 0..MAX_TRIES {
+        let words: &str = super::when_the_claim_expires(tries);
+        if tries + 1 == MAX_TRIES {
+            assert!(words.contains(FAILED), "{words}");
+            assert!(!words.contains("returns to the queue"), "{words}");
+        } else {
+            assert!(words.contains("returns to the queue"), "{words}");
+            assert!(!words.contains(FAILED), "{words}");
+        }
+    }
+}
+
+/// What:
 ///  A deletion the handler answers with a retryable failure is settled by nothing:
 /// its record keeps its claim,
 /// which a later round takes back with one more try.
