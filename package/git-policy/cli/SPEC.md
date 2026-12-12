@@ -11425,24 +11425,34 @@ holding the fields the intent carries and the attempt's outcome:
 The folder is the account's own and never root's,
 and no entry carries a path.
 
-An entry is written whole under a staging name of a dot and 32 lowercase
-hexadecimal digits made with `O_EXCL`,
-synced and linked to its attempt's name,
-and the staging name is removed after the link;
-a writer's staging name is its own,
-so a killed writer's leftover blocks no later writer.
-An entry is read without following a link,
-only as a regular file of the account's own and private to it,
-bounded to one page,
-and refused as corrupt if a longer file stands there.
-A reader takes a clone's highest readable attempt and uses the highest readable
-lower one where an attempt above it is empty,
-and the next claim takes the number one past the highest attempt name present,
-empty or readable.
+The wrapper opens the private directory without following a link,
+checks the owner and permissions on the open directory and uses that handle to list and change its files.
+A writer creates a staging file with `O_EXCL`.
+Its name is a dot followed by 32 lowercase hexadecimal digits.
+The writer syncs the initial wait,
+links the file under the attempt name and removes only the staging name it created.
+An unsuccessful publication leaves the previous wait in place.
+A published wait supersedes the older attempts for its clone.
+A claim for a retry skips the sync and keeps the preceding attempts in case a crash leaves the new file empty.
 
-An entry is removed when the receipt answers it,
-by the command that read it,
-and by the wait whose request was answered before it reports.
+A reader accepts only a regular private file owned by the account.
+It refuses links,
+records larger than one page,
+invalid UTF-8 and a dataset identifier different from the one in the filename.
+A command reads the highest readable attempt of each clone.
+Before claiming or removing attempts it verifies the request again using the same directory listing.
+It can skip a private file proven empty after a crash.
+An unreadable later request prevents the change.
+A claim takes the number after the highest name present,
+including empty attempts.
+The first reader to link that name wins.
+A command that now sees a different attempt or request leaves it alone.
+The original `written-at` stays with the request.
+The retry interval starts at the modification time of the file the wrapper actually read.
+
+A command that sees an answering receipt or a wait that verifies its mount removes the answered attempts.
+Cleanup checks the nonce,
+operation and dataset again so a racing wait for the same clone survives.
 No age removes an entry that still stands,
 and the `doctor` report of step 18 reads the folder and removes the known
 staging names.
