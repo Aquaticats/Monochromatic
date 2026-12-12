@@ -63,6 +63,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_test_records::record_at;
 use monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_git_words::PERSON_LOCK_WORDS;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
@@ -545,48 +546,75 @@ fn a_lock_word_from_a_declined_source_leaves_the_add_to_the_ladder() {
     git(nested.as_path(), &["init", "--quiet"]);
     std::fs::write(nested.join("inside.txt"), b"inside\n").expect("the repository's own file");
     let context: GitContext = git_context();
-    let arguments: Vec<OsString> = [
-        String::from("worktree"),
-        String::from("add"),
-        String::from("--lock"),
-        route.destination.display().to_string(),
-        String::from("main"),
-    ]
-    .iter()
-    .map(OsString::from)
-    .collect();
-    let answer: Result<Answered<Vec<String>>, StepRefusal> = run_the_route(
-        &route,
-        &plan,
-        &context,
-        std::path::Path::new(REAL_GIT),
-        arguments.as_slice(),
-        &[],
-    );
-    // What: the decline the runner answers, or a panic naming the add it served or the refusal it printed, ...
-    let decline: Decline = match answer {
-        Ok(Answered::Declined(decline)) => decline,
-        Ok(Answered::Served(lines)) => panic!(
-            "the route served an add from a source its own restore cannot prove and printed {lines:?}"
-        ),
-        Err(refusal) => panic!(
-            "the route fails an add given `--lock` from a source it declines, so the ladder never makes the worktree Git's `--lock` asks for: {}",
-            refusal.message
-        ),
-    };
-    // What: the one line a person reads for this decline, ...
-    let line: String = decline.line();
-    assert!(
-        line.contains("nested/ holds a Git repository of its own"),
-        "the decline names the path the check found: {line}"
-    );
-    assert!(
-        !home_folder(route.common_dir.as_path()).exists(),
-        "the claim, and the record written after it, stay unwritten"
-    );
-    assert!(
-        !route.destination.exists(),
-        "the slot stays empty when the route declines"
-    );
+    for word in PERSON_LOCK_WORDS {
+        let given = std::str::from_utf8(word).expect("every lock word is ASCII");
+        let arguments: Vec<OsString> = [
+            String::from("worktree"),
+            String::from("add"),
+            String::from(given),
+            route.destination.display().to_string(),
+            String::from("main"),
+        ]
+        .iter()
+        .map(OsString::from)
+        .collect();
+        let answer: Result<Answered<Vec<String>>, StepRefusal> = run_the_route(
+            &route,
+            &plan,
+            &context,
+            std::path::Path::new(REAL_GIT),
+            arguments.as_slice(),
+            &[],
+        );
+        // What: the decline the runner answers, or a panic naming the add it served or the refusal it printed, ...
+        let decline: Decline = match answer {
+            Ok(Answered::Declined(decline)) => decline,
+            Ok(Answered::Served(lines)) => panic!(
+                "the route served an add from a source its own restore cannot prove and printed {lines:?}"
+            ),
+            Err(refusal) => panic!(
+                "the route fails an add given `{given}` from a source it declines, so the ladder never makes the worktree Git's `{given}` asks for: {}",
+                refusal.message
+            ),
+        };
+        // What: the one line a person reads for this decline, ...
+        let line: String = decline.line();
+        assert!(
+            line.contains("nested/ holds a Git repository of its own"),
+            "the decline names the path the check found: {line}"
+        );
+        assert!(
+            !home_folder(route.common_dir.as_path()).exists(),
+            "the claim, and the record written after it, stay unwritten"
+        );
+        assert!(
+            !route.destination.exists(),
+            "the slot stays empty when the route declines"
+        );
+        assert!(line.starts_with("managed add declined: "));
+        assert!(line.contains("the source the fill's own restore cannot prove"));
+        assert!(!line.contains(given));
+    }
     remove(root.as_path());
+}
+
+/// What:
+///  The same words a declined add hands to Git are refused for both fresh and resumed managed adds.
+/// Why:
+///  An independently locked registration would not carry the clone's expected lock reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(() => requireTheManagedLock(["--lock"])).toThrow();
+/// ```
+#[test]
+fn a_lock_word_from_a_served_source_keeps_the_routes_own_sentence() {
+    super::require_the_managed_lock(&[OsString::from("--detach")]).expect("a normal managed add");
+    for word in PERSON_LOCK_WORDS {
+        let given = std::str::from_utf8(word).expect("the option is ASCII");
+        let refusal = super::require_the_managed_lock(&[OsString::from(given)])
+            .expect_err("the wrapper must own a managed lock");
+        assert!(refusal.message.contains("takes the managed lock itself"));
+        assert!(refusal.message.contains(given), "{}", refusal.message);
+    }
 }

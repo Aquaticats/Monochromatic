@@ -35,10 +35,9 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const preflight = preflightTheAdd(route, plan, context, arguments); // declined: the ordinary add, with its line
+//! const preflight = preflightTheAdd(route, plan, context); // declined: the ordinary add, with its line
 //! ```
 
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_git_words::person_lock_word;
 use super::add_plan_stop::refuse_while_a_plan_stands;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_decline::{
     Answered,
@@ -78,7 +77,6 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     admit_attach,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
-use std::ffi::OsString;
 use std::os::unix::fs::MetadataExt as _;
 use std::path::PathBuf;
 
@@ -124,7 +122,6 @@ pub(crate) fn preflight_the_add(
     route: &RouteFacts,
     plan: &AddPlan,
     context: &GitContext,
-    arguments: &[OsString],
     devices: &dyn TheDeviceOpened,
 ) -> Result<Answered<Preflight>, StepRefusal> {
     let identity: WorktreeIdentity = WorktreeIdentity::MainWorktree {
@@ -197,26 +194,6 @@ pub(crate) fn preflight_the_add(
                 Decline::a_source_the_proof_could_not_read(reason),
             ));
         }
-    }
-    // What:
-    //  The person's own `--lock`, `--reason` or `--checkout` is refused here,
-    //  after the source's answer and before the device is opened.
-    // Why:
-    //  The sentence names a rule of the ZFS clone route, which takes the managed
-    //  lock itself, and a rule of a route that is not serving this add stops an
-    //  add another rung makes: the ladder hands the person's own words to Git,
-    //  whose `worktree add` takes the lock and the reason by itself
-    //  (`SPEC.md`, the ladder's forms).
-    //  So a source the route declines, which the check just before this one
-    //  answers, takes the ladder with its words instead of failing here (issue
-    //  6453).
-    //  The cost is the source check on every add this refusal ends, which the issue
-    //  accepts for the routing to be right.
-    if let Some(word) = person_lock_word(arguments) {
-        return Err(StepRefusal::refused(format!(
-            "the add names `{}`, and the ZFS clone route takes the managed lock itself. Ways forward: run the add again without `--lock`, `--reason` or `--checkout`",
-            word.to_string_lossy()
-        )));
     }
     let device: OpenedDevice = devices.open().map_err(StepRefusal::refused)?;
     let checkout: ObjectIdentity = device

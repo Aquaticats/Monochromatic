@@ -183,14 +183,35 @@ pub fn run_a_zfs_add(
 }
 
 /// What:
+///  Keep the managed registration's lock exclusive to the clone route.
+/// Why:
+///  Only an add that will create or resume a clone needs this lock.
+///  Checking before a decline prevented ordinary Git from taking the user's own lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (personLockWord(args)) throw new Error("the clone needs its own lock");
+/// ```
+fn require_the_managed_lock(arguments: &[OsString]) -> Result<(), StepRefusal> {
+    use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_git_words::person_lock_word;
+
+    if let Some(word) = person_lock_word(arguments) {
+        return Err(StepRefusal::refused(format!(
+            "the add names `{}`, and the ZFS clone route takes the managed lock itself. Ways forward: run the add again without `--lock`, `--reason` or `--checkout`",
+            word.to_string_lossy()
+        )));
+    }
+    return Ok(());
+}
+
+/// What:
 ///  The route's own run,
 ///  whose served add is the lines the person reads
 ///  and whose decline is the add the route gives up after its gate.
 /// Why:
-///  The decline is the preflight's,
-///  and it stands before the claim,
-///  so a declined add leaves nothing this route would resume and reaches the ladder with nothing changed,
-///  carrying the line the entry point prints for it.
+///  A source decline precedes the claim.
+///  A decline for a retained root identity requires the claim while the slot is checked.
+///  Both leave no new binding and pass the person's own lock words to Git.
 fn run_the_route(
     route: &RouteFacts,
     plan: &crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan,
@@ -202,8 +223,7 @@ fn run_the_route(
     let stops: Stops = Stops::from_environment().map_err(StepRefusal::refused)?;
     // The release opens the kernel's device behind the compatibility gate, as it always did.
     let devices: TheLiveDevice = TheLiveDevice;
-    let answered: Answered<Preflight> =
-        preflight_the_add(route, plan, context, arguments, &devices)?;
+    let answered: Answered<Preflight> = preflight_the_add(route, plan, context, &devices)?;
     // What: the match hands a served preflight on and returns a decline as it stands, ...
     let preflight: Preflight = match answered {
         Answered::Served(preflight) => preflight,
@@ -236,9 +256,8 @@ fn run_the_route(
     })?;
     let home_path: PathBuf = home_folder(route.common_dir.as_path());
     let mut claim = take_the_claim(home_path.as_path(), route.slot.as_str())?;
-    let generation: u64 = the_claims_generation(home_path.as_path(), route.slot.as_str())?;
-    let mut record: BindingRecord = match read_binding(home_path.as_path(), route.slot.as_str()) {
-        Ok(found) => resume_the_record(route, plan, arguments, found, generation)?,
+    let existing = match read_binding(home_path.as_path(), route.slot.as_str()) {
+        Ok(found) => Some(found),
         Err(RecordRefusalAtTheFile::Missing) => {
             if let Some(decline) =
                 super::a_slot_that_already_has_a_root_record::decline_a_fresh_add_the_handler_cannot_attach(route, &preflight.device)?
@@ -248,13 +267,22 @@ fn run_the_route(
                 )))?;
                 return Ok(Answered::Declined(decline));
             }
-            fresh_the_record(route, plan, arguments, &preflight, &home, generation)?
+            None
         }
         Err(refusal) => {
             return Err(StepRefusal::refused(
                 refusal.message(&home_path.join(format!("{}.binding", route.slot))),
             ));
         }
+    };
+
+    // Both a new clone and a resume need the wrapper's lock. All ordinary
+    // Git fallbacks have already returned with the user's options intact.
+    require_the_managed_lock(arguments)?;
+    let generation = the_claims_generation(home_path.as_path(), route.slot.as_str())?;
+    let mut record: BindingRecord = match existing {
+        Some(found) => resume_the_record(route, plan, arguments, found, generation)?,
+        None => fresh_the_record(route, plan, arguments, &preflight, &home, generation)?,
     };
     if record.phase == Phase::Filled {
         // The slot is a whole worktree, and a person reads its state, its dataset and the one next safe action rather

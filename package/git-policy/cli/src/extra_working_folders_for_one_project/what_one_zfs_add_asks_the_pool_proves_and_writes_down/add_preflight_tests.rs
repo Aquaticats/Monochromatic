@@ -79,7 +79,6 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan;
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_git_words::PERSON_LOCK_WORDS;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_decline::{
     Answered,
     Decline,
@@ -87,7 +86,6 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_gate::RouteFacts;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::StepRefusal;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
-use std::ffi::OsString;
 use std::path::PathBuf;
 
 /// What:
@@ -124,20 +122,6 @@ fn a_checkout_the_route_serves(name: &str) -> (PathBuf, RouteFacts, AddPlan) {
         checks_out_a_branch: true,
     };
     return (root, route, plan);
-}
-
-/// The words of the add these controls drive,
-/// which is the form the plan above was read from.
-fn the_adds_words(route: &RouteFacts) -> Vec<OsString> {
-    return [
-        String::from("worktree"),
-        String::from("add"),
-        route.destination.display().to_string(),
-        String::from("main"),
-    ]
-    .iter()
-    .map(OsString::from)
-    .collect();
 }
 
 /// The preflight makes the delegation read once,
@@ -273,13 +257,8 @@ fn the_preflight_reads_the_plan_after_the_device_opens_with_the_stops_sentence()
 fn the_preflight_opens_the_device_source_it_was_given() {
     let (root, route, plan): (PathBuf, RouteFacts, AddPlan) =
         a_checkout_the_route_serves("preflight-device-seam");
-    let refusal: StepRefusal = match preflight_the_add(
-        &route,
-        &plan,
-        &git_context(),
-        the_adds_words(&route).as_slice(),
-        &no_device(),
-    ) {
+    let refusal: StepRefusal = match preflight_the_add(&route, &plan, &git_context(), &no_device())
+    {
         Ok(_) => panic!(
             "this control's device source answers no device, so the route cannot serve the add"
         ),
@@ -425,13 +404,8 @@ fn an_uncommitted_file_is_a_source_the_preflight_serves() {
         source.dirty.is_some(),
         "the source check records the changes it will restore away"
     );
-    let refusal: StepRefusal = match preflight_the_add(
-        &route,
-        &plan,
-        &git_context(),
-        the_adds_words(&route).as_slice(),
-        &no_device(),
-    ) {
+    let refusal: StepRefusal = match preflight_the_add(&route, &plan, &git_context(), &no_device())
+    {
         Ok(_) => panic!("this fixture has no pool, so the preflight cannot prove the datasets"),
         Err(refusal) => refusal,
     };
@@ -454,134 +428,6 @@ fn an_uncommitted_file_is_a_source_the_preflight_serves() {
     );
     remove(root.as_path());
 }
-
-/// What:
-///  An add that names the person's own lock word from a source the route declines
-///  takes the ladder with its words,
-///  and reads no sentence of a route that is not serving it.
-/// Why:
-///  The refusal's sentence says the ZFS clone route takes the managed lock itself,
-///  which is a rule of that route:
-///  the ladder hands the person's words to Git,
-///  whose `worktree add` takes the lock and the reason by itself
-///  (`SPEC.md`,
-///  the ladder's forms).
-///  So a source the fill's own restore cannot prove declines before the route's own
-///  invocation rules are judged (issue 6453).
-///  Every word the constant names stands once on this side,
-///  because a refusal judged for one of them ahead of the source's answer would fail
-///  here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// for (const word of PERSON_LOCK_WORDS) expect(preflight(nestedRepositoryCheckout, wordsWith(word)).kind).toBe('declined');
-/// ```
-#[test]
-fn a_lock_word_from_a_declined_source_takes_the_ladder() {
-    for word in PERSON_LOCK_WORDS {
-        let given: &str = std::str::from_utf8(word).expect("every lock word is ASCII");
-        let (root, route, plan): (PathBuf, RouteFacts, AddPlan) = a_checkout_the_route_serves(
-            format!("preflight-declined-{}", given.trim_start_matches('-')).as_str(),
-        );
-        let nested: PathBuf = route.source_root.join("nested");
-        std::fs::create_dir(nested.as_path()).expect("the repository's directory");
-        git(nested.as_path(), &["init", "--quiet"]);
-        std::fs::write(nested.join("inside.txt"), b"inside\n").expect("the repository's own file");
-        let mut words: Vec<OsString> = the_adds_words(&route);
-        words.insert(2, OsString::from(given));
-        let answered: Answered<Preflight> = match preflight_the_add(
-            &route,
-            &plan,
-            &git_context(),
-            words.as_slice(),
-            &no_device(),
-        ) {
-            Ok(answered) => answered,
-            Err(refusal) => panic!(
-                "the route fails an add from a source its own restore cannot prove, in a sentence about `{given}`: {}",
-                refusal.message
-            ),
-        };
-        // What: the decline the preflight answered, or a panic naming the add it served, ...
-        let decline: Decline = match answered {
-            Answered::Declined(decline) => decline,
-            Answered::Served(_) => panic!(
-                "this fixture has no pool, so a served source would have been stopped by the pool's read, and `{given}` was not the reason"
-            ),
-        };
-        // What: the line the person reads for this decline, ...
-        let line: String = decline.line();
-        assert!(
-            line.starts_with("managed add declined: ")
-                && line.contains("the source the fill's own restore cannot prove")
-                && line.contains("nested/"),
-            "the decline names the check and the path it found, whatever lock word the add names (`{given}`): {line}"
-        );
-        assert!(
-            !line.contains(given),
-            "the decline says nothing of a lock rule this route is not serving the add under (`{given}`): {line}"
-        );
-        assert!(
-            !home_folder(route.common_dir.as_path()).exists(),
-            "the claim, and the record written after it, stay unwritten for `{given}`"
-        );
-        assert!(
-            !route.destination.exists(),
-            "the slot stays empty when the route declines an add given `{given}`"
-        );
-        remove(root.as_path());
-    }
-}
-
-/// What:
-///  An add that names the person's own lock word from a source the route serves is
-///  still refused in the route's own sentence.
-/// Why:
-///  The control beside this one shows a decline,
-///  and this one shows the same question answering a refusal,
-///  so the lock rule is not lost with the order:
-///  an add the route serves and that locked itself would leave a registration whose
-///  words the wrapper's proof cannot read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// expect(preflight(cleanCheckout, wordsWith('--lock'))).toThrow(/takes the managed lock itself/);
-/// ```
-#[test]
-fn a_lock_word_from_a_served_source_keeps_the_routes_own_sentence() {
-    let (root, route, plan): (PathBuf, RouteFacts, AddPlan) =
-        a_checkout_the_route_serves("preflight-served-lock-word");
-    let mut words: Vec<OsString> = the_adds_words(&route);
-    words.insert(2, OsString::from("--lock"));
-    let refusal: StepRefusal = match preflight_the_add(
-        &route,
-        &plan,
-        &git_context(),
-        words.as_slice(),
-        &no_device(),
-    ) {
-        Ok(_) => panic!(
-            "the route takes the managed lock itself, so an add it serves and that names `--lock` is refused before the claim"
-        ),
-        Err(refusal) => refusal,
-    };
-    assert!(
-        refusal.message.contains("takes the managed lock itself"),
-        "the sentence is the route's own: {}",
-        refusal.message
-    );
-    assert!(
-        refusal.message.contains("--lock"),
-        "the sentence names the word the person gave: {}",
-        refusal.message
-    );
-    assert!(
-        !home_folder(route.common_dir.as_path()).exists(),
-        "a refused add writes nothing, so the claim is not taken"
-    );
-    remove(root.as_path());
-}
-
 /// What:
 ///  A checkout holding an untracked Git repository of its own makes the preflight
 ///  decline the whole route,
@@ -613,19 +459,14 @@ fn an_untracked_repository_declines_the_preflight() {
     std::fs::create_dir(nested.as_path()).expect("the repository's directory");
     git(nested.as_path(), &["init", "--quiet"]);
     std::fs::write(nested.join("inside.txt"), b"inside\n").expect("the repository's own file");
-    let answered: Answered<Preflight> = match preflight_the_add(
-        &route,
-        &plan,
-        &git_context(),
-        the_adds_words(&route).as_slice(),
-        &no_device(),
-    ) {
-        Ok(answered) => answered,
-        Err(refusal) => panic!(
-            "the route fails an add from a source its own restore cannot prove: {}",
-            refusal.message
-        ),
-    };
+    let answered: Answered<Preflight> =
+        match preflight_the_add(&route, &plan, &git_context(), &no_device()) {
+            Ok(answered) => answered,
+            Err(refusal) => panic!(
+                "the route fails an add from a source its own restore cannot prove: {}",
+                refusal.message
+            ),
+        };
     // What: the decline this source earns, or a panic naming the add it served, ...
     let decline: Decline = match answered {
         Answered::Declined(decline) => decline,
@@ -687,19 +528,14 @@ fn a_directory_where_the_index_records_a_file_declines_the_preflight() {
     std::fs::remove_file(tracked.as_path()).expect("the file goes");
     std::fs::create_dir(tracked.as_path()).expect("the directory takes its name");
     std::fs::write(tracked.join("inside.txt"), b"inside\n").expect("a file inside it");
-    let answered: Answered<Preflight> = match preflight_the_add(
-        &route,
-        &plan,
-        &git_context(),
-        the_adds_words(&route).as_slice(),
-        &no_device(),
-    ) {
-        Ok(answered) => answered,
-        Err(refusal) => panic!(
-            "the route fails an add from a source its own restore cannot prove: {}",
-            refusal.message
-        ),
-    };
+    let answered: Answered<Preflight> =
+        match preflight_the_add(&route, &plan, &git_context(), &no_device()) {
+            Ok(answered) => answered,
+            Err(refusal) => panic!(
+                "the route fails an add from a source its own restore cannot prove: {}",
+                refusal.message
+            ),
+        };
     // What: the decline this source earns, or a panic naming the add it served, ...
     let decline: Decline = match answered {
         Answered::Declined(decline) => decline,
@@ -745,13 +581,8 @@ fn a_sparse_checkout_still_refuses_the_add() {
     std::fs::create_dir_all(info.as_path()).expect("the Git info folder");
     std::fs::write(info.join("sparse-checkout"), b"/*\n!/*/\n")
         .expect("the sparse-checkout patterns");
-    let refusal: StepRefusal = match preflight_the_add(
-        &route,
-        &plan,
-        &git_context(),
-        the_adds_words(&route).as_slice(),
-        &no_device(),
-    ) {
+    let refusal: StepRefusal = match preflight_the_add(&route, &plan, &git_context(), &no_device())
+    {
         Ok(_) => panic!("a sparse checkout is no source of a copy, so the route refuses it"),
         Err(refusal) => refusal,
     };
@@ -791,13 +622,8 @@ fn a_worktree_scope_configuration_still_refuses_the_add() {
         b"[gc]\n\tauto = 1\n",
     )
     .expect("the worktree-scope configuration");
-    let refusal: StepRefusal = match preflight_the_add(
-        &route,
-        &plan,
-        &git_context(),
-        the_adds_words(&route).as_slice(),
-        &no_device(),
-    ) {
+    let refusal: StepRefusal = match preflight_the_add(&route, &plan, &git_context(), &no_device())
+    {
         Ok(_) => {
             panic!("a worktree-scope configuration is no source of a copy, so the route refuses it")
         }
@@ -837,13 +663,8 @@ fn an_unfinished_merge_still_refuses_the_add() {
         b"0000000000000000000000000000000000000000\n",
     )
     .expect("the merge's mark");
-    let refusal: StepRefusal = match preflight_the_add(
-        &route,
-        &plan,
-        &git_context(),
-        the_adds_words(&route).as_slice(),
-        &no_device(),
-    ) {
+    let refusal: StepRefusal = match preflight_the_add(&route, &plan, &git_context(), &no_device())
+    {
         Ok(_) => panic!("an operation in progress is not dirt, so the route refuses the source"),
         Err(refusal) => refusal,
     };
