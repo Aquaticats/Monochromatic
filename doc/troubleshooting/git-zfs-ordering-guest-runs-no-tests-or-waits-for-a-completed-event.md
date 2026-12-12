@@ -39,8 +39,7 @@ With no matching lines,
 `grep --count` printed zero and the fallback printed a second zero.
 The replay also assumed the entire run started at zero.
 The stale case wrote the generic answer from the receipt waiter.
-The judge checks for replacement in
-`binary_zfs_lost_event_triggers_guest_tests.rs` at line 392.
+The judge requires replacement at `binary_zfs_lost_event_triggers_guest_tests.rs:392`.
 The detached step returned the markers,
 but the driver discarded that output and read a second file holding only the delivery trace.
 
