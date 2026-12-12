@@ -266,3 +266,13 @@ fn the_connect_bound_is_the_silence_a_working_service_keeps() {
         "a name nothing listens at takes no connection"
     );
 }
+
+/// A retry has no wait budget. A full listen queue has to return the kernel's refusal without polling it.
+#[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+#[test]
+fn a_zfs_retry_cannot_wait_for_space_in_the_commit_server_queue() {
+    let full = a_full_queue("retry-full");
+    let failure = connect_within_for(&Bind::Path(full.socket.clone()),Duration::ZERO)
+        .expect_err("the unserved listener has no room for the retry");
+    assert_eq!(failure.kind(),std::io::ErrorKind::WouldBlock);
+}
