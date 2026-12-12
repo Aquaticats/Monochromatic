@@ -319,3 +319,44 @@ clone and origin snapshot identifiers.
 A separate comparison of the records' `poolGuid` with the storage pool's own GUID failed.
 The field contained the root dataset's GUID.
 The restart checks only established that the bytes and the identities they checked survived.
+
+## Pool identity and real removal on 2026-12-11T19:35:13-05:00
+
+Codex repeated the restart checks on a fresh encrypted pool with the wrapper at `90cd4eb6c4`.
+The [pool identity report](zfs-pool-and-root-dataset-identities.md) records the original mismatch,
+the kernel read, the independent OpenZFS check and the refusals on both mounted and unmounted clones.
+No record or pool on the workstation was changed.
+
+### Repeat recovery with the corrected ID
+
+- The add and duplicate-add test passed.
+  `doctor` and the saved bindings agreed with `zpool get guid`.
+- The guest boot identifier changed after `systemctl reboot`.
+  The new kernel had no imported pool.
+  The boot case recovered the 1456-byte binding, then recovered it again after an explicit export and import.
+  The console again printed `systemd-shutdown[1]: Unable to finalize remaining file systems, ignoring.`
+  This is evidence of recovery across that request with the warning.
+- An empty replacement for the unmounted `boot-plant` directory at the same name changed inode 168 to 5.
+  The negative control failed on the slot identity as intended.
+- The isolated guest console reported `sysrq: Resetting`.
+  The boot identifier changed again.
+  The power case recovered its 1466-byte binding and the saved GUIDs matched the live objects.
+  The underlying storage stayed powered.
+
+### Real commands and teardown
+
+The wrapper's live guest tests produced 21 distinct passes across the lock, slot and removal cases.
+The checks covered an unmounted clone, single force, removal through a shell alias,
+changed lineage, a stale bookmark, a held snapshot and protections for a caller and a bystander.
+The handler completed the ordinary removal and the wrapper retired its records.
+One of the force cases failed a startup assumption.
+The [holder report](when-the-guest-reports-a-holder-before-it-enters-the-clone.md)
+records the failure on `90cd4eb6c4` and the successful targeted rerun at `5a1e117b36`.
+
+Both exported pool images kept their recorded SHA-256 across the separate slot and removal fixtures.
+The inner machine reported zero imported pools, datasets, ZFS mounts and active test processes.
+Both the virtual machine and its file server reported `ActiveState=inactive` and `MainPID=0`.
+The outer boot identifier stayed unchanged.
+The provider listed no machine with this run's prefix after deletion.
+These are verification results for owner review.
+They do not qualify physical power failure or authorize a checkout move.
