@@ -235,25 +235,25 @@ pub(super) fn plan_the_callers_removal(
 /// function planRemovalTargetAndForce(command?, commonDir?, current?): [string | undefined, number];
 /// ```
 pub(super) fn plan_removal_target_and_force(
-    command: Option<&ResolvedCommand>,
+    slot_command: Option<&ResolvedCommand>,
     common_dir: Option<&Path>,
-    current: Option<&Path>,
+    start_directory: Option<&Path>,
 ) -> (Option<PathBuf>, usize) {
-    let Some(command) = command.filter(|read| read.word() == b"worktree") else {
+    let (Some(command), Some(current)) = (slot_command, start_directory) else {
         return (None, 0);
     };
+    if command.word() != b"worktree" {
+        return (None, 0);
+    }
     // What: the directory Git starts in, read over Git's whole global table.
     // Why: the refusal reads every spelling of a removal, so a start directory the short ladder would not read
     //  must not hide the operand from it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (current === undefined) return [undefined, 0];
+    // if (command?.word() !== 'worktree' || current === undefined) return [undefined, 0];
     // const start = copyStartDirectory(command.arguments.slice(0, command.subcommandIndex), current);
     // ```
-    let Some(current) = current else {
-        return (None, 0);
-    };
     let start: Option<PathBuf> =
         copy_start_directory(&command.arguments[..command.subcommand_index], current);
     // What: the registered worktree the removal names, or nothing when the words name none this reading follows.
