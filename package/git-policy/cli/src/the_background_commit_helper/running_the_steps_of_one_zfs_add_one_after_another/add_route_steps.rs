@@ -49,7 +49,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     RequestEntry,
     RequestOutcome,
 };
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_folder::UnansweredRequests;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_during_a_wait::RecordedWait;
 
 /// What:
 ///  Make the clone when it is not there,
@@ -254,8 +254,6 @@ pub fn step_mount(
             record.clone_dataset
         )));
     }
-    let requests: UnansweredRequests =
-        UnansweredRequests::in_the_common_dir(steps.route.common_dir.as_path());
     let guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid =
         record.clone_guid.ok_or_else(|| {
             return StepRefusal::refused(String::from(
@@ -275,12 +273,16 @@ pub fn step_mount(
     // Why:  a wait killed before its deadline must leave the trigger a later command reads, and a `.git` this
     //       command cannot write in costs the trigger rather than the whole add, whose intent still runs the
     //       handler's own event (the design's V15, and L22's cost of the write on every add).
-    if let Err(refusal) = requests.record_the_request(&entry) {
-        steps.out.borrow_mut().push(format!(
-            "the request is not recorded in this repository's folder of unanswered requests, so the next Git command here cannot nudge it: {}",
-            refusal.message()
-        ));
-    }
+    let mut wait=match RecordedWait::publish(steps.route.common_dir.as_path(),entry){
+        Ok(filed)=>Some(filed),
+        Err(refusal)=>{
+            steps.out.borrow_mut().push(format!(
+                "the request is not recorded in this repository's folder of unanswered requests, so the next Git command here cannot nudge it: {}",
+                refusal.message()
+            ));
+            None
+        }
+    };
     steps
         .device
         .request_the_mount(record.clone_dataset.as_str(), &record.nonce)
@@ -289,13 +291,14 @@ pub fn step_mount(
     let mounted: MountedHere = wait_for_the_mount(
         steps.route.destination.as_path(),
         record.clone_dataset.as_str(),
+        |elapsed| {if let Some(filed)=wait.as_mut(){filed.still_waiting(elapsed);}},
     )
     .map_err(StepRefusal::refused)?;
     let _mount = mounted;
     // What: the answered request's entry goes before the step reports the mount.
     // Why:  a repository whose request was answered returns to the one-`stat` case, and a command's receipt read
     //       would otherwise be the only thing that clears it.
-    requests.remove_answered(&entry);
+    if let Some(filed)=wait{filed.answered();}
     steps.stops.after("mount");
     return record_mounted(steps, record);
 }

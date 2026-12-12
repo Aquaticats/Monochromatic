@@ -1,0 +1,97 @@
+//! What:
+//! Keep the request the waiting command published before writing its mount or unmount intent.
+//! Why:
+//! The wait and the next Git command must contend for the very same attempt.
+//! A command that exits early leaves the original file for recovery.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const wait = publish(request); writeIntent(); if (waitForAnswer(wait)) wait.answered();
+//! ```
+
+use super::{
+    unanswered_request_entry::RequestEntry,
+    unanswered_request_names::EntryName,
+    unanswered_requests_folder::UnansweredRequests,
+    unanswered_requests_refusals::RequestsRefusal,
+};
+#[cfg(all(target_os="linux",feature="zfs-lost-event-nudge"))]
+use super::{
+    clone_mount_receipts_folder::ReceiptsFolder,
+    unanswered_requests_before_a_command::the_receipt_answers,
+    unanswered_requests_nudge::{TheGaps,claim_for_wait,offer_the_claim,the_gaps},
+};
+use std::path::Path;
+use std::time::Duration;
+
+/// Only a verified answer retires the entry.
+/// Dropping the object deliberately leaves the on-disk request intact.
+pub(crate) struct RecordedWait {
+    folder:UnansweredRequests,
+    entry:RequestEntry,
+    #[cfg(all(target_os="linux",feature="zfs-lost-event-nudge"))]
+    pending:Option<EntryName>,
+}
+
+impl RecordedWait {
+    /// Publish the request before its corresponding intent can generate an event.
+    pub(crate) fn publish(common:&Path,entry:RequestEntry)->Result<Self,RequestsRefusal>{
+        let folder=UnansweredRequests::in_the_common_dir(common);
+        let name:EntryName=folder.record_the_request(&entry)?;
+        #[cfg(not(all(target_os="linux",feature="zfs-lost-event-nudge")))]
+        let _only_the_record=name;
+        return Ok(Self{folder,entry,
+            #[cfg(all(target_os="linux",feature="zfs-lost-event-nudge"))]
+            pending:Some(name),
+        });
+    }
+
+    /// An answering receipt or a verified mount retires only the matching request.
+    pub(crate) fn answered(self){
+        self.folder.remove_answered(&self.entry);
+    }
+
+    /// What:
+    /// Check the delay only after an unsuccessful observation and before sleeping again.
+    /// Why:
+    /// The ordinary build has no delay and makes no extra receipt or socket call.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// if (gaps) wait.whenDue(elapsed, gaps, receipts, offer);
+    /// ```
+    pub(crate) fn still_waiting(&mut self,elapsed:Duration) {
+        #[cfg(all(target_os="linux",feature="zfs-lost-event-nudge"))]
+        if let Some(gaps)=the_gaps() && self.pending.is_some() && elapsed>=gaps.wait_delay {
+            let Some(common)=self.folder.path().parent().map(Path::to_path_buf) else {return;};
+            self.when_due(elapsed,&gaps,&ReceiptsFolder::live(),&mut |attempt,claim| {
+                crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::service_zfs_retry_request::offer(&common,attempt,claim);
+            });
+        }
+        #[cfg(not(all(target_os="linux",feature="zfs-lost-event-nudge")))]
+        let _no_retry=elapsed;
+    }
+
+    /// What:
+    /// After its delay a wait may ask once for the attempt it published.
+    /// Why:
+    /// A matching receipt prevents a redundant write even if this mount namespace still needs the mount.
+    /// A competing winner leaves no second opportunity on this wait.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// if (elapsed >= delay && pending) offerIfWon(take(pending));
+    /// ```
+    #[cfg(all(target_os="linux",feature="zfs-lost-event-nudge"))]
+    pub(crate) fn when_due(&mut self,elapsed:Duration,gaps:&TheGaps,receipts:&ReceiptsFolder,offer:&mut dyn FnMut(String,String)){
+        if elapsed<gaps.wait_delay {return;}
+        let Some(name)=self.pending.take() else {return;};
+        if the_receipt_answers(receipts,&self.entry){
+            self.folder.remove_answered(&self.entry);
+            return;
+        }
+        if let Some(winner)=claim_for_wait(&self.folder,name,&self.entry){
+            offer_the_claim(winner,&self.entry,offer);
+        }
+    }
+}

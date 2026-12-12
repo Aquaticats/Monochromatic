@@ -120,7 +120,7 @@ fn the_clone_step_reports_the_clones_mountpoint_before_it_publishes_the_inventor
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(body.indexOf('record_the_request')).toBeLessThan(body.indexOf('request_the_mount'));
+/// expect(body.indexOf('RecordedWait::publish')).toBeLessThan(body.indexOf('request_the_mount'));
 /// ```
 #[test]
 fn the_mount_step_files_the_request_before_the_intent_and_removes_it_once_answered() {
@@ -136,7 +136,7 @@ fn the_mount_step_files_the_request_before_the_intent_and_removes_it_once_answer
         .expect("the mount step is a function of this file");
     let body: &str = &joined[step..];
     let filed: usize = body
-        .find("requests.record_the_request(")
+        .find("RecordedWait::publish(")
         .expect("the mount step files the clone's request");
     let asked: usize = body
         .find(".request_the_mount(")
@@ -145,7 +145,7 @@ fn the_mount_step_files_the_request_before_the_intent_and_removes_it_once_answer
         .find("wait_for_the_mount(")
         .expect("the mount step waits for the mount");
     let removed: usize = body
-        .find("requests.remove_answered(&entry)")
+        .find("filed.answered()")
         .expect("the mount step removes the answered request's entry");
     assert!(
         filed < asked,

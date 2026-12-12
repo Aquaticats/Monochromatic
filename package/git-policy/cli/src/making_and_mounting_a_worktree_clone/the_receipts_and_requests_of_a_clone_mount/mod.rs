@@ -107,6 +107,8 @@
 //!   the check one forwarded command makes,
 //!   one `stat` when nothing waits,
 //!   before forwarding to Git.
+//! - `unanswered_requests_during_a_wait.rs`:
+//!   the original claim a waiting command can retry once.
 //! - `mount_request_wait.rs`:
 //!   the wrapper's wait for a matching receipt,
 //!   what it last saw,
@@ -223,6 +225,9 @@ mod unanswered_requests_after_a_nudge;
 /// and the receipt read that removes an answered entry.
 /// The forwarded path calls it once in `deciding_what_a_wrapped_command_does.rs`.
 pub mod unanswered_requests_before_a_command;
+
+/// The request a wait leaves for another command if it is interrupted.
+pub(crate) mod unanswered_requests_during_a_wait;
 
 /// Recheck the winning claim and its receipt when the commit server acts on it.
 #[cfg(feature = "zfs-lost-event-nudge")]

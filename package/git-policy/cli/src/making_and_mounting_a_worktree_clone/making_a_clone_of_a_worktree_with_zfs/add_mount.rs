@@ -83,6 +83,7 @@ pub struct MountedHere {
 pub fn wait_for_the_mount(
     slot: &Path,
     clone: &str,
+    mut still_waiting:impl FnMut(Duration),
 ) -> Result<MountedHere, String> {
     let started: Instant = Instant::now();
     let mut last: String = String::from("the slot could not be examined");
@@ -97,6 +98,8 @@ pub fn wait_for_the_mount(
             Ok(None) => last = format!("the slot shows no mount of {clone}"),
             Err(reason) => last = reason,
         }
+        let elapsed=started.elapsed();
+        if elapsed<MOUNT_WAIT {still_waiting(elapsed);}
         std::thread::sleep(POLL_INTERVAL.min(MOUNT_WAIT.saturating_sub(started.elapsed())));
     }
     return Err(format!(
