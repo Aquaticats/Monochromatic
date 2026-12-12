@@ -119,7 +119,9 @@ fn doctor_explains_the_slot_hidden_under_its_verified_clone() {
 fn a_missing_recorded_slot_names_the_new_clone_and_ordinary_checkout_choices() {
     let mut facts = covered_slot();
     facts.mounts.rows.pop().expect("the clone was unmounted");
-    facts.datasets.retain(|dataset| return dataset.name != CLONE_DATASET);
+    facts
+        .datasets
+        .retain(|dataset| return dataset.name != CLONE_DATASET);
     let slot = facts.slots.last_mut().expect("the recorded slot");
     let Some(CloneSlotRefusal::Walk(walk)) = &mut slot.refusal else {
         panic!("the slot fixture reports a walk refusal");

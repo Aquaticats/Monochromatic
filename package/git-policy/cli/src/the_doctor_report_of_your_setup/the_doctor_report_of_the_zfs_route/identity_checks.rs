@@ -286,7 +286,10 @@ pub(super) fn recorded_slot_explanation(
     let Some(CloneSlotRefusal::Walk(walk)) = &slot.refusal else {
         return None;
     };
-    if !matches!(walk.reason, WalkRefusalReason::BoundaryCrossed | WalkRefusalReason::Missing) {
+    if !matches!(
+        walk.reason,
+        WalkRefusalReason::BoundaryCrossed | WalkRefusalReason::Missing
+    ) {
         return None;
     }
     let parent: PathBuf = WORKTREES_PARENT_NAMES.iter().collect();

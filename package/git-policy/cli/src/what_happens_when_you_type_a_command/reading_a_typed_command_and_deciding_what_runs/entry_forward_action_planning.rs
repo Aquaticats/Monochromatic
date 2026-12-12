@@ -238,11 +238,12 @@ pub(crate) fn forward_action(
         // A command started in the Git directory can still remove a clone.
         // Keep the slot checks and the pending origins together for the single call to Git.
         #[cfg(target_os = "linux")]
-        let copy = super::entry_forward_action_planning_the_worktree_plans::removal_outside_a_worktree(
-            slot_command.as_ref(),
-            common_dir,
-            slot_start.as_deref(),
-        );
+        let copy =
+            super::entry_forward_action_planning_the_worktree_plans::removal_outside_a_worktree(
+                slot_command.as_ref(),
+                common_dir,
+                slot_start.as_deref(),
+            );
         #[cfg(not(target_os = "linux"))]
         let copy: Option<CopyFacts> = None;
         if copy.is_some() || origins.is_some() {

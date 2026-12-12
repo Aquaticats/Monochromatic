@@ -445,11 +445,11 @@ fn a_whole_worktree_refuses_its_removal() {
         stderr.contains("next safe action: Stay out of the worktree"),
         "{stderr}"
     );
+    assert!(stderr.contains("before the removal attempt"), "{stderr}");
     assert!(
-        stderr.contains("before the removal attempt"),
+        !stderr.contains("run Git in the worktree as usual"),
         "{stderr}"
     );
-    assert!(!stderr.contains("run Git in the worktree as usual"), "{stderr}");
     assert!(
         stderr.contains("the removal's lineage proof could not run"),
         "a record that never reached the clone is reported rather than guessed at: {stderr}"
