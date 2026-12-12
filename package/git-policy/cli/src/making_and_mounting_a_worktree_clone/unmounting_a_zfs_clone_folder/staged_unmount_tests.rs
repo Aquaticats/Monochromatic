@@ -426,6 +426,21 @@ fn the_fixture_pin(cache: &std::fs::File) -> UserCachePin {
     };
 }
 
+/// A mount with this clone's name can still be a subtree or a different filesystem.
+#[derive(Clone, Copy)]
+struct AtTheSlot<'a> {
+    source: &'a str,
+    filesystem: &'a str,
+    root: &'a str,
+}
+
+/// The only single row that can pass the request to the ordinary unmount.
+const RETURNED: AtTheSlot<'static> = AtTheSlot {
+    source: RECORDED_CLONE,
+    filesystem: "zfs",
+    root: "/",
+};
+
 /// What:
 ///  Recover a current record with nothing mounted over its staging folder.
 /// Why:
@@ -434,9 +449,9 @@ fn the_fixture_pin(cache: &std::fs::File) -> UserCachePin {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// recoverEmptyStage({ name, sources, unreadable });
+/// recoverEmptyStage({ name, rows, unreadable });
 /// ```
-fn recover_empty_stage(name: &str, sources: &[&str], unreadable: bool) -> RecoveryOutcome {
+fn recover_empty_stage(name: &str, rows: &[AtTheSlot<'_>], unreadable: bool) -> RecoveryOutcome {
     let (root, cache, _pin) = fixture(name);
     let pin = the_fixture_pin(&cache);
     let calls = RecordingCalls::default();
@@ -453,15 +468,17 @@ fn recover_empty_stage(name: &str, sources: &[&str], unreadable: bool) -> Recove
     calls.facts_by_id.borrow_mut().push((cache_id, cache_row));
     let slot = root.join("slot");
     let mut mount = cache_id;
-    for source in sources {
+    for standing in rows {
         mount += 1;
-        calls.table.borrow_mut().push(row(
+        let mut facts = row(
             mount,
             cache_id,
-            std::path::Path::new("/"),
+            std::path::Path::new(standing.root),
             slot.as_path(),
-            source,
-        ));
+            standing.source,
+        );
+        facts.filesystem_type = String::from(standing.filesystem);
+        calls.table.borrow_mut().push(facts);
     }
     if unreadable {
         *calls.table_refusal.borrow_mut() = Some(StagingCallRefusal {
@@ -492,19 +509,24 @@ fn a_finished_state_is_finished_by_the_next_run() {
 #[test]
 fn a_clone_returned_to_its_slot_needs_the_ordinary_unmount_even_with_a_current_record() {
     assert_eq!(
-        recover_empty_stage("recover-returned", &[RECORDED_CLONE], false),
+        recover_empty_stage("recover-returned", &[RETURNED], false),
         RecoveryOutcome::NotStaged
     );
 }
 
 #[test]
 fn a_foreign_or_covered_slot_never_earns_an_unmount_receipt() {
-    for (name, sources) in [
-        ("recover-foreign-slot", &["pool/other"][..]),
-        ("recover-covered-slot", &[RECORDED_CLONE, "pool/other"][..]),
-        ("recover-stacked-slot", &[RECORDED_CLONE, RECORDED_CLONE][..]),
+    let foreign = AtTheSlot { source: "pool/other", ..RETURNED };
+    let subtree = AtTheSlot { root: "/part", ..RETURNED };
+    let another_disk = AtTheSlot { filesystem: "ext4", ..RETURNED };
+    for (name, rows) in [
+        ("recover-foreign-slot", &[foreign][..]),
+        ("recover-covered-slot", &[RETURNED, foreign][..]),
+        ("recover-stacked-slot", &[RETURNED, RETURNED][..]),
+        ("recover-bound-subtree", &[subtree][..]),
+        ("recover-same-source-other-filesystem", &[another_disk][..]),
     ] {
-        let answer = recover_empty_stage(name, sources, false);
+        let answer = recover_empty_stage(name, rows, false);
         assert!(matches!(answer, RecoveryOutcome::Refused { .. }), "{answer:?}");
     }
 }
