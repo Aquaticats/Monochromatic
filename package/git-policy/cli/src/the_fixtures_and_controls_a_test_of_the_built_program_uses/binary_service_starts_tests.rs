@@ -764,3 +764,118 @@ fn a_start_that_cannot_greet_names_its_log() {
     let _removed: std::io::Result<()> = std::fs::remove_dir_all(runtime.as_path());
     remove_settled(&fixture);
 }
+
+/// What:
+///  Greet the client as a service of this protocol and an earlier release. Leave on the retirement request.
+/// Why:
+///  A check of the address can connect and close without sending a line.
+///  A service that starts a replacement itself would conceal a client waiting for a manager nobody asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const request of connectionsUntilTheCommitBound) {
+///     greetWithAnEarlierRelease();
+///     if (request.line) return request.line;
+/// }
+/// ```
+fn serve_until_the_client_asks_for_retirement(
+    listener: std::os::unix::net::UnixListener
+) -> String {
+    use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service;
+    use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+        PROTOCOL_VERSION,
+        ServiceMessage,
+    };
+    use std::io::{
+        BufRead,
+        BufReader,
+        ErrorKind,
+        Write,
+    };
+    let bound: Duration = Duration::from_secs(
+        COMMIT_BOUND_SECONDS
+            .parse()
+            .expect("commit bound in seconds"),
+    );
+    let until: Instant = Instant::now() + bound;
+    let earliest: &str = "0.0.0";
+    assert_ne!(env!("CARGO_PKG_VERSION"), earliest);
+    let greeting: String = encode_service(&ServiceMessage::Welcome {
+        version: PROTOCOL_VERSION,
+        release: Some(String::from(earliest)),
+    });
+    listener.set_nonblocking(true).expect("bound the accept");
+    while Instant::now() < until {
+        let (mut stream, _) = match listener.accept() {
+            Ok(connection) => connection,
+            Err(error) if error.kind() == ErrorKind::WouldBlock => {
+                std::thread::sleep(Duration::from_millis(20));
+                continue;
+            }
+            Err(error) => panic!("the earlier service accepts: {error}"),
+        };
+        stream
+            .set_read_timeout(Some(bound))
+            .expect("bound the read");
+        if let Err(error) = writeln!(stream, "{greeting}") {
+            assert!(
+                matches!(
+                    error.kind(),
+                    ErrorKind::BrokenPipe | ErrorKind::ConnectionReset
+                ),
+                "{error}"
+            );
+            continue;
+        }
+        let mut request = String::new();
+        match BufReader::new(&stream).read_line(&mut request) {
+            Ok(0) => {}
+            Ok(_) => return request,
+            Err(error) if error.kind() == ErrorKind::ConnectionReset => {}
+            Err(error) => panic!("the earlier service reads the request: {error}"),
+        }
+    }
+    panic!("the client never asked the earlier service to leave");
+}
+
+/// What:
+///  The first real commit after a release starts a replacement once the earlier service lets go of its address.
+/// Why:
+///  A stand-in that takes over the socket would make the test pass even if the wrapper itself never starts anything.
+///  The earlier service receives only the retirement request, and the commit lands exactly once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const old = serveUntilRetired();
+/// expect(commit().status).toBe(0);
+/// expect(await old).toEqual(retire);
+/// expect(tip.parent).toEqual(before);
+/// ```
+#[test]
+fn the_first_commit_after_a_release_starts_its_own_replacement_service() {
+    use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_client_messages::encode_retire;
+    use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION;
+    use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::bind;
+    let (fixture, repo, runtime) = prepared("starts-after-upgrade");
+    let before: String = git_text(&fixture, &repo, &["rev-parse", "HEAD"]);
+    let address: Bind = address_of(runtime.as_path(), repo.as_path());
+    if let Bind::Path(path) = &address {
+        std::fs::create_dir_all(path.parent().expect("socket directory"))
+            .expect("socket directory");
+    }
+    let old = bind(&address).expect("the earlier release has the address");
+    let hearing =
+        std::thread::spawn(move || return serve_until_the_client_asks_for_retirement(old));
+    let committed: Output = commit(&fixture, repo.as_path(), runtime.as_path());
+    let asked: String = hearing.join().expect("the earlier service left");
+    assert_eq!(asked.trim_end(), encode_retire(PROTOCOL_VERSION));
+    assert!(
+        committed.status.success(),
+        "the same command must start the replacement: {}",
+        String::from_utf8_lossy(committed.stderr.as_slice())
+    );
+    assert_eq!(subject(&fixture, repo.as_path()), "subject");
+    assert_eq!(git_text(&fixture, &repo, &["rev-parse", "HEAD^"]), before);
+    assert!(the_address_is_there(&address));
+    leave(&address, runtime.as_path(), &fixture);
+}
