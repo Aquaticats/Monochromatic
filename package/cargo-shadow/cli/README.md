@@ -314,6 +314,14 @@ a deltified commit),
 a legacy `remotes/` or `branches/` remote file,
 and a short name that a tag or branch shadows (`origin/main`),
 or that also resolves through `refs/remotes/<name>/HEAD`.
+When a Git pack stores the object as differences from another object,
+the warning names the object,
+the pack file,
+the byte offset and the delta type.
+Git can follow either a base offset (`OFS_DELTA`) or a base object name (`REF_DELTA`).
+A [delta warning](../../../doc/troubleshooting/cargo-shadow-packed-delta-commit.md) by itself calls for no repair.
+The batch result decides whether to use the commit.
+
 The system configuration is the file the Git that will answer reports (`git var GIT_CONFIG_SYSTEM`):
 that one question is a Git start,
 asked once per Git program and remembered in `.cache/cargo-shadow/git-system-config`
