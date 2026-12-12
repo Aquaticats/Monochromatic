@@ -26,6 +26,26 @@ becomes a folder with one file per slot.
 Each slot's file is made with `O_EXCL`,
 and the store takes no lock.
 
+## Check a device number after a remount at 2026-12-12T11:57:43+00:00
+
+The owner chose to permit automatic reattachment when only the device number changed.
+A trusted record must bind the folders to the same ZFS dataset ID.
+Verify the live mount,
+the directory inodes,
+owners,
+permissions and access lists before attachment.
+Any missing proof or any other difference still refuses attachment.
+Two live reads made during a single operation must still agree on the device number.
+
+This requires a record upgrade.
+An older record without enough evidence cannot authorize reattachment across a change of device.
+The upgrade must preserve the existing evidence.
+An administrator must never have to discard that evidence to let an automated check pass.
+The [guest record][device-change] gives the failing boots and what the owner chose.
+Implementation and verification are open.
+
+[device-change]: ../troubleshooting/git-zfs-worktree-mount-refused-after-the-device-number-changes.md
+
 ## What the question put to the project
 
 The question described the store as built:

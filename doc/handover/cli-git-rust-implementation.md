@@ -29,12 +29,14 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
   The [integration record][wrapper-checks] covers both unattended boots and removal recovery.
   Both boots passed the [startup probe](../troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md).
   Before any move,
-  resolve the [changed device number][device-refusal].
+  implement and verify the [approved dataset check][trusted-dataset] for a [changed device number][device-refusal].
+  An older record without that proof must still refuse the changed device.
   Codex is correcting the advice during removal and after a protected slot becomes vacant.
   The owner decides release qualification and chooses the migration and reboot windows.
   Use the [setup runbook][checkout-page] for the current checks and rollback procedure.
 - Measure storage on the workstation pool only once the checkout is on its own dataset.
 
+[trusted-dataset]: ../decision/cli-git-zfs-slot-identity-store-format.md
 [device-refusal]: ../troubleshooting/git-zfs-worktree-mount-refused-after-the-device-number-changes.md
 [wrapper-checks]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
 [checkout-checks]: ../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md

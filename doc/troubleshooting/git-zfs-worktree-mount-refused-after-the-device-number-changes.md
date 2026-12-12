@@ -208,7 +208,8 @@ the other folder checks,
 and an upgrade path that leaves older records blocked whenever the old evidence cannot prove continuity.
 Keeping the present device check and improving the error preserves the current boundary
 but prevents automatic attachment on the measured boots.
-The question is open.
+On 2026-12-12T11:57:43+00:00 the owner chose the [trusted dataset check][store] with a record upgrade.
+Keep refusing an older record which cannot prove the association.
 The live records have not been rewritten.
 
 [setup]: ../runbook/zfs-checkout-migration-and-boot-setup.md
