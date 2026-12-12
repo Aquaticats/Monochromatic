@@ -476,17 +476,18 @@ pub fn verify_locked_entries_outcome(
 /// age is a resolution-time rule,
 /// so a version that was locked has already passed it.
 /// A lockfile that the base does not hold is the empty text there,
-/// so every version in it counts as new.
-/// A read that stopped at its bound answers the same empty text when the stop fell in the `git show` that reads it,
-/// so the check widens to every version the lockfile holds;
-/// whether that answer stays is the third question of
-/// `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`.
-/// A read that stopped in the `git ls-tree` behind it,
+/// so every version in it counts as new,
+/// and only a `git ls-tree` that succeeds and prints nothing establishes that absence.
+/// A read that stopped at its bound,
+/// in the `git show` that reads the lockfile or in the `git ls-tree` behind it,
 /// or that did not answer any other way,
 /// is answered as the failure that names it and is never checked as an absence:
 /// the versions new since the base are then not judged,
 /// a cargo command runs under the shim with `--locked` added,
 /// and `cargo-shadow install` and `cargo-shadow update` end `1`.
+/// The owner chose that answer for a stop in either call on 2026-12-11
+/// (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
+/// "Read the base lockfile only when Git can answer").
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -511,6 +511,12 @@ and a gap no run has met.
 
 ### 1. A read stopped at its bound, by consumer
 
+Superseded after this read, on 2026-12-11 for issue 6555:
+a stop in either call is answered `Unreadable`
+(`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
+"Read the base lockfile only when Git can answer").
+The consumers below list what an `Absent` answer reached in 0.1.5-alpha.40.
+
 A stop in the first call (`git show`) answers `Absent` (`src/git_base.rs` lines 285 to 294):
 
 - The frozen install (`src/install.rs` lines 428 to 455:

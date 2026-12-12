@@ -651,20 +651,21 @@ which `rust-catalog.toml` carries with pnpm's name (default false):
   else `origin/master`,
   else `HEAD`),
   so the lockfile changes that are not pushed yet are the ones checked.
-  A lockfile that did not exist at the base counts as new in full.
-  A read of the base lockfile that stops at its own bound answers an absent lockfile at the base
-  when the stop fell in the `git show` that reads it,
-  so every version the lockfile holds counts as new since the base and the check widens to all of them;
-  whether that answer stays is the third question of
-  `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`.
-  A read that stopped in the `git ls-tree` behind it,
-  or that did not answer any other way,
+  A lockfile that did not exist at the base counts as new in full,
+  and only a `git ls-tree` that succeeds and prints nothing shows that absence.
+  A read of the base lockfile that stops at its own bound,
+  in the `git show` that reads it or in the `git ls-tree` behind it,
+  or that does not answer any other way,
   leaves the versions new since the base unchecked:
   `cargo-shadow install --frozen-lockfile` names that crate root,
   says that no version new since the base was checked against the release-age and trust policy,
   and ends `1`;
   a cargo command then runs under the shim with `--locked` added,
   and `cargo-shadow update` ends `1`.
+  The owner chose that answer for both stops on 2026-12-11
+  (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
+  "Read the base lockfile only when Git can answer"),
+  so a slow read of an unchanged lockfile no longer checks every version it holds.
   This is the base check the former `rust:verify --base` made,
   now inside the frozen install.
 - `trustLockfile = false`,

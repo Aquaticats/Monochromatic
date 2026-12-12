@@ -71,27 +71,33 @@ The reader of the base lockfile asks Git once,
 and a second time when the first call fails;
 each call has the one bound of 60 seconds (`GIT_CALL_SECONDS`).
 
-- A `git show` stopped at its bound answers that the lockfile is absent at the base,
+- A `git show` stopped at its bound answered that the lockfile was absent at the base,
   with a warning,
-  so every version in the lockfile is checked:
+  so every version in the lockfile was checked:
   the strict side.
 - A `git ls-tree` stopped at its bound,
   asked after a `git show` that failed,
-  answers that the lockfile could not be read,
-  and is never treated as absent.
+  answered that the lockfile could not be read,
+  and was never treated as absent.
 
-Each answer has a control since `91f5a4efa3`,
+Each answer had a control since `91f5a4efa3`,
 and each control was shown red by a planted fault.
 
-- The control of the second answer gives its stand-in a bound of five seconds,
-  because the stand-in's own first call was measured at about a fifth of a second;
-  it costs about five seconds a run,
-  and it fails by name on a host slow enough to take longer than that for the first call.
-- The first control's stand-in was never seen alive by the merge read's process listing,
-  so whether it starts before its bound of 50 milliseconds is not shown;
-  the control holds the answer and the printed line of that arm either way.
-- The doc of the first stand-in does not say that no claim about real Git rests on it;
-  the second's does.
+Both answers were superseded on 2026-12-11 by the owner's choice for issue 6555
+(`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
+"Read the base lockfile only when Git can answer"):
+a `git show` stopped at its bound now takes the second answer too,
+`Unreadable` with the line that names the stopped read,
+and only a `git ls-tree` that succeeds and prints nothing is an absence.
+The control of the first stop holds `Unreadable` and that line,
+and the route of a genuine absence keeps its own control over a real repository.
+
+- Both controls give their stand-in a bound of five seconds,
+  because a stand-in's own call was measured at about a fifth of a second;
+  each costs about five seconds a run,
+  and each fails by name on a host slow enough to take longer than that for the call it needs answered.
+- The doc of each stand-in says that no claim about real Git rests on it,
+  and the one whose `ls-tree` answers says that its object name is made up.
 
 ## What nobody did
 

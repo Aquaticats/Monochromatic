@@ -287,6 +287,12 @@ and one sentence in the README list of operational failures.
 
 ### M-2: a read stopped at its bound still answers `Absent`, which is the one state a recorded run met
 
+Answered after this read, on 2026-12-11 for issue 6555:
+a stop in either call is answered `Unreadable`
+(`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
+"Read the base lockfile only when Git can answer").
+What follows is the read of 0.1.5-alpha.39 it is.
+
 Where:
 `src/git_base.rs` lines 261 to 275 (the arm),
 lines 180 to 195 (the type's docs),
