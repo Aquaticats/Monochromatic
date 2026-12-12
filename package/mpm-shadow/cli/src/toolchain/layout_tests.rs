@@ -26,6 +26,7 @@ use super::layout::{
     platform_id,
     tool_directory,
     tool_install_dir,
+    uv_tool_bin_dir,
 };
 use super::model::{
     LockedTool,
@@ -236,6 +237,62 @@ fn resolve_scope_picks_global_or_repository() {
             .kind,
         ScopeKind::Repo
     );
+}
+
+/// uv accepts a relative tool override and ignores relative XDG directories.
+/// An empty setting leaves the next directory in the search available.
+#[test]
+fn uv_tool_directory_follows_the_precedence_of_uv_tool_dir_bin() {
+    let fixture = scratch();
+    let home = fixture.path().join("home");
+    let bin = fixture.path().join("scripts");
+    let data = fixture.path().join("data");
+    let xdg = EnvMap::from_pairs(&[
+        ("XDG_DATA_HOME", data.to_str().expect("data directory")),
+        ("XDG_BIN_HOME", bin.to_str().expect("scripts directory")),
+    ]);
+    let relative = "relative-uv-bin";
+    assert_eq!(
+        uv_tool_bin_dir(&xdg.with("UV_TOOL_BIN_DIR", relative), &home),
+        Path::new(relative)
+    );
+    assert_eq!(uv_tool_bin_dir(&xdg.with("UV_TOOL_BIN_DIR", ""), &home), bin);
+    let ignored = xdg.with("XDG_BIN_HOME", "relative-xdg-bin");
+    assert_eq!(uv_tool_bin_dir(&ignored, &home), data.join("../bin"));
+    assert_eq!(
+        uv_tool_bin_dir(&ignored.with("XDG_DATA_HOME", "relative-data"), &home),
+        home.join(".local/bin")
+    );
+}
+
+/// A data directory that is itself a link decides where uv's parent component leads.
+/// A same-named program beside the link must never win that lookup.
+#[cfg(unix)]
+#[test]
+fn uv_tool_directory_keeps_the_parent_step_through_a_linked_data_home() {
+    let fixture = scratch();
+    let home = fixture.path().join("home");
+    let moved = fixture.path().join("moved");
+    let data = fixture.path().join("data");
+    let backing = moved.join("data");
+    fs::create_dir_all(&backing).expect("the data directory behind the link");
+    std::os::unix::fs::symlink(&backing, &data).expect("the linked data home");
+    let env = EnvMap::from_pairs(&[
+        ("HOME", home.to_str().expect("home")),
+        ("XDG_DATA_HOME", data.to_str().expect("data directory")),
+    ]);
+    let scope = repo_scope(fixture.path(), &env).expect("a scope");
+    let tool = sample_tool("pipx:slopo");
+    let name = "slopo";
+    let installed = moved.join("bin").join(name);
+    write_executable(&installed);
+    write_executable(&fixture.path().join("bin").join(name));
+    let found = find_tool_bin(&tool, name, &scope, &env, &[], None).expect("the uv program");
+    assert_eq!(
+        fs::canonicalize(found).expect("the program found"),
+        fs::canonicalize(installed).expect("the installed program")
+    );
+    assert!(manager_native_bin_dirs(&scope, &env).contains(&data.join("../bin")));
 }
 
 #[test]
