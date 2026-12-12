@@ -37,6 +37,57 @@ use std::path::{
     PathBuf,
 };
 
+/// What:
+///  A fresh setup creates the store itself and a repeat leaves its record alone.
+/// Why:
+///  A reader must never create a store. Only setup may do that, and it must
+///  refuse another account's writable directory and any link in its place.
+#[cfg(target_os = "linux")]
+#[test]
+fn setup_makes_only_the_missing_store_under_root_control() {
+    if !monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace(
+        ROOT_SIDE_VARIABLE,
+        "making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store::tests::setup_makes_only_the_missing_store_under_root_control",
+    ) {
+        return;
+    }
+    let root: PathBuf = fixture("boot-makes-the-store");
+    let folder: PathBuf = root.join("store");
+    let parent: CloneFolderIdentity =
+        CloneFolderIdentity::capture(&std::fs::File::open(&root).expect("hold a live parent"))
+            .expect("read its identity");
+    assert!(matches!(
+        SlotIdentityStore::open_under_root_control(&folder),
+        Err(StoreRefusal::Missing { .. })
+    ));
+    assert!(!folder.exists(), "a reader creates nothing");
+    publish_parent_identity_under_root_control(&folder, &parent, &parent)
+        .expect("setup makes the folder and publishes its first record");
+    let record: PathBuf = folder.join(PARENT_RECORD_NAME);
+    let held: std::fs::File = std::fs::File::open(&record).expect("parent record");
+    publish_parent_identity_under_root_control(&folder, &parent, &parent)
+        .expect("the same folder is a successful second setup");
+    assert_eq!(
+        held.metadata().expect("first record").ino(),
+        record.metadata().expect("second lookup").ino(),
+        "the second run preserved the original record"
+    );
+    let link: PathBuf = root.join("linked");
+    std::os::unix::fs::symlink(&folder, &link).expect("another name for the store");
+    assert!(publish_parent_identity_under_root_control(&link, &parent, &parent).is_err());
+    let writable: PathBuf = root.join("writable");
+    std::fs::create_dir(&writable).expect("an unsafe container");
+    std::fs::set_permissions(&writable, std::fs::Permissions::from_mode(0o777))
+        .expect("every account can change this folder");
+    let unsafe_location: PathBuf = writable.join("store");
+    assert!(matches!(
+        publish_parent_identity_under_root_control(&unsafe_location, &parent, &parent),
+        Err(StoreRefusal::NotUnderRootControl { .. })
+    ));
+    assert!(!unsafe_location.exists());
+    remove(&root);
+}
+
 /// An identity with the given inode,
 /// so two records in one control never read alike.
 fn identity(inode: u64) -> CloneFolderIdentity {

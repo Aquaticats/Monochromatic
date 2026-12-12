@@ -540,7 +540,7 @@ fn ensure_a_passing_probe_record() {
 }
 
 /// What:
-///  Prepare one clone with durable mount intent and an empty identity store.
+///  Prepare a clone with durable mount intent without preparing the identity store.
 /// Why:
 ///  Having the fixture publish the parent would hide a boot that never did.
 ///  A healthy boot must record the folder before reconciling even the first clone.
@@ -560,10 +560,6 @@ fn clone_one() {
     ensure_a_passing_probe_record();
     let worktrees: PathBuf = checkout.join(".claude").join("worktrees");
     std::fs::create_dir_all(worktrees.as_path()).expect("the worktrees parent is made");
-    let store: &Path = Path::new(
-        crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SLOT_IDENTITY_STORE_PATH,
-    );
-    std::fs::create_dir_all(store).expect("the guest has a root-owned store for setup");
     let slot_folder: PathBuf = worktrees.join(slot.as_str());
     std::fs::create_dir_all(slot_folder.as_path()).expect("the slot folder is made");
     let pointer: String = format!(
