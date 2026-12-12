@@ -499,33 +499,6 @@ fn an_empty_folder_behind_the_shadow(world: &World) -> PathBuf {
 }
 
 /// What:
-/// `fn the_statuses_a_warning_names() -> String` is the part of the closing line that says which statuses end a command
-/// when no real pnpm was found or started,
-/// built from the same two constants the shadow exits with.
-/// Why:
-/// The warning used to promise that pnpm runs anyway;
-/// a run that could not find a real pnpm printed that promise and then ended 127 with nothing of pnpm run,
-/// so the corrected closing line has to name both endings and a control has to read the numbers the code uses.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const theStatusesAWarningNames = (): string => `${NOT_FOUND_EXIT_CODE} (no real pnpm found) or ${EXEC_FAILED_EXIT_CODE} (a pnpm that could not be started)`;
-/// ```
-fn the_statuses_a_warning_names() -> String {
-    // What: `format!` fills the two placeholders with the two status constants, and the text of each meaning follows
-    //       in parentheses.
-    // Why: a control compares this with what the built shadow printed, so neither side writes a number of its own.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `${NOT_FOUND_EXIT_CODE} (no real pnpm found) or ${EXEC_FAILED_EXIT_CODE} (a pnpm that could not be started)`;
-    // ```
-    return format!(
-        "{NOT_FOUND_EXIT_CODE} (no real pnpm found) or {EXEC_FAILED_EXIT_CODE} (a pnpm that could not be started)"
-    );
-}
-
-/// What:
 /// `fn the_warning_makes_no_promise_of_a_start_when_the_search_finds_no_pnpm()` is the control of the reported run:
 /// a pnpm workspace holding one literal version,
 /// a `PATH` of this shadow's own link and then a folder that holds nothing,
@@ -567,8 +540,8 @@ fn the_warning_makes_no_promise_of_a_start_when_the_search_finds_no_pnpm() {
         "the warning still promises a start with pnpm's own arguments and status: {stderr}"
     );
     assert!(
-        stderr.contains(&the_statuses_a_warning_names()),
-        "the warning does not say which statuses end a command that never reached pnpm: {stderr}"
+        stderr.contains("If pnpm starts,"),
+        "the warning needs to leave room for a failed start: {stderr}"
     );
     assert!(
         stderr.contains("no real pnpm found on PATH"),
@@ -617,7 +590,7 @@ fn the_warning_says_what_a_started_pnpm_gets_and_pnpm_keeps_its_own_status() {
         "the closing line no longer says the warning is advice: {stderr}"
     );
     assert!(
-        stderr.contains("runs next with the caller's own arguments and its own exit status"),
+        stderr.contains("your original arguments and returns its own exit status"),
         "the closing line does not say what a start of pnpm gets: {stderr}"
     );
     assert!(

@@ -30,17 +30,10 @@ pub const LINE_PREFIX: &str = "warning: ";
 
 /// What:
 /// `pub const RULE_SUMMARY: &str = "...";` is the closing paragraph:
-/// the rule in one sentence,
-/// then what the shadow
-/// does and does not do,
-/// then what a start of pnpm gets and what ends a command that never reached it,
-/// then the two kinds of command that earn it.
+/// the rule, the effect of this advice and when the warning appears.
 /// Why:
-/// A reader who sees only one finding still learns every valid remedy,
-/// that the warning itself neither changes an argument nor stops a command,
-/// and that the promise of pnpm's own arguments and status holds only of a start that happened;
-/// a run whose search found no real pnpm printed that promise before its missing-tool line and
-/// ended `127` with nothing of pnpm run.
+/// The scan runs before the search for the real pnpm.
+/// Only a successful start can pass through pnpm's arguments and exit status.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -48,11 +41,9 @@ pub const LINE_PREFIX: &str = "warning: ";
 /// ```
 pub const RULE_SUMMARY: &str = "the repository allows `catalog:`, `catalog:<name>` or exactly `workspace:*` in dependencies, \
 devDependencies and optionalDependencies, and `*`, `catalog:` or `catalog:<name>` in peerDependencies, and allows \
-only package.json manifests. This is advice only, and it changes no argument. When the real pnpm is found and \
-started, it runs next with the caller's own arguments and its own exit status; when none can be found or started, \
-nothing of pnpm runs and the command ends 127 (no real pnpm found) or 126 (a pnpm that could not be started), not \
-with a status of pnpm's own. The warning appears on every run of a command that resolves or changes dependencies or \
-writes a package.json, and has no switch to turn it off; the way to silence it is to fix the manifests named above.";
+only package.json manifests. This warning is advice only. It does not block pnpm. If pnpm starts, it receives \
+your original arguments and returns its own exit status. The warning appears on commands that resolve or change \
+dependencies or write a package.json. To silence it, fix the listed manifests. There is no switch to turn it off.";
 
 /// What:
 /// `pub fn render_report(root: &Path, report: &ScanReport) -> Option<String>` returns the text to print,
@@ -82,7 +73,7 @@ pub fn render_report(
 
     let mut text: String = String::new();
     text.push_str(&format!(
-        "{LINE_PREFIX}{problem_count} {noun} in the package manifests of the pnpm workspace at {}; the scan stops nothing.\n",
+        "{LINE_PREFIX}{problem_count} {noun} in the package manifests of the pnpm workspace at {}.\n",
         root.display()
     ));
     for finding in &report.findings {
