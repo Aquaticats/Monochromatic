@@ -79,6 +79,9 @@ const OBJECT_LINE_PREFIX: &str = "object=";
 /// The line that holds the instant the wrapper last wrote into the container.
 const WRITTEN_LINE_PREFIX: &str = "written=";
 
+/// The Btrfs filesystem that gives the journal transaction and the snapshot creation their order.
+const SNAPSHOT_FILESYSTEM_LINE_PREFIX: &str = "snapshotFilesystem=";
+
 /// The line that holds the UUID of the source subvolume a snapshot was taken from.
 const SNAPSHOT_PARENT_LINE_PREFIX: &str = "snapshotParent=";
 
@@ -166,7 +169,8 @@ fn made_text(
     };
     let origin: String = match snapshot {
         Some(known) => format!(
-            "{SNAPSHOT_PARENT_LINE_PREFIX}{}\n{AFTER_LINE_PREFIX}{}\n",
+            "{SNAPSHOT_FILESYSTEM_LINE_PREFIX}{}\n{SNAPSHOT_PARENT_LINE_PREFIX}{}\n{AFTER_LINE_PREFIX}{}\n",
+            hex_of_bytes(known.filesystem.as_slice()),
             hex_of_bytes(known.parent.as_slice()),
             known.after
         ),
@@ -190,7 +194,7 @@ fn made_text(
 ///  failing a command that was only looking.
 /// The identity line may be absent,
 /// and so may the source and the transaction a record written before the container exists names,
-/// but the source and the transaction stand or fall together,
+/// but the source, filesystem and transaction stand or fall together,
 /// and no line may repeat.
 ///
 /// In TS you'd write (pseudocode):
@@ -200,6 +204,7 @@ fn made_text(
 fn read_made_text(text: &str) -> Option<MadeObject> {
     let mut container: Option<PathBuf> = None;
     let mut object: Option<ObjectId> = None;
+    let mut filesystem: Option<[u8; 16]> = None;
     let mut parent: Option<[u8; 16]> = None;
     let mut after: Option<u64> = None;
     let mut written: Option<SystemTime> = None;
@@ -217,6 +222,17 @@ fn read_made_text(text: &str) -> Option<MadeObject> {
                 return None;
             }
             object = Some(ObjectId::decode(value)?);
+            continue;
+        }
+        if let Some(value) = line.strip_prefix(SNAPSHOT_FILESYSTEM_LINE_PREFIX) {
+            if filesystem.is_some() {
+                return None;
+            }
+            let id = <[u8; 16]>::try_from(bytes_of_hex(value)?.as_slice()).ok()?;
+            if id == [0; 16] {
+                return None;
+            }
+            filesystem = Some(id);
             continue;
         }
         if let Some(value) = line.strip_prefix(SNAPSHOT_PARENT_LINE_PREFIX) {
@@ -245,15 +261,15 @@ fn read_made_text(text: &str) -> Option<MadeObject> {
         // A line a reader does not know could be another field, and this record has none.
         return None;
     }
-    let snapshot: Option<SnapshotOrigin> = match (parent, after) {
-        (Some(known_parent), Some(known_after)) => Some(SnapshotOrigin {
+    let snapshot: Option<SnapshotOrigin> = match (filesystem, parent, after) {
+        (Some(known_filesystem), Some(known_parent), Some(known_after)) => Some(SnapshotOrigin {
+            filesystem: known_filesystem,
             parent: known_parent,
             after: known_after,
         }),
-        (None, None) => None,
-        // One of the two alone says nothing about when the snapshot was made, and an absent one is not a default: a
-        // record that lost half of its origin must keep the folder rather than take it as a proven one.
-        _half_an_origin => return None,
+        (None, None, None) => None,
+        // Older records have no evidence that the two transactions use the same counter.
+        _incomplete_origin => return None,
     };
     return Some(MadeObject {
         container: container?,

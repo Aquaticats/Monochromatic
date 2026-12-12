@@ -4117,6 +4117,26 @@ fn btrfs_a_transaction_without_its_filesystem_keeps_the_snapshot() {
     });
 }
 
+/// A complete-looking journal from another Btrfs volume cannot date this snapshot.
+#[cfg(target_os = "linux")]
+#[test]
+fn btrfs_another_filesystems_transaction_keeps_the_snapshot() {
+    a_snapshot_with_insufficient_evidence_is_kept("claim-wrong-filesystem", |record| {
+        let marker = "snapshotFilesystem=";
+        let id = record
+            .lines()
+            .find_map(|line| return line.strip_prefix(marker))
+            .expect("the recorded Btrfs filesystem");
+        let first = id.chars().next().expect("a nonempty ID");
+        let replacement = if first == 'a' { 'b' } else { 'a' };
+        return record.replacen(
+            &format!("{marker}{first}"),
+            &format!("{marker}{replacement}"),
+            1,
+        );
+    });
+}
+
 /// What:
 ///  One folder as this program reads its kind:
 ///  the filesystem it is on,

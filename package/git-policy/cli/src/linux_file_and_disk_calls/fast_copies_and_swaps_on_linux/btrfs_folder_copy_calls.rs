@@ -30,9 +30,11 @@
 //! ```ts
 //! await btrfsIoctl(parentFd, 'SNAP_CREATE_V2', { fd: sourceFd, flags: 0, name });
 //! ```
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_argument_structures::FilesystemInfoArgs;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_argument_structures::SubvolumeInfoArgs;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_argument_structures::VolArgs;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_argument_structures::VolArgsV2;
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_request_numbers::BTRFS_IOC_FS_INFO;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_request_numbers::BTRFS_IOC_GET_SUBVOL_INFO;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_request_numbers::BTRFS_IOC_INO_LOOKUP;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_request_numbers::BTRFS_IOC_SNAP_CREATE_V2;
@@ -436,10 +438,12 @@ pub fn snapshot_create_at(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SubvolumeInfo = { uuid: Uint8Array /* 16 */; parentUuid: Uint8Array /* 16 */; generation: bigint; transidAtCreation: bigint };
+/// type SubvolumeInfo = { filesystem: Uint8Array; uuid: Uint8Array /* 16 */; parentUuid: Uint8Array /* 16 */; generation: bigint; transidAtCreation: bigint };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct SubvolumeInfo {
+    /// Btrfs transaction numbers are comparable only within this filesystem.
+    pub filesystem: [u8; 16],
     /// The subvolume's own UUID.
     pub uuid: [u8; 16],
     /// The UUID of the subvolume this one is a snapshot of,
@@ -483,11 +487,12 @@ fn is_a_failure(answered: &libc::c_int) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function recordFromAnswer(operation: string, path: string, answerTheRequest: (arguments: SubvolumeInfoArgs) => number): SubvolumeInfo
+/// function recordFromAnswer(operation: string, path: string, filesystem: Uint8Array, answerTheRequest: (arguments: SubvolumeInfoArgs) => number): SubvolumeInfo
 /// ```
 fn record_from_answer(
     operation: &'static str,
     path: &Path,
+    filesystem: [u8; 16],
     answer_the_request: impl FnOnce(&mut SubvolumeInfoArgs) -> libc::c_int,
 ) -> Result<(SubvolumeInfo, u64), PrimitiveError> {
     // SAFETY: `SubvolumeInfoArgs` is plain integers and bytes, so the all-zero value is a valid value.
@@ -499,6 +504,7 @@ fn record_from_answer(
         return Err(PrimitiveError::last_os_error(operation, path));
     }
     let info = SubvolumeInfo {
+        filesystem,
         uuid: arguments.uuid,
         parent_uuid: arguments.parent_uuid,
         generation: arguments.generation,
@@ -541,13 +547,21 @@ pub fn subvolume_info(path: &Path) -> Result<SubvolumeInfo, PrimitiveError> {
 pub(crate) fn subvolume_info_and_change(path: &Path) -> Result<(SubvolumeInfo, u64), PrimitiveError> {
     let operation: &'static str = "BTRFS_IOC_GET_SUBVOL_INFO";
     let directory: File = open_directory(path, operation)?;
+    // Both requests use the same descriptor even if the pathname changes hands.
+    // SAFETY: Every field is an integer or byte array. Zero selects no optional input flags.
+    let mut filesystem: FilesystemInfoArgs = unsafe { std::mem::zeroed() };
+    // SAFETY: The live descriptor and writable buffer match the kernel request and its checked size.
+    let answered = unsafe { libc::ioctl(directory.as_raw_fd(), BTRFS_IOC_FS_INFO, &mut filesystem) };
+    if is_a_failure(&answered) {
+        return Err(PrimitiveError::last_os_error("BTRFS_IOC_FS_INFO", path));
+    }
     // What: the request itself, handed to the one reader so this call site never holds its answer.
     // Why: a comparison here would answer for every nested subvolume with a stale `errno` and no portable control could see it.
     let answer_the_request = |arguments: &mut SubvolumeInfoArgs| -> libc::c_int {
         // SAFETY: `directory` is open for the call; `arguments` is the 504-byte structure the request number states.
         return unsafe { libc::ioctl(directory.as_raw_fd(), BTRFS_IOC_GET_SUBVOL_INFO, arguments) };
     };
-    return record_from_answer(operation, path, answer_the_request);
+    return record_from_answer(operation, path, filesystem.fsid, answer_the_request);
 }
 
 /// Btrfs ioctl controls stay out of the release executable.

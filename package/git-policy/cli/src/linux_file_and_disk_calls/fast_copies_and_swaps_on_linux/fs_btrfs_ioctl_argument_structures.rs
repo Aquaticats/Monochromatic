@@ -26,6 +26,7 @@
 //! type VolArgs = { fd: bigint; name: Uint8Array /* 4088 bytes */ };
 //! ```
 
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_request_numbers::FILESYSTEM_INFO_BYTES;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_request_numbers::SUBVOLUME_INFO_BYTES;
 
 /// The longest name `BTRFS_IOC_SNAP_CREATE_V2` takes:
@@ -169,3 +170,28 @@ pub struct SubvolumeInfoArgs {
 /// The request number states 504 bytes,
 /// so the structure must hold exactly that.
 const _: () = assert!(std::mem::size_of::<SubvolumeInfoArgs>() == SUBVOLUME_INFO_BYTES);
+
+/// What:
+///  The filesystem identity in Linux `struct btrfs_ioctl_fs_info_args` from `linux/btrfs.h`.
+/// Why:
+///  The kernel reads the flags from the tail, so the entire buffer starts at zero.
+///  The filesystem ID follows the two device counters, before the optional fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const result = new Uint8Array(FILESYSTEM_INFO_BYTES);
+/// const filesystem = result.subarray(twoDeviceCounters, twoDeviceCounters + uuidSize);
+/// ```
+#[repr(C)]
+pub struct FilesystemInfoArgs {
+    /// Highest assigned device ID.
+    pub max_id: u64,
+    /// Number of devices.
+    pub num_devices: u64,
+    /// Filesystem UUID shared by all its subvolumes.
+    pub fsid: [u8; 16],
+    /// Node size through the reserved tail, including the input flags.
+    pub remainder: [u8; FILESYSTEM_INFO_BYTES - std::mem::size_of::<[u64; 2]>() - 16],
+}
+
+const _: () = assert!(std::mem::size_of::<FilesystemInfoArgs>() == FILESYSTEM_INFO_BYTES);

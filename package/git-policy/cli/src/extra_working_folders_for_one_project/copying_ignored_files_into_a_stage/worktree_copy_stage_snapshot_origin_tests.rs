@@ -8,6 +8,41 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal::journal_root;
 use std::path::PathBuf;
 
+/// Equal transaction numbers only give a bound on the same Btrfs filesystem.
+/// The source and journal may still be different subvolumes there.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_journal_bounds_only_snapshots_on_its_own_filesystem() {
+    let change = u64::MIN + 1;
+    let source = SubvolumeInfo {
+        filesystem: *b"test filesystem!",
+        uuid: *b"stated source id",
+        parent_uuid: [0; 16],
+        generation: change,
+        transid_at_creation: change,
+    };
+    let journal = SubvolumeInfo {
+        uuid: *b"stated common id",
+        ..source
+    };
+    let proved = origin_on_one_filesystem(&source, &journal, change)
+        .expect("the two subvolumes share a transaction counter");
+    assert_eq!(proved.filesystem, source.filesystem);
+    assert_eq!(proved.parent, source.uuid);
+    assert_eq!(proved.after, journal.generation);
+    let other = SubvolumeInfo {
+        filesystem: *b"other filesystem",
+        ..journal
+    };
+    assert_eq!(origin_on_one_filesystem(&source, &other, change), None);
+    assert_eq!(origin_on_one_filesystem(&source, &journal, 0), None);
+    let anonymous = SubvolumeInfo {
+        filesystem: [0; 16],
+        ..source
+    };
+    assert_eq!(origin_on_one_filesystem(&anonymous, &anonymous, change), None);
+}
+
 /// A subvolume that stands for a checkout,
 /// and a journal directory that has taken one durable write,
 /// as the binding record of an add does before this rung.

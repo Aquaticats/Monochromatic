@@ -5,6 +5,7 @@
 //! elsewhere reported by the fixture helper).
 
 use super::*;
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_argument_structures::FilesystemInfoArgs;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_argument_structures::SubvolumeInfoArgs;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_argument_structures::VolArgs;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_argument_structures::VolArgsV2;
@@ -17,6 +18,7 @@ use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_i
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_request_numbers::GENERIC_IOC_LAYOUT;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_request_numbers::HOST_IOC_LAYOUT;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_request_numbers::PARISC_IOC_LAYOUT;
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_request_numbers::FILESYSTEM_INFO_BYTES;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_request_numbers::SUBVOLUME_INFO_BYTES;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_request_numbers::VOLUME_ARGUMENT_BYTES;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::fs_btrfs_ioctl_request_numbers::WIDE_DIRECTION_IOC_LAYOUT;
@@ -105,6 +107,14 @@ fn the_request_numbers_equal_the_header_values_of_every_encoding() {
 #[test]
 fn the_argument_structures_have_the_size_the_requests_state() {
     assert_eq!(std::mem::size_of::<VolArgs>(), VOLUME_ARGUMENT_BYTES);
+    assert_eq!(
+        std::mem::size_of::<FilesystemInfoArgs>(),
+        FILESYSTEM_INFO_BYTES
+    );
+    assert_eq!(
+        std::mem::offset_of!(FilesystemInfoArgs, fsid),
+        std::mem::size_of::<[u64; 2]>()
+    );
     assert_eq!(std::mem::size_of::<VolArgsV2>(), VOLUME_ARGUMENT_BYTES);
     assert_eq!(std::mem::offset_of!(VolArgs, name), 8);
     assert_eq!(std::mem::offset_of!(VolArgsV2, name), 8 + 8 + 8 + 32);
@@ -250,6 +260,9 @@ fn btrfs_create_snapshot_and_destroy_each_work_once() {
     // The record the kernel writes into the snapshot names the subvolume it was taken from, and a later transaction.
     let facts: SubvolumeInfo = subvolume_info(copy.as_path()).expect("the facts of the snapshot");
     let origin: SubvolumeInfo = subvolume_info(source.as_path()).expect("the facts of the source");
+    assert_ne!(origin.filesystem, [0; 16]);
+    assert_ne!(facts.uuid, origin.uuid);
+    assert_eq!(facts.filesystem, origin.filesystem);
     assert_eq!(
         facts.parent_uuid, origin.uuid,
         "the snapshot names the subvolume it was taken from"
@@ -332,6 +345,7 @@ const STATED_CHANGE: u64 = STATED_RECORD.generation + 1;
 /// const STATED_RECORD = { uuid: [3, ...], parentUuid: [5, ...], generation: 11, transidAtCreation: 13 };
 /// ```
 const STATED_RECORD: SubvolumeInfo = SubvolumeInfo {
+    filesystem: *b"test filesystem!",
     uuid: [3u8; 16],
     parent_uuid: [5u8; 16],
     generation: 11,
@@ -372,27 +386,27 @@ fn filled(answered: libc::c_int) -> impl FnOnce(&mut SubvolumeInfoArgs) -> libc:
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(recordFromAnswer(operation, path, filled(1))).toEqual([STATED_RECORD, STATED_CHANGE]);
-/// expect(recordFromAnswer(operation, path, filled(0))).toEqual([STATED_RECORD, STATED_CHANGE]);
-/// expect(() => recordFromAnswer(operation, path, filled(-1))).toThrow();
+/// expect(recordFromAnswer(operation, path, STATED_RECORD.filesystem, filled(1))).toEqual([STATED_RECORD, STATED_CHANGE]);
+/// expect(recordFromAnswer(operation, path, STATED_RECORD.filesystem, filled(0))).toEqual([STATED_RECORD, STATED_CHANGE]);
+/// expect(() => recordFromAnswer(operation, path, STATED_RECORD.filesystem, filled(-1))).toThrow();
 /// ```
 #[test]
 fn answers_of_one_and_zero_return_the_subvolume_record_and_a_negative_answer_fails() {
     let operation: &'static str = "BTRFS_IOC_GET_SUBVOL_INFO";
     let path: PathBuf = PathBuf::from("/the/subvolume/the/answer/is/stated/for");
-    let on_one = record_from_answer(operation, path.as_path(), filled(1))
+    let on_one = record_from_answer(operation, path.as_path(), STATED_RECORD.filesystem, filled(1))
         .expect("an answer of one is the request's own value, not a failure");
     assert_eq!(
         on_one, (STATED_RECORD, STATED_CHANGE),
         "the record is the structure the request filled"
     );
-    let on_zero = record_from_answer(operation, path.as_path(), filled(0))
+    let on_zero = record_from_answer(operation, path.as_path(), STATED_RECORD.filesystem, filled(0))
         .expect("an answer of zero is a success");
     assert_eq!(
         on_zero, (STATED_RECORD, STATED_CHANGE),
         "an answer of zero fills the record the same way"
     );
-    let failure: PrimitiveError = record_from_answer(operation, path.as_path(), filled(-1))
+    let failure: PrimitiveError = record_from_answer(operation, path.as_path(), STATED_RECORD.filesystem, filled(-1))
         .expect_err("the answer of a failed request is -1");
     assert_eq!(
         failure.operation, operation,

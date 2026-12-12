@@ -22,15 +22,19 @@
 //! Consequently a snapshot already created before that write must precede the write's
 //! change transaction, while our own snapshot can commit in that very transaction.
 //! Keep the committed tree generation as a second lower bound if it has caught up.
+//! These bounds apply to one Btrfs filesystem. A linked worktree can have a Git directory
+//! and journal on a separate filesystem with independent transaction numbers.
 //! Another party can still take a snapshot after our observation and move it onto this name.
 //! This check proves parentage and order, never who made it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const origin = originOfTheSource(sourceRoot, commonDir); // { parent, after } | undefined
+//! const origin = originOfTheSource(sourceRoot, commonDir); // { filesystem, parent, after } | undefined
 //! proveCreatedAfterTheRecord(container, origin); // ok, or the reason a person reads
 //! ```
 
+#[cfg(target_os = "linux")]
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::SubvolumeInfo;
 use std::path::Path;
 
 /// What:
@@ -42,14 +46,44 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SnapshotOrigin = { parent: Uint8Array /* 16 bytes of UUID */; after: bigint };
+/// type SnapshotOrigin = { filesystem: Uint8Array; parent: Uint8Array /* 16 bytes of UUID */; after: bigint };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct SnapshotOrigin {
+    /// Btrfs filesystem shared by the source and journal when the binding was made.
+    pub filesystem: [u8; 16],
     /// The UUID of the source subvolume the snapshot is taken from.
     pub parent: [u8; 16],
     /// A snapshot already present before the binding write was created no later than this.
     pub after: u64,
+}
+
+/// What:
+///  The transaction bound supplied by a journal that shares the source's filesystem.
+/// Why:
+///  Ordering on a different filesystem says nothing about this source's snapshots.
+///  Withhold proof if either filesystem ID is absent or the journal has no change to date.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (empty(source.filesystem) || !equal(source.filesystem, journal.filesystem)) return undefined;
+/// if (!change) return undefined;
+/// return { filesystem: source.filesystem, parent: source.uuid, after: max(journal.generation, change - 1n) };
+/// ```
+#[cfg(target_os = "linux")]
+fn origin_on_one_filesystem(
+    source: &SubvolumeInfo,
+    journal: &SubvolumeInfo,
+    change: u64,
+) -> Option<SnapshotOrigin> {
+    if source.filesystem == [0; 16] || source.filesystem != journal.filesystem {
+        return None;
+    }
+    return Some(SnapshotOrigin {
+        filesystem: source.filesystem,
+        parent: source.uuid,
+        after: journal.generation.max(change.checked_sub(1)?),
+    });
 }
 
 /// What:
@@ -70,26 +104,21 @@ pub struct SnapshotOrigin {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const journal = subvolumeInfo(journalRoot(commonDir));
-/// if (!journal.transidAtChange) return undefined;
-/// const after = max(journal.generation, journal.transidAtChange - 1n);
-/// return { parent: subvolumeInfo(sourceRoot).uuid, after };
+/// return originOnOneFilesystem(subvolumeInfo(sourceRoot), journal, journal.transidAtChange);
 /// ```
 #[cfg(target_os = "linux")]
 pub fn origin_of_the_source(
     source_root: &Path,
     common_dir: &Path,
 ) -> Option<SnapshotOrigin> {
-    let source: crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::SubvolumeInfo =
+    let source: SubvolumeInfo =
         crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_info(source_root).ok()?;
     let (journal, change) =
         crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_info_and_change(
             crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal::journal_root(common_dir).as_path(),
         )
         .ok()?;
-    return Some(SnapshotOrigin {
-        parent: source.uuid,
-        after: journal.generation.max(change.checked_sub(1)?),
-    });
+    return origin_on_one_filesystem(&source, &journal, change);
 }
 
 /// `origin_of_the_source` where btrfs ioctls are not built.
@@ -126,6 +155,7 @@ fn words_for_an_unreadable_snapshot(
 ///   This is the proof for the record a command writes before its snapshot exists,
 /// which names no object:
 /// the folder must be a subvolume root,
+/// on the recorded filesystem,
 /// taken from the recorded source,
 /// and created in a later transaction than the one the record holds.
 /// A manual directory answers with the subvolume that holds it,
@@ -136,7 +166,11 @@ fn words_for_an_unreadable_snapshot(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function provedCreatedAfterTheRecord(container: string, origin: SnapshotOrigin): void { if (!isSubvolumeRoot(container)) throw '...'; const info = subvolumeInfo(container); if (info.parentUuid !== origin.parent) throw '...'; if (info.transidAtCreation <= origin.after) throw '...'; }
+/// if (!isSubvolumeRoot(container)) throw '...';
+/// const made = subvolumeInfo(container);
+/// if (!equal(made.filesystem, origin.filesystem)) throw '...';
+/// if (!equal(made.parentUuid, origin.parent)) throw '...';
+/// if (made.transidAtCreation <= origin.after) throw '...';
 /// ```
 #[cfg(target_os = "linux")]
 pub fn proved_created_after_the_record(
@@ -148,9 +182,14 @@ pub fn proved_created_after_the_record(
             "the folder there now is not a btrfs subvolume root, and the record of the object its creation made names no object",
         ));
     }
-    let made: crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::SubvolumeInfo =
+    let made: SubvolumeInfo =
         crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_info(container)
             .map_err(words_for_an_unreadable_snapshot)?;
+    if made.filesystem != origin.filesystem {
+        return Err(String::from(
+            "the snapshot and the recorded journal are on different Btrfs filesystems, so their transaction numbers cannot show which came first",
+        ));
+    }
     if made.parent_uuid != origin.parent {
         return Err(String::from(
             "the snapshot there now was not taken from the source this command copied, and the record of the object its creation made names no object",
