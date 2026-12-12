@@ -10,10 +10,10 @@
 //! type Refusal = { changed: { path: string; judged: ClaimIdentity; found: ClaimIdentity } } | { gone: string } | { io: { path: string; error: Error } } | { partlyRemoved: { path: string; deleted: Deleted } } | { aFileSystemLeft: { path: string; folder: string } };
 //! function modesNamed(modes: string[]): string
 //! ```
-/// Imports what a partly finished deletion did.
-use super::item_and_deletion_record::Deleted;
 /// Imports the identity a refusal reports on both sides of a change.
 use super::claim_identity::ClaimIdentity;
+/// Imports what a partly finished deletion did.
+use super::item_and_deletion_record::Deleted;
 /// Imports the error type a failed system call is reported with.
 use std::io;
 /// Imports the owned path type a refusal and a changed directory are named by.

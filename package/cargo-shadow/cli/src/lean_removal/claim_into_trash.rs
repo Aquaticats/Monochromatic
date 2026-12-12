@@ -21,15 +21,15 @@
 //! function trashName(trash: string, item: Item, serial: number): string
 //! export function claimIntoTrash(item: Item, trash: string, serial: number): string  // throws Refusal
 //! ```
-/// Imports the item as it was judged.
-use super::item_and_deletion_record::Item;
-/// Imports the refusals the claim answers with.
-use super::refusal_text::Refusal;
 /// Imports the file numbers and handle fingerprint a claim compares and the call that reads them.
 use super::claim_identity::{
     ClaimIdentity,
     claim_identity_of,
 };
+/// Imports the item as it was judged.
+use super::item_and_deletion_record::Item;
+/// Imports the refusals the claim answers with.
+use super::refusal_text::Refusal;
 /// Imports the final component of a path as text,
 /// and whether a field of it is a hexadecimal number.
 use crate::lean_text::{
@@ -82,7 +82,10 @@ const CLAIM_VERSION: &str = "h1";
 /// ```ts
 /// const trashPrefix = (item: Item, serial: number) => [version, pid, now(), serial, ...fields(item.identity)].join('-');
 /// ```
-fn trash_prefix(item: &Item, serial: u64) -> String {
+fn trash_prefix(
+    item: &Item,
+    serial: u64,
+) -> String {
     let nanos: u128 = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
         Ok(elapsed) => elapsed.as_nanos(),
         Err(_) => 0,

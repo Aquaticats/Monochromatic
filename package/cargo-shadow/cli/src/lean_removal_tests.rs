@@ -706,7 +706,10 @@ fn a_legacy_claim_matching_the_live_inode_does_not_authorize_the_next_sweep() {
     assert!(precious.is_file(), "{result:?}");
     assert_eq!(fs::read(&precious).expect("retained data"), contents);
     assert!(result.deleted.is_empty(), "{result:?}");
-    assert!(result.left.contains(&old_name.display().to_string()), "{result:?}");
+    assert!(
+        result.left.contains(&old_name.display().to_string()),
+        "{result:?}"
+    );
 }
 
 /// A claim's name is read back as the identity it was judged at,

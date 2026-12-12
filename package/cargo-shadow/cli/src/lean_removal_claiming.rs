@@ -19,6 +19,8 @@
 //! export function claimAll(guarded: Guarded, removals: Removals, trash: string, outcome: ProfileOutcome, log: string[]): Claimed[]
 //! ```
 
+/// The proof the locks and the process scan made.
+use crate::lean_guard::Guarded;
 /// The removal primitives.
 use crate::lean_removal::{
     ClaimIdentity,
@@ -35,8 +37,6 @@ use crate::lean_unit_reader::Unit;
 /// What the protocol reports what it did in,
 /// which this file adds one claimed entry to.
 use crate::lean_unit_removal::ProfileOutcome;
-/// The proof the locks and the process scan made.
-use crate::lean_guard::Guarded;
 /// Paths.
 use std::path::{
     Path,
@@ -83,7 +83,9 @@ pub fn claim_all(
         let items = match items_of_unit(unit) {
             Ok(read) => read,
             Err(refusal) => {
-                outcome.refusals.push(format!("unit {}: {refusal}", unit.label));
+                outcome
+                    .refusals
+                    .push(format!("unit {}: {refusal}", unit.label));
                 continue;
             }
         };
@@ -230,7 +232,10 @@ fn items_of_unit(unit: &Unit) -> Result<Vec<Item>, String> {
             Ok(item) => items.push(item),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => {
-                return Err(format!("cannot identify {} ({error}). Kept the unit", path.display()));
+                return Err(format!(
+                    "cannot identify {} ({error}). Kept the unit",
+                    path.display()
+                ));
             }
         }
     }

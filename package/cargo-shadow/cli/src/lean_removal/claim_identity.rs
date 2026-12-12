@@ -95,7 +95,9 @@ fn fingerprint_of(file: &File) -> io::Result<Output<Sha256>> {
         let error = io::Error::last_os_error();
         return Err(io::Error::new(
             error.kind(),
-            format!("name_to_handle_at could not identify this entry ({error}). Keep it until the file system can supply a stable file handle"),
+            format!(
+                "name_to_handle_at could not identify this entry ({error}). Keep it until the file system can supply a stable file handle"
+            ),
         ));
     }
     let length = buffer.header.handle_bytes as usize;
@@ -164,7 +166,11 @@ impl ClaimIdentity {
     /// ```ts
     /// const recorded = (device: bigint, inode: bigint, hex: string) => ({device, inode, fingerprint: parseDigest(hex)});
     /// ```
-    pub(super) fn recorded(device: u64, inode: u64, hex: &str) -> Option<Self> {
+    pub(super) fn recorded(
+        device: u64,
+        inode: u64,
+        hex: &str,
+    ) -> Option<Self> {
         let mut fingerprint = Output::<Sha256>::default();
         let pairs = hex.as_bytes().chunks_exact(2);
         if pairs.len() != fingerprint.len() || !pairs.remainder().is_empty() {

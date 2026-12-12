@@ -17,15 +17,15 @@
 //! export function deleteClaimed(claimed: string, judged: ClaimIdentity, countBytes: ByteCount): Deleted  // throws Refusal
 //! export function deleteClaimedAs(claimed: string, judged: ClaimIdentity, thisUid: number, countBytes: ByteCount): Deleted  // throws Refusal
 //! ```
-/// Imports what a completed deletion did.
-use super::item_and_deletion_record::Deleted;
-/// Imports the refusals a deletion answers with.
-use super::refusal_text::Refusal;
 /// Imports the handle and file numbers every deletion is checked against.
 use super::claim_identity::{
     ClaimIdentity,
     claim_identity_of,
 };
+/// Imports what a completed deletion did.
+use super::item_and_deletion_record::Deleted;
+/// Imports the refusals a deletion answers with.
+use super::refusal_text::Refusal;
 /// Imports the file numbers that let the byte count recognize a hard link.
 use crate::lean_identity::Identity;
 /// Imports how a walk counts an entry's bytes.
