@@ -7,7 +7,7 @@ This is an incomplete record.
 
 The guest agent stopped answering.
 On the outer VM,
-`qemu-system-x86_64` printed
+`qemu-system-x86_64` logged the socket error.
 `Failed to connect to '/opt/zed-guest/fs-permission73.sock': Connection refused`.
 The kernel service ended with `Failed with result 'exit-code'`.
 A different run lost the connection to `fs-replay73.sock`.
