@@ -1,0 +1,130 @@
+//! What:
+//!  The check a fresh add makes before writing an intent under a reused name.
+//! Why:
+//!  Removing a managed worktree can remove the folder and leave its root-owned
+//!  identity. A new folder cannot claim that identity. Checking while holding
+//!  the slot claim keeps an interrupted add on its own resume path and lets an
+//!  unused slot take the same fallback as a source the fill cannot restore.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! if (!binding && cannotAttach(slot)) { proveUnused(slot); return decline(slot); }
+//! ```
+
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_walk_to_the_parent::hold_the_worktrees_parent;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store::{SLOT_IDENTITY_STORE_PATH, SlotIdentityStore};
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store_refusals::StoreRefusal;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_decline::Decline;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_gate::RouteFacts;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_plan_stop::refuse_while_a_plan_stands;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::StepRefusal;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::DatasetReader;
+use std::path::Path;
+
+/// What:
+///  What prevents the handler from accepting a new folder under this name.
+/// Why:
+///  Only an absent slot record under the recorded parent makes this the
+///  handler's first observation. No add can repair an identity mismatch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// compareParent(store.parent(), holdParent(checkout)); return store.has(slot);
+/// ```
+fn why_a_new_folder_cannot_be_recorded(
+    checkout: &Path,
+    slot: &str,
+    opened: Result<SlotIdentityStore, StoreRefusal>,
+) -> Option<String> {
+    let store = match opened {
+        Ok(store) => store,
+        Err(error) => return Some(error.message()),
+    };
+    let recorded = match store.parent() {
+        Ok(identity) => identity,
+        Err(error) => return Some(error.message()),
+    };
+    let held = match hold_the_worktrees_parent(checkout) {
+        Ok(parent) => parent,
+        Err(error) => return Some(error.message()),
+    };
+    if let Some(field) = recorded.differences(&held.identity).first() {
+        return Some(format!(
+            "the worktrees directory {} differs from its root record in {}. Inspect the directory and its record with `git monochromatic-git-policy-cli doctor` before another managed add",
+            held.canonical.display(),
+            field.name()
+        ));
+    }
+    return match store.slot(slot) {
+        Err(StoreRefusal::NoSlotRecord {
+            ..
+        }) => None,
+        Err(error) => Some(error.message()),
+        Ok(_) => Some(format!(
+            "the root record {} already names a folder for this slot. A new folder cannot replace its identity. Choose a new worktree name for a ZFS clone",
+            store.path().join(slot).display()
+        )),
+    };
+}
+
+/// What:
+///  Decline before creating an intent when the root records rule out an attach.
+/// Why:
+///  A missing binding alone cannot justify going around a standing removal,
+///  an occupied folder or a clone. Refuse uncertain answers while the caller
+///  still holds the claim.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reason = whyBlocked(slot); if (reason) { proveUnused(slot); return decline(reason); }
+/// ```
+pub(super) fn decline_a_fresh_add_the_handler_cannot_attach(
+    route: &RouteFacts,
+    device: &dyn DatasetReader,
+) -> Result<Option<Decline>, StepRefusal> {
+    let store = SlotIdentityStore::open_under_root_control(Path::new(SLOT_IDENTITY_STORE_PATH));
+    let Some(reason) =
+        why_a_new_folder_cannot_be_recorded(route.source_root.as_path(), &route.slot, store)
+    else {
+        return Ok(None);
+    };
+    refuse_while_a_plan_stands(route, device)?;
+    let destination = route.destination.as_path();
+    match std::fs::symlink_metadata(destination) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Ok(_) => {
+            return Err(StepRefusal::refused(format!(
+                "{} is occupied. {reason}. Inspect the existing worktree with `git worktree list` before adding at that path",
+                destination.display()
+            )));
+        }
+        Err(error) => {
+            return Err(StepRefusal::refused(format!(
+                "{} cannot be checked for an existing worktree ({error}). {reason}. Check access to its parent before adding there",
+                destination.display()
+            )));
+        }
+    }
+    let dataset: String = route.clone_dataset();
+    match device.identity(&dataset) {
+        Err(failure) if failure.errno == Some(libc::ENOENT) => {}
+        Ok(_) => {
+            return Err(StepRefusal::refused(format!(
+                "the clone dataset `{dataset}` still exists. {reason}. Inspect the clone and its registration before adding there"
+            )));
+        }
+        Err(failure) => {
+            return Err(StepRefusal::refused(format!(
+                "the clone dataset `{dataset}` could not be checked ({failure}). {reason}. Check the pool and the worktree registration before adding there"
+            )));
+        }
+    }
+    return Ok(Some(Decline::a_new_folder_the_handler_cannot_record(
+        reason,
+    )));
+}
+
+/// The same walk and record reads on disposable worktrees.
+#[cfg(test)]
+#[path = "a_slot_that_already_has_a_root_record_tests.rs"]
+mod tests;

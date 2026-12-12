@@ -35,6 +35,8 @@
 //! - `add_route_run_end.rs`:
 //!   the end of one add,
 //!   repairing the new worktree and handing its trash over.
+//! - `a_slot_that_already_has_a_root_record.rs`:
+//!   exclude a fresh clone that the recorded identities would prevent mounting.
 //! - `add_route_run.rs`:
 //!   the entry point,
 //!   the claim and the phase machine.
@@ -59,6 +61,9 @@ pub mod add_fill_post_restore_check;
 /// the reset itself,
 /// and the two steps after it.
 pub mod add_fill_restore;
+
+/// A fresh add at a previously recorded slot can still use an ordinary checkout.
+pub mod a_slot_that_already_has_a_root_record;
 
 /// The route's entry point and runner.
 pub mod add_route_run;

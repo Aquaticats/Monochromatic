@@ -247,6 +247,14 @@ fn run_the_route(
     let mut record: BindingRecord = match read_binding(home_path.as_path(), route.slot.as_str()) {
         Ok(found) => resume_the_record(route, plan, arguments, found, generation)?,
         Err(RecordRefusalAtTheFile::Missing) => {
+            if let Some(decline) =
+                super::a_slot_that_already_has_a_root_record::decline_a_fresh_add_the_handler_cannot_attach(route, &preflight.device)?
+            {
+                claim.release().map_err(|error| return StepRefusal::refused(format!(
+                    "the add could not release its claim on {} ({error:?}). Inspect the worktree before another add. No new clone was requested", route.slot
+                )))?;
+                return Ok(Answered::Declined(decline));
+            }
             fresh_the_record(route, plan, arguments, &preflight, &home, generation)?
         }
         Err(refusal) => {

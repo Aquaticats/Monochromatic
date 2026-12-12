@@ -83,6 +83,22 @@ pub(crate) struct Decline {
 
 impl Decline {
     /// What:
+    ///  The reason a new folder cannot take a managed clone.
+    /// Why:
+    ///  The next route can still add an ordinary worktree at an unused name.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return { check: 'the slot identity', found };
+    /// ```
+    pub(crate) fn a_new_folder_the_handler_cannot_record(found: String) -> Decline {
+        return Decline {
+            check: "the slot identity prevents a new clone:",
+            found,
+        };
+    }
+
+    /// What:
     ///  The decline of a source the fill's own restore cannot prove,
     ///  carrying every reason the check found.
     /// Why:
