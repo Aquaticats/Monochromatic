@@ -1493,6 +1493,167 @@ fn an_unpinned_lookup_whose_newest_release_lists_no_asset_answers_with_the_newes
 }
 
 /// What:
+/// Three release answers whose `assets` field says nothing this lookup can read:
+/// the field missing,
+/// the field holding `null`,
+/// and the field holding a value that is not a list.
+/// Why:
+/// The fallback answers a release that explicitly lists no file (`"assets": []`),
+/// and an answer that carries no readable list says nothing about the files a release has;
+/// reading it as an empty list would choose an older version on a guess.
+/// These bodies are stand-ins the fake network serves and stand for no real repository.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const releasesWhoseAssetListCannotBeRead: string[] = [
+///   '{"tag_name": "v2.9.0"}',
+///   '{"tag_name": "v2.9.0", "assets": null}',
+///   '{"tag_name": "v2.9.0", "assets": {}}',
+/// ];
+/// ```
+const RELEASES_WHOSE_ASSET_LIST_CANNOT_BE_READ: [&str; 3] = [
+    "{\"tag_name\": \"v2.9.0\"}",
+    "{\"tag_name\": \"v2.9.0\", \"assets\": null}",
+    "{\"tag_name\": \"v2.9.0\", \"assets\": {}}",
+];
+
+/// What:
+/// A newest release object whose asset list this lookup cannot read is an invalid answer, not a release that
+/// explicitly lists no file:
+/// the lookup fails naming the release and the field,
+/// and no older release is selected or locked.
+/// Why:
+/// The owner limited the fallback to a release carrying no assets
+/// (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`);
+/// an absent, null or non-list `assets` field is no evidence that the release carries none,
+/// so walking past it would lock an older version as though the publisher had said to.
+/// A failed lookup keeps the route `README.md` calls "A tool whose lookup fails is held":
+/// a plain `update` holds the row and a named `update` or `install` writes nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const body of releasesWhoseAssetListCannotBeRead) {
+///   serve('/releases/latest', body);
+///   serve(listUrl, [listed('v2.8.0', false, false, ['tool-2.8.0-linux-x64.tar.gz'])]);
+///   const error = resolveGithub(ctx, declaration, 'o/r', undefined);
+///   expect(error.message).toContain('github.com/o/r v2.9.0');
+///   expect(error.message).toContain('assets');
+///   expect(http.requests).toEqual(['/releases/latest']);
+/// }
+/// ```
+#[test]
+fn a_newest_release_whose_asset_list_cannot_be_read_fails_and_no_older_release_is_selected() {
+    for body in RELEASES_WHOSE_ASSET_LIST_CANNOT_BE_READ {
+        let mut rig = Rig::new();
+        let declaration = github_declaration(&mut rig, None);
+        // What: the newest release, answered with an asset list this lookup cannot read.
+        // Why: that is the answer whose shape the test is about.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const latest = 'https://api.github.com/repos/o/r/releases/latest';
+        // http.serve(latest, body);
+        // ```
+        let latest: &str = "https://api.github.com/repos/o/r/releases/latest";
+        rig.http.serve(latest, body.as_bytes());
+        // What: the release list the fallback would read, served so that a request for it is answered rather than 404.
+        // Why: the control then proves the list was not asked for, and not that a request for it failed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // http.serve(listUrl, [listed('v2.8.0', false, false, ['tool-2.8.0-linux-x64.tar.gz'])]);
+        // ```
+        let page: String = the_release_list_url(1);
+        let older: String =
+            a_listed_release("v2.8.0", false, false, &["tool-2.8.0-linux-x64.tar.gz"]);
+        rig.http
+            .serve(&page, format!("[{older}]").as_bytes());
+        // What: the failure the answer is read as.
+        // Why: a resolution here would be the older version locked on a guess.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const error = resolveGithub(ctx, declaration, 'o/r', undefined);
+        // ```
+        let error = resolve_github(&rig.context(), &declaration, "o/r", None)
+            .expect_err("the answer's asset list cannot be read");
+        assert!(
+            error.message().contains("github.com/o/r v2.9.0"),
+            "the failure names the release whose answer could not be read: {error:?}"
+        );
+        assert!(
+            error.message().contains("\"assets\""),
+            "and the field it could not read: {error:?}"
+        );
+        assert!(
+            !error.message().contains("lists no release asset at all"),
+            "an answer that cannot be read is not a release that lists no assets: {error:?}"
+        );
+        assert_eq!(
+            rig.http.requests(),
+            vec![latest.to_string()],
+            "no older release is chosen from an answer that could not be read"
+        );
+    }
+}
+
+/// What:
+/// An older release the fallback scans whose asset list this lookup cannot read fails the lookup,
+/// rather than being counted as an empty release and leaving a still older version to be locked.
+/// Why:
+/// The same missing evidence decides both walks:
+/// the scan cannot tell that this release carries nothing,
+/// so answering with the version below it would answer on a guess,
+/// and the failed lookup keeps the tool held instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// serve('/releases/latest', release('v2.9.0', []));
+/// serve(listUrl, [listed('v2.9.0', false, false, []), '{"tag_name": "v2.8.0", "assets": null}', listed('v2.7.0', false, false, ['tool-2.7.0-linux-x64.tar.gz'])]);
+/// const error = resolveGithub(ctx, declaration, 'o/r', undefined);
+/// expect(error.message).toContain('github.com/o/r v2.8.0');
+/// ```
+#[test]
+fn a_fallback_candidate_whose_asset_list_cannot_be_read_fails_and_the_older_release_is_not_locked() {
+    let mut rig = Rig::new();
+    let declaration = github_declaration(&mut rig, None);
+    rig.http.serve(
+        "https://api.github.com/repos/o/r/releases/latest",
+        release_json("v2.9.0", &[]).as_bytes(),
+    );
+    // What: three entries of the release list: the empty newest release, a candidate whose asset list cannot be read,
+    //  and the older release that would answer next.
+    // Why: the older release is what a scan that counted the candidate as empty would lock.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const list = [aListedRelease('v2.9.0', false, false, []), '{"tag_name": "v2.8.0", "assets": null}', aListedRelease('v2.7.0', false, false, ['tool-2.7.0-linux-x64.tar.gz'])];
+    // ```
+    let list: Vec<String> = vec![
+        a_listed_release("v2.9.0", false, false, &[]),
+        "{\"tag_name\": \"v2.8.0\", \"assets\": null}".to_string(),
+        a_listed_release("v2.7.0", false, false, &["tool-2.7.0-linux-x64.tar.gz"]),
+    ];
+    let page: String = the_release_list_url(1);
+    rig.http
+        .serve(&page, format!("[{}]", list.join(", ")).as_bytes());
+    let error = resolve_github(&rig.context(), &declaration, "o/r", None)
+        .expect_err("the candidate's asset list cannot be read");
+    assert!(
+        error.message().contains("github.com/o/r v2.8.0"),
+        "the failure names the candidate whose answer could not be read: {error:?}"
+    );
+    assert!(
+        error.message().contains("\"assets\""),
+        "and the field it could not read: {error:?}"
+    );
+    assert!(
+        !error.message().contains("is v2.7.0"),
+        "the older release is not answered with: {error:?}"
+    );
+}
+
+/// What:
 /// The fallback reads the release list the way the newest-release lookup does:
 /// a draft and a prerelease are not releases a lookup answers with,
 /// so neither is walked past for want of a file and neither is named in the warning.
