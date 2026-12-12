@@ -130,7 +130,8 @@ fn another_snapshot_prefix_cannot_pass_as_the_decided_guard() {
         let answer = super::check_space_guard_scope(&facts);
         assert!(
             matches!(answer.outcome, CheckOutcome::Finding { .. }),
-            "a guard pruning {prefix:?} was accepted: {answer:?}"
+            "a guard pruning {prefix:?} was accepted: {:?}",
+            answer.outcome
         );
         assert!(detail_of(&answer).contains("autosnap_"));
         assert!(detail_of(&answer).contains(&format!("{prefix:?}")));
