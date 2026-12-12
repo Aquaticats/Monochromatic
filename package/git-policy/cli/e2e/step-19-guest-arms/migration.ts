@@ -148,6 +148,9 @@ const writeTheUnitsForTheMigratedCheckout: string = `${installedProgram} monochr
 /**
  A preexisting service file can survive rollback even after Git and the checkout record look right.
  Ask the running manager which checkout would trigger the boot service.
+
+ @param checkout - expected path for this phase of the switch
+ @returns commands that refuse a stale dependency even if the service file looks correct
  */
 function requireLoadedCheckout(checkout: string,): readonly string[] {
   return [

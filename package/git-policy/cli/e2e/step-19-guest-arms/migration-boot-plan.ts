@@ -55,14 +55,14 @@ const readPropagation = 'systemctl show --value --property=BindsTo checkout-prop
 /**
  Preserve the already loaded boot plan and refuse a drop-in that this run did not create.
  */
-export const saveBootPlan = [
+export const saveBootPlan: readonly string[] = [
   ...migrationDropIn,
   'test ! -e "$drop_in" && test ! -L "$drop_in" || { echo "Keeping existing drop-in $drop_in" >&2; exit 1; }',
   `mkdir --mode=0700 ${backup}`,
   `cp --preserve=mode,ownership,timestamps -- ${replacedFiles.join(' ',)} ${backup}/`,
   `${readPropagation} > ${backup}/boot-mount`,
   `test -s ${backup}/boot-mount`,
-] as const;
+];
 
 //endregion State the migration changes on a guest with the boot plan already installed
 
@@ -72,7 +72,7 @@ export const saveBootPlan = [
  Restore each file and compare it before asking the manager to reload.
  Retain the temporary drop-in alongside the evidence, away from the manager's search path.
  */
-export const restoreBootPlan = [
+export const restoreBootPlan: readonly string[] = [
   ...migrationDropIn,
   `mv --no-clobber -- "$drop_in" ${backup}/`,
   'test ! -e "$drop_in"',
@@ -91,6 +91,6 @@ export const restoreBootPlan = [
   `${readPropagation} > ${backup}/restored-mount`,
   `cmp ${backup}/boot-mount ${backup}/restored-mount`,
   `test -f ${checkoutPath}/.git/HEAD`,
-] as const;
+];
 
 //endregion Restore the original checkout before tearing down the temporary mount
