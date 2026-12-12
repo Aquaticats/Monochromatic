@@ -45,6 +45,12 @@ and the exclusive copy of one file.
 The repair answers a report
 (`src/repairing_installed_packages/package_repair_report.rs`),
 which the caller prints.
+`Outcome::Repaired` records work the tool finished.
+`Outcome::Queued` records the request and the time it took to hand over.
+The renderer keeps completed and queued work on one line.
+It claims completion only when no step on that line is queued.
+With `--quiet` a failure still prints its reason and command.
+An unsuccessful relink can leave stale or missing links.
 
 ## Tests
 

@@ -9477,9 +9477,11 @@ so it writes the person's notice from the kept reason:
 the notice names the worktree,
 says how many times the record allows a try,
 quotes what the last try failed with,
-names the command the record's tool finishes the job with,
-and says that something only the person can change has to come first,
-because the wrapper ran exactly that command.
+names the repair command and asks the person to check the cause before retrying.
+A failed install may have removed copied links.
+A package import can resolve through another checkout.
+The notice does not infer which links survived or predict the result of a retry.
+At the last permitted attempt the journal names the transition to `failed` on expiry.
 The number is the record's bound and never the count it reached:
 that count rises when a pass killed after the words is recovered again,
 and the words a second telling writes must say what the first said.
@@ -9624,10 +9626,15 @@ finding 5 of the after-alpha.9 audit).
 The quiet window itself is the owner's number and is left as it was.
 A repair never fails the add:
 the exit status stays Git's.
-When all repairs worked,
-one line on standard error names the worktree,
-each tool's detail and its time,
+A single line on standard error names the worktree,
+each completed or queued step and its time,
 unless `--quiet` was given.
+When a tool handed work over,
+`has work queued` replaces the completion claim for the whole line.
+The queued time measures the hand-over.
+It says nothing about the duration or success of the later tool.
+The Cargo report distinguishes a job written before an unsuccessful wake from a job the add could not record.
+A build is free to compile any missing dependency itself.
 The detail of work the add handed over names where its progress shows:
 the queue's own states,
 `<git-common-dir>/monochromatic-git-policy-cli/work/{pending,claimed,done,failed}`,
@@ -9636,7 +9643,7 @@ so a person who reads that a filling happens after the add returns is told where
 The detail of a relink's hand-over a service took also names the record that hand-over wrote,
 which is the name the queue files under those states,
 so one look there answers whether the relinking has finished.
-A repair that did not finish,
+An inline repair that failed,
 including a missing tool,
 prints one line per failure,
 also under `--quiet`,

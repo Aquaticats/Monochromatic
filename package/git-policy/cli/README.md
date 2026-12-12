@@ -4659,15 +4659,21 @@ the two tools that rewrite link layouts in place are the commit service's work w
    and one whose name holds another record by then is kept rather than replaced or discarded:
   one line in that worktree's Git directory names the file and the `mv` command that puts it back.
 
-What the hand-over costs you:
-for as long as the service has not run the record,
- the new worktree still holds the copied links,
- which is exactly the state the copy left,
- so run the command from your own line below if you need that state before the service gets to it.
-The record is kept in the repository's work directory,
- so a service that was not running when you added the worktree relinks it the next time it runs for that repository.
-For a record the commit service took,
- the success line names that record,
+A successful add says Git created the worktree.
+If the report says `has work queued`,
+the time marked `queued in` measures the hand-over.
+The background tool may still be running or may later fail.
+A clone can contain stale links or lose them during an unsuccessful install.
+Node can then resolve a package in the parent checkout.
+Check the link in the importing workspace before relying on the result.
+The [registry check](doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md)
+shows how to prove which package loaded.
+
+A Cargo job the wrapper saved can still run even if the service did not answer.
+A failed write gives no receipt.
+Your first build can compile missing dependencies itself.
+For a relink the commit service took,
+the report names the record,
  and the queue's states it moves through,
  `<git-common-dir>/monochromatic-git-policy-cli/work/{pending,claimed,done,failed}`,
  and the commit service's journal beside them,
@@ -4683,19 +4689,17 @@ When no service can be reached at all (a session with no user service manager,
  the add relinks the worktree itself,
  which is what every release before this one did.
 
-When a relink does not finish:
-the service tries a tool that failed again on its next round (the record allows three tries),
- so two installers meeting in one `node_modules` costs a wait rather than the relink.
-A record whose tries run out leaves one line for the next command in that worktree,
- which says how many times the record allows a try,
-what the last try failed with,
-and the command that finishes
- the job,
- and says that something only you can change has to come first,
-because the wrapper already ran that command:
+The service retries a failed relink because concurrent installs can interfere with one another.
+Its journal says when the record has reached the retry limit.
+The next command in the affected worktree then shows the last error the service kept,
+or directs you to the journal if no answer survived.
+Check the cause before retrying.
+For example,
+a frozen offline install can need a [missing registry mirror](../../../doc/troubleshooting/pnpm-offline-verifier-metadata-mirrors.md).
+The remedy depends on the tool that failed.
 
 ```text
-monochromatic-git-policy-cli: the package state of <worktree> was not relinked, so its links still name the checkout it was copied from. The wrapper tried 3 times and gave up. The last try failed with: pnpm: exit status 1: ERR_PNPM_OUTDATED_LOCKFILE. Running the same command again would fail the same way, so something only you can change has to come first; after that, `pnpm --dir <worktree> install --offline --frozen-lockfile` or `cd -- <worktree> && mise run toolchain:install` finishes the job.
+monochromatic-git-policy-cli: the package state of <worktree> was not relinked successfully. Package links may be missing or may resolve to another checkout. The wrapper tried 3 times and gave up. The last try failed with: pnpm: exit status 1: ERR_PNPM_OUTDATED_LOCKFILE. Check the cause and correct it before retrying the affected tool with `pnpm --dir <worktree> install --offline --frozen-lockfile` or `cd -- <worktree> && mise run toolchain:install`.
 ```
 
 The line waits in that worktree's own Git directory,
