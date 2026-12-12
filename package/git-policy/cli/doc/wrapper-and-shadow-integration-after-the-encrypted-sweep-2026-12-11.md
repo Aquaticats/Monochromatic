@@ -15,7 +15,10 @@ resumed its original add,
 and used the ordinary add for a vacated name.
 The release review also identified an existing staging directory left with mode `2700`.
 Codex reproduced the refusal without losing the clone.
-Recovery and the pin setup remain under test.
+The [removal and cache checks](../../../../doc/troubleshooting/git-zfs-removing-a-clone-with-an-inherited-staging-mode.md)
+cover retrying with an attached clone and preserving the cache record.
+A clean shutdown left another clone unmounted,
+and ordinary removal refused to assume its contents could be discarded.
 
 ## What landed together
 
