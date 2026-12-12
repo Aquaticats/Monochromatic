@@ -273,9 +273,9 @@ pub fn step_mount(
     // Why:  a wait killed before its deadline must leave the trigger a later command reads, and a `.git` this
     //       command cannot write in costs the trigger rather than the whole add, whose intent still runs the
     //       handler's own event (the design's V15, and L22's cost of the write on every add).
-    let mut wait=match RecordedWait::publish(steps.route.common_dir.as_path(),entry){
-        Ok(filed)=>Some(filed),
-        Err(refusal)=>{
+    let mut wait = match RecordedWait::publish(steps.route.common_dir.as_path(), entry) {
+        Ok(filed) => Some(filed),
+        Err(refusal) => {
             steps.out.borrow_mut().push(format!(
                 "the request is not recorded in this repository's folder of unanswered requests, so the next Git command here cannot nudge it: {}",
                 refusal.message()
@@ -291,14 +291,20 @@ pub fn step_mount(
     let mounted: MountedHere = wait_for_the_mount(
         steps.route.destination.as_path(),
         record.clone_dataset.as_str(),
-        |elapsed| {if let Some(filed)=wait.as_mut(){filed.still_waiting(elapsed);}},
+        |elapsed| {
+            if let Some(filed) = wait.as_mut() {
+                filed.still_waiting(elapsed);
+            }
+        },
     )
     .map_err(StepRefusal::refused)?;
     let _mount = mounted;
     // What: the answered request's entry goes before the step reports the mount.
     // Why:  a repository whose request was answered returns to the one-`stat` case, and a command's receipt read
     //       would otherwise be the only thing that clears it.
-    if let Some(filed)=wait{filed.answered();}
+    if let Some(filed) = wait {
+        filed.answered();
+    }
     steps.stops.after("mount");
     return record_mounted(steps, record);
 }

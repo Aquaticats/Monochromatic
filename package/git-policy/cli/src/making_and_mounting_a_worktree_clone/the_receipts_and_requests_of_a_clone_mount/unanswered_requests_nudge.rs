@@ -151,17 +151,28 @@ pub(crate) fn claim_when_due(
     now: SystemTime,
     gaps: &TheGaps,
 ) -> Option<EntryName> {
-    return claim_if(folder,observed,entry,|written| return is_due(observed.attempt,written,now,gaps));
+    return claim_if(folder, observed, entry, |written| {
+        return is_due(observed.attempt, written, now, gaps);
+    });
 }
 
 /// The wait has its own measured delay.
 /// Its one opportunity is tied to the exact request it published.
-pub(super) fn claim_for_wait(folder:&UnansweredRequests,observed:EntryName,entry:&RequestEntry)->Option<EntryName>{
-    return claim_if(folder,observed,entry,|_|return true);
+pub(super) fn claim_for_wait(
+    folder: &UnansweredRequests,
+    observed: EntryName,
+    entry: &RequestEntry,
+) -> Option<EntryName> {
+    return claim_if(folder, observed, entry, |_| return true);
 }
 
 /// Reuse the same immutable observation and exclusive link for both contenders.
-fn claim_if(folder:&UnansweredRequests,observed:EntryName,entry:&RequestEntry,due:impl FnOnce(SystemTime)->bool)->Option<EntryName>{
+fn claim_if(
+    folder: &UnansweredRequests,
+    observed: EntryName,
+    entry: &RequestEntry,
+    due: impl FnOnce(SystemTime) -> bool,
+) -> Option<EntryName> {
     let held = open_requests(folder.path(), folder.account()).ok()?;
     let present = UnansweredRequests::attempts_in(&held, entry.guid).ok()?;
     // A second reader may reach this point after the winner linked its claim.
@@ -232,12 +243,16 @@ pub(crate) fn claim_and_offer(
     offer: &mut dyn FnMut(String, String),
 ) -> Option<EntryName> {
     let winner = claim_when_due(folder, name, entry, now, gaps)?;
-    offer_the_claim(winner,entry,offer);
+    offer_the_claim(winner, entry, offer);
     return Some(winner);
 }
 
 /// The message carries the exact contents of the claim the link made visible.
-pub(super) fn offer_the_claim(winner:EntryName,entry:&RequestEntry,offer:&mut dyn FnMut(String,String)){
+pub(super) fn offer_the_claim(
+    winner: EntryName,
+    entry: &RequestEntry,
+    offer: &mut dyn FnMut(String, String),
+) {
     let claim = RequestEntry {
         outcome: RequestOutcome::Claimed,
         ..entry.clone()
