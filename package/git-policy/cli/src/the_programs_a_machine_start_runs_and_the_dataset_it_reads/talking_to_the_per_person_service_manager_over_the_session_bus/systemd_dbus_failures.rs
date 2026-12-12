@@ -70,6 +70,17 @@ pub(crate) fn zbus_failure(error: zbus::Error) -> CallError {
             name: name.to_string(),
             text: text.unwrap_or_default(),
         },
+        // zbus decodes standard D-Bus names such as FileNotFound and
+        // AccessDenied into FDO. Keep the name so that only a proved
+        // absence can be treated as a missing unit file.
+        zbus::Error::FDO(reply) => {
+            use zbus::DBusError;
+
+            CallError::Manager {
+                name: reply.name().to_string(),
+                text: reply.description().unwrap_or_default().to_string(),
+            }
+        }
         zbus::Error::InputOutput(io) => socket_failure(&io),
         zbus::Error::Handshake(text) => CallError::Authentication(text),
         zbus::Error::Address(text) => CallError::Connection(text),
