@@ -358,7 +358,7 @@ fn a_forced_removal_files_the_scan_file_its_wrappers_reader_accepts() {
 #[test]
 fn a_scan_that_fell_short_refuses_nothing_and_is_reported() {
     let root: PathBuf = fixture("preflight-scan-fell-short");
-    let proc: PathBuf = proc_with_one_holder(root.as_path());
+    let proc: PathBuf = root.join("proc");
     // What: a namespace whose own mount table is no file at all, which is one unfinished read of the scan.
     // Why:  a thread whose namespace link has gone is a task that ended and is skipped without a word, and a
     //       namespace whose table this process cannot read is exactly the unfinished read the owner's answer
@@ -378,11 +378,6 @@ fn a_scan_that_fell_short_refuses_nothing_and_is_reported() {
         .expect("the fixture table is a folder, which no reader reads");
     let question: AQuestion = AQuestion::one();
     let scan_file: ScanFile = a_scan_folder(root.as_path());
-    let holder: NamespaceHolder = NamespaceHolder {
-        namespace: String::from(A_NAMESPACE),
-        task: proc.join("4242").join("task").join("4242"),
-        mounts: Vec::new(),
-    };
     let preflight = ThePreflightTheUnmountTurnMakes {
         proc_root: proc.clone(),
         scan_file,
@@ -395,10 +390,6 @@ fn a_scan_that_fell_short_refuses_nothing_and_is_reported() {
             locked: false,
         }),
     };
-    assert!(
-        holder.namespace == A_NAMESPACE,
-        "the fixture's holder is the stated namespace"
-    );
     assert!(
         preflight
             .before_the_first_mount_call(&question.at())
@@ -414,6 +405,21 @@ fn a_scan_that_fell_short_refuses_nothing_and_is_reported() {
         "the file names the read the scan could not finish: {:?}",
         scan.incomplete
     );
+    assert!(scan.holders.is_empty(), "the unfinished read alone names no holder");
+
+    // Keep the unreadable namespace and add a real holder to the same scan.
+    assert_eq!(proc_with_one_holder(root.as_path()), proc);
+    let second: AQuestion = AQuestion::one();
+    let answer = preflight.before_the_first_mount_call(&second.at());
+    assert!(
+        matches!(&answer, Some(UnmountOutcome::Refused { step, .. }) if step == "holder-held"),
+        "the visible mount stops the handler despite the incomplete scan: {answer:?}"
+    );
+    let both = reader
+        .read_the_scan_file(second.dataset, &second.nonce)
+        .expect("the scan file is updated when there is also a holder");
+    assert!(both.incomplete_reads() > 0);
+    assert!(both.holders.iter().any(|holder| holder.namespace == A_NAMESPACE));
 }
 
 /// What:
