@@ -28,6 +28,7 @@ use super::staged_record_reading::{
     read_staged_record,
 };
 use super::staged_unmount_recovery_calls::{
+    after_the_stage_is_clear,
     unbind_the_leftover,
     unmount_the_clone_there,
 };
@@ -149,17 +150,7 @@ pub fn recover_a_staged_unmount(
             }
         };
     let Some(standing) = top else {
-        debug(
-            TAG,
-            format!(
-                "nothing stands on `{}`, so the clone and its bind are already gone",
-                folder_path.display()
-            )
-            .as_str(),
-        );
-        return RecoveryOutcome::Finished {
-            mount_id: clone_mount_id,
-        };
+        return after_the_stage_is_clear(sweep, &record, slot, clone_mount_id, false);
     };
     debug(
         TAG,
@@ -171,7 +162,7 @@ pub fn recover_a_staged_unmount(
         .as_str(),
     );
     if standing.source == record.dataset && standing.root == Path::new("/") {
-        return unmount_the_clone_there(sweep, &record, &folder);
+        return unmount_the_clone_there(sweep, &record, &folder, slot);
     }
     if standing.source == cache_facts.source && standing.root != Path::new("/") {
         return unbind_the_leftover(sweep, &record, &folder, slot, clone_mount_id);

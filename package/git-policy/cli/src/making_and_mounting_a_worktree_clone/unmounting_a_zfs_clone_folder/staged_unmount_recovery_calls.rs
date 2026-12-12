@@ -15,7 +15,7 @@
 //! rule `LYF`).
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const finished = unmountTheCloneThere(sweep, record, folder);
+//! const finished = unmountTheCloneThere(sweep, record, folder, slot);
 //! const removed = unbindTheLeftover(sweep, record, folder, slot, cloneMountId);
 //! ```
 
@@ -38,9 +38,8 @@ use std::path::Path;
 /// which names the call this file's first logged answer belongs to.
 const CLONE_THERE_TAG: &str = "stagedUnmountCloneThere";
 
-/// Module tag for diagnostics,
-/// which names the call this file's second logged answer belongs to.
-const BIND_LEFTOVER_TAG: &str = "stagedUnmountBindLeftover";
+/// Diagnostic tag for the live mount check after recovery has cleared the stage.
+const SLOT_TAG: &str = "afterTheStageIsClear";
 
 /// What:
 ///  The clone's own mount taken down there and then the bind,
@@ -53,12 +52,13 @@ const BIND_LEFTOVER_TAG: &str = "stagedUnmountBindLeftover";
 ///  finished.
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const finished = unmountTheCloneThere(sweep, record, folder);
+/// const finished = unmountTheCloneThere(sweep, record, folder, slot);
 /// ```
 pub(super) fn unmount_the_clone_there(
     sweep: &StagedSweep<'_>,
     record: &StagedFolderRecord,
     folder: &std::fs::File,
+    slot: &Path,
 ) -> RecoveryOutcome {
     let outcome: HeldOutcome = unmount_the_staged_mount(&HeldUnmount {
         cache: sweep.cache,
@@ -92,9 +92,7 @@ pub(super) fn unmount_the_clone_there(
         .as_str(),
     );
     return match prove_nothing_stands(sweep, record.component.as_str()) {
-        Ok(()) => RecoveryOutcome::Finished {
-            mount_id: clone_mount,
-        },
+        Ok(()) => after_the_stage_is_clear(sweep, record, slot, clone_mount, true),
         Err(refused) => refused,
     };
 }
@@ -131,6 +129,30 @@ pub(super) fn unbind_the_leftover(
     if let Err(refused) = prove_nothing_stands(sweep, record.component.as_str()) {
         return refused;
     }
+    return after_the_stage_is_clear(sweep, record, slot, clone_mount_id, true);
+}
+
+/// What:
+///  Check the worktree path before treating an empty staging folder as a completed unmount.
+/// Why:
+///  A cancellation can put the clone back at its slot and leave the staging record on disk.
+///  In that case the full slot checks and the holder scan must run again.
+///  A mount table row alone never authorizes a mount operation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rows = mounts.filter(row => row.path === slot);
+/// if (rows.length === 0) return finished(mountId);
+/// if (!isSingleCloneRoot(rows, record)) return refused();
+/// return removedBind ? bindRemoved : notStaged;
+/// ```
+pub(super) fn after_the_stage_is_clear(
+    sweep: &StagedSweep<'_>,
+    record: &StagedFolderRecord,
+    slot: &Path,
+    clone_mount_id: u64,
+    removed_bind: bool,
+) -> RecoveryOutcome {
     let table: Vec<MountFacts> = match sweep.calls.mount_table() {
         Ok(table) => table,
         Err(refusal) => {
@@ -140,28 +162,42 @@ pub(super) fn unbind_the_leftover(
             };
         }
     };
-    let slot_source: Option<String> = table
-        .iter()
-        .find(|facts| return facts.mount_point == slot)
-        .map(|facts| return facts.source.clone());
+    let mut at_slot = table.iter().filter(|facts| return facts.mount_point == slot);
+    let Some(standing) = at_slot.next() else {
+        debug(
+            SLOT_TAG,
+            format!("the staging folder and slot `{}` have no mount", slot.display()).as_str(),
+        );
+        return RecoveryOutcome::Finished {
+            mount_id: clone_mount_id,
+        };
+    };
+    if at_slot.next().is_some()
+        || standing.source != record.dataset
+        || standing.filesystem_type != "zfs"
+        || standing.root != Path::new("/")
+    {
+        return RecoveryOutcome::Refused {
+            step: String::from("recovery-slot"),
+            said: format!(
+                "the staging folder is clear but the mounts at `{}` do not show a single ZFS root of `{}`. Check the slot with `findmnt` before retrying. No unmount is confirmed",
+                slot.display(),
+                record.dataset,
+            ),
+        };
+    }
     debug(
-        BIND_LEFTOVER_TAG,
+        SLOT_TAG,
         format!(
-            "the bind over `{}` is gone; the slot `{}` reports {}",
-            record.component,
+            "the clone `{}` is at `{}`, so its unmount still needs a fresh holder scan and slot check",
+            record.dataset,
             slot.display(),
-            match slot_source.as_deref() {
-                Some(source) => format!("source `{source}`"),
-                None => String::from("no mount"),
-            }
         )
         .as_str(),
     );
-    return if slot_source.as_deref() == Some(record.dataset.as_str()) {
+    return if removed_bind {
         RecoveryOutcome::BindRemoved
     } else {
-        RecoveryOutcome::Finished {
-            mount_id: clone_mount_id,
-        }
+        RecoveryOutcome::NotStaged
     };
 }
