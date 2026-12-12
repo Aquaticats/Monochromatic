@@ -1351,6 +1351,13 @@ which named the path twice
   the stop ends only when the kernel says `populated 0` or the absence of the scope is verified,
   and every failure on
   this path after the program started is "not quiescent".
+  The warning about signalling members individually appears only when the stop reaches that step
+  after a failed write.
+  A write returning `ENODEV` can race the removal of a group.
+  The warning stays quiet only if a separate read proves that group empty or confirms its absence.
+  Other write errors remain visible even then.
+  If the population or the absence cannot be verified,
+  the stop reports the failure and keeps the original write error.
   After the stop of the containment,
   whatever that stop answered,
   a refusal included,

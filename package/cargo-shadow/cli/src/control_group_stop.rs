@@ -168,6 +168,20 @@ pub(crate) mod listing;
 pub(crate) mod report;
 
 /// What:
+/// `mod kill_file_error_tests;` declares the controls of what a stop says when its `cgroup.kill` write answers an error.
+/// Why:
+/// That line was read on a real build while nothing was signalled,
+/// and the states it must be kept for and dropped for are a subject of their own;
+/// `#[path]` keeps its file beside this one and named for what it holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a sidecar test file next to the module it tests
+/// ```
+#[cfg(test)]
+#[path = "control_group_stop_kill_file_error_tests.rs"]
+mod kill_file_error_tests;
+/// What:
 /// `#[cfg(test)] mod leftover_tests;` declares the controls of the leftovers a stop of a scope can report.
 /// Why:
 /// Each of them reaches the decision `refusal_of_scope` makes,
@@ -522,34 +536,42 @@ impl ControlGroup {
             crate::failpoints::fires(crate::failpoints::Point::ContainmentUnkillableMember);
         #[cfg(not(test))]
         let unkillable: bool = false;
-        if !unkillable {
+        // A write failure alone proves neither emptiness nor a need for signals.
+        // Keep it until the same read that governs the stop can tell us which.
+        let unwritten = if unkillable {
+            None
+        } else {
             match write_text(&self.directory.join("cgroup.kill"), "1") {
-                Ok(()) => {}
+                Ok(()) => None,
                 Err(error) if error.kind() == io::ErrorKind::NotFound => {
                     self.absence_is_verified()?;
                     #[cfg(test)]
                     crate::bounded_run::trace(format_args!("scope proved absent"));
                     return Ok(StopReport::absent(elapsed_since(reading, started)));
                 }
-                // The signal pass below does the stopping when the kill file cannot be written.
-                Err(error) => eprintln!(
-                    "{WARNING_LEAD}cgroup.kill of {} could not be written ({error}); signalling the members one by one",
+                Err(error) => Some(error),
+            }
+        };
+        let observed = self.first_population();
+        if let Some(error) = unwritten {
+            // An unexpected write error is still useful when the group has
+            // emptied. ENODEV is routine only after independent confirmation.
+            if matches!(&observed, Ok(Some((_, populated))) if *populated || survivor) {
+                eprintln!("{}", the_fallback_line(&self.directory, &error));
+            } else if observed.is_err() || error.raw_os_error() != Some(Errno::NODEV.raw_os_error())
+            {
+                eprintln!(
+                    "{WARNING_LEAD}cgroup.kill of {} could not be written ({error})",
                     self.directory.display()
-                ),
+                );
             }
         }
-        let events = match fs::File::open(self.directory.join("cgroup.events")) {
-            Ok(found) => found,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                self.absence_is_verified()?;
-                #[cfg(test)]
-                crate::bounded_run::trace(format_args!("scope proved absent"));
-                return Ok(StopReport::absent(elapsed_since(reading, started)));
-            }
-            Err(error) => return Err(error),
+        let Some((events, mut populated)) = observed? else {
+            #[cfg(test)]
+            crate::bounded_run::trace(format_args!("scope proved absent"));
+            return Ok(StopReport::absent(elapsed_since(reading, started)));
         };
         loop {
-            let populated: bool = populated_through(&events)?;
             // What:     `if !populated && !survivor` is the kernel's own proof that nothing is left, and `survivor` is the one
             //           failpoint that overrides it, because that member really outlives every signal and the control is about the
             //           deadline the loop then reaches.
@@ -670,6 +692,33 @@ impl ControlGroup {
             // reading.wait(events, wait);
             // ```
             reading.wait(&events, wait)?;
+            populated = populated_through(&events)?;
+        }
+    }
+
+    /// What:
+    /// Read the population once and keep the file for the next change.
+    /// A missing file counts as absence only after checking the cgroup view.
+    /// Why:
+    /// A kill write can fail while a manager removes an empty scope.
+    /// Only this observation can distinguish that race from a live group
+    /// or a failure to establish what happened.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const observed = await firstPopulation(); // undefined only for verified absence
+    /// ```
+    fn first_population(&self) -> io::Result<Option<(fs::File, bool)>> {
+        match fs::File::open(self.directory.join("cgroup.events")) {
+            Ok(events) => {
+                let populated = populated_through(&events)?;
+                return Ok(Some((events, populated)));
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                self.absence_is_verified()?;
+                return Ok(None);
+            }
+            Err(error) => return Err(error),
         }
     }
 
@@ -723,6 +772,35 @@ impl ControlGroup {
 }
 
 /// What:
+/// `fn the_fallback_line(directory: &Path, error: &io::Error) -> String` is the sentence a stop prints when it signals the
+/// members one by one because `cgroup.kill` could not be written.
+/// Why:
+/// The sentence names the write's own error,
+/// so it is built in one place and printed only where a signal is really sent;
+/// a control that reads the line a person reads compares it with this one build of it rather than with a copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theFallbackLine(directory: string, error: Error): string
+/// ```
+fn the_fallback_line(
+    directory: &Path,
+    error: &io::Error,
+) -> String {
+    // What:     `format!("...")` builds the one line, with the scope's directory and the write's error in it.
+    // Why:      A person who reads it needs both: which scope, and what the kernel or the file system answered.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `${WARNING_LEAD}cgroup.kill of ${directory} could not be written (${error}); signalling the members one by one`
+    // ```
+    return format!(
+        "{WARNING_LEAD}cgroup.kill of {} could not be written ({error}); signalling the members one by one",
+        directory.display()
+    );
+}
+
+/// What:
 /// `fn write_text(path: &Path, text: &str) -> io::Result<()>` writes `text` to a control file in one `write`.
 /// Why:
 /// The kernel reads a control file's command from a single write.
@@ -735,6 +813,12 @@ fn write_text(
     path: &Path,
     text: &str,
 ) -> io::Result<()> {
+    // Make only the kill write fail. The stop still has to read cgroup.events
+    // or prove the group's absence through the original cgroup view.
+    #[cfg(test)]
+    if crate::failpoints::fires(crate::failpoints::Point::KillFileNoDevice) {
+        return Err(io::Error::from_raw_os_error(Errno::NODEV.raw_os_error()));
+    }
     let mut file = fs::OpenOptions::new().write(true).open(path)?;
     return file.write_all(text.as_bytes());
 }
