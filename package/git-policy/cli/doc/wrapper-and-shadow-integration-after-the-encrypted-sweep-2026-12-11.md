@@ -1103,7 +1103,7 @@ Codex checked the queue record and service output in addition to the command's e
   The repair library's notice tests at `3f114c2eeb` exposed the unsupported claim that the links still existed.
   Those tests passed at `4d986601ac`.
   The last attempt check passed at `0721183789`.
-  The next command identifies the failure and directs the person to check the cause before retrying.
+  A command that reads notices identifies the failure and directs the person to check the cause before retrying.
 - On the Kubernetes worker the repair library passed all 26 tests and its type check.
   At `5a18d2a7f4` the selected 9 binary and 32 unit tests passed.
   A separate Cargo command check then failed at `0110c55f80`.
@@ -1137,6 +1137,32 @@ The running helper and the installed binary matched the downloaded executable by
 Sonnet reported its weekly quota at 2026-12-12T13:57:05+00:00.
 This release check has no independent review.
 Release qualification and the timing of the checkout move remain the owner's decisions.
+
+## Check the service after the last retry at 2026-12-12T14:26:06+00:00
+
+Codex ran the installed `0.6.1-alpha.77` and its service in a disposable Git repository on the shared ZFS filesystem.
+The project depended on `ms@2.1.3`.
+The package bytes were present.
+With the full metadata mirror and the verified lockfile list both withheld,
+`git worktree add --detach` reported a queued repair.
+The service exhausted its retries and recorded `ERR_PNPM_META_FETCH_FAIL`.
+The worktree's link was missing.
+The stored warning survived `git status`,
+`git status --short`,
+`git rev-parse`,
+`git log`,
+`git branch --list` and `git diff --stat`.
+Running `git add --dry-run -- package.json` there printed exactly its bytes and a newline.
+The same command then printed no warning.
+
+Restoring only the mirror let `pnpm install --offline --frozen-lockfile` repair the worktree.
+After setting the new verified list aside,
+a fresh add with the mirror present reached `done` without a warning.
+In each repaired worktree Node resolved the local link with `--preserve-symlinks`.
+The module returned `7200000` for `2h`.
+The tracked lockfile stayed unchanged.
+This is a test of the wrapper and its background service with one registry package.
+The multi-package checkout and migration remain unapproved.
 
 [git77]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.77
 

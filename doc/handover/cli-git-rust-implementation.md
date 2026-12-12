@@ -36,7 +36,6 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
   Keep an older record without enough evidence blocked after a device change.
   The owner decides release qualification and chooses the migration and reboot windows.
   Use the [setup runbook][checkout-page] for the current checks and rollback procedure.
-- Verify the installed service's final notice with missing registry metadata and recovery after restoring it.
 - Check the release against a copy of the clone mount in a separate namespace in a disposable guest.
   Verify that a refusal leaves the original mount intact and publishes the root scan.
 - Measure storage on the workstation pool only once the checkout is on its own dataset.

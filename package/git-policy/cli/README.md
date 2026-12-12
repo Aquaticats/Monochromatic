@@ -4684,8 +4684,12 @@ the add relinks the worktree itself.
 
 The service retries a failed relink because concurrent installs can interfere with one another.
 Its journal says when the record has reached the retry limit.
-The next command in the affected worktree then shows the last error the service kept,
+In the affected worktree,
+run `git add --dry-run -- package.json` when that file exists,
+or name another tracked file.
+This command leaves the index alone and prints the last error the service kept,
 or directs you to the journal if no answer survived.
+Commands such as `git status` can leave the notice waiting.
 Check the cause before retrying.
 For example,
 a frozen offline install can need a [missing registry mirror](../../../doc/troubleshooting/pnpm-offline-verifier-metadata-mirrors.md).

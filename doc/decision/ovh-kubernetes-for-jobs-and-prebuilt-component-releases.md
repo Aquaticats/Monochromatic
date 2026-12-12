@@ -190,9 +190,10 @@ The catalogue rates in Canadian dollars per hour before tax are for the correspo
 - Git directory selection and mount advice on `c3-32` from 12:38:32 to 13:12:48 at CAD 0.68164 per hour.
 - Released mount check and offline package repair on `d2-8` from 13:25:50 to 13:41:23 at CAD 0.06392 per hour.
 - Package queue and repair checks on `c3-32` from 13:38:32 to 14:00:16 at CAD 0.68164 per hour.
+- Real private mount copies on `d2-8` from 14:09:26 to 14:24:42 at CAD 0.06392 per hour.
 
 Codex multiplied each window in seconds by its rate and divided by 3,600.
-The closed windows through 14:00:16 UTC total CAD 6.14 before tax.
+The closed windows through 14:24:42 UTC total CAD 6.16 before tax.
 This covers the listed resources only.
 It excludes any transfer fees,
 provider rounding and unobserved time.
@@ -228,6 +229,13 @@ OVHcloud reported no workers,
 cluster pools or nodes.
 The namespace was absent and Codex removed the temporary Kubernetes credentials and identifiers.
 The unapproved estimate for this window is CAD 0.2469.
+
+### Check the root scan across namespaces at 2026-12-12T14:24:42+00:00
+
+The kernel test reused the prepared image and the released binary.
+Codex shut down the guest and checked the host process and serial console after the agent socket closed.
+OVHcloud confirmed deletion of the host and a new listing matched no instance.
+This window adds an estimated CAD 0.0163 before tax.
 
 ## Proposed agent guidance
 
