@@ -36,6 +36,10 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::ResolvedCommand;
 /// Import the two plan shapes these functions answer,
 ///  and the reading of a path.
+#[cfg(target_os = "linux")]
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
+#[cfg(target_os = "linux")]
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::CopyFacts;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::{
     AddPlan,
     RemovePlan,
@@ -316,4 +320,59 @@ pub(super) fn retries_pending_origins(command: &ResolvedCommand) -> bool {
         }
     }
     return true;
+}
+
+/// What:
+///  Decide whether Git named a worktree removal without force.
+/// Why:
+///  Skipping the copy still leaves the checks for work that a removal could discard.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const needsChecks = isUnforcedRemoval(command);
+/// ```
+pub(super) fn is_unforced_removal(read: &ResolvedCommand) -> bool {
+    let names_a_removal: bool = read.word() == b"worktree"
+        && read
+            .arguments
+            .get(read.subcommand_index + 1)
+            .is_some_and(|word: &OsString| return word.as_encoded_bytes() == b"remove");
+    return names_a_removal
+        && count_of_the_force(&read.arguments[read.subcommand_index + 2..]) == 0;
+}
+
+/// What:
+///  Carry a managed removal target when Git starts outside any worktree.
+/// Why:
+///  A command in the Git directory can still name a clone.
+///  Only the removal itself may read the pool.
+///  Without a record directory there is no clone for the wrapper to check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const copy = removalOutsideAWorktree(command, commonDirectory, start);
+/// ```
+#[cfg(target_os = "linux")]
+pub(super) fn removal_outside_a_worktree(
+    command: Option<&ResolvedCommand>,
+    common_dir: Option<PathBuf>,
+    current: Option<&Path>,
+) -> Option<CopyFacts> {
+    let common = common_dir.as_deref()?;
+    if !crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(common).is_dir() {
+        return None;
+    }
+    let (target, removal_force) = plan_removal_target_and_force(command, Some(common), current);
+    return Some(CopyFacts {
+        identity: WorktreeIdentity::OutsideWorktree,
+        common_dir,
+        creates: false,
+        destination: None,
+        add_plan: None,
+        // The copy and removal plans for a linked worktree need a checkout to start in.
+        remove_plan: None,
+        removal_target: Some(target?),
+        removal_force,
+        quiet: false,
+    });
 }

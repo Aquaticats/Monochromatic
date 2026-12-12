@@ -52,9 +52,9 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
     common_directory,
 };
 /// Check whether an unforced removal must still protect Git work when the copy step is skipped.
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_plan::count_of_the_force;
 /// The worktree plans this decision reads from the resolved command.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::entry_forward_action_planning_the_worktree_plans::{
+    is_unforced_removal,
     plan_copy_destination,
     retries_pending_origins,
     plan_removal_target_and_force,
@@ -175,17 +175,7 @@ pub(crate) fn forward_action(
     //  registered inside the outer one, whose tracked edit and record went with it
     //  (`20-probe-the-copy-skip-typed-in-global-position.log`).
     let an_unforced_removal_keeps_its_questions: bool =
-        slot_command.as_ref().is_some_and(|read: &ResolvedCommand| {
-            let names_a_removal: bool = read.word() == b"worktree"
-                && read
-                    .arguments
-                    .get(read.subcommand_index + 1)
-                    .is_some_and(|word: &OsString| {
-                        return word.as_encoded_bytes() == b"remove";
-                    });
-            return names_a_removal
-                && count_of_the_force(&read.arguments[read.subcommand_index + 2..]) == 0;
-        });
+        slot_command.as_ref().is_some_and(is_unforced_removal);
     let retries_origins: bool = retries_pending_origins(&command);
     if !writes_index
         && !retries_origins
@@ -245,40 +235,22 @@ pub(crate) fn forward_action(
         {
             return ending;
         }
-        // The removal's refusal reads the pool, which only the run that would have carried the removal out may do, so a
-        //  removal the command names is settled by the copy run; the run forwards it once the refusal answered nothing.
-        //  A repository with no record folder can refuse nothing, so it keeps its plain forward and the cost of a run.
+        // A command started in the Git directory can still remove a clone.
+        // Keep the slot checks and the pending origins together for the single call to Git.
         #[cfg(target_os = "linux")]
-        if let Some(common) = common_dir.as_deref()
-            && crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(common).is_dir()
-            && let (Some(target), removal_force) = plan_removal_target_and_force(slot_command.as_ref(), Some(common), slot_start.as_deref())
-        {
+        let copy = super::entry_forward_action_planning_the_worktree_plans::removal_outside_a_worktree(
+            slot_command.as_ref(),
+            common_dir,
+            slot_start.as_deref(),
+        );
+        #[cfg(not(target_os = "linux"))]
+        let copy: Option<CopyFacts> = None;
+        if copy.is_some() || origins.is_some() {
             return Action::ForwardSettled {
                 real_git,
                 arguments: forwarded_arguments,
                 overlay,
-                origins,
-                copy: Some(Box::new(CopyFacts {
-                    identity: location.identity,
-                    common_dir,
-                    creates: false,
-                    destination: None,
-                    add_plan: None,
-                    // The ladder serves no command that stands in no worktree: its steps read a worktree and a checkout.
-                    remove_plan: None,
-                    removal_target: Some(target),
-                    removal_force,
-                    quiet: false,
-                })),
-                stderr,
-            };
-        }
-        if origins.is_some() {
-            return Action::ForwardSettled {
-                real_git,
-                arguments: forwarded_arguments,
-                overlay,
-                copy: None,
+                copy: copy.map(Box::new),
                 origins,
                 stderr,
             };
