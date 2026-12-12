@@ -59,6 +59,11 @@ pub enum DeviceError {
         /// The bytes the buffer holds.
         held: usize,
     },
+    /// A pool read did not return the nonzero unsigned identifier under `guid.value`.
+    InvalidPoolGuid {
+        /// The pool the caller asked about.
+        target: String,
+    },
     /// A read finished without putting a list in the reply buffer.
     MissingReply {
         /// The request that was answered.
@@ -84,6 +89,9 @@ impl DeviceError {
             DeviceError::UnstableReply {
                 ..
             }
+            | DeviceError::InvalidPoolGuid {
+                ..
+            }
             | DeviceError::MissingReply {
                 ..
             } => None,
@@ -101,6 +109,9 @@ impl DeviceError {
                 ..
             }
             | DeviceError::UnstableReply {
+                ..
+            }
+            | DeviceError::InvalidPoolGuid {
                 ..
             }
             | DeviceError::MissingReply {
@@ -140,6 +151,12 @@ impl fmt::Display for DeviceError {
                 "{operation} on '{target}': the kernel asked for a {requested} byte reply and the \
                  buffer already holds {held} bytes, so the answer is not trusted"
             ),
+            DeviceError::InvalidPoolGuid {
+                target,
+            } => write!(
+                formatter,
+                "POOL_GET_PROPS on '{target}': the kernel did not return a nonzero unsigned pool GUID at guid.value"
+            ),
             DeviceError::MissingReply {
                 operation,
                 target,
@@ -165,6 +182,9 @@ impl std::error::Error for DeviceError {
                 source,
             } => Some(source),
             DeviceError::UnstableReply {
+                ..
+            }
+            | DeviceError::InvalidPoolGuid {
                 ..
             }
             | DeviceError::MissingReply {

@@ -38,7 +38,7 @@
 //!   one attempt,
 //!   and the read and write paths.
 //! - `read_requests.rs`:
-//!   the five reads.
+//!   the reads of a pool, datasets and their contents.
 //! - `write_requests.rs`:
 //!   the six writes,
 //!   promote included for the tests only.
@@ -57,7 +57,7 @@ mod ioctl_call;
 mod listed_object;
 /// How a read grows its reply and is asked again.
 mod read_reply;
-/// The five reads.
+/// The read methods.
 mod read_requests;
 /// The six writes.
 mod write_requests;

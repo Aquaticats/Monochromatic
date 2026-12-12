@@ -1,5 +1,6 @@
 //! What:
-//!  The five reads as methods on the open handle:
+//!  The read methods on the open handle:
+//! the storage pool's GUID,
 //! a dataset's identity and property
 //!  values and sources,
 //! a step of the child or snapshot listing with its cursor,
@@ -8,7 +9,7 @@
 //! and its bookmarks.
 //! Why:
 //!  Every read may be asked again with a bigger reply,
-//! so all five go through
+//! so each goes through
 //!  the one retry rule;
 //! what differs is only how the answer is read back,
 //! and the
@@ -35,11 +36,53 @@ use crate::requests::{
     get_bookmarks,
     get_fsacl,
     objset_stats,
+    pool_get_props,
     snapshot_list_next,
 };
 
+/// What:
+///  The pool's persistent GUID from `spa_prop_get` in OpenZFS `module/zfs/spa.c`.
+/// Why:
+///  The pool name is also its root dataset's name. The dataset request answers a different GUID,
+///  and `load_guid` changes on import even when the pool's identity did not change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const guid = checkedNonZeroUint64(properties.guid.value);
+/// ```
+pub(super) fn pool_guid_from_properties(
+    target: &str,
+    properties: &NvList,
+) -> Result<u64, DeviceError> {
+    let guid: Option<u64> = properties.get_list("guid").and_then(|property| {
+        return property.get_u64("value");
+    });
+    return match guid {
+        None | Some(0) => Err(DeviceError::InvalidPoolGuid {
+            target: target.to_string(),
+        }),
+        Some(value) => Ok(value),
+    };
+}
+
 /// The methods of `ZfsDevice` that read.
 impl ZfsDevice {
+    /// The storage pool's persistent identifier from `ZFS_IOC_POOL_GET_PROPS`.
+    ///
+    /// # Throws
+    ///
+    /// The read's failure, [`DeviceError::MissingReply`] for an absent property list
+    /// or [`DeviceError::InvalidPoolGuid`] for a missing, ill-typed or zero GUID.
+    pub fn pool_guid(
+        &self,
+        pool: &str,
+    ) -> Result<u64, DeviceError> {
+        let mut request: Request = pool_get_props(pool)?;
+        let reply: Option<NvList> = self.read(&mut request)?;
+        let properties: NvList = require_reply(request.operation(), request.target(), reply)?;
+        return pool_guid_from_properties(pool, &properties);
+    }
+
     /// `ZFS_IOC_OBJSET_STATS` on `target`:
     /// the identity,
     /// the origin and the

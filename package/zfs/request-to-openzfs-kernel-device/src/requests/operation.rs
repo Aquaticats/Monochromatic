@@ -47,6 +47,9 @@ const ZFS_IOC_PROMOTE: u64 = 0x5a22;
 /// `ZFS_IOC_SNAPSHOT`:
 /// named snapshots of one pool.
 const ZFS_IOC_SNAPSHOT: u64 = 0x5a23;
+/// `ZFS_IOC_POOL_GET_PROPS` in OpenZFS `include/sys/fs/zfs.h`:
+/// the storage pool's properties, including its GUID.
+const ZFS_IOC_POOL_GET_PROPS: u64 = 0x5a27;
 /// `ZFS_IOC_GET_FSACL`:
 /// the delegations granted on one dataset.
 const ZFS_IOC_GET_FSACL: u64 = 0x5a29;
@@ -80,6 +83,8 @@ pub enum Operation {
     Promote,
     /// `ZFS_IOC_SNAPSHOT`.
     Snapshot,
+    /// `ZFS_IOC_POOL_GET_PROPS`.
+    PoolGetProps,
     /// `ZFS_IOC_GET_FSACL`.
     GetFsacl,
     /// `ZFS_IOC_DESTROY_SNAPS`.
@@ -96,7 +101,7 @@ pub enum Operation {
 impl Operation {
     /// Every operation,
     /// in request-number order.
-    pub const ALL: [Operation; 12] = [
+    pub const ALL: [Operation; 13] = [
         Operation::ObjsetStats,
         Operation::DatasetListNext,
         Operation::SnapshotListNext,
@@ -104,6 +109,7 @@ impl Operation {
         Operation::Destroy,
         Operation::Promote,
         Operation::Snapshot,
+        Operation::PoolGetProps,
         Operation::GetFsacl,
         Operation::DestroySnaps,
         Operation::Clone,
@@ -121,6 +127,7 @@ impl Operation {
             Operation::Destroy => ZFS_IOC_DESTROY,
             Operation::Promote => ZFS_IOC_PROMOTE,
             Operation::Snapshot => ZFS_IOC_SNAPSHOT,
+            Operation::PoolGetProps => ZFS_IOC_POOL_GET_PROPS,
             Operation::GetFsacl => ZFS_IOC_GET_FSACL,
             Operation::DestroySnaps => ZFS_IOC_DESTROY_SNAPS,
             Operation::Clone => ZFS_IOC_CLONE,
@@ -137,6 +144,7 @@ impl Operation {
             Operation::ObjsetStats
             | Operation::DatasetListNext
             | Operation::SnapshotListNext
+            | Operation::PoolGetProps
             | Operation::GetFsacl
             | Operation::GetBookmarks => false,
             Operation::SetProp
@@ -171,6 +179,7 @@ impl Operation {
             Operation::Destroy => "DESTROY",
             Operation::Promote => "PROMOTE",
             Operation::Snapshot => "SNAPSHOT",
+            Operation::PoolGetProps => "POOL_GET_PROPS",
             Operation::GetFsacl => "GET_FSACL",
             Operation::DestroySnaps => "DESTROY_SNAPS",
             Operation::Clone => "CLONE",

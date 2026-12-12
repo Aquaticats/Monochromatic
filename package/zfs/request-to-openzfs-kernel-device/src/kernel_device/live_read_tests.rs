@@ -29,7 +29,10 @@ use super::fixture_reply::{
     property_str,
     property_u64,
 };
-use super::listed_object::ListedObject;
+use super::listed_object::{
+    DatasetIdentity,
+    ListedObject,
+};
 use super::read_reply::ReadAttempt;
 use crate::nvlist::NvList;
 use crate::requests::{

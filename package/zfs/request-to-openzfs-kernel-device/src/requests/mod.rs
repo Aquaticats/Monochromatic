@@ -98,12 +98,13 @@ pub use program_requests::{
     ChannelProgramRequest,
     channel_program,
 };
-/// The five read requests.
+/// The read requests.
 pub use read_requests::{
     dataset_list_next,
     get_bookmarks,
     get_fsacl,
     objset_stats,
+    pool_get_props,
     snapshot_list_next,
 };
 /// The reply buffer,

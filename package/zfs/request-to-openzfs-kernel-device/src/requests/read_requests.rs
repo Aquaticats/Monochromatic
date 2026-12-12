@@ -2,8 +2,7 @@
 //!  The read requests:
 //! the two listing requests,
 //! their cursor,
-//! and the three
-//!  one-shot reads for identity,
+//! and the one-shot reads for pool and dataset identity,
 //! delegations and bookmarks.
 //! Why:
 //!  A read never changes state,
@@ -27,6 +26,22 @@ use super::request::{
 };
 /// The field a request name is bound for.
 use crate::names::NameField;
+
+/// `ZFS_IOC_POOL_GET_PROPS` for a named pool.
+/// OpenZFS returns the GUID in the default set without an input list.
+///
+/// # Throws
+///
+/// [`Error::Name`] when the pool name does not fit `zc_name`.
+pub fn pool_get_props(pool: &str) -> Result<Request, Error> {
+    let name = checked_name(
+        Operation::PoolGetProps,
+        pool,
+        NameField::CommandName,
+        pool,
+    )?;
+    return Ok(Request::new(Operation::PoolGetProps, name));
+}
 
 /// `ZFS_IOC_OBJSET_STATS` for `target`:
 /// identity,

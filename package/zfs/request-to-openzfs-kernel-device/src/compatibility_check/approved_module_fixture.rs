@@ -149,6 +149,7 @@ fn request_values(change: Change) -> Vec<(&'static str, i32)> {
         ("ZFS_IOC_DESTROY", 0x5a18),
         ("ZFS_IOC_PROMOTE", 0x5a22),
         ("ZFS_IOC_SNAPSHOT", 0x5a23),
+        ("ZFS_IOC_POOL_GET_PROPS", 0x5a27),
         ("ZFS_IOC_GET_FSACL", 0x5a29),
         ("ZFS_IOC_DESTROY_SNAPS", 0x5a3b),
         ("ZFS_IOC_GET_BOOKMARKS", 0x5a44),

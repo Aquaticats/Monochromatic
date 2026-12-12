@@ -106,6 +106,7 @@ pub use requests::{
     get_bookmarks,
     get_fsacl,
     objset_stats,
+    pool_get_props,
     promote,
     set_prop,
     snapshot,
