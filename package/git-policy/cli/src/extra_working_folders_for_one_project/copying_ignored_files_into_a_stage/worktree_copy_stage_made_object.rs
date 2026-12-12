@@ -82,8 +82,9 @@ const WRITTEN_LINE_PREFIX: &str = "written=";
 /// The line that holds the UUID of the source subvolume a snapshot was taken from.
 const SNAPSHOT_PARENT_LINE_PREFIX: &str = "snapshotParent=";
 
-/// The line that holds the transaction the creation must be later than.
-const AFTER_LINE_PREFIX: &str = "after=";
+/// A legacy `after=` line used the tree generation alone, which could predate an existing
+/// snapshot. Both generations of reader refuse a field they cannot verify.
+const AFTER_LINE_PREFIX: &str = "afterJournalChange=";
 
 /// What:
 ///  The object one stage's creation made,

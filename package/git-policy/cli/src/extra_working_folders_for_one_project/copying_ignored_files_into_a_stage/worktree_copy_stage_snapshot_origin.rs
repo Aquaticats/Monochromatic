@@ -1,7 +1,7 @@
 //! What:
 //!  The evidence a command records before it makes a snapshot:
 //! the source subvolume the snapshot is taken from,
-//! and the transaction the filesystem had committed after the last durable write before it.
+//! and the last transaction a snapshot made before the journal write could have used.
 //! Why:
 //!  An object's identity cannot be read before the object exists,
 //! so a kill between the creation of a snapshot and the record of its identity
@@ -16,15 +16,14 @@
 //! which no other party can forge at will:
 //!  the subvolume it is a snapshot of,
 //! and the transaction that created it.
-//! A snapshot made after the recording transaction therefore names this source as its parent and carries a later
-//!  creation transaction,
-//! and one made before it does not,
-//! so the reaping can keep removing the stage a kill leaves while it can never match a snapshot that stood there
-//!  first.
-//! The recording transaction is the last commit the journal's own directory took part in,
-//! which is the binding record the
-//!  add writes immediately before this rung,
-//! so nothing is committed here that the ladder would not commit anyway.
+//! The binding write before the snapshot can be durable through the Btrfs log while the
+//! journal subvolume still advertises an older tree generation.
+//! A snapshot commits its creation transaction.
+//! Consequently a snapshot already created before that write must precede the write's
+//! change transaction, while our own snapshot can commit in that very transaction.
+//! Keep the committed tree generation as a second lower bound if it has caught up.
+//! Another party can still take a snapshot after our observation and move it onto this name.
+//! This check proves parentage and order, never who made it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -49,8 +48,7 @@ use std::path::Path;
 pub struct SnapshotOrigin {
     /// The UUID of the source subvolume the snapshot is taken from.
     pub parent: [u8; 16],
-    /// The latest committed transaction the filesystem held when this was read,
-    /// which every snapshot made before it has a creation transaction at or below.
+    /// A snapshot already present before the binding write was created no later than this.
     pub after: u64,
 }
 
@@ -71,7 +69,10 @@ pub struct SnapshotOrigin {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function originOfTheSource(sourceRoot: string, commonDir: string): SnapshotOrigin | undefined { try { return { parent: subvolumeInfo(sourceRoot).uuid, after: subvolumeInfo(journalRoot(commonDir)).generation }; } catch { return undefined; } }
+/// const journal = subvolumeInfo(journalRoot(commonDir));
+/// if (!journal.transidAtChange) return undefined;
+/// const after = max(journal.generation, journal.transidAtChange - 1n);
+/// return { parent: subvolumeInfo(sourceRoot).uuid, after };
 /// ```
 #[cfg(target_os = "linux")]
 pub fn origin_of_the_source(
@@ -87,7 +88,7 @@ pub fn origin_of_the_source(
         .ok()?;
     return Some(SnapshotOrigin {
         parent: source.uuid,
-        after: journal.generation,
+        after: journal.generation.max(journal.transid_at_change.checked_sub(1)?),
     });
 }
 

@@ -318,8 +318,7 @@ fn a_positive_ioctl_answer_is_not_a_failure() {
 ///  The record a stated answer fills:
 /// an identity,
 /// a parent,
-/// a generation
-///  and the transaction that created it.
+/// a tree generation, a change transaction and a creation transaction.
 /// Why:
 ///   The control compares what the reader returns with the structure the request wrote,
 /// so one named value builds both sides,
@@ -327,12 +326,13 @@ fn a_positive_ioctl_answer_is_not_a_failure() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const STATED_RECORD = { uuid: [3, ...], parentUuid: [5, ...], generation: 11, transidAtCreation: 13 };
+/// const STATED_RECORD = { uuid: [3, ...], parentUuid: [5, ...], generation: 11, transidAtChange: 12, transidAtCreation: 13 };
 /// ```
 const STATED_RECORD: SubvolumeInfo = SubvolumeInfo {
     uuid: [3u8; 16],
     parent_uuid: [5u8; 16],
     generation: 11,
+    transid_at_change: 12,
     transid_at_creation: 13,
 };
 
@@ -351,6 +351,7 @@ fn filled(answered: libc::c_int) -> impl FnOnce(&mut SubvolumeInfoArgs) -> libc:
         arguments.uuid = STATED_RECORD.uuid;
         arguments.parent_uuid = STATED_RECORD.parent_uuid;
         arguments.generation = STATED_RECORD.generation;
+        arguments.ctransid = STATED_RECORD.transid_at_change;
         arguments.otransid = STATED_RECORD.transid_at_creation;
         return answered;
     };

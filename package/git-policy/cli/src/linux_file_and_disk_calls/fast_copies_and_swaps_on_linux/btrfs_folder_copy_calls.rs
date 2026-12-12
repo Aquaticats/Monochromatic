@@ -427,7 +427,7 @@ pub fn snapshot_create_at(
 ///  The facts the subvolume's own record gives about it:
 /// its identity,
 /// the subvolume it is a snapshot of,
-/// its latest transaction,
+/// its committed tree generation, its change transaction,
 /// and the transaction that created it.
 /// Why:
 ///   A command that records which snapshot it is about to make needs these facts before the object exists and after it,
@@ -436,7 +436,7 @@ pub fn snapshot_create_at(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SubvolumeInfo = { uuid: Uint8Array /* 16 */; parentUuid: Uint8Array /* 16 */; generation: bigint; transidAtCreation: bigint };
+/// type SubvolumeInfo = { uuid: Uint8Array /* 16 */; parentUuid: Uint8Array /* 16 */; generation: bigint; transidAtChange: bigint; transidAtCreation: bigint };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct SubvolumeInfo {
@@ -445,8 +445,10 @@ pub struct SubvolumeInfo {
     /// The UUID of the subvolume this one is a snapshot of,
     /// all zero for any other subvolume.
     pub parent_uuid: [u8; 16],
-    /// The latest transaction that changed this subvolume.
+    /// The generation of the subvolume's tree, which can lag a durable write.
     pub generation: u64,
+    /// The transaction of the last change, including a change in the current transaction.
+    pub transid_at_change: u64,
     /// The transaction that created this subvolume.
     pub transid_at_creation: u64,
 }
@@ -502,6 +504,7 @@ fn record_from_answer(
         uuid: arguments.uuid,
         parent_uuid: arguments.parent_uuid,
         generation: arguments.generation,
+        transid_at_change: arguments.ctransid,
         transid_at_creation: arguments.otransid,
     });
 }
