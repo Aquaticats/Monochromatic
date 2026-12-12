@@ -15,7 +15,8 @@
 //! export function formatUpdateReport(report: UpdateReport, check: boolean): string;
 //! ```
 
-/// Counts moves, holds and failed lookups independently.
+/// Counts moves,
+/// holds and failed lookups independently.
 use super::super::counted_nouns::{
     counted,
     counted_tools,

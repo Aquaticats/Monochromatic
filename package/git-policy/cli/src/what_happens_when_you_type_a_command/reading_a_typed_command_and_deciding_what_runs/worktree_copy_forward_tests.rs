@@ -1634,8 +1634,10 @@ fn a_removal_that_had_already_happened_says_so_in_one_line() {
 /// What:
 ///  Let another Git finish a removal after the indicated read of the worktree and before that read returns.
 /// Why:
-///  The read succeeds on the worktree the command saw. Only the next read finds it gone.
-///  The stand-in takes the location from its own path, so no fixture path is shell source.
+///  The read succeeds on the worktree the command saw.
+///  Only the next read finds it gone.
+///  The stand-in takes the location from its own path,
+///  so no fixture path is shell source.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

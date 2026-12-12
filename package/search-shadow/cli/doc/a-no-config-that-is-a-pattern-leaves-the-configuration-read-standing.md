@@ -12,7 +12,9 @@ so the walk that file widens is the walk that runs.
 The flag `--no-config` stops that read,
 but only where ripgrep parses it as a flag:
 
-- `rg -e --no-config`, `rg --regexp --no-config`, `rg -ne --no-config` and `rg -e--no-config` search for the
+- `rg -e --no-config`,
+  `rg --regexp --no-config`,
+  `rg -ne --no-config` and `rg -e--no-config` search for the
   word `--no-config`:
   the word after a value-taking flag is that flag's value,
   so the file is still read,
@@ -59,19 +61,23 @@ and the switch still stops both reads where ripgrep parses it as a flag.
 ## The controls
 
 `src/rg_config_tests.rs` holds `no_config_as_a_value_does_not_stop_the_read`:
-eleven command lines whose `--no-config` word is a value, a word after `--` or part of a value with `=`,
+eleven command lines whose `--no-config` word is a value,
+a word after `--` or part of a value with `=`,
 each of which must leave the file's words in the reading,
 and one command line whose `--no-config` is the switch,
 which must stop it.
-Red before the change on `["-e", "--no-config"]`, which answered `NotRead`.
+Red before the change on `["-e", "--no-config"]`,
+which answered `NotRead`.
 
 `tests/shim.rs` holds `a_no_config_pattern_is_not_the_switch_that_stops_the_read`:
 with a configuration file holding `--hidden` at a repository root,
-`rg -e --no-config`, `rg --regexp --no-config` and `rg -ne --no-config` must be refused with the exit code 2 and
+`rg -e --no-config`,
+`rg --regexp --no-config` and `rg -ne --no-config` must be refused with the exit code 2 and
 the real tool not started,
 `rg -e --no-config .` must run,
 and `rg --no-config -e --no-config` must run.
-Red before the change on the first command line, which exited 0 and reached the real tool.
+Red before the change on the first command line,
+which exited 0 and reached the real tool.
 
 The typed refusals stand in the same run:
 `rg --hidden needle` at a repository root is still refused,

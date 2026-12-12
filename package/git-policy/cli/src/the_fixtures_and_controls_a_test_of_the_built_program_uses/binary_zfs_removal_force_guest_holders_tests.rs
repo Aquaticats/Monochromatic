@@ -1895,7 +1895,8 @@ fn the_units_processes(unit: &str) -> Vec<u32> {
 ///  and it has to hold the clone through a path so the removal's read finds it.
 ///  A cgroup can already list a child whose working directory is still `/`.
 ///  The guest's `systemd-run --service-type=exec` reports success after the change
-///  of directory and successful execution of `sleep`. Read the unit's process then.
+///  of directory and successful execution of `sleep`.
+///  Read the unit's process then.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

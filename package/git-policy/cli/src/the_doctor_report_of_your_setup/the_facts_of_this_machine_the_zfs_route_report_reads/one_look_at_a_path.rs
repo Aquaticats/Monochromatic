@@ -67,7 +67,8 @@ pub(crate) fn the_path_facts(path: &Path) -> PathFacts {
 /// What:
 ///  ZED's event name and the permissions of the wrapper it starts.
 /// Why:
-///  The event entry must be a link. A second program could outlive an upgrade.
+///  The event entry must be a link.
+///  A second program could outlive an upgrade.
 ///  Only this path may name the installed program through a link.
 ///
 /// In TS you'd write (pseudocode):
@@ -84,7 +85,8 @@ pub(super) fn the_zedlet_facts(
     };
 }
 
-/// Resolve the event link without running anything. Keep the program's own no-follow check.
+/// Resolve the event link without running anything.
+/// Keep the program's own no-follow check.
 fn the_zedlet_state(
     path: &Path,
     executable: &PathFacts,

@@ -107,7 +107,8 @@ pub struct ScopeAnswer {
 ///  The scope report for one machine.
 /// Why:
 ///  It is the one entry the wiring step calls for this check,
-///  and a change to the dataset, recursion or snapshot names invalidates
+///  and a change to the dataset,
+///  recursion or snapshot names invalidates
 ///  the list of snapshots the decided guard cannot prune.
 ///
 /// In TS you'd write (pseudocode):

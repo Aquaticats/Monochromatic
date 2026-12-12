@@ -65,7 +65,8 @@ use std::path::{
     PathBuf,
 };
 
-/// Sanoid's configuration on this machine, named in the coverage runbook.
+/// Sanoid's configuration on this machine,
+/// named in the coverage runbook.
 const SANOID_CONFIGURATION: &str = "/etc/sanoid/sanoid.conf";
 
 /// What:

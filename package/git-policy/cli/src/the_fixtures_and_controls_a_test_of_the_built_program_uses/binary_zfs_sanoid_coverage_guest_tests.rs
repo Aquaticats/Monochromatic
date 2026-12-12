@@ -22,7 +22,8 @@
 //!  item 4).
 //!  The arm prints `SKIP` for an absent or empty `CLI_GIT_ZFS_SANOID_GUEST`.
 //!  A nonempty name has to match this machine before the arm can create the
-//!  directory for its pool image. An occupied name fails the run.
+//!  directory for its pool image.
+//!  An occupied name fails the run.
 //!  The pool and its datasets live until the driver destroys the disposable guest.
 //!  Every claim is a marker line the driver requires,
 //!  so a section that silently stopped running fails the run instead of

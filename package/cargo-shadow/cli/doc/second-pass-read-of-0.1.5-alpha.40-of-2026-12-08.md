@@ -511,7 +511,8 @@ and a gap no run has met.
 
 ### 1. A read stopped at its bound, by consumer
 
-Superseded after this read, on 2026-12-11 for issue 6555:
+Superseded after this read,
+on 2026-12-11 for issue 6555:
 a stop in either call is answered `Unreadable`
 (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
 "Read the base lockfile only when Git can answer").

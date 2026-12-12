@@ -384,7 +384,8 @@ fn the_sanoid_summary_keeps_each_drift_and_its_correction() {
     }
 }
 
-/// A read the gather refused must replace the whole check, including any stale advice.
+/// A read the gather refused must replace the whole check,
+/// including any stale advice.
 #[test]
 fn a_refused_sanoid_read_leaves_no_earlier_correction() {
     let mut facts: MachineRouteFacts = the_gathers_own_shape();

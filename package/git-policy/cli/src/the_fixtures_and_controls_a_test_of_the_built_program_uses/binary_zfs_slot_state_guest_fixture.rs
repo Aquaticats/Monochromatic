@@ -107,7 +107,8 @@ fn value_of(
     return said.trim().to_string();
 }
 
-/// Read the pool independently of the wrapper, even though its root dataset has the same name.
+/// Read the pool independently of the wrapper,
+/// even though its root dataset has the same name.
 pub(super) fn pool_guid_of(
     sbin: &str,
     pool: &str,

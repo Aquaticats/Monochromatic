@@ -93,9 +93,11 @@ const NO_CLONE_IS_GATHERED: &str = "this build gathers no managed clone's facts,
 /// What:
 ///  The Sanoid comparison's evidence and corrections in their original order.
 /// Why:
-///  The summary names the affected fields. Only the details name their datasets and repairs.
+///  The summary names the affected fields.
+///  Only the details name their datasets and repairs.
 ///  A partial comparison can prove a drift before it stops.
-///  Its final reason already appears in the summary, and a refused read replaces the whole comparison.
+///  Its final reason already appears in the summary,
+///  and a refused read replaces the whole comparison.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -34,7 +34,8 @@ use super::across_roots::winning_version;
 use super::cargo_installs::is_repository_published;
 /// Imports `Context` from `super::context`.
 use super::context::Context;
-/// Counts all tools observed, including any that drifted.
+/// Counts all tools observed,
+/// including any that drifted.
 use super::counted_nouns::counted_tools;
 /// Imports `ToolchainError` from `super::error`,
 /// which carries the failure of a question this command ended at its deadline.

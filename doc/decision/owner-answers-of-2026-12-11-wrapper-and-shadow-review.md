@@ -154,7 +154,8 @@ An explicit `cargo-shadow install --frozen-lockfile` or `cargo-shadow update` fa
 
 Only a confirmed absence at the base makes every version count as new in this comparison.
 This avoids rejecting a build over unchanged versions when a slow read times out.
-The answer leaves the time limit, the route check and the handling of a missing base revision alone.
+The answer leaves the time limit,
+the route check and the handling of a missing base revision alone.
 It settles the lockfile part of question 3 in
 [the Git call proposal](../planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md).
 

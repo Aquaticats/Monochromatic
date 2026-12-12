@@ -4729,15 +4729,21 @@ The full diagnosis and upstream audit are in
 
 ### What was denied
 
-Opening videos under `/mnt/encrypted/low` failed across enforcing media profiles (`mpv`, 6 `open` denials; `vlc`, 72
-`open` denials; reproduction `ffprobe` on `/mnt/encrypted/low/Rick/rickroll_av1_under1M.webm`, 1 `open` denial).
+Opening videos under `/mnt/encrypted/low` failed across enforcing media profiles (`mpv`,
+6 `open` denials;
+`vlc`,
+72 `open` denials;
+reproduction `ffprobe` on `/mnt/encrypted/low/Rick/rickroll_av1_under1M.webm`,
+1 `open` denial).
 `@{MOUNTS}` already includes `/mnt/*/`,
 but media profiles and `abstractions/user-read-strict` allow only named XDG subdirectories such as `Videos`,
 not `/mnt/encrypted/low`.
 
 Separately,
 while Dolphin browsed `/mnt/encrypted/low/Rick/`,
-`ffmpegthumbnailer` (enforce) was denied writing `/tmp/dolphin-<6>/<6>.png` (`open`, `wc`, 6 denials) and receiving
+`ffmpegthumbnailer` (enforce) was denied writing `/tmp/dolphin-<6>/<6>.png` (`open`,
+`wc`,
+6 denials) and receiving
 `SIGKILL` from `dolphin` (1 denial).
 
 ### What was applied
@@ -4766,7 +4772,8 @@ with every enforcing profile still in `enforce` mode and zero unintended AppArmo
 `/var/log/audit/audit.log`:
 
 - `ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 /mnt/encrypted/low/Rick/rickroll_av1_under1M.webm`
-  exited 0 (`duration=213.000000`, `size=1041873`).
+  exited 0 (`duration=213.000000`,
+  `size=1041873`).
 - `mpv --no-config --vo=null --ao=null --frames=1 --msg-level=all=error /mnt/encrypted/low/Rick/rickroll_av1_under1M.webm`
   exited 0.
 - `vlc --intf dummy --vout dummy --aout dummy --run-time=1 --play-and-exit /mnt/encrypted/low/Rick/rickroll_av1_under1M.webm`
@@ -4775,7 +4782,8 @@ with every enforcing profile still in `enforce` mode and zero unintended AppArmo
 - `ffmpegthumbnailer -i /mnt/encrypted/low/Rick/rickroll_av1_under1M.webm -o /tmp/dolphin-AbCdEf/GhIjKl.png` exited 0
   and produced a 12,103-byte PNG (`128 x 72`).
 - Negative controls stayed denied:
-  `ffprobe -v error /mnt/encrypted/Archive.sqfs` exited 1 (`Permission denied`, `open` AVC) and
+  `ffprobe -v error /mnt/encrypted/Archive.sqfs` exited 1 (`Permission denied`,
+  `open` AVC) and
   `ffmpegthumbnailer` to `/home/user/temp/agent/thumb-neg-control-2026-12-09.png` exited 255 (`mknod` AVC).
 
 ### What it leaves

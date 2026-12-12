@@ -43,7 +43,8 @@ use crate::requests::{
 /// What:
 ///  The pool's persistent GUID from `spa_prop_get` in OpenZFS `module/zfs/spa.c`.
 /// Why:
-///  The pool name is also its root dataset's name. The dataset request answers a different GUID,
+///  The pool name is also its root dataset's name.
+///  The dataset request answers a different GUID,
 ///  and `load_guid` changes on import even when the pool's identity did not change.
 ///
 /// In TS you'd write (pseudocode):
@@ -71,8 +72,10 @@ impl ZfsDevice {
     ///
     /// # Throws
     ///
-    /// The read's failure, [`DeviceError::MissingReply`] for an absent property list
-    /// or [`DeviceError::InvalidPoolGuid`] for a missing, ill-typed or zero GUID.
+    /// The read's failure,
+    /// [`DeviceError::MissingReply`] for an absent property list
+    /// or [`DeviceError::InvalidPoolGuid`] for a missing,
+    /// ill-typed or zero GUID.
     pub fn pool_guid(
         &self,
         pool: &str,

@@ -1518,14 +1518,16 @@ const RELEASES_WHOSE_ASSET_LIST_CANNOT_BE_READ: [&str; 3] = [
 ];
 
 /// What:
-/// A newest release object whose asset list this lookup cannot read is an invalid answer, not a release that
+/// A newest release object whose asset list this lookup cannot read is an invalid answer,
+/// not a release that
 /// explicitly lists no file:
 /// the lookup fails naming the release and the field,
 /// and no older release is selected or locked.
 /// Why:
 /// The owner limited the fallback to a release carrying no assets
 /// (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`);
-/// an absent, null or non-list `assets` field is no evidence that the release carries none,
+/// an absent,
+/// null or non-list `assets` field is no evidence that the release carries none,
 /// so walking past it would lock an older version as though the publisher had said to.
 /// A failed lookup keeps the route `README.md` calls "A tool whose lookup fails is held":
 /// a plain `update` holds the row and a named `update` or `install` writes nothing.

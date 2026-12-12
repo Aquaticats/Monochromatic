@@ -38,7 +38,8 @@
 //!   one attempt,
 //!   and the read and write paths.
 //! - `read_requests.rs`:
-//!   the reads of a pool, datasets and their contents.
+//!   the reads of a pool,
+//!   datasets and their contents.
 //! - `write_requests.rs`:
 //!   the six writes,
 //!   promote included for the tests only.

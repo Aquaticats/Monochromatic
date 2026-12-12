@@ -1440,7 +1440,8 @@ fn start_capped_and_quiet(
 }
 
 /// What:
-/// Collect the adopted tool's status if it has exited, checking the signal that stopped it.
+/// Collect the adopted tool's status if it has exited,
+/// checking the signal that stopped it.
 /// Why:
 /// A wait on the tool's own number distinguishes a live process from a dead one awaiting collection.
 /// The control that signals only the shadow must find the tool alive until its own cleanup.

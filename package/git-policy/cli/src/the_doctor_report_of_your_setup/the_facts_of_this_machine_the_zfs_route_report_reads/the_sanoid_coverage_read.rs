@@ -20,7 +20,8 @@ use crate::the_doctor_report_of_your_setup::checking_the_coverage_and_the_space_
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::unknown;
 /// The comparison the route prints.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::sanoid_report::SanoidReport;
-/// The decided coverage, measured tree and Sanoid parser.
+/// The decided coverage,
+/// measured tree and Sanoid parser.
 use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and_the_corrections_it_writes::{
     CoverageDecision,
     CoverageFacts,
@@ -28,7 +29,8 @@ use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and
     decided_coverage,
     read_sanoid_conf,
 };
-/// The visible mount, including overmounts and binds.
+/// The visible mount,
+/// including overmounts and binds.
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{
     MountFacts,
     mount_holding,
@@ -66,7 +68,8 @@ pub(crate) fn the_sanoid_coverage_read(
 }
 
 /// What:
-///  Check the configuration path, pool and actual holder of the store
+///  Check the configuration path,
+///  pool and actual holder of the store
 ///  before handing the measured facts to the comparison.
 /// Why:
 ///  The decision names one host's datasets.
@@ -78,7 +81,8 @@ pub(crate) fn the_sanoid_coverage_read(
 /// ```
 ///
 /// # Errors
-/// A missing file, incomplete inventory or unproved placement of the store.
+/// A missing file,
+/// incomplete inventory or unproved placement of the store.
 fn the_coverage_facts(
     places: &TheRoutePlaces,
     mounts: &[MountFacts],
@@ -110,7 +114,8 @@ fn the_coverage_facts(
 ///  Resolve the configured store and verify that the longest measured
 ///  mountpoint and the caller's visible mount name the same filesystem.
 /// Why:
-///  A symlink, a bind or a mount over another mount can make a path
+///  A symlink,
+///  a bind or a mount over another mount can make a path
 ///  appear covered even when its data lives elsewhere.
 ///
 /// In TS you'd write (pseudocode):
@@ -119,7 +124,8 @@ fn the_coverage_facts(
 /// ```
 ///
 /// # Errors
-/// An absent or unreadable store, a path the comparison cannot represent,
+/// An absent or unreadable store,
+/// a path the comparison cannot represent,
 /// or a disagreement between the tree and the caller's mount table.
 fn the_verified_store(
     places: &TheRoutePlaces,

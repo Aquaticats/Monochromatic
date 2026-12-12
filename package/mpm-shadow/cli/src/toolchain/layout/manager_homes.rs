@@ -55,7 +55,8 @@ pub fn cargo_bin_dir(
 /// Why:
 /// The mpm-uvx route searches it for a tool's programs,
 /// and the manager-installs record asks it which programs a uv tool put there.
-/// Match `uv_dirs::user_executable_directory`. Only XDG paths have to be absolute.
+/// Match `uv_dirs::user_executable_directory`.
+/// Only XDG paths have to be absolute.
 /// Keep `..` in the path so a linked data directory is traversed before taking its parent.
 ///
 /// In TS you'd write (pseudocode):

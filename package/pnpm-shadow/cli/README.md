@@ -132,7 +132,8 @@ until the owner names it and it joins `MANIFEST_EDITING_VERBS`.
   `pnpm --dir ../app install` and `pnpm pkg get name -C ../app` start it in `../app` instead.
   A link is resolved before walking up.
   The shadow leaves the caller's directory and all arguments unchanged.
-  A missing, repeated or unusable directory leaves the diagnostic to pnpm.
+  A missing,
+  repeated or unusable directory leaves the diagnostic to pnpm.
   Only the file's presence is tested;
   the YAML is never read.
   With no such directory the shadow says nothing and pnpm runs.
@@ -1027,7 +1028,8 @@ with the positive controls that make them readable.
   a cross-platform version is a later change.
 - For `--dir` and `-C` the scan needs a single directory it can resolve.
   See [how the selected workspace is checked](doc/the-workspace-pnpm-selects-with-the-directory-option.md)
-  for the old warning, a workaround and the checks on the built shadow.
+  for the old warning,
+  a workaround and the checks on the built shadow.
 - It reads the worktree,
   not the index,
   so unstaged edits are checked and a deleted-but-tracked file is not.

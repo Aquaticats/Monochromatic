@@ -40,7 +40,8 @@ impl Activation {
     /// What:
     ///  Retain the start information only when this command has a host for the worktree.
     /// Why:
-    ///  The first start can meet an earlier release. Only the client reading its greeting knows it must retire.
+    ///  The first start can meet an earlier release.
+    ///  Only the client reading its greeting knows it must retire.
     ///  A command with only an address has no authority to choose a program to run.
     ///
     /// In TS you'd write (pseudocode):

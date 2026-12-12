@@ -13,7 +13,8 @@ This record is non-final and unapproved and does not establish which build is in
 
 ## Symptom
 
-In a worktree, `cargo test` stopped before running tests.
+In a worktree,
+`cargo test` stopped before running tests.
 The original diagnostic follows.
 
 ```text
@@ -33,7 +34,8 @@ and the two flagged crates had been locked there for days.
 ## Cause
 
 `package/cargo-shadow/cli/src/git_refs_environment.rs:127` sets `GIT_CALL_SECONDS` to 60.
-When `git show` exceeded that bound, the reader returned `LockBaseRead::Absent`.
+When `git show` exceeded that bound,
+the reader returned `LockBaseRead::Absent`.
 That made every locked version count as new.
 A trust finding about an old release could then block a command whose package never changed.
 
@@ -71,7 +73,8 @@ section "Update and tightening").
 `af6210e9e9` changed the timeout in `git_lock_reader_within` to use `base_lock_without_an_answer`.
 After a failed `git show` that function asks `git ls-tree` whether the path exists at the same base.
 Only a successful empty listing proves absence and triggers the full check.
-If the path exists or the listing fails or times out, the warning names the read and the path.
+If the path exists or the listing fails or times out,
+the warning names the read and the path.
 The reader returns `LockBaseRead::Unreadable`.
 
 The ordinary shim warns and runs Cargo with `--locked` unless the command already enforces the lock.

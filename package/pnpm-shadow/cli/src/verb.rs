@@ -171,9 +171,11 @@ pub const VALUE_OPTIONS: [&str; 20] = [
 pub const HELP_OR_VERSION_WORDS: [&str; 4] = ["--help", "-h", "--version", "-v"];
 
 /// What:
-/// The parts of a command line the advisory needs, borrowed from pnpm's original arguments.
+/// The parts of a command line the advisory needs,
+/// borrowed from pnpm's original arguments.
 /// Why:
-/// Only pnpm changes directories. The shadow needs the same starting point for its scan,
+/// Only pnpm changes directories.
+/// The shadow needs the same starting point for its scan,
 /// even when the option follows the verb or the path contains bytes outside UTF-8.
 ///
 /// In TS you'd write (pseudocode):
@@ -188,10 +190,13 @@ struct Invocation<'a> {
 }
 
 /// What:
-/// Read a short option taking a value, including a group such as `-rC../app`.
+/// Read a short option taking a value,
+/// including a group such as `-rC../app`.
 /// Why:
-/// The first value option owns the rest of the word. In `-F-Capp` the filter is `-Capp`.
-/// An empty tail means the value follows in a separate word. An explicit equals sign stays
+/// The first value option owns the rest of the word.
+/// In `-F-Capp` the filter is `-Capp`.
+/// An empty tail means the value follows in a separate word.
+/// An explicit equals sign stays
 /// until the caller can distinguish a missing argument from an explicitly empty value.
 ///
 /// In TS you'd write (pseudocode):
@@ -213,8 +218,10 @@ fn short_value(word: &[u8]) -> Option<(u8, &[u8])> {
 /// What:
 /// Read the verb and pnpm's directory in a single walk up to the script separator.
 /// Why:
-/// pnpm accepts `--dir` anywhere on either side of the verb, but only once.
-/// A missing or repeated directory leaves no reliable workspace. pnpm diagnoses its own arguments.
+/// pnpm accepts `--dir` anywhere on either side of the verb,
+/// but only once.
+/// A missing or repeated directory leaves no reliable workspace.
+/// pnpm diagnoses its own arguments.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -324,7 +331,8 @@ fn checked_invocation(arguments: &[OsString]) -> Option<Invocation<'_>> {
 /// Resolve the starting directory for a checked command using the path pnpm acts on.
 /// Why:
 /// Searching upward from a symlink's parent can otherwise cross into the wrong workspace.
-/// If pnpm cannot enter that directory, leave the error to pnpm and skip the advisory.
+/// If pnpm cannot enter that directory,
+/// leave the error to pnpm and skip the advisory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

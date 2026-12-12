@@ -1,5 +1,7 @@
-//! The numbers in the last lines of the lock, list and update reports.
-//! Only the summary uses these words. The tool records keep their fixed status words.
+//! The numbers in the last lines of the lock,
+//! list and update reports.
+//! Only the summary uses these words.
+//! The tool records keep their fixed status words.
 
 /// What:
 /// A count with the singular or plural noun it needs.
@@ -22,7 +24,8 @@ pub(super) fn counted(
     return format!("{count} {many}");
 }
 
-/// The tool count shared by the lock, list and update summaries.
+/// The tool count shared by the lock,
+/// list and update summaries.
 pub(super) fn counted_tools(count: usize) -> String {
     return counted(count, "tool", "tools");
 }

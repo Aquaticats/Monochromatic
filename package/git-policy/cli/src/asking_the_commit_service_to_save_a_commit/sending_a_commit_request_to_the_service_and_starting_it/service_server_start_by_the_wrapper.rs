@@ -388,7 +388,8 @@ pub(crate) fn start_the_server_of(host: &ServiceHost) -> Result<(), ClientFailur
 /// What:
 ///  Start the service of this worktree with the caller's wait for the greeting.
 /// Why:
-///  A wake after a durable handover has its own wait. Replacing an earlier release uses the same starter and marker.
+///  A wake after a durable handover has its own wait.
+///  Replacing an earlier release uses the same starter and marker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -951,8 +951,10 @@ impl Fixture {
     ///  Make the guest's own OpenZFS module the loaded one.
     /// Why:
     ///  On Ubuntu the first pool command could autoload the distribution's module without the type
-    ///  information the wrapper reads. The driver installs its own modules for that guest.
-    ///  A guest with an explicit release loads its own module on each boot. Check it before any pool
+    ///  information the wrapper reads.
+    ///  The driver installs its own modules for that guest.
+    ///  A guest with an explicit release loads its own module on each boot.
+    ///  Check it before any pool
     ///  command and never try to replace it with files from the Ubuntu recipe.
     fn load_the_module(&self) {
         let loaded: String = std::fs::read_to_string("/sys/module/zfs/version")

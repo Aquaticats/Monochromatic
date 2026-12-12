@@ -1244,7 +1244,8 @@ fn a_worktree_removed_in_the_second_it_was_added_goes_around_its_volume() {
 /// What:
 ///  Resuming an interrupted removal leaves the new submodule repository and the nested volume in place.
 /// Why:
-///  A fresh proof leaves a registered submodule to Git. A resumed removal must make its own check.
+///  A fresh proof leaves a registered submodule to Git.
+///  A resumed removal must make its own check.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

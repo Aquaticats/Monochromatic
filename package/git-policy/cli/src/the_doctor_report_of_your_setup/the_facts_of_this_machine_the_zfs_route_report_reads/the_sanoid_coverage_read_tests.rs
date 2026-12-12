@@ -1,9 +1,12 @@
 //! What:
-//!  Exercise the pool walk, the Sanoid file read and the store lookup in
-//!  the same report, using only a fixture's files and scripted devices.
+//!  Exercise the pool walk,
+//!  the Sanoid file read and the store lookup in
+//!  the same report,
+//!  using only a fixture's files and scripted devices.
 //! Why:
 //!  A comparison of hand-built coverage facts cannot catch the gather
-//!  skipping the file, dropping a marker or guessing the store's holder.
+//!  skipping the file,
+//!  dropping a marker or guessing the store's holder.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -60,7 +63,8 @@ use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and
     AUTO_SNAPSHOT_OFF,
     AUTO_SNAPSHOT_PROPERTY,
 };
-/// The project's sections, including all the exclusion names.
+/// The project's sections,
+/// including all the exclusion names.
 use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and_the_corrections_it_writes::{
     ExclusionMount,
     RECURSIVE_ROOT,
@@ -73,10 +77,12 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 use std::path::PathBuf;
 
 /// What:
-///  One checkout, a separate home dataset with a store and the pool
+///  One checkout,
+///  a separate home dataset with a store and the pool
 ///  replies the report's walk needs.
 /// Why:
-///  A control can change one of the file, mount and pool answers without
+///  A control can change one of the file,
+///  mount and pool answers without
 ///  changing anything a concurrent report reads.
 ///
 /// In TS you'd write (pseudocode):
@@ -168,7 +174,8 @@ impl SnapshotMachine {
     }
 
     /// What:
-    ///  Require an unknown naming the failed measurement, with no correction.
+    ///  Require an unknown naming the failed measurement,
+    ///  with no correction.
     /// Why:
     ///  A correction based on a guessed holder can tell a person to change
     ///  the wrong dataset.
@@ -248,7 +255,8 @@ fn the_sanoid_file_and_pool_change_the_report_and_leave_the_file_alone() {
 
 /// What:
 ///  Refuse to infer a holder from a directory prefix when the visible
-///  mount disagrees, belongs to another filesystem or was never read.
+///  mount disagrees,
+///  belongs to another filesystem or was never read.
 /// Why:
 ///  A directory under home need not be part of home's snapshot.
 ///
@@ -269,7 +277,8 @@ fn the_sanoid_store_holder_must_agree_with_the_visible_mount() {
 }
 
 /// What:
-///  Resolve a linked store, then lose the target and the account's home.
+///  Resolve a linked store,
+///  then lose the target and the account's home.
 /// Why:
 ///  A name under home must not stand in for the target of a link.
 ///

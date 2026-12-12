@@ -48,7 +48,8 @@ const ZFS_IOC_PROMOTE: u64 = 0x5a22;
 /// named snapshots of one pool.
 const ZFS_IOC_SNAPSHOT: u64 = 0x5a23;
 /// `ZFS_IOC_POOL_GET_PROPS` in OpenZFS `include/sys/fs/zfs.h`:
-/// the storage pool's properties, including its GUID.
+/// the storage pool's properties,
+/// including its GUID.
 const ZFS_IOC_POOL_GET_PROPS: u64 = 0x5a27;
 /// `ZFS_IOC_GET_FSACL`:
 /// the delegations granted on one dataset.

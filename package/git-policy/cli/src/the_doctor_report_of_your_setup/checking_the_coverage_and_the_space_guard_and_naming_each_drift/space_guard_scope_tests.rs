@@ -108,7 +108,8 @@ fn a_recursive_guard_makes_no_claim_that_its_children_are_untouched() {
     );
 }
 
-/// A guard moved to a child can prune that child. The finding must not
+/// A guard moved to a child can prune that child.
+/// The finding must not
 /// also list it among the datasets the guard cannot reach.
 #[test]
 fn a_guard_on_a_child_never_promises_that_child_is_untouched() {
@@ -127,8 +128,8 @@ fn a_guard_on_a_child_never_promises_that_child_is_untouched() {
     );
 }
 
-/// The project limits the guard to the names Sanoid creates. A changed
-/// prefix can put different snapshots in scope at the same mount point.
+/// The project limits the guard to the names Sanoid creates.
+/// A changed prefix can put different snapshots in scope at the same mount point.
 #[test]
 fn another_snapshot_prefix_cannot_pass_as_the_decided_guard() {
     for prefix in ["manual-", "", "git-worktree-clone-origin-"] {

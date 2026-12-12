@@ -79,7 +79,8 @@ use std::path::{
 /// What:
 ///  Remember the repository and worktree that a direct removal named before the audit read the folder.
 /// Why:
-///  An audit can finish after another command removed both names. Keep only an observation.
+///  An audit can finish after another command removed both names.
+///  Keep only an observation.
 ///  Every destructive step must get its own removal plan from a fresh reading.
 ///
 /// In TS you'd write (pseudocode):

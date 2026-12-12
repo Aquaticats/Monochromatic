@@ -233,10 +233,12 @@ impl Machine {
     }
 
     /// What:
-    /// A rustup with an empty list of toolchains, ahead of the system programs on this machine's PATH.
+    /// A rustup with an empty list of toolchains,
+    /// ahead of the system programs on this machine's PATH.
     /// Why:
     /// The missing channel diagnostic needs a successful listing after the component query failed.
-    /// The system directories need not hold rustup, and an install command in the message must stay in the fixture.
+    /// The system directories need not hold rustup,
+    /// and an install command in the message must stay in the fixture.
     /// Rustup 1.29.3 printed this line with an empty home and refused the invented channel.
     ///
     /// In TS you'd write (pseudocode):

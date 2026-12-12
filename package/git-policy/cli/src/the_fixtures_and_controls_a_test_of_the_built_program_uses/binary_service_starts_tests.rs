@@ -766,7 +766,8 @@ fn a_start_that_cannot_greet_names_its_log() {
 }
 
 /// What:
-///  Greet the client as a service of this protocol and an earlier release. Leave on the retirement request.
+///  Greet the client as a service of this protocol and an earlier release.
+///  Leave on the retirement request.
 /// Why:
 ///  A check of the address can connect and close without sending a line.
 ///  A service that starts a replacement itself would conceal a client waiting for a manager nobody asked.
@@ -845,7 +846,8 @@ fn serve_until_the_client_asks_for_retirement(
 ///  The first real commit after a release starts a replacement once the earlier service lets go of its address.
 /// Why:
 ///  A stand-in that takes over the socket would make the test pass even if the wrapper itself never starts anything.
-///  The earlier service receives only the retirement request, and the commit lands exactly once.
+///  The earlier service receives only the retirement request,
+///  and the commit lands exactly once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

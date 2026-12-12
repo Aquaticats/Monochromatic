@@ -568,9 +568,11 @@ fn capture(path: &Path) -> CloneFolderIdentity {
 }
 
 /// What:
-///  Install the root-mode executable, its event link and the configuration in the named guest.
+///  Install the root-mode executable,
+///  its event link and the configuration in the named guest.
 /// Why:
-///  The doctor checks the link target. An executable shell script at the event path is a finding.
+///  The doctor checks the link target.
+///  An executable shell script at the event path is a finding.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

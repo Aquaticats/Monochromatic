@@ -29,7 +29,8 @@
 //! The switch that stops the read is the one ripgrep parses as a flag:
 //! a `--no-config` word that is a flag's value (`rg -e --no-config`) or that stands after `--` is ripgrep's
 //! pattern or a path,
-//! so the file is still read (`rg_flags.rs`, `command_line_stops_config`).
+//! so the file is still read (`rg_flags.rs`,
+//! `command_line_stops_config`).
 //! Gotcha:
 //! A regular file is read twice:
 //! once here and again when ripgrep starts.

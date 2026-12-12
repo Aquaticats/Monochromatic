@@ -100,7 +100,8 @@ pub(crate) fn the_pools_name(checkout_dataset: &str) -> String {
 ///  finding naming the pool,
 ///  and one this account could not read is unknown,
 ///  so the reading travels with the name rather than a bare boolean.
-///  Only the pool property identifies the pool. A dataset query by the same name would identify its root.
+///  Only the pool property identifies the pool.
+///  A dataset query by the same name would identify its root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

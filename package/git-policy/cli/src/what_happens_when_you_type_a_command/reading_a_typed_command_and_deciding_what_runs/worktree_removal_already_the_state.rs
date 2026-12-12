@@ -122,7 +122,8 @@ pub(super) fn nothing_left_to_remove_notice(target: &Path) -> String {
 /// What:
 ///  The one notice an observed removal can give when another command took both the registration and the folder.
 /// Why:
-///  A broken link still occupies a name. An unreadable registry or folder proves nothing.
+///  A broken link still occupies a name.
+///  An unreadable registry or folder proves nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
