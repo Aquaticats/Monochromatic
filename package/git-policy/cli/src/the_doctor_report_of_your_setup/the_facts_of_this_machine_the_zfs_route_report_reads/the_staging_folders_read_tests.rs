@@ -120,11 +120,49 @@ fn a_name_nothing_derived_answers_that_its_name_is_not_derived() {
     let places: TheRoutePlaces = TheRoutePlaces::under(root.as_path());
     let cache: PathBuf = places.the_cache_or_why().expect("a fixture names a home");
     make_folder(cache.as_path(), 0o700);
-    let stranger = cache.join(format!("{STAGING_FOLDER_PREFIX}not-a-guid{RECORD_SUFFIX}"));
+    let stranger: PathBuf = cache.join(format!("{STAGING_FOLDER_PREFIX}not-a-guid"));
     make_folder(stranger.as_path(), 0o700);
     let facts: StagingFolderFacts = the_staging_facts(&places, AN_ACCOUNT);
     assert_eq!(facts.folders.len(), 1);
     assert!(!facts.folders[0].derived);
+}
+
+/// What:
+///  A record suffix by itself never hides another kind of entry.
+/// Why:
+///  The handler writes regular files with a canonical numeric dataset name.
+///  A directory or a link in their place still needs inspection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const names = theStagingNames(cache);
+/// ```
+#[test]
+fn a_directory_a_link_and_a_malformed_file_stay_visible_beside_the_records() {
+    use std::os::unix::fs::{
+        MetadataExt,
+        symlink,
+    };
+
+    let root = fixture("staging-names-of-another-kind");
+    let places = TheRoutePlaces::under(&root);
+    let cache = places.the_cache_or_why().expect("the fixture names a home");
+    make_folder(&cache, 0o700);
+    let number = cache.metadata().expect("the fixture has an inode").ino();
+    let stem = format!("{STAGING_FOLDER_PREFIX}{number}");
+    let directory = format!("{stem}{TEMPORARY_SUFFIX}");
+    let link = format!("{stem}{RECORD_SUFFIX}");
+    let malformed = format!("{STAGING_FOLDER_PREFIX}absent-guid{RECORD_SUFFIX}");
+    std::fs::write(cache.join(&malformed), b"{}").expect("an unrelated regular file");
+    make_folder(&cache.join(&directory), 0o700);
+    symlink(&malformed, cache.join(&link)).expect("a link to the file");
+    let facts = the_staging_facts(&places, AN_ACCOUNT);
+    for expected in [directory, link, malformed] {
+        assert!(
+            facts.folders.iter().any(|folder| return folder.name == expected),
+            "{expected} was not reported"
+        );
+    }
 }
 
 /// What:
