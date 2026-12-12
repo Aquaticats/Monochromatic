@@ -168,11 +168,9 @@ impl MeasuredTree {
             if !has_path_mountpoint(Some(mounted)) {
                 continue;
             }
-            let covers: bool = path == mounted
-                || path
-                    .strip_prefix(mounted)
-                    .is_some_and(|rest| return rest.starts_with('/'));
-            if !covers {
+            // A root mount already ends in a separator. Compare path components so that
+            // it covers every absolute path and /home never covers /homework.
+            if !std::path::Path::new(path).starts_with(mounted) {
                 continue;
             }
             if best.is_none_or(|(_, held)| return held < mounted.len()) {
