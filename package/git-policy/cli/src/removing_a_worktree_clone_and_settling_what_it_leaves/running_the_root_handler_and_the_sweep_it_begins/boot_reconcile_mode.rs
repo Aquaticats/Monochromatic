@@ -192,7 +192,7 @@ fn run_at_with_the_step(
     readiness
         .publish(&record_of(&facts, SweepState::Running))
         .map_err(|refusal| return format!("{said}\n{}", refusal.message()))?;
-    let said: String = before_boot_enumeration(&SweepsFolder::live(), said);
+    let opening: String = before_boot_enumeration(&SweepsFolder::live(), said);
     let run: SweepRun = enumerate_clones(
         &configuration,
         places.store.as_path(),
@@ -209,10 +209,10 @@ fn run_at_with_the_step(
     }
     readiness
         .publish(&record_of(&facts, state))
-        .map_err(|refusal| return format!("{said}\n{}", refusal.message()))?;
+        .map_err(|refusal| return format!("{opening}\n{}", refusal.message()))?;
     debug(TAG, "this boot's readiness is published after the sweep");
     return Ok(format!(
-        "{said}\n{}\n{}",
+        "{opening}\n{}\n{}",
         readiness_line(&facts, state),
         run.report()
     ));

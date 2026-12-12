@@ -61,18 +61,18 @@ pub(super) fn for_history_event(
     let parent: Option<ParentScope> = configured_parent(file);
     let decision: FilterDecision = decide_about_the_event(event, parent.as_ref());
     let line: String = decision.line();
-    let _sent = record_entry(Priority::Info, line.as_str(), &[]);
+    let _decision_sent = record_entry(Priority::Info, line.as_str(), &[]);
     if !decision.passes() {
         return Ok(line);
     }
     // Keep the compatibility verdict first in the answer a person reads.
     return match run() {
         Ok(report) => {
-            let _sent = record_entry(Priority::Info, report.as_str(), &[]);
+            let _report_sent = record_entry(Priority::Info, report.as_str(), &[]);
             Ok(format!("{report}\n{line}"))
         }
         Err(refusal) => {
-            let _sent = record_entry(Priority::Warning, refusal.as_str(), &[]);
+            let _refusal_sent = record_entry(Priority::Warning, refusal.as_str(), &[]);
             Err(format!("{refusal}\n{line}"))
         }
     };
