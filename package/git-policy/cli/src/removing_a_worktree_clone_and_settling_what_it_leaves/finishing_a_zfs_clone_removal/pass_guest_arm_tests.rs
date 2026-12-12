@@ -43,7 +43,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_pass_seams::FinishPass;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_plans_folder::TheLivePlansFolder;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::TheLiveHolderScan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::TheScanAfterASimulatedUnmount;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_clock::TheLiveClock;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::complete_the_removal;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::AStagingFolderAControlAnswers;
@@ -251,7 +251,7 @@ fn the_removal_finish_pass_guest_arms() {
         probe: &reader,
         snapshots: &device,
         head: &live,
-        holders: &TheLiveHolderScan,
+        holders: &TheScanAfterASimulatedUnmount,
         settle: &ARefusingSettle,
         cancelling: None,
         budget: the_budget(&fixture),

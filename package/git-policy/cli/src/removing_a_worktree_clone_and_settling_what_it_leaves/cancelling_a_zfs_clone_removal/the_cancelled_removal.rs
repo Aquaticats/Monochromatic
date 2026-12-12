@@ -71,6 +71,8 @@ pub enum WhereItStopped {
     ByAScanAfterTheUnmount,
     /// A scan saw a holder before a delete, possibly before the first delete.
     ByAScanBeforeADelete,
+    /// The root service's report was missing, mismatched or named another mount.
+    AtTheRootScan,
     /// The head destroy refused `dataset is busy` with the clone's own snapshot list empty.
     AtTheHeadDestroy,
     /// A forced removal could not do what it promised,
@@ -88,6 +90,9 @@ impl WhereItStopped {
             }
             WhereItStopped::ByAScanAfterTheUnmount => {
                 "the all-namespace scan after the unmount saw a holder in a namespace this namespace's unmount does not reach"
+            }
+            WhereItStopped::AtTheRootScan => {
+                "the service's scan for this unmount did not clear the clone for deletion"
             }
             WhereItStopped::ByAScanBeforeADelete => {
                 "the all-namespace scan before a snapshot delete saw a holder"

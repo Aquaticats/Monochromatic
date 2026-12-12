@@ -53,6 +53,26 @@ pub(super) fn refuse_the_holders(
     input: &RemovalCompletion<'_>,
     plan: &DestructionPlan,
 ) -> Result<usize, RemovalStop> {
+    // A successful receipt from an older service can coexist with a private mount.
+    // Preserve its evidence even when this account cannot see that namespace.
+    if let Err(report) = input.holders.check_the_unmount_scan(
+        plan.facts.clone_guid,
+        &plan.facts.unmount_nonce,
+        plan.facts.clone_dataset.as_str(),
+    ) {
+        let the = TheStopTheRemovalTakes {
+            cancelling: input.cancelling,
+            common_dir: input.entry.common_dir,
+            slot: input.entry.slot,
+            plan: Some(plan),
+            holders: &[],
+            stop: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::TheStopPoint::AtTheRootScan,
+        };
+        return Err(RemovalStop::TheRootScanStoppedADelete {
+            report,
+            cancellation: cancelled_at(&the).map(Box::new),
+        });
+    }
     let scan = input
         .holders
         .holders_of(plan.facts.clone_dataset.as_str(), plan.facts.clone_guid)?;

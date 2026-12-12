@@ -209,6 +209,17 @@ impl RemovalStop {
             } => format!(
                 "the name `{name}` now holds a dataset with GUID `{live_guid}` and the plan recorded `{recorded_guid}`, so the recorded clone's absence is unproved and nothing is settled. Ways forward: `git monochromatic-git-policy-cli settle-worktree-clone-record` is the command for a slot whose clone cannot be proved gone; no removal settles a reused name."
             ),
+            RemovalStop::TheRootScanStoppedADelete {
+                report,
+                cancellation,
+            } => {
+                if let Some(outcome) = cancellation {
+                    return format!("{}\n{report}", outcome.message());
+                }
+                format!(
+                    "The removal stopped before the next delete. {report}\nThe clone is unmounted. Check the plan for earlier losses. Release any remaining mounts and retry, or run `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` to remount it."
+                )
+            }
             RemovalStop::HoldersSeeTheClone {
                 ..
             }

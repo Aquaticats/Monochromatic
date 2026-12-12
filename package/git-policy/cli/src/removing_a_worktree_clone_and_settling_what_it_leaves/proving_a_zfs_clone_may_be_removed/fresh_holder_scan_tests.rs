@@ -109,6 +109,12 @@ fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
     let unavailable = "No matching holder list";
     let source = scan.source.clone();
     assert!(refusal(&answer, &source).contains(unavailable));
+    let check = |name: &str| {
+        return crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::check_the_root_scan_before_a_delete(
+            &files, expected.clone_guid, &expected.nonce, name,
+        );
+    };
+    assert!(check(&source).expect_err("missing report").contains(unavailable));
     let holder = scan.holders[0].clone();
     let task = holder.task.display().to_string();
     let mut extra = holder.mounts[0].clone();
@@ -117,6 +123,7 @@ fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
     scan.holders[0].mounts.push(extra);
     files.publish_the_scan_file(&scan).expect("the test account owns the result folder");
     let shown = refusal(&answer, &source);
+    assert_eq!(check(&source).expect_err("another mount prevents a delete"), shown);
     for word in [&task, &holder.namespace, &scan.time, &source] {
         assert!(shown.contains(word), "{shown}");
     }
@@ -127,6 +134,7 @@ fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
     assert!(shown.contains(&format!("{} namespace read(s) were incomplete", scan.incomplete_reads())), "{shown}");
     for mismatched in ["another/clone", ""] {
         let text = refusal(&answer, mismatched);
+        assert!(check(mismatched).expect_err("another dataset name").contains(unavailable));
         assert!(text.contains(unavailable) && !text.contains(&task), "{text}");
     }
     let mut foreign = answer.clone();
@@ -136,11 +144,14 @@ fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
     scan.nonce = foreign.nonce;
     files.publish_the_scan_file(&scan).expect("a later result occupies the same name");
     let stale = refusal(&answer, &source);
+    assert_eq!(check(&source).expect_err("another request"), stale);
     assert!(stale.contains(unavailable) && !stale.contains(&task), "{stale}");
     scan.nonce = answer.nonce.clone();
     scan.holders.clear();
     files.publish_the_scan_file(&scan).expect("a result with only the ordinary root mount");
     assert!(refusal(&answer, &source).contains(unavailable));
+    assert!(!scan.own_mounts.is_empty() && scan.incomplete_reads() > 0);
+    check(&source).expect("the ordinary slot and an incomplete read are not private mounts");
     answer.outcome = ReceiptOutcome::Done;
     answer.failed_step = None;
     assert!(verify_the_clone_unmount(&answer, &expected, &source, &files).is_ok());

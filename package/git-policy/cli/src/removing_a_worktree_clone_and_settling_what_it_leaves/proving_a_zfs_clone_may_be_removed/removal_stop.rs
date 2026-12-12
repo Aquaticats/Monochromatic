@@ -508,6 +508,13 @@ pub enum RemovalStop {
         /// The live one.
         live_guid: String,
     },
+    /// The root service's matching evidence is missing or names a private copy.
+    TheRootScanStoppedADelete {
+        /// What was known before this unmount, independent of the caller's view.
+        report: String,
+        /// The attempt to remount, when the command supplied that step.
+        cancellation: Option<Box<RemovalStop>>,
+    },
     /// All-namespace holders the fresh scan named stand between the removal and its destroy,
     /// and this removal carried less than two forces.
     HoldersSeeTheClone {

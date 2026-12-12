@@ -56,6 +56,14 @@ use std::path::Path;
 /// interface FreshHolderScan { holdersOf(dataset, guid): HolderScan }
 /// ```
 pub trait FreshHolderScan {
+    /// Refuse an unverified service scan or one that saw another namespace at unmount.
+    fn check_the_unmount_scan(
+        &self,
+        dataset: DatasetGuid,
+        nonce: &RequestNonce,
+        source: &str,
+    ) -> Result<(), String>;
+
     /// A fresh scan of every mount namespace for one dataset.
     ///
     /// # Throws
@@ -85,6 +93,15 @@ pub trait FreshHolderScan {
 pub struct TheLiveHolderScan;
 
 impl FreshHolderScan for TheLiveHolderScan {
+    fn check_the_unmount_scan(
+        &self,
+        dataset: DatasetGuid,
+        nonce: &RequestNonce,
+        source: &str,
+    ) -> Result<(), String> {
+        return check_the_root_scan_before_a_delete(&ScanFile::live(), dataset, nonce, source);
+    }
+
     fn holders_of(
         &self,
         dataset: &str,
@@ -175,36 +192,120 @@ pub(super) fn the_root_scan_for_the_receipt(
     nonce: &RequestNonce,
     source: &str,
 ) -> String {
-    let unavailable = || {
-        let path = files.folder().join(files.entry_name(dataset));
-        return format!(
-            "No matching holder list for `{source}` was verified at {}. Retry the removal to request a fresh scan.",
-            escape_path(&path)
-        );
+    return match the_other_mounts_at_unmount(files, dataset, nonce, source) {
+        Ok(Some(report)) | Err(report) => report,
+        Ok(None) => no_matching_list(files, dataset, source),
     };
+}
+
+/// What:
+///  Require the service's own evidence before each irreversible request.
+/// Why:
+///  A caller may miss a private mount the service saw even when the unmount succeeded.
+///  An incomplete namespace read alone does not identify a holder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const report = otherMountsAtUnmount(files, dataset, nonce, source);
+/// if (report !== undefined) throw new Error(report);
+/// ```
+pub(super) fn check_the_root_scan_before_a_delete(
+    files: &ScanFile,
+    dataset: DatasetGuid,
+    nonce: &RequestNonce,
+    source: &str,
+) -> Result<(), String> {
+    return match the_other_mounts_at_unmount(files, dataset, nonce, source)? {
+        Some(report) => Err(report),
+        None => Ok(()),
+    };
+}
+
+/// The file can have been replaced by the next request, so do not name its tasks.
+fn no_matching_list(files: &ScanFile, dataset: DatasetGuid, source: &str) -> String {
+    let path = files.folder().join(files.entry_name(dataset));
+    return format!(
+        "No matching holder list for `{source}` was verified at {}. Retry the removal to request a fresh scan.",
+        escape_path(&path)
+    );
+}
+
+/// What:
+///  Return the other namespaces in the verified scan, or no report when it saw none.
+/// Why:
+///  The service's own slot was still mounted when it took this reading.
+///  After the unmount the caller takes a new reading which also checks its own namespace.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scan = readForRequest(dataset, nonce);
+/// if (scan.source !== source) throw new Error(noMatchingList());
+/// return scan.holders.length ? describe(scan) : undefined;
+/// ```
+fn the_other_mounts_at_unmount(
+    files: &ScanFile,
+    dataset: DatasetGuid,
+    nonce: &RequestNonce,
+    source: &str,
+) -> Result<Option<String>, String> {
+    let unavailable = || return no_matching_list(files, dataset, source);
     let scan = match files.read_the_scan_file(dataset, nonce) {
         Ok(scan) if scan.source == source => scan,
-        Ok(_) => return unavailable(),
+        Ok(_) => return Err(unavailable()),
         Err(refusal) => {
             debug(
-                "theRootScanForTheReceipt",
+                "theOtherMountsAtUnmount",
                 format!("the holder scan for {source} was refused: {refusal:?}").as_str(),
             );
-            return unavailable();
+            return Err(unavailable());
         }
     };
     let mut lines = Vec::new();
     add_other_namespaces(&mut lines, &scan);
     if lines.is_empty() {
-        return unavailable();
+        return Ok(None);
     }
-    return format!(
+    let report = format!(
         "At {} the root scan of `{}` reported the following mounts. {} namespace read(s) were incomplete.\n{}\nA task identifies the namespace at scan time. Check what still holds the mount before stopping a job.",
         scan.time,
         scan.source,
         scan.incomplete_reads(),
         lines.join("\n")
     );
+    return Ok(Some(report));
+}
+
+/// What:
+///  Simulate the handler's clear report only in tests with a simulated unmount.
+/// Why:
+///  The guest's pool and the caller's fresh namespace scan are real,
+///  but its fixture has no service to publish an unmount record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const guest = { checkTheUnmountScan: () => {}, holdersOf: live.holdersOf };
+/// ```
+#[cfg(test)]
+pub(crate) struct TheScanAfterASimulatedUnmount;
+
+#[cfg(test)]
+impl FreshHolderScan for TheScanAfterASimulatedUnmount {
+    fn check_the_unmount_scan(
+        &self,
+        _dataset: DatasetGuid,
+        _nonce: &RequestNonce,
+        _source: &str,
+    ) -> Result<(), String> {
+        return Ok(());
+    }
+
+    fn holders_of(
+        &self,
+        dataset: &str,
+        dataset_guid: DatasetGuid,
+    ) -> Result<HolderScan, RemovalStop> {
+        return TheLiveHolderScan.holders_of(dataset, dataset_guid);
+    }
 }
 
 /// Controls stay out of the release executable.

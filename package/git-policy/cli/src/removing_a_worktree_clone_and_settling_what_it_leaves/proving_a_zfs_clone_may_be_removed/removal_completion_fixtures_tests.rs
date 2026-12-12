@@ -392,6 +392,20 @@ impl ScriptedHolders {
 }
 
 impl FreshHolderScan for ScriptedHolders {
+    fn check_the_unmount_scan(
+        &self,
+        dataset: DatasetGuid,
+        nonce: &RequestNonce,
+        source: &str,
+    ) -> Result<(), String> {
+        let Some(files) = &self.unmount_report else {
+            return Ok(());
+        };
+        return crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::check_the_root_scan_before_a_delete(
+            files, dataset, nonce, source,
+        );
+    }
+
     fn holders_of(
         &self,
         dataset: &str,
