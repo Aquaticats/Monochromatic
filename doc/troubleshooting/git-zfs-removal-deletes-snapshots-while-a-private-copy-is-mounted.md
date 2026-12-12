@@ -13,8 +13,7 @@ Only disposable guest data was involved.
 
 ## Root cause
 
-Both extracts use paths under
-`package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves`.
+Both paths start in `package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves`.
 At release commit `0077e3c33e`,
 the handler accepted the result of planning how to end the holders.
 A successful plan did not establish that the mounts had gone.
