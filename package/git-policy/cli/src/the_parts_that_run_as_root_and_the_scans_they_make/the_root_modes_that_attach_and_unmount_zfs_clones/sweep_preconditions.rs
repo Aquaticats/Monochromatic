@@ -117,7 +117,7 @@ pub fn checkout_state(
     if let Err(refusal) = hold_the_worktrees_parent(checkout) {
         // The sweep already names the checkout. Other walks still need the path in their own message.
         let said = match refusal.reason {
-            WalkRefusalReason::UnverifiedCheckoutMount => refusal.detail.clone(),
+            WalkRefusalReason::UnverifiedCheckoutMount => refusal.detail,
             _ => refusal.message(),
         };
         let state: ReadyState = match refusal.reason {
