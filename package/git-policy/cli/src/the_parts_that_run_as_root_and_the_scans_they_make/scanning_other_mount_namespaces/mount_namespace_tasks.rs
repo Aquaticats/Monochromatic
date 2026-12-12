@@ -40,11 +40,19 @@
 //! listing.namespaces[0].threads[0].atTheReadersRoot; // false for a container's task
 //! ```
 
+use super::reading_a_threads_mount_namespace_link::task_link_at;
+/// Keep the same entry points for callers that also use the thread listing.
+pub use super::reading_a_threads_mount_namespace_link::{
+    MOUNT_NAMESPACE_LINK,
+    TaskLink,
+    is_a_thread_that_ended,
+    namespace_target,
+    task_link,
+};
 use super::visit_threads_from_an_open_proc_folder::visit_threads;
 use rustix::fs::{
     AtFlags,
     CWD,
-    readlinkat,
     statat,
 };
 use std::os::fd::AsFd;
@@ -55,9 +63,6 @@ use std::path::{
 
 /// The folder below a task that holds one folder per thread.
 pub const THREADS_FOLDER: &str = "task";
-
-/// The link whose target is a thread's mount-namespace identity.
-pub const MOUNT_NAMESPACE_LINK: &[&str] = &["ns", "mnt"];
 
 /// The link to a thread's own root directory.
 pub const ROOT_LINK: &str = "root";
@@ -377,31 +382,6 @@ pub struct UnreadableLink {
 }
 
 /// What:
-///  What reading one thread's namespace link answered.
-/// Why:
-///  The three answers mean different things to a caller:
-///  a namespace to group under,
-///  a thread that ended between the listing and the read,
-///  and a refusal the caller reports rather than dropping.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type TaskLink = { kind: 'namespace'; namespace: string } | { kind: 'ended' } | { kind: 'unreadable'; reason: string };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum TaskLink {
-    /// The thread's namespace identity.
-    Namespace(String),
-    /// The thread ended between the listing and this read.
-    Ended,
-    /// The link could not be read for a reason the thread's ending does not explain.
-    Unreadable {
-        /// What the read answered.
-        reason: String,
-    },
-}
-
-/// What:
 ///  Every namespace one `/proc` root holds,
 ///  and every link this reader could not read.
 /// Why:
@@ -419,71 +399,6 @@ pub struct NamespaceListing {
     pub namespaces: Vec<MountNamespaceTasks>,
     /// One entry per link this reader could not read.
     pub unreadable: Vec<UnreadableLink>,
-}
-
-/// Whether one error is the thread having ended between the listing and the read:
-/// `ENOENT` for a thread that is gone,
-/// `ESRCH` and `EINVAL` for one the kernel is taking down.
-/// Why:
-///  Every other error is a refusal this reader must report,
-///  so the three that mean "it ended" are written once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const ended = (errno) => errno === 'ENOENT' || errno === 'ESRCH' || errno === 'EINVAL';
-/// ```
-pub fn is_a_thread_that_ended(error: &std::io::Error) -> bool {
-    return matches!(
-        error.raw_os_error(),
-        Some(libc::ENOENT) | Some(libc::ESRCH) | Some(libc::EINVAL)
-    );
-}
-
-/// What:
-///  What one `ns/mnt` link says about the thread it belongs to.
-/// Why:
-///   The identity is the kernel's own text and never a count this code keeps,
-///  and the two failures are kept apart because only one of them may be dropped.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const link = taskLink('/proc/11/task/12'); // { kind: 'namespace', namespace: 'mnt:[…]' }
-/// ```
-pub fn task_link(thread: &Path) -> TaskLink {
-    return task_link_at(CWD, thread);
-}
-
-/// Read the namespace link relative to the caller's procfs handle.
-fn task_link_at(
-    directory: impl AsFd,
-    thread: &Path,
-) -> TaskLink {
-    let link: PathBuf = thread
-        .join(MOUNT_NAMESPACE_LINK[0])
-        .join(MOUNT_NAMESPACE_LINK[1]);
-    return match readlinkat(directory, &link, Vec::new()).map_err(std::io::Error::from) {
-        Ok(target) => TaskLink::Namespace(target.to_string_lossy().into_owned()),
-        Err(error) if is_a_thread_that_ended(&error) => TaskLink::Ended,
-        Err(error) => TaskLink::Unreadable {
-            reason: error.to_string(),
-        },
-    };
-}
-
-/// What:
-///  The namespace identity one link names,
-///  or nothing when it names none.
-/// Why:
-///  A caller that wants the reader's own namespace names one link and wants only its target.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const mine = namespace_target('/proc/self/ns/mnt');
-/// ```
-pub fn namespace_target(link: &Path) -> Option<String> {
-    return std::fs::read_link(link)
-        .ok()
-        .map(|target| return target.to_string_lossy().into_owned());
 }
 
 /// What:

@@ -22,6 +22,7 @@
 //! each using only files listed before it:
 //!
 //! - `visit_threads_from_an_open_proc_folder.rs` visits thread folders from one open procfs root.
+//! - `reading_a_threads_mount_namespace_link.rs` distinguishes unreadable links from threads that ended.
 //! - `mount_namespace_tasks.rs`:
 //!   one `/proc` root's live threads grouped by `ns/mnt`,
 //!   each thread's root,
@@ -42,6 +43,9 @@
 
 /// The thread walk holds the procfs directory open for one pass.
 mod visit_threads_from_an_open_proc_folder;
+
+/// Read a thread's namespace relative to the same procfs directory the scan opened.
+mod reading_a_threads_mount_namespace_link;
 
 /// The live threads of one `/proc` root,
 /// grouped by mount namespace,
