@@ -3,13 +3,11 @@
 ## Symptom
 
 On a disposable guest at 2026-12-12T14:19:26+00:00,
-`git worktree remove --force --force` reported
-`snapshots were destroyed and cannot be restored.`
+`git worktree remove --force --force` reported `snapshots were destroyed and cannot be restored.`
 The clone had no snapshots of its own and the plan said `attempts=0`.
 Repeating with one snapshot and later without a holder printed the same words.
 The snapshot's name and GUID survived each refusal.
-The cancellation command reported `No snapshot was destroyed.`
-The first report also said it kept the staging folder,
+The cancellation command reported `No snapshot was destroyed.` The first report also said it kept the staging folder,
 record and claim while reporting a missing claim directory.
 
 ## Root cause
@@ -25,8 +23,7 @@ WhereItStopped::ByAScanBeforeADelete
 | WhereItStopped::TheForcedArmsFailure => false,
 ```
 
-The report chose its first sentence in `cancelling_a_zfs_clone_removal/the_cancelled_removal.rs:220`
-from that answer,
+The report chose its first sentence in `cancelling_a_zfs_clone_removal/the_cancelled_removal.rs:220` from that answer,
 even with an empty list of destroyed names.
 
 ```rust
