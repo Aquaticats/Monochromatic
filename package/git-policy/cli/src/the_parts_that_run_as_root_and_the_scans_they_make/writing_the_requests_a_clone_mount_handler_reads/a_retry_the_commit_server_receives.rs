@@ -23,6 +23,8 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     unanswered_requests_folder::UnansweredRequests,
     unanswered_requests_while_the_helper_runs::{NextAction,NudgeResult,retry_a_claim},
 };
+/// Use the same kernel object type that the sweep accepts for a mount.
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::DMU_OBJECT_SET_FILESYSTEM;
 /// No device request precedes the compatibility verdict.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::{BeforeRequests,LiveGate,Verdict};
 /// A linked worktree names its common folder in a plain file.
@@ -96,7 +98,9 @@ fn compare_intent<Write>(
 ) -> NextAction<Write> {
     let stats = &found.stats;
     if stats.dds_guid != claim.guid.value()
+        || stats.dds_type != DMU_OBJECT_SET_FILESYSTEM
         || stats.dds_is_snapshot != 0
+        || stats.dds_redacted != 0
         || stats.dds_inconsistent != 0
         || stats.origin().is_empty()
     {
