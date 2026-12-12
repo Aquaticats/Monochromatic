@@ -1614,6 +1614,40 @@ with the test switches and with the nudge feature.
 These checks cover the private retry reader and the command boundary.
 The real encrypted guest and ZED results in this record apply to `0.6.1-alpha.83`.
 
+## Check the installed Cargo shadow at 2026-12-12T21:42:38+00:00
+
+Codex checked [Cargo `0.1.5-alpha.46`][cargo46] and the pin at `e7d28cf634`.
+This is an unapproved record.
+The released commit `f87388fcd7` has GitHub's verified signature.
+The release rehearsal was run `49028918232`,
+the release was run `49029207021` and publication was run `49029333396`.
+Both Linux archives matched their published checksums,
+architecture,
+readme and licenses.
+The installed x86-64 executable matched the downloaded file byte for byte.
+The ARM binary was inspected without running it.
+
+On the same 29 real checkouts with isolated home and Cargo folders,
+`cargo-shadow lean run --dry-run --only units` at `0.1.5-alpha.45` reported a timeout and judged no profiles.
+Both the test build and the installed release read all 750 listed profiles,
+excluded 309 incomplete targets with 25 examples and proposed no removal.
+The [listing failure][profile46] was distinct from a deadline.
+The shared build directory was outside that dry run.
+The already running cleanup pass had started with `0.1.5-alpha.45`,
+so the dry run does not describe that pass.
+
+A [replacement that reuses the inode][handle46] was deleted by the old code on ext4.
+The corrected controls kept the replacement while deleting an unchanged claimed file.
+On the OVH Kubernetes worker all 462 selected tests passed.
+The 19 host tests included the mount and tracing cases that needed the host.
+The focused set including the added file name boundaries passed on both ext4 and ZFS.
+Clippy passed and the repository linter found no errors in the 15 changed Rust files.
+The [Dylint driver failure][dylint46] kept `rust/avoidable-closure` out of that result.
+
+[cargo46]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-cargo-shadow-v0.1.5-alpha.46
+[profile46]: ../../../../doc/troubleshooting/cargo-shadow-checkout-target-reported-as-profile-listing-timeout.md
+[handle46]: ../../../../doc/troubleshooting/cargo-shadow-reused-inode-matches-a-trash-claim.md
+[dylint46]: ../../../../doc/troubleshooting/dylint-linting-call-to-declare-lint-misses-the-trailing-comma.md
 [keyring84]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [git84]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.84
 [git83]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.83
