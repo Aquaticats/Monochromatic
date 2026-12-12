@@ -30,6 +30,23 @@ const RUST_TOOLCHAIN = '1.100.0';
  The pin matches the same guest's `versions.log`.
  */
 const NEXTEST_VERSION = '0.9.152';
+/**
+ The published GNU/Linux executable runs on the same x86-64 Ubuntu guest as the Rust installer.
+ */
+const NEXTEST_RELEASE = `cargo-nextest-${NEXTEST_VERSION}`;
+/**
+ The guest retains this asset so a missing executable can be restored without downloading it again.
+ */
+const NEXTEST_ARCHIVE = `${NEXTEST_RELEASE}-x86_64-unknown-linux-gnu.tar.gz`;
+/**
+ Only the named upstream release supplies the archive.
+ */
+const NEXTEST_URL = `https://github.com/nextest-rs/nextest/releases/download/${NEXTEST_RELEASE}/${NEXTEST_ARCHIVE}`;
+/**
+ The release asset's SHA-256 matches the publisher's adjacent checksum.
+ Update both version and digest together.
+ */
+const NEXTEST_SHA256 = 'd039b43c3e0958441b6ad0a39c8884d018b3d2e8fb9928f209074b1100b5e17a';
 
 //endregion Installer versions recorded with the guest build
 
@@ -73,7 +90,17 @@ export function guestRustInstallScript({
     `  /root/rustup-init --yes --profile minimal --default-toolchain ${RUST_TOOLCHAIN} > /root/zfs-toolchain.log 2>&1`,
     'fi',
     'if test ! -x /root/.cargo/bin/cargo-nextest; then',
-    `  /root/.cargo/bin/cargo install cargo-nextest --locked --version ${NEXTEST_VERSION} >> /root/zfs-toolchain.log 2>&1`,
+    `  archive=/root/${NEXTEST_ARCHIVE}`,
+    `  checksum="${NEXTEST_SHA256}  $archive"`,
+    '  if ! test -f "$archive" || ! printf "%s\\n" "$checksum" | sha256sum --check --strict --status -; then',
+    `    curl --fail --location --retry ${String(retries,)} --max-time ${String(downloadTimeoutSeconds,)} --output "$archive" ${NEXTEST_URL}`,
+    '    printf "%s\\n" "$checksum" | sha256sum --check --strict -',
+    '  fi',
+    // Publish only a complete executable. A failed extraction must leave the next preparation free to retry.
+    '  staged=/root/.cargo/bin/cargo-nextest.part',
+    '  tar --extract --gzip --to-stdout --file "$archive" cargo-nextest > "$staged"',
+    '  chmod +x "$staged"',
+    '  mv "$staged" /root/.cargo/bin/cargo-nextest',
     'fi',
     '/root/.cargo/bin/cargo --version',
     '/root/.cargo/bin/cargo nextest --version',
