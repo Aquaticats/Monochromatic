@@ -83,10 +83,11 @@ use std::path::{
 /// so the import that renames the type of a start is judged by the same rule every other text ban uses.
 use super::lines_holding_one_of;
 
-/// The members of the user manager (and of the bus daemon) the wrapper may call:
+/// The calls that the wrapper may make on the session and system buses include the following.
 ///  stop one unit,
 /// read a unit's object path,
-/// and read one property of that object.
+/// read one property of that object,
+/// and inspect the system unit file for loading the checkout key.
 /// A reload is deliberately absent:
 /// it makes the manager read every unit it holds,
 /// at a cost that grows with everything
@@ -100,13 +101,13 @@ use super::lines_holding_one_of;
 /// Neither is a start,
 /// a restart or a reset:
 /// the commit service is started by the command that needs it,
-/// and the one call of the manager a release file makes is the forced removal's stop of a unit
+/// and the only call that changes a unit is the forced removal's stop of a unit
 /// that exists
 /// (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
 /// `:94` to `:100`).
-/// `the_manager_s_client_calls_only_what_a_stop_needs` holds this list to the client's calls,
+/// `the_client_separates_the_read_of_the_key_service_from_a_stop` holds this list to the client's calls,
 /// so a name that stays here holds a call something makes.
-const ALLOWED_MEMBERS: &[&str] = &["Get", "GetUnit", "StopUnit"];
+const ALLOWED_MEMBERS: &[&str] = &["Get", "GetUnit", "GetUnitFileState", "StopUnit"];
 
 /// What:
 ///  The members of the user manager the client of the bus asks for:
@@ -118,9 +119,9 @@ const ALLOWED_MEMBERS: &[&str] = &["Get", "GetUnit", "StopUnit"];
 ///  and reads whether that unit is at rest afterwards
 ///  (`doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`,
 ///  "A holder whose copy is locked (V10)");
-///  every other member of the manager is a call this release makes nowhere.
+///  the system manager's key service lookup has a separate control.
 ///  A member that comes back is a finding of the control below rather than a line a reader has to notice,
-///  and `ALLOWED_MEMBERS` is held to this same list so the two cannot drift apart.
+///  and the complete list must include the system query as well.
 const THE_MEMBERS_A_STOP_NEEDS: &[&str] = &["Get", "GetUnit", "StopUnit"];
 
 /// What:
@@ -334,8 +335,8 @@ const MAY_HOLD_THE_MANAGER: &[MayHold] = &[
 /// which this guard's scope leaves out rather than excusing.
 /// Why:
 ///  the client is where a bus is spoken to and where every name of it stands,
-///  and the members it asks the manager for are held to the three a stop needs by
-///  `the_manager_s_client_calls_only_what_a_stop_needs`;
+///  and the members the client asks for are checked for each manager by
+///  `the_client_separates_the_read_of_the_key_service_from_a_stop`;
 ///  this guard is about the code that asks the manager,
 /// not the code that speaks to a bus.
 fn is_the_manager_s_own_client(relative: &str) -> bool {
@@ -1087,7 +1088,8 @@ fn the_members_after(
 }
 
 /// What:
-///  The bus client asks the user manager for three members:
+///  The bus client asks the system manager only for `GetUnitFileState`.
+///  The user manager still answers only these calls.
 ///  `StopUnit`,
 ///  `GetUnit`,
 ///  and `Get`,
@@ -1117,10 +1119,11 @@ fn the_members_after(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(membersAskedByTheClient('systemd_dbus.rs')).toEqual(['Get', 'GetUnit', 'StopUnit']); expect(ALLOWED_MEMBERS).toEqual(same);
+/// expect(keyServiceLookup).toEqual(['GetUnitFileState']);
+/// expect(membersAskedForAStop).toEqual(['Get', 'GetUnit', 'StopUnit']);
 /// ```
 #[test]
-fn the_manager_s_client_calls_only_what_a_stop_needs() {
+fn the_client_separates_the_read_of_the_key_service_from_a_stop() {
     let text: String = std::fs::read_to_string(native_root().join("the_programs_a_machine_start_runs_and_the_dataset_it_reads/talking_to_the_per_person_service_manager_over_the_session_bus/systemd_dbus.rs"))
         .expect("the manager's client");
     let source: String = code_lines(text.as_str())
@@ -1132,9 +1135,22 @@ fn the_manager_s_client_calls_only_what_a_stop_needs() {
         source.contains("zbus::"),
         "the file this control reads is no longer the bus client: it names no `zbus::` call"
     );
+    // Hold the system query to its own read-only member. A second such
+    // query anywhere in the stop paths must still fail their exact list.
+    let (before, rest) = source
+        .split_once("pub fn unit_file_is_available(")
+        .expect("the system manager query");
+    let (lookup, after) = rest
+        .split_once("pub fn stop_unit(")
+        .expect("the stop methods");
+    let source = format!("{before}\n{after}");
+    let mut queried = Vec::new();
     let mut asked: Vec<String> = Vec::new();
     let mut unreadable: Vec<String> = Vec::new();
     for marker in THE_MARKERS_BEFORE_A_MEMBER {
+        let (queries, unknown) = the_members_after(lookup, marker);
+        queried.extend(queries);
+        unreadable.extend(unknown);
         let (members, blind): (Vec<String>, Vec<String>) =
             the_members_after(source.as_str(), marker);
         assert!(
@@ -1149,6 +1165,11 @@ fn the_manager_s_client_calls_only_what_a_stop_needs() {
         "a member the client asks for is held in a name rather than written in quotes, so this control cannot read it:\n{}",
         unreadable.join("\n")
     );
+    assert_eq!(
+        queried,
+        ["GetUnitFileState"],
+        "only read the system unit file"
+    );
     asked.sort();
     asked.dedup();
     let mut wanted: Vec<String> = THE_MEMBERS_A_STOP_NEEDS
@@ -1158,8 +1179,10 @@ fn the_manager_s_client_calls_only_what_a_stop_needs() {
     wanted.sort();
     assert_eq!(
         asked, wanted,
-        "the manager's client asks for these members and for no others"
+        "the stop path still asks only for the user manager's stop and state"
     );
+    wanted.extend(queried);
+    wanted.sort();
     let mut allowed: Vec<String> = ALLOWED_MEMBERS
         .iter()
         .map(|member| return String::from(*member))
@@ -1195,8 +1218,8 @@ fn the_manager_s_client_calls_only_what_a_stop_needs() {
 ///  The manager's own client (`service/systemd_dbus*`) is out of this guard's scope rather than excused:
 ///  it is where a bus is spoken to,
 ///  it holds every name,
-///  and the three members it asks the manager for are held by one control,
-///  `the_manager_s_client_calls_only_what_a_stop_needs`.
+///  and the calls on each bus are checked by one control,
+///  `the_client_separates_the_read_of_the_key_service_from_a_stop`.
 ///  What this reading does not see,
 ///  and what a reader therefore checks by hand:
 ///  a member named through a constant of another file,
