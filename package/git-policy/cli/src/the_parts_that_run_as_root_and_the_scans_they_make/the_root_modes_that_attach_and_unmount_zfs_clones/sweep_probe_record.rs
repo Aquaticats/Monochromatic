@@ -167,7 +167,7 @@ pub fn probe_standing(
     if verdict == "timed-out" {
         // Only a failed step fills verdict-step. A timeout reports its progress separately.
         let progress = |key: &str| {
-            return line_of(record, key).filter(|word| !word.is_empty() && word != "none");
+            return line_of(record, key).filter(|word| return !word.is_empty() && word != "none");
         };
         return Err(ProbeRefusal::TimedOut {
             path: path.to_path_buf(),

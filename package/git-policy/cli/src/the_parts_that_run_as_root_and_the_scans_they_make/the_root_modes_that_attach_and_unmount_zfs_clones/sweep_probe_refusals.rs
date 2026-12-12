@@ -192,11 +192,11 @@ impl ProbeRefusal {
                 last_finished,
             } => {
                 let progress = in_flight.as_ref().map_or_else(
-                    || String::from("no step in progress was recorded"),
+                    || return String::from("no step in progress was recorded"),
                     |step| format!("the step in progress was `{step}`"),
                 );
                 let completed = last_finished.as_ref().map_or_else(
-                    || String::from("no completed step was recorded"),
+                    || return String::from("no completed step was recorded"),
                     |step| format!("the last completed step was `{step}`"),
                 );
                 format!(
