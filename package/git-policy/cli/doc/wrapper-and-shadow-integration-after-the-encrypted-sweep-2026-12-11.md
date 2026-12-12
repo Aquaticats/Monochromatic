@@ -2048,6 +2048,68 @@ sweep property or mount.
 The test replaced its own server explicitly.
 It did not exercise a package upgrade on an active account.
 
+## Recover a late result in the checkout at 2026-12-12T23:54:22+00:00
+
+Codex tested this on the disposable encrypted pool with real ZED and the published root handler.
+The findings are unapproved.
+No checkout or service on the workstation was moved for these tests.
+
+### Let the full receipt wait expire
+
+Stop the guest event service,
+keep the checkout accessible and start a detached worktree add.
+Leave the service down through the whole 30 second wait.
+While the command waited,
+the pending folder gained the next retry claim.
+The request remained durable after exit 1.
+Clear the queued events in the isolated guest and resume the service.
+The test checked the missing receipt again before forwarding
+`git rev-parse --is-inside-work-tree` through a client and server in their own runtime folder.
+A fresh event resulted in an answer for the original request.
+A further forwarded command retired the pending folder.
+
+The receipt now confirmed the mount.
+The binding still said `cloned` and the slot held a copy of the checkout's `.git` directory.
+From the original checkout,
+the same `git worktree add --quiet --detach .claude/worktrees/lost-wait-new-deadline`
+kept the binding nonce,
+finished at `filled` and left a `.git` file.
+Git in that slot then resolved its common directory to the checkout and could read the index.
+
+Repeat the interruption on the removal of that worktree.
+For the run at `8136ed0bc9`,
+the discarded queues held six events on add and three on removal.
+The removal also timed out,
+and the next Git command after the gap recovered an unmount receipt for the original request.
+The slot was unmounted.
+The clone and origin snapshot survived.
+In the first case with this failure,
+a plain removal from the checkout declined because it could not check the unmounted clone for edits.
+Asking to cancel the removal from the checkout with the slot's bare name restored the mount.
+
+### Distinguish the command from the operation
+
+The receipt wait at `b93059b095` omitted the retry route.
+The change at `83e379635f` names the command and the server.
+The published `doctor` reported the status of 28 clone requests when all 28 had answers.
+The control at `93dbea7a1c` caught the misleading description of that check,
+corrected at `0fcdf5daef`.
+The check also printed a finding for the unresolved request before recovery and exited 0.
+Its exit status alone does not prove all requests have answers.
+
+At `b1418569c4`,
+the unmount advice recommended an add.
+The fix at `be83682ab6` distinguished unmount and reversal from add.
+The add command actually read its result through the add route's own wait.
+A guest run through the full deadline showed that its message still omitted the retry.
+The control at `112bfcd8a5` failed and `8136ed0bc9` supplied the missing explanation.
+Nextest on Kubernetes passed 220 selected tests with the retry and 117 without it.
+Clippy passed in the production and test configurations.
+
+A missing unmount receipt also led to advice about a holder when none had been identified.
+The control at `4a513748fa` exposed it and `22898f5211` changed that branch.
+The confirmed holder keeps its own advice.
+
 [keyring84]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [git84]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.84
 [git83]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.83
