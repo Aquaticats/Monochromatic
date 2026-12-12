@@ -82,13 +82,13 @@ pub(crate) fn the_sanoid_coverage_read(
 fn the_coverage_facts(
     places: &TheRoutePlaces,
     mounts: &[MountFacts],
-    tree: Result<MeasuredTree, String>,
+    inventory: Result<MeasuredTree, String>,
 ) -> Result<CoverageFacts, String> {
     let config_path: String = places.sanoid.display().to_string();
     let text: String = read_plain_text(&places.sanoid).map_err(|error| {
         return format!("{config_path} could not be read ({error})");
     })?;
-    let tree: MeasuredTree = tree?;
+    let tree: MeasuredTree = inventory?;
     let decision: CoverageDecision = decided_coverage();
     let root: &str = decision.recursive_root.as_str();
     if tree.dataset(root).is_none() {

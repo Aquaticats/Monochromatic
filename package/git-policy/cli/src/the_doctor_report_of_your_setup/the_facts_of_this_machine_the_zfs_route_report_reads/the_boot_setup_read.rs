@@ -206,7 +206,7 @@ fn the_datasets_or_unknown(
     unread: &mut Vec<CheckReport>,
 ) -> Vec<NestedDatasetSetting> {
     return match settings {
-        Ok(settings) => settings,
+        Ok(nested) => nested,
         Err(why) => {
             unread.push(the_unknown_of(Check::ServiceUnit, why.as_str()));
             Vec::new()
