@@ -367,6 +367,25 @@ No reduction in billed time has been measured.
 
 [nextest-reuse]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
 
+### Retire the worker for the namespace and ZFS retry checks at 2026-12-12T20:57:06+00:00
+
+Codex requested the `c3-32` pool at 20:18:41 UTC.
+The pod reused the Rust downloads and build directory for the namespace checks,
+the failed controls and the corrected builds.
+Of the 441 selected tests,
+431 passed in the pod.
+Ten needed permission to create namespaces and passed on the workstation.
+The worker passed 99 tests with the retry feature and 150 with the release settings.
+Those selections overlap.
+All three Clippy configurations passed and the process at PID 1 collected 38 adopted children.
+The job succeeded and its namespace disappeared before pool deletion.
+OVH reported no worker pools and no nodes at 20:57:06 UTC.
+Codex removed the temporary credentials.
+
+Using CAD 0.68164 per hour for the request to removal window adds an estimated CAD 0.4364.
+The running compute estimate is CAD 8.8202 before tax,
+provider rounding or transfers.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty

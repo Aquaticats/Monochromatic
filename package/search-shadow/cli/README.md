@@ -1262,6 +1262,25 @@ The next `link` in that folder rewrites it and reports it as repaired,
 naming the path the link used to name and the path it names now;
 a link whose target is another program is left where it is.
 
+### Check repaired links after an upgrade at 2026-12-12T20:56:04+00:00
+
+Codex checked the one-time repair for [issue 6772](https://github.com/Aquaticats/Monochromatic/issues/6772).
+The check is unapproved.
+A disposable checkout started with broken `0.2.3-alpha.2` links.
+The published `0.2.3-alpha.11` repaired them.
+After switching `current` to another copy and moving the previous version away,
+`rg --version` named the shadow and a literal search returned the expected line.
+The version line distinguishes a shadowed search from a direct start of the same `rg`.
+
+The same command repaired 96 dangling links in 12 worktrees.
+Codex verified the version line and a real search in each.
+A separate inventory of all 29 registered worktrees found 167 links to `current/search-shadow`,
+including 71 unchanged links.
+Eight worktrees had no search link directory and gained none.
+The installer still updates only its own checkout.
+
+### Install from the repository plan
+
 In this repository it is installed by `mpm-shadow` from the toolchain plan
 (entry `cargo:monochromatic-search-shadow` in `toolchain.plan.jsonc`):
 `mise run toolchain:install` downloads the release archive of the locked version,
