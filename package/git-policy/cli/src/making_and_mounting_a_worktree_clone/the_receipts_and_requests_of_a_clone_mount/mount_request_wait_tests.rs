@@ -456,3 +456,7 @@ fn an_answer_filed_after_the_wait_started_ends_it() {
         );
     });
 }
+
+/// Real private records around the existing receipt reader.
+#[path = "unanswered_requests_on_a_removal_and_its_reversal_tests.rs"]
+mod unanswered_requests_on_a_removal;
