@@ -713,6 +713,10 @@ fn takes_every_answer_that_touches_no_lock() {
         &["version"],
         // A read-only word behind Git's own options, which Git's reading leaves in front of the subcommand.
         &["--no-optional-locks", "rev-parse", "HEAD"],
+        // Only a global option disables the optional index write of status.
+        &["--no-optional-locks", "status", "--short"],
+        &["-C", "/x", "--no-optional-locks", "status"],
+        &["--no-optional-locks", "-C", "/x", "status", "--", "path"],
         // A read-only word with the wrapper's own escape hatch in front of it, which is removed before Git's reading.
         &["--no-enforce-worktree", "rev-parse", "HEAD"],
     ];
@@ -762,10 +766,15 @@ fn keeps_the_pass_for_every_answer_that_may_take_a_lock() {
     // const kept: readonly (readonly string[])[] = [ ['add', 'a.txt'], ['status', '--short'], ... ];
     // ```
     let kept: &[&[&str]] = &[
-        // The four commands issue 6923 measured: two of them write the index, one reads a reference and one a commit list,
-        //  and the two that write are here while the read-only two are above.
+        // Ordinary status still takes the index lock. A directory, a configuration
+        // value or a path spelled like the global flag never turns it off.
         &["status", "--short", "--untracked-files=no"],
+        &["-C", "--no-optional-locks", "-C", "..", "status"],
+        &["-c", "key.name=--no-optional-locks", "status"],
+        &["--git-dir", "--no-optional-locks", "status"],
+        &["status", "--", "--no-optional-locks"],
         &["add", "a.txt"],
+        &["--no-optional-locks", "add", "a.txt"],
         // A commit takes the index lock, `HEAD`, the branch's reference and the rerere list.
         &["commit", "--message", "x"],
         // A command with a form that writes: `symbolic-ref HEAD refs/heads/x` writes `HEAD`, and the argument list alone

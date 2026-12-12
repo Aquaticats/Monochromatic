@@ -566,9 +566,11 @@ fn a_start_that_takes_no_lock_reads_no_record_and_lists_no_rerere_entry() {
     // One fixture for the whole control, holding the record folder and the rerere cache every arm reads.
     let (fixture, repo): (Fixture, PathBuf) =
         fixture_holding_records_and_a_rerere_cache(label, RECORDS);
-    // The command whose own lock-taking the pass exists for, and the read-only ones the answer skips.
+    // These invocations must leave the record folder alone, even though ordinary
+    // status can refresh the index and needs the pass.
     let commands: &[&[&str]] = &[
         &["--version"],
+        &["--no-optional-locks", "status", "--short"],
         &["rev-parse", "HEAD"],
         &["rev-list", "--count", "HEAD..HEAD"],
         &["cat-file", "-t", "HEAD"],
