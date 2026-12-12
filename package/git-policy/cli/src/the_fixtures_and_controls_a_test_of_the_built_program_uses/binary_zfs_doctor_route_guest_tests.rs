@@ -1163,9 +1163,21 @@ fn handler_facts() -> (
     .expect("the guest holds the zfs-zed unit this arm enabled");
     let wiring: HandlerWiringFacts = HandlerWiringFacts {
         zed_unit: path(zed_unit),
-        zed_enabled: Path::new("/etc/systemd/system/multi-user.target.wants/zfs-zed.service")
-            .exists()
-            || Path::new("/etc/systemd/system/zfs-zed.service.wants").exists(),
+        zed_enabled: [
+            "/etc/systemd/system/multi-user.target.wants/zfs-zed.service",
+            "/etc/systemd/system/zfs.target.wants/zfs-zed.service",
+        ]
+        .iter()
+        .any(|entry| {
+            let link = Path::new(entry);
+            return link.is_symlink()
+                && link.canonicalize().is_ok_and(|target| {
+                    return target
+                        == Path::new(zed_unit)
+                            .canonicalize()
+                            .expect("the installed unit");
+                });
+        }),
         other_zedlets: zedlets,
     };
     let readiness: ReadinessFacts =

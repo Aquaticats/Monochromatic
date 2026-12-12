@@ -160,7 +160,7 @@ fn the_wiring_read(
     unread: &mut Vec<CheckReport>,
 ) -> HandlerWiringFacts {
     let unit: PathFacts = the_installed_unit(places);
-    return match the_wiring_answers(places) {
+    return match the_wiring_answers(places, unit.path.as_path()) {
         Ok((enabled, zedlets)) => HandlerWiringFacts {
             zed_unit: unit,
             zed_enabled: enabled,
@@ -188,17 +188,20 @@ fn the_wiring_read(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const answers = theWiringAnswers(places); // [true, ['zfs_scrub_finish']] | throws
+/// const answers = theWiringAnswers(places, unit); // [true, ['zfs_scrub_finish']] | throws
 /// ```
-fn the_wiring_answers(places: &TheRoutePlaces) -> Result<(bool, Vec<String>), String> {
+fn the_wiring_answers(
+    places: &TheRoutePlaces,
+    unit: &Path,
+) -> Result<(bool, Vec<String>), String> {
     // What:     `?` hands the enablement look's own refusal to the caller, so one failed look answers the check once.
     // Why:      A wiring sentence built on one of two looks would report a machine nobody read.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const enabled = theEnablementRead(places);
+    // const enabled = theEnablementRead(places, unit);
     // ```
-    let enabled: bool = the_enablement_read(places)?;
+    let enabled: bool = the_enablement_read(places, unit)?;
     // What:     `?` hands the folder listing's refusal on the same way, so a folder nobody listed is no list of
     //           "none besides the route's own".
     // Why:      The sentence a person reads names the other zedlets an enablement would start.
@@ -237,7 +240,7 @@ fn the_installed_unit(places: &TheRoutePlaces) -> PathFacts {
     }
     // What:     `unwrap_or_else` builds the empty answer for a places value that names no unit place at all, so the
     //           check names its finding rather than reading no path.
-    // Why:      The release's own places always name three, and a control states its own.
+    // Why:      The release names its installed unit locations, and a control states its own.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -262,17 +265,36 @@ fn the_installed_unit(places: &TheRoutePlaces) -> PathFacts {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const enabled = theEnablementRead(places); // true | false
+/// const enabled = theEnablementRead(places, unit); // true | false
 /// ```
-fn the_enablement_read(places: &TheRoutePlaces) -> Result<bool, String> {
+fn the_enablement_read(
+    places: &TheRoutePlaces,
+    unit: &Path,
+) -> Result<bool, String> {
+    use std::os::unix::fs::MetadataExt;
+
     for place in &places.zed_enablements {
-        match std::fs::symlink_metadata(place.as_path()) {
-            Ok(_) => return Ok(true),
+        // A link can name the same unit through /lib or /usr/lib.
+        // Check the file reached from the target, leaving both paths alone.
+        let linked = || -> std::io::Result<bool> {
+            if !std::fs::symlink_metadata(place)?.is_symlink() {
+                return Ok(false);
+            }
+            let target = std::fs::metadata(place)?;
+            let service = std::fs::metadata(unit)?;
+            return Ok(target.is_file()
+                && target.dev() == service.dev()
+                && target.ino() == service.ino());
+        };
+        match linked() {
+            Ok(true) => return Ok(true),
+            Ok(false) => {}
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => {
                 return Err(format!(
-                    "whether a link enables ZED's unit could not be read at {} ({error}), so the enablement is unproved",
-                    place.display()
+                    "whether {} links to ZED's unit {} could not be checked ({error}), so the enablement is unproved",
+                    place.display(),
+                    unit.display()
                 ));
             }
         }

@@ -231,8 +231,8 @@ const MAY_HOLD: &[MayHold] = &[
     MayHold {
         file: "the_doctor_report_of_your_setup/the_facts_of_this_machine_the_zfs_route_report_reads/the_route_places.rs",
         text: ".wants",
-        line: "\"/etc/systemd/system/zfs-zed.service.wants\",",
-        why: "`doctor` reads the second place such a link stands, for the same reason",
+        line: "\"/etc/systemd/system/zfs.target.wants/zfs-zed.service\",",
+        why: "`doctor` reads the link from the ZFS target to its event daemon and writes no link",
     },
     MayHold {
         file: "what_the_wrapper_and_the_commit_helper_say_to_each_other/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing/service_server_start_through_the_manager.rs",

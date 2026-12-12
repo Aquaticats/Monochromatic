@@ -98,13 +98,13 @@ pub fn check_zed_wiring(facts: &HandlerWiringFacts) -> CheckOutcome {
                 return finding(
                     "enablement",
                     format!(
-                        "{path} is installed and no wants link enables it, so the route's zedlet never runs; enabling it would also run the other zedlets this report lists: {}",
+                        "{path} is installed. Neither the ZFS nor the multi-user target has a checked link to that file in /etc/systemd/system. Check how ZED starts at boot. It may already be running. Enabling it also runs these other zedlets: {}",
                         others(&facts.other_zedlets)
                     ),
                 );
             }
             pass(format!(
-                "{path} is installed and enabled; whether it is active is not asked of the service manager, and the other zedlets an enablement runs are: {}",
+                "{path} is installed and enabled by a target link. This check does not ask whether ZED is running. Enabling it also runs these other zedlets: {}",
                 others(&facts.other_zedlets)
             ))
         }

@@ -293,16 +293,16 @@ const ZED_UNIT_PLACES: &[&str] = &[
 ///  The places a link enabling ZED's unit may stand.
 /// Why:
 ///  Enabling a unit writes a wants link under the target that wants it,
-///  and a package's unit may be wanted by the multi-user target or carry its own wants folder,
-///  so both shapes count as enabled.
+///  and the packaged service can be wanted by the multi-user target or by the ZFS target.
+///  The service's own wants directory holds dependencies in the opposite direction.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const enablements = ['/etc/systemd/system/multi-user.target.wants/zfs-zed.service', '/etc/systemd/system/zfs-zed.service.wants'];
+/// const enablements = ['/etc/systemd/system/multi-user.target.wants/zfs-zed.service', '/etc/systemd/system/zfs.target.wants/zfs-zed.service'];
 /// ```
 const ZED_ENABLEMENT_PLACES: &[&str] = &[
     "/etc/systemd/system/multi-user.target.wants/zfs-zed.service",
-    "/etc/systemd/system/zfs-zed.service.wants",
+    "/etc/systemd/system/zfs.target.wants/zfs-zed.service",
 ];
 
 /// What:
