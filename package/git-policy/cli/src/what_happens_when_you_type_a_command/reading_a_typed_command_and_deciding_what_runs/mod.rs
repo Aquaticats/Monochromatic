@@ -247,7 +247,7 @@
 //!   the add the cheap-worktree ladder serves,
 //!   the destination any form of an add names,
 //!   the plan of a plain remove,
-//!   and the worktree a removal names in every form Git accepts.
+//!   and the worktree and force count a removal names in every form Git accepts.
 //!
 //! - `entry_forward_action_planning.rs`:
 //!   plans what a forwarded Git command does once the wrapper has stripped its own controls:

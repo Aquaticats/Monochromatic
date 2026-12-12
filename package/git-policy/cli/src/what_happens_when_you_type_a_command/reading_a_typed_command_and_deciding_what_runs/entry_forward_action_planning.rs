@@ -50,14 +50,12 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
     WorktreeIdentity,
     common_directory,
 };
-/// The count of forces a removal carries.
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_plan::count_of_the_force;
 /// The worktree plans this decision reads from the resolved command.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::entry_forward_action_planning_the_worktree_plans::{
     plan_copy_destination,
-    plan_removal_target,
+    plan_removal_target_and_force,
+    plan_the_callers_removal,
     plan_worktree_add,
-    plan_worktree_remove,
 };
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward::copy_applies_with;
 /// What:
@@ -76,38 +74,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// What:
-///  Remember the repository and worktree that a direct removal named before the audit read the folder.
-/// Why:
-///  An audit can finish after another command removed both names.
-///  Keep only an observation.
-///  Every destructive step must get its own removal plan from a fresh reading.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// if (directRemoval && registered) return [commonDirectory, worktreePath];
-/// ```
-#[cfg(unix)]
-pub(super) fn removal_seen_before_the_audit(
-    invocation: &crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::wrapper_invocation::StrippedInvocation,
-    checks: &mut ShippedChecks<GitFacts>,
-) -> Option<(PathBuf, PathBuf)> {
-    use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::GlobalOutcome;
-    let index: usize = invocation.layout.prefix_len;
-    let words: &[OsString] = invocation.arguments.as_slice();
-    if invocation.controls.skip_worktree_copy
-        || invocation.layout.outcome != GlobalOutcome::Command
-        || words.get(index)?.as_encoded_bytes() != b"worktree"
-        || words.get(index + 1)?.as_encoded_bytes() != b"remove"
-    {
-        return None;
-    }
-    let location: RepositoryLocation = checks.facts.location().ok()?;
-    let common: &Path = common_directory(&location.identity)?;
-    let seen: RemovePlan =
-        plan_worktree_remove(words, index, Some(common), checks.start_directory.path())?;
-    return Some((common.to_path_buf(), seen.target));
-}
 /// What:
 ///  Choose how a forwarded command runs:
 ///  plainly,
@@ -272,8 +238,7 @@ pub(crate) fn forward_action(
         #[cfg(target_os = "linux")]
         if let Some(common) = common_dir.as_deref()
             && crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(common).is_dir()
-            && let Some(read) = slot_command.as_ref()
-            && let Some(target) = plan_removal_target(read, Some(common), slot_start.as_deref())
+            && let (Some(target), removal_force) = plan_removal_target_and_force(slot_command.as_ref(), Some(common), slot_start.as_deref())
         {
             return Action::ForwardSettled {
                 real_git,
@@ -288,7 +253,7 @@ pub(crate) fn forward_action(
                     // The ladder serves no command that stands in no worktree: its steps read a worktree and a checkout.
                     remove_plan: None,
                     removal_target: Some(target),
-                    removal_force: count_of_the_force(&read.arguments[read.subcommand_index + 2..]),
+                    removal_force,
                     quiet: false,
                 }),
                 stderr,
@@ -341,18 +306,11 @@ pub(crate) fn forward_action(
     } else {
         None
     };
-    // The ladder's own removal plan reads the caller's command, because a shell alias's removal is the shell's to
-    //  carry out: the wrapper cannot destroy that subvolume in place of the `git` the shell starts.
-    let remove_plan: Option<RemovePlan> = if command.word() == b"worktree" {
-        plan_worktree_remove(
-            command.arguments.as_slice(),
-            command.subcommand_index,
-            common_dir.as_deref(),
-            checks.start_directory.path(),
-        )
-    } else {
-        None
-    };
+    let remove_plan: Option<RemovePlan> = plan_the_callers_removal(
+        &command,
+        common_dir.as_deref(),
+        checks.start_directory.path(),
+    );
     // Only an observed removal can already have happened. The fresh plan remains the only one a destroy may use.
     #[cfg(unix)]
     if !copy_bypassed
@@ -371,23 +329,12 @@ pub(crate) fn forward_action(
             stderr: format!("{stderr}{notice}\n"),
         };
     }
-    // The refusal of a removal of a bound slot reads the worktree in every spelling Git accepts, the double force included, and
-    // a form it does not serve still has to reach that refusal (`SPEC.md`, "Removal of a ZFS worktree clone").
-    //  The command it reads is the one Git will run, so a `!` alias the resolver could follow reaches the same refusal.
-    let removal_target: Option<PathBuf> = match slot_command.as_ref() {
-        Some(read) if read.word() == b"worktree" => {
-            plan_removal_target(read, common_dir.as_deref(), slot_start.as_deref())
-        }
-        _ => None,
-    };
-    // The force is counted from the same words the target is read from, in every spelling Git accepts, because a slot a
-    //  whole clone is bound to passes or refuses on the count (`worktree_remove_plan::count_of_the_force`).
-    let removal_force: usize = match (slot_command.as_ref(), removal_target.as_ref()) {
-        (Some(read), Some(_)) if read.word() == b"worktree" => {
-            count_of_the_force(&read.arguments[read.subcommand_index + 2..])
-        }
-        _ => 0,
-    };
+    // A slot refusal follows even an alias whose removal must be left to the shell.
+    let (removal_target, removal_force) = plan_removal_target_and_force(
+        slot_command.as_ref(),
+        common_dir.as_deref(),
+        slot_start.as_deref(),
+    );
     // A typed `git worktree remove` that no copy run carries out goes to real Git as it stands: the copy skip a person
     // writes, and the command no copy applies to. Git's own removal deletes a commit only the worktree's `HEAD` names and
     // an edit a mark hides without a word, so the question the two landed routes ask is asked here too, before the

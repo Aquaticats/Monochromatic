@@ -78,6 +78,51 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 /// What:
+///  Remember the repository and worktree that a direct removal named before the audit read the folder.
+/// Why:
+///  An audit can finish after another command removed both names.
+///  Keep only an observation.
+///  Every destructive step must get its own removal plan from a fresh reading.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (directRemoval && registered) return [commonDirectory, worktreePath];
+/// ```
+#[cfg(unix)]
+fn removal_seen_before_the_audit(
+    invocation: &StrippedInvocation,
+    checks: &mut ShippedChecks<GitFacts>,
+) -> Option<(PathBuf, PathBuf)> {
+    // Read the identity using the same provider as the subsequent checks.
+    use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
+    // Only a worktree in this same repository can witness a concurrent removal.
+    use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
+    // A remembered plan supplies only the name of the target.
+    use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::RemovePlan;
+    // The shared repository directory identifies every linked worktree.
+    use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::common_directory;
+    // The same reader handles both the observation and the fresh plan.
+    use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::entry_forward_action_planning_the_worktree_plans::plan_worktree_remove;
+    // Borrow the common directory while looking up the worktree.
+    use std::path::Path;
+
+    let index: usize = invocation.layout.prefix_len;
+    let words: &[OsString] = invocation.arguments.as_slice();
+    if invocation.controls.skip_worktree_copy
+        || invocation.layout.outcome != GlobalOutcome::Command
+        || words.get(index)?.as_encoded_bytes() != b"worktree"
+        || words.get(index + 1)?.as_encoded_bytes() != b"remove"
+    {
+        return None;
+    }
+    let location: RepositoryLocation = checks.facts.location().ok()?;
+    let common: &Path = common_directory(&location.identity)?;
+    let seen: RemovePlan =
+        plan_worktree_remove(words, index, Some(common), checks.start_directory.path())?;
+    return Some((common.to_path_buf(), seen.target));
+}
+
+/// What:
 ///  The caller's home directory from the environment,
 ///  if it names one.
 ///       `Option<PathBuf>` is "an owned path or nothing".
@@ -184,10 +229,7 @@ pub(super) fn plan_with_real_git(
     }
     #[cfg(unix)]
     let seen_before_the_audit: Option<(PathBuf, PathBuf)> =
-        crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::entry_forward_action_planning::removal_seen_before_the_audit(
-            &stripped,
-            &mut checks,
-        );
+        removal_seen_before_the_audit(&stripped, &mut checks);
     // `match` picks by variant and binds the fields each ending carries.
     match run_wrapped_command(&stripped, environment, &mut checks) {
         // `arguments: forwarded` binds the field under a new name.

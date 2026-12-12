@@ -3,7 +3,7 @@
 //!  the plan of a `git worktree add` the cheap-worktree ladder serves,
 //!  the destination any form of an add names,
 //!  the plan of a plain `git worktree remove`,
-//!  and the worktree a removal names in every form Git accepts.
+//!  and the worktree and force count that a slot refusal reads from the same command.
 //! Why:
 //!  Every one of them reads the same resolved command and the same directory the command was started in,
 //!  so they stand together in one file and the file that decides how a forwarded command runs
@@ -28,6 +28,7 @@ use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_wh
 };
 /// Import the reading of a removal's target and of the removal plan the ladder serves.
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_plan::{
+    count_of_the_force,
     parse_removal_target,
     parse_remove_plan,
 };
@@ -187,7 +188,33 @@ pub(super) fn plan_worktree_remove(
 }
 
 /// What:
-///  The worktree a `git worktree remove` names in any form Git accepts,
+/// A fresh removal plan for the command the caller gave the wrapper.
+/// Why:
+/// A shell alias may run a removal inside a shell.
+/// The wrapper must leave that removal to the shell even when it can identify the worktree for its refusal checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (command.word() === 'worktree') return planWorktreeRemove(command.words, command.index, common, start);
+/// ```
+pub(super) fn plan_the_callers_removal(
+    command: &ResolvedCommand,
+    common: Option<&Path>,
+    start: Option<&Path>,
+) -> Option<RemovePlan> {
+    if command.word() != b"worktree" {
+        return None;
+    }
+    return plan_worktree_remove(
+        command.arguments.as_slice(),
+        command.subcommand_index,
+        common,
+        start,
+    );
+}
+
+/// What:
+/// The worktree a `git worktree remove` names and its force count in every spelling Git accepts,
 ///  read from the resolved command and the directory this
 ///  command was started in.
 /// Why:
@@ -205,13 +232,16 @@ pub(super) fn plan_worktree_remove(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function planRemovalTarget(command, commonDir?, current?): string | undefined;
+/// function planRemovalTargetAndForce(command?, commonDir?, current?): [string | undefined, number];
 /// ```
-pub(super) fn plan_removal_target(
-    command: &ResolvedCommand,
+pub(super) fn plan_removal_target_and_force(
+    command: Option<&ResolvedCommand>,
     common_dir: Option<&Path>,
     current: Option<&Path>,
-) -> Option<PathBuf> {
+) -> (Option<PathBuf>, usize) {
+    let Some(command) = command.filter(|read| read.word() == b"worktree") else {
+        return (None, 0);
+    };
     // What: the directory Git starts in, read over Git's whole global table.
     // Why: the refusal reads every spelling of a removal, so a start directory the short ladder would not read
     //  must not hide the operand from it.
@@ -227,12 +257,19 @@ pub(super) fn plan_removal_target(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return parseRemovalTarget(command.arguments, command.subcommandIndex, start, commonDir);
+    // const target = parseRemovalTarget(command.arguments, command.subcommandIndex, start, commonDir);
+    // if (target === undefined) return [undefined, 0];
+    // return [target, countOfTheForce(command.arguments.slice(command.subcommandIndex + 2))];
     // ```
-    return parse_removal_target(
+    let Some(target) = parse_removal_target(
         command.arguments.as_slice(),
         command.subcommand_index,
         start.as_deref(),
         common_dir,
-    );
+    ) else {
+        return (None, 0);
+    };
+    // A matched target proves that the command and its remove subcommand precede these options.
+    let force = count_of_the_force(&command.arguments[command.subcommand_index + 2..]);
+    return (Some(target), force);
 }
