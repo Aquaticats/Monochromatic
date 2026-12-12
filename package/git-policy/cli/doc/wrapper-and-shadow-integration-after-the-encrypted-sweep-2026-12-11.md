@@ -60,7 +60,12 @@ With the full nine grants the next add and removal succeeded and reclaimed their
 The old snapshot and its record remained through `list`,
 `add` and `remove`.
 The mounted slot also drew a `slot-identity` finding.
-Both reports need correction.
+The checks exposed [misleading permission advice][permission],
+[an unreclaimed origin][origin] and a [mounted slot finding][slot].
+
+[permission]: ../../../../doc/troubleshooting/git-zfs-removal-suggests-a-holder-for-a-permission-error.md
+[origin]: ../../../../doc/troubleshooting/git-zfs-worktree-commands-leave-a-recoverable-origin-snapshot.md
+[slot]: ../../../../doc/troubleshooting/git-zfs-doctor-calls-a-mounted-clone-folder-misplaced.md
 
 [published-probe]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.72
 [timeout]: ../../../../doc/troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md
