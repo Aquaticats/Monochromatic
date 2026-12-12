@@ -177,6 +177,7 @@ fn a_machine_where_the_route_is_not_configured() -> AScriptedPool {
     // Why:      A control states the facts it judges and leaves the rest as one machine gives them.
     let healthy: AScriptedPool = AScriptedPool::a_healthy_machine();
     let AScriptedPool {
+        pool_guid,
         datasets,
         grants,
         ..
@@ -193,6 +194,7 @@ fn a_machine_where_the_route_is_not_configured() -> AScriptedPool {
     // What:     `AScriptedPool` is the seam the gather asks the kernel through, so one value states the device, the gate, every dataset and the listing.
     // Why:      No control of this crate opens `/dev/zfs`, and the scripted pool is the seam the folder documents for exactly that.
     return AScriptedPool {
+        pool_guid,
         device: DeviceState::Absent,
         abi: AbiFacts::Unreadable {
             why: String::from(
