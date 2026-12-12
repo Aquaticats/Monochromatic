@@ -93,6 +93,10 @@ The run's own log names are `step7-pool.log`,
   Its two downloads are checked against the sha256 in this
   recipe (`zfs-2.4.4.tar.gz` against OpenZFS's signed `sha256.asc`,
   `rustup-init` against the digest of the rustup release the recipe pins).
+- `prepare-zfs` performs the same OpenZFS preparation for an already built executable.
+  It skips the Rust installation and the template checks for Cargo and nextest.
+  Use it for the [ZED ordering cases](../../../git-policy/cli/e2e/README.md#the-lost-event-triggers-guest-cases).
+  Use `prepare` when the guest will build a crate.
 - `run` pushes the crate,
   builds it inside the guest,
   runs the live suites as root,

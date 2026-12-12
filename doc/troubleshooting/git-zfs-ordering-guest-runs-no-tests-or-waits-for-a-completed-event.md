@@ -75,6 +75,13 @@ zfs_lost_event_triggers_guest::zfs_lost_event_zedlet_arm: test
   a symlink,
   parent traversal and an executable without the tests.
 
+- On Ubuntu 24.04 the [driver check][release-checks] confirmed the transfer,
+  the installed binary digest,
+  the handler directory and one passing judge against OpenZFS `2.4.4-1`.
+  The original preparation also started a redundant `cargo install cargo-nextest`.
+  The prebuilt path now requests `prepare-zfs`.
+  The ordinary build path still requests the toolchain.
+
 ## What does not establish success
 
 An exit status alone cannot distinguish an exact test match from an empty selection.

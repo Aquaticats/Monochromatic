@@ -3546,7 +3546,8 @@ MVM_BACKEND=ovh mise run //package/git-policy/cli:e2e:lost-event-triggers -- all
 ```
 
 `all` checks the archive before creating the machine.
-The shared recipe prepares OpenZFS.
+Both `all` and the driver's own `prepare` step call the shared recipe's `prepare-zfs` step.
+That prepares OpenZFS for the running kernel without installing Rust or compiling nextest.
 The driver pushes only the selected test executable and verifies its digest after installation.
 The guest must have no imported pool,
 existing handler or sweep state.

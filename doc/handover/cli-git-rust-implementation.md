@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## ZFS checkout readiness at 2026-12-12T19:12:06+00:00
+## ZFS checkout readiness at 2026-12-12T19:37:24+00:00
 
 Codex checked the merged wrapper and shadows in disposable environments.
 The [integration record][wrapper-checks] distinguishes the failed whole run from the passing focused checks.
@@ -30,7 +30,6 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
 - Codex checked the published wrapper and handler on an encrypted guest with live ZED.
   See the [integration record][wrapper-checks] for the overlapping claims,
   restart during removal and separate ordering tests.
-  Check the guest driver's preparation and transfer of the cached test binary.
   The nudge and time budget still require their measurements.
 - The installed workstation wrapper reports `0.6.1-alpha.83`.
   The [integration record][wrapper-checks] covers both unattended boots and removal recovery.

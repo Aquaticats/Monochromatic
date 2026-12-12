@@ -1462,6 +1462,61 @@ Both kernels stopped and the original image checksum held.
 The generated case and judge scripts ran directly in the guest.
 The guest provisioning and log transfer of the TypeScript entry point are separate checks.
 
+## Check the Ubuntu ZED driver at 2026-12-12T19:31:30+00:00
+
+Codex ran `e2e:lost-event-triggers` through the OVH backend with `--keep-guest`.
+The `all` step selected both exact tests from a trusted archive before creating the machine.
+Ubuntu 24.04 booted `6.8.0-136-generic`.
+The shared recipe built OpenZFS for those headers and loaded the `2.4.4-1` module.
+The system unit invoked `/opt/openzfs-2.4.4/sbin/zed -F`.
+
+The previous `prepare` also started `cargo install cargo-nextest`.
+During the build `du` reported 397 MiB in `/root/.cargo` and 600 MiB in `/root/.rustup`.
+After verifying the installer by PID,
+parent and command line,
+Codex interrupted it.
+The resulting `mvm exec` exit was 130.
+The original `all` invocation therefore failed in preparation.
+
+The following individual steps ran through the driver in that guest.
+
+- `arms` unpacked the 49,969,168 byte executable again from the same 87,108,221 byte archive.
+  The guest's digest check printed `native_binary: OK`.
+  ZED ran the handler installed under `/opt/openzfs-2.4.4/etc/zfs/zed.d`.
+  The detached log recorded replay,
+  a drop without a caller,
+  a drop with a pending caller,
+  two overlapping deliveries,
+  replacement of the stale receipt and the pending unmount.
+- `judge` ran exactly one test,
+  `zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest`.
+  It reported eight deliveries and six passes.
+  The delivery trace independently counts two drops.
+  This case uses a stand-in for the sweep.
+  The encrypted guest check of [Git 0.6.1-alpha.83][git83] ran the production sweep.
+- `destroy` removed the guest.
+  The provider's listing and a separate lookup by instance ID agreed.
+
+### Check the reduced preparation steps at 2026-12-12T19:37:24+00:00
+
+`ede4365c05`,
+`6704976cb0` and `e0b74acc89` separate preparation for prebuilt tests from preparation for source builds.
+Codex intercepted the guest commands on the host.
+The ordinary cloud and template build commands matched the commands at `eef7584c65` byte for byte.
+The `prepare-zfs` commands omitted only installation and template checks for Rust.
+Injecting a failed preparation showed `prepare` calls that step.
+With the same archive the `all` driver requested `create`,
+`prepare-zfs` and `destroy` in order on failure.
+No second guest was rented to repeat the kernel build.
+
+Both packages passed `lint:types`.
+Oxlint reported no findings on the Git driver or the extracted installer.
+The shared recipe and installer together had 445 warnings and 150 errors.
+Before the change the same check on the recipe had 453 warnings and 151 errors.
+The existing file length finding remained,
+with its count down from 1,630 to 1,624.
+The comparison found no new rule violations.
+
 [git83]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.83
 [event-runbook]: ../../../../doc/runbook/zfs-checkout-migration-and-boot-setup.md
 [t82]: ../../../../doc/troubleshooting/cargo-shadow-git-timeout-tests-leave-a-sleeper-in-the-process-group.md

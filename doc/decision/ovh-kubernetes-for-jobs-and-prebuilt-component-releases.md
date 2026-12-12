@@ -340,6 +340,22 @@ At CAD 0.06392 per hour the window adds an estimated CAD 0.0207.
 The cumulative compute estimate was CAD 8.3595 before tax,
 rounding or transfer charges.
 
+### Retire the Ubuntu event ordering guest at 2026-12-12T19:31:30+00:00
+
+Codex requested a `c3-8` in `BHS5` at 19:23:07 UTC.
+The guest had four CPUs for the four jobs that build OpenZFS for the running Ubuntu kernel.
+The driver checked the cached test binary before requesting the machine.
+The guest received that executable and verified it by digest.
+The previous preparation step had already started installing Rust and compiling nextest.
+Codex stopped that install and ran the test in the same guest.
+The driver now skips Rust for this prebuilt test.
+
+`mvm` confirmed deletion at 19:31:30 UTC by both listing and instance ID.
+A fresh OVH listing reported no VMs.
+The catalogue rate of CAD 0.17375 per hour gives a window estimate of CAD 0.0243.
+The cumulative compute estimate was CAD 8.3838 before tax,
+rounding or transfer charges.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
