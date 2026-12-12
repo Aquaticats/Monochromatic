@@ -91,7 +91,7 @@ impl TheRemovalCancelling for TheSelfCancellingAnswer {
             }
         };
         let mount_request =
-            LiveTheMountRequest::open(recorded.clone_dataset.as_str(), recorded.clone_guid)
+            LiveTheMountRequest::open(request.common_dir,recorded.clone_dataset.as_str(), recorded.clone_guid)
                 .map_err(|refusal| {
                     return TheCancellationFailed {
                         sentence: refusal.message(),

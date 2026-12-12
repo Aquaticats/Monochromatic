@@ -81,6 +81,7 @@ impl<'a> TheMountRequestFiledWhenAsked<'a> {
                     read_the_recorded_binding(self.common_dir, self.slot)
                         .map_err(|stop| return stop.message())?;
                 return LiveTheMountRequest::open(
+                    self.common_dir,
                     recorded.clone_dataset.as_str(),
                     recorded.clone_guid,
                 )

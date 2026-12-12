@@ -26,6 +26,12 @@ use super::{
     unanswered_requests_folder::UnansweredRequests,
     unanswered_requests_refusals::RequestsRefusal,
 };
+use super::{
+    clone_mount_intent::MountIntent,
+    dataset_guid::DatasetGuid,
+    unanswered_request_entry::RequestOutcome,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use std::path::Path;
 use std::time::Duration;
 
@@ -39,6 +45,40 @@ pub(crate) struct RecordedWait {
 }
 
 impl RecordedWait {
+    /// What:
+    /// File an unmount or reversing mount before the intent can reach the handler.
+    /// Why:
+    /// A refused recovery record must leave the ordinary receipt wait intact.
+    /// The caller can still retry the operation or ask for a sweep.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const pending = publishOrWarn(common, {dataset, guid, ...intent, writtenAt: now()});
+    /// ```
+    pub(crate) fn for_intent(common:&Path,dataset:&str,guid:DatasetGuid,intent:&MountIntent)->Option<Self>{
+        let entry=RequestEntry{
+            guid,
+            nonce:intent.nonce.clone(),
+            operation:intent.operation,
+            written_at:now_iso(),
+            outcome:RequestOutcome::Waiting,
+            dataset:dataset.to_owned(),
+        };
+        return match Self::publish(common,entry){
+            Ok(pending)=>Some(pending),
+            Err(refusal)=>{
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+                    "mountRequestWait",
+                    &format!(
+                        "the {} request for {dataset} could not be recorded under {} ({}). The wrapper will still wait for a receipt. If no answer arrives, inspect the mount service and run a sweep. A later Git command cannot retry this request from the missing record.",
+                        intent.operation.word(),common.display(),refusal.message()
+                    ),
+                );
+                None
+            }
+        };
+    }
+
     /// Publish the request before its corresponding intent can generate an event.
     pub(crate) fn publish(
         common: &Path,

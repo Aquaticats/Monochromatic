@@ -177,7 +177,7 @@ pub fn complete_the_bound_clones_removal(
         Ok(recorded) => recorded,
         Err(stop) => return TheRemovalAnswer::stopped(stop.message()),
     };
-    let unmount = match LiveRemovalUnmount::open(recorded.clone_dataset.as_str()) {
+    let unmount = match LiveRemovalUnmount::open(common_dir,recorded.clone_dataset.as_str()) {
         Ok(unmount) => unmount,
         Err(stop) => return TheRemovalAnswer::stopped(stop.message()),
     };

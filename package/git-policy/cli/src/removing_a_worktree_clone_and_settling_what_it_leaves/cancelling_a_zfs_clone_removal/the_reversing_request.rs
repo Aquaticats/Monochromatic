@@ -39,8 +39,9 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::{
     MountRequest,
     PROVISIONAL_MOUNT_REQUEST_DEADLINE,
-    wait_for_answer,
+    wait_for_recorded_answer,
 };
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_during_a_wait::RecordedWait;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_refusal::CancelRefusal;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_the_handles::BOOT_ID_PATH;
@@ -201,9 +202,10 @@ pub trait TheMountRequest {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const answer = LiveTheMountRequest.open(clone, guid)?.requestTheMount(intent);
+/// const answer = LiveTheMountRequest.open(common, clone, guid)?.requestTheMount(intent);
 /// ```
 pub struct LiveTheMountRequest {
+    common_dir:PathBuf,
     clone: String,
     clone_guid: DatasetGuid,
     boot: String,
@@ -227,6 +229,7 @@ impl LiveTheMountRequest {
     /// const request = LiveTheMountRequest.open('pool/clones/one', guid);
     /// ```
     pub fn open(
+        common_dir:&Path,
         clone: &str,
         clone_guid: DatasetGuid,
     ) -> Result<LiveTheMountRequest, CancelRefusal> {
@@ -234,6 +237,7 @@ impl LiveTheMountRequest {
             return CancelRefusal::NoAnswerAtTheDeadline { said: format!("the answer would be matched by this boot's identifier, and {BOOT_ID_PATH} could not be read ({error}).") };
         })?;
         return Ok(LiveTheMountRequest {
+            common_dir:common_dir.to_owned(),
             clone: String::from(clone),
             clone_guid,
             boot,
@@ -263,6 +267,7 @@ impl TheMountRequest for LiveTheMountRequest {
                     said: refusal.message(),
                 };
             })?;
+        let pending=RecordedWait::for_intent(&self.common_dir,&self.clone,self.clone_guid,intent);
         writer.request(intent).map_err(|refusal| {
             return CancelRefusal::TheMountRequestCouldNotBeWritten {
                 said: refusal.message(),
@@ -276,7 +281,7 @@ impl TheMountRequest for LiveTheMountRequest {
             boot: self.boot.clone(),
         };
         let receipt: CloneMountReceipt =
-            match run_on_runtime(wait_for_answer(&folder, &request, self.deadline)) {
+            match run_on_runtime(wait_for_recorded_answer(&folder, &request, self.deadline,pending)) {
                 Ok(Ok(found)) => found,
                 Ok(Err(refusal)) => {
                     return Err(CancelRefusal::NoAnswerAtTheDeadline {
