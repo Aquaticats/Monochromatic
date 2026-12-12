@@ -477,3 +477,94 @@ This record is unapproved.
 The guest driver finished its destroy step.
 The provider listing returned no guest with the run's name or the rented gate prefix.
 The workstation checkout has not been migrated.
+
+## Repair a registry package in an encrypted clone at 2026-12-12T13:40:43+00:00
+
+Codex ran this additional guest check for [issue 6681][registry-issue].
+The result is unapproved.
+The existing Rust control in `binary_zfs_step_21_dependency_fixtures.rs` installs `is-odd` from the registry.
+Commit `74329a786d` checks resolution via the project's own link.
+The extra arm uses a separate home dataset,
+the published tools,
+the repository's age and trust settings and no network in the guest.
+
+### Prepare a disposable home and checkout
+
+- Codex selected `ms@2.1.3` from the repository lock and checked its public tarball and integrity.
+  An isolated project referenced it through the catalog.
+  pnpm generated the lock.
+  The fixture used the repository's `storeDir`,
+  `virtualStoreType`,
+  `packageImportMethod`,
+  `lockfileIncludeTarballUrl`,
+  `minimumReleaseAge`,
+  `minimumReleaseAgeStrict`,
+  `minimumReleaseAgeIgnoreMissingTime`,
+  `strictPeerDependencies` and `trustPolicy`.
+- Seed the store files and index and the package's abbreviated and full registry mirrors in the disposable home.
+  Leave out the virtual store's `links`,
+  `node_modules` and the successful verification record.
+  The [cache controls][mirror] distinguish missing bytes from missing metadata.
+- The guest had only loopback.
+  The independent home dataset,
+  the encrypted checkout and its clones reported different filesystem device numbers.
+  Git `0.6.1-alpha.76` ran with pnpm-shadow `0.1.3-alpha.9`,
+  pnpm `12.29.0` and Node `26.15.0`.
+  The root helper matched Git.
+  The service was reachable.
+  Running `pnpm install --offline --frozen-lockfile` in the checkout passed the supply-chain check.
+  `pnpm store path` named `${HOME}/.local/share/pnpm/store/v11`.
+
+### Check the link while the work runs and after it ends
+
+In the checkout Codex ran `git worktree add --detach` with a new path under `.claude/worktrees` and `HEAD`.
+The wrapper returned zero while its named `relink` record was in `claimed`.
+The link in the new clone still had the checkout's text.
+After the record reached `done`,
+`readlink node_modules/ms` agreed with the path relative to the clone's own `node_modules`.
+It climbed five parent directories in the clone and two in the checkout.
+Both `index.js` paths had device and inode `66:390`.
+The lock and package digests matched the source and Git reported a clean tree.
+No private store appeared under the project.
+
+In a fresh clone Codex withheld the full registry mirror and the verification record.
+The abbreviated mirror and package bytes remained in place.
+The add again returned zero.
+The worker logged `ERR_PNPM_NO_OFFLINE_META` under `ERR_PNPM_META_FETCH_FAIL`.
+The same offline command in the clone exited 1.
+There was no `node_modules/ms` link there.
+A plain package import still produced the expected answer through the parent checkout.
+This command identified the wrong source by retaining the local path.
+
+```bash
+# In each project root of the disposable guest
+node --preserve-symlinks --print 'require.resolve("ms")'
+```
+
+The third failure reached `failed`.
+The next `git status --short` in the clone reported the reason and remedy.
+The following status printed no second notice.
+The add had claimed packages worked,
+the journal had promised another retry and the final message had asserted that links survived.
+Each contradicted this observation.
+
+### Recover and check what survived
+
+Codex put back only the full registry mirror.
+The command from the notice,
+`pnpm --dir <clone> install --offline --frozen-lockfile`,
+passed the supply-chain check with no prior verification record.
+Node resolved each root's own link,
+each payload still had the same device and inode,
+and `require("ms")("2h")` returned `7200000`.
+The tracked files and lock matched in both clones and the checkout.
+
+Ordinary `git worktree remove` removed each test clone and its own origin snapshot.
+The original boot slot remained attached with its original dataset and snapshot identifiers.
+The trusted records,
+pointer and tracked and ignored files still matched their checksums.
+The new runs checked this public package only.
+They do not measure the entire migrated project or establish the cause of a failure on pnpm `12.23.0`.
+
+[mirror]: ../../../../doc/troubleshooting/pnpm-offline-verifier-metadata-mirrors.md
+[registry-issue]: https://github.com/Aquaticats/Monochromatic/issues/6681

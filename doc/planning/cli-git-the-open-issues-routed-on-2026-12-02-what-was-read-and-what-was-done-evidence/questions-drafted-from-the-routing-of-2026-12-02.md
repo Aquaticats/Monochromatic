@@ -2657,6 +2657,14 @@ the order is Option 2 > Option 1 > Option 3.
 
 ## Issue 6681: an offline pnpm install of a registry dependency fails in a ZFS clone
 
+Codex checked the published route at 2026-12-12T13:40:43+00:00.
+The [guest record][offline-clone] covers successful offline repair,
+a missing full mirror and recovery.
+The [design](cli-git-zfs-worktree-design-proposal.md) retains the shared home store.
+The verdict about an unreachable route describes the original assessment.
+
+[offline-clone]: ../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md
+
 ### Verdict: no decision is owed now; it waits on a build and then a measurement
 
 The issue asks for a passage in the design,

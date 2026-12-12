@@ -2462,6 +2462,15 @@ item 5).
 
 ### Dependency repair and watchers
 
+The [registry guest check][offline-clone] of 2026-12-12T13:40:43+00:00 used the built clone route.
+With pnpm `12.29.0` a clone inherited a relative link at the checkout's depth.
+The service recreated it for the clone and kept the same package file in the home store.
+A frozen install under the repository's supply-chain settings needed the full registry mirror as well as package bytes.
+A successful add alone did not establish that the install had finished.
+The timing study here used a stand-in and remains separate.
+
+[offline-clone]: ../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md
+
 Keep the pnpm store in home at `${HOME}/.local/share/pnpm/store`.
 With `virtualStoreType: global` and
 `packageImportMethod: clone-or-copy` (`pnpm-workspace.yaml`),

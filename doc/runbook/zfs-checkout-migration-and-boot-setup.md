@@ -888,6 +888,16 @@ which plan step 22 replaces with measured ceilings.
 A start that failed its stop pass leaves the stop line prefixed with `-`,
 so a shutdown reports the unmount refusal and still ends.
 
+## Check dependency repair before relying on a clone
+
+Keep the pnpm store in the account's home and preserve the matching registry metadata cache.
+See [offline verification](../troubleshooting/pnpm-offline-verifier-metadata-mirrors.md) for the missing inputs.
+Wait for the worktree's named `relink` record to reach `done` and check the worktree's own package links.
+A normal import can succeed using the original checkout's dependency.
+The [registry check][offline-clone] shows how to distinguish them and how to recover from a missing mirror.
+
+[offline-clone]: ../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md
+
 ## What is still owed before this page is final
 
 Codex repeated the migration and rollback on 2026-12-11T20:23:48-05:00.

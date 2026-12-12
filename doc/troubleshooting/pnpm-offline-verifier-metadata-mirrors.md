@@ -166,5 +166,32 @@ Nothing new is filed:
 the existing issue already explains offline cache misses,
 and no additive upstream defect is established here.
 
+## Frozen verification with full metadata at 2026-12-12T13:40:43+00:00
+
+Codex checked pnpm `12.29.0` with a lock for the public registry package `ms@2.1.3`.
+The controls used separate disposable homes and no prior lockfile verification result.
+This evidence is unapproved.
+
+- With an empty cache,
+  or only the store's package files and index,
+  the installer printed `ERR_PNPM_META_FETCH_FAIL` with `ERR_PNPM_NO_OFFLINE_META`.
+- An abbreviated metadata record without the payload reached `ERR_PNPM_NO_OFFLINE_TARBALL`.
+  With both and the fixture's initial settings pnpm reused the package without downloading anything.
+- With the repository's strict age and trust settings,
+  the abbreviated mirror still left the `metadata-full` record missing.
+  The error named the mirror in the disposable home.
+  Putting the matching full metadata back let the same frozen install verify the lock and resolve the dependency.
+  The linked [guest check][registry-check] reproduced the refusal and recovery with loopback only.
+
+Preserve the cache for the registry named in the error as well as the package store.
+Seed it with the required policy settings while connected.
+Keep lock verification enabled.
+A Node import can resolve a parent checkout's dependency after the clone's own link has disappeared.
+Inspect the link in the importing workspace and verify its actual target.
+This is a cache prerequisite under those settings.
+The check provides no new evidence for an upstream change.
+
+[registry-check]: ../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md
+
 [issue]: https://github.com/pnpm/pnpm/issues/11801
 [pull]: https://github.com/pnpm/pnpm/pull/13671
