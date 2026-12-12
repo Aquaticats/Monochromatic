@@ -114,8 +114,8 @@ The catalogue rates in Canadian dollars per hour before tax are for the correspo
 - Guest gate on `c3-16-flex` from 02:22:55 to 02:54:40 at CAD 0.307985 per hour.
 - Integrated checks on `c3-32` from 04:00:15 to 04:46:26 at CAD 0.68164 per hour.
 
-Multiplying each window in seconds by its rate and dividing by 3,600 gives a combined estimate of
-CAD 1.34 before tax.
+Codex multiplied each window in seconds by its rate and divided by 3,600.
+The estimates total CAD 1.34 before tax.
 This covers the listed resources only.
 It excludes any transfer fees,
 provider rounding and unobserved time.

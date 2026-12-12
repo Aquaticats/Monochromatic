@@ -627,8 +627,8 @@ Git listed the fixture changes and ripgrep matched the literal `--no-config`.
 ### Fuzz package at 2026-12-12T04:44:54+00:00
 
 At `1618d856b5`,
-the offline `lint:types` run on the worker first reported
-``error: no matching package named `libfuzzer-sys` found``.
+the first offline `lint:types` run failed on the worker.
+Cargo reported ``error: no matching package named `libfuzzer-sys` found``.
 The package's lock includes `borsh` version `1.9.0`,
 the dependency named in [issue 6939](https://github.com/Aquaticats/Monochromatic/issues/6939).
 `mise run fetch:rust-dependencies -- package/git-policy/cli.fuzz` populated the missing inputs.
