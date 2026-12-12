@@ -174,7 +174,9 @@ fn the_ordinary_schedule_leaves_prompt_waits_alone_and_limits_later_retries() {
     assert_eq!(the_gaps(), expected);
     let requests = folder("a-due-command-without-an-override");
     let entry = waiting();
-    let name = requests.record_the_request(&entry).expect("the wait stands");
+    let name = requests
+        .record_the_request(&entry)
+        .expect("the wait stands");
     let file = std::fs::File::open(requests.path().join(name.file_name()))
         .expect("the waiting entry is readable");
     file.set_modified(SystemTime::UNIX_EPOCH)

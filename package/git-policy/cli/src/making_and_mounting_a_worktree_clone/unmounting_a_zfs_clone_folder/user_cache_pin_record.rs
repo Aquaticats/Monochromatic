@@ -209,9 +209,7 @@ fn pin_number(
     };
     return text.parse::<u64>().map_err(|_error| {
         return PinRefusal::Malformed {
-            said: format!(
-                "`{key}` must be a quoted decimal string for an unsigned 64-bit integer"
-            ),
+            said: format!("`{key}` must be a quoted decimal string for an unsigned 64-bit integer"),
         };
     });
 }
