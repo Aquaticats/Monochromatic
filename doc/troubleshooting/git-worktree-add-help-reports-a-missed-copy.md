@@ -14,8 +14,7 @@ git worktree -h add
 ```
 
 For the first two commands both executables exited successfully and printed 910 bytes of usage.
-The wrapper added a 348-byte message on standard error
-saying the worktree `received no ignored-state copy`.
+The wrapper added a 348-byte message on standard error saying the worktree `received no ignored-state copy`.
 Git wrote nothing there.
 The variant with help before `add` also triggered the notice.
 No worktree was requested.
