@@ -3828,6 +3828,7 @@ For an interrupted plain copy without a creation record,
 the wrapper must prove that the maker of this exact stage has gone.
 If its claim or maker evidence cannot identify the process or the PID namespace,
 the stage stays.
+The warning identifies a copy of ignored files and says to check for a running copy before removing anything.
 Once the maker is proved gone the stage goes whole,
 including later arrivals,
 subject to the private path,
@@ -11803,7 +11804,7 @@ so the handler's turn finds what it binds.
 This release's removal does not remove the folder after a clear receipt:
 that cleanup needs the staging claim beside the folder,
 which no release code writes yet,
-so an empty `0700` folder per removed clone stays under the account's `.cache`,
+so an empty `0700` folder per removed clone and its JSON record stay under the account's `.cache`,
 and `doctor` counts those folders where it prints the route's checks:
 its staging row says how many stand under the account's cache,
 and names any that is not the account's,
@@ -11859,6 +11860,14 @@ the one mount table per namespace and the exact source match are
 `package/git-policy/cli/src/the_parts_that_run_as_root_and_the_scans_they_make/scanning_other_mount_namespaces/`,
 which the start probe's namespace arm reads as well,
 so the two cannot disagree about what a mount of one dataset is.
+The startup probe lists every thread's namespace on each pass.
+It opens the thread roots and mount tables relative to that pass's open `/proc`.
+With no reader root,
+it tries known roots in thread ID order,
+then the unknown roots in the same order.
+One readable table ends that namespace's search.
+An unreadable link or live table still refuses the probe.
+The removal scan still reads every thread root to report incomplete views.
 The unmount,
 the staging folder and the reattach are the same plan step's other half,
 and "Unmount,

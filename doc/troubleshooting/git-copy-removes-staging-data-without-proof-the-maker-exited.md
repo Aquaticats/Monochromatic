@@ -89,6 +89,7 @@ This failure was in the wrapper's recovery branch.
 There is no upstream filing.
 Codex's checks are unapproved.
 Commit `75e3be1fef` adds a control for the misleading operation name.
-Correcting that notice remains open.
+The controls for missing and malformed ownership and a missing PID namespace all reproduced the misleading notice.
+They passed at `175c478408` after the change to name the copy and withhold add removal commands.
 
 [spec]: ../../package/git-policy/cli/SPEC.md

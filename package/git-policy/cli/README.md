@@ -3029,7 +3029,7 @@ That folder is one `monochromatic-git-policy-cli-staging-<guid>` directory under
 `~/.cache`,
 mode `0700`,
 made only after the `user-cache` pin check,
-and this release's removal leaves it there once its unmount succeeded,
+and this release leaves it and its JSON record there once the unmount succeeds,
 because removing it needs the staging claim beside it and no release code writes one yet.
 `doctor` counts those folders where it prints the route's checks:
 its staging row says how many stand under the account's cache,
@@ -8961,6 +8961,10 @@ If the add stopped before recording the new snapshot's identity,
 Git checks the source and the transaction of the last journal change.
 A record with only the older `after=` cutoff leaves the folder in place.
 Check the reported folder for work you need before removing it yourself.
+
+If Git says it kept a staging folder for a copy of ignored files,
+leave the folder and its claim alone while a copy could still be writing.
+Check for a running copy and save any files you need before removing the folder.
 
 A stage a plain copy fills has no record of an object its creation made,
 and the process that took its name decides it instead:

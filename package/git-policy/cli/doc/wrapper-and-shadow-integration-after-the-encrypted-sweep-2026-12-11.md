@@ -1208,6 +1208,30 @@ alias and unknown-option checks matched native Git in a linked worktree.
   The unchanged service passed on a manual retry.
   Qualification and workstation migration remain open and unapproved.
 
+## What remains in the cache after removal at 2026-12-12T17:07:57+00:00
+
+Codex checked the released wrapper's [documented retention][retained] on an encrypted guest.
+A successful removal on `0.6.1-alpha.79` left a mode `0700` empty directory and a root-owned JSON record.
+No claim had been created.
+This is the documented behavior in the resolution of [issue 6678][retention].
+The missing claim directory warning from the cancellation check does not prove that a claim was lost.
+
+On a different clone Codex prepared a mode `2700` staging directory containing a file.
+Removal stopped at `staging-folder` before creating a destruction plan.
+The file contents,
+mode,
+inode,
+registration,
+mounted dataset and checkout control files stayed unchanged.
+After saving that file outside the staging directory,
+Codex retried against the same empty directory.
+The retry cleared the inherited setgid bit,
+completed the requested removal and kept that directory and its record.
+These guest controls are unapproved.
+
+[retained]: ../README.md
+[retention]: https://github.com/Aquaticats/Monochromatic/issues/6678
+
 [git79]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.79
 [copy79]: ../../../../doc/troubleshooting/git-copy-removes-staging-data-without-proof-the-maker-exited.md
 [order79]: ../../../../doc/troubleshooting/git-btrfs-old-tree-generation-accepts-an-earlier-snapshot.md

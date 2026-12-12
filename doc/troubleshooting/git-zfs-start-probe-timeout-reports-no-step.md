@@ -236,6 +236,21 @@ Check whether reading roots only when selecting a mount table can preserve the r
 all namespace visits and the full holder checks.
 Codex's verification remains unapproved.
 
+## Probe controls at 2026-12-12T17:07:57+00:00
+
+Commit `13607e87d8` measured three root reads for two namespaces with a readable first thread in each.
+The same control requires three reads for the holder scan.
+The revised probe at `f27b5c6865` needed two.
+It deferred unknown roots,
+tried a fallback when the preferred thread ended and refused a bad namespace link.
+The plain reader kept reading from the original directory when its name was reused,
+refused a final symlink and a directory and enforced the byte limit.
+The Kubernetes job passed 57 focused tests,
+176 broader checks and both Clippy configurations.
+The selections overlap.
+The release review returned a Sonnet quota message.
+A new cold boot comparison remains open and unapproved.
+
 ## What does not work
 
 `verdict-step none` alone does not identify a timeout.

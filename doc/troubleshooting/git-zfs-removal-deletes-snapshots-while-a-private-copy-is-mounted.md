@@ -128,7 +128,8 @@ Codex checked the x86-64 release `0.6.1-alpha.79` at both ends in a disposable e
   The scan reported a remaining private holder and no incomplete reads.
   The client cancelled removal and a fresh mount receipt confirmed reattachment.
   The snapshot survived.
-  A separate warning about the missing staging claim directory still needs investigation.
+  The wrapper reported the missing claim directory.
+  The [retention checks][retained] confirmed that the release leaves the folder and record without a claim.
 - Once the private holder exited,
   ordinary removal succeeded.
   The wrapper named the two snapshots it removed.
@@ -144,5 +145,6 @@ Sonnet returned its weekly limit before giving a release verdict.
 See the [unattended startup results][probe] for the separate boot failure.
 
 [probe]: git-zfs-start-probe-timeout-reports-no-step.md
+[retained]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
 
 [words]: git-zfs-removal-reports-snapshot-loss-before-any-delete.md
