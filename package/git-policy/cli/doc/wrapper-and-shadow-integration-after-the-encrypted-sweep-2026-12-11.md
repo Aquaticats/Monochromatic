@@ -23,6 +23,12 @@ and ordinary removal refused to assume its contents could be discarded.
 The [boot service checks](../../../../doc/troubleshooting/git-zfs-doctor-boot-units-in-the-encrypted-guest.md) distinguish
 a changed unit file from a missing dependency and verify the ZED link on this image.
 
+## Check worktree help on 2026-12-12T09:04:24+00:00
+
+The [command comparison](../../../../doc/troubleshooting/git-worktree-add-help-reports-a-missed-copy.md)
+shows why help must leave the copy route before Git answers successfully.
+The executable checks include a real destination and lock reason spelled `--help`.
+
 ## What landed together
 
 The integration started at `14a0092aee` with a Cargo shim merge in progress.
