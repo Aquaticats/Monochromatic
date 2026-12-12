@@ -393,3 +393,8 @@ pub fn route_checks(facts: &RouteFacts) -> Vec<CheckReport> {
 #[cfg(test)]
 #[path = "route_checks_tests.rs"]
 mod tests;
+
+/// The visible clone can prevent a check of the covered folder.
+#[cfg(test)]
+#[path = "route_checks_mounted_slot_tests.rs"]
+mod mounted_slot_tests;

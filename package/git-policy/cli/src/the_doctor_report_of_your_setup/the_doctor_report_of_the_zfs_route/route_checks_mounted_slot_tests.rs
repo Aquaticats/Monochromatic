@@ -1,0 +1,111 @@
+//! What:
+//!  The doctor report for a slot whose walk stops at a mount.
+//! Why:
+//!  In an encrypted guest the service had mounted the recorded clone at its own slot.
+//!  The walk correctly stopped there, but doctor told the caller to move the clone.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! expect(slotOutcome(oneManagedMount)).toNameTheHiddenFolder();
+//! expect(slotOutcome(twoMounts)).toBeAFinding();
+//! ```
+
+use super::{
+    RouteFacts,
+    route_checks,
+};
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
+    Check,
+    CheckOutcome,
+};
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::identity_checks::SlotIdentityFacts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts::healthy_route_facts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_clone::{
+    CLONE_SLOT,
+    clone_slot_path,
+};
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::CLONE_DATASET;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
+    CloneSlotRefusal,
+    WalkRefusal,
+    WalkRefusalReason,
+};
+
+/// Start with the route's bound and mounted clone. Give the report the matching full mount row.
+fn covered_slot() -> RouteFacts {
+    let mut facts: RouteFacts = healthy_route_facts();
+    let slot = clone_slot_path();
+    let component = slot.strip_prefix(&facts.mounts.checkout_path).expect("slot under the checkout");
+    facts.slots.push(SlotIdentityFacts {
+        slot: String::from(CLONE_SLOT),
+        refusal: Some(CloneSlotRefusal::Walk(WalkRefusal {
+            component: component.display().to_string(),
+            reason: WalkRefusalReason::BoundaryCrossed,
+            detail: String::from("mount boundary"),
+        })),
+    });
+    let mut clone = facts.mounts.rows.iter()
+        .find(|row| return row.mount_point == facts.mounts.checkout_path)
+        .expect("the checkout mount")
+        .clone();
+    clone.parent_id = clone.mount_id;
+    clone.mount_id = facts.mounts.rows.iter().map(|row| return row.mount_id).max()
+        .expect("the checkout has a mount") + 1;
+    clone.mount_point = slot;
+    clone.source = String::from(CLONE_DATASET);
+    facts.mounts.rows.push(clone);
+    return facts;
+}
+
+/// Inspect the same report doctor prints, so the mount and binding must reach the identity check.
+fn slot_outcome(facts: &RouteFacts) -> CheckOutcome {
+    return route_checks(facts)
+        .into_iter()
+        .find(|report| return report.check == Check::SlotIdentity)
+        .expect("the slot has its identity line")
+        .outcome;
+}
+
+/// An attached clone hides the underlying folder. Neither its success nor its failure is proved.
+#[test]
+fn doctor_explains_the_slot_hidden_under_its_verified_clone() {
+    let facts: RouteFacts = covered_slot();
+    let outcome: CheckOutcome = slot_outcome(&facts);
+    let CheckOutcome::Unknown { reason } = outcome else {
+        panic!("the mount hides the recorded folder: {outcome:?}");
+    };
+    assert!(reason.contains(CLONE_DATASET), "{reason}");
+    assert!(reason.contains(CLONE_SLOT), "{reason}");
+    assert!(reason.contains("underlying folder"), "{reason}");
+    assert!(!reason.contains("attach the clone"), "{reason}");
+}
+
+/// A different, stacked, unrecorded or partial mount never earns the managed-mount explanation.
+#[test]
+fn doctor_keeps_the_boundary_finding_for_unproved_mounts() {
+    let original = covered_slot();
+    let finding = |facts: &RouteFacts| {
+        assert!(matches!(slot_outcome(facts), CheckOutcome::Finding { .. }));
+    };
+    let mut changed = original.clone();
+    changed.mounts.rows.last_mut().expect("clone mount").source.push_str("-other");
+    finding(&changed);
+    let mut stacked = original.clone();
+    let mut top = stacked.mounts.rows.last().expect("clone mount").clone();
+    top.parent_id = top.mount_id;
+    top.mount_id += 1;
+    stacked.mounts.rows.push(top);
+    finding(&stacked);
+    let mut partial = original.clone();
+    partial.mounts.rows.last_mut().expect("clone mount").root.push("part");
+    finding(&partial);
+    let mut unrecorded = original.clone();
+    unrecorded.clones.clear();
+    finding(&unrecorded);
+    let mut parent = original;
+    let Some(CloneSlotRefusal::Walk(walk)) = &mut parent.slots.last_mut().expect("slot").refusal else {
+        panic!("fixture lost the boundary refusal");
+    };
+    walk.component = String::from(".claude/worktrees");
+    finding(&parent);
+}
