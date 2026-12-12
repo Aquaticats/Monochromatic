@@ -3,6 +3,7 @@
 //!  one line per check,
 //!  in the checks' own order,
 //!  answered from one gather of this machine's facts,
+//!  a Sanoid finding's evidence and correction,
 //!  and the one line that says which group of checks this build gathers
 //!  nothing for.
 //! Why:
@@ -42,7 +43,11 @@ use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_ro
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SlotIdentityStore;
 /// One check and its answer,
 /// which `line` spells as the report prints it.
-use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::CheckReport;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
+    Check,
+    CheckOutcome,
+    CheckReport,
+};
 /// Every check's answer from one set of facts,
 /// in the order the design prints them.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::route_checks;
@@ -87,9 +92,34 @@ pub(crate) const ROUTE_SECTION_MARKER: &str = "git monochromatic-git-policy-cli 
 const NO_CLONE_IS_GATHERED: &str = "this build gathers no managed clone's facts, so no clone's state, registration, managed lock, binding record, removal plan, snapshots, origin, retention, blocked removal or holders is printed here";
 
 /// What:
+///  The Sanoid comparison's evidence and corrections in their original order.
+/// Why:
+///  The summary names the affected fields. Only the details name their datasets and repairs.
+///  A partial comparison can prove a drift before it stops.
+///  Its final reason already appears in the summary, and a refused read replaces the whole comparison.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const details = unreadSanoid ? [] : reasonAtEnd ? lines.slice(0, -1) : lines;
+/// ```
+fn the_sanoid_details(facts: &MachineRouteFacts) -> &[String] {
+    if facts.unread.iter().any(|read| return read.check == Check::Sanoid) {
+        return &[];
+    }
+    let comparison = &facts.route.sanoid;
+    if let CheckOutcome::Unknown { reason } = &comparison.outcome
+        && let Some((last, findings)) = comparison.lines.split_last()
+        && last.strip_prefix("unknown: ") == Some(reason.as_str())
+    {
+        return findings;
+    }
+    return &comparison.lines;
+}
+
+/// What:
 ///  The section's text for one gathered value of this machine's facts:
 ///  the marker and what the lines are,
-///  one line per check,
+///  one line per check followed by any Sanoid evidence and corrections,
 ///  and the line that says which group this build gathered nothing for.
 /// Why:
 ///  The report prints one order,
@@ -115,6 +145,12 @@ pub(crate) fn the_route_section(facts: &MachineRouteFacts) -> String {
         // What:     one line feed per report, because `line` carries none.
         // Why:      Each check gets its own row, as every other section of the report writes them.
         section.push('\n');
+        if report.check == Check::Sanoid {
+            for detail in the_sanoid_details(facts) {
+                section.push_str(detail);
+                section.push('\n');
+            }
+        }
     }
     if facts.route.clones.is_empty() {
         // What:     `format!` writes the marker and the sentence for the group nothing gathered.
