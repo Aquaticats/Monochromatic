@@ -4180,16 +4180,22 @@ One state this route meets without serving the removal and without handing it to
 are both gone by the time it would start Git:
 the command answers success and one line that says nothing was removed here and names the worktree,
 because the removal the person asked for is the state.
-The worktree a removal was planned for can be gone that way before Git starts,
-since the commit service removes a landed worktree in its own round and another command of the repository can remove one
-sooner,
-and Git's own answer for a name no registration holds,
-`fatal: '<path>' is not a working tree`,
-is the failure of a removal that happened (issue 6648).
-A registration that still stands is not that state:
-Git empties it and answers zero,
-so that removal stays Git's,
-as does one whose folder still stands and one whose spelling this route does not serve.
+The service or another command can finish the removal while the wrapper reads the worktree (issue 6648).
+For a direct removal this route serves,
+the wrapper remembers which registered worktree the operand named before the audit.
+That observation can establish that a removal has happened.
+Every destructive step still requires its own current plan.
+The wrapper checks the repository, registration and folder before reporting success.
+It also checks after a proof that would refuse the removal or leave it to Git.
+A missing index during that proof warrants no force advice when the folder and registration are both gone.
+
+A registration or directory that still stands,
+a dangling link at that name,
+an unreadable registry,
+and an incomplete change of this command's own all preclude that success.
+A command that never saw a matching registration keeps Git's answer,
+including `fatal: '<path>' is not a working tree`.
+A spelling this route does not serve stays Git's.
 
 Accepted risk,
 stated to the person who runs the command:
