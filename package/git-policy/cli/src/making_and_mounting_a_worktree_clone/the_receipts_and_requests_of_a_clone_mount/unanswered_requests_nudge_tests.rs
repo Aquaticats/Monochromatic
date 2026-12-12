@@ -161,11 +161,11 @@ fn this_build_ships_no_gaps() {
 fn a_second_reader_of_the_same_due_attempt_cannot_claim_the_following_gap() {
     let requests = folder("one-nudge-for-two-readers");
     let observed = waiting();
-    let _first = requests
+    let first = requests
         .record_the_request(&observed)
         .expect("the waiting entry is published");
-    let won = claim_the_next_attempt(&requests, &observed).expect("one claim wins");
-    assert_eq!(claim_the_next_attempt(&requests, &observed), None);
+    let won = claim_the_next_attempt(&requests, first, &observed).expect("one claim wins");
+    assert_eq!(claim_the_next_attempt(&requests, first, &observed), None);
     assert_eq!(requests.the_entries()[0].0, won);
 }
 
@@ -174,7 +174,7 @@ fn a_second_reader_of_the_same_due_attempt_cannot_claim_the_following_gap() {
 fn an_obsolete_claim_cannot_cover_a_newer_waiting_request() {
     let requests = folder("an-obsolete-reader-and-a-new-intent");
     let observed = waiting();
-    let _first = requests
+    let first = requests
         .record_the_request(&observed)
         .expect("the waiting entry is published");
     let newer = RequestEntry {
@@ -184,7 +184,7 @@ fn an_obsolete_claim_cannot_cover_a_newer_waiting_request() {
     let current = requests
         .record_the_request(&newer)
         .expect("the new wait takes its own name");
-    assert_eq!(claim_the_next_attempt(&requests, &observed), None);
+    assert_eq!(claim_the_next_attempt(&requests, first, &observed), None);
     assert_eq!(requests.the_entries(), [(current, newer)]);
 }
 
@@ -194,11 +194,12 @@ fn an_obsolete_claim_cannot_cover_a_newer_waiting_request() {
 #[test]
 fn the_first_claim_takes_the_number_past_the_waiting_entry() {
     let requests: UnansweredRequests = folder("nudge-numbers");
-    let _waiting: EntryName = requests
+    let original: EntryName = requests
         .record_the_request(&waiting())
         .expect("the control plants the waiting entry");
-    let first: Option<EntryName> = claim_the_next_attempt(&requests, &waiting());
-    let second: Option<EntryName> = claim_the_next_attempt(&requests, &waiting());
+    let first = claim_the_next_attempt(&requests, original, &waiting());
+    let (observed, current) = requests.the_entries().pop().expect("the winning claim is readable");
+    let second = claim_the_next_attempt(&requests, observed, &current);
     assert_eq!(
         first,
         Some(EntryName {
@@ -275,7 +276,7 @@ fn a_helper_killed_before_it_records_leaves_the_claim_and_the_attempt_under_it()
     let under: EntryName = requests
         .record_the_request(&waiting())
         .expect("the control plants the waiting entry");
-    let claim: EntryName = claim_the_next_attempt(&requests, &waiting()).expect("the claim wins");
+    let claim: EntryName = claim_the_next_attempt(&requests, under, &waiting()).expect("the claim wins");
     let mut helper: std::process::Command = std::process::Command::new("/usr/bin/sleep");
     helper.arg("60");
     let mut child: std::process::Child =
@@ -304,7 +305,7 @@ fn a_helper_killed_before_it_records_leaves_the_claim_and_the_attempt_under_it()
     );
     assert_ne!(held[0].0, under);
     let next: EntryName =
-        claim_the_next_attempt(&requests, &waiting()).expect("the next claim takes a free name");
+        claim_the_next_attempt(&requests, held[0].0, &held[0].1).expect("the next claim takes a free name");
     assert_eq!(
         next.attempt, 3,
         "the next claim takes the number one past the highest name present"
@@ -319,13 +320,13 @@ fn a_helper_killed_before_it_records_leaves_the_claim_and_the_attempt_under_it()
 #[test]
 fn a_common_directory_the_command_cannot_write_in_claims_nothing() {
     let requests: UnansweredRequests = folder("nudge-read-only");
-    std::fs::create_dir_all(requests.path()).expect("the control makes the folder");
+    let observed = requests.record_the_request(&waiting()).expect("the control records the wait");
     let _closed = std::fs::set_permissions(
         requests.path(),
         std::os::unix::fs::PermissionsExt::from_mode(0o500),
     );
     assert_eq!(
-        claim_the_next_attempt(&requests, &waiting()),
+        claim_the_next_attempt(&requests, observed, &waiting()),
         None,
         "a claim that cannot be written is no claim and no line"
     );

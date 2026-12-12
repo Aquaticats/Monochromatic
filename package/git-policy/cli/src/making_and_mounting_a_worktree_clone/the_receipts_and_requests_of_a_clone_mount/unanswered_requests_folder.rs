@@ -182,7 +182,8 @@ impl UnansweredRequests {
         name: EntryName,
         entry: &RequestEntry,
     ) -> Result<bool, RequestsRefusal> {
-        return self.write_whole(name, entry);
+        let folder = open_requests(&self.directory, self.account)?;
+        return self.write_whole(&folder, name, entry);
     }
 
     /// Remove attempts for the request this command saw answered.
@@ -274,7 +275,7 @@ impl UnansweredRequests {
     }
 
     /// Only canonical attempt names can affect the choice of an entry or its cleanup.
-    fn names(folder: &File) -> std::io::Result<Vec<EntryName>> {
+    pub(super) fn names(folder: &File) -> std::io::Result<Vec<EntryName>> {
         return Ok(entry_names(folder)?
             .iter()
             .filter_map(|leaf| return EntryName::parse(leaf.to_str()?).ok())
@@ -303,8 +304,9 @@ impl UnansweredRequests {
     /// Publish the whole file through the same open directory.
     /// Only a writer that created its private staging file may remove that name.
     /// The durable wait survives a crash while a retry claim may be lost.
-    fn write_whole(
+    pub(super) fn write_whole(
         &self,
+        folder: &File,
         name: EntryName,
         entry: &RequestEntry,
     ) -> Result<bool, RequestsRefusal> {
@@ -314,7 +316,6 @@ impl UnansweredRequests {
                 reason: error.to_string(),
             };
         };
-        let folder = open_requests(&self.directory, self.account)?;
         let staging: String = fresh_staging_name().map_err(|refusal| {
             return RequestsRefusal::Folder {
                 path: self.directory.clone(),
@@ -322,7 +323,7 @@ impl UnansweredRequests {
             };
         })?;
         let staged = OsStr::new(&staging);
-        let mut file = create_new_entry(&folder, staged, ENTRY_MODE)
+        let mut file = create_new_entry(folder, staged, ENTRY_MODE)
             .map_err(|error| return refused(self.directory.join(staged), error))?;
         let text = entry.text();
         let mut write = || -> std::io::Result<()> {
@@ -331,10 +332,10 @@ impl UnansweredRequests {
             } else {
                 fill_entry_and_sync(&mut file, text.as_bytes(), ENTRY_MODE)?;
             }
-            return link_entry(&folder, staged, OsStr::new(&name.file_name()));
+            return link_entry(folder, staged, OsStr::new(&name.file_name()));
         };
         let landed = write();
-        let _cleaned = remove_entry(&folder, staged);
+        let _cleaned = remove_entry(folder, staged);
         return match landed {
             Ok(()) => Ok(true),
             // What: a name another writer took is the one answer that is not a failure.

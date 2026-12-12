@@ -41,6 +41,10 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     one_past_the_highest,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_folder::UnansweredRequests;
+use super::unanswered_requests_one_entry_read::{
+    open_requests,
+    read_at,
+};
 use std::time::{
     Duration,
     SystemTime,
@@ -142,13 +146,35 @@ pub(crate) fn is_due(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const claim = claimTheNextAttempt(folder, entry); // undefined when another command won
+/// const claim = claimTheNextAttempt(folder, observed, entry); // undefined when another command won
 /// ```
 pub(crate) fn claim_the_next_attempt(
     folder: &UnansweredRequests,
+    observed: EntryName,
     entry: &RequestEntry,
 ) -> Option<EntryName> {
-    let present: Vec<u32> = folder.attempts_of(entry.guid);
+    let held = open_requests(folder.path(), folder.account()).ok()?;
+    let mut present: Vec<u32> = UnansweredRequests::names(&held)
+        .ok()?
+        .into_iter()
+        .filter(|name| return name.guid == entry.guid)
+        .map(|name| return name.attempt)
+        .collect();
+    present.sort_unstable();
+    // A second reader may reach this point after the winner linked its claim.
+    // Recheck the exact observation against the same names used to choose the next attempt.
+    // A writer arriving after the listing must still win the same exclusive link.
+    let (latest, current) = present.iter().rev().find_map(|attempt| {
+        let name = EntryName {
+            guid: entry.guid,
+            attempt: *attempt,
+        };
+        let read = read_at(&held, folder.path(), folder.account(), name).ok()?;
+        return Some((name, read));
+    })?;
+    if latest != observed || &current != entry {
+        return None;
+    }
     let claim: EntryName = EntryName {
         guid: entry.guid,
         attempt: one_past_the_highest(present.as_slice()),
@@ -158,7 +184,7 @@ pub(crate) fn claim_the_next_attempt(
         written_at: now_iso(),
         ..entry.clone()
     };
-    return match folder.publish_a_new_attempt(claim, &claimed) {
+    return match folder.write_whole(&held, claim, &claimed) {
         Ok(true) => Some(claim),
         Ok(false) | Err(_) => None,
     };
@@ -195,7 +221,7 @@ pub(crate) fn ask_for_a_nudge(
     // Why:  its mode is a word of the one executable, and the file that dispatches a wrapper's arguments is
     //       being changed by the round for issue 6641 now, so the mode and the spawn land together with the
     //       numbers rather than ahead of them.
-    return claim_the_next_attempt(folder, entry);
+    return claim_the_next_attempt(folder, name, entry);
 }
 
 /// Controls stay out of the release executable.
