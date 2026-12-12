@@ -412,7 +412,7 @@ fn zed_installed_and_enabled_passes_with_its_other_zedlets() {
         "{detail}"
     );
     assert!(
-        detail.contains("not asked of the service manager"),
+        detail.contains("does not ask whether ZED is running"),
         "{detail}"
     );
 }
@@ -430,6 +430,7 @@ fn zed_installed_without_enablement_is_a_finding() {
         panic!("an unenabled ZED is a finding");
     };
     assert_eq!(field, "enablement");
+    assert!(detail.contains("may already be running"), "{detail}");
     assert!(
         detail.contains("history_event-zfs-list-cacher.sh"),
         "{detail}"
