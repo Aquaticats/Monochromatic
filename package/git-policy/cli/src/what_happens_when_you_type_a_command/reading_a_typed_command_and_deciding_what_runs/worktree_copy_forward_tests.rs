@@ -1630,3 +1630,167 @@ fn a_removal_that_had_already_happened_says_so_in_one_line() {
         "the line says what takes a landed worktree's removal: {line}"
     );
 }
+
+/// What:
+///  Let another Git finish a removal after the indicated read of the worktree and before that read returns.
+/// Why:
+///  The read succeeds on the worktree the command saw. Only the next read finds it gone.
+///  The stand-in takes the location from its own path, so no fixture path is shell source.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = runGit(args);
+/// if (atTheRead(args) && registered()) removeWithAnotherGit();
+/// return answer;
+/// ```
+#[cfg(target_os = "linux")]
+fn git_that_finishes_the_removal_at_a_read(
+    root: &Path,
+    read: &str,
+) -> PathBuf {
+    let stand_in: PathBuf = root.join("git-finishing-a-removal");
+    let program: String = format!(
+        r#"#!/bin/sh
+here=${{0%/*}}
+"{REAL_GIT}" "$@"
+answer=$?
+case " $* " in
+    *" {read} "*)
+        if test -d "$here/main/.git/worktrees/wt" && test "$answer" = 0
+        then
+            "{REAL_GIT}" -C "$here/main" worktree remove -- ../wt || exit $?
+        fi
+        ;;
+esac
+exit "$answer"
+"#
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
+        stand_in.as_path(),
+        program.as_bytes(),
+    );
+    return stand_in;
+}
+
+/// What:
+///  The service takes a worktree between the audit's reads and the decision about what Git should remove.
+/// Why:
+///  Starting the removal plan from a fresh lookup alone loses the registration the command already saw.
+///  A fresh command after the same removal still has to reach Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(planWhileAnotherGitFinishes()).toEqual(success);
+/// expect(planAgain()).toForward();
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn a_removal_the_service_finished_during_the_audit_reports_success_only_once() {
+    use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does_a_forwarded_command_is_planned::plan_with_real_git;
+    use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::Action;
+    use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
+    use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::wrapper_invocation::strip_wrapper_controls;
+    let root: PathBuf = fixture("forward-removal-finished-during-audit");
+    let (main, common) = source(root.as_path());
+    git(
+        main.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../wt"],
+    );
+    let worktree: PathBuf = std::fs::canonicalize(root.join("wt")).expect("canonical worktree");
+    let registration: PathBuf = common.join("worktrees/wt");
+    let stand_in: PathBuf = git_that_finishes_the_removal_at_a_read(root.as_path(), "status");
+    let words: Vec<OsString> = arguments(&[
+        "-C",
+        main.to_str().expect("utf8"),
+        "worktree",
+        "remove",
+        "--",
+        "wt",
+    ]);
+    let plan = || {
+        return plan_with_real_git(
+            words.as_slice(),
+            isolated_overlay().as_slice(),
+            stand_in.clone(),
+            words.clone(),
+            &strip_wrapper_controls(words.as_slice()).layout,
+            &StartDirectory::at(main.as_path()),
+        );
+    };
+    let first: Action = plan();
+    assert!(!registration.exists(), "the audit ran the other Git");
+    assert!(!worktree.exists(), "the other Git removed the folder");
+    let Action::Exit {
+        code,
+        stdout,
+        stderr,
+    } = first
+    else {
+        panic!("the first command saw the worktree and both names are gone: {first:?}");
+    };
+    assert_eq!(code, 0, "{stderr}");
+    assert!(stdout.is_empty(), "{stdout}");
+    assert!(stderr.contains("nothing was removed here"), "{stderr}");
+    assert!(
+        stderr.contains(worktree.to_str().expect("utf8")),
+        "{stderr}"
+    );
+    let again: Action = plan();
+    assert!(
+        matches!(
+            again,
+            Action::Forward { .. } | Action::ForwardSettled { .. }
+        ),
+        "a fresh command never saw that worktree: {again:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The service finishes while the wrapper checks the objects a removal could strand.
+/// Why:
+///  A missing index after that check is no reason to advise force when both worktree and registration have gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(runWhileAnotherGitFinishesAtTheObjectRead()).toExitWith(0);
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn a_removal_the_service_finished_during_the_proof_reports_success() {
+    let root: PathBuf = fixture("forward-removal-finished-during-proof");
+    let (main, common) = source(root.as_path());
+    git(
+        main.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../wt"],
+    );
+    let worktree: PathBuf = std::fs::canonicalize(root.join("wt")).expect("canonical worktree");
+    let registration: PathBuf = common.join("worktrees/wt");
+    let facts: CopyFacts = removal_facts(main.as_path(), common.as_path(), worktree.as_path());
+    let stand_in: PathBuf =
+        git_that_finishes_the_removal_at_a_read(root.as_path(), "rev-list --objects");
+    let finished: ForwardedRun = run_forwarded_git_with_its_own_steps(
+        stand_in.as_path(),
+        arguments(&[
+            "-C",
+            main.to_str().expect("utf8"),
+            "worktree",
+            "remove",
+            worktree.to_str().expect("utf8"),
+        ])
+        .as_slice(),
+        isolated_overlay().as_slice(),
+        Some(&facts),
+        TheRunsOwnSteps {
+            the_bound_slots_removal: &|_request: &TheSlotRemoval<'_>| {
+                return Option::<BoundSlotRemovalAnswer>::None;
+            },
+            stop_units: &|_about: &WorktreeAboutToGo| {},
+        },
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    );
+    assert!(!registration.exists(), "the proof ran the other Git");
+    assert!(!worktree.exists(), "the other Git removed the folder");
+    assert_eq!(finished, ForwardedRun::Ran(0));
+    remove(root.as_path());
+}
