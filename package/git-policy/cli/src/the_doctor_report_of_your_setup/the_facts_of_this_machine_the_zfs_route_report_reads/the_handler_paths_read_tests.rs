@@ -262,6 +262,48 @@ fn write_the_handlers(places: &TheRoutePlaces) {
     }
 }
 
+/// What:
+///  A packaged ZED enabled by the ZFS target and a folder naming only its own needs.
+/// Why:
+///  The CachyOS guest linked the service from zfs.target.wants.
+///  A service's own wants folder says what that service starts and cannot prove the reverse.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(report({ wantedBy: 'zfs.target' }).zedEnabled).toBe(true);
+/// ```
+#[test]
+fn the_zfs_target_enables_the_installed_zed_unit() {
+    let root = fixture("doctor-zfs-target-wants-zed");
+    let places = TheRoutePlaces::under(root.as_path());
+    write_the_handlers(&places);
+    let unit = root.join("usr/lib/systemd/system/zfs-zed.service");
+    write_file(&unit, "[Install]\nWantedBy=zfs.target\n");
+    let etc = root.join("etc/systemd/system");
+    let link = etc.join("zfs.target.wants/zfs-zed.service");
+    let check = || {
+        let mut unread = Vec::new();
+        let handler = the_handler_paths_read(&places, &mut unread);
+        assert!(unread.is_empty(), "{unread:?}");
+        return handler.wiring.zed_enabled;
+    };
+    std::fs::create_dir_all(etc.join("zfs.target.wants")).expect("a target's wants folder");
+    assert!(!check(), "there is no link");
+    std::os::unix::fs::symlink(&unit, &link).expect("the installed unit");
+    assert!(check(), "the ZFS target wants ZED");
+    std::fs::remove_file(&link).expect("remove the fixture link");
+    std::fs::create_dir_all(etc.join("zfs-zed.service.wants")).expect("the service's dependencies");
+    assert!(!check(), "the unit's own dependencies never enable it");
+    std::os::unix::fs::symlink(etc.join("missing.service"), &link).expect("a dangling link");
+    assert!(!check(), "a dangling link cannot enable ZED");
+    std::fs::remove_file(&link).expect("remove the dangling link");
+    write_file(&link, "[Unit]\nDescription=An ordinary file\n");
+    assert!(!check(), "a regular file cannot stand in for the link");
+    std::fs::remove_file(&link).expect("remove the regular file");
+    std::os::unix::fs::symlink(&places.configuration, &link).expect("another existing file");
+    assert!(!check(), "an unrelated file cannot enable ZED");
+}
+
 /// One file with the mode every fixture's file carries before a control changes
 /// it.
 fn write_file(
