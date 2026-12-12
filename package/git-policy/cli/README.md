@@ -3992,7 +3992,8 @@ Check the mounted state and receipt before asking for a different operation.
 The [timing decision](../../../doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md)
 records the worktree counts and the cost of a request that cannot finish.
 The `native:build:zfs-retry-measurement` task builds a separate binary for disposable fixtures.
-To read timing overrides, the build needs both `zfs-lost-event-nudge` and `test-only-switches`.
+To read timing overrides,
+the build needs both `zfs-lost-event-nudge` and `test-only-switches`.
 It reads `CLI_GIT_TEST_ONLY_ZFS_RETRY_FIRST_MS`,
 `CLI_GIT_TEST_ONLY_ZFS_RETRY_LONGEST_MS` and `CLI_GIT_TEST_ONLY_ZFS_RETRY_WAIT_MS`.
 A complete override supplies positive milliseconds and a longest gap at least as long as the first.
