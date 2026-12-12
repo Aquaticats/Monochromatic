@@ -1417,13 +1417,60 @@ fn start_capped_and_quiet(
     root: &Path,
     path_variable: &str,
 ) -> (Child, PathBuf) {
+    // What:     Make this test process the adopting parent of the tool when the shadow dies.
+    // Why:      A dead tool can keep a /proc entry until its new parent collects the status.
+    // The container's first process can leave it there for the rest of the run.
+    // SAFETY: PR_SET_CHILD_SUBREAPER takes a scalar long and accesses no pointer.
+    let adopted = unsafe { libc::prctl(libc::PR_SET_CHILD_SUBREAPER, 1 as libc::c_long) };
+    assert_eq!(adopted, 0, "adopt the tool: {}", std::io::Error::last_os_error());
+    // Write the number only once both sides of the printing pipeline have finished.
+    // Then the signal can only reach the shadow and the stand-in whose status this test collects.
     let pid_file: PathBuf = root.join("tool-pid");
     let body: String = format!(
-        "printf '%s\\n' \"$$\" > '{}'\n{}\nexec sleep 30",
-        pid_file.display(),
-        printing(MAX_OUTPUT_BYTES + 1)
+        "{}\nprintf '%s\\n' \"$$\" > '{}'\nexec sleep 30",
+        printing(MAX_OUTPUT_BYTES + 1),
+        pid_file.display()
     );
     return start_in_its_own_group(root, path_variable, &body);
+}
+
+/// What:
+/// Collect the adopted tool's status if it has exited, checking the signal that stopped it.
+/// Why:
+/// A wait on the tool's own number distinguishes a live process from a dead one awaiting collection.
+/// The control that signals only the shadow must find the tool alive until its own cleanup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const status = tryWaitForChild(tool);
+/// if (status === undefined) return false;
+/// expect(status.signal).toBe('SIGKILL');
+/// return true;
+/// ```
+fn collected_killed_tool(tool: i32) -> bool {
+    let mut status: libc::c_int = 0;
+    // SAFETY: The number is the stand-in's own, and status is writable through the call.
+    let waited = unsafe { libc::waitpid(tool, &raw mut status, libc::WNOHANG) };
+    if waited == 0 {
+        return false;
+    }
+    assert_eq!(waited, tool, "wait for tool {tool}: {}", std::io::Error::last_os_error());
+    assert!(libc::WIFSIGNALED(status), "tool {tool} exited with status {status}");
+    assert_eq!(libc::WTERMSIG(status), libc::SIGKILL, "tool {tool}");
+    return true;
+}
+
+/// Wait for delivery within the same bound used to observe the tool's start.
+/// A missing exit is a failure even on a system whose process table changes slowly.
+fn collect_the_tool_after_the_group_signal(tool: i32) {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while !collected_killed_tool(tool) {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the tool {tool} outlived a SIGKILL sent to the search's whole process group"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
 }
 
 /// A `kill -9` of the search alone leaves the tool it started running:
@@ -1433,21 +1480,19 @@ fn start_capped_and_quiet(
 #[test]
 fn a_kill_of_the_search_alone_leaves_a_quiet_tool_running() {
     let (root, path_variable) = make_world();
-    // What:     `start_standing_tool` here starts the stand-in that prints past the cap and then sleeps, so the cap
+    // What:     `start_capped_and_quiet` starts the stand-in that prints past the cap and then sleeps, so the cap
     // has fired and the tool is quiet when the signal arrives.
     // Why:      The measurement must be of a capped search, which is the case the README describes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const { child, pidFile } = startStandingTool(root, pathVariable);
+    // const { child, pidFile } = startCappedAndQuiet(root, pathVariable);
     // ```
     let (mut child, pid_file) = start_capped_and_quiet(root.path(), &path_variable);
     let tool_number: i32 =
         wait_for_the_tool(&pid_file).expect("the stand-in must write its process number");
     // The shadow's process number is the group number, because the start made it the group's leader.
     let group_number: i32 = child.id() as i32;
-    // A pause lets the stand-in print past the cap and reach its sleep, so the signal lands while the shadow waits.
-    std::thread::sleep(std::time::Duration::from_millis(300));
     // What:     `libc::kill(group_number, libc::SIGKILL)` is `kill -9 <shadow pid>`, the signal that only the shadow
     // receives.
     // Why:      The case is what a caller who knows only the search's number can do.
@@ -1460,16 +1505,15 @@ fn a_kill_of_the_search_alone_leaves_a_quiet_tool_running() {
         libc::kill(group_number, libc::SIGKILL);
     }
     let _ = child.wait().expect("wait for the shadow");
-    std::thread::sleep(std::time::Duration::from_millis(300));
-    let tool_still_there: bool = still_running(tool_number);
-    // The tool this case left behind is ended by the group number the case itself created, before the case answers.
+    assert!(
+        !collected_killed_tool(tool_number),
+        "the tool must outlive a SIGKILL sent to the search alone, which is what the README states"
+    );
+    // End and collect the tool the control deliberately left running.
     unsafe {
         libc::kill(-group_number, libc::SIGKILL);
     }
-    assert!(
-        tool_still_there,
-        "the tool must outlive a SIGKILL sent to the search alone, which is what the README states"
-    );
+    collect_the_tool_after_the_group_signal(tool_number);
 }
 
 /// A `kill -9` of the search's whole process group ends the tool too:
@@ -1482,7 +1526,6 @@ fn a_kill_of_the_searches_process_group_ends_the_tool_too() {
     let tool_number: i32 =
         wait_for_the_tool(&pid_file).expect("the stand-in must write its process number");
     let group_number: i32 = child.id() as i32;
-    std::thread::sleep(std::time::Duration::from_millis(300));
     // What:     The negative process number is how `kill(2)` sends a signal to every process of a group, which is what
     // `kill -9 -- -<group>` does.
     // Why:      A reader whose caller signals a whole group must learn that the tool does not survive it.
@@ -1495,11 +1538,7 @@ fn a_kill_of_the_searches_process_group_ends_the_tool_too() {
         libc::kill(-group_number, libc::SIGKILL);
     }
     let _ = child.wait().expect("wait for the shadow");
-    std::thread::sleep(std::time::Duration::from_millis(300));
-    assert!(
-        !still_running(tool_number),
-        "the tool must not outlive a SIGKILL sent to the search's whole process group"
-    );
+    collect_the_tool_after_the_group_signal(tool_number);
 }
 
 /// The control for a carried signal:
