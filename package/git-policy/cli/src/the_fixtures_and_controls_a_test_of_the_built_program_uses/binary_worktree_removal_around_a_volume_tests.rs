@@ -564,8 +564,8 @@ fn a_volume_the_ignore_rules_do_not_cover_refuses_without_force_and_is_left_with
     let said: String = stderr_of(&refused);
     assert_eq!(refused.code, Some(1), "a refusal changes nothing: {said}");
     assert!(
-        said.contains("this removal changed nothing"),
-        "the refusal says what the command did: {said}"
+        said.matches("this removal changed nothing").count() == 1,
+        "the refusal says once what the command did: {said}"
     );
     assert!(
         said.contains(volume.to_str().expect("a UTF-8 fixture path")),
@@ -1237,5 +1237,55 @@ fn a_worktree_removed_in_the_second_it_was_added_goes_around_its_volume() {
         !listing(&fixture, repo.as_path()).contains("/topic\n"),
         "Git no longer lists the worktree"
     );
+    remove(&fixture);
+}
+
+/// What:
+///  A subvolume with a registered submodule keeps its worktree and its repository and prints one reason.
+/// Why:
+///  An ordinary folder goes straight to Git. Only the subvolume runs the checks before a destroy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const volume = await addWorktree();
+/// const repository = registerSubmodule(volume);
+/// expect(refusalCount(remove(volume))).toBe(1);
+/// expect(repository.head).toExist();
+/// ```
+#[test]
+fn a_subvolume_whose_registration_keeps_a_submodule_is_refused_once() {
+    let name: &str = "removal-with-registered-submodule";
+    let fixture: Fixture = fixture(name);
+    if !on_btrfs_or_acknowledged(&fixture, name) {
+        remove(&fixture);
+        return;
+    }
+    let repo: PathBuf = a_repository_with_rules(&fixture, "");
+    let added: Observed = run_wrapped(
+        &fixture,
+        &repo,
+        &["worktree", "add", "--quiet", "-b", "topic", "../topic"],
+    );
+    assert_eq!(added.code, Some(0), "{}", stderr_of(&added));
+    let topic: PathBuf = fixture.root.join("topic");
+    assert!(is_subvolume_root(&topic).expect("probe"));
+    age_tracked_files(&fixture, &topic);
+    let registration: String =
+        String::from_utf8(git(&fixture, &topic, &["rev-parse", "--absolute-git-dir"]).stdout)
+            .expect("the fixture's Git directory");
+    let library: PathBuf = Path::new(registration.trim_end()).join("modules/library");
+    std::fs::create_dir_all(&library).expect("a repository in the registration");
+    git(&fixture, &library, &["init", "--quiet", "--bare"]);
+    let refused: Observed = run_wrapped(&fixture, &repo, &["worktree", "remove", "../topic"]);
+    let said: String = stderr_of(&refused);
+    assert_eq!(refused.code, Some(1), "{said}");
+    assert_eq!(
+        said.matches("keeps the `modules` folder").count(),
+        1,
+        "only the caller reports the refusal: {said}",
+    );
+    assert!(topic.join("tracked.txt").is_file());
+    assert!(library.join("HEAD").is_file());
+    assert!(listing(&fixture, &repo).contains("/topic\n"));
     remove(&fixture);
 }
