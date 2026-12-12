@@ -4856,6 +4856,7 @@ The connectivity check passed and the strict check reached the historical tree r
 Remove the rule and reload the profile to withdraw access.
 A cold boot remains untested.
 This record is unapproved.
+
 ## Git verifying a release against a disposable public keyring at 2026-12-12T16:01:06-05:00
 
 This record is unapproved.
