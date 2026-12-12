@@ -461,7 +461,10 @@ fn a_truncated_or_malformed_loose_object_is_not_confirmed_as_a_commit() {
 /// const delta = gitObjects.find(object => object.type === 'commit' && object.deltaBase);
 /// checkBase(delta.name, 'stored as a delta');
 /// ```
-fn check_delta_base(offset_setting: &str, expected_kind: &str) {
+fn check_delta_base(
+    offset_setting: &str,
+    expected_kind: &str,
+) {
     use crate::git_objects::confirm_commit;
 
     let fixture = fixture("topic");
@@ -494,8 +497,14 @@ fn check_delta_base(offset_setting: &str, expected_kind: &str) {
     assert_eq!(selected.git_starts, 1, "one batch confirms the commit");
     let reason = confirm_commit(&common, name).expect_err("Git must resolve the delta");
     assert!(reason.contains(name), "{reason}");
-    assert!(reason.contains(".pack") && reason.contains("offset"), "{reason}");
-    assert!(reason.contains("stored as a delta") && reason.contains(expected_kind), "{reason}");
+    assert!(
+        reason.contains(".pack") && reason.contains("offset"),
+        "{reason}"
+    );
+    assert!(
+        reason.contains("stored as a delta") && reason.contains(expected_kind),
+        "{reason}"
+    );
 }
 
 /// Both ways of referring to the base of a delta must explain the fallback in the command's log.
