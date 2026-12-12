@@ -525,6 +525,16 @@ or a Java major line such as `21`).
   When no release carries an asset at all,
   the lookup fails naming every release it walked past,
   and says so when the search stopped at its page cap.
+- A release answer whose `assets` field is missing,
+  null or not a list is an invalid answer,
+  not a release that lists no asset:
+  whether it is the release `releases/latest` returned or one the fallback considers as an answer,
+  the lookup fails with a sentence naming the release and the field,
+  and no older version is selected or locked on the strength of it.
+  That failure follows "A tool whose lookup fails is held":
+  a plain `update` holds the tool's row,
+  and a named `update` or `install` writes nothing and ends 1.
+  Only a real `"assets": []` is an empty release the fallback answers.
 - A platform with no matching asset is left out of the lock
   and fails at `install` with a refusal naming the platform,
   the rule that left the row out,
