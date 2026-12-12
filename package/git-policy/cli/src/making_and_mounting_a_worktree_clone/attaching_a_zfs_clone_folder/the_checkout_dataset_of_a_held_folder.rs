@@ -16,6 +16,8 @@
 use super::attach_the_clones_words::ZFS_FILE_SYSTEM_TYPE;
 use super::attached_mount_identity::mount_facts_of;
 use super::clone_folder_identity::CloneFolderIdentity;
+use super::clone_slot_walk_names::WORKTREES_PARENT_NAMES;
+use super::clone_slot_walk_refusals::{WalkRefusal, WalkRefusalReason};
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::{
     mount_id_of,
     observed_path,
@@ -57,7 +59,7 @@ fn source_of_checkout<'mount>(
         || mount.optional_field(UNBINDABLE).is_some()
     {
         return Err(Error::other(format!(
-            "the checkout at {} must be a whole private ZFS mount. Mount {} has root {} and propagation fields {:?}. Check the checkout mount and the startup service before trying again.",
+            "the checkout at {} must be a whole private ZFS mount. Mount {} has root {} and propagation fields {:?}. Have the administrator verify the mounted dataset and restore a private mount of its root at the checkout before restarting the service. Keep the recorded folder identities.",
             canonical.display(),
             mount.mount_id,
             mount.root.display(),
@@ -109,7 +111,54 @@ pub(super) fn capture_parent(
     checkout: &File,
     parent: &File,
     canonical: &Path,
-) -> Result<CloneFolderIdentity> {
+) -> std::result::Result<CloneFolderIdentity, WalkRefusal> {
+    let checkout_guid = held_checkout_guid(checkout, parent, canonical)
+        .map_err(|error| return refused_mount(canonical, &error))?;
+    let fields = CloneFolderIdentity::capture(parent).map_err(|error| {
+        return WalkRefusal {
+            component: WORKTREES_PARENT_NAMES.join("/"),
+            reason: WalkRefusalReason::UnreadableFields,
+            detail: error.to_string(),
+        };
+    })?;
+    return Ok(CloneFolderIdentity {
+        checkout_guid,
+        ..fields
+    });
+}
+
+/// What:
+///  Keep the mount's refusal separate from an unreadable folder identity.
+/// Why:
+///  Even a completely readable folder can be on a mount that cannot prove the checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reason = refusedMount(checkout, error);
+/// ```
+fn refused_mount(canonical: &Path, error: &Error) -> WalkRefusal {
+    return WalkRefusal {
+        component: canonical.display().to_string(),
+        reason: WalkRefusalReason::UnverifiedCheckoutMount,
+        detail: error.to_string(),
+    };
+}
+
+/// What:
+///  Return a GUID only for a whole private ZFS checkout.
+///
+/// Why:
+///  A non-ZFS folder still uses the device comparison while a failed proof must stop the walk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const guid = heldCheckoutGuid(checkout, parent, canonical);
+/// ```
+fn held_checkout_guid(
+    checkout: &File,
+    parent: &File,
+    canonical: &Path,
+) -> Result<Option<NonZeroU64>> {
     let number = mount_id_of(checkout)?;
     if mount_id_of(parent)? != number || observed_path(checkout)? != canonical {
         return Err(Error::other(format!(
@@ -119,7 +168,7 @@ pub(super) fn capture_parent(
     }
     let mount = mount_facts_of(number).map_err(|refusal| return Error::other(refusal.message()))?;
     let Some(source) = source_of_checkout(&mount, canonical)? else {
-        return CloneFolderIdentity::capture(parent);
+        return Ok(None);
     };
     let guid = checkout_guid(source)?;
     let fresh = mount_facts_of(number).map_err(|refusal| return Error::other(refusal.message()))?;
@@ -131,10 +180,7 @@ pub(super) fn capture_parent(
             canonical.display()
         )));
     }
-    return Ok(CloneFolderIdentity {
-        checkout_guid: Some(guid),
-        ..CloneFolderIdentity::capture(parent)?
-    });
+    return Ok(Some(guid));
 }
 
 /// What:

@@ -210,6 +210,7 @@ fn the_unproved_reasons_are_the_unreadable_ones() {
     assert!(walk_refusal_is_unproved(
         WalkRefusalReason::UnreadableFields
     ));
+    assert!(walk_refusal_is_unproved(WalkRefusalReason::UnverifiedCheckoutMount));
     assert!(walk_refusal_is_unproved(WalkRefusalReason::Checkout));
     assert!(!walk_refusal_is_unproved(WalkRefusalReason::Missing));
     assert!(!walk_refusal_is_unproved(WalkRefusalReason::LinkInTheWay));

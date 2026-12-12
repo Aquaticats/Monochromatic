@@ -256,9 +256,8 @@ impl ProbeRefusal {
                 checkout.display()
             ),
         };
-        // The two causes above carry their own ways forward, so the tail names only what the sweep did and when it runs
-        // again; the causes before them are answered by the probe's own mode and the pool's key. The verdict's sentence
-        // ends a sentence of its own, so its tail follows with one space and not a second full stop.
+        // An unsuccessful checkout walk already gives the remedy for that checkout.
+        // Keep the probe and key advice for failures before the checkout check.
         let (separator, tail): (&str, String) = match self {
             ProbeRefusal::TheCoveredEntryIs {
                 ..
@@ -268,10 +267,11 @@ impl ProbeRefusal {
                     "The sweep read no clone's mount intent, so nothing was enumerated, attached, unmounted or recorded, and every clone's mount intent stands untouched; the sweep runs again on a ZED event, the checkout provider's post-key-load hook, or a caller's sweep nudge.",
                 ),
             ),
-            ProbeRefusal::TheAccountHoldingTheCheckout {
+            ProbeRefusal::CheckoutNotReady { .. }
+            | ProbeRefusal::TheAccountHoldingTheCheckout {
                 ..
             } => (
-                ". ",
+                if cause.ends_with('.') { " " } else { ". " },
                 String::from(
                     "Nothing was enumerated, attached, unmounted or recorded, and every clone's mount intent stands untouched; the sweep runs again on a ZED event, the checkout provider's post-key-load hook, or a caller's sweep nudge.",
                 ),

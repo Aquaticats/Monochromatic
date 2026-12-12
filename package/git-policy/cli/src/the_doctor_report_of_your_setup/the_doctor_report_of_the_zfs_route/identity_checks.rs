@@ -144,13 +144,14 @@ pub struct SlotIdentityFacts {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const unproved = (reason) => ['unreadable', 'unreadable-fields', 'checkout'].includes(reason);
+/// const unproved = (reason) => ['unreadable', 'unreadable-fields', 'unverified-checkout-mount', 'checkout'].includes(reason);
 /// ```
 pub fn walk_refusal_is_unproved(reason: WalkRefusalReason) -> bool {
     return matches!(
         reason,
         WalkRefusalReason::Unreadable
             | WalkRefusalReason::UnreadableFields
+            | WalkRefusalReason::UnverifiedCheckoutMount
             | WalkRefusalReason::Checkout
     );
 }

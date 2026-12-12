@@ -111,14 +111,7 @@ pub fn hold_the_worktrees_parent(checkout: &Path) -> Result<HeldWorktreesParent,
                 },
             };
         })?;
-    let identity: CloneFolderIdentity = capture_parent(&checkout_handle, &parent, &canonical)
-        .map_err(|error| {
-            return WalkRefusal {
-                component: WORKTREES_PARENT_NAMES.join("/"),
-                reason: WalkRefusalReason::UnreadableFields,
-                detail: error.to_string(),
-            };
-        })?;
+    let identity: CloneFolderIdentity = capture_parent(&checkout_handle, &parent, &canonical)?;
     let canonical_folder: PathBuf = canonical
         .join(WORKTREES_PARENT_NAMES[0])
         .join(WORKTREES_PARENT_NAMES[1]);

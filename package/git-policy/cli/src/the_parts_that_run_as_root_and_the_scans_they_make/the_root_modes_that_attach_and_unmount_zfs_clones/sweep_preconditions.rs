@@ -127,7 +127,8 @@ pub fn checkout_state(
             | WalkRefusalReason::BoundaryCrossed
             | WalkRefusalReason::NotAPlainName
             | WalkRefusalReason::Unreadable
-            | WalkRefusalReason::UnreadableFields => ReadyState::Unknown,
+            | WalkRefusalReason::UnreadableFields
+            | WalkRefusalReason::UnverifiedCheckoutMount => ReadyState::Unknown,
         };
         return (state, said);
     }
@@ -139,7 +140,7 @@ pub fn checkout_state(
         return (
             ReadyState::NotReady,
             format!(
-                "the checkout's own mount is `{}`, so it is shared and a mount made on it is delivered to another namespace; this route requires a not-shared immediate parent",
+                "the checkout's own mount is `{}`, so a mount made on it reaches another namespace. Have the administrator restore private propagation on the checkout before retrying",
                 mount.shared.as_deref().unwrap_or("shared")
             ),
         );

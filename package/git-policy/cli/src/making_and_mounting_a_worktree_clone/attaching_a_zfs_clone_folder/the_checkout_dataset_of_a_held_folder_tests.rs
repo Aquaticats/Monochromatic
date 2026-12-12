@@ -8,7 +8,7 @@
 //! assert.equal(sourceOfCheckout(checkoutMount, checkout), checkoutDataset);
 //! ```
 
-use super::source_of_checkout;
+use super::{refused_mount, source_of_checkout};
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{
     MountFacts,
     parse_mount_table,
@@ -71,9 +71,15 @@ fn only_a_private_mount_can_supply_a_checkout_guid() {
     ] {
         let mount = checkout_mount("/", propagation);
         assert_eq!(mount.optional_fields.join(" "), propagation.trim());
-        assert!(
-            source_of_checkout(&mount, Path::new(CHECKOUT)).is_err(),
-            "propagation field {propagation} must never supply a checkout proof"
-        );
+        let error = source_of_checkout(&mount, Path::new(CHECKOUT))
+            .expect_err("a non-private mount must never supply a checkout proof");
+        let said = refused_mount(Path::new(CHECKOUT), &error).message();
+        assert!(said.contains(CHECKOUT));
+        assert!(said.contains("private mount"));
+        for field in &mount.optional_fields {
+            assert!(said.contains(field), "{said}");
+        }
+        assert!(!said.contains("ACL"), "{said}");
+        assert!(!said.contains(".."), "{said}");
     }
 }

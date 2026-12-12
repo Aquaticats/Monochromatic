@@ -59,6 +59,8 @@ pub enum WalkRefusalReason {
     /// its identity,
     /// its mount or the path its descriptor names.
     UnreadableFields,
+    /// The checkout mount or its dataset could not establish the parent's identity.
+    UnverifiedCheckoutMount,
     /// The checkout path is not the canonical path it names:
     /// a link or another name stands between.
     NotTheCanonicalPath,
@@ -120,6 +122,10 @@ impl WalkRefusal {
             WalkRefusalReason::UnreadableFields => format!(
                 "{subject} was opened, and its own facts could not be read: {}. Ways forward: run the command again; when the read keeps failing, check that this process can read the kernel's `/proc` entries for the folder and that its access and default ACLs fit the bound a read accepts, and report the answer the system gave.",
                 self.detail
+            ),
+            WalkRefusalReason::UnverifiedCheckoutMount => format!(
+                "Could not verify the checkout mount at {subject}. {}. See the service journal for the mount and dataset checks.",
+                self.detail.trim_end_matches('.')
             ),
             WalkRefusalReason::NotTheCanonicalPath => format!(
                 "the checkout {subject} is not the canonical path it names, so this walk would have to resolve a path the account can change: {}. Ways forward: run the command with the checkout's own canonical path, whose ancestors are real directories and which is what `git rev-parse --show-toplevel` prints; nothing here is attached through a resolved path.",

@@ -139,7 +139,7 @@ fn hold_the_walk(
 ) -> Result<HeldCloneSlot, CloneSlotRefusal> {
     let parent_identity: CloneFolderIdentity =
         capture_parent(&checkout_handle, &parent, &canonical)
-            .map_err(|error| return fields_refusal(".claude/worktrees", &error))?;
+            .map_err(CloneSlotRefusal::Walk)?;
     let slot_name: &OsStr = OsStr::new(request.slot);
     let component: String = slot_component(request.slot);
     if let Some(refusal) = slot_name_walk_refusal(component.as_str(), request.slot) {
