@@ -126,14 +126,21 @@ fn the_verified_store(
     mounts: &[MountFacts],
     tree: &MeasuredTree,
 ) -> Result<String, String> {
-    let Some(home) = places.home.as_deref().filter(|home| return home.is_absolute()) else {
+    let Some(home) = places
+        .home
+        .as_deref()
+        .filter(|home| return home.is_absolute())
+    else {
         return Err(String::from(
             "the environment names no absolute home, so the pnpm store for the Sanoid check cannot be located",
         ));
     };
     let store: PathBuf = home.join(STORE_FROM_HOME);
     let resolved: PathBuf = store.canonicalize().map_err(|error| {
-        return format!("the pnpm store at {} could not be resolved ({error})", store.display());
+        return format!(
+            "the pnpm store at {} could not be resolved ({error})",
+            store.display()
+        );
     })?;
     let Some(path) = resolved.to_str() else {
         return Err(format!(
@@ -142,7 +149,9 @@ fn the_verified_store(
         ));
     };
     if !resolved.is_dir() {
-        return Err(format!("the pnpm store at {path} is not a readable directory"));
+        return Err(format!(
+            "the pnpm store at {path} is not a readable directory"
+        ));
     }
     let Some(mount) = mount_holding(mounts, &resolved) else {
         return Err(format!(

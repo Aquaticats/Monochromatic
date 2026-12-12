@@ -419,6 +419,14 @@ fn the_sanoid_report_names_the_configuration_that_could_not_be_read() {
         .find(|report| return report.check == Check::Sanoid)
         .expect("the report includes Sanoid");
     assert!(coverage.unknown(), "{}", coverage.line());
-    assert!(coverage.line().contains("/etc/sanoid/sanoid.conf"), "{}", coverage.line());
-    assert!(coverage.line().contains("could not be read"), "{}", coverage.line());
+    assert!(
+        coverage.line().contains("/etc/sanoid/sanoid.conf"),
+        "{}",
+        coverage.line()
+    );
+    assert!(
+        coverage.line().contains("could not be read"),
+        "{}",
+        coverage.line()
+    );
 }

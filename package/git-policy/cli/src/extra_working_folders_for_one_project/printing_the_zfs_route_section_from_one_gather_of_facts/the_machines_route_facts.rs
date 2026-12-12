@@ -317,11 +317,8 @@ pub(crate) fn the_machines_route_facts(
         datasets: datasets.as_slice(),
         unread: &mut unread,
     });
-    let boot_protection = the_protection_of_the_covered_entry(
-        layout.checkout.as_path(),
-        reads.entry,
-        &mut unread,
-    );
+    let boot_protection =
+        the_protection_of_the_covered_entry(layout.checkout.as_path(), reads.entry, &mut unread);
     let cancel_command = the_cancel_command();
     let sanoid = the_sanoid_coverage_read(places, &mounts.rows, tree);
     // What:     the one record the route's boot gate reads, read at the path the places name.

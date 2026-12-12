@@ -284,12 +284,12 @@ fn the_reply_for(
         Reading::Missing {
             why,
         } => Err(format!(
-                "`{dataset}` was listed in the pool and its own reply is missing ({why}), so whether it lies inside the checkout is unproved"
+            "`{dataset}` was listed in the pool and its own reply is missing ({why}), so whether it lies inside the checkout is unproved"
         )),
         Reading::Unreadable {
             why,
         } => Err(format!(
-                "`{dataset}` could not be read ({why}), so whether its mountpoint lies inside the checkout is unproved"
+            "`{dataset}` could not be read ({why}), so whether its mountpoint lies inside the checkout is unproved"
         )),
     };
 }
@@ -315,7 +315,10 @@ fn the_measurement_of(
     let auto_snapshot: Option<String> = match marker {
         PropertyValue::Absent => None,
         PropertyValue::Text(value) => Some(value),
-        PropertyValue::Number(_) | PropertyValue::Unreadable { .. } => {
+        PropertyValue::Number(_)
+        | PropertyValue::Unreadable {
+            ..
+        } => {
             return Err(format!(
                 "the snapshot marker on {} could not be read as text ({})",
                 facts.name,
