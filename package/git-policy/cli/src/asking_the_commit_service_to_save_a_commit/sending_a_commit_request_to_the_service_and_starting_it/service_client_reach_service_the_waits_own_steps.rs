@@ -215,12 +215,13 @@ pub(crate) fn reach(
                     refused_here = true;
                     // Only an empty address after the retirement request licenses this start.
                     // The normal starter shares its marker with concurrent commands and checks the address again.
-                    if may_replace && let Activation::ByWrapper(host) = &config.activation {
+                    if may_replace
+                        && let Activation::ByWrapper(host) = &config.activation
+                        && let Some(remaining) = config.start_wait.checked_sub(started.elapsed())
+                        && !remaining.is_zero()
+                    {
                         may_replace = false;
-                        super::service_server_start_by_the_wrapper::start_the_server_within(
-                            host,
-                            config.start_wait.saturating_sub(started.elapsed()),
-                        )?;
+                        super::service_server_start_by_the_wrapper::start_the_server_within(host, remaining)?;
                         continue;
                     }
                 }

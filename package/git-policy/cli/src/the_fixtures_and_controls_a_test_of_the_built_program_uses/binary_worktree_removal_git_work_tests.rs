@@ -504,11 +504,13 @@ fn a_submodule_repository_in_the_registration_is_reported_once_and_kept() {
     git(&fixture, &submodule, &["init", "--quiet", "--bare"]);
     let observed: Observed = run_wrapped(&fixture, &repo, &["worktree", "remove", "../topic"]);
     let said: String = stderr_of(&observed);
-    assert_eq!(observed.code, Some(1), "{said}");
+    // Git owns an ordinary directory. A subvolume reaches the wrapper's separate check before a destroy.
+    assert_eq!(observed.code, Some(128), "{said}");
     assert_eq!(
-        said.matches("keeps the `modules` folder").count(),
+        said.matches("working trees containing submodules cannot be moved or removed")
+            .count(),
         1,
-        "the caller reports the refusal once: {said}",
+        "Git reports the refusal once: {said}",
     );
     assert!(topic.join("tracked.txt").is_file());
     assert!(submodule.join("HEAD").is_file());

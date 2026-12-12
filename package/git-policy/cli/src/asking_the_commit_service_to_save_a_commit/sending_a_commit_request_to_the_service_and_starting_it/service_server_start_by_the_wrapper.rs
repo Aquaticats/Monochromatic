@@ -339,6 +339,7 @@ pub(crate) fn start_seamed(
 fn not_greeted(
     program: &Path,
     log: &Path,
+    wait: Duration,
 ) -> String {
     return format!(
         "the commit service of this worktree was started and sent no greeting within {} seconds, so this command was not \
@@ -346,7 +347,7 @@ fn not_greeted(
          files it needs to load never reaches its first line: a limit on open files is what refuses it. This command's \
          limit on open files is {}, which `ulimit -n` prints and raises when it is given another number. Its output is in \
          {}; if it says nothing, remove that file and the address beside it and run the command again",
-        START_WAIT.as_secs(),
+        wait.as_secs_f64(),
         program.display(),
         // What: `getrlimit` reads the two bounds this process holds on one resource, and `.current` is the soft one, which
         //       is the bound a new open is refused by; `None` there means the account sets no bound at all, and `unlimited`
@@ -403,6 +404,7 @@ pub(super) fn start_the_server_within(
         StartAttempt::DidNotGreet(log) => Err(ClientFailure::CouldNotStart(not_greeted(
             server.program.as_path(),
             log.as_path(),
+            wait,
         ))),
     };
 }

@@ -817,6 +817,9 @@ fn serve_until_the_client_asks_for_retirement(
         stream
             .set_read_timeout(Some(bound))
             .expect("bound the read");
+        stream
+            .set_nonblocking(false)
+            .expect("read the line with a timeout");
         if let Err(error) = writeln!(stream, "{greeting}") {
             assert!(
                 matches!(
@@ -876,6 +879,9 @@ fn the_first_commit_after_a_release_starts_its_own_replacement_service() {
     );
     assert_eq!(subject(&fixture, repo.as_path()), "subject");
     assert_eq!(git_text(&fixture, &repo, &["rev-parse", "HEAD^"]), before);
+    let log: String =
+        std::fs::read_to_string(the_log_beside(&runtime, &repo)).expect("replacement log");
+    assert_eq!(log.matches("started release=").count(), 1, "{log}");
     assert!(the_address_is_there(&address));
     leave(&address, runtime.as_path(), &fixture);
 }
