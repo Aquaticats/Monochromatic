@@ -1304,24 +1304,39 @@ fn an_absolute_directory_change_can_leave_an_inherited_folder() {
     let inherited: Command = build_command(&context, &request);
     assert_eq!(inherited.get_current_dir(), None);
     assert!(
-        inherited
-            .get_args()
-            .collect::<Vec<_>>()
-            .ends_with(&request.full_arguments(&context.global_prefix).iter().map(OsString::as_os_str).collect::<Vec<_>>())
+        inherited.get_args().collect::<Vec<_>>().ends_with(
+            &request
+                .full_arguments(&context.global_prefix)
+                .iter()
+                .map(OsString::as_os_str)
+                .collect::<Vec<_>>()
+        )
     );
 
     let another: PathBuf = here.join("separate-request");
     let explicit: GitRequest = GitRequest::new(&another, &["status"]);
-    assert_eq!(build_command(&context, &explicit).get_current_dir(), Some(another.as_path()));
-    let plain = GitRequest { without_prefix: true, ..request.clone() };
-    assert_eq!(build_command(&context, &plain).get_current_dir(), Some(here.as_path()));
+    assert_eq!(
+        build_command(&context, &explicit).get_current_dir(),
+        Some(another.as_path())
+    );
+    let plain = GitRequest {
+        without_prefix: true,
+        ..request.clone()
+    };
+    assert_eq!(
+        build_command(&context, &plain).get_current_dir(),
+        Some(here.as_path())
+    );
     for prefix in [
         vec!["-C", "relative", "-C", "/checkout"],
         vec!["-c", "-C", "--bare"],
         vec![],
     ] {
         context.global_prefix = prefix.into_iter().map(OsString::from).collect();
-        assert_eq!(build_command(&context, &request).get_current_dir(), Some(here.as_path()));
+        assert_eq!(
+            build_command(&context, &request).get_current_dir(),
+            Some(here.as_path())
+        );
     }
 }
 
