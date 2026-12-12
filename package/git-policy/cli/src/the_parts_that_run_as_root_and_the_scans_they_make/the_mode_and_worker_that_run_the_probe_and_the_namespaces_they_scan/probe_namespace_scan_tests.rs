@@ -77,6 +77,72 @@ fn proc_root(
     return proc_root_dir;
 }
 
+/// The probe needs a representative for every namespace.
+/// The holder scan still needs the root of every thread.
+#[test]
+fn a_successful_table_read_needs_no_more_roots_in_that_namespace() {
+    use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::mount_namespace_tasks::{
+        ListingRequest,
+        ROOT_LOOKUPS,
+        threads_by_mount_namespace,
+    };
+
+    let root = fixture("probe-counts-roots");
+    let proc = proc_root(root.as_path(), MENTIONING, OTHER_SOURCE);
+    let threads = ["11", "12", "21"];
+    for pid in threads {
+        std::os::unix::fs::symlink(&root, proc.join(pid).join("task").join(pid).join("root"))
+            .expect("each thread has a readable root");
+    }
+    ROOT_LOOKUPS.set(0);
+    let listing = threads_by_mount_namespace(&ListingRequest {
+        proc_root: &proc,
+        readers_root: None,
+    })
+    .expect("a holder scan visits all thread roots");
+    assert_eq!(ROOT_LOOKUPS.replace(0), threads.len());
+    let tables = namespaces_outside(&proc).expect("the probe finds every table");
+    assert_eq!(tables.len(), listing.namespaces.len());
+    assert_eq!(ROOT_LOOKUPS.get(), tables.len());
+}
+
+/// A root we cannot read is a fallback even if its thread ID sorts first.
+/// When the preferred thread ends we still try that fallback.
+#[test]
+fn an_unknown_root_waits_for_known_roots_even_when_a_preferred_thread_ends() {
+    let root = fixture("probe-reader-fallback");
+    let proc = root.join("proc");
+    let namespace = "mnt:[4026531840]";
+    let probe = "zpcachyos/nosnap/git-worktree-probe@ready";
+    thread(&proc, "2", namespace, OTHER_SOURCE);
+    thread(&proc, "10", namespace, MENTIONING);
+    let known = proc.join("10/task/10");
+    std::os::unix::fs::symlink(&root, known.join("root")).expect("a preferred root");
+    assert_eq!(
+        scan_namespaces(&proc, probe).expect("the known root comes first"),
+        [namespace]
+    );
+    std::fs::remove_file(known.join("mountinfo")).expect("the preferred task ended");
+    let tables = namespaces_outside(&proc).expect("try the task without a known root");
+    assert_eq!(tables.len(), [namespace].len());
+    assert!(!tables[0].mentions(probe));
+}
+
+/// Reading one representative never excuses an unreadable namespace link in another thread.
+#[test]
+fn a_bad_namespace_link_still_refuses_after_a_readable_thread() {
+    let root = fixture("probe-link-refusal");
+    let proc = proc_root(root.as_path(), MENTIONING, OTHER_SOURCE);
+    let task = proc.join("12/task/12");
+    let links = task.join("ns");
+    std::fs::rename(&links, task.join("old")).expect("move the namespace links aside");
+    std::fs::write(&links, "not a folder").expect("the namespace lookup must fail with ENOTDIR");
+    assert!(matches!(
+        namespaces_outside(&proc),
+        Err(ScanRefusal::Table { path, .. }) if path == task
+    ));
+}
+
 /// One namespace is one table however many tasks it holds,
 /// and only a `zfs` mount of the exact source counts.
 #[test]

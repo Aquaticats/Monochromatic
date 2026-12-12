@@ -82,6 +82,12 @@ pub struct RootIdentity {
     pub inode: u64,
 }
 
+#[cfg(test)]
+std::thread_local! {
+    /// Number of followed roots in this test thread since the last observation.
+    pub(crate) static ROOT_LOOKUPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 impl RootIdentity {
     /// The identity of one directory a link names,
     /// or nothing when it cannot be read.
@@ -94,6 +100,8 @@ impl RootIdentity {
         directory: impl AsFd,
         path: &Path,
     ) -> Option<Self> {
+        #[cfg(test)]
+        ROOT_LOOKUPS.set(ROOT_LOOKUPS.get() + 1);
         let fields = statat(directory, path, AtFlags::empty()).ok()?;
         return Some(RootIdentity {
             device: fields.st_dev,
