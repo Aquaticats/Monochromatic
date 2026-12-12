@@ -4871,7 +4871,8 @@ For this check alone Codex added owner access in that include,
 confined to `~/temp/agent/released-git-and-real-zfs-events-2026-12-12/signatures-for-this-build`.
 The directory and `pubring.kbx` were readable.
 The trust database and the public key and trust database locks could be read and written.
-The `.#lk*` names could be read, written and linked to one another or to the named locks inside that directory.
+The `.#lk*` names could be read,
+written and linked to one another or to the named locks inside that directory.
 The initial link rule missed GPG's extra lock name ending in `x` and its trust database write.
 With both allowed,
 both commands returned `VALIDSIG` and the matching denial count stayed at 16.
