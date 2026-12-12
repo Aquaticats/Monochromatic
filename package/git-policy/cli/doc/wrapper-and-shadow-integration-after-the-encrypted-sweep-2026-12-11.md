@@ -1689,6 +1689,38 @@ Using that compiler again can require another download.
 No scheduler setting or unmounted filesystem check changed.
 
 [lean-empty]: ../../../cargo-shadow/cli/README.md#keeping-the-build-folders-lean
+## Offer work to the running commit server at 2026-12-12T22:36:23+00:00
+
+Codex checked the retry path at `8cc6111b4c` on the Kubernetes worker.
+This is an unapproved development check.
+The release still leaves retries off.
+
+- With the feature enabled,
+  123 selected tests passed.
+  In the default feature configuration 91 selected tests passed.
+  Both selections use the host task with test switches and overlap.
+  Clippy passed for the retry feature,
+  the default features and the test switches.
+- The controls at `6acd989690` could not compile before the receipt wait knew about the record.
+  The working path covers an add,
+  an unmount and a request to reverse the removal.
+  A verified answer ends its own wait.
+  A timed out request stays on disk.
+- Only the winner of a retry claim offers it.
+  A full socket queue cannot make the foreground client wait for space.
+  A server that receives a retry checks the worktree and claim,
+  the live kernel gate,
+  the filesystem identity and its local intent.
+  A different request or an answer arriving during the device read prevents a write.
+- A claim left behind by an interrupted writer remains eligible after its gap.
+  An absent intent or a different nonce can retire an old request only past the request deadline.
+  A read failure does not supply that evidence.
+  The controls exercise changes to the attempt and the request during the retry.
+- The worker has no Btrfs scratch mount.
+  The removal control that needs one passed separately on this host's Btrfs test mount.
+  The worker has no OpenZFS device either.
+  These tests cannot establish a release delay or show that the kernel delivered a real event.
+
 [keyring84]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [git84]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.84
 [git83]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.83
