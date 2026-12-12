@@ -323,6 +323,38 @@ fn release_the_claim(
 }
 
 /// What:
+///  Drop an inherited setgid bit on a directory this call just made.
+/// Why:
+///  Linux inherits the cache's group bit even with an owner-only mkdir mode.
+///  The handler records exactly 0700. Work through the held directory with
+///  no link or mount crossing. Never supply permissions missing at creation,
+///  or change a folder a previous removal left behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (made && mode === (wanted | setgid)) await held.chmod(wanted);
+/// ```
+fn clear_inherited_group_bit(
+    cache: &std::fs::File,
+    name: &std::ffi::OsStr,
+    wanted: u32,
+) -> std::io::Result<()> {
+    use std::os::unix::fs::{
+        MetadataExt,
+        PermissionsExt,
+    };
+
+    let held: std::fs::File = open_directory_at(cache, name)?;
+    let facts: std::fs::Metadata = held.metadata()?;
+    if facts.mode() & 0o7777 == (wanted | libc::S_ISGID)
+        && facts.uid() == rustix::process::geteuid().as_raw()
+    {
+        held.set_permissions(std::fs::Permissions::from_mode(wanted))?;
+    }
+    return Ok(());
+}
+
+/// What:
 ///  Make the per-removal folder after the pin check,
 ///  which is the wrapper's creation step.
 /// Why:
@@ -392,10 +424,16 @@ pub fn make_staging_folder(
     guid: DatasetGuid,
 ) -> Result<bool, String> {
     let name: OsString = OsString::from(staging_folder_name(guid));
+    let wanted: u32 = 0o700;
     let made: std::io::Result<bool> =
-        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::make_directory_at(cache, name.as_os_str(), 0o700);
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::make_directory_at(cache, name.as_os_str(), wanted);
     return match made {
-        Ok(made_now) => Ok(made_now),
+        Ok(true) => {
+            clear_inherited_group_bit(cache, name.as_os_str(), wanted)
+                .map_err(|error| return format!("the new staging folder {name:?} could not be prepared for the handler's mode {wanted:04o}: {error}"))?;
+            Ok(true)
+        }
+        Ok(false) => Ok(false),
         Err(error) => {
             match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::a_directory_stands_at(
                 cache,
