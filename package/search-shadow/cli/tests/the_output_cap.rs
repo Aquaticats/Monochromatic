@@ -1422,7 +1422,12 @@ fn start_capped_and_quiet(
     // The container's first process can leave it there for the rest of the run.
     // SAFETY: PR_SET_CHILD_SUBREAPER takes a scalar long and accesses no pointer.
     let adopted = unsafe { libc::prctl(libc::PR_SET_CHILD_SUBREAPER, 1 as libc::c_long) };
-    assert_eq!(adopted, 0, "adopt the tool: {}", std::io::Error::last_os_error());
+    assert_eq!(
+        adopted,
+        0,
+        "adopt the tool: {}",
+        std::io::Error::last_os_error()
+    );
     // Write the number only once both sides of the printing pipeline have finished.
     // Then the signal can only reach the shadow and the stand-in whose status this test collects.
     let pid_file: PathBuf = root.join("tool-pid");
@@ -1454,8 +1459,16 @@ fn collected_killed_tool(tool: i32) -> bool {
     if waited == 0 {
         return false;
     }
-    assert_eq!(waited, tool, "wait for tool {tool}: {}", std::io::Error::last_os_error());
-    assert!(libc::WIFSIGNALED(status), "tool {tool} exited with status {status}");
+    assert_eq!(
+        waited,
+        tool,
+        "wait for tool {tool}: {}",
+        std::io::Error::last_os_error()
+    );
+    assert!(
+        libc::WIFSIGNALED(status),
+        "tool {tool} exited with status {status}"
+    );
     assert_eq!(libc::WTERMSIG(status), libc::SIGKILL, "tool {tool}");
     return true;
 }
