@@ -282,3 +282,75 @@ The merged binary reported `1 tool moved` and `1 tool, digest verified`.
 The fresh lock was byte for byte the same before and after the wording change.
 The daily updater's `readUpdateReport` produced the same result for both wordings in all three affected fixtures.
 Changing the per-tool status word changed its answer in each one.
+
+## Checks after the PATH and timeout decisions on 2026-12-11T21:35:45-05:00
+
+### Git
+
+The first host test of a pnpm store on the root mount returned no dataset.
+Matching path components in `340498ee7b` picked the root or the deepest mount as appropriate.
+The combined coverage selection passed 160 cases and encountered one fixture error.
+The host's `utf8only` dataset refused the test's invalid byte in a filename.
+The path conversion now has an in-memory control.
+All seven selected coverage reader tests passed at `770c5f6f5d`.
+The production and test-switch Clippy tasks and the Rust formatting check passed at `ca2ae13d2a`.
+
+The scope check used to print the decided limits even after finding a recursive guard
+or a guard pointed at the checkout.
+It also accepted a guard that selected other names.
+All three controls failed before `21e3b288e7`.
+The seven scope tests then passed.
+The [runbook](../../../../doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md)
+distinguishes this comparison from measuring the live service.
+Codex read the installed unit and program without starting the pruner or changing the settings.
+
+On the detached `ca2ae13d2a` tree,
+the rented machine's placement test named missing rows for `the_cancel_command_read.rs`
+and `the_sanoid_coverage_read.rs`.
+The same test passed on the host after `c0a1a6cf91`.
+It compares the two placement readers and the mover across the entire crate.
+The rows name the folder that supplies the ZFS report with machine and build facts.
+
+### Cargo
+
+At `f087cdbbdd` either Git timeout uses the unreadable base lockfile path.
+An ordinary command warns and runs with `--locked` without the age and trust comparison.
+Explicit frozen installs and updates fail.
+An absent base file still requires checking every newly locked version.
+The suite passed 1550 tests and skipped 30.
+See the [timeout reproduction](../../../../doc/troubleshooting/cargo-shadow-base-lockfile-read-times-out.md).
+
+### Search
+
+The wrapper at `8eae7786ae` keeps `--no-config` as a pattern after `rg -e`.
+The suite passed 347 tests with one helper skipped.
+Codex compared the built wrapper and ripgrep 16.0 across 12 invocations.
+A separate pseudo-terminal kept the color escapes and line numbers with standard error redirected.
+Reversing the streams capped the file at 8,388,608 bytes and returned 124 with an output cap warning.
+
+### pnpm
+
+All 18 comparisons of directory selection and help against pnpm 12.29.0 passed.
+The [directory record](../../../pnpm-shadow/cli/doc/the-workspace-pnpm-selects-with-the-directory-option.md)
+names the command forms.
+The first conditional warning passed 220 tests with one helper skipped.
+After shortening it,
+the nine selected tests passed.
+At `17753ed9ec` the built shadow on a PATH with only itself and an empty folder returned 127.
+It named its own entry and the repair,
+omitted the empty folder and explained the omission.
+With real pnpm behind it,
+`pnpm --dir ../to install --offline --frozen-lockfile` and direct pnpm both returned 1 without the lock
+and 0 with the fixture lock in place.
+The manifest warning appeared on both wrapped calls.
+
+### mpm
+
+At `bed34dc30d` an empty asset array still permits a search for an older release.
+Missing,
+null or malformed asset lists no longer certify an empty release.
+The suite passed 1615 tests and skipped nine.
+Codex ran the built `mpm-shadow outdated watchexec` against GitHub in a disposable checkout.
+The new release had an empty list.
+The command kept `2.8.0`,
+returned 0 and left the digests of the plan and lock unchanged.
