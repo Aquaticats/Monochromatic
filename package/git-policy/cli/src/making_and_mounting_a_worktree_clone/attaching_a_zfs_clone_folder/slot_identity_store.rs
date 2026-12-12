@@ -201,7 +201,17 @@ impl SlotIdentityStore {
             super::slot_identity_store_control::STORE_FOLDER_MODE,
         );
         match rustix::fs::mkdirat(&held, name, mode) {
-            Ok(()) => debug(TAG, "boot setup made the slot identity store folder"),
+            Ok(()) => {
+                debug(TAG, "boot setup made the slot identity store folder");
+                // A service with a private umask makes 0700 even when the account
+                // must read the root-owned identities. Set the intended mode only
+                // on the new directory after opening it under the same checks.
+                let store = SlotIdentityStore::open_under_root_control(path)?;
+                rustix::fs::fchmod(store.folder(), mode).map_err(|error| {
+                    return super::slot_identity_store_refusals::write_refusal(path, error.into());
+                })?;
+                return Ok(store);
+            }
             Err(rustix::io::Errno::EXIST) => {
                 debug(TAG, "the slot identity store appeared during setup");
             }
