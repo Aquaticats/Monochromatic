@@ -146,7 +146,10 @@ fn a_queue_receipt_never_promises_working_packages() {
     partial.push(failed(Tool::Toolchain));
     let loud: String = render(destination().as_path(), &partial, false);
     assert!(loud.contains("part of"), "{loud}");
-    assert!(loud.contains("queued") && loud.contains("run Toolchain instead"), "{loud}");
+    assert!(
+        loud.contains("queued") && loud.contains("run Toolchain instead"),
+        "{loud}"
+    );
     let quiet: String = render(destination().as_path(), &partial, true);
     assert_eq!(quiet.lines().count(), 1, "{quiet}");
     assert!(quiet.contains("run Toolchain instead"), "{quiet}");

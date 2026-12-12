@@ -308,7 +308,13 @@ pub fn render(
             "the package-manager state"
         };
         if queued {
-            text.push_str(format!("monochromatic-git-policy-cli: {scope} of {shown} has work queued: {}.\n", reports.join("; ")).as_str());
+            text.push_str(
+                format!(
+                    "monochromatic-git-policy-cli: {scope} of {shown} has work queued: {}.\n",
+                    reports.join("; ")
+                )
+                .as_str(),
+            );
         } else {
             text.push_str(format!("monochromatic-git-policy-cli: made {scope} of {shown} work at its new location: {}.\n", reports.join("; ")).as_str());
         }

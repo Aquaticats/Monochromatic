@@ -122,7 +122,10 @@ pub(crate) fn handed_over(
     record: &WrittenRecord,
 ) -> Finding {
     let (as_report, detail): (Tool, &str) = match tool {
-        RelinkTool::Pnpm => (Tool::Pnpm, "pnpm will try to relink the copied node_modules here"),
+        RelinkTool::Pnpm => (
+            Tool::Pnpm,
+            "pnpm will try to relink the copied node_modules here",
+        ),
         RelinkTool::Toolchain => (
             Tool::Toolchain,
             "mpm-shadow will try to rebuild the toolchain links here",
