@@ -21,6 +21,8 @@
 //! - `boot_reconcile_mode.rs`:
 //!   the boot unit's reconciliation,
 //!   which step 6 begins.
+//! - `which_history_events_reach_the_sweep.rs`:
+//!   the decision before a delivery opens the ZFS device.
 //! - `handler_mode_dispatch.rs`:
 //!   the command line,
 //!   the exit statuses and the lines each mode writes.
@@ -45,6 +47,9 @@ pub mod sweep_run;
 
 /// The boot unit's reconciliation.
 pub mod boot_reconcile_mode;
+
+/// Choose which history events to pass to the compatibility check.
+mod which_history_events_reach_the_sweep;
 
 /// The command line and the statuses.
 pub mod handler_mode_dispatch;

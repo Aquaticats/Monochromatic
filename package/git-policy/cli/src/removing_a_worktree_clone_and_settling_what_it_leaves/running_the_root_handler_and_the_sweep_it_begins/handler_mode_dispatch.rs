@@ -423,9 +423,13 @@ pub fn run_behind(
 fn answer_a_delivery(
     gate: &dyn BeforeRequests,
     places: &SweepPlaces,
-    _event: &EventIdentity,
+    event: &EventIdentity,
 ) -> Result<String, String> {
-    return behind_the_gate(gate, || return attaching_sweep_mode::run_at(places));
+    return super::which_history_events_reach_the_sweep::for_history_event(
+        places.configuration.as_path(),
+        event,
+        || return behind_the_gate(gate, || return attaching_sweep_mode::run_at(places)),
+    );
 }
 
 /// What:
