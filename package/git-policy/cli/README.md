@@ -2791,6 +2791,16 @@ any prefix of `force`,
 and `--no-force`,
 which sets the count back to zero),
 and it decides which refusals the run passes.
+The add records the storage pool's persistent identifier in `poolGuid`.
+Compare `git monochromatic-git-policy-cli doctor` with `zpool get -H -o value guid <pool>`.
+The root dataset has the same name and a different GUID.
+A record written by a build that stored the root dataset's GUID can therefore fail the removal proof.
+With zero or one force the proof stops on a mismatch.
+Keep that worktree and check the pool, checkout and clone before deciding what to remove.
+A second force authorizes removal from live evidence and can discard work.
+It does not repair a record.
+The [pool identity check](doc/zfs-pool-and-root-dataset-identities.md) gives the diagnostic and the guest evidence.
+
 The owner answered on 2026-11-28 that two forces pass every refusal this removal has
 and that one force passes the states the removal can answer for itself
 ("Two force does everything.
