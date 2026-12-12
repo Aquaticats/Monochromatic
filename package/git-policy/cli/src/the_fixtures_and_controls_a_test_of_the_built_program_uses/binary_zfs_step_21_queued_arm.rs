@@ -28,8 +28,8 @@
 
 use super::zfs_step_21_dependency_fixtures::{
     the_cargo_workspace,
-    the_node_project,
     the_installation,
+    the_node_project,
 };
 use super::zfs_step_21_guest_fixture::{
     AddRound,
