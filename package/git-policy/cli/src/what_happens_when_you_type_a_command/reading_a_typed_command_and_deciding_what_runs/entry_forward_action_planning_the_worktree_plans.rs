@@ -308,7 +308,8 @@ pub(super) fn retries_pending_origins(command: &ResolvedCommand) -> bool {
         if bytes == b"--" {
             break;
         }
-        if bytes == b"--help" || bytes == b"--help-all"
+        if bytes == b"--help"
+            || bytes == b"--help-all"
             || (bytes.starts_with(b"-") && !bytes.starts_with(b"--") && bytes.contains(&b'h'))
         {
             return false;

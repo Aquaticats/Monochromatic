@@ -36,7 +36,9 @@ pub(super) fn the_head_destroy_was_refused_sentence(
         Some(libc::EPERM | libc::EACCES) => {
             "The kernel denied permission. Run `git monochromatic-git-policy-cli doctor` as the account removing the worktree and check the delegation report. Ask the administrator to verify `mount` and `destroy` on descendants of the clone container. If both grants are present, check the system's access rules for this account."
         }
-        _ => "Check the pool's error and the remaining snapshots. If anything still holds the clone, release it.",
+        _ => {
+            "Check the pool's error and the remaining snapshots. If anything still holds the clone, release it."
+        }
     };
     return format!(
         "the head destroy of this clone did not take it (errno {}), and every name the pool still answers is:\n{}\n{advice} Keep the removal plan. After correcting the problem, run the removal again to resume that plan without repeating completed steps.",

@@ -161,16 +161,20 @@ impl PendingOrigins {
     /// const pending = PendingOrigins.beforeCommand(commonDir);
     /// ```
     pub(crate) fn before_command(common_dir: &Path) -> Option<PendingOrigins> {
-        let listing: Result<CleanupListing, CleanupRefusal> = match list_the_origin_cleanups(common_dir) {
-            Ok(None) => return None,
-            Ok(Some(entries)) => {
-                if entries.records.is_empty() && entries.staging.is_empty() && entries.foreign.is_empty() {
-                    return None;
+        let listing: Result<CleanupListing, CleanupRefusal> =
+            match list_the_origin_cleanups(common_dir) {
+                Ok(None) => return None,
+                Ok(Some(entries)) => {
+                    if entries.records.is_empty()
+                        && entries.staging.is_empty()
+                        && entries.foreign.is_empty()
+                    {
+                        return None;
+                    }
+                    Ok(entries)
                 }
-                Ok(entries)
-            }
-            Err(error) => Err(error),
-        };
+                Err(error) => Err(error),
+            };
         return Some(PendingOrigins {
             common_dir: common_dir.to_path_buf(),
             listing,
@@ -232,7 +236,9 @@ impl PendingOrigins {
                 String::from(name),
             );
             let path: PathBuf = origin_cleanups_folder(self.common_dir.as_path()).join(name);
-            answer.lines.push(line_of_a_refusal(name, &refusal, path.as_path()));
+            answer
+                .lines
+                .push(line_of_a_refusal(name, &refusal, path.as_path()));
         }
         for name in &listing.staging {
             answer.refused += 1;
@@ -294,7 +300,9 @@ fn attempt_one(
         Ok(opened) => opened,
         Err(refusal) => {
             answer.refused += 1;
-            answer.lines.push(line_of_a_refusal(name, &refusal, path.as_path()));
+            answer
+                .lines
+                .push(line_of_a_refusal(name, &refusal, path.as_path()));
             return;
         }
     };

@@ -493,7 +493,10 @@ fn worktree_commands_name_and_keep_an_unreadable_origin_record() {
         vec!["worktree", "list", "--no-such-option"],
     ] {
         let observed = run_wrapped(&fixture, repo.as_path(), arguments.as_slice());
-        assert!(!stderr_of(&observed).contains(name.as_str()), "{arguments:?}");
+        assert!(
+            !stderr_of(&observed).contains(name.as_str()),
+            "{arguments:?}"
+        );
         assert_eq!(std::fs::read(&record).expect("kept the record"), truncated);
     }
     remove(&fixture);
