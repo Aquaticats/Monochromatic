@@ -425,6 +425,40 @@ fn a_machine_with_a_key_loading_unit_names_it() {
 }
 
 /// What:
+///  Run the check on the gate the installer writes when a key service is available.
+/// Why:
+///  Installing a service later leaves the same file on disk.
+///  Reinstalling that file would leave the ordering problem in place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(serviceUnitLine(gateWithoutDependencies, installedLoader)).toContain("finding: key-unit:");
+/// ```
+#[test]
+fn a_loader_installed_after_the_gate_needs_key_ordering() {
+    let key: String = key_load_unit_name(CHECKOUT_DATASET);
+    let scripted: AScriptedPool = AScriptedPool::a_healthy_machine().answering(
+        CHECKOUT_DATASET,
+        Reading::Read(DatasetBuilder::checkout().encrypted(KEY_LOADED).build()),
+    );
+    let (mut fixture, pool, _installed) =
+        a_machine_with_the_plan("boot-setup-loader-after-gate", scripted, None);
+    fixture.places.key_units =
+        super::super::the_route_places::KeyUnitFiles::Fixture(Ok(Some(key.clone())));
+    let line = the_service_unit_line(&fixture, &pool);
+    assert!(
+        line.starts_with("zfs: service-unit: finding: key-unit:"),
+        "{line}"
+    );
+    assert!(line.contains(key.as_str()), "{line}");
+    assert!(
+        line.contains("Requires=") && line.contains("After="),
+        "{line}"
+    );
+    assert!(line.contains("write-boot-units"), "{line}");
+}
+
+/// What:
 ///  A checkout can be encrypted even though systemd has no per-dataset key service.
 /// Why:
 ///  The guest loaded the key before the gate.
