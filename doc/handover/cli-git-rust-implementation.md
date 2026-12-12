@@ -33,8 +33,9 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
 - Codex checked the published wrapper and handler on an encrypted guest with live ZED.
   See the [integration record][wrapper-checks] for the overlapping claims,
   restart during removal and separate ordering tests.
-  The nudge and time budget still require their measurements.
-- The installed workstation wrapper reports `0.6.1-alpha.83`.
+  The waiting add and a later command both recovered a lost event through the running commit server in the test build.
+  Release intervals and the sweep budget remain open.
+- The installed workstation wrapper reports `0.6.1-alpha.84`.
   The [integration record][wrapper-checks] covers both unattended boots and removal recovery.
   The [cold startup](../troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md) check
   passed three encrypted guest boots with the revised probe.

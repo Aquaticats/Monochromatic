@@ -1721,6 +1721,93 @@ The release still leaves retries off.
   The worker has no OpenZFS device either.
   These tests cannot establish a release delay or show that the kernel delivered a real event.
 
+## Recover a lost mount through the commit server at 2026-12-12T22:55:30+00:00
+
+This is an unapproved development measurement by Codex.
+The ordinary build and the explicit test build came from `61cf5883ff`.
+The Kubernetes worker passed 158 selected Rust tests,
+including the module inventory after the receipt and namespace imports changed.
+The installed wrapper and guest handler were the published Git release `0.6.1-alpha.84`.
+The test build used separate command and server processes under the guest's ordinary account.
+
+### Compare the commands
+
+The host ran `git rev-parse --is-inside-work-tree` in disposable mount namespaces.
+The fixture compared the exit status,
+standard output and standard error with native Git and checked the request files after each command.
+The four arms rotated their starting position on every cycle.
+They were the ordinary build,
+the candidate,
+the same ordinary executable again and the published release.
+Each case had 12 timed rounds of 16 commands per arm after warmup.
+The 4,608 timed commands exclude setup.
+The receipt fixture used root inside its user namespace.
+The other cases used the ordinary account.
+
+Each ratio divides a round's median wall time by the ordinary build's median in that round.
+The figures give the median of the ratios and their range.
+The same executable compared to itself shows the run-to-run variation.
+
+- Absent folder.
+  Same executable 0.998 (0.873 to 1.066),
+  candidate 1.036 (0.989 to 1.165) and release 1.025 (0.949 to 1.080).
+- Empty folder.
+  Same executable 0.998 (0.944 to 1.090),
+  candidate 1.006 (0.963 to 1.117) and release 1.011 (0.948 to 1.139).
+- Inside the gap.
+  Same executable 1.010 (0.953 to 1.073),
+  candidate 1.070 (0.954 to 1.109) and release 1.036 (0.903 to 1.073).
+- Due with no server.
+  Same executable 1.008 (0.940 to 1.088),
+  candidate 1.072 (1.010 to 1.164) and release 1.012 (0.933 to 1.120).
+- Due with a server but no device.
+  Same executable 1.004 (0.937 to 1.074),
+  candidate 1.069 (1.023 to 1.143) and release 0.996 (0.956 to 1.130).
+- Answered.
+  Same executable 1.008 (0.945 to 1.073),
+  candidate 1.051 (0.973 to 1.194) and release 1.024 (0.951 to 1.120).
+
+All candidate medians fell within the corresponding unchanged executable's range.
+The experiment cannot resolve an overhead smaller than that variation.
+The trace of the matching receipt showed cleanup with no device or connection.
+An absent server left the claim in place without starting a retry program.
+A separate trace of four simultaneous commands showed one `retry-zfs` message and one device open.
+The server recorded `refused-device`.
+The published server logged `unknown message type retry-zfs` for the new message and left the claim retryable.
+A running version that understands the message is needed before enabling this path.
+
+### Exercise the encrypted checkout
+
+The isolated guest used the cached CachyOS image with OpenZFS `2.4.4-1`,
+an encrypted checkout,
+the real ZED service and the released root handler.
+The release created the first clone.
+Codex stopped ZED,
+changed the local mount request as the ordinary account,
+cleared the sole guest pool's events and started ZED.
+The old receipt still stood.
+Codex planted a due wait matching the new request in the checkout's private folder.
+The next forwarded Git command reached the server.
+One new history event led to a matching `done` receipt and the original mount ID `289` stayed unchanged.
+A subsequent command removed the attempts.
+
+The first attempt to test a waiting add instead took the ordinary route.
+The empty fixture lacked this repository's `/.claude/` ignore rule and already held a nested worktree.
+Codex verified that the fallback copy had the same commit and no changes or ignored files,
+removed it with ordinary Git and committed that ignore rule in the disposable repository.
+
+The next `git worktree add --quiet --detach` published its own wait with ZED stopped.
+The clone was unmounted and had neither a receipt nor a sweep property.
+Codex cleared the guest's events and resumed ZED with an empty queue.
+The waiting add offered its request to the running commit server without a second command.
+Exactly one history event followed.
+The handler mounted the AES-256-GCM clone at mount ID `290` and published a matching `done` receipt.
+The add exited successfully,
+the worktree's `HEAD` matched the checkout and the request folder was gone.
+The fixture used a three-second delay so it could discard the initial delivery.
+That delay is an input to the experiment.
+No release interval was set.
+
 [keyring84]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [git84]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.84
 [git83]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.83
