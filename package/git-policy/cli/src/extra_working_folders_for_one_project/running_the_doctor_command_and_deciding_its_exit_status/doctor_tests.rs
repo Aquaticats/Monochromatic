@@ -1609,7 +1609,13 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
     // Why:      Each is a closure the report calls with the checkout it named, and this control supplies both texts itself.
     let filesystem_section =
         |_: &CheckoutViewpoint<'_>| -> String { return String::from(filesystem_text) };
-    let route_section = |_: &CheckoutViewpoint<'_>| -> String { return route_text.clone() };
+    let route_section = |_: &CheckoutViewpoint<'_>| -> String {
+        // The system bus client needs its own bounded wait when the checkout
+        // is encrypted. Exercise that wait where doctor reads the route.
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(std::future::ready(()))
+            .expect("the route must be able to wait for the service manager");
+        return route_text.clone();
+    };
     // What:     `TheDoctorsSections` holds the two sections the report appends last and the records section, which this
     //           fixture's Git directory owes nothing to.
     // Why:      It is the value the executable hands the report, so the control takes the same path a real run does.
