@@ -1575,6 +1575,48 @@ The guest still requests Rust 1.100.0 on a fresh installation.
 
 [guest-claim]: ../../../../doc/troubleshooting/zfs-guest-arm-requests-deletion-after-refusing-a-name.md
 
+## Check private retry files in the installed wrapper at 2026-12-12T21:08:12+00:00
+
+This record is unapproved.
+Codex checked [Git 0.6.1-alpha.84][git84] at `c2ad6f82b7` and the pin at `e8fd9c4c89`.
+The dry release ran as `49024539509`,
+the live release as `49025036546`
+and the archive build as `49025164120`.
+Both Git commands verified the signed commit with the disposable keyring
+described in [the AppArmor record][keyring84].
+The release checksums and GitHub's asset digests agreed for both GNU/Linux archives.
+Each held an executable with the expected ELF machine,
+a directory and a README.
+Only the x86-64 executable ran here.
+
+The committed lock matched a separate resolution from the signed release byte for byte.
+The working copy kept its independent `rumdl` change.
+Both locks passed the frozen digest check for 69 tools.
+After installation,
+`strace` on the repository launcher and the global `git` showed both executing the same file.
+Its bytes matched the x86-64 archive.
+Both reported `0.6.1-alpha.84` over native Git `2.56.1`.
+
+In an isolated home and repository,
+`git status --porcelain=v1` matched native Git with no extra diagnostic in every case.
+The request folder and its contents stayed unchanged.
+A private request naming its own dataset ID reached the receipt lookup.
+A different ID in the payload,
+a symbolic link in place of the request
+and a symbolic link in place of the folder made no receipt lookup.
+None opened `/dev/zfs`.
+The packaged build still leaves the automatic nudge disabled.
+
+At `772cbba96d` the selected nextest cases passed on the Kubernetes worker,
+99 with the nudge feature and 150 in the default build.
+The selections overlap.
+Clippy passed in the ordinary configuration,
+with the test switches and with the nudge feature.
+These checks cover the private retry reader and the command boundary.
+The real encrypted guest and ZED results in this record apply to `0.6.1-alpha.83`.
+
+[keyring84]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
+[git84]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.84
 [git83]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.83
 [event-runbook]: ../../../../doc/runbook/zfs-checkout-migration-and-boot-setup.md
 [t82]: ../../../../doc/troubleshooting/cargo-shadow-git-timeout-tests-leave-a-sleeper-in-the-process-group.md
