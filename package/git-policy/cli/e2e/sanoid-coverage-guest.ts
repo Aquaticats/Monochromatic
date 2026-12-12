@@ -73,19 +73,9 @@ const backend = guestBackend();
 const CRATE_DIR = '/opt/git-policy-cli-sanoid-coverage';
 
 /**
- The file-backed pool the arm's layout sits on, which only the guest ever sees.
- */
-const POOL = 'sanoidstep20';
-
-/**
- The variable the arm reads: its value is the guest's name, so a run outside the guest prints SKIP.
+ The name the guest driver supplies to the arm before the arm builds its own file-backed pool.
  */
 const GUEST_VARIABLE = 'CLI_GIT_ZFS_SANOID_GUEST';
-
-/**
- The variable the arm reads for the pool's name.
- */
-const POOL_VARIABLE = 'CLI_GIT_ZFS_SANOID_POOL';
 
 /**
  The release of Sanoid the arms measure.
@@ -362,7 +352,6 @@ async function arm({ chosen, }: { readonly chosen: GuestFacts; },): Promise<void
     'export LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib',
     'export CARGO_BUILD_JOBS=2',
     `export ${GUEST_VARIABLE}=${backend.hostnameOf(chosen.name)}`,
-    `export ${POOL_VARIABLE}=${POOL}`,
     'if /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all ' +
       '--filterset "test(zfs_sanoid_coverage_guest)" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi',
     'cat /root/sanoid-coverage-arm.log',
