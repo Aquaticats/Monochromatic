@@ -102,7 +102,9 @@ Codex's checks remain unapproved.
 ## Verified workarounds
 
 Use the patched reader and writer together.
-The reader requires `afterJournalChange=` for a creation record naming a snapshot origin.
+For a creation record without an object ID,
+`0.6.1-alpha.81` requires `snapshotFilesystem=`,
+`snapshotParent=` and `afterJournalChange=` before using the transaction order.
 An earlier `after=` record keeps the folder for inspection.
 This can leave an abandoned stage taking up space.
 The protocol is described in the [Git specification][spec].

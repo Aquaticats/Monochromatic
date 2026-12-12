@@ -1282,6 +1282,50 @@ The global toolchain did not change.
 The release review encountered the same quota.
 Codex's checks remain unapproved.
 
+## Check the Git 0.6.1-alpha.81 release at 2026-12-12T18:04:32+00:00
+
+Codex verified [the Git binaries][git81] from signed commit `22157edb86`.
+At `7707c42ff9` the dry run and release ran as `49006520030` and `49006673233`.
+Archive run `49006802966` produced Linux x86-64 and AArch64 archives.
+The archive hashes agreed with GitHub and the published checksums.
+The executable headers named the expected architectures.
+Only the x86-64 executable ran here.
+The release changed only the expected manifest versions and lock entries.
+Commit `592a2f828c` pinned Git without moving any other tool.
+The project and global launchers both selected the verified executable.
+The frozen install changed one tool and left 68 unchanged.
+The global update left the other 59 entries alone.
+The worktree help and alias checks matched Git.
+An unknown option produced exit 129 and no new worktree registration.
+
+- On one mounted [Btrfs filesystem][order79],
+  Codex used real snapshots and wrote the records a stopped add can leave before the object ID is recorded.
+  The command in the main checkout left the stages in place.
+  The first `git add` in a linked worktree inspected all three stages.
+  Only the matching record allowed removal.
+  A missing ID and a simulated different ID each preserved the snapshot UUID,
+  ignored file and creation record.
+  The source retained its ignored file.
+- The encrypted guest result for [Git 0.6.1-alpha.80][git80] led to the diagnostic correction at `3d1219853e`.
+  The ZFS removal message now distinguishes the most incomplete reads in one caller scan
+  from the root service's separate mount check.
+  The evidence from the guest was gathered with `0.6.1-alpha.80`.
+  The new message was tested in the Rust suite.
+  No removal or mount policy changed.
+- The worker reported nine failures in 177 selected tests where `unshare` returned `Operation not permitted`.
+  All nine names passed among the 262 host checks.
+  The worker passed 53 portable checks and both Clippy configurations.
+  After `4077cc9cb7` and `f074283147`,
+  the fixture reported the child's failed start directly.
+  The host passed 36 forced removal checks.
+  The pod reproduced the refusal with the child status and diagnostic.
+
+Sonnet reported the weekly quota.
+Codex's checks remain unapproved.
+The workstation checkout was not migrated.
+
+[git81]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.81
+
 [git80]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.80
 [cargo45]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-cargo-shadow-v0.1.5-alpha.45
 [cargo-delta]: ../../../../doc/troubleshooting/cargo-shadow-packed-delta-commit.md

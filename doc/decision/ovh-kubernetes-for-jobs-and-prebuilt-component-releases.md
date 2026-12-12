@@ -282,6 +282,18 @@ The measured request to removal windows add an estimated CAD 0.3383 for the work
 The cumulative estimate at that point was CAD 7.6505 before tax.
 This estimate excludes the next worker.
 
+### Retire the worker for the snapshot and removal checks at 2026-12-12T17:54:42+00:00
+
+Codex requested a `c3-32` pool at 17:31:47 UTC.
+The job shared its Cargo downloads and builds across revisions.
+The process watching the worker collected 58 adopted children.
+The job succeeded and the test namespace was gone before the pool was removed.
+OVHcloud reported no nodes or pools.
+Codex removed this worker's local credentials.
+At CAD 0.68164 per hour the observed window adds an estimated CAD 0.2604.
+The cumulative estimate through that window was CAD 7.9109 before tax.
+It excludes subsequent work and provider adjustments.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
