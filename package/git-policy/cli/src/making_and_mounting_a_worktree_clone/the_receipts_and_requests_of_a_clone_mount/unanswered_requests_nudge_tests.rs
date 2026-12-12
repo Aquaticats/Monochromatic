@@ -155,6 +155,22 @@ fn this_build_ships_no_gaps() {
     );
 }
 
+/// The entry's timestamp belongs to the original wait.
+/// A retry's own modification time starts the next gap.
+#[test]
+fn a_claim_preserves_the_age_of_the_original_wait() {
+    let requests = folder("the-written-time-survives-a-retry");
+    let entry = waiting();
+    let observed = requests
+        .record_the_request(&entry)
+        .expect("the wait is recorded");
+    let claim = claim_the_next_attempt(&requests, observed, &entry).expect("one claim wins");
+    let (name, saved) = requests.the_entries().pop().expect("the claim is readable");
+    assert_eq!(name, claim);
+    assert_eq!(saved.outcome, RequestOutcome::Claimed);
+    assert_eq!(saved.written_at, entry.written_at);
+}
+
 /// Two commands read the same due attempt before either starts writing.
 /// One completes the claim before the other lists the names again.
 #[test]

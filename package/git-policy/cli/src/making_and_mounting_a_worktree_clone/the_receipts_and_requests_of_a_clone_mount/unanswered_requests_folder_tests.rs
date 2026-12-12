@@ -255,6 +255,49 @@ fn a_request_folder_must_be_private_to_its_account() {
 }
 
 /// A receipt observed by an old command does not settle another wait for the same clone.
+/// A new durable wait takes over the same clone's trigger.
+/// Once the new request is answered an older nonce must never reappear.
+#[test]
+fn answering_a_second_wait_does_not_bring_the_first_nonce_back() {
+    let root = root("settled-newer-request");
+    let folder = folder_at(&root);
+    let old = folder
+        .record_the_request(&waiting())
+        .expect("the earlier wait is visible");
+    let newer = RequestEntry {
+        nonce: RequestNonce::fresh().expect("the next request has its own nonce"),
+        ..waiting()
+    };
+    let current = folder
+        .record_the_request(&newer)
+        .expect("the new intent is published");
+    assert!(current.attempt > old.attempt);
+    assert_eq!(folder.the_entries(), [(current, newer.clone())]);
+    folder.remove_answered(&newer);
+    assert!(folder.the_entries().is_empty(), "the first wait reappeared");
+    assert!(!folder.stands());
+}
+
+/// A crashed claim can leave an empty file above the latest readable one.
+/// Once the receipt answers that request a command should pay only for the absent folder.
+#[test]
+fn an_empty_claim_does_not_keep_an_answered_folder_alive() {
+    let root = root("an-answered-wait-under-an-empty-claim");
+    let folder = folder_at(&root);
+    let saved = folder
+        .record_the_request(&waiting())
+        .expect("the initial wait is published");
+    let empty = EntryName {
+        attempt: saved.attempt + 1,
+        ..saved
+    };
+    std::fs::write(folder.path().join(empty.file_name()), b"")
+        .expect("the interrupted claim leaves its name");
+    assert_eq!(folder.the_entries(), [(saved, waiting())]);
+    folder.remove_answered(&waiting());
+    assert!(!folder.stands(), "the empty attempt outlived its request");
+}
+
 #[test]
 fn a_receipt_observed_before_a_new_request_cannot_erase_it() {
     let root = root("a-later-request-under-the-same-dataset-number");
