@@ -1182,6 +1182,37 @@ The disposable guest and its host are gone.
 The Sonnet review returned no verdict.
 Qualification and migration are open and unapproved.
 
+## Git 0.6.1-alpha.79 at 2026-12-12T16:52:24+00:00
+
+Codex checked [the prebuilt archives][git79] of signed release commit `c142c96687`
+against the release checksums and ELF machine types.
+The preparation ran at `56a2b7c111` in workflow runs `48997082114` and `48997265803`.
+The archive run was `48997403759`.
+The lock update at `1e8afa157c` left the other tools unchanged.
+The installed x86-64 executable matched the archive.
+The AArch64 executable was inspected only.
+Help,
+alias and unknown-option checks matched native Git in a linked worktree.
+
+- The OVH Kubernetes job at `ba53f3a94f` passed 599 selected tests and both Clippy configurations.
+  It filtered out 11,681 tests.
+  The host ran the selected Btrfs and mount namespace suites with 11 and 13 passes respectively.
+  The Sonnet release review reached its weekly quota without a verdict.
+- [Removal with a private mount][private78] kept both the dataset and its snapshots in the encrypted guest.
+  Both directions of client and service version skew preserved the data in the tested cases.
+  The ordinary retry after the holder exited succeeded.
+- A real [plain copy][copy79] with incomplete maker information survived `git add`.
+  The warning incorrectly attributed that copy to an interrupted worktree add.
+- The [Btrfs check][order79] rejected both the previous snapshot and the obsolete receipt.
+- The [startup probe][probe79] missed its deadline on cold starts of the same guest.
+  The unchanged service passed on a manual retry.
+  Qualification and workstation migration remain open and unapproved.
+
+[git79]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.79
+[copy79]: ../../../../doc/troubleshooting/git-copy-removes-staging-data-without-proof-the-maker-exited.md
+[order79]: ../../../../doc/troubleshooting/git-btrfs-old-tree-generation-accepts-an-earlier-snapshot.md
+[probe79]: ../../../../doc/troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md
+
 [retry78]: ../../../../doc/troubleshooting/git-zfs-removal-reports-snapshot-loss-before-any-delete.md
 [private78]: ../../../../doc/troubleshooting/git-zfs-removal-deletes-snapshots-while-a-private-copy-is-mounted.md
 [git78]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.78
