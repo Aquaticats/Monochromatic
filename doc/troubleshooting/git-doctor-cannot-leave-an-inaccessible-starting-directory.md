@@ -1,0 +1,72 @@
+# Git wrapper 0.6.1-alpha.73 doctor could not leave an inaccessible directory with an absolute `-C`
+
+## Symptom
+
+Codex saw exit 2 in a disposable CachyOS guest on 2026-12-12T12:25:04+00:00.
+This record is unapproved.
+An unprivileged caller had inherited a working directory it could no longer enter.
+The checkout in the first nonempty `-C` argument was accessible.
+
+```text
+git monochromatic-git-policy-cli doctor: git rev-parse --path-format=absolute --git-common-dir could not start: Permission denied (os error 13)
+```
+
+## Root cause
+
+The doctor asks for the Git common directory in `doctor_locating_the_hooks.rs`.
+It passes the caller's starting directory and global flags separately.
+In [the command builder][start],
+`build_command` unconditionally set the child working directory to the supplied path.
+Reentering an inaccessible folder by name can fail before Git reads the absolute `-C`.
+Ordinary forwarding could start from the inherited directory without that extra change.
+
+## Verification
+
+The test used build `b9fb6c55d6` with no test switches,
+on the `0.6.1-alpha.73` line.
+In a disposable Linux guest run as root,
+choose the absolute path of an installed wrapper,
+the account that owns the test checkout,
+and its absolute checkout path.
+The account must lack search permission on the inherited root directory.
+The default Git installation in the guest provided `/usr/bin/git`.
+Keep the real executable after the wrapper on the account's `PATH`.
+
+```bash
+# Reproduce from a disposable guest root shell.
+cd -- /root
+runuser --user ubuntu -- /usr/bin/git -C "$checkout" rev-parse --path-format=absolute --git-common-dir
+runuser --user ubuntu -- "$wrapper" -C "$checkout" rev-parse --path-format=absolute --git-common-dir
+runuser --user ubuntu -- "$wrapper" -C "$checkout" monochromatic-git-policy-cli doctor
+```
+
+Both common directory queries printed the checkout's `.git` path.
+The doctor alone returned the error.
+From the accessible filesystem root and the checkout,
+both common directory queries worked and the doctor exited zero.
+
+## Verified workarounds
+
+Start from an accessible directory and use an absolute checkout path.
+
+```bash
+# Run in the same disposable guest.
+cd -- /
+runuser --user ubuntu -- "$wrapper" -C "$checkout" monochromatic-git-policy-cli doctor
+```
+
+That changes the base for any relative paths supplied to the command.
+Starting in the checkout and omitting `-C` also worked.
+
+## What does not work
+
+Repeating the absolute `-C` invocation from the inaccessible directory still failed.
+The mounted ZFS worktree and both saved identities passed their separate checks throughout.
+Changing mount settings would not address the failed child start.
+
+## Upstream filing
+
+This repository owns the command builder.
+The comparison with the system Git executable does not call for an upstream report.
+
+[start]: ../../package/git-policy/cli/src/running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/transaction_git_step_about_to_start.rs

@@ -254,6 +254,8 @@ Inspect the sweep's per-slot result and the actual mount.
 After restoring the original fixtures,
 starting the service mounted the clone again.
 The checkout and slot passed the same checksum and Git checks.
+A separate [doctor start failure](git-doctor-cannot-leave-an-inaccessible-starting-directory.md)
+depended on the invoking account's starting directory.
 The follow-up private mount tests found that a slave mount could pass a shared-group-only check.
 Commit `0fb19ae8a3` also excludes slave and unbindable mounts from the dataset proof.
 Release verification and any workstation move remain separate.
