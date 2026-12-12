@@ -1658,7 +1658,8 @@ It judged all 43,844 idle trees and kept them.
 The separate age policy removed 18,769 units and reported 9.91 GiB.
 The service reported 171 unreadable pin files or ledgers and retired no dated compiler.
 
-The [empty directory rule](../../cargo-shadow/cli/README.md) kept every compiler.
+The [empty directory rule](../../../cargo-shadow/cli/README.md#keeping-the-build-folders-lean)
+kept every compiler.
 Nineteen distinct recorded workspace names led to three empty test directories.
 A private fixture with those 19 ledgers reproduced all 171 checks.
 A read-only view of the real checkouts and host processes gave the following results
