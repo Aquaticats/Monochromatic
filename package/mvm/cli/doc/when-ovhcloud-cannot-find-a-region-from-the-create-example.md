@@ -18,8 +18,8 @@ not found: failed to get region for project: not found: region bhs5 not found
 
 ## Cause
 
-At `26f22160a6`, `src/backend/ovh/regions.ts:241` to `:244`
-give a supplied list precedence over project discovery.
+An explicit list takes precedence over project discovery.
+See `src/backend/ovh/regions.ts:241` to `:244` at `26f22160a6`.
 
 ```ts
 // package/mvm/cli/src/backend/ovh/regions.ts
@@ -53,7 +53,8 @@ mise run //package/mvm/cli:run -- --backend ovh update
 mise run //package/mvm/cli:run -- --backend ovh create --help
 ```
 
-The project listed `BHS5`, `DE1` and `GRA11` among its regions.
+The project listed `BHS5`,
+`DE1` and `GRA11` among its regions.
 Using `BHS5` reached the flavor and image lookups and a running guest.
 The source command and the built command both showed `BHS5,GRA11` in the corrected help.
 Copy names exactly from the active project for either `--location` or `MVM_OVH_REGIONS`.
