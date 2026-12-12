@@ -350,6 +350,8 @@ function whatTheStepSaid({
 
  @param step - command that takes responsibility for its guest
 
+ @param keepGuest - request retention even when preparation fails
+
  @returns process refusal, provider calls and surviving machines
 
  @throws Error when starting the recipe fails
@@ -360,10 +362,12 @@ function whatTheStepSaid({
  ```
  */
 export async function runTheGuestRecipe({
+  keepGuest = false,
   scenario,
   step,
 }: {
   readonly scenario: Omit<Scenario, 'bounds'>;
+  readonly keepGuest?: boolean;
   readonly step: 'all' | 'arm';
 },): Promise<Run> {
   /**
@@ -383,6 +387,7 @@ export async function runTheGuestRecipe({
       scenario.machineName ?? 'guest-a',
       '--log-dir',
       LOG_FOLDER,
+      ...(keepGuest ? ['--keep-guest',] : []),
     ],
     {
       env: await writeTheScenario({ scenario, },),

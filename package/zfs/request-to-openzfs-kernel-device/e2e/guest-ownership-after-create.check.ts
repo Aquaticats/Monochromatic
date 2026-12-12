@@ -66,10 +66,13 @@ async function checkRefusal({
    */
   const calls = run.calls
     .join(', ',);
+  /**
+   Look for the requested refusal in the process error.
+   */
+  const { said, } = run;
   hold({
     claim: `${step} reports ${reason} and leaves ${occupied} alone, calls were ${calls}`,
-    holds: run.said
-      .includes(reason,) && (calls === `--backend ${backend} list`) && survives,
+    holds: said.includes(reason,) && (calls === `--backend ${backend} list`) && survives,
   },);
 }
 
@@ -92,5 +95,96 @@ await checkRefusal({
 },);
 
 //endregion A refusal before a machine request must leave the existing guest alone
+
+//region Only a successful create hands the caller a guest
+
+/**
+ The stand-in accepts the create, then gives no kernel release during preparation.
+
+ @param step - whole command that now owns its guest
+
+ @param cleanup - whether to keep the guest or let the provider accept or refuse its deletion
+ */
+async function checkAfterCreation({
+  step,
+  cleanup,
+}: {
+  readonly step: 'arm' | 'all';
+  readonly cleanup: 'release' | 'keep' | 'refuse';
+},): Promise<void> {
+  /**
+   This name starts absent from the store.
+   */
+  const owned = 'owned-by-this-run';
+  /**
+   A successful create makes a deletion both safe and necessary unless the request keeps the guest.
+   */
+  const run = await runTheGuestRecipe({
+    step,
+    keepGuest: cleanup === 'keep',
+    scenario: {
+      name: 'no kernel answer after a successful create',
+      backend,
+      machineName: owned,
+      controls: {
+        'create-records-machine': 'yes',
+        'create-state': 'active',
+        'destroy-refusal': cleanup === 'refuse' ? 'provider refused deletion' : '',
+      },
+    },
+  },);
+  /**
+   A release is attempted just once even if the provider refuses it.
+   */
+  const deletions = run.calls
+    .filter(function deletion(call,) {
+      return call === `--backend ${backend} destroy ${owned}`;
+    },);
+  /**
+   The store is a separate observation from the request to delete the guest.
+   */
+  const retained = run.machines
+    .some(function stillPresent(machine,) {
+      return machine.name === owned;
+    },);
+  /**
+   The process must report both failures when cleanup fails too.
+   */
+  const { said, } = run;
+  hold({
+    claim: `${step} reports the missing kernel and respects the cleanup outcome ${cleanup}`,
+    holds: said.includes('answered no kernel release',)
+      && (deletions.length === (cleanup === 'keep' ? 0 : 1))
+      && (retained === (cleanup !== 'release'))
+      && (said.includes(`destroying '${owned}' also failed`,) === (cleanup === 'refuse')),
+  },);
+}
+
+await checkAfterCreation({
+  step: 'arm',
+  cleanup: 'release',
+},);
+await checkAfterCreation({
+  step: 'arm',
+  cleanup: 'keep',
+},);
+await checkAfterCreation({
+  step: 'arm',
+  cleanup: 'refuse',
+},);
+await checkAfterCreation({
+  step: 'all',
+  cleanup: 'release',
+},);
+await checkAfterCreation({
+  step: 'all',
+  cleanup: 'keep',
+},);
+await checkAfterCreation({
+  step: 'all',
+  cleanup: 'refuse',
+},);
+
+//endregion Only a successful create hands the caller a guest
 
 console.log(`whole guest runs held ${String(claimsHeld.length,)} ownership checks`,);
