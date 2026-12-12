@@ -616,12 +616,12 @@ fn the_holders_own_mount_namespace(child: &mut Child) -> Result<String, String> 
     let ready = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(&finished_or_private);
     // Read while the process still owns its PID. Reject an exit even if the link just changed.
     let namespace = std::fs::read_link(&link);
-    let child = holder.into_inner();
-    if let Some(status) = child.try_wait().expect("check whether the holder exited") {
-        let stderr = child.stderr.take().expect("the holder's diagnostic pipe");
+    let checked = holder.into_inner();
+    if let Some(status) = checked.try_wait().expect("check whether the holder exited") {
+        let stderr = checked.stderr.take().expect("the holder's diagnostic pipe");
         let diagnostic = std::io::read_to_string(stderr).expect("read the holder's diagnostic");
         return Err(format!(
-            "the mount namespace holder {pid} exited with {status} before it was ready. {UNSHARE} reported {}",
+            "the mount namespace holder {pid} exited before it was ready ({status}). {}",
             diagnostic.trim()
         ));
     }
