@@ -189,8 +189,7 @@ fn a_stale_receipt_is_not_an_answer_and_is_reported() {
     );
     // The guest report named every clone that asked, including its outstanding requests.
     assert!(
-        message.contains("the requests it can read")
-            && !message.contains("prints for no clone"),
+        message.contains("the requests it can read") && !message.contains("prints for no clone"),
         "the receipt check reports requests from the live pool: {message}"
     );
     assert!(
