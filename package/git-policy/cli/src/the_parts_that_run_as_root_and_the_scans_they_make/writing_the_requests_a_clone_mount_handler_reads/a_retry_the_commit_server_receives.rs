@@ -207,3 +207,8 @@ pub(crate) fn handle(
         || return prepare(&LiveGate, &claim),
     );
 }
+
+/// Refused gate, clone identity and intent controls use no live device.
+#[cfg(test)]
+#[path = "a_retry_the_commit_server_receives_tests.rs"]
+mod tests;
