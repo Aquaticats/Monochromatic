@@ -170,6 +170,24 @@ but its source and root inode establish a different boundary.
 The refusal belongs to the wrapper.
 There is no upstream filing.
 
+## What a changed device should mean at 2026-12-12T09:33:43+00:00
+
+The owner was asked about the behavior of an unchanged checkout across a new mount.
+The question concerns only the comparison against a saved record.
+Two live observations within one mount must still agree on device.
+A different folder or dataset and any change of owner,
+permissions or access lists must still refuse.
+
+Codex recommended accepting a different device only with a trusted association between the recorded folders
+and the same live ZFS dataset identity.
+That requires proof of the mount and its root,
+the other folder checks,
+and an upgrade path that leaves older records blocked whenever the old evidence cannot prove continuity.
+Keeping the present device check and improving the error preserves the current boundary
+but prevents automatic attachment on the measured boots.
+The question is open.
+The live records have not been rewritten.
+
 [setup]: ../runbook/zfs-checkout-migration-and-boot-setup.md
 [reuse]: git-zfs-first-mount-and-repeated-worktree-name.md
 [store]: ../decision/cli-git-zfs-slot-identity-store-format.md
