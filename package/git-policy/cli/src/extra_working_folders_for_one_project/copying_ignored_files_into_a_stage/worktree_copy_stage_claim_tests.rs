@@ -233,6 +233,76 @@ fn an_abandoned_stage_is_removed_with_a_notice() {
     remove(root.as_path());
 }
 
+/// What:
+///  A plain copy with no add record and no maker record keeps its only bytes
+///  until the claim identifies a process that can be proved gone.
+/// Why:
+///  A linked worktree's next command used to remove the whole stage when
+///  its claim named no process or no process table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await reapAbandonedStages(common);
+/// expect(await readFile(staged)).toEqual(original);
+/// ```
+fn check_plain_copy_without_a_proved_maker(name: &str, owner_line: &str, reason: &str) {
+    let (root, common, destination) = scene(name);
+    let claim: StageClaim =
+        claim_stage_for(common.as_path(), destination.as_path(), &dead_copy_owner())
+            .expect("claim");
+    abandoned_stage(claim.container());
+    let staged: PathBuf = claim.container().join("payload/locked/data");
+    let original: Vec<u8> = std::fs::read(&staged).expect("only staged bytes");
+    assert!(!claim.path.with_extension("add").exists());
+    std::fs::remove_file(claim.path.with_extension("maker")).expect("lost maker record");
+    let text: String = format!("{}\n{owner_line}", claim.container().display());
+    std::fs::write(&claim.path, &text).expect("legacy claim");
+    let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
+    assert_eq!(std::fs::read(staged).expect("copy kept"), original);
+    assert_eq!(std::fs::read_to_string(&claim.path).expect("claim kept"), text);
+    assert!(
+        notices.iter().any(|notice| {
+            return notice.contains(claim.container().to_string_lossy().as_ref())
+                && notice.contains(reason);
+        }),
+        "the notice names the unproved stage and the missing evidence: {notices:?}"
+    );
+    make_removable(claim.container());
+    remove(root.as_path());
+}
+
+/// A legacy claim with only a path cannot establish that its maker exited.
+#[test]
+fn a_plain_copy_without_an_owner_stays() {
+    check_plain_copy_without_a_proved_maker(
+        "plain-copy-owner-absent",
+        "",
+        "nothing shows which process made it",
+    );
+}
+
+/// An unreadable process token gives no permission to delete the copy.
+#[test]
+fn a_plain_copy_with_an_unreadable_owner_stays() {
+    check_plain_copy_without_a_proved_maker(
+        "plain-copy-owner-broken",
+        "owner=broken\n",
+        "nothing shows which process made it",
+    );
+}
+
+/// Even a real departed process is insufficient without the numbering context.
+#[test]
+fn a_plain_copy_without_a_pid_namespace_stays() {
+    let mut gone = dead_copy_owner();
+    gone.pid_namespace = None;
+    check_plain_copy_without_a_proved_maker(
+        "plain-copy-namespace-absent",
+        format!("owner={}\n", gone.token()).as_str(),
+        "PID namespace",
+    );
+}
+
 /// A claim whose container was never created is removed quietly:
 /// nothing was staged.
 #[test]
