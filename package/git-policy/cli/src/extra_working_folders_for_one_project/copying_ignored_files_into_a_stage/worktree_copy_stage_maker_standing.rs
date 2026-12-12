@@ -58,7 +58,10 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     maker_record_beside,
 };
 use std::cell::Cell;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  What the records of a stage say about the process that made it.
@@ -77,6 +80,8 @@ pub(crate) enum MakerStanding {
     /// no process of an ended boot runs,
     /// and no process of this one carries its number and its start.
     Gone {
+        /// The folder this proof permits the caller to consider for removal.
+        container: PathBuf,
         /// The process the record names.
         pid: i64,
         /// Why it is gone,
@@ -348,6 +353,7 @@ pub(crate) fn maker_standing_in(
     return Ok(
         match holder_state_in(Some((maker.pid, recorded)), view, &ask) {
             HolderState::Gone => MakerStanding::Gone {
+                container: maker.container,
                 pid: maker.pid,
                 why: gone_words(&recorded, view, carried_by_another.get()),
             },

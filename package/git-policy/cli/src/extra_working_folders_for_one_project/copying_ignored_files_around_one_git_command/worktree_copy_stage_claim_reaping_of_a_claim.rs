@@ -97,9 +97,8 @@ fn a_journal_names(
 ///   A command finishing an interrupted add's owed copy stages under the dead add's own claim,
 ///  so the claim's owner says nothing about who is writing there;
 ///  its own marker does.
-///  A stage a copy left is a private directory this wrapper made,
-///  while a stage an add left is removed on the record of the object its creation made,
-///  or the record of the process that made it when that record is absent.
+///  A stage without a recorded object needs a proved exit of the process
+///  that made that very folder, including a copy with no add record.
 ///  Anything less keeps the folder,
 ///  and the reason is the words the person reads.
 ///
@@ -154,108 +153,102 @@ pub(crate) fn reap_the_stage_of_one_claim(
         return Ok(());
     }
     if present && !a_journal_names(common_dir, container)? {
-        if of_an_add {
-            // Both proofs, or nothing is removed: the record of the object the creation made names the object
-            // standing there, and that object holds nothing the record cannot account for.
-            match provenance_of(claim, container)? {
-                Provenance::Proved => match remove_stage(container) {
-                    Ok(()) => {
-                        notices.push(removed_stage_words(container));
-                    }
-                    Err(error) => {
-                        notices.push(kept_stage_that_could_not_be_removed_words(
-                            container,
-                            error.0.as_str(),
-                        ));
-                        stage_stays = true;
-                    }
-                },
-                Provenance::Gone => {}
-                Provenance::Unproved(reason) => {
-                    notices.push(kept_stage_words(container, reason.as_str()));
+        // An add records the folder it created. A plain copy has no such record.
+        // If there is no object proof, only a proved exit for this same stage permits removal.
+        let provenance: Provenance = if of_an_add {
+            provenance_of(claim, container)?
+        } else {
+            Provenance::Unrecorded
+        };
+        match provenance {
+            Provenance::Proved => match remove_stage(container) {
+                Ok(()) => {
+                    notices.push(removed_stage_words(container));
+                }
+                Err(error) => {
+                    notices.push(kept_stage_that_could_not_be_removed_words(
+                        container,
+                        error.0.as_str(),
+                    ));
                     stage_stays = true;
                 }
-                // A stage a plain copy fills has no record of the object its creation made at all, so what decides
-                // that folder is the other record the claim carries: the process that made it. Only a stage whose
-                // maker is proved gone is removed; a maker that runs, and one nothing can compare, keeps it.
-                Provenance::Unrecorded => match maker_standing(claim)? {
-                    MakerStanding::Gone {
-                        pid,
-                        why,
-                    } => {
-                        // The name is the wrapper's own private folder or nothing there is removed: a link, a
-                        // folder of another account, or a path that is not its own canonical path is kept and the
-                        // person reads what stands there.
-                        match assert_private_path(container, Role::PrivateStage) {
-                            Ok(()) => {}
-                            // Another command removed it in between, so there is nothing to answer for.
-                            Err(_gone) if !still_there(container)? => {}
-                            Err(error) => {
-                                notices.push(kept_stage_whose_name_is_not_its_own_words(
-                                    container,
-                                    error.0.as_str(),
-                                ));
-                                // The claim stays, because it is what names the folder the next command reports.
-                                return Ok(());
-                            }
-                        }
-                        // A folder the filesystem refuses to give up is kept and named, as the release before
-                        // this one kept it, rather than ending the command at the first such stage.
-                        match remove_stage(container) {
-                            Ok(()) => {
-                                notices.push(removed_stage_of_a_gone_maker_words(
-                                    container,
-                                    pid,
-                                    why.as_str(),
-                                ));
-                            }
-                            Err(error) => {
-                                notices.push(kept_stage_that_could_not_be_removed_words(
-                                    container,
-                                    error.0.as_str(),
-                                ));
-                                stage_stays = true;
-                            }
+            },
+            Provenance::Gone => {}
+            Provenance::Unproved(reason) => {
+                notices.push(kept_stage_words(container, reason.as_str()));
+                stage_stays = true;
+            }
+            // A stage a plain copy fills has no record of the object its creation made at all, so what decides
+            // that folder is the other record the claim carries: the process that made it. Only a stage whose
+            // maker is proved gone is removed; a maker that runs, and one nothing can compare, keeps it.
+            Provenance::Unrecorded => match maker_standing(claim)? {
+                MakerStanding::Gone {
+                    container: proved,
+                    pid,
+                    why,
+                } => {
+                    if proved.as_path() != container {
+                        notices.push(kept_stage_words(
+                            container,
+                            "the claim now names another folder, so the maker it describes cannot authorize removing this one",
+                        ));
+                        return Ok(());
+                    }
+                    // The name is the wrapper's own private folder or nothing there is removed: a link, a
+                    // folder of another account, or a path that is not its own canonical path is kept and the
+                    // person reads what stands there.
+                    match assert_private_path(container, Role::PrivateStage) {
+                        Ok(()) => {}
+                        // Another command removed it in between, so there is nothing to answer for.
+                        Err(_gone) if !still_there(container)? => {}
+                        Err(error) if !of_an_add => return Err(error),
+                        Err(error) => {
+                            notices.push(kept_stage_whose_name_is_not_its_own_words(
+                                container,
+                                error.0.as_str(),
+                            ));
+                            // The claim stays, because it is what names the folder the next command reports.
+                            return Ok(());
                         }
                     }
-                    MakerStanding::Running {
+                    // A folder the filesystem refuses to give up is kept and named, as the release before
+                    // this one kept it, rather than ending the command at the first such stage.
+                    match remove_stage(container) {
+                        Ok(()) => {
+                            let notice: String = if of_an_add {
+                                removed_stage_of_a_gone_maker_words(container, pid, why.as_str())
+                            } else {
+                                removed_copy_stage_words(container)
+                            };
+                            notices.push(notice);
+                        }
+                        Err(error) => {
+                            notices.push(kept_stage_that_could_not_be_removed_words(
+                                container,
+                                error.0.as_str(),
+                            ));
+                            stage_stays = true;
+                        }
+                    }
+                }
+                MakerStanding::Running {
+                    pid,
+                } => {
+                    notices.push(kept_stage_of_a_live_maker_words(container, pid));
+                    stage_stays = true;
+                }
+                MakerStanding::Unjudged {
+                    pid,
+                    reason,
+                } => {
+                    notices.push(kept_stage_of_an_unjudged_maker_words(
+                        container,
                         pid,
-                    } => {
-                        notices.push(kept_stage_of_a_live_maker_words(container, pid));
-                        stage_stays = true;
-                    }
-                    MakerStanding::Unjudged {
-                        pid,
-                        reason,
-                    } => {
-                        notices.push(kept_stage_of_an_unjudged_maker_words(
-                            container,
-                            pid,
-                            reason.as_str(),
-                        ));
-                        stage_stays = true;
-                    }
-                },
-            }
-        } else {
-            // A copy's stage is a private directory this wrapper made; one another command removed in between is
-            // nobody's failure.
-            match assert_private_path(container, Role::PrivateStage) {
-                Ok(()) => match remove_stage(container) {
-                    Ok(()) => {
-                        notices.push(removed_copy_stage_words(container));
-                    }
-                    Err(error) => {
-                        notices.push(kept_stage_that_could_not_be_removed_words(
-                            container,
-                            error.0.as_str(),
-                        ));
-                        stage_stays = true;
-                    }
-                },
-                Err(_) if !still_there(container)? => {}
-                Err(error) => return Err(error),
-            }
+                        reason.as_str(),
+                    ));
+                    stage_stays = true;
+                }
+            },
         }
     }
     // A claim that still owes a copy into another worktree is that worktree's own work: the first command run

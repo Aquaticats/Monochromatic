@@ -128,6 +128,7 @@ fn the_process_a_record_names_and_that_was_killed_is_gone() {
         MakerStanding::Gone {
             pid,
             why,
+            ..
         } => {
             assert!(pid > 0, "the record names a process");
             assert!(
@@ -192,6 +193,7 @@ fn a_maker_whose_number_another_process_carries_is_gone_and_the_words_say_that()
         MakerStanding::Gone {
             pid,
             why,
+            ..
         } => {
             assert_eq!(pid, owner.pid, "the record names this process's number");
             assert!(
