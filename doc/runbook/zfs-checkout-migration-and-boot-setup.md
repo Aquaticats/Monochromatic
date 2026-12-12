@@ -82,6 +82,11 @@ by the same record's section "The moments everything stops".
 
 ## Before anything
 
+Record the prior configuration, checkout record and every path in **Write the units**,
+including absent files, the mount drop-in, enablement and the loaded service dependencies.
+Keep these copies outside the trees being switched.
+Use them for **Roll back, if a check fails** if the installed plan changes.
+
 Run every step below as root,
 in one session,
 with no other session working in the checkout.
@@ -299,8 +304,31 @@ Reopen the watches and the sessions the move stopped only after the checks pass.
 
 ## Roll back, if a check fails
 
-The rollback is the reverse of the switch,
-and the snapshot from "Before anything" is the fallback:
+Keep sessions closed and preserve the copy if anything wrote to it.
+The home snapshot covers the original tree.
+It cannot recover changes written to a separate dataset after the switch.
+
+If the switch changed root-owned files or units,
+restore their recorded state before detaching the checkout.
+Undo only changes verified against this run's log.
+Account for the propagation service and its mount drop-in as well as the boot service.
+Reload the manager and compare both dependencies with the saved answers.
+
+```sh
+# doc/runbook/zfs-checkout-migration-and-boot-setup.md
+sudo systemctl daemon-reload
+systemctl show --property=RequiresMountsFor reconcile-git-worktree-clone-mounts.service
+systemctl show --property=BindsTo checkout-propagation.service
+```
+
+If a unit was absent before the switch, verify that the switch has left no dependency on the new mount.
+Stop if the old state is uncertain.
+A clean Git status cannot rule out [a stale boot service][stale-boot].
+
+[stale-boot]: ../../package/git-policy/cli/doc/when-systemd-keeps-the-migration-path-after-rollback.md
+
+Only discard a verified disposable copy.
+The guest rehearsal did so while the original checkout and its backup were still present.
 
 ```bash
 sudo zfs unmount /home/user/Monochromatic
@@ -317,8 +345,8 @@ because that dataset was never unmounted,
 and the covered entry keeps the immutable flag the section below sets,
 so a person who rolled back found the folder they had to fill again was
 unchanged only because it was still flagged.
-`zfs unmount` names the dataset rather than the path,
-and the `chattr -i` is the flag's own removal,
+The guest unmounted the dataset by its checkout path.
+The `chattr -i` is the flag's own removal,
 which a person runs before the path may be used as a folder again.
 
 A rollback of the home dataset itself to the pre-migration snapshot is the last resort.
