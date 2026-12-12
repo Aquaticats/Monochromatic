@@ -101,15 +101,19 @@ const REACH_PASSAGES: &[ReachPassage] = &[
         in_readme: "#### The clone route's repair and its watches, reached by the add's end",
     },
     ReachPassage {
-        topic: "the lost-event triggers' event filter and merge device",
-        in_spec: "#### The event filter and the merge device, built and reached by no command",
-        in_readme: "#### The event filter and the merge device, built and reached by no command",
+        topic: "when the installed handler filters ZFS events",
+        in_spec: "A skipped event exits 0 with the comparison and opens neither the ZFS device nor the run claim.",
+        in_readme: "An event for another pool or a dataset outside that parent ends successfully without taking a claim.",
+    },
+    ReachPassage {
+        topic: "the pending event sweep and boot reconciliation",
+        in_spec: "An admitted pass removes the mark before enumerating.",
+        in_readme: "Boot reconciliation clears the pending file and runs without waiting for the event claim.",
     },
 ];
 
 /// What:
-///  Both release documents carry one passage for every piece no command
-///  reaches.
+///  Both release documents say which commands reach each part of the route.
 /// Why:
 ///  The plan's "SPEC.md passages" row asks each step for one,
 ///  and the release that merges a step is the one that owes it;
