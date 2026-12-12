@@ -6,6 +6,38 @@ The owner decides on release qualification and the time to move the checkout.
 [The decisions](../../../../doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md)
 give the intended behavior.
 
+## Verify the published Git wrapper on 2026-12-12T09:25:20+00:00
+
+GitHub verified the signature of the release commit `237280af7b`.
+The [GitHub release][git71] published the Linux builds of `0.6.1-alpha.71`.
+The release job skipped publication to `crates.io`.
+Codex compared both archives with their separate checksums and GitHub digests.
+Both target names matched the ELF machine fields.
+Only the build for `x86_64` ran here.
+The lock update in `4d5c5dde39` changed the Git wrapper alone.
+The frozen installation replaced one tool and kept 68.
+Both the global and checkout commands reported `0.6.1-alpha.71` with Git `2.56.1`.
+The toolchain check verified the digest of the lock covering 69 tools.
+
+The [help comparison](../../../../doc/troubleshooting/git-worktree-add-help-reports-a-missed-copy.md)
+includes the released binary.
+The [service checks](../../../../doc/troubleshooting/git-zfs-doctor-boot-units-in-the-encrypted-guest.md)
+include a real system manager in the guest.
+A fresh add through the release mounted the intended clone.
+The committed file and ignored cache file matched the checkout by SHA-256.
+Ordinary removal deleted the clone and its origin snapshot.
+Reusing the name with a lock and a reason used the ordinary Git route without changing the dataset or snapshot inventory.
+The retained root records and cache pin matched their original hashes.
+
+A separate live clone reattached after the service restarted and after a new guest kernel booted with manual import.
+The ordinary removal after that boot passed too.
+The cache had device 63 where the pin held 64.
+The [mount order check][device-change] found a different result when the checkout itself changed device.
+Treat this as a migration blocker.
+
+[git71]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.71
+[device-change]: ../../../../doc/troubleshooting/git-zfs-worktree-mount-refused-after-the-device-number-changes.md
+
 ## Test the installed Git wrapper with real ZFS events on 2026-12-12T07:53:45+00:00
 
 The [guest record](../../../../doc/troubleshooting/git-zfs-first-mount-and-repeated-worktree-name.md) separates a missing parent record on first boot

@@ -1,0 +1,176 @@
+# Git wrapper 0.6.1-alpha.71 refuses ZFS worktrees when the checkout device number changes
+
+## Symptom
+
+Codex observed this in a disposable guest at 2026-12-12T09:21:51+00:00.
+This is an unapproved record.
+The workstation checkout has not moved.
+
+After importing the same pool,
+`reconcile-git-worktree-clone-mounts.service` exited with status 2.
+Its journal said “the live folder's device differs from that record (recorded device 62 inode 42,
+live device 63 inode 42).”
+The checkout was mounted and private.
+The key was available.
+The clone still requested a mount,
+but the service published no readiness and left the clone unmounted.
+
+Check the identity of the underlying directory only when the clone is unmounted.
+When the clone is mounted,
+the path shows the root of the clone itself.
+
+## Root cause
+
+The kernel assigned the checkout a different device number.
+The recorded and live numbers diverged without a change of pool GUID,
+checkout GUID,
+clone GUID,
+parent inode,
+slot inode,
+owner or permissions.
+The same device number is useful when comparing two live descriptors within one mount.
+The guest shows why it can differ across two mounts of one dataset.
+
+In the released sources,
+`boot_reconcile_mode.rs:193` to `199` checks the parent before publishing readiness.
+Look under `package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves/`
+in `running_the_root_handler_and_the_sweep_it_begins/`.
+
+```rust
+// boot_reconcile_mode.rs:195
+record_or_check_the_parent(facts.checkout.as_path(), places.store.as_path())
+    .map_err(|reason| return format!("{said}\n{reason}"))?;
+```
+
+The attachment sources are in
+`package/git-policy/cli/src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder/`.
+The parent comparison returns a refusal for any difference.
+
+```rust
+// slot_identity_store_publication.rs:336
+let fields: Vec<CloneFolderField> = recorded.differences(walked);
+if fields.is_empty() {
+    return Ok(());
+}
+```
+
+The recorded device contributes a difference even when all the other fields agree.
+
+```rust
+// clone_folder_identity.rs:185
+if self.device != other.device {
+    moved.push(CloneFolderField::Device);
+}
+```
+
+The attach also compares the retained parent and slot separately.
+The two calls are in `clone_slot_walk_to_the_slot.rs:162` and `174`.
+
+```rust
+// clone_slot_walk_to_the_slot.rs:162
+let parent_fields = recorded_parent.differences(&parent_identity);
+```
+
+```rust
+// clone_slot_walk_to_the_slot.rs:174
+let slot_fields = recorded_slot.differences(&slot_identity);
+```
+
+## Verification
+
+Use a disposable encrypted guest with the [boot setup][setup],
+a separate cache dataset and one mounted managed worktree.
+The measured guest ran CachyOS kernel `7.3.8-1-cachyos`,
+ZFS module `2.4.5-1` and the released Linux `x86_64` wrapper.
+These read-only checks use the paths and names of that fixture.
+
+```bash
+# Guest only. Read a parent, an unmounted slot and the records of both.
+checkout=/home/ubuntu/zed-release/checkout
+slots=/var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities
+slot=autostart71
+zpool get -H -o name,value guid zfsrelease
+zfs get -H -o name,property,value guid,mounted,keystatus zfsrelease/ROOT/home/monochromatic-git-checkout
+container=zfsrelease/ROOT/home/monochromatic-git-worktree-clone-datasets
+zfs get -H -o name,property,value guid,mounted,keystatus "$container/$slot"
+stat --format='%n %d:%i:%u:%a' "$checkout" "$checkout/.claude/worktrees" "$checkout/.claude/worktrees/$slot"
+cat "$slots/.parent" "$slots/$slot"
+journalctl --boot --no-pager --unit=reconcile-git-worktree-clone-mounts.service
+```
+
+### Cases that passed
+
+- A service stop uncovered the fresh slot at `62:757`.
+  Starting the service attached it.
+  The tracked file and ignored cache file matched the checkout by SHA-256.
+- Exporting and importing the pool with the checkout mounted first preserved device 62.
+  The gate attached the clone.
+  Mounting the cache first instead produced the refusal,
+  and repeating the original order recovered the same clone.
+- A full power cycle changed the guest boot ID.
+  Manual import,
+  key loading and mounting the checkout before the cache restored device 62.
+  The clone reattached and its files matched.
+  The event daemon had skipped its module check before the import.
+  Starting it after import allowed an ordinary removal,
+  which deleted the clone and its snapshot even though the cache pin held device 64 and the cache was on 63.
+
+### Cases that failed
+
+- With the cache mounted first after import,
+  the checkout had device 63.
+  Parent inode 42 and slot inode 757 were unchanged.
+  The checkout record,
+  parent record,
+  slot record,
+  binding and cache pin passed checksum verification.
+- On two new boots a disposable system service supplied the same exported pool image and key before
+  `zfs-mount.service` ran `zfs mount -a`.
+  ZED was active.
+  The cache received device 54 and the checkout 55.
+  A startup probe timeout came first on each boot.
+  A new start on each passed the probe,
+  then refused device 55 against 62.
+  The parent inode was still 42 and the new slot inode still 257.
+  The expected dataset GUIDs and the hashes of the saved records matched.
+- The [earlier reuse refusal][reuse] is distinct.
+  In that case device 62 was unchanged but the slot inode changed from 89 to 280.
+  The guard must continue refusing a replaced folder.
+
+## Verified recovery and limits
+
+The following sequence recovered the original mount order in the idle disposable guest.
+It assumes a cleanly exported pool with the fixture's backing file present,
+a file key and a dedicated cache.
+Do not export a workstation pool to try it.
+
+```bash
+# Disposable guest after clean export. The saved GUID belongs to that guest's file pool.
+zpool import -N -d /opt/zfs-release-fixture -o cachefile=none "$(cat /root/disposable-before-export-guid)"
+zfs load-key zfsrelease/ROOT/home/monochromatic-git-checkout
+zfs mount zfsrelease/ROOT/home/monochromatic-git-checkout
+mount --make-rprivate /home/ubuntu/zed-release/checkout
+zfs mount zfsrelease/user-cache
+systemctl start reconcile-git-worktree-clone-mounts.service
+```
+
+This recovered one fixture.
+It does not guarantee a device number.
+The automatic provider used another order and other numbers.
+
+## What does not work
+
+A restart with the checkout still on the changed device never changed that device or repaired the records.
+An available key alone did not produce readiness.
+Do not replace a parent or remove a slot record on this evidence.
+The [accepted store design][store] keeps the slots across a parent adoption.
+A [cache pin][pin] already treats the saved device as diagnostic,
+but its source and root inode establish a different boundary.
+
+The refusal belongs to the wrapper.
+There is no upstream filing.
+
+[setup]: ../runbook/zfs-checkout-migration-and-boot-setup.md
+[reuse]: git-zfs-first-mount-and-repeated-worktree-name.md
+[store]: ../decision/cli-git-zfs-slot-identity-store-format.md
+[pin]: ../decision/cli-git-zfs-staging-under-cache.md

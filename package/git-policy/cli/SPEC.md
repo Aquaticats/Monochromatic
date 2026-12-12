@@ -9902,17 +9902,16 @@ not the dataset's own identity,
 and on ZFS that number is anonymous and per mount:
 `stat --format=%d /home` answered `57` while `/proc/self/mountinfo` listed that dataset as `0:57 ... - zfs zpcachyos/ROOT/cos/home`
 (measured on this host at 2026-11-20T00:08:07-05:00).
-Whether the same number comes back after a reboot or after an export and import of the dataset is unmeasured:
-this host may not reboot for a change like this one.
-When it does not,
-every recorded identity differs after a boot and a slot record is never refreshed,
-so every attach against it refuses until an administrator adopts the replacement.
-The measurement that settles it is the guest's own boot arm:
-record a parent identity and a slot identity,
-reboot the guest,
-read the store and the folders' `stat --format=%d` again,
-and repeat the arm with an export and import of the dataset in between.
-The plan's step 8 is the first step that depends on the answer.
+The [guest measurements][slot-device-boot] on 2026-12-12T09:27:43+00:00 gave both answers.
+After an export and import with the same mount order the checkout kept its device number.
+Mounting another dataset first changed it.
+After a guest reboot with a manual import it also kept the number.
+An unattended boot with an early import changed it.
+The same pool and checkout GUIDs and the same inodes survived each change.
+In `0.6.1-alpha.71` a changed device alone still refuses the stored parent before any clone attaches.
+The administrator's adoption of a recreated parent does not replace any surviving slot record.
+
+[slot-device-boot]: ../../../doc/troubleshooting/git-zfs-worktree-mount-refused-after-the-device-number-changes.md
 
 A read is one file:
 one `openat` on the store folder's held descriptor with `O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC`,

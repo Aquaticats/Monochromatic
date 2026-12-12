@@ -79,6 +79,17 @@ by the same record's section "The moments everything stops".
 
 ## Before anything
 
+Check for a [changed ZFS device number][changed-device] before scheduling the move.
+In a disposable guest,
+the same checkout dataset kept its GUID and inode but received a different device number after an import.
+The published wrapper refused the parent identity and left the clone unmounted.
+A separate startup probe timeout came first on unattended boot.
+Neither case justifies replacing the parent record.
+Verify that the probe passes,
+the gate reports a successful sweep and the expected clones are actually mounted.
+
+[changed-device]: ../troubleshooting/git-zfs-worktree-mount-refused-after-the-device-number-changes.md
+
 Save the configuration and checkout record before replacing them.
 Inventory every path in **Write the units** and record which files are absent.
 Include the mount drop-in and the enabled units.
