@@ -3169,6 +3169,28 @@ step by step:
   a repository with no plan folder costs one `stat`,
   and a command whose output a program reads finishes neither it nor an interrupted destroy.
 
+If Git tells you it kept a checkout snapshot,
+leave the cleanup record in place.
+Use `git monochromatic-git-policy-cli doctor` to inspect the remaining work.
+It explains any hold,
+other clone or permissions that need attention.
+Once the problem is fixed,
+`git worktree list` checks the recorded identity again and retries the cleanup.
+A successful `worktree add`,
+`remove`,
+`prune` or `repair` also retries older records.
+A preview leaves them alone.
+Look for a change of reason or a successful cleanup on standard error.
+Repeating the same blocked check is quiet.
+`doctor` can show a manual command when it has verified a free snapshot.
+Prefer the Git retry,
+which repeats the identity checks before destroying anything.
+
+A mounted worktree hides the original empty folder.
+When the pool and mount table identify the expected clone,
+`doctor` reports the hidden folder's identity as unknown.
+There is no need to move a working clone just to inspect what is underneath.
+
 A removal that meets a holder cancels itself and puts the clone back at its slot,
 at each of the three stop points `SPEC.md` names:
 the handler's rollback of an unmount a holder kept busy,

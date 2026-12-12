@@ -7329,6 +7329,39 @@ as the force section above states,
 and so does the line a hand-over to a child of its own session prints;
 a stop before the deletion names nothing about the lock.
 
+The wrapper looks for older origin cleanup records under the common Git directory
+before running `git worktree add`,
+`remove`,
+`list`,
+`prune` or `repair`,
+including a plain alias that resolves to one of those commands.
+A successful command checks those names again.
+Help,
+a dry run,
+a failed command and an unrelated command do no such work.
+A removal handles its own new record during removal.
+The later check does not retry that new record in the same invocation.
+
+For each readable record,
+the pool must still prove the checkout dataset and snapshot identities,
+creation group and origin.
+The check reads `userrefs` even when `defer_destroy` is off.
+Clones and holds pin the snapshot.
+An unreadable count,
+a foreign destruction mark or an identity the pool cannot prove stops the request.
+A proved absence retires the record.
+A destruction names only that snapshot and requires a subsequent proof of absence.
+The first block and a change of reason or count go to standard error,
+as does a completed destruction.
+An unchanged block stays quiet.
+Git's output on standard output and its exit status are preserved.
+
+`git monochromatic-git-policy-cli doctor` explains a pending record without changing it.
+Only a currently proved snapshot with no reported blocker gets a manual destruction command.
+The diagnosis of a mounted slot distinguishes a verified clone hiding the slot from an unexpected mount.
+The former leaves the underlying folder's identity unknown until it can be seen.
+It never relaxes the identity check on attachment.
+
 What this release does not do:
 
 - It ends no holder and forces no mount.
@@ -7336,11 +7369,6 @@ What this release does not do:
   the clone goes back with every loss reported,
   and no force count ends a process,
   unmounts what a namespace holds or locks a session.
-- It runs the origin cleanup look from no command but the removal itself.
-  The look the five worktree commands make
-  (`removing_a_worktree_clone_and_settling_what_it_leaves::destroying_the_origin_snapshot_each_worktree_command_finds::origin_cleanup_look`)
-  is reached from the removal's own step of that order,
-  and the other four commands' look is not yet called.
 - It resumes no removal whose destruction plan it can read only partly.
   A plan that does not read at all refuses the removal without force,
   naming the plan's file and
@@ -23103,11 +23131,10 @@ written once and read whole
   The folder and the record are built and reachable from no command in this release
   (`src/removing_a_worktree_clone_and_settling_what_it_leaves/destroying_the_origin_snapshot_each_worktree_command_finds/, src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/, src/removing_a_worktree_clone_and_settling_what_it_leaves/reading_and_writing_the_record_of_an_owed_snapshot_cleanup/`).
 
-A record that does not read or does not match is refused with its file named,
-and nothing is moved,
-rewritten or deleted;
-this release writes neither the intent nor the plan nor the origin cleanup record from any command,
-and the round that switches the command path on is what writes them.
+A record that does not read or does not match is refused with its file named.
+The wrapper leaves that file in place.
+The removal path publishes its plan and the cleanup record.
+Later worktree commands can update an older cleanup record once they have verified it.
 
 ### Where the service listens
 
