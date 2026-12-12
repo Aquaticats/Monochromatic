@@ -32,6 +32,10 @@ fn an_absent_pins_refusal_says_no_release_ships_the_setup_and_what_a_person_writ
         "the record a person writes carries this route's version and kind: {sentence}"
     );
     assert!(
+        sentence.contains("write `root-inode` and `device` as quoted decimal strings"),
+        "a person creating the pin needs the JSON field types: {sentence}"
+    );
+    assert!(
         sentence.contains("as root"),
         "and the sentence says who writes it: {sentence}"
     );
@@ -52,9 +56,22 @@ fn an_absent_pins_refusal_says_no_release_ships_the_setup_and_what_a_person_writ
 ///  so the object it describes is read back here.
 #[test]
 fn the_record_the_sentence_describes_is_one_this_route_reads() {
+    let inode = u64::MAX;
+    let device = u64::MIN;
     let text: String = format!(
-        "{{\"version\": \"{PIN_VERSION}\", \"kind\": \"{PIN_KIND}\", \"source\": \"tank/cache\", \"root-inode\": \"1\", \"device\": \"2\"}}\n"
+        r#"{{"version":"{PIN_VERSION}","kind":"{PIN_KIND}","source":"tank/cache","root-inode":"{inode}","device":"{device}"}}"#
     );
     let pin = super::pin_from_text(text.as_str()).expect("the described record reads");
     assert_eq!(pin.source, "tank/cache");
+    assert_eq!(pin.root_inode, inode);
+    assert_eq!(pin.device, device);
+    for (field, number) in [("root-inode", inode), ("device", device)] {
+        let bare = text.replace(&format!(r#""{number}""#), &number.to_string());
+        let refusal = super::pin_from_text(&bare).expect_err("a JSON number is not a string");
+        let message = refusal.message();
+        assert!(
+            message.contains(field) && message.contains("quoted decimal string"),
+            "the refusal needs to explain which field to quote: {message}"
+        );
+    }
 }
