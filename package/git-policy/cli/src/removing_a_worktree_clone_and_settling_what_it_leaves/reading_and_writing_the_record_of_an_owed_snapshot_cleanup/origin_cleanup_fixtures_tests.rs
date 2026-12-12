@@ -107,6 +107,8 @@ pub struct VisiblePool {
     pub clones: u64,
     /// The mark the snapshot reports.
     pub mark: u64,
+    /// The user hold count, which is independent of deferred destruction.
+    pub holds: Option<u64>,
 }
 
 impl VisiblePool {
@@ -116,6 +118,7 @@ impl VisiblePool {
             present: Rc::new(Cell::new(true)),
             clones: 0,
             mark: MARK_OFF,
+            holds: Some(0),
         };
     }
 
@@ -125,6 +128,7 @@ impl VisiblePool {
             present: Rc::new(Cell::new(true)),
             clones: 1,
             mark: MARK_OFF,
+            holds: Some(0),
         };
     }
 
@@ -134,16 +138,25 @@ impl VisiblePool {
             present: Rc::new(Cell::new(true)),
             clones: 2,
             mark: MARK_OFF,
+            holds: Some(0),
         };
     }
 
-    /// The snapshot is there and held,
-    /// which the counts also call a dependency.
+    /// The guest saw a hold while deferred destruction was off.
     pub fn holding() -> VisiblePool {
         return VisiblePool {
             present: Rc::new(Cell::new(true)),
             clones: 0,
+            mark: MARK_OFF,
+            holds: Some(1),
+        };
+    }
+
+    /// An unrelated owner requested deferred destruction without a user hold.
+    pub fn deferred() -> VisiblePool {
+        return VisiblePool {
             mark: MARK_ON,
+            ..Self::free()
         };
     }
 }
@@ -186,7 +199,7 @@ impl RemovalPoolReads for VisiblePool {
                     self.clones,
                     "",
                 ),
-                properties: origin_properties(Some(self.mark), Some(0)),
+                properties: origin_properties(Some(self.mark), self.holds),
             });
         }
         return Err(format!("`{name}` does not answer this scripted pool"));

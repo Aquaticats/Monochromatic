@@ -62,10 +62,44 @@ fn doctor_only_offers_manual_cleanup_after_verifying_a_free_origin() {
     assert!(blocked.contains("zfs holds "), "{blocked}");
     assert!(!blocked.contains("zfs destroy "), "{blocked}");
     assert!(held.present.get());
+    let deferred = super::doctor_advice(&record, &VisiblePool::deferred());
+    assert!(deferred.contains("defer_destroy"), "{deferred}");
+    assert!(!deferred.contains("zfs destroy "), "{deferred}");
     free.present.set(false);
     let done = super::doctor_advice(&record, &free);
     assert!(done.contains("already absent"), "{done}");
     assert!(!done.contains("zfs destroy "), "{done}");
+}
+
+/// An ordinary OpenZFS hold leaves defer_destroy off. It must prevent even a destroy request.
+/// Missing userrefs is different from a verified count of zero.
+#[test]
+fn a_user_hold_or_an_unknown_count_stops_the_request_even_without_a_deferred_mark() {
+    for (case, holds, expected) in [
+        ("held-origin", Some(1), "1 hold(s)"),
+        ("unknown-holds", None, "hold count could not be read"),
+    ] {
+        let (common, folder) = a_folder(case);
+        folder.publish(&an_owed_record()).expect("a published record");
+        let pool = VisiblePool { holds, ..VisiblePool::free() };
+        let device = OneDestroy {
+            present: Rc::clone(&pool.present),
+            sent: RefCell::new(Vec::new()),
+        };
+        let result = the_origin_cleanup_look(&OriginCleanupLook {
+            common_dir: &common,
+            reads: &pool,
+            device: &device,
+            now: NOW,
+        });
+        assert!(device.sent.borrow().is_empty(), "{case} reached the destroy device");
+        assert!(pool.present.get());
+        assert_eq!(result.blocked, 1, "{result:?}");
+        assert!(result.lines[0].contains(expected), "{result:?}");
+        let advice = super::doctor_advice(&an_owed_record(), &pool);
+        assert!(!advice.contains("zfs destroy "), "{advice}");
+        std::fs::remove_dir_all(common).expect("remove the fixture");
+    }
 }
 
 /// The guest kept the right record after a hold, but the first retry tried to write a
