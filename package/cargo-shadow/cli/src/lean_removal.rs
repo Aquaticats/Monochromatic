@@ -46,7 +46,8 @@
 /// The name of the trash directory each tool keeps beside what it removes from.
 pub const TRASH_DIRECTORY_NAME: &str = ".cargo-shadow-trash";
 
-/// A claim's device, inode and file handle fingerprint.
+/// A claim's device,
+/// inode and file handle fingerprint.
 mod claim_identity;
 /// The claim of one item into the trash.
 mod claim_into_trash;

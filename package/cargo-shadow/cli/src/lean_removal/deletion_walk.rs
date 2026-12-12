@@ -280,7 +280,8 @@ fn delete_entry(
 /// claimed entry after checking its identity once more,
 /// and reports what it removed.
 /// Why:
-/// The file handle fingerprint, device and inode are checked at the start of deletion,
+/// The file handle fingerprint,
+/// device and inode are checked at the start of deletion,
 /// so nothing but the judged entry is ever deleted.
 ///
 /// In TS you'd write (pseudocode):

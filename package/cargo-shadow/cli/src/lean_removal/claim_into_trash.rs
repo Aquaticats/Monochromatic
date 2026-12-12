@@ -73,10 +73,12 @@ pub fn item_of(path: &Path) -> io::Result<Item> {
 const CLAIM_VERSION: &str = "h1";
 
 /// What:
-/// Form the prefix carrying the entire judgement and the claim's process, time and serial.
+/// Form the prefix carrying the entire judgement and the claim's process,
+/// time and serial.
 /// Why:
-/// The rename itself persists the identity. If the filesystem cannot fit the original name
-/// after this prefix, a shorter display label preserves all the evidence.
+/// The rename itself persists the identity.
+/// If the filesystem cannot fit the original name after this prefix,
+/// a shorter display label preserves all the evidence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -100,10 +102,11 @@ fn trash_prefix(
 }
 
 /// What:
-/// Recover the judged identity only from the current, complete claim format.
+/// Recover the judged identity only from a complete claim in the current format.
 /// Why:
-/// A legacy device and inode can match a replacement. A sweep must have the recorded
-/// handle fingerprint before it can compare an entry, even if its name contains hyphens.
+/// A legacy device and inode can match a replacement.
+/// A sweep must have the recorded handle fingerprint before it can compare an entry,
+/// even if its name contains hyphens.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

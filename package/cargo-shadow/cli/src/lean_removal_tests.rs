@@ -435,8 +435,7 @@ const WHY_A_NAMESPACE: &str =
 
 /// What:
 /// `fn a_folder_bound_below_a_claimed_tree_is_left_and_every_file_of_it_stays()` builds the state of M-1 of the
-/// second-pass read of `0.1.5-alpha.32`
-/// (issue 6891)
+/// second-pass read of `0.1.5-alpha.32` (issue 6891)
 /// on a machine where a mount may be made:
 /// a claimed tree with a bind mount of a folder of the same file system below it,
 /// the removal run through `delete_claimed`,

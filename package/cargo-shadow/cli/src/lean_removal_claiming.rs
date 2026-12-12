@@ -219,7 +219,8 @@ pub fn claim_all(
 /// What:
 /// Read every path of the unit that still exists or refuse the unit before moving any of it.
 /// Why:
-/// An unreadable identity leaves a path unjudged. It cannot silently count as a path that vanished.
+/// An unreadable identity leaves a path unjudged.
+/// It cannot silently count as a path that vanished.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

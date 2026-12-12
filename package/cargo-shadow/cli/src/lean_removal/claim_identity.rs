@@ -5,7 +5,8 @@
 //! Read both the numbers and a Linux file handle from one open entry so a rename cannot splice two readings.
 //! Keep a digest of the handle type and bytes in the trash name.
 //! A later process can compare that digest without storing a handle anyone could use to open the file.
-//! Neither content nor change time identifies the entry. Both can change while the claim still owns it.
+//! Neither content nor change time identifies the entry.
+//! Both can change while the claim still owns it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -114,7 +115,8 @@ fn fingerprint_of(file: &File) -> io::Result<Output<Sha256>> {
 }
 
 /// What:
-/// Read one entry as it stands, including a link itself or an unreadable directory.
+/// Read one entry as it stands,
+/// including a link itself or an unreadable directory.
 /// Why:
 /// A lookup of the path between the stat and the handle read could switch entries.
 ///
