@@ -247,6 +247,48 @@ fn this_boots_identifier_is_the_kernels_own() {
     );
 }
 
+/// A timed-out probe has no failing step.
+/// Each real boot in the guest recorded its progress on separate lines.
+/// Even a partial record must keep the sweep blocked without inventing a failed step.
+#[test]
+fn a_timed_out_probe_reports_its_progress_and_still_blocks_the_sweep() {
+    let boot: String = boot_identifier().expect("this host's boot identifier reads");
+    let path: &Path = Path::new("/fixture/probe-record");
+    let header: String = format!(
+        "{RECORD_VERSION}\nkind {RECORD_KIND}\nstate finished\nboot {boot}\nverdict timed-out\nverdict-step none\n"
+    );
+    for (in_flight, last_finished) in [
+        ("closing-scan", "unmount"),
+        ("scan-after-holder", "scan-while-held"),
+    ] {
+        let record: String =
+            format!("{header}last-finished {last_finished}\nin-flight {in_flight}\n");
+        let refusal: ProbeRefusal = probe_standing(record.as_str(), boot.as_str(), path)
+            .expect_err("the timeout never enables a managed attach");
+        let message: String = refusal.message();
+        assert!(
+            message.contains(format!("in progress was `{in_flight}`").as_str())
+                && message.contains(format!("last completed step was `{last_finished}`").as_str())
+                && message.contains("timed-out")
+                && message.contains("Nothing was enumerated"),
+            "{message}"
+        );
+    }
+    for progress in ["", "last-finished none\nin-flight none\n"] {
+        let refusal: ProbeRefusal = probe_standing(
+            format!("{header}{progress}").as_str(),
+            boot.as_str(),
+            path,
+        )
+        .expect_err("missing progress still blocks the sweep");
+        let message: String = refusal.message();
+        assert!(
+            message.contains("timed-out") && !message.contains("`none`"),
+            "{message}"
+        );
+    }
+}
+
 /// What:
 ///  A record that passed for this boot enables the managed route,
 ///  and every other verdict or boot blocks it.
