@@ -27,6 +27,7 @@ use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and
 };
 use super::{
     FIELD_GUARD_DATASET,
+    FIELD_GUARD_PREFIX,
     FIELD_GUARD_RECURSION,
     ScopeAnswer,
     SpaceGuardFacts,
@@ -135,11 +136,11 @@ fn another_snapshot_prefix_cannot_pass_as_the_decided_guard() {
         facts.pruned_prefix = String::from(prefix);
         let answer = super::check_space_guard_scope(&facts);
         assert!(
-            matches!(answer.outcome, CheckOutcome::Finding { .. }),
+            matches!(&answer.outcome, CheckOutcome::Finding { field, .. } if field == FIELD_GUARD_PREFIX),
             "a guard pruning {prefix:?} was accepted: {:?}",
             answer.outcome
         );
-        assert!(detail_of(&answer).contains("autosnap_"));
+        assert!(detail_of(&answer).contains(&decided_guard().pruned_prefix));
         assert!(detail_of(&answer).contains(&format!("{prefix:?}")));
     }
 }

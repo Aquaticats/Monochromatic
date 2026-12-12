@@ -48,7 +48,7 @@ pub const FIELD_GUARD_RECURSION: &str = "guard-recursion";
 pub const FIELD_GUARD_DATASET: &str = "guard-dataset";
 
 /// The stable name of the snapshot prefix in a scope finding.
-pub const FIELD_GUARD_PREFIX: &str = "guard-prefix";
+const FIELD_GUARD_PREFIX: &str = "guard-prefix";
 
 /// Space-pressure pruning keeps the installed guard's scope
 /// (`doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md`).
