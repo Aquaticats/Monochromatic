@@ -153,7 +153,9 @@ impl RemovalPoolReads for VisiblePool {
         &self,
         pool: &str,
     ) -> Result<DatasetGuid, String> {
-        return Err(format!("the origin cleanup fixture has no pool GUID for `{pool}`"));
+        return Err(format!(
+            "the origin cleanup fixture has no pool GUID for `{pool}`"
+        ));
     }
 
     fn identity(
