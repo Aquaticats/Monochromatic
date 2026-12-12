@@ -300,10 +300,10 @@ impl ListingClock {
     fn starting_now(reading: &dyn StopReading) -> ListingClock {
         return ListingClock {
             deadline: reading.now() + LISTING_BOUND,
-            // What: `crate::failpoints::take_listing_clock()` takes the count a control armed, if it armed one.
+            // What: `crate::failpoints::listing_clock::take_listing_clock()` takes the count a control armed, if it armed one.
             // Why:  The arm reaches this walk and no other.
             #[cfg(test)]
-            checks_left: crate::failpoints::take_listing_clock(),
+            checks_left: crate::failpoints::listing_clock::take_listing_clock(),
         };
     }
 

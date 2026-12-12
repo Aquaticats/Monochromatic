@@ -71,15 +71,12 @@ use crate::control_group_stop::report::{
     StopReport,
     standing_of_within,
 };
-/// The switches of a test build:
-/// the report a stop answers at once with,
-/// the member that has ended by the time its threads
-/// are read,
-/// and the clock the listing's bound is read from.
+/// The count the next listing on this thread may spend before reaching its deadline.
+use crate::failpoints::listing_clock::arm_listing_clock_after_checks;
+/// The switches for the report a stop returns and for a member ending as its threads are read.
 use crate::failpoints::{
     Point,
     arm,
-    arm_listing_clock_after_checks,
 };
 
 /// What:

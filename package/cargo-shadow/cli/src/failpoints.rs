@@ -94,10 +94,6 @@ thread_local! {
     static CONTAINMENT_SCOPE_GONE_AT_LISTING: Cell<bool> = const { Cell::new(false) };
     /// Whether the next listing a stop's report makes on this thread reads no member of any group.
     static CONTAINMENT_LISTING_FINDS_NO_MEMBER: Cell<bool> = const { Cell::new(false) };
-    /// How many deadline checks the next listing's own clock lets pass before it reads as past its deadline,
-    /// when a control armed one (`arm_listing_clock_after_checks`),
-    /// or `None` on an ordinary run.
-    static LISTING_CLOCK_CHECKS: Cell<Option<usize>> = const { Cell::new(None) };
     /// Whether the next member a listing reads has ended by the time its threads are read.
     static CONTAINMENT_MEMBER_ENDED_AT_READ: Cell<bool> = const { Cell::new(false) };
     /// Whether the next look at a run's scope on this thread answers the leftover state of issue 6578,
@@ -567,49 +563,23 @@ pub fn fires(point: Point) -> bool {
 }
 
 /// What:
-/// `pub(crate) fn arm_listing_clock_after_checks(checks: usize)` makes the next listing's own clock let this many deadline
-/// checks pass,
-/// and read as past its deadline from then on.
+/// The test clock for the traversal that records any members still in the group.
 /// Why:
-/// The listing's bound cannot be reached from outside without a scope of thousands of threads or a read that stalls in the
-/// kernel (`AGENTS.md` rule `NLG` bans the first and no test can produce the second),
-/// so a control owns the clock instead:
-/// two checks cut the listing before it reads one member,
-/// and three cut it after the first member of a group.
+/// Only the listing takes this clock and spends a check on each deadline comparison.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function armListingClockAfterChecks(checks: number): void
+/// import * as listingClock from './failpoints-listing-clock.ts';
 /// ```
-pub(crate) fn arm_listing_clock_after_checks(checks: usize) {
-    LISTING_CLOCK_CHECKS.with(|slot| {
-        slot.set(Some(checks));
-    });
-}
-
-/// What:
-/// `pub(crate) fn take_listing_clock() -> Option<usize>` takes the count a control armed,
-/// and `None` when none was armed.
-/// Why:
-/// The listing takes the count once when it starts,
-/// so one arm reaches one listing and a listing that never used it cannot arm the next one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function takeListingClock(): number | undefined
-/// ```
-pub(crate) fn take_listing_clock() -> Option<usize> {
-    return LISTING_CLOCK_CHECKS.with(Cell::take);
-}
+#[path = "failpoints_listing_clock.rs"]
+pub(crate) mod listing_clock;
 
 /// What:
 /// `#[path = "failpoints_retire_reads.rs"] pub(crate) mod retire_reads;` declares the switches of the last look at a run's
 /// scope from the file beside this one,
 /// which the `#[path]` names because a module declared here would otherwise be looked for in `src/failpoints/`.
 /// Why:
-/// This file has no code line left (`rust/max-lines`,
-/// 300),
-/// and those three switches are the look's own reads rather than another step's one-shot failure.
+/// Each switch controls a read in the last look at a run's scope.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

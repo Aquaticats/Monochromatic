@@ -60,17 +60,6 @@ use std::io::{
 /// ```
 use std::os::fd::OwnedFd;
 /// What:
-/// `use std::os::unix::fs::FileExt;` imports the positional read that does not move the file's position.
-/// Why:
-/// `populated_through` re-reads `cgroup.events` from its start on every pass,
-/// which is also what arms the file for `poll`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readSync } from 'node:fs';
-/// ```
-use std::os::unix::fs::FileExt;
-/// What:
 /// `use std::path::Path;` imports the borrowed view of a path (its sibling `PathBuf` owns one).
 /// Why:
 /// A group's directory is lent to the reads here and never stored;
@@ -248,7 +237,7 @@ use self::report::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { KernelReading, StopReading } from './control_group_stop_reading.ts';
+/// import { KernelReading, StopReading, parsePopulated, populatedThrough } from './control_group_stop_reading.ts';
 /// ```
 #[path = "control_group_stop_reading.rs"]
 pub(crate) mod reading;
@@ -265,19 +254,21 @@ pub(crate) mod reading;
 #[path = "control_group_stop_stall.rs"]
 pub(crate) mod stall;
 /// What:
-/// `use self::reading::{KernelReading, StopReading};` imports the interface a stop reads the world through and its ordinary
-/// answer.
+/// The stop reads its clock and member states through `StopReading`.
+/// It checks the group through the open events file and shares its parser with recovery.
 /// Why:
 /// `stop` hands the ordinary answer to `stop_reading`,
 /// and a control hands its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { KernelReading, StopReading } from './control_group_stop_reading.ts';
+/// import { KernelReading, StopReading, parsePopulated, populatedThrough } from './control_group_stop_reading.ts';
 /// ```
 use self::reading::{
     KernelReading,
     StopReading,
+    parse_populated,
+    populated_through,
 };
 /// What:
 /// `use self::stall::{members_the_kernel_alone_can_release, the_wait_goes_on};` imports the question the stop asks past its
@@ -821,52 +812,6 @@ fn write_text(
     }
     let mut file = fs::OpenOptions::new().write(true).open(path)?;
     return file.write_all(text.as_bytes());
-}
-
-/// What:
-/// `fn parse_populated(text: &str) -> io::Result<bool>` reads the `populated` line of `cgroup.events`.
-/// Why:
-/// Anything but `populated 0` or `populated 1` is an error,
-/// never "empty".
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function parsePopulated(text: string): boolean
-/// ```
-fn parse_populated(text: &str) -> io::Result<bool> {
-    for line in text.lines() {
-        match line.trim() {
-            "populated 1" => return Ok(true),
-            "populated 0" => return Ok(false),
-            _ => {}
-        }
-    }
-    return Err(io::Error::new(
-        io::ErrorKind::InvalidData,
-        format!("cgroup.events has no populated line: {text:?}"),
-    ));
-}
-
-/// What:
-/// `fn populated_through(events: &fs::File) -> io::Result<bool>` re-reads an open `cgroup.events` from its start.
-/// Why:
-/// The read also arms the file so that a later `poll` wakes on the next change.
-/// A removed group reads as unpopulated (`ENODEV`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function populatedThrough(events: FileHandle): boolean
-/// ```
-fn populated_through(events: &fs::File) -> io::Result<bool> {
-    let mut buffer: [u8; 128] = [0; 128];
-    let count: usize = match events.read_at(&mut buffer, 0) {
-        Ok(found) => found,
-        Err(error) if error.raw_os_error() == Some(Errno::NODEV.raw_os_error()) => {
-            return Ok(false);
-        }
-        Err(error) => return Err(error),
-    };
-    return parse_populated(&String::from_utf8_lossy(&buffer[..count]));
 }
 
 /// What:

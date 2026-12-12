@@ -1,6 +1,6 @@
 //! What:
-//! The three things a stop of a scope reads from the world:
-//! the moment it measures itself against,
+//! The group's population and the readings a control can replace.
+//! A stop takes the moment it measures itself against,
 //! the record of each member it lists,
 //! and the wait between two passes,
 //! as one interface that a control hands stand-ins through.
@@ -16,6 +16,7 @@
 //! So the stop takes these three from a value it is handed:
 //! the production stop is handed the kernel's own clock and its own reading of `/proc`,
 //! and a control is handed a clock that runs fast and a record it writes itself.
+//! Both an open events file and a recovery read use the same population parser.
 //! Split out of `control_group_stop.rs`,
 //! which keeps the stop and the loop that asks,
 //! so that file stays under the code-line limit.
@@ -101,6 +102,17 @@ use std::fs;
 /// // an ordinary thrown Error in TS
 /// ```
 use std::io;
+/// What:
+/// `use std::os::unix::fs::FileExt;` imports the positional read that does not move the file's position.
+/// Why:
+/// `populated_through` re-reads `cgroup.events` from its start on every pass,
+/// which is also what arms the file for `poll`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readSync } from 'node:fs';
+/// ```
+use std::os::unix::fs::FileExt;
 /// What:
 /// `use std::time::{Duration, Instant};` imports a span of time and a point on the monotonic clock.
 /// Why:
@@ -263,4 +275,50 @@ impl StopReading for KernelReading {
             Err(error) => Err(io::Error::from(error)),
         };
     }
+}
+
+/// What:
+/// `fn parse_populated(text: &str) -> io::Result<bool>` reads the `populated` line of `cgroup.events`.
+/// Why:
+/// Anything but `populated 0` or `populated 1` is an error,
+/// never "empty".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parsePopulated(text: string): boolean
+/// ```
+pub(super) fn parse_populated(text: &str) -> io::Result<bool> {
+    for line in text.lines() {
+        match line.trim() {
+            "populated 1" => return Ok(true),
+            "populated 0" => return Ok(false),
+            _ => {}
+        }
+    }
+    return Err(io::Error::new(
+        io::ErrorKind::InvalidData,
+        format!("cgroup.events has no populated line: {text:?}"),
+    ));
+}
+
+/// What:
+/// `fn populated_through(events: &fs::File) -> io::Result<bool>` re-reads an open `cgroup.events` from its start.
+/// Why:
+/// The read also arms the file so that a later `poll` wakes on the next change.
+/// A removed group reads as unpopulated (`ENODEV`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function populatedThrough(events: FileHandle): boolean
+/// ```
+pub(super) fn populated_through(events: &fs::File) -> io::Result<bool> {
+    let mut buffer: [u8; 128] = [0; 128];
+    let count: usize = match events.read_at(&mut buffer, 0) {
+        Ok(found) => found,
+        Err(error) if error.raw_os_error() == Some(Errno::NODEV.raw_os_error()) => {
+            return Ok(false);
+        }
+        Err(error) => return Err(error),
+    };
+    return parse_populated(&String::from_utf8_lossy(&buffer[..count]));
 }
