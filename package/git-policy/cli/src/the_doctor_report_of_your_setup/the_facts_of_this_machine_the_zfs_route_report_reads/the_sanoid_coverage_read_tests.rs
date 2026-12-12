@@ -1,0 +1,272 @@
+//! What:
+//!  Exercise the pool walk, the Sanoid file read and the store lookup in
+//!  the same report, using only a fixture's files and scripted devices.
+//! Why:
+//!  A comparison of hand-built coverage facts cannot catch the gather
+//!  skipping the file, dropping a marker or guessing the store's holder.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const machine = snapshotMachine();
+//! expect(machine.read().outcome.kind).toBe('pass');
+//! ```
+
+/// The reader under test and the configured path relative to home.
+use super::{
+    STORE_FROM_HOME,
+    the_sanoid_coverage_read,
+};
+/// A fixture's pool responses.
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::a_scripted_pool_for_each_control::AScriptedPool;
+/// This control's own files and directories.
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::one_fixtures_places_and_readers::{
+    TheFixturesReaders,
+    make_folder,
+    write_file,
+};
+/// The walk used by the report.
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_datasets_read::the_pool_inventory;
+/// The visible mount table the store lookup reads.
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{
+    MountFacts,
+    parse_mount_table,
+};
+/// The expected verdict for named checks.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::CheckOutcome;
+/// Dataset properties in the kernel's reply shape.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_datasets::{
+    DatasetBuilder,
+    add_property,
+};
+/// One mount row from the same fixture builder as the checkout.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_mounts_and_staging_folder::mount_row;
+/// The names of the checkout and the pool the walk starts at.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::{
+    CHECKOUT_DATASET,
+    POOL,
+};
+/// The outcome and the correction lines the person sees.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::sanoid_report::SanoidReport;
+/// One scripted reply.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
+/// The snapshot marker an exclusion must carry.
+use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and_the_corrections_it_writes::coverage_words::{
+    AUTO_SNAPSHOT_OFF,
+    AUTO_SNAPSHOT_PROPERTY,
+};
+/// The project's sections, including all the exclusion names.
+use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and_the_corrections_it_writes::{
+    ExclusionMount,
+    RECURSIVE_ROOT,
+    decided_coverage,
+    generated_text,
+};
+/// The properties carried by the raw pool response.
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::CloneObjectFacts;
+/// A fixture makes its own store and a link to it.
+use std::path::PathBuf;
+
+/// What:
+///  One checkout, a separate home dataset with a store and the pool
+///  replies the report's walk needs.
+/// Why:
+///  A control can change one of the file, mount and pool answers without
+///  changing anything a concurrent report reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SnapshotMachine = { fixture; pool; store; mounts };
+/// ```
+struct SnapshotMachine {
+    /// The fixture owns all paths the report can read.
+    fixture: TheFixturesReaders,
+    /// The pool replies include the snapshot markers.
+    pool: AScriptedPool,
+    /// The actual store inside the fixture.
+    store: PathBuf,
+    /// The mount visible from this caller.
+    mounts: Vec<MountFacts>,
+}
+
+impl SnapshotMachine {
+    /// What:
+    ///  Make one machine with every section and marker the decision names.
+    /// Why:
+    ///  A real directory and its own mount table keep the positive control
+    ///  sensitive to a missed file read or a wrong store lookup.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const machine = SnapshotMachine.made('coverage');
+    /// ```
+    fn made(label: &str) -> Self {
+        let fixture: TheFixturesReaders = TheFixturesReaders::made(label);
+        let home = fixture.places.home.as_ref().expect("the fixture has a home");
+        let store: PathBuf = home.join(STORE_FROM_HOME);
+        make_folder(&store);
+        let path: &str = home.to_str().expect("the fixture home is text");
+        let row: String = mount_row(1, 0, "/", path, "zfs", RECURSIVE_ROOT, "");
+        let mounts: Vec<MountFacts> = parse_mount_table(row.as_bytes());
+        let mut pool = AScriptedPool::a_healthy_machine().answering(
+            RECURSIVE_ROOT,
+            Reading::Read(DatasetBuilder::healthy(RECURSIVE_ROOT, path).build()),
+        );
+        let mut names: Vec<String> = vec![String::from(RECURSIVE_ROOT)];
+        let decision = decided_coverage();
+        write_file(&fixture.places.sanoid, &generated_text(&decision));
+        for exclusion in decision.exclusions {
+            let name: &str = exclusion.dataset.as_str();
+            let mountpoint: PathBuf = match exclusion.mount {
+                ExclusionMount::Path => home.join(name),
+                ExclusionMount::Unmounted => PathBuf::from("none"),
+            };
+            let mut facts: CloneObjectFacts = DatasetBuilder::healthy(
+                name,
+                mountpoint.to_str().expect("the fixture path is text"),
+            )
+            .build();
+            add_property(&mut facts.properties, AUTO_SNAPSHOT_PROPERTY, name, AUTO_SNAPSHOT_OFF);
+            pool = pool.answering(name, Reading::Read(facts));
+            names.push(String::from(name));
+        }
+        return SnapshotMachine {
+            fixture,
+            pool: pool.answering_children(POOL, Ok(names)),
+            store,
+            mounts,
+        };
+    }
+
+    /// What:
+    ///  Read the machine through the same walk and comparison as the gather.
+    /// Why:
+    ///  An unreadable pool stays unreadable all the way to the printed result.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const report = machine.read();
+    /// ```
+    fn read(&self) -> SanoidReport {
+        let tree = the_pool_inventory(&self.pool, &self.fixture.checkout, CHECKOUT_DATASET)
+            .and_then(|inventory| return inventory.tree);
+        return the_sanoid_coverage_read(&self.fixture.places, &self.mounts, tree);
+    }
+
+    /// What:
+    ///  Require an unknown naming the failed measurement, with no correction.
+    /// Why:
+    ///  A correction based on a guessed holder can tell a person to change
+    ///  the wrong dataset.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// machine.expectUnknown('mount table');
+    /// ```
+    fn expect_unknown(&self, words: &str) {
+        let report: SanoidReport = self.read();
+        let CheckOutcome::Unknown { reason } = report.outcome else {
+            panic!("expected an unknown about {words}, got {:?}", report.outcome);
+        };
+        assert!(reason.contains(words), "{reason}");
+        assert!(report.lines.is_empty(), "{:?}", report.lines);
+    }
+}
+
+/// What:
+///  Exercise a healthy machine and remove the very sections it read.
+/// Why:
+///  The transition proves the comparison uses the file and reports the
+///  correction for this path without writing it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(machine.read().outcome.kind).toBe('pass');
+/// machine.writeConfig('');
+/// expect(machine.read().outcome.kind).toBe('finding');
+/// ```
+#[test]
+fn the_sanoid_file_and_pool_change_the_report_and_leave_the_file_alone() {
+    let machine = SnapshotMachine::made("coverage-configuration");
+    let report = machine.read();
+    let CheckOutcome::Pass { detail } = report.outcome else {
+        panic!("the decided tree and configuration must pass: {report:?}");
+    };
+    assert!(detail.contains(RECURSIVE_ROOT), "{detail}");
+    assert!(detail.contains(machine.store.to_str().expect("a text path")), "{detail}");
+    let path = &machine.fixture.places.sanoid;
+    write_file(path, "");
+    let changed = machine.read();
+    assert!(matches!(changed.outcome, CheckOutcome::Finding { .. }), "{changed:?}");
+    assert!(changed.lines.iter().any(|line| {
+        return line.contains("correction:") && line.contains(path.to_str().expect("a text path"))
+            && line.contains(RECURSIVE_ROOT);
+    }), "{:?}", changed.lines);
+    assert!(std::fs::read(path).expect("the empty file remains").is_empty());
+}
+
+/// What:
+///  Refuse to infer a holder from a directory prefix when the visible
+///  mount disagrees, belongs to another filesystem or was never read.
+/// Why:
+///  A directory under home need not be part of home's snapshot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// machine.mounts[0].source = 'other';
+/// machine.expectUnknown('other');
+/// ```
+#[test]
+fn the_sanoid_store_holder_must_agree_with_the_visible_mount() {
+    let mut machine = SnapshotMachine::made("coverage-mount");
+    machine.mounts[0].source = String::from("another/pool");
+    machine.expect_unknown("another/pool");
+    machine.mounts[0].filesystem_type = String::from("tmpfs");
+    machine.expect_unknown("tmpfs");
+    machine.mounts.clear();
+    machine.expect_unknown("mount table");
+}
+
+/// What:
+///  Resolve a linked store, then lose the target and the account's home.
+/// Why:
+///  A name under home must not stand in for the target of a link.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// symlink(otherFolder, machine.store);
+/// machine.expectUnknown('mount table');
+/// ```
+#[test]
+fn the_sanoid_store_follows_links_and_requires_a_real_directory() {
+    let mut machine = SnapshotMachine::made("coverage-link");
+    let elsewhere = machine.fixture.checkout.join("relocated");
+    std::fs::rename(&machine.store, &elsewhere).expect("move the fixture store");
+    std::os::unix::fs::symlink(&elsewhere, &machine.store).expect("link to the fixture store");
+    machine.expect_unknown("mount table");
+    std::fs::remove_dir(&elsewhere).expect("leave a dangling store link");
+    machine.expect_unknown("could not be resolved");
+    write_file(&elsewhere, "plain file");
+    machine.expect_unknown("directory");
+    machine.fixture.places.home = None;
+    machine.expect_unknown("home");
+}
+
+/// What:
+///  A broken walk and a different pool leave no correction to apply.
+/// Why:
+///  The decision names just one host's datasets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// machine.failListing('listing refused');
+/// machine.expectUnknown('listing refused');
+/// ```
+#[test]
+fn the_sanoid_check_does_not_prescribe_settings_for_a_partial_or_foreign_tree() {
+    let mut machine = SnapshotMachine::made("coverage-tree");
+    let refused = "listing refused by the pool";
+    machine.pool = machine.pool.answering_children(POOL, Err(String::from(refused)));
+    machine.expect_unknown(refused);
+    machine.pool = AScriptedPool::a_healthy_machine();
+    machine.expect_unknown(RECURSIVE_ROOT);
+}

@@ -172,3 +172,8 @@ fn the_verified_store(
     }
     return Ok(String::from(path));
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "the_sanoid_coverage_read_tests.rs"]
+mod tests;

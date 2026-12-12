@@ -251,7 +251,7 @@ impl DatasetBuilder {
 /// ```ts
 /// properties[name] = { value: text, source: source };
 /// ```
-fn add_property(
+pub(crate) fn add_property(
     properties: &mut NvList,
     name: &str,
     source: &str,
