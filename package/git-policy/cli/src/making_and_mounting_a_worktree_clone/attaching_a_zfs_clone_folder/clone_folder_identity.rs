@@ -12,10 +12,9 @@
 //! (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //! "Descriptor mount and unmount",
 //! item 2 of "VM measurements preceding acceptance").
-//! The route therefore records these six fields for a folder it may act on
-//! and refuses a folder whose value differs,
-//! naming the field:
-//! a changed identity is not permission to adopt the replacement.
+//! The saved record can also bind those fields to the checkout dataset.
+//! Only a verified match of that dataset can explain a changed device number.
+//! Any other change refuses the folder and names the differing field.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -53,7 +52,7 @@ pub const PERMISSION_BITS: u32 = 0o7777;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CloneFolderField = 'device' | 'inode' | 'owner' | 'mode' | 'access-acl' | 'default-acl';
+/// type CloneFolderField = 'checkout-dataset' | 'device' | 'inode' | 'owner' | 'mode' | 'access-acl' | 'default-acl';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CloneFolderField {
@@ -123,7 +122,7 @@ pub fn field_names(fields: &[CloneFolderField]) -> String {
 pub struct CloneFolderIdentity {
     /// A dataset GUID obtained through the checkout mount,
     /// absent from legacy records and ordinary descriptor reads.
-    pub checkout_guid: Option<NonZeroU64>,
+    pub(crate) checkout_guid: Option<NonZeroU64>,
     /// The device number,
     /// from `fstat`.
     pub device: u64,
@@ -243,7 +242,7 @@ impl CloneFolderIdentity {
     /// naming every field,
     /// for a report that must be readable without the store's file.
     pub fn describe(&self) -> String {
-        return format!(
+        let fields = format!(
             "device {}, inode {}, owner {}, mode {:04o}, access ACL {}, default ACL {}",
             self.device,
             self.inode,
@@ -252,6 +251,10 @@ impl CloneFolderIdentity {
             acl_words(self.access_acl.as_deref()),
             acl_words(self.default_acl.as_deref()),
         );
+        return match self.checkout_guid {
+            Some(guid) => format!("{fields}, checkout dataset GUID {guid}"),
+            None => fields,
+        };
     }
 
     /// The identity as one store token,
