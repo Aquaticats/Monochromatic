@@ -103,11 +103,17 @@ const NO_CLONE_IS_GATHERED: &str = "this build gathers no managed clone's facts,
 /// const details = unreadSanoid ? [] : reasonAtEnd ? lines.slice(0, -1) : lines;
 /// ```
 fn the_sanoid_details(facts: &MachineRouteFacts) -> &[String] {
-    if facts.unread.iter().any(|read| return read.check == Check::Sanoid) {
+    if facts
+        .unread
+        .iter()
+        .any(|read| return read.check == Check::Sanoid)
+    {
         return &[];
     }
     let comparison = &facts.route.sanoid;
-    if let CheckOutcome::Unknown { reason } = &comparison.outcome
+    if let CheckOutcome::Unknown {
+        reason,
+    } = &comparison.outcome
         && let Some((last, findings)) = comparison.lines.split_last()
         && last.strip_prefix("unknown: ") == Some(reason.as_str())
     {
