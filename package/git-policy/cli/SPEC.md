@@ -1507,12 +1507,13 @@ and a copy's own stage claim records no destination,
 so that window alone is not covered.
 No repository configuration touches this behavior.
 The wrapper-only flag `--no-worktree-copy` skips synchronization for one invocation.
-It is recognized in flag position after the subcommand and before Git's `--` pathspec separator,
-and,
-like the other wrapper controls,
-among Git's global options before the subcommand,
-is stripped before real Git runs,
-and leaves value-position tokens with the same bytes untouched.
+The wrapper strips it among Git's global options or with the leading wrapper controls after `worktree`.
+For `add` and `move` it also reads the leading wrapper controls after the second word.
+The scan at each command word stops at the first token that is not a wrapper control.
+Thus `git worktree add --no-worktree-copy --detach ../topic HEAD` skips the copy.
+Reversing these options sends the second one to Git,
+which reports an unknown option.
+An option value with the same bytes and a path after Git's `--` separator remain untouched.
 An opted-out invocation performs no journal recovery;
 pending journals wait for the next repository invocation without the flag.
 

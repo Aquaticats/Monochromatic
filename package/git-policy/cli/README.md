@@ -4807,9 +4807,13 @@ A wrapper-only option is removed before Git sees the arguments and applies to th
   `--overwrite-ignore` is the spelling that gets past it.
 - `--no-enforce-worktree-branch` skips `branch-worktree-only`.
 - `--no-enforce-bulk-add` skips `add-explicit`.
-- `--no-worktree-copy` skips the ignored-state copy into a new linked worktree and the whole worktree ladder:
-  Git alone
-  makes an ordinary directory.
+- `--no-worktree-copy` lets Git make an ordinary directory and skips the copy of ignored files.
+  Put it before Git's worktree options,
+  as in `git worktree add --no-worktree-copy --detach ../topic HEAD`.
+  You can also put it before `worktree` or immediately after `worktree`.
+  If Git reports “unknown option” for `no-worktree-copy` after `--detach` or `--quiet`,
+  move the wrapper option before those flags.
+  A value such as the reason in `--lock --reason --no-worktree-copy` stays a literal reason.
 - `--cli-git-keep-going` reports every finding of the command in one run instead of stopping at the first blocking one.
 
 ### Hints
