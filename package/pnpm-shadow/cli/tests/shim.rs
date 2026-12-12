@@ -546,7 +546,10 @@ fn the_warning_makes_no_promise_of_a_start_when_the_search_finds_no_pnpm() {
     let output = run_shadow(&world, &path, &["install"], 0);
     let stderr = String::from_utf8_lossy(&output.stderr).to_string();
 
-    assert!(stderr.contains("left-pad"), "the warning stopped naming the finding: {stderr}");
+    assert!(
+        stderr.contains("left-pad"),
+        "the warning stopped naming the finding: {stderr}"
+    );
     // What: the two sentences the warning used to promise with, which a command that never started contradicts.
     // Why: the whole point of this control is that neither promise survives this state.
     //
@@ -605,7 +608,10 @@ fn the_warning_says_what_a_started_pnpm_gets_and_pnpm_keeps_its_own_status() {
     );
     let stderr = String::from_utf8_lossy(&output.stderr).to_string();
 
-    assert!(stderr.contains("left-pad"), "the warning stopped naming the finding: {stderr}");
+    assert!(
+        stderr.contains("left-pad"),
+        "the warning stopped naming the finding: {stderr}"
+    );
     assert!(
         stderr.contains("advice only"),
         "the closing line no longer says the warning is advice: {stderr}"
