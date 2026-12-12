@@ -1088,6 +1088,58 @@ distinguishes the unsafe mount from a changed folder or a missing key.
 This is a check by Codex.
 Release qualification and the migration window remain open.
 
+## Distinguish a queue receipt from a repair at 2026-12-12T14:08:15+00:00
+
+The [offline guest](zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md)
+left a stale link after a successful add.
+The service then lost the link while trying to reinstall the package without the full registry mirror.
+The add had already said the package state was ready.
+The service also promised another try at the retry limit.
+Codex checked the queue record and service output in addition to the command's exit status.
+
+### Verify the changed paths
+
+- The built pnpm refusal check at `ad9a5f89c7` exposed the premature claim.
+  The repair library's notice tests at `3f114c2eeb` exposed the unsupported claim that the links still existed.
+  Those tests passed at `4d986601ac`.
+  The last attempt check passed at `0721183789`.
+  The next command identifies the failure and directs the person to check the cause before retrying.
+- On the Kubernetes worker the repair library passed all 26 tests and its type check.
+  At `5a18d2a7f4` the selected 9 binary and 32 unit tests passed.
+  A separate Cargo command check then failed at `0110c55f80`.
+  The service request had been written but the work was still queued.
+  A failed attempt to save a job could also claim it was in the queue.
+- At `6bfd88eceb` the 13 selected command tests and 46 selected unit tests passed.
+  These cover the queue write refusal,
+  a recorded job whose wake failed,
+  background and inline repair,
+  quiet output,
+  retry exhaustion and the set of public Git wrapper names.
+  Both production and test switch Clippy tasks passed.
+  The selected suites overlap.
+  Codex did not rerun the whole Git suite on this revision.
+
+### Verify the release
+
+GitHub reported a valid signature on `bc5f45a80b` after preflight `48982639766` and dispatch `48982776044`.
+The release commit changes only the versions in the Git and fuzz manifests and their locks.
+Both archives of [Git 0.6.1-alpha.77][git77] in run `48982932123` matched the published sums,
+asset digests and ELF machine types.
+Codex ran only the x86-64 binary.
+The lock at `ef3ded300f` changes only Git and the generated digest.
+The independent working copy change to `rumdl` remained outside that commit.
+The global update kept the other 59 tools.
+The project lock check verified 69 tools.
+The help and alias cases matched Git,
+the unknown option returned 129 with matching output and the registrations stayed unchanged.
+The running helper and the installed binary matched the downloaded executable byte for byte.
+
+Sonnet reported its weekly quota at 2026-12-12T13:57:05+00:00.
+This release check has no independent review.
+Release qualification and the timing of the checkout move remain the owner's decisions.
+
+[git77]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.77
+
 [git76]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.76
 
 [git75]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.75

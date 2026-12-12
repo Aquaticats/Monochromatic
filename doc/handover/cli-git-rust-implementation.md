@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## ZFS checkout readiness at 2026-12-12T13:37:42+00:00
+## ZFS checkout readiness at 2026-12-12T14:08:15+00:00
 
 Codex checked the merged wrapper and shadows in disposable environments.
 The [integration record][wrapper-checks] distinguishes the failed whole run from the passing focused checks.
@@ -27,7 +27,7 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
   Verify backup and Sanoid coverage and live event delivery before relying on them.
   The [snapshot check](../runbook/zfs-sanoid-coverage-and-the-space-guard.md) records the current guard settings.
   An off-machine restore and coverage of a future child dataset remain unverified.
-- The installed workstation wrapper reports `0.6.1-alpha.76`.
+- The installed workstation wrapper reports `0.6.1-alpha.77`.
   The [integration record][wrapper-checks] covers both unattended boots and removal recovery.
   Both boots passed the [startup probe](../troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md).
   Codex verified the [approved dataset check][trusted-dataset] on a [changed device number][device-refusal].
@@ -36,9 +36,9 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
   Keep an older record without enough evidence blocked after a device change.
   The owner decides release qualification and chooses the migration and reboot windows.
   Use the [setup runbook][checkout-page] for the current checks and rollback procedure.
-- Report a pending pnpm relink accurately when a worktree is added.
-  A guest registry package worked offline with full metadata.
-  Without it the add claimed success before its service reported the verification failure.
+- Verify the installed service's final notice with missing registry metadata and recovery after restoring it.
+- Check the release against a copy of the clone mount in a separate namespace in a disposable guest.
+  Verify that a refusal leaves the original mount intact and publishes the root scan.
 - Measure storage on the workstation pool only once the checkout is on its own dataset.
 
 [trusted-dataset]: ../decision/cli-git-zfs-slot-identity-store-format.md
