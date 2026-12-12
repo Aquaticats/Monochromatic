@@ -428,6 +428,27 @@ or an estimated CAD 0.5041 at CAD 0.68164 per hour.
 The running estimate is CAD 9.5984 before tax,
 provider rounding or transfers.
 
+## Check the waiting command and its controls at 2026-12-12T22:53:22+00:00
+
+Codex requested a `c3-32` at 22:24:05 UTC.
+The worker reused the build directory for the retry and ordinary builds,
+the test inventories and the isolated comparison for the kernel gate.
+The comparison was only for the encrypted test clone.
+It went to the isolated guest and was excluded from publication.
+No rented VM was used.
+
+The job succeeded and collected five adopted processes.
+The namespace was gone and no other workloads remained on that node
+when OVH accepted deletion at 22:51:30 UTC.
+After a session restart Codex checked the cluster through the OVH API.
+It was ready with zero nodes and pools at 22:53:22 UTC.
+The private allocation records and credentials were removed.
+The 1,756.365 seconds from request through that observation
+give an upper estimate of CAD 0.3326 at CAD 0.68164 per hour.
+The running estimate is CAD 9.9309 before tax,
+provider rounding or transfers.
+The exact retirement instant is unknown.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
