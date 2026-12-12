@@ -48,6 +48,26 @@ use std::rc::Rc;
 /// The moment every look records.
 const NOW: &str = "2026-11-25T09:15:01-05:00";
 
+/// A manual command is offered only for the record's live snapshot with no dependent.
+#[test]
+fn doctor_only_offers_manual_cleanup_after_verifying_a_free_origin() {
+    let free = VisiblePool::free();
+    let record = an_owed_record();
+    let advice = super::doctor_advice(&record, &free);
+    assert!(advice.contains("zfs destroy "), "{advice}");
+    assert!(advice.contains(&record.full_snapshot_name()), "{advice}");
+    assert!(free.present.get());
+    let held = VisiblePool::holding();
+    let blocked = super::doctor_advice(&record, &held);
+    assert!(blocked.contains("zfs holds "), "{blocked}");
+    assert!(!blocked.contains("zfs destroy "), "{blocked}");
+    assert!(held.present.get());
+    free.present.set(false);
+    let done = super::doctor_advice(&record, &free);
+    assert!(done.contains("already absent"), "{done}");
+    assert!(!done.contains("zfs destroy "), "{done}");
+}
+
 /// The guest kept the right record after a hold, but the first retry tried to write a
 /// fractional timestamp ending in Z. The original removal's record format refused that write.
 #[test]

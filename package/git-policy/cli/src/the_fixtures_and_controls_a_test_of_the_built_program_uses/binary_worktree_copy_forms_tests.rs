@@ -461,14 +461,25 @@ fn worktree_commands_name_and_keep_an_unreadable_origin_record() {
     std::fs::write(&record, truncated).expect("simulate an interrupted write");
 
     // The report is read-only even with a malformed entry, and gives no command that could destroy a snapshot.
-    let report = run_wrapped(&fixture, repo.as_path(), &["monochromatic-git-policy-cli", "doctor"]);
+    let report = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["monochromatic-git-policy-cli", "doctor"],
+    );
     let explanation = stderr_of(&report);
     assert_eq!(report.code, Some(0), "{explanation}");
-    assert!(explanation.lines().any(|line| {
-        return line.contains("origin cleanup") && line.contains(name.as_str())
-            && !line.contains("zfs destroy");
-    }), "{explanation}");
-    assert_eq!(std::fs::read(&record).expect("doctor kept the record"), truncated);
+    assert!(
+        explanation.lines().any(|line| {
+            return line.contains("origin cleanup")
+                && line.contains(name.as_str())
+                && !line.contains("zfs destroy");
+        }),
+        "{explanation}"
+    );
+    assert_eq!(
+        std::fs::read(&record).expect("doctor kept the record"),
+        truncated
+    );
     let listing = ["worktree", "list", "--porcelain", "-z"];
     let original = git(&fixture, repo.as_path(), &listing);
     let mut missed: Vec<Vec<&str>> = Vec::new();

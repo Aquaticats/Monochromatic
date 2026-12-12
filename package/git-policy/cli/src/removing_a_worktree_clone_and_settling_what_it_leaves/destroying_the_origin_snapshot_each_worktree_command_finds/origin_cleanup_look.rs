@@ -31,6 +31,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     CleanupAttempt,
     CleanupOutcome,
     attempt_the_cleanup,
+    doctor_advice,
     blocked,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_lines::{
@@ -351,6 +352,69 @@ fn attempt_one(
             }
         }
     }
+}
+
+/// What:
+///  Explain the repository's outstanding origins on doctor's diagnostic stream.
+/// Why:
+///  Reading a name does not authorize a change. Doctor takes no publication handle,
+///  and a damaged record must be visible even if this machine has no ZFS device.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const report = doctorOriginReport(commonDir);
+/// ```
+pub(crate) fn doctor_origin_report(common_dir: &Path) -> String {
+    let Some(pending) = PendingOrigins::before_command(common_dir) else {
+        return String::new();
+    };
+    let folder = origin_cleanups_folder(common_dir);
+    let listing = match pending.listing {
+        Ok(heard) => heard,
+        Err(error) => {
+            return format!("zfs: origin cleanup: {}\n", error.message(folder.as_path()));
+        }
+    };
+    let mut report = String::new();
+    for name in listing.staging.iter().chain(&listing.foreign) {
+        report.push_str(format!(
+            "zfs: origin cleanup: {} is outside the published records. Check for an active writer before examining this file. Doctor left it in place.\n",
+            folder.join(name).display()
+        ).as_str());
+    }
+    let live: OnceCell<Result<LiveRemovalReads, String>> = OnceCell::new();
+    for name in &listing.records {
+        let path = folder.join(name);
+        let record = match read_the_cleanup_record(common_dir, name) {
+            Ok(read) => read,
+            Err(error) => {
+                report.push_str(
+                    format!("zfs: origin cleanup: {}\n", error.message(path.as_path())).as_str(),
+                );
+                continue;
+            }
+        };
+        let previous = match (&record.attempted_at, &record.block) {
+            (Some(when), Some(block)) => format!(
+                "Last attempt {when} recorded {} ({}).",
+                block.reason.word(),
+                block.detail()
+            ),
+            _ => format!("Cleanup was recorded at {}.", record.started_at),
+        };
+        let advice = match live.get_or_init(LiveRemovalReads::open) {
+            Ok(reads) => doctor_advice(&record, reads),
+            Err(reason) => format!(
+                "The pool could not be checked ({reason}). Doctor left the record in place."
+            ),
+        };
+        report.push_str(format!(
+            "zfs: origin cleanup: {} at {}. {previous} {advice} Worktree add, remove, list, prune and repair retry pending records after success.\n",
+            record.full_snapshot_name(),
+            path.display(),
+        ).as_str());
+    }
+    return report;
 }
 
 /// Controls stay out of the release executable.

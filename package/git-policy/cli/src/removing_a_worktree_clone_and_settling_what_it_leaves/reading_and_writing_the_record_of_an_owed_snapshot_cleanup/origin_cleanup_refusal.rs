@@ -131,7 +131,7 @@ impl CleanupRefusal {
         path: &std::path::Path,
     ) -> String {
         return format!(
-            "the origin cleanup record at {} is not one this reader accepts ({} on `{}`: {}). Nothing was destroyed, the record is unchanged, and the origin snapshot stays until a person acts. Ways forward: read the record, destroy the snapshot it names by hand if you can, and remove the file once it is gone; the wrapper never rewrites a record it cannot read.",
+            "the origin cleanup record at {} is not one this reader accepts ({} on `{}`: {}). Nothing was destroyed, the record is unchanged, and the origin snapshot stays until a person acts. Ask an administrator to verify the file and the snapshot's identity independently. Remove a stale file only after confirming that the recorded snapshot is gone. The wrapper never rewrites a record it cannot read.",
             path.display(),
             self.cause.name(),
             self.field,

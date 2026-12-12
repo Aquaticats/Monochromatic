@@ -70,6 +70,7 @@ use crate::extra_working_folders_for_one_project::running_the_doctor_command_and
     path_answer_question,
 };
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::destroying_the_origin_snapshot_each_worktree_command_finds::origin_cleanup_look::doctor_origin_report;
 use std::path::{
     Path,
     PathBuf,
@@ -576,9 +577,10 @@ impl DoctorRead {
         // What:     the filesystem section, then the route's section, in the order a person reads them.
         // Why:      The route's checks name the checkout the filesystem section just described, and the route is printed last.
         let section: String = format!(
-            "{}{}",
+            "{}{}{}",
             (sections.filesystem)(&viewpoint),
-            (sections.route)(&viewpoint)
+            (sections.route)(&viewpoint),
+            doctor_origin_report(location.common_directory.as_path())
         );
         if hooks.is_empty() && findings.hooks.is_empty() && shims.is_empty() {
             // No report names a pathname, so the explanation is text and `Finished::explaining` is the shape it takes.

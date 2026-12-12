@@ -225,6 +225,61 @@ fn blocked_with_errno(
     };
 }
 
+/// What:
+///  Read the same identity proof and live blockers as removal, without a destroy handle.
+/// Why:
+///  A stored name can outlive its snapshot. Even a manual command needs a current proof.
+///  This function never publishes the temporary result of checking for holds and dependents.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const advice = doctorAdvice(record, readOnlyPool);
+/// ```
+pub(crate) fn doctor_advice(
+    record: &OriginCleanupRecord,
+    reads: &dyn RemovalPoolReads,
+) -> String {
+    let (full_name, identity) = match the_live_snapshot(record, reads) {
+        LiveAnswer::Unproved(detail) => {
+            return format!(
+                "The pool could not confirm the recorded identity ({detail}). Have an administrator compare the dataset and snapshot identities before changing anything."
+            );
+        }
+        LiveAnswer::Absent => {
+            return String::from(
+                "The recorded snapshot is already absent. The next successful worktree check can retire the record.",
+            );
+        }
+        LiveAnswer::Live {
+            full_name,
+            identity,
+        } => (full_name, identity),
+    };
+    let quoted: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(full_name.as_bytes());
+    if let Some((observed, detail)) = the_counts(record, &record.started_at, &identity) {
+        return match observed.block.map(|block| return block.reason) {
+            Some(BlockReason::Dependency) => format!(
+                "The snapshot is still in use ({detail}). Inspect its holds with `zfs holds {quoted}` and its clones with `zfs get clones {quoted}`."
+            ),
+            Some(BlockReason::Deferred) => format!(
+                "The snapshot is marked for deferred destruction. Its owner can inspect `zfs get defer_destroy {quoted}`. The wrapper leaves that mark alone."
+            ),
+            _ => format!(
+                "The pool could not prove that the snapshot is free ({detail}). Check the pool before acting."
+            ),
+        };
+    }
+    let grants = match record.block.as_ref() {
+        Some(block) if matches!(i32::try_from(block.errno), Ok(libc::EPERM | libc::EACCES)) => {
+            "Ask an administrator to check the account's delegated `mount` and `destroy` permissions on the checkout and its descendants. "
+        }
+        _ => "",
+    };
+    return format!(
+        "{grants}The recorded snapshot matches and has no live blocker. Run `git worktree list` to retry with fresh checks. For manual cleanup, recheck the identity immediately before running `zfs destroy {quoted}`."
+    );
+}
+
 /// Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "origin_cleanup_attempt_tests.rs"]
