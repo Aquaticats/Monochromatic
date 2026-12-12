@@ -46,6 +46,9 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     wait_for_answer,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::the_root_scan_for_the_receipt;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_the_handles::BOOT_ID_PATH;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
@@ -401,6 +404,32 @@ pub fn verify_the_answer(
 }
 
 /// Controls stay out of the release executable.
+/// What:
+///  Verify the receipt before looking up the matching holder report.
+/// Why:
+///  Both a new removal and a retry need the same dataset, operation and nonce checks.
+///  Only the specific holder refusal can lead to a read of the handler's scan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const result = verifyTheAnswer(answer, expected);
+/// if (result.step === holderHeld) result.detail = theRootScanForTheReceipt(files, expected, source);
+/// ```
+pub(super) fn verify_the_clone_unmount(
+    answer: &UnmountAnswer,
+    expected: &ExpectedUnmount,
+    source: &str,
+    files: &ScanFile,
+) -> Result<UnmountProof, RemovalStop> {
+    return match verify_the_answer(answer, expected) {
+        Err(RemovalStop::UnmountFailed { step, .. }) if step == RefusalWord::HolderHeld.word() => {
+            let said = the_root_scan_for_the_receipt(files, expected.clone_guid, &expected.nonce, source);
+            Err(RemovalStop::UnmountFailed { step, said })
+        }
+        other => other,
+    };
+}
+
 #[cfg(test)]
 #[path = "unmount_request_tests.rs"]
 mod tests;

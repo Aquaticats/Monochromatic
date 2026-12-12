@@ -292,12 +292,12 @@ impl RemovalStop {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (step === RefusalWord.HolderHeld.word()) return theHolderTheHandlerNamed();
+            // if (step === RefusalWord.HolderHeld.word()) return theHolderTheHandlerNamed(said);
             // ```
             RemovalStop::UnmountFailed {
                 step,
-                ..
-            } if step == RefusalWord::HolderHeld.word() => the_holder_the_handler_named(),
+                said,
+            } if step == RefusalWord::HolderHeld.word() => the_holder_the_handler_named(said),
             RemovalStop::UnmountFailed {
                 step,
                 said,

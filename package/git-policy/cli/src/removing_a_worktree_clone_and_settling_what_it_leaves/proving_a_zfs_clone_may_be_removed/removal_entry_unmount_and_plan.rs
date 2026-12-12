@@ -78,12 +78,13 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 /// Import the unmount intent,
 /// the seam that takes the clone down,
 /// and the answer's check.
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::{
     ExpectedUnmount,
     RemovalIntent,
     RemovalUnmount,
     UnmountProof,
-    verify_the_answer,
+    verify_the_clone_unmount,
 };
 /// Import the property list one request is written as.
 /// Why:
@@ -310,12 +311,14 @@ fn the_steps_of_the_unmount(
         request
             .unmount
             .request_the_unmount(&intent.mount_intent(), &values, clone_guid)?;
-    let proof: UnmountProof = verify_the_answer(
+    let proof: UnmountProof = verify_the_clone_unmount(
         &answer,
         &ExpectedUnmount {
             clone_guid,
             nonce: intent.nonce.clone(),
         },
+        prepared.recorded.clone_dataset.as_str(),
+        &ScanFile::live(),
     )?;
     // The design verifies the clone GUID, the underlay identity and the Git registration again after the unmount, so a
     // registration swapped during the request stops the plan rather than the destroy. The proof is the same identity
@@ -450,12 +453,14 @@ fn the_steps_of_a_resumed_plan(
         request
             .unmount
             .request_the_unmount(&intent.mount_intent(), &values, clone_guid)?;
-    let proof: UnmountProof = verify_the_answer(
+    let proof: UnmountProof = verify_the_clone_unmount(
         &answer,
         &ExpectedUnmount {
             clone_guid,
             nonce: intent.nonce.clone(),
         },
+        prepared.recorded.clone_dataset.as_str(),
+        &ScanFile::live(),
     )?;
     prove_the_adds_registration(request.common_dir, &prepared.recorded)
         .map_err(|stop| return stop.after_the_unmount(request.slot))?;

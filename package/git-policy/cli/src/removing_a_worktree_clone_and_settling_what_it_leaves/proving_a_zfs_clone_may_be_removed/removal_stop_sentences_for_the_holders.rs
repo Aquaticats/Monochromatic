@@ -54,11 +54,11 @@ pub(super) fn the_holders_sentence(stop: &RemovalStop) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// theHolderTheHandlerNamed();
+/// theHolderTheHandlerNamed(said);
 /// ```
-pub(super) fn the_holder_the_handler_named() -> String {
-    return String::from(
-        "the handler read every mount namespace before its first mount call and found a holder of the clone, and this removal ends no holder, because fewer than two forces were given. Nothing was destroyed, every snapshot and bookmark stands, and the clone stays at its slot. The scan file the handler filed beside its receipt names every namespace that keeps a copy, the mount point, and the task each was read through, and `doctor` prints the holders it finds. Ways forward: end the process or unit that file names and run the removal again, or run the removal with two forces, which hands the holders a fresh all-namespace scan names to the forced arm, apart from the processes no force count ends: the removal's own command, this account's user manager and the control groups above the command's own unit, and the machine's first process.",
+pub(super) fn the_holder_the_handler_named(said: &str) -> String {
+    return format!(
+        "The root handler found another mount of the clone before its first mount call. This removal left the holder running because fewer than two forces were given. No mount changed and the clone stays at its slot.\n{said}\nEnd the job that holds the mount or let it finish, then run the removal again. With two forces the removal can end tasks selected by a fresh scan. Unsaved work can be lost. The removal protects its own command, the account's user manager, the control groups above its own unit and the machine's first process."
     );
 }
 

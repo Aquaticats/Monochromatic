@@ -39,6 +39,9 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_text::escape_path;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use std::path::Path;
 
@@ -124,19 +127,84 @@ pub fn the_holder_lines(scan: &HolderScan) -> Vec<String> {
     for mount in &scan.own_mounts {
         lines.push(format!(
             "this process's own namespace holds it at {}",
-            mount.mount_point.display()
+            escape_path(&mount.mount_point)
         ));
     }
+    add_other_namespaces(&mut lines, scan);
+    return lines;
+}
+
+/// What:
+///  Name the task the scan read through and each mount its namespace held.
+/// Why:
+///  An unmount refusal is about the copies outside the handler's own namespace.
+///  Its own slot is expected to be mounted before an unmount.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const holder of scan.holders) for (const mount of holder.mounts) lines.push(describe(holder, mount));
+/// ```
+fn add_other_namespaces(lines: &mut Vec<String>, scan: &HolderScan) {
     for holder in &scan.holders {
         for mount in &holder.mounts {
             lines.push(format!(
-                "namespace {} holds it at {}",
+                "namespace {} holds it at {} (mount {}, read through task {})",
                 holder.namespace,
-                mount.mount_point.display()
+                escape_path(&mount.mount_point),
+                mount.mount_id,
+                escape_path(&holder.task),
             ));
         }
     }
-    return lines;
+}
+
+/// What:
+///  Read the root handler's observations for this refusal alone.
+/// Why:
+///  The next attempt replaces the scan for this dataset.
+///  A missing or mismatched result must leave the refusal intact without naming another attempt's tasks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scan = readTrustedScan(dataset, nonce);
+/// return scan?.source === source && scan.holders.length ? describeOthers(scan) : unavailable;
+/// ```
+pub(super) fn the_root_scan_for_the_receipt(
+    files: &ScanFile,
+    dataset: DatasetGuid,
+    nonce: &RequestNonce,
+    source: &str,
+) -> String {
+    let unavailable = || {
+        let path = files.folder().join(files.entry_name(dataset));
+        return format!(
+            "No matching holder list for `{source}` was verified at {}. Retry the removal to request a fresh scan.",
+            escape_path(&path)
+        );
+    };
+    let scan = match files.read_the_scan_file(dataset, nonce) {
+        Ok(scan) if scan.source == source => scan,
+        Ok(_) => return unavailable(),
+        Err(refusal) => {
+            debug(
+                "theRootScanForTheReceipt",
+                format!("the holder scan for {source} was refused: {refusal:?}").as_str(),
+            );
+            return unavailable();
+        }
+    };
+    let mut lines = Vec::new();
+    add_other_namespaces(&mut lines, &scan);
+    if lines.is_empty() {
+        return unavailable();
+    }
+    return format!(
+        "At {} the root scan of `{}` reported the following mounts. {} namespace read(s) were incomplete.\n{}\nA task identifies the namespace at scan time. Check what still holds the mount before stopping a job.",
+        scan.time,
+        scan.source,
+        scan.incomplete_reads(),
+        lines.join("\n")
+    );
 }
 
 /// Controls stay out of the release executable.
