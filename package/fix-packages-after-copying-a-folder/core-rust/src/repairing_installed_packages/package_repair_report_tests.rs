@@ -116,9 +116,11 @@ fn a_mix_prints_both_kinds_unless_quiet() {
 }
 
 /// What:
-///  A service receipt and an inline repair share one line, even with a separate failure.
+///  A service receipt and an inline repair share one line,
+///  even with a separate failure.
 /// Why:
-///   The add times the hand-over. Only the service can time the queued tool.
+///   The add times the hand-over.
+///   Only the service can time the queued tool.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
