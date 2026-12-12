@@ -31,7 +31,11 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 /// One fixture folder of this call's own.
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 /// The staging prefix every folder's name begins with.
-use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::STAGING_FOLDER_PREFIX;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::{
+    RECORD_SUFFIX,
+    STAGING_FOLDER_PREFIX,
+    TEMPORARY_SUFFIX,
+};
 /// The owner and mode bits a fixture's folders are given.
 use std::os::unix::fs::PermissionsExt;
 /// The owned and borrowed paths these controls use.
@@ -66,6 +70,12 @@ fn a_derived_folder_answers_its_mode_its_derivation_and_its_emptiness() {
     make_folder(cache.as_path(), 0o700);
     let empty: PathBuf = cache.join(format!("{STAGING_FOLDER_PREFIX}1837462836473829"));
     make_folder(empty.as_path(), 0o700);
+    // The handler writes these beside a folder. Neither file is itself a staging folder.
+    let component = empty.file_name().expect("the staging name").to_string_lossy();
+    for suffix in [RECORD_SUFFIX, TEMPORARY_SUFFIX] {
+        std::fs::write(cache.join(format!("{component}{suffix}")), b"{}")
+            .expect("a regular record or the handler's staging file");
+    }
     let holding: PathBuf = cache.join(format!("{STAGING_FOLDER_PREFIX}1837462836473830"));
     make_folder(holding.as_path(), 0o700);
     std::fs::write(holding.join("a-file"), b"x").expect("the entry");
@@ -110,7 +120,7 @@ fn a_name_nothing_derived_answers_that_its_name_is_not_derived() {
     let places: TheRoutePlaces = TheRoutePlaces::under(root.as_path());
     let cache: PathBuf = places.the_cache_or_why().expect("a fixture names a home");
     make_folder(cache.as_path(), 0o700);
-    let stranger: PathBuf = cache.join(format!("{STAGING_FOLDER_PREFIX}not-a-guid"));
+    let stranger = cache.join(format!("{STAGING_FOLDER_PREFIX}not-a-guid{RECORD_SUFFIX}"));
     make_folder(stranger.as_path(), 0o700);
     let facts: StagingFolderFacts = the_staging_facts(&places, AN_ACCOUNT);
     assert_eq!(facts.folders.len(), 1);
