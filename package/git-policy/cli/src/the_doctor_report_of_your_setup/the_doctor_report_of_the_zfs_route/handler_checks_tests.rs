@@ -118,12 +118,20 @@ fn the_owner_must_be_able_to_start_a_program_only_the_owner_can_write() {
     let group_execute_only: u32 = 0o010;
     let group_write: u32 = 0o020;
     let other_write: u32 = 0o002;
-    for mode in [group_execute_only, owner_only | group_write, owner_only | other_write] {
+    for mode in [
+        group_execute_only,
+        owner_only | group_write,
+        owner_only | other_write,
+    ] {
         let facts: HandlerInstallationFacts = HandlerInstallationFacts {
             executable: owned_by(ROOT_MODE_EXECUTABLE_PATH, ROOT_OWNER, mode),
             ..healthy_installation()
         };
-        let super::CheckOutcome::Finding { field, .. } = check_handler_installation(&facts) else {
+        let super::CheckOutcome::Finding {
+            field,
+            ..
+        } = check_handler_installation(&facts)
+        else {
             panic!("mode {mode:04o} should be a finding");
         };
         assert_eq!(field, "mode");

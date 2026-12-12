@@ -74,7 +74,10 @@ pub(crate) fn the_path_facts(path: &Path) -> PathFacts {
 /// ```ts
 /// const zedlet = theZedletFacts(eventPath, installedProgram);
 /// ```
-pub(super) fn the_zedlet_facts(path: &Path, executable: &PathFacts) -> PathFacts {
+pub(super) fn the_zedlet_facts(
+    path: &Path,
+    executable: &PathFacts,
+) -> PathFacts {
     return PathFacts {
         path: path.to_path_buf(),
         state: the_zedlet_state(path, executable),
@@ -82,24 +85,38 @@ pub(super) fn the_zedlet_facts(path: &Path, executable: &PathFacts) -> PathFacts
 }
 
 /// Resolve the event link without running anything. Keep the program's own no-follow check.
-fn the_zedlet_state(path: &Path, executable: &PathFacts) -> PathState {
+fn the_zedlet_state(
+    path: &Path,
+    executable: &PathFacts,
+) -> PathState {
     let expected: &Path = executable.path.as_path();
     let target = match std::fs::read_link(path) {
         Ok(target) => target,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return PathState::Absent,
         Err(error) if error.kind() == std::io::ErrorKind::InvalidInput => {
             return PathState::WrongKind {
-                found: format!("the ZED entry must be a symbolic link to {}", expected.display()),
+                found: format!(
+                    "the ZED entry must be a symbolic link to {}",
+                    expected.display()
+                ),
             };
         }
-        Err(error) => return PathState::Unreadable { why: error.to_string() },
+        Err(error) => {
+            return PathState::Unreadable {
+                why: error.to_string(),
+            };
+        }
     };
     // Resolve relative links from ZED's folder. The path that root runs is an absolute installation path.
     match path.canonicalize() {
         Ok(program) if program == expected => return executable.state.clone(),
         Ok(_) => {}
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-        Err(error) => return PathState::Unreadable { why: error.to_string() },
+        Err(error) => {
+            return PathState::Unreadable {
+                why: error.to_string(),
+            };
+        }
     }
     return PathState::WrongKind {
         found: format!(
