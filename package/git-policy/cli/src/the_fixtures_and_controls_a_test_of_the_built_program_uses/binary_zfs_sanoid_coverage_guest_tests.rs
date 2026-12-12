@@ -20,21 +20,18 @@
 //!  "VM measurements";
 //!  `doc/planning/cli-git-zfs-clones-mounted-under-the-checkout.md`,
 //!  item 4).
-//!  The arm prints `SKIP` where `CLI_GIT_ZFS_SANOID_GUEST` does not name the
-//!  guest,
-//!  and it creates every pool,
-//!  dataset,
-//!  property and configuration it reads
-//!  under one fixture folder,
-//!  so a run leaves the guest as it found it and this machine is never
-//!  touched.
+//!  The arm prints `SKIP` for an absent or empty `CLI_GIT_ZFS_SANOID_GUEST`.
+//!  A nonempty name has to match this machine before the arm can create the
+//!  directory for its pool image. An occupied name fails the run.
+//!  The pool and its datasets live until the driver destroys the disposable guest.
 //!  Every claim is a marker line the driver requires,
 //!  so a section that silently stopped running fails the run instead of
 //!  printing less.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! if (process.env.CLI_GIT_ZFS_SANOID_GUEST !== guest) return print('SKIP');
+//! if (!process.env.CLI_GIT_ZFS_SANOID_GUEST) return print('SKIP');
+//! assert.equal(hostname(), process.env.CLI_GIT_ZFS_SANOID_GUEST);
 //! buildLayout(); expect(checkCoverage(gather()).outcome.kind).toBe('pass');
 //! ```
 
@@ -237,13 +234,23 @@ fn create(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// reserveFixture(guest, directory);
+/// assert.equal(guest, hostname());
+/// mkdirSync(directory);
 /// ```
 fn reserve_fixture(
-    _guest: &str,
+    guest: &str,
     directory: &Path,
 ) -> std::io::Result<()> {
-    return fs::create_dir_all(directory);
+    let actual: String = machine_hostname();
+    if guest != actual {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            format!(
+                "this machine is {actual}. Run the arm in {guest}, the guest named by {GUEST_VARIABLE}"
+            ),
+        ));
+    }
+    return fs::create_dir(directory);
 }
 
 /// A copied guest setting must stop the run before it creates even a directory.
@@ -280,7 +287,7 @@ fn sanoid_fixture_takes_only_an_unused_directory() {
 /// The pool and its image.
 struct Pool {
     /// The pool's name,
-    /// which carries the process's number so a second run cannot reach it.
+    /// derived from the same process number as the reserved directory.
     name: String,
     /// The folder this run's fixtures live in.
     fixture: String,
@@ -289,14 +296,16 @@ struct Pool {
 impl Pool {
     /// A file-backed pool,
     /// so no device of the guest is touched.
-    /// Nothing is destroyed first:
-    /// the pool's name and the fixture folder carry the process's number,
-    /// so a repeat run in one guest shares no dataset and no configuration.
+    /// Reserve a fresh directory before truncating anything.
+    /// The guest might have handed out this process number before.
     fn create(guest: &str) -> Pool {
         let number: u32 = std::process::id();
         let fixture: String = format!("{FIXTURE_BASE}-{number}");
         reserve_fixture(guest, Path::new(fixture.as_str())).unwrap_or_else(|error| {
-            panic!("cannot reserve {fixture} for {GUEST_VARIABLE}={guest}: {error}")
+            panic!(
+                "cannot reserve {fixture} for {GUEST_VARIABLE}={guest}: {error}. \
+                 If the path is occupied, keep it intact and run in a fresh guest"
+            )
         });
         let image: String = format!("{fixture}/pool.img");
         run("truncate", &["--size", IMAGE_SIZE, image.as_str()]);
