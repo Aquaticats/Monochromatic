@@ -44,7 +44,7 @@ pub const RECEIPT_MODE: u32 = 0o644;
 ///  (`doc/decision/zfs-route-later-pieces-built-ahead-unwired-and-up-to-64-rounds-at-once.md`,
 ///  whose rule this sentence keeps for the install half only).
 ///  Every sentence that prints this follows from one place.
-pub const NO_DOCTOR_LINE_AND_NO_INSTALLED_UNIT: &str = "This release's `git monochromatic-git-policy-cli doctor` prints the route's report under `git monochromatic-git-policy-cli doctor: zfs route:`, one line per check spelled `zfs: <check>: pass`, `finding` or `unknown`: a readiness record under `zfs: readiness:`, a slot's claim under `zfs: slot-identity:`, a slot's records under `zfs: store-entries:`, and a receipt under `zfs: unresolved-requests:`, which this build prints for no clone because it gathers none; and it installs no handler unit, so `journalctl -u reconcile-git-worktree-clone-mounts.service` has rows only where a person installed the files `zfs-root write-boot-units` wrote";
+pub const NO_DOCTOR_LINE_AND_NO_INSTALLED_UNIT: &str = "This release's `git monochromatic-git-policy-cli doctor` prints the route's report under `git monochromatic-git-policy-cli doctor: zfs route:`, one line per check spelled `zfs: <check>: pass`, `finding` or `unknown`: a readiness record under `zfs: readiness:`, a slot's claim under `zfs: slot-identity:`, a slot's records under `zfs: store-entries:`, and the receipt check for the requests it can read under `zfs: unresolved-requests:`. This release installs no handler unit, so `journalctl -u reconcile-git-worktree-clone-mounts.service` has rows only where a person installed the files `zfs-root write-boot-units` wrote";
 
 /// What:
 ///  Why the results directory or one receipt could not be used.
