@@ -416,6 +416,34 @@ fn the_unmounts_stop_says_no_force_count_ends_the_holder_that_stopped_it() {
 }
 
 /// What:
+///  A missing receipt leaves the outcome of an unmount open.
+/// Why:
+///  ZED can deliver the request after the command has stopped waiting.
+///  An unconfirmed receipt tells us nothing about a process holding the clone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const message = unmountFailed('receipt', observation).message();
+/// ```
+#[test]
+fn a_missing_receipt_does_not_identify_a_holder_or_authorize_a_force() {
+    let observation = "the receipt did not answer this request";
+    let stop = RemovalStop::UnmountFailed {
+        step: String::from("receipt"),
+        said: String::from(observation),
+    };
+    let message = stop.message();
+    assert!(message.contains(observation), "{message}");
+    assert!(message.contains("a late unmount"), "{message}");
+    assert!(
+        message.contains("cancel-worktree-removal <slot>"),
+        "{message}"
+    );
+    assert!(!message.contains("find what holds the clone"), "{message}");
+    assert!(!message.contains("run the removal again"), "{message}");
+}
+
+/// What:
 ///  A refusal of the staging folder describes its requirements without claiming a holder blocked the unmount.
 /// Why:
 ///  A real refusal left an empty folder with a group bit from its cache and the clone at its slot.
