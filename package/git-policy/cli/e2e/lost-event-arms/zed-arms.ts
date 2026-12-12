@@ -16,7 +16,6 @@
  ```
  */
 
-import { pullGuestLog, } from '../../bin/mvm-guest-detached-script.ts';
 import { pushWorktreeSnapshot, } from '../../bin/mvm-guest-host-command.ts';
 import { guest, } from '../../bin/mvm-guest-script.ts';
 import { requireMarkers, } from '../../bin/mvm-guest-arm-log.ts';
@@ -40,19 +39,24 @@ export const openZfsPath: string =
 export const guestVariable = 'CLI_GIT_ZFS_LOST_EVENTS_GUEST';
 
 /**
- The log the case script writes inside the guest's shared folder.
+ The detached script's log, including both case markers and ZED's delivery trace.
  */
 export const armLog = 'lost-event-arm.log';
 
 /**
- The log the judge writes inside the guest's shared folder.
+ The host's copy of the judge's output.
  */
 export const judgeLog = 'lost-event-judge.log';
 
 /**
- The step log of the case script, inside the same folder.
+ The exact test names `native_binary --list` reports. A bare function name
+ with `--exact` runs no tests and still exits successfully.
  */
-const armStepLog = 'guest-lost-event-arm.log';
+const zedletTest = 'zfs_lost_event_triggers_guest::zfs_lost_event_zedlet_arm';
+/**
+ The guest judge that reads the delivery log after the last restart.
+ */
+const judgeTest = 'zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest';
 
 /**
  The pool the cases build, which is the guest's own.
@@ -162,32 +166,37 @@ function casesScript(): string {
   return [
     'set -eu',
     `export PATH=${openZfsPath}`,
-    'export CLI_GIT_ZFS_LOST_EVENTS_GUEST=$(hostname)',
+    'built=$(cat /opt/lost-events/binary)',
+    'case "$built" in /*) test -x "$built" ;; *) echo "the test path must be absolute" >&2; exit 1 ;; esac',
+    `"$built" --list --exact ${zedletTest} | grep --fixed-strings --line-regexp "${zedletTest}: test"`,
+    `"$built" --list --exact ${judgeTest} | grep --fixed-strings --line-regexp "${judgeTest}: test"`,
     'INTENT=org.monochromatic:git-worktree-clone-mount-desired-state',
     'NUDGE=org.monochromatic:git-worktree-clone-mount-sweep-nonce',
-    'mkdir --parents /opt/lost-events',
-    'rm --force /opt/lost-events/delivery.log /opt/lost-events/pass.log /opt/lost-events/request',
-    'rm --force /opt/lost-events/count-replay /opt/lost-events/waiter /opt/lost-events/stale',
-    'rm --force /opt/lost-events/pending-unmount /opt/lost-events/passes-around-dropped',
-    'rm --recursive --force /run/git-worktree-clone-mount-results',
-    'rm --recursive --force /run/git-worktree-clone-mount-sweeps',
-    `if ! zpool list -H -o name | grep --quiet --fixed-strings ${pool}; then truncate --size 1G /opt/lost-events/pool.img; zpool create -f ${pool} /opt/lost-events/pool.img; fi`,
-    `zfs list -H -o name ${pool}/clones > /dev/null 2>&1 || zfs create ${pool}/clones`,
-    `zfs list -H -o name ${pool}/clones/one > /dev/null 2>&1 || zfs create ${pool}/clones/one`,
-    `zfs list -H -o name ${pool}/elsewhere > /dev/null 2>&1 || zfs create ${pool}/elsewhere`,
+    // Refuse an occupied guest before touching its ZED service, pool or receipts.
+    'handler=/etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets',
+    'for path in "$handler" /opt/lost-events/pool.img /opt/lost-events/zedlet /opt/lost-events/delivery.log /opt/lost-events/pass.log /run/git-worktree-clone-mount-results /run/git-worktree-clone-mount-sweeps; do',
+    '  if test -e "$path" || test -L "$path"; then echo "the fixture needs a clean guest, found $path" >&2; exit 1; fi',
+    'done',
+    'existing=$(zpool list -H -o name)',
+    'if test -n "$existing"; then echo "the fixture needs an empty guest, found $existing" >&2; exit 1; fi',
+    'systemctl start zfs-zed.service',
+    'truncate --size 1G /opt/lost-events/pool.img',
+    `zpool create ${pool} /opt/lost-events/pool.img`,
+    `zfs create ${pool}/clones`,
+    `zfs create ${pool}/clones/one`,
+    `zfs create ${pool}/elsewhere`,
     `printf '${String.raw`%s\n`}' ${pool}/clones > /opt/lost-events/parent`,
-    `guid=$(zfs get --H --parsable --value --property=guid ${pool}/clones/one)`,
+    `guid=$(zfs get -H -p -o value guid ${pool}/clones/one)`,
     'echo "LOST-EVENT fixture-pool=$guid"',
-    'built=$(cat /opt/lost-events/binary)',
-    String.raw`printf '#!/bin/sh\nexec %s --exact zfs_lost_event_zedlet_arm\n' "$built" > /etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets`,
-    'chmod 0755 /etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets',
-    'systemctl enable zfs-zed.service > /dev/null 2>&1 || true',
-    'systemctl restart zfs-zed.service',
-    'sleep 2',
+    'systemctl stop zfs-zed.service',
+    String.raw`printf '#!/bin/sh\nexec "$(cat /opt/lost-events/binary)" --exact ${zedletTest}\n' > /opt/lost-events/zedlet`,
+    'chmod 0755 /opt/lost-events/zedlet',
+    'ln --symbolic --no-target-directory /opt/lost-events/zedlet "$handler"',
+    'systemctl start zfs-zed.service',
     'echo "LOST-EVENT zedlet-installed=$(systemctl is-active zfs-zed.service)"',
     String.raw`nonce() { od -An -tx1 -N16 /dev/urandom | tr -d " \n"; }`,
     'passes() { if test -f /opt/lost-events/pass.log; then wc --lines < /opt/lost-events/pass.log; else echo 0; fi; }',
-    'deliveries() { if test -f /opt/lost-events/delivery.log; then grep --count "^end$" /opt/lost-events/delivery.log || echo 0; else echo 0; fi; }',
+    'deliveries() { if test -f /opt/lost-events/delivery.log; then grep --count "^end$" /opt/lost-events/delivery.log || test "$?" -eq 1; else echo 0; fi; }',
     'wait_for_deliveries() { i=0; while test $i -lt 150; do if test "$(deliveries)" -ge "$1"; then return 0; fi; i=$((i+1)); sleep 0.2; done; echo "the delivery did not arrive" >&2; return 1; }',
     'wait_for_receipt() { i=0; while test $i -lt 150; do if grep --quiet --fixed-strings "$1" /run/git-worktree-clone-mount-results/* 2>/dev/null; then echo answered > "$2"; return 0; fi; i=$((i+1)); sleep 0.2; done; echo absent > "$2"; return 0; }',
     String.raw`request() { printf "%s %s %s %s\n" "$1" "$2" "$3" "$4" > /opt/lost-events/request; }`,
@@ -196,9 +205,10 @@ function casesScript(): string {
     'sleep 1',
     'replayed=$(nonce)',
     `request "$replayed" mount ${pool}/clones/one "$guid"`,
+    'delivered=$(deliveries)',
     `zfs set $INTENT="v1:$replayed:mount" ${pool}/clones/one`,
     'systemctl start zfs-zed.service',
-    'wait_for_deliveries 1',
+    'wait_for_deliveries $((delivered + 1))',
     'wait_for_receipt "$replayed" /opt/lost-events/count-replay',
     'echo "LOST-EVENT replay=$(cat /opt/lost-events/count-replay)"',
     '# 2. A dropped event with nobody waiting: another dataset of the same pool changes, and no pass may run.',
@@ -212,7 +222,6 @@ function casesScript(): string {
     "# 3. The same drop with a live caller: a waiter polls for the clone's receipt while the other dataset changes.",
     'waited=$(nonce)',
     `request "$waited" mount ${pool}/clones/one "$guid"`,
-    'rm --recursive --force /run/git-worktree-clone-mount-results',
     '( i=0; while test $i -lt 60; do if grep --quiet --fixed-strings "$waited" /run/git-worktree-clone-mount-results/* 2>/dev/null; then echo receipt > /opt/lost-events/waiter; exit 0; fi; i=$((i+1)); sleep 0.2; done; echo no-receipt > /opt/lost-events/waiter ) &',
     'waiter=$!',
     'delivered=$(deliveries)',
@@ -233,28 +242,34 @@ function casesScript(): string {
     "# 5. A stale receipt: an older nonce's receipt is on disk when a fresh request's event is delivered.",
     'stale=$(nonce)',
     `request "$stale" mount ${pool}/clones/one "$guid"`,
+    'delivered=$(deliveries)',
     `zfs set $NUDGE="$(nonce)" ${pool}/clones/one`,
-    'wait_for_deliveries $(( $(deliveries) + 1 ))',
+    'wait_for_deliveries $((delivered + 1))',
     'wait_for_receipt "$stale" /opt/lost-events/stale-old',
+    'test "$(cat /opt/lost-events/stale-old)" = answered',
     'fresh=$(nonce)',
     `request "$fresh" mount ${pool}/clones/one "$guid"`,
+    'delivered=$(deliveries)',
     `zfs set $NUDGE="$(nonce)" ${pool}/clones/one`,
-    'wait_for_deliveries $(( $(deliveries) + 1 ))',
-    'wait_for_receipt "$fresh" /opt/lost-events/stale',
+    'wait_for_deliveries $((delivered + 1))',
+    'wait_for_receipt "$fresh" /opt/lost-events/stale-new',
+    'test "$(cat /opt/lost-events/stale-new)" = answered',
+    'grep --fixed-strings "$stale" /run/git-worktree-clone-mount-results/* >/dev/null && exit 1 || test "$?" -eq 1',
+    'echo replaced > /opt/lost-events/stale',
     'echo "LOST-EVENT stale-receipt=$(cat /opt/lost-events/stale)"',
     '# 6. A pending unmount across a restart: the unmount is written while ZED is down and replayed when it starts.',
     'systemctl stop zfs-zed.service',
     'sleep 1',
     'unmounting=$(nonce)',
     `request "$unmounting" unmount ${pool}/clones/one "$guid"`,
-    'rm --recursive --force /run/git-worktree-clone-mount-results',
+    'delivered=$(deliveries)',
     `zfs set $INTENT="v1:$unmounting:unmount" ${pool}/clones/one`,
     'systemctl start zfs-zed.service',
-    'wait_for_deliveries $(( $(deliveries) + 1 ))',
+    'wait_for_deliveries $((delivered + 1))',
     'wait_for_receipt "$unmounting" /opt/lost-events/pending-unmount',
     'echo "LOST-EVENT pending-unmount=$(cat /opt/lost-events/pending-unmount)"',
     'echo "LOST-EVENT cases-done"',
-    `cp /opt/lost-events/delivery.log /mnt/shared/${armLog}`,
+    'cat /opt/lost-events/delivery.log',
   ].join('\n',);
 }
 
@@ -277,21 +292,16 @@ export async function pullArmLog({
 }: {
   readonly chosen: GuestFacts;
 },): Promise<string> {
-  await detachedStep({
+  /**
+   The detached step already pulls the case script's complete output.
+   The delivery log alone omits every case marker.
+   */
+  const pulled: string = await detachedStep({
     chosen,
     script: casesScript(),
-    log: armStepLog,
+    log: armLog,
     timeoutMilliseconds: armBoundMilliseconds,
     finishTimeoutMilliseconds: armBoundMilliseconds + pullMarginMilliseconds,
-  },);
-  /**
-   The appliance log the guest wrote into its shared folder, pulled back as the
-   arm's evidence.
-   */
-  const pulled: string = await pullGuestLog({
-    chosen,
-    file: armLog,
-    log: 'host-pull-lost-event-arm.log',
   },);
   requireMarkers({
     text: pulled,
@@ -317,10 +327,10 @@ export function judgeArguments(): string {
   return [
     'set -eu',
     `export PATH=${openZfsPath}`,
-    'export CLI_GIT_ZFS_LOST_EVENTS_GUEST=$(hostname)',
+    'test -s /etc/hostname',
+    `export ${guestVariable}=$(cat /etc/hostname)`,
     'built=$(cat /opt/lost-events/binary)',
-    `"$built" --exact zfs_lost_event_triggers_guest --nocapture > /mnt/shared/${judgeLog} 2>&1`,
-    `tail --lines=40 /mnt/shared/${judgeLog}`,
+    `"$built" --exact ${judgeTest} --nocapture`,
   ].join('\n',);
 }
 
