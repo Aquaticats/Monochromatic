@@ -184,10 +184,11 @@ pub const HELP_OR_VERSION_WORDS: [&str; 4] = ["--help", "-h", "--version", "-v"]
 /// ```
 #[derive(Default)]
 struct Invocation<'a> {
-    /// First command word outside an option value.
+    /// Command word after any recursive prefix and outside option values.
     /// A missing verb leaves the request to pnpm.
     verb: Option<&'a OsStr>,
-    /// Last directory selected on the command line.
+    /// The sole directory argument.
+    /// An empty or repeated directory makes the whole invocation ambiguous.
     /// Preserve its bytes so a non-UTF-8 path selects the same workspace for both programs.
     directory: Option<&'a OsStr>,
     /// Help and version requests leave dependencies alone and need no advisory scan.
