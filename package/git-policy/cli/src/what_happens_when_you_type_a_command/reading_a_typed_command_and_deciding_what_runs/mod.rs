@@ -48,14 +48,14 @@
 //!   who answered for the name a removal freed,
 //!   and the line a folder that no removal of this program left makes the command answer with.
 //!
+//! - `worktree_removal_already_the_state.rs`:
+//!   the answer for a removal whose worktree and registration are gone before Git is started for it.
+//!
 //! - `worktree_copy_forward_the_removal_a_command_serves.rs`:
 //!   the two answers a removal asks before Git may take a worktree:
 //!   the refusal of a typed removal whose destroy would leave Git work named by nothing,
 //!   or take a worktree this repository registers inside the one it names,
 //!   and the removal this route performs by destroying a subvolume.
-//!
-//! - `worktree_removal_already_the_state.rs`:
-//!   the answer for a removal whose worktree and registration are gone before Git is started for it.
 //!
 //! - `worktree_copy_forward.rs`:
 //!   which forwarded invocations the copy applies to,

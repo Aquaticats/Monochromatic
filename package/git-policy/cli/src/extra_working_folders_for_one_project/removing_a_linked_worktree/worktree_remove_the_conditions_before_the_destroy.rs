@@ -357,9 +357,12 @@ pub(super) fn no_git_work_is_left_named_by_nothing(
     let reason: String = the_git_work_a_destroy_would_strand(request, target, registration)?;
     // What:     the words a typed `git worktree remove` prints, with the reason inside them.
     // Why:      the person typed the removal, so the sentence names the command Git itself answers.
-    let report: String = typed_refusal(target, reason.as_str());
-    warn(TAG, report.as_str());
-    return Some(RemoveOutcome::Refused(report));
+    // The caller checks whether another command finished the removal while we read.
+    // Only its final answer can tell the person a forced removal is still possible.
+    return Some(RemoveOutcome::Refused(typed_refusal(
+        target,
+        reason.as_str(),
+    )));
 }
 
 /// What:
@@ -409,9 +412,12 @@ pub(super) fn no_worktree_is_registered_inside_it(
     let reason: String = a_worktree_inside_the_one_named(request, target)?;
     // What:     the words a typed removal prints, with that sentence inside them.
     // Why:      the person reads the command that keeps the nested worktree.
-    let report: String = typed_refusal(target, reason.as_str());
-    warn(TAG, report.as_str());
-    return Some(RemoveOutcome::Refused(report));
+    // The caller checks whether another command finished the removal while we read.
+    // Only its final answer can tell the person a forced removal is still possible.
+    return Some(RemoveOutcome::Refused(typed_refusal(
+        target,
+        reason.as_str(),
+    )));
 }
 
 /// What:
