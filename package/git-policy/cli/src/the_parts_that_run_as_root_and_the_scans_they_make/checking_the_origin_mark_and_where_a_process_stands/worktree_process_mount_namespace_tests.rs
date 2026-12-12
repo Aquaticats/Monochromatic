@@ -314,9 +314,9 @@ fn a_process_in_another_mount_namespace_waits() {
 /// An early exit carries the program's own error and status.
 /// A child that never reaches the marker must not survive the failed test.
 fn wait_for_the_namespace_copy(
-    child: &mut Child,
+    child: Child,
     ready: &Path,
-) -> Result<(), String> {
+) -> Result<Child, String> {
     let pid = child.id();
     let active = std::cell::RefCell::new(child);
     let finished = wait_until(&|| {
@@ -327,7 +327,7 @@ fn wait_for_the_namespace_copy(
             .is_some()
             || ready.exists();
     });
-    let checked = active.into_inner();
+    let mut checked = active.into_inner();
     if let Some(status) = checked.try_wait().expect("check the namespace child's exit") {
         let stderr = checked.stderr.take().expect("the namespace child's diagnostic pipe");
         let diagnostic = std::io::read_to_string(stderr).expect("read the namespace child's error");
@@ -338,13 +338,13 @@ fn wait_for_the_namespace_copy(
     }
     if !finished {
         let _stopped = checked.kill();
-        let _collected = checked.wait();
+        let _collected = wait_within(checked, CHILD_TEST_DEADLINE);
         return Err(format!(
             "the namespace child {pid} never wrote {}",
             ready.display()
         ));
     }
-    return Ok(());
+    return Ok(checked);
 }
 
 /// The negative case also runs where the kernel permits making a mount namespace.
@@ -355,12 +355,12 @@ fn an_exited_namespace_copy_reports_the_start_error() {
     let mut command = std::process::Command::new("unshare");
     command.arg(rejected);
     command.stderr(std::process::Stdio::piped());
-    let mut child = spawn_owned(&mut command).expect("start the invalid invocation");
-    let problem = wait_for_the_namespace_copy(&mut child, ready.as_path())
+    let child = spawn_owned(&mut command).expect("start the invalid invocation");
+    let pid = child.id();
+    let problem = wait_for_the_namespace_copy(child, ready.as_path())
         .expect_err("an invalid option must prevent startup");
     assert!(problem.contains(rejected), "{problem}");
-    assert!(problem.contains(&child.id().to_string()), "{problem}");
-    assert!(child.try_wait().expect("the child is collected").is_some());
+    assert!(problem.contains(&pid.to_string()), "{problem}");
 }
 
 /// What:
@@ -380,7 +380,7 @@ fn an_exited_namespace_copy_reports_the_start_error() {
 fn a_real_process_in_a_copied_mount_namespace_is_not_outside() {
     let root: PathBuf = fixture("mount-namespace-real");
     let ready: PathBuf = root.join("it-waits");
-    let mut child: Child = started(ChildTest {
+    let child: Child = started(ChildTest {
         exact_test: "the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::worktree_process_mount_namespace::tests::a_process_in_another_mount_namespace_waits",
         environment: &[
             (STAND_IN_ANOTHER_MOUNT_NAMESPACE, ready.as_os_str()),
@@ -409,7 +409,8 @@ fn a_real_process_in_a_copied_mount_namespace_is_not_outside() {
         standard_error: std::process::Stdio::piped(),
         ..ChildTest::default()
     });
-    wait_for_the_namespace_copy(&mut child, ready.as_path()).expect("the namespace copy is ready");
+    let mut child =
+        wait_for_the_namespace_copy(child, ready.as_path()).expect("the namespace copy is ready");
     let entry: PathBuf = Path::new("/proc").join(child.id().to_string());
     // What:     `readlink` of each `ns/mnt` link answers the namespace's own identifier, and the two are compared as
     //           text.
