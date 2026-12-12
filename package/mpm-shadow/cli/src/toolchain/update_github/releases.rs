@@ -4,6 +4,7 @@
 //! the latest release,
 //! one page of the release list,
 //! the release of one tag,
+//! the asset list of a release object,
 //! one asset of a release by its name,
 //! and the SHA-256 a lock records for that asset.
 //! Why:
@@ -114,6 +115,40 @@ pub(super) fn a_page_of_the_release_list(
         Some(releases) => Ok(releases.clone()),
         None => Err(ResolveError::Failed(format!(
             "{url}: the answer is not a list of releases"
+        ))),
+    };
+}
+
+/// What:
+/// The `assets` list of one release object,
+/// or the failure naming a release object whose asset list this lookup cannot read.
+/// Why:
+/// An answer without a readable list says nothing about the files a release carries,
+/// and reading it as an empty list would let the fallback walk past a release that may carry the archives asked
+/// for and lock an older version as though the publisher had explicitly listed none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function assetsOfRelease(repo: string, tag: string, release: Release): Asset[]  // throws when assets is missing, null or not a list
+/// ```
+pub(super) fn assets_of_release<'a>(
+    repo: &str,
+    tag: &str,
+    release: &'a Value,
+) -> Result<&'a [Value], ResolveError> {
+    // What: the `assets` field as a list, or a failure that names the release and the field.
+    // Why: the fallback is limited to a release that lists no file, and this shape is no evidence of that.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const assets = release.assets;
+    // if (!Array.isArray(assets)) throw new Error(`${repo} ${tag}: ...`);
+    // return assets;
+    // ```
+    return match release.get("assets").and_then(Value::as_array) {
+        Some(assets) => Ok(assets.as_slice()),
+        None => Err(ResolveError::Failed(format!(
+            "github.com/{repo} {tag}: the release answer's asset list could not be read (its \"assets\" field is missing, null or not a list), so this lookup cannot tell whether the release carries an archive for a platform, and it is not read as a release that lists no assets; retry when api.github.com answers a release object whose \"assets\" is a list"
         ))),
     };
 }

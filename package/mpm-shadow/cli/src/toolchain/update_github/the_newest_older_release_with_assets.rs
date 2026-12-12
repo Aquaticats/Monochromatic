@@ -13,7 +13,9 @@
 //! a request that names a version never reaches it,
 //! because a pin names the release the caller asked for;
 //! only a release that carries no asset at all is walked past,
-//! because a release whose names this resolver cannot read is another defect and its own error says so;
+//! because a release whose names this resolver cannot read is another defect and its own error says so,
+//! and a release whose asset list could not be read fails the lookup instead of being counted as empty,
+//! because nothing in that answer says it carries no file;
 //! and every release the scan walks past is named in the warning it answers with,
 //! because a publisher that renamed its assets looks exactly like one that published before them.
 //! The list,
@@ -46,12 +48,14 @@ use super::super::update_resolve::{
 };
 /// Imports the release list,
 /// its bounds,
-/// and the rule that skips a draft or a prerelease.
+/// the rule that skips a draft or a prerelease,
+/// and the reader that fails on an asset list it cannot read.
 use super::releases::{
     RELEASE_SEARCH_PAGES,
     RELEASES_PER_PAGE,
     a_draft_or_a_prerelease,
     a_page_of_the_release_list,
+    assets_of_release,
 };
 /// Imports the version a tag carries after a program's prefix.
 use super::tag_names::version_after_prefix;
@@ -61,11 +65,13 @@ use crate::version::compare_versions;
 
 /// What:
 /// A release published with no file at all says this,
-/// where one whose names this resolver cannot read says the other sentence.
+/// where one whose names this resolver cannot read says the other sentence
+/// and one whose asset list cannot be read fails the lookup instead.
 /// Why:
-/// The two are different defects:
+/// The three are different defects:
 /// the first is a release published before its binaries,
-/// and the second one whose assets this resolver cannot read.
+/// the second one whose assets this resolver cannot read,
+/// and the third an answer that says nothing about the files a release carries.
 const LISTS_NO_RELEASE_ASSET_AT_ALL: &str = "lists no release asset at all";
 
 /// What:
@@ -113,6 +119,8 @@ pub(super) struct AFallback {
 /// and a release of another program is passed over by the `tagPrefix` rule;
 /// neither is named in the warning,
 /// because neither was skipped for want of a file.
+/// A release whose asset list cannot be read fails the lookup naming that release,
+/// because the scan cannot tell it from one that carries files and an older version chosen past it would be a guess.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -216,7 +224,15 @@ pub(super) fn newest_older_release_with_assets(
                 (None, _) if reached_selected_tag => None,
                 _ => continue,
             };
-            if let Some(reason) = reason_it_cannot_answer(declaration, repo, tag, release) {
+            // What: the reason this release cannot answer, when it has one; a failure when its asset list could not be read.
+            // Why: a list that cannot be read is no evidence that the release carries nothing, so the scan stops rather
+            //  than walk to a still older version.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const reason = reasonItCannotAnswer(release);  // throws when the answer's asset list cannot be read
+            // ```
+            if let Some(reason) = reason_it_cannot_answer(declaration, repo, tag, release)? {
                 skipped.push(format!("{tag} {reason}"));
                 continue;
             }
@@ -282,12 +298,14 @@ pub(super) fn newest_older_release_with_assets(
 
 /// What:
 /// `Some(reason)` when `release` carries no asset this resolver could record for any platform,
-/// or `None` when it carries one.
+/// `None` when it carries one,
+/// or the failure naming a release whose asset list could not be read.
 /// Why:
-/// The scan has to tell three shapes apart:
+/// The scan has to tell four shapes apart:
 /// a release with no asset at all (a release published before its binaries),
 /// one whose assets name no platform this resolver records (names it cannot read),
-/// and one that can answer.
+/// one that can answer,
+/// and an answer that carries no readable list (the lookup cannot tell what the release has).
 /// A tie between two equally good assets counts as an answer:
 /// the release does carry a program for the platform,
 /// and the resolution built from it then fails naming both candidates,
@@ -295,19 +313,24 @@ pub(super) fn newest_older_release_with_assets(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function reasonItCannotAnswer(release): string | undefined
+/// function reasonItCannotAnswer(release): string | undefined  // throws when assetsOfRelease cannot read the list
 /// ```
 fn reason_it_cannot_answer(
     declaration: &Declaration,
     repo: &str,
     tag: &str,
     release: &Value,
-) -> Option<String> {
-    let Some(assets) = release.get("assets").and_then(Value::as_array) else {
-        return Some(LISTS_NO_RELEASE_ASSET_AT_ALL.to_string());
-    };
+) -> Result<Option<String>, ResolveError> {
+    // What: the release's asset list, or the failure that ends the lookup when it could not be read.
+    // Why: an absent, null or non-list field is not the empty list a release published before its binaries carries.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const assets = assetsOfRelease(repo, tag, release);
+    // ```
+    let assets: &[Value] = assets_of_release(repo, tag, release)?;
     if assets.is_empty() {
-        return Some(LISTS_NO_RELEASE_ASSET_AT_ALL.to_string());
+        return Ok(Some(LISTS_NO_RELEASE_ASSET_AT_ALL.to_string()));
     }
     for platform in LINUX_PLATFORMS {
         if !matches!(
@@ -320,10 +343,10 @@ fn reason_it_cannot_answer(
             ),
             Ok(None)
         ) {
-            return None;
+            return Ok(None);
         }
     }
-    return Some(NO_ASSET_FOR_THE_PLATFORMS.to_string());
+    return Ok(Some(NO_ASSET_FOR_THE_PLATFORMS.to_string()));
 }
 
 /// What:

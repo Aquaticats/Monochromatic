@@ -56,6 +56,9 @@ mod tag_names;
 /// The fallback for a newest release that carries no file.
 mod the_newest_older_release_with_assets;
 
+/// Imports the asset list reader,
+/// which fails on an answer whose list could not be read.
+use self::releases::assets_of_release;
 /// Imports the release lookups this file chooses between.
 use self::releases::latest_release;
 /// Re-exports the bounds of the release-list searches,
@@ -68,6 +71,7 @@ pub(in crate::toolchain) use self::releases::{
 /// Re-exports the requests for a repository's latest release,
 /// one page of its release list,
 /// the release of one tag,
+/// one release's asset list,
 /// one asset of a release and that asset's SHA-256.
 pub use self::releases::{
     api_headers,
@@ -131,6 +135,8 @@ pub fn glob_matches(
 /// which says whether the release lists no asset at all
 /// or lists assets none of which names a platform:
 /// a release published before its binaries and one that renames them are different defects.
+/// An answer whose asset list could not be read is an invalid answer and fails the lookup naming the release,
+/// because it is no evidence that the release lists no assets.
 /// A release that carries no asset at all and a request that names no version are answered by the newest older release
 /// that carries one,
 /// and the warning naming every release the fallback walked past goes to standard error
@@ -201,32 +207,40 @@ pub(in crate::toolchain) fn resolve_github_with_its_warnings(
     // let skipped: string[] = [];
     // ```
     let mut skipped: Vec<String> = Vec::new();
-    // What: the fallback, for the one shape it answers: a request that names no version, meeting a release with no file.
-    // Why: a request that names a version is a pin, and a pin that fell back would answer with a version the caller did
-    //  not ask for; a release that carries files none of which names a platform is another defect, whose own error says
-    //  so.
+    // What: whether the request may fall back, which its own version pin already answers.
+    // Why: the asset list of the selected release is read here, before the fallback runs, because a release object
+    //  whose list could not be read must fail the lookup rather than be walked past as an empty one.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (wanted === undefined && carriesNoAssetAtAll(release)) {
-    //   const fallback = newestOlderReleaseWithAssets(ctx, declaration, repo, tagPrefix, tagOf(repo, release));
-    //   release = fallback.release; skipped = fallback.skipped;
+    // if (wanted === undefined) {
+    //   const latestTag = tagOf(repo, release);
+    //   const latestAssets = assetsOfRelease(repo, latestTag, release);
+    //   if (latestAssets.length === 0) { ...fallback... }
     // }
     // ```
-    if wanted.is_none() && carries_no_asset_at_all(&release) {
+    if wanted.is_none() {
         // The tag is copied out of the release before the fallback replaces it, which the borrow checker sees.
-        let skipped_tag: String = tag_of(repo, &release)?.to_string();
-        let fallback =
-            newest_older_release_with_assets(ctx, declaration, repo, tag_prefix, &skipped_tag)?;
-        release = fallback.release;
-        skipped = fallback.skipped;
+        let selected_tag: &str = tag_of(repo, &release)?;
+        let selected_assets: &[Value] = assets_of_release(repo, selected_tag, &release)?;
+        // What: the one shape the fallback answers: a real empty asset list on a floating request.
+        // Why: a pin that fell back would answer with a version the caller did not ask for, and a list that could not
+        //  be read already failed above.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (selectedAssets.length === 0) { const fallback = newestOlderReleaseWithAssets(...); release = fallback.release; skipped = fallback.skipped; }
+        // ```
+        if selected_assets.is_empty() {
+            let skipped_tag: String = selected_tag.to_string();
+            let fallback =
+                newest_older_release_with_assets(ctx, declaration, repo, tag_prefix, &skipped_tag)?;
+            release = fallback.release;
+            skipped = fallback.skipped;
+        }
     }
     let tag: &str = tag_of(repo, &release)?;
-    let assets: &[Value] = release
-        .get("assets")
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or(&[]);
+    let assets: &[Value] = assets_of_release(repo, tag, &release)?;
     let mut artifacts: Vec<(String, Artifact)> = Vec::new();
     let mut missing: Vec<String> = Vec::new();
     for platform in LINUX_PLATFORMS {
@@ -311,23 +325,4 @@ fn tag_of<'a>(
             "github.com/{repo} reports no release tag"
         ))),
     };
-}
-
-/// What:
-/// Whether a release object carries no asset at all.
-/// Why:
-/// It is the one shape the fallback answers,
-/// and it is the shape a release published before its binaries has (`"assets": []`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function carriesNoAssetAtAll(release: Release): boolean { return (release.assets ?? []).length === 0; }
-/// ```
-fn carries_no_asset_at_all(release: &Value) -> bool {
-    let assets: &[Value] = release
-        .get("assets")
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or(&[]);
-    return assets.is_empty();
 }
