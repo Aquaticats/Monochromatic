@@ -32,6 +32,7 @@ use super::clone_folder_identity_acl::{
     read_acl,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use std::num::NonZeroU64;
 use std::os::unix::fs::MetadataExt;
 
 /// Module tag for diagnostics.
@@ -56,6 +57,8 @@ pub const PERMISSION_BITS: u32 = 0o7777;
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CloneFolderField {
+    /// The ZFS dataset that held this folder at the verified checkout mount.
+    CheckoutDataset,
     /// The device the folder is on.
     Device,
     /// The inode number of the folder.
@@ -75,6 +78,7 @@ impl CloneFolderField {
     /// such as `the access ACL differs`.
     pub fn name(self) -> &'static str {
         return match self {
+            CloneFolderField::CheckoutDataset => "checkout dataset GUID",
             CloneFolderField::Device => "device",
             CloneFolderField::Inode => "inode",
             CloneFolderField::Owner => "owner",
@@ -117,6 +121,9 @@ pub fn field_names(fields: &[CloneFolderField]) -> String {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CloneFolderIdentity {
+    /// A dataset GUID obtained through the checkout mount,
+    /// absent from legacy records and ordinary descriptor reads.
+    pub checkout_guid: Option<NonZeroU64>,
     /// The device number,
     /// from `fstat`.
     pub device: u64,
@@ -155,6 +162,7 @@ impl CloneFolderIdentity {
     pub fn capture(folder: &std::fs::File) -> std::io::Result<CloneFolderIdentity> {
         let metadata: std::fs::Metadata = folder.metadata()?;
         let identity: CloneFolderIdentity = CloneFolderIdentity {
+            checkout_guid: None,
             device: metadata.dev(),
             inode: metadata.ino(),
             owner: metadata.uid(),
@@ -182,6 +190,9 @@ impl CloneFolderIdentity {
         other: &CloneFolderIdentity,
     ) -> Vec<CloneFolderField> {
         let mut moved: Vec<CloneFolderField> = Vec::new();
+        if self.checkout_guid != other.checkout_guid {
+            moved.push(CloneFolderField::CheckoutDataset);
+        }
         if self.device != other.device {
             moved.push(CloneFolderField::Device);
         }
@@ -203,6 +214,31 @@ impl CloneFolderIdentity {
         return moved;
     }
 
+    /// What:
+    ///  Compare a saved folder with a verified live observation across mounts.
+    /// Why:
+    ///  A device number can change after import.
+    ///  A bound record always needs the same live dataset even when the device number was reused.
+    ///  An older record still needs exactly its original device.
+    ///  Two live observations always use the strict comparison.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const changed = recorded.differencesAfterMount(live);
+    /// ```
+    pub(crate) fn differences_after_mount(
+        &self,
+        live: &CloneFolderIdentity,
+    ) -> Vec<CloneFolderField> {
+        let mut fields = self.differences(live);
+        if self.checkout_guid.is_none() {
+            fields.retain(|field| return *field != CloneFolderField::CheckoutDataset);
+        } else if self.checkout_guid == live.checkout_guid {
+            fields.retain(|field| return *field != CloneFolderField::Device);
+        }
+        return fields;
+    }
+
     /// The identity in words,
     /// naming every field,
     /// for a report that must be readable without the store's file.
@@ -222,7 +258,7 @@ impl CloneFolderIdentity {
     /// `device:inode:owner:mode:access:default`,
     /// where an ACL is its bytes in lowercase hexadecimal or `-` for none.
     pub fn encode(&self) -> String {
-        return format!(
+        let fields = format!(
             "{}:{}:{}:{:04o}:{}:{}",
             self.device,
             self.inode,
@@ -231,6 +267,10 @@ impl CloneFolderIdentity {
             acl_token(self.access_acl.as_deref()),
             acl_token(self.default_acl.as_deref()),
         );
+        return match self.checkout_guid {
+            Some(guid) => format!("{fields}:{guid}"),
+            None => fields,
+        };
     }
 
     /// The identity from its store token,
@@ -243,8 +283,19 @@ impl CloneFolderIdentity {
         let mode: u32 = u32::from_str_radix(parts.next()?, 8).ok()?;
         let access_acl: Option<Vec<u8>> = acl_from_token(parts.next()?)?;
         let default_acl: Option<Vec<u8>> = acl_from_token(parts.next()?)?;
+        let checkout_guid = match parts.next() {
+            None => None,
+            Some(decimal) => {
+                let guid: NonZeroU64 = decimal.parse().ok()?;
+                if guid.to_string() != decimal {
+                    return None;
+                }
+                Some(guid)
+            }
+        };
         return if parts.next().is_none() {
             Some(CloneFolderIdentity {
+                checkout_guid,
                 device,
                 inode,
                 owner,

@@ -93,6 +93,7 @@ pub(crate) fn fresh_lookup_of(
 ) -> FreshSlotLookup {
     let fields: std::fs::Metadata = slot.metadata().expect("the fixture folder is examined");
     let identity: CloneFolderIdentity = CloneFolderIdentity {
+        checkout_guid: None,
         device: fields.dev(),
         inode: fields.ino(),
         owner: fields.uid(),

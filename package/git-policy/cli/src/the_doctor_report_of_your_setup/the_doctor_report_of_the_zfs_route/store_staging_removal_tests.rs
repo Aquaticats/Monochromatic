@@ -41,6 +41,7 @@ fn planted_store(name: &str) -> (PathBuf, Vec<u8>, Vec<u8>) {
     let store_path: PathBuf = root.join("store");
     std::fs::create_dir(&store_path).expect("store folder");
     let identity: CloneFolderIdentity = CloneFolderIdentity {
+        checkout_guid: None,
         device: 2049,
         inode: 42,
         owner: 1000,
@@ -157,6 +158,7 @@ fn a_store_without_staging_forms_loses_nothing() {
     let store_path: PathBuf = root.join("store");
     std::fs::create_dir(&store_path).expect("store folder");
     let identity: CloneFolderIdentity = CloneFolderIdentity {
+        checkout_guid: None,
         device: 2049,
         inode: 42,
         owner: 1000,

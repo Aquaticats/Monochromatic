@@ -107,6 +107,7 @@ fn setup_makes_only_the_missing_store_under_root_control() {
 /// so two records in one control never read alike.
 fn identity(inode: u64) -> CloneFolderIdentity {
     return CloneFolderIdentity {
+        checkout_guid: None,
         device: 66304,
         inode,
         owner: 1000,

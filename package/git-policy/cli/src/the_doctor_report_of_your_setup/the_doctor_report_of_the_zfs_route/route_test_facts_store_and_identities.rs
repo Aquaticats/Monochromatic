@@ -68,6 +68,7 @@ pub(crate) fn folder_identity(
 ) -> crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::CloneFolderIdentity
 {
     return crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::CloneFolderIdentity {
+        checkout_guid: None,
         device: 2049,
         inode,
         owner: ACCOUNT,

@@ -145,6 +145,7 @@ fn capture_reads_the_folder_the_descriptor_holds() {
 #[test]
 fn each_field_alone_is_told_apart() {
     let base: CloneFolderIdentity = CloneFolderIdentity {
+        checkout_guid: None,
         device: 66304,
         inode: 42,
         owner: 1000,
@@ -312,6 +313,7 @@ fn a_permission_change_and_each_acl_are_seen_apart() {
 #[test]
 fn an_identity_round_trips_through_its_store_token() {
     let recorded: CloneFolderIdentity = CloneFolderIdentity {
+        checkout_guid: None,
         device: 66304,
         inode: 306,
         owner: 1000,
