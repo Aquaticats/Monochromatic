@@ -355,8 +355,19 @@ pub use local_user_property::{
 
 /// The wrapper's wait,
 /// its stale-result rule and its provisional deadline.
-pub use mount_request_wait::{LastObservation,MOUNT_REQUEST_POLL_INTERVAL,PROVISIONAL_MOUNT_REQUEST_DEADLINE,WaitRefusal,wait_for_answer};
-pub use the_request_a_clone_receipt_answers::{MountRequest,ReceiptStanding,StaleReason,standing_of};
+pub use mount_request_wait::{
+    LastObservation,
+    MOUNT_REQUEST_POLL_INTERVAL,
+    PROVISIONAL_MOUNT_REQUEST_DEADLINE,
+    WaitRefusal,
+    wait_for_answer,
+};
+pub use the_request_a_clone_receipt_answers::{
+    MountRequest,
+    ReceiptStanding,
+    StaleReason,
+    standing_of,
+};
 
 /// The nonce and its refusal.
 pub use request_nonce::{

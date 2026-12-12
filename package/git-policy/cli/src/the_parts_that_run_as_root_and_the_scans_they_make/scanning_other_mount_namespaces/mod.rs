@@ -60,8 +60,19 @@ pub mod zfs_source_mounts;
 
 /// The thread grouping,
 /// its identity and root reads and its refusal.
-pub use mount_namespace_tasks::{ListingRefusal,ListingRequest,MountNamespaceTasks,NamespaceListing,ROOT_LINK,RootAt,RootIdentity,THREADS_FOLDER,ThreadAt,UnreadableLink,threads_by_mount_namespace};
-pub use reading_a_threads_mount_namespace_link::{TaskLink,is_a_thread_that_ended,namespace_target,task_link};
+pub use mount_namespace_tasks::{
+    ListingRefusal,
+    ListingRequest,
+    MountNamespaceTasks,
+    NamespaceListing,
+    ROOT_LINK,
+    RootAt,
+    RootIdentity,
+    THREADS_FOLDER,
+    ThreadAt,
+    UnreadableLink,
+    threads_by_mount_namespace,
+};
 /// One namespace's table read and what each attempt answered.
 pub use namespace_table_reads::{
     MOUNT_TABLE_FILE,
@@ -69,6 +80,12 @@ pub use namespace_table_reads::{
     NamespaceTableRead,
     TaskTableAttempt,
     read_one_namespace,
+};
+pub use reading_a_threads_mount_namespace_link::{
+    TaskLink,
+    is_a_thread_that_ended,
+    namespace_target,
+    task_link,
 };
 /// The exact source match.
 pub use zfs_source_mounts::{

@@ -17,7 +17,12 @@
 //! expect(threadsByMountNamespace({ procRoot: fixture }).namespaces).toEqual([{ namespace: 'mnt:[7]', threads: [...] }]);
 //! ```
 
-use super::super::reading_a_threads_mount_namespace_link::{TaskLink,task_link,task_link_at,is_a_thread_that_ended};
+use super::super::reading_a_threads_mount_namespace_link::{
+    TaskLink,
+    is_a_thread_that_ended,
+    task_link,
+    task_link_at,
+};
 use super::{
     ListingRefusal,
     ListingRequest,
