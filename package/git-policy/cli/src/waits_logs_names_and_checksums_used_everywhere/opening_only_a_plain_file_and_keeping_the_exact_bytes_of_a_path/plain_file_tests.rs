@@ -7,6 +7,37 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 use std::path::PathBuf;
 
+/// A name can be replaced after the open.
+/// Keep reading from the original folder and enforce the same bounds and link refusal there.
+#[test]
+fn a_read_at_an_open_directory_follows_neither_a_replacement_nor_a_final_link() {
+    let parent = fixture("plain-file-at");
+    let path = parent.join("current");
+    let old = parent.join("original");
+    let relative = Path::new("record");
+    let bytes = b"original";
+    let limit = u64::try_from(bytes.len()).expect("the length fits");
+    std::fs::create_dir(&path).expect("original folder");
+    std::fs::write(path.join(relative), bytes).expect("record");
+    let directory = std::fs::File::open(&path).expect("hold folder");
+    std::fs::rename(&path, &old).expect("the folder moves");
+    std::fs::create_dir(&path).expect("replacement folder");
+    std::fs::write(path.join(relative), b"other").expect("replacement record");
+    assert_eq!(
+        read_plain_file_at(&directory, relative, limit).expect("read the original"),
+        bytes
+    );
+    let too_long = read_plain_file_at(&directory, relative, limit - 1).expect_err("bounded");
+    assert_eq!(too_long.kind(), std::io::ErrorKind::InvalidData);
+    let link = Path::new("alias");
+    std::os::unix::fs::symlink(relative, old.join(link)).expect("link to a readable file");
+    let linked = read_plain_file_at(&directory, link, limit).expect_err("refuse a link");
+    assert_eq!(linked.raw_os_error(), Some(libc::ELOOP));
+    let folder = read_plain_file_at(&directory, Path::new("."), limit).expect_err("refuse a folder");
+    assert_eq!(folder.kind(), std::io::ErrorKind::InvalidInput);
+    remove(parent.as_path());
+}
+
 /// A plain file is read whole,
 /// and one larger than the caller's limit is refused instead of truncated.
 #[test]
