@@ -36,6 +36,19 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneSlotRefusal,
     WalkRefusal,
     WalkRefusalReason,
+    WORKTREES_PARENT_NAMES,
+};
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_clone_check::verify;
+use super::zfs_checks_reading::Reading;
+use std::path::{Path, PathBuf};
+use super::mount_checks::MountCheckFacts;
+use super::store_listing::{
+    RecordFacts,
+    StoreListingFacts,
+};
+use super::zfs_checks_dataset_roles::{
+    DatasetFacts,
+    DatasetRole,
 };
 
 /// What:
@@ -250,6 +263,83 @@ pub fn check_slot_identity(facts: &SlotIdentityFacts) -> CheckOutcome {
             refusal.message()
         )),
     };
+}
+
+/// What:
+///  Explain why a saved slot is missing or hidden by its own mounted clone.
+/// Why:
+///  A completed removal can keep its root record while deleting the underlying folder.
+///  A live mount hides the identity of that folder.
+///  A parent boundary,
+///  extra mount or unproved clone keeps the walk's original finding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const advice = recordedSlotExplanation(slot, store, mounts, datasets);
+/// ```
+pub(super) fn recorded_slot_explanation(
+    slot: &SlotIdentityFacts,
+    store: &StoreListingFacts,
+    mounts: &MountCheckFacts,
+    datasets: &[DatasetFacts],
+) -> Option<CheckOutcome> {
+    let Some(CloneSlotRefusal::Walk(walk)) = &slot.refusal else {
+        return None;
+    };
+    if !matches!(walk.reason, WalkRefusalReason::BoundaryCrossed | WalkRefusalReason::Missing) {
+        return None;
+    }
+    let parent: PathBuf = WORKTREES_PARENT_NAMES.iter().collect();
+    let relative = parent.join(&slot.slot);
+    if relative.as_os_str() != walk.component.as_str() {
+        return None;
+    }
+    let stored = store
+        .slots
+        .iter()
+        .find(|entry| return entry.name == slot.slot)?;
+    if !matches!(&stored.facts, RecordFacts::Read { recorded } if recorded == &slot.slot) {
+        return None;
+    }
+    if walk.reason == WalkRefusalReason::Missing {
+        return Some(finding(
+            walk.component.clone(),
+            format!(
+                "The recorded folder `{}` is missing. A completed removal can leave its root record in place. Keep the record. A new folder cannot take its identity. For a new ZFS clone choose a new worktree name. If the old name is free, reusing it takes the reflink or ordinary Git route. If a clone should still be here, have the administrator check its records and the checkout before attempting recovery.",
+                walk.component
+            ),
+        ));
+    }
+    let target = mounts.checkout_path.join(relative);
+    let mut rows = mounts
+        .rows
+        .iter()
+        .filter(|row| return row.mount_point == target);
+    let row = rows.next()?;
+    if rows.next().is_some() || row.filesystem_type != "zfs" || row.root != Path::new("/") {
+        return None;
+    }
+    let container = datasets
+        .iter()
+        .find(|data| return matches!(data.role, DatasetRole::Container))?;
+    let dataset = datasets.iter().find(|data| {
+        return matches!(data.role, DatasetRole::Clone) && data.name == row.source;
+    })?;
+    let Reading::Read(object) = &dataset.reading else {
+        return None;
+    };
+    if object.name != row.source {
+        return None;
+    }
+    let verified = verify(object, &container.name, &mounts.checkout_dataset).ok()?;
+    if verified.slot != slot.slot {
+        return None;
+    }
+    let reason = format!(
+        "the ZFS clone `{}` is mounted at slot `{}`. It hides the underlying folder, so its recorded identity cannot be checked while mounted. If a check is needed, run doctor again when the clone is unmounted.",
+        row.source, slot.slot
+    );
+    return Some(unknown(reason));
 }
 
 /// Controls stay out of the release executable.
