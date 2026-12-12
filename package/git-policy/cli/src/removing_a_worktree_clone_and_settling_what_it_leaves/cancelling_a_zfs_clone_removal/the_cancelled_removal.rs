@@ -216,7 +216,7 @@ impl TheSelfCancellationDone {
             clause = self.stop.clause(),
         ));
         lines.push(format!(
-            "The request that was blocked is the removal's `unmount`; the removal wrote a fresh `mount` request under nonce `{nonce}` and the handler answered it, observing mount {mount_id}. The clone's dataset is `{dataset}` (GUID `{guid}`).",
+            "To put the clone back, the removal wrote a fresh `mount` request under nonce `{nonce}`. The handler answered it, observing mount {mount_id}. The clone's dataset is `{dataset}` (GUID `{guid}`).",
             nonce = self.nonce,
             mount_id = self.mount_id,
             dataset = self.dataset,
@@ -264,9 +264,15 @@ impl TheSelfCancellationDone {
                 path.display()
             )),
         }
-        lines.push(String::from(
-            "Ways forward: end that job and run the removal again, or run `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` to read the state and put the clone back.",
-        ));
+        if self.stop == WhereItStopped::AtTheRootScan {
+            lines.push(String::from(
+                "Ways forward: check the service report and release any remaining mounts. If the report could not be verified, check that the service is installed and running. Retry the removal to request a new scan. The clone is already back at its slot.",
+            ));
+        } else {
+            lines.push(String::from(
+                "Ways forward: check what still holds the clone and retry the removal once it is free. The clone is already back at its slot. Use `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` to check any remaining removal records.",
+            ));
+        }
         return lines;
     }
 
