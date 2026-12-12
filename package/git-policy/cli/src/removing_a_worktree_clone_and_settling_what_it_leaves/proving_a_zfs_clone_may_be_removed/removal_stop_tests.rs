@@ -825,8 +825,7 @@ fn the_stop_a_handler_s_holder_word_names_says_what_ends_the_holder() {
     for expected in [
         "fewer than two forces were given",
         "the clone stays at its slot",
-        "The scan file the handler filed beside its receipt names every namespace that keeps a copy",
-        "`doctor` prints the holders it finds",
+        "the handler answered `cancelled` with errno 0",
         "run the removal again",
         "two forces",
     ] {
@@ -836,6 +835,7 @@ fn the_stop_a_handler_s_holder_word_names_says_what_ends_the_holder() {
         );
     }
     for unwanted in [
+        "`doctor` prints the holders it finds",
         "no force count reaches the holder that stopped this unmount",
         "could not",
     ] {

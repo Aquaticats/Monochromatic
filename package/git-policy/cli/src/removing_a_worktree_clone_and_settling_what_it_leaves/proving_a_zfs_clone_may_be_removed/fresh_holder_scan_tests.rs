@@ -56,6 +56,10 @@ fn the_scan_names_its_own_mount_and_every_holders_mount() {
     assert!(lines[0].contains("this process's own namespace"));
     assert!(lines[1].contains("namespace mnt:[4026532001]"));
     assert!(lines[1].contains("/srv/holder"));
+    let scan = a_scan();
+    let holder = &scan.holders[0];
+    assert!(lines[1].contains(holder.task.to_string_lossy().as_ref()), "{lines:?}");
+    assert!(lines[1].contains(&format!("mount {}", holder.mounts[0].mount_id)), "{lines:?}");
 }
 
 #[test]
