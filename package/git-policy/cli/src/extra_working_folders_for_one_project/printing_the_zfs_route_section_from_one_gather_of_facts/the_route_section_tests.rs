@@ -39,6 +39,7 @@ use super::{
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
     Check,
     CheckReport,
+    finding,
     unknown,
 };
 /// The checks over the healthy facts,
@@ -342,4 +343,57 @@ fn the_removal_line_names_what_went_and_says_so_when_nothing_did() {
     let said: String = the_staging_forms_line(&refused);
     assert!(said.contains(reason), "{said}");
     assert!(said.contains("not removed"), "{said}");
+}
+
+/// What:
+///  The Sanoid summary and the comparison's own evidence and repair in the rendered section.
+/// Why:
+///  A field name alone gave no dataset or correction on a real pool.
+///  A partial comparison can still have established a drift before it stopped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(section).toContain([summary, detail, correction].join('\n'));
+/// ```
+#[test]
+fn the_sanoid_summary_keeps_each_drift_and_its_correction() {
+    let mut facts: MachineRouteFacts = the_gathers_own_shape();
+    let dataset: &str = "pool/excluded";
+    let detail: String = format!("finding: exclusion-marker: {dataset} has no marker");
+    let correction: String = format!("correction: zfs set com.sun:auto-snapshot=false {dataset}");
+    let config: &str = "correction: [pool/home]\n  recursive = yes";
+    let lines: Vec<String> = vec![detail, correction, String::from(config)];
+    let evidence: String = lines.join("\n");
+    let reason: &str = "the store has no known mount";
+    for outcome in [finding("exclusion-marker", dataset), unknown(reason)] {
+        let report: CheckReport = CheckReport::new(Check::Sanoid, outcome.clone());
+        facts.route.sanoid.outcome = outcome;
+        facts.route.sanoid.lines.clone_from(&lines);
+        if report.unknown() {
+            facts.route.sanoid.lines.push(format!("unknown: {reason}"));
+        }
+        let section: String = the_route_section(&facts);
+        let expected: String = format!("{}\n{evidence}\n", report.line());
+        assert!(section.contains(&expected), "{section}");
+        assert_eq!(section.matches(&evidence).count(), 1, "{section}");
+        assert_eq!(
+            section.matches(reason).count(),
+            usize::from(report.unknown()),
+            "{section}"
+        );
+    }
+}
+
+/// A read the gather refused must replace the whole check, including any stale advice.
+#[test]
+fn a_refused_sanoid_read_leaves_no_earlier_correction() {
+    let mut facts: MachineRouteFacts = the_gathers_own_shape();
+    let stale: &str = "correction: use the earlier section";
+    facts.route.sanoid.outcome = finding("section-order", "the old order");
+    facts.route.sanoid.lines.push(String::from(stale));
+    let unread: CheckReport = CheckReport::new(Check::Sanoid, unknown("no readable file"));
+    facts.unread.push(unread.clone());
+    let section: String = the_route_section(&facts);
+    assert!(section.contains(&unread.line()), "{section}");
+    assert!(!section.contains(stale), "{section}");
 }
