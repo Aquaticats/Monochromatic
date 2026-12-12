@@ -66,7 +66,16 @@ fn an_unmount_wait_keeps_its_record_after_a_stale_nonce_and_deadline() {
         Duration::ZERO,
         Some(pending),
     ));
-    assert!(matches!(result, Err(WaitRefusal::TimedOut { .. })));
+    let refusal = result.expect_err("a different nonce cannot answer the unmount");
+    assert!(matches!(refusal, WaitRefusal::TimedOut { .. }));
+    let message = refusal.message();
+    assert!(message.contains("the unmount was not confirmed"), "{message}");
+    assert!(!message.contains("run the add again"), "{message}");
+    #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+    assert!(
+        message.contains("the next Git command in this repository"),
+        "{message}"
+    );
     let records = UnansweredRequests::in_the_common_dir(&common);
     let (_, entry) = records
         .the_entries()
