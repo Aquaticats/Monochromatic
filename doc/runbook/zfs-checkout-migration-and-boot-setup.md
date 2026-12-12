@@ -82,10 +82,11 @@ by the same record's section "The moments everything stops".
 
 ## Before anything
 
-Record the prior configuration, checkout record and every path in **Write the units**,
-including absent files, the mount drop-in, enablement and the loaded service dependencies.
-Keep these copies outside the trees being switched.
-Use them for **Roll back, if a check fails** if the installed plan changes.
+Save the configuration and checkout record before replacing them.
+Inventory every path in **Write the units** and record which files are absent.
+Include the mount drop-in and the enabled units.
+Record the loaded service dependencies.
+Keep these copies outside the trees being switched for use during rollback.
 
 Run every step below as root,
 in one session,
@@ -321,7 +322,8 @@ systemctl show --property=RequiresMountsFor reconcile-git-worktree-clone-mounts.
 systemctl show --property=BindsTo checkout-propagation.service
 ```
 
-If a unit was absent before the switch, verify that the switch has left no dependency on the new mount.
+If a unit was absent before the switch,
+verify that the switch has left no dependency on the new mount.
 Stop if the old state is uncertain.
 A clean Git status cannot rule out [a stale boot service][stale-boot].
 
@@ -746,7 +748,9 @@ so a shutdown reports the unmount refusal and still ends.
 ## What is still owed before this page is final
 
 Codex repeated the migration and rollback on 2026-12-11T20:23:48-05:00.
-The migrated checkout passed the pool, checkout record, handler installation and service unit checks.
+The migrated checkout passed the pool,
+checkout record,
+handler installation and service unit checks.
 The unmounted read passed the immutable entry check.
 The [guest record][migrated-guest] lists the other findings and what the rollback restored.
 

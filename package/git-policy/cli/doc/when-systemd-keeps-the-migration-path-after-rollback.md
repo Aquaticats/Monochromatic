@@ -38,7 +38,8 @@ The guest's own checkout is `/home/zfs-step19-fixture/home/monochromatic-git-che
 
 ## Why the success line was insufficient
 
-At `5ea080a621`, lines 301 to 302 of `e2e/step-19-guest-arms/migration.ts`
+At `5ea080a621`,
+lines 301 to 302 of `e2e/step-19-guest-arms/migration.ts`
 replaced the guest's service definitions and reloaded the manager.
 
 ```ts
@@ -88,10 +89,12 @@ MVM_BACKEND=ovh mise exec -- node e2e/zfs-step-19-guest.ts migration \
   --name "${guest:?provide the disposable guest name}" --log-dir "${logs:?provide its log directory}"
 ```
 
-The fresh run checked the boot checkout, then the migrated checkout,
+The fresh run checked the boot checkout,
+then the migrated checkout,
 then the boot checkout before and after unmount.
 An extra manager reload after the run retained the boot checkout and its propagation dependency.
-The route configuration, checkout record and both service files matched their saved SHA-256 digests.
+The route configuration,
+checkout record and both service files matched their saved SHA-256 digests.
 The migration drop-in was gone.
 The original home snapshot was still listed.
 The [guest evidence][guest] includes Git and filesystem checks.

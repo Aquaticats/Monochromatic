@@ -23,7 +23,8 @@ At `c18e062beb`,
 in the doctor gather supplied the two case names.
 
 ```rust
-// the_doctor_report_of_your_setup/the_facts_of_this_machine_the_zfs_route_report_reads/the_boot_setup_read_tests.rs
+//! `the_facts_of_this_machine_the_zfs_route_report_reads/` in the doctor module.
+//! the_boot_setup_read_tests.rs
         a_machine_with_the_plan("boot-setup-no-encryption-props", scripted, None);
         a_machine_with_the_plan("boot-setup-cipher-without-root", scripted, None);
 ```
@@ -32,7 +33,7 @@ The fixture installs the plan built from the checkout's full path.
 The escape function in `boot_unit_names.rs:299` to `303` preserves underscores and expands each dash to `\x2d`.
 
 ```rust
-// the_programs_a_machine_start_runs_and_the_dataset_it_reads/the_boot_units_that_reconcile_zfs_clones/boot_unit_names.rs
+//! `the_boot_units_that_reconcile_zfs_clones/boot_unit_names.rs` in the boot module.
     match byte {
         b'0'..=b'9' | b'a'..=b'z' | b'A'..=b'Z' | b':' | b'_' | b'.' => {
             escaped.push(char::from(byte))
@@ -45,7 +46,8 @@ At `57f7927029`,
 `one_fixtures_places_and_readers.rs:327` passes the file to the writer at line 758.
 
 ```rust
-// the_doctor_report_of_your_setup/the_facts_of_this_machine_the_zfs_route_report_reads/one_fixtures_places_and_readers.rs
+//! `the_facts_of_this_machine_the_zfs_route_report_reads/` in the doctor module.
+//! one_fixtures_places_and_readers.rs
             write_file(target.as_path(), file.text.as_str());
         std::fs::create_dir_all(folder).expect("a fixture file's folder");
 ```
@@ -72,7 +74,8 @@ Commit `57f7927029` keeps the case label and lets the disposable folder helper i
 The change is in `one_fixtures_places_and_readers.rs:232` to `233`.
 
 ```rust
-// the_doctor_report_of_your_setup/the_facts_of_this_machine_the_zfs_route_report_reads/one_fixtures_places_and_readers.rs
+//! `the_facts_of_this_machine_the_zfs_route_report_reads/` in the doctor module.
+//! one_fixtures_places_and_readers.rs
         let label: String = name.replace('-', "_");
         let root: PathBuf = fixture_with_prefix("doctor", label.as_str());
 ```
