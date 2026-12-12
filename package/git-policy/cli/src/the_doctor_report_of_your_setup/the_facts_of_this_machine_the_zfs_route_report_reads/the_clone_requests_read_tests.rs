@@ -135,10 +135,11 @@ fn a_property_the_grammar_refuses_answers_an_unknown() {
 /// ```
 #[test]
 fn a_receipt_another_account_could_have_written_answers_an_unknown() {
-    let root: PathBuf = fixture("requests-receipt-owner");
-    let results: PathBuf = root.join("run/git-worktree-clone-mount-results");
-    std::fs::create_dir_all(results.as_path()).expect("the results folder");
-    let receipts: ReceiptsFolder = ReceiptsFolder::at(results, 0);
+    let installed: ReceiptsFolder = the_receipts("requests-receipt-owner");
+    let receipts: ReceiptsFolder = ReceiptsFolder::at(
+        installed.directory().to_path_buf(),
+        this_account().wrapping_add(1),
+    );
     let mut unread: Vec<CheckReport> = Vec::new();
     let asking: Vec<DatasetFacts> = vec![a_clone(&format!("v1:{A_NONCE}:mount"))];
     let requests: Vec<RequestFacts> = the_request_facts(asking.as_slice(), &receipts, &mut unread);
@@ -157,8 +158,12 @@ fn a_receipt_another_account_could_have_written_answers_an_unknown() {
 fn the_receipts(name: &str) -> ReceiptsFolder {
     let root: PathBuf = fixture(name);
     let results: PathBuf = root.join("run/git-worktree-clone-mount-results");
-    std::fs::create_dir_all(results.as_path()).expect("the results folder");
-    return ReceiptsFolder::at(results, this_account());
+    let receipts: ReceiptsFolder = ReceiptsFolder::at(results, this_account());
+    // The writer fixes the mode even when the build folder passes its setgid bit to new folders.
+    receipts
+        .prepare()
+        .expect("the handler's own results folder");
+    return receipts;
 }
 
 /// One clone whose property names the intent the control chose.
