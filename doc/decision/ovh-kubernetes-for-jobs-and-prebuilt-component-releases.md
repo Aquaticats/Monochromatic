@@ -80,6 +80,8 @@ The provider reported no pools at 2026-12-12T03:40:37+00:00.
 Kubernetes had no nodes.
 The test namespace was empty but its deletion still needed the metrics API.
 Keep the last worker until the namespace is gone.
+The [cleanup note](../troubleshooting/kubernetes-namespace-remains-when-the-last-worker-leaves.md)
+records the metrics service diagnosis and recovery.
 The [integration record][checks] records the cleanup and installation checks.
 
 ## Proposed agent guidance
