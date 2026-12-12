@@ -1022,9 +1022,9 @@ with the positive controls that make them readable.
 - Unix only.
   The build fails on any other platform on purpose;
   a cross-platform version is a later change.
-- It checks the tree of its own current directory's workspace.
-  It does not parse the value of `--dir` or `-C` as a directory,
-  so `pnpm --dir /other install` from a different tree checks the wrong tree.
+- For `--dir` and `-C` the scan needs a single directory it can resolve.
+  See [how the selected workspace is checked](doc/the-workspace-pnpm-selects-with-the-directory-option.md)
+  for the old warning, a workaround and the checks on the built shadow.
 - It reads the worktree,
   not the index,
   so unstaged edits are checked and a deleted-but-tracked file is not.
