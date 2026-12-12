@@ -1691,8 +1691,7 @@ and seventeen files of this crate drifted that way
 ## Run the source checks before reporting
 
 After changing the package's Rust sources,
-run
-`mise run //package/git-policy/cli:native:test:host -- checking_the_source_tree_against_the_rules`.
+run `mise run //package/git-policy/cli:native:test:host -- checking_the_source_tree_against_the_rules`.
 Check that Nextest lists the source tests by name and report its `Summary` line.
 The filter `source_guard` became stale when the module moved on 2026-12-10T02:07:25-05:00.
 A successful run selecting no tests proves nothing.

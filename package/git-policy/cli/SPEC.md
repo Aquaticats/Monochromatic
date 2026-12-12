@@ -11241,8 +11241,8 @@ the excluded datasets' `com.sun:auto-snapshot=false` markers and coverage of the
 Confirmed differences give corrections on standard error.
 The check sets no property and writes no configuration.
 The guard's separate scope comparison still needs live settings before it can answer for this machine.
-The [setup record](../../../doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md)
-describes configuration,
+See the [setup record](../../../doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md).
+It covers configuration,
 the snapshot simulation and the limits of the guard.
 
 #### The wrapper's side and its deadline
