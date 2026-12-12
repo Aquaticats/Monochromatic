@@ -100,9 +100,41 @@ At 2026-12-12T04:46:26+00:00 OVHcloud reported zero pools.
 The cluster reported zero nodes.
 The free control plane remains.
 
+## Git release checks at 2026-12-12T06:02:25+00:00
+
+Codex used the cluster to exercise the real service during worktree removal and replacement.
+The first `d2-8` pool had no ready worker when the build needed to start.
+The new `c3-32` worker became ready at 05:01:30 UTC.
+Codex deleted the `d2-8` pool when it became ready at 05:02:50 UTC.
+There is no paired comparison of build times on these sizes.
+The build worker reused compiled dependencies for the targeted corrections.
+The cluster reported no nodes or pools at 05:49:35 UTC.
+
+The archive check used a separate `c3-8` worker.
+The first Node download failed with `curl: (6) Could not resolve host: nodejs.org`
+and `curl: (7) Failed to connect to nodejs.org:443`.
+A retry with bounded connection retries on the same worker succeeded.
+It checked the release archives against their SHA-256 digests,
+then reread and verified both Git archives from the cache.
+The worker ran the published x86-64 executables.
+It compiled none of them.
+The [integration record][checks] gives the commands and outcomes.
+The [CI cache decision](./ci-caching.md) keeps release binaries built from clean inputs.
+Consumer jobs can use those published archives without repeating the release build.
+
+The Kubernetes API confirmed the namespace gone at 06:01:26 UTC.
+OVHcloud accepted pool deletion at 06:01:27 UTC.
+Kubernetes reported zero nodes at 06:02:17 UTC.
+At 06:02:25 UTC OVHcloud reported zero pools,
+and the separate OVHcloud guest inventory also returned no machines in the branch scan.
+The free control plane remains.
+Codex removed the temporary cluster credentials from the local run directory.
+These are observations of this run,
+pending owner review.
+
 ### Compute estimate
 
-Codex used the following six observed resource windows on 2026-12-12 in UTC.
+Codex used the following resource windows observed on 2026-12-12 in UTC.
 Each ends at the recorded removal or the observation of absence.
 Times are rounded to seconds.
 The catalogue rates in Canadian dollars per hour before tax are for the corresponding BHS5 size.
@@ -113,9 +145,12 @@ The catalogue rates in Canadian dollars per hour before tax are for the correspo
 - ZFS guest on `d2-8` from 01:39:39 to 03:36:24 at CAD 0.06392 per hour.
 - Guest gate on `c3-16-flex` from 02:22:55 to 02:54:40 at CAD 0.307985 per hour.
 - Integrated checks on `c3-32` from 04:00:15 to 04:46:26 at CAD 0.68164 per hour.
+- First service worker request on `d2-8` from 04:50:43 to 05:03:57 at CAD 0.06392 per hour.
+- Service builds and live tests on `c3-32` from 04:57:44 to 05:49:35 at CAD 0.68164 per hour.
+- Published service replacement on `c3-8` from 05:51:19 to 06:02:26 at CAD 0.17375 per hour.
 
 Codex multiplied each window in seconds by its rate and divided by 3,600.
-The estimates total CAD 1.34 before tax.
+The estimates total CAD 1.97 before tax.
 This covers the listed resources only.
 It excludes any transfer fees,
 provider rounding and unobserved time.
