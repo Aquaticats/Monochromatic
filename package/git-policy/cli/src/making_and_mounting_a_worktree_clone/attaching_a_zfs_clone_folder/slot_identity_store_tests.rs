@@ -948,6 +948,7 @@ fn a_publisher_refuses_a_name_that_is_no_plain_slot_name() {
 /// which is the token the bound's arithmetic is about.
 fn widest_identity(inode: u64) -> CloneFolderIdentity {
     let mut widest: CloneFolderIdentity = identity(inode);
+    widest.checkout_guid = std::num::NonZeroU64::new(u64::MAX);
     widest.device = u64::MAX;
     widest.inode = u64::MAX;
     widest.owner = u32::MAX;
@@ -973,7 +974,7 @@ fn a_record_larger_than_the_bound_is_refused_by_name_and_size() {
         name: "a".repeat(255),
         identity: widest_identity(420),
     };
-    let text: String = format!("{STORE_HEADER}\n{}\n", widest.encode());
+    let text: String = format!("{}\n{}\n", widest.header(), widest.encode());
     assert_eq!(
         text.len() as u64,
         RECORD_MAXIMUM_BYTES,
@@ -989,7 +990,7 @@ fn a_record_larger_than_the_bound_is_refused_by_name_and_size() {
     );
     // A hundred bytes over, not one: the read's own cap reports the bound it reads and not the file's size, so a
     // file of the bound plus one could answer either way and the control would prove neither.
-    let over: String = format!("{STORE_HEADER}\n{}\n{}", widest.encode(), "#".repeat(100));
+    let over: String = format!("{}\n{}\n{}", widest.header(), widest.encode(), "#".repeat(100));
     let over_name: String = "b".repeat(255);
     let over_size: u64 = over.len() as u64;
     assert_eq!(

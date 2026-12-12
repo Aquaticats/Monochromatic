@@ -66,7 +66,7 @@ pub(crate) fn record_bytes(
 ) -> Result<String, StoreRefusal> {
     let text: String = format!(
         "{}\n{}\n",
-        super::slot_identity_store_records::STORE_HEADER,
+        record.header(),
         record.encode()
     );
     let bytes: u64 = text.len() as u64;

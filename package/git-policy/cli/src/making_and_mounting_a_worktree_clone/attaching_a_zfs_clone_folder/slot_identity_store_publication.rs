@@ -172,7 +172,7 @@ fn publish_into(
         });
     }
     let recorded_parent: CloneFolderIdentity = store.parent()?;
-    let parent_fields: Vec<CloneFolderField> = recorded_parent.differences(walked_parent);
+    let parent_fields: Vec<CloneFolderField> = recorded_parent.differences_after_mount(walked_parent);
     if !parent_fields.is_empty() {
         return Err(StoreRefusal::ParentIdentity {
             path: store.path().to_path_buf(),
@@ -333,7 +333,7 @@ fn compare_the_parent_identity_with(
     walked: &CloneFolderIdentity,
     recorded: &CloneFolderIdentity,
 ) -> Result<(), StoreRefusal> {
-    let fields: Vec<CloneFolderField> = recorded.differences(walked);
+    let fields: Vec<CloneFolderField> = recorded.differences_after_mount(walked);
     if fields.is_empty() {
         return Ok(());
     }

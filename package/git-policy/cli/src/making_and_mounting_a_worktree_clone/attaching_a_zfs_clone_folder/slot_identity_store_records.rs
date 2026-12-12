@@ -32,6 +32,11 @@ use std::path::Path;
 pub const STORE_HEADER: &str =
     "# monochromatic-git-policy-cli worktree clone slot identities, version 2";
 
+/// Version 3 binds the folder to the checkout's dataset GUID.
+/// A different header keeps older readers from accepting a record they cannot check.
+pub(super) const DATASET_STORE_HEADER: &str =
+    "# monochromatic-git-policy-cli worktree clone slot identities, version 3";
+
 /// The name `.claude/worktrees`'s record is filed under,
 /// the only name this layout reserves.
 pub const PARENT_RECORD_NAME: &str = ".parent";
@@ -95,6 +100,26 @@ pub enum StoredIdentity {
 }
 
 impl StoredIdentity {
+    /// What:
+    ///  Select the grammar that carries exactly the evidence in this record.
+    /// Why:
+    ///  No reader may mistake a missing dataset GUID for a version upgrade.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const versionLine = record.header();
+    /// ```
+    pub(super) fn header(&self) -> &'static str {
+        let identity = match self {
+            StoredIdentity::Parent(parent) => parent,
+            StoredIdentity::Slot { identity, .. } => identity,
+        };
+        return match identity.checkout_guid {
+            Some(_) => DATASET_STORE_HEADER,
+            None => STORE_HEADER,
+        };
+    }
+
     /// The record's own key,
     /// which is the name it is filed under.
     pub(crate) fn key(&self) -> &str {
@@ -151,24 +176,24 @@ pub(super) fn parse_one_record(
     text: &str,
     filed_under: &str,
 ) -> Result<StoredIdentity, StoreRefusal> {
-    let mut header_seen: bool = false;
+    let mut header = None;
     let mut record: Option<StoredIdentity> = None;
     for (index, line) in text.lines().enumerate() {
         let number: usize = index + 1;
         if line.is_empty() {
             continue;
         }
-        if !header_seen {
-            if line != STORE_HEADER {
+        if header.is_none() {
+            if line != STORE_HEADER && line != DATASET_STORE_HEADER {
                 return Err(StoreRefusal::Line {
                     path: path.to_path_buf(),
                     number,
                     reason: format!(
-                        "the first line must be this file's own header, `{STORE_HEADER}`"
+                        "the first line must be this file's own header, `{DATASET_STORE_HEADER}` or `{STORE_HEADER}`"
                     ),
                 });
             }
-            header_seen = true;
+            header = Some(line);
             continue;
         }
         if line.starts_with(COMMENT_PREFIX) {
@@ -183,13 +208,23 @@ pub(super) fn parse_one_record(
                 ),
             });
         }
-        record = Some(parse_record_line(path, number, line)?);
+        let parsed = parse_record_line(path, number, line)?;
+        if header != Some(parsed.header()) {
+            return Err(StoreRefusal::Line {
+                path: path.to_path_buf(),
+                number,
+                reason: String::from(
+                    "the folder identity does not match its header. Version 3 needs a nonzero checkout dataset GUID. Version 2 has no such field. Keep this record and recover the original file from a trusted backup.",
+                ),
+            });
+        }
+        record = Some(parsed);
     }
-    if !header_seen {
+    if header.is_none() {
         return Err(StoreRefusal::Line {
             path: path.to_path_buf(),
             number: 1,
-            reason: format!("the file is empty: it must start with `{STORE_HEADER}`"),
+            reason: format!("the file is empty: it must start with `{DATASET_STORE_HEADER}` or `{STORE_HEADER}`"),
         });
     }
     let Some(parsed) = record else {

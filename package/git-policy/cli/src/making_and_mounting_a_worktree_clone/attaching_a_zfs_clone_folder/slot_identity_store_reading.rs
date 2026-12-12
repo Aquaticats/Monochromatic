@@ -97,7 +97,7 @@ pub const RECORD_MAXIMUM_BYTES: u64 = header_line_bytes()
 
 /// The header line and its newline.
 const fn header_line_bytes() -> u64 {
-    return super::slot_identity_store_records::STORE_HEADER.len() as u64 + 1;
+    return super::slot_identity_store_records::DATASET_STORE_HEADER.len() as u64 + 1;
 }
 
 /// `slot ` and the space after the name.
@@ -109,7 +109,7 @@ const fn slot_line_prefix_bytes() -> u64 {
 const fn widest_identity_token_bytes() -> u64 {
     let hexadecimal_digits_per_byte: u64 = 2;
     let acls_per_record: u64 = 2;
-    let five_colons: u64 = 5;
+    let separators: u64 = "::::::".len() as u64;
     let device_digits: u64 = 20;
     let inode_digits: u64 = 20;
     let owner_digits: u64 = 10;
@@ -117,7 +117,8 @@ const fn widest_identity_token_bytes() -> u64 {
     return acls_per_record
         * (super::clone_folder_identity_acl::MAXIMUM_ACL_BYTES as u64)
         * hexadecimal_digits_per_byte
-        + five_colons
+        + separators
+        + (u64::MAX.ilog10() as u64 + 1)
         + device_digits
         + inode_digits
         + owner_digits
