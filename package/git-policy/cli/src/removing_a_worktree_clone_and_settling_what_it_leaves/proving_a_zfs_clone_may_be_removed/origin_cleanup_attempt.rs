@@ -259,10 +259,10 @@ pub(crate) fn doctor_advice(
     if let Some((observed, detail)) = the_counts(record, &record.started_at, &identity) {
         return match observed.block.map(|block| return block.reason) {
             Some(BlockReason::Dependency) => format!(
-                "The snapshot is still in use ({detail}). Inspect its holds with `zfs holds -- {quoted}` and its clones with `zfs get -- clones {quoted}`."
+                "The snapshot is still in use ({detail}). Inspect its holds with `zfs holds -- {quoted}` and its clones with `zfs list -o clones -- {quoted}`."
             ),
             Some(BlockReason::Deferred) => format!(
-                "The snapshot is marked for deferred destruction. Its owner can inspect `zfs get -- defer_destroy {quoted}`. The wrapper leaves that mark alone."
+                "The snapshot is marked for deferred destruction. Its owner can inspect `zfs list -o defer_destroy -- {quoted}`. The wrapper leaves that mark alone."
             ),
             _ => format!(
                 "The pool could not prove that the snapshot is free ({detail}). Check the pool before acting."

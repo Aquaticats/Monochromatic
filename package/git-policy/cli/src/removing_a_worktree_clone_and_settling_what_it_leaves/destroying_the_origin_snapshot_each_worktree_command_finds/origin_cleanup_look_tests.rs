@@ -60,11 +60,11 @@ fn doctor_only_offers_manual_cleanup_after_verifying_a_free_origin() {
     let held = VisiblePool::holding();
     let blocked = super::doctor_advice(&record, &held);
     assert!(blocked.contains("zfs holds -- "), "{blocked}");
-    assert!(blocked.contains("zfs get -- clones "), "{blocked}");
+    assert!(blocked.contains("zfs list -o clones -- "), "{blocked}");
     assert!(!blocked.contains("zfs destroy "), "{blocked}");
     assert!(held.present.get());
     let deferred = super::doctor_advice(&record, &VisiblePool::deferred());
-    assert!(deferred.contains("zfs get -- defer_destroy "), "{deferred}");
+    assert!(deferred.contains("zfs list -o defer_destroy -- "), "{deferred}");
     assert!(!deferred.contains("zfs destroy "), "{deferred}");
     free.present.set(false);
     let done = super::doctor_advice(&record, &free);
