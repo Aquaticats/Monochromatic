@@ -212,6 +212,52 @@ On 2026-12-12T11:57:43+00:00 the owner chose the [trusted dataset check][store] 
 Keep refusing an older record which cannot prove the association.
 The live records have not been rewritten.
 
+## Disposable boot checks at 2026-12-12T12:28:25+00:00
+
+Codex ran the published `0.6.1-alpha.73` and a build of `b9fb6c55d6` without test switches.
+The guest used CachyOS `7.3.8-1-cachyos` and OpenZFS `2.4.5-1`.
+A fresh copy of the same encrypted pool image was imported on each boot.
+Mounting the checkout before the cache changed the device from 55 to 42.
+Both executables refused the older parent record from device 55 on device 42.
+All three saved record checksums matched,
+the clone still requested a mount and it remained unmounted.
+
+A separate fresh installation on the disposable guest let the new writer see the uncovered folders on device 42.
+The test archived the old store intact and kept its checksums.
+This does not authorize hiding or discarding a real store to get past a refusal.
+The new writer recorded inode 162 for the parent and 147 for the slot.
+Both files bound the folders to checkout GUID `13020232660654581157`.
+Changing the order back brought up device 55 on the next kernel boot.
+The startup probe passed,
+the service attached the intended clone and the boot published readiness.
+The trusted records and the mounted Git pointer,
+tracked file and ignore file matched their saved checksums.
+The ignored cache file matched the checkout.
+The wrapper listed the locked worktree and reported a clean detached checkout.
+Stopping the service withdrew readiness and unmounted the clone.
+The uncovered slot again had inode 147.
+
+On device 55 the following controls left the clone unmounted and its requested state,
+underlying Git pointer and each test's input record bytes unchanged.
+
+- Replacing the directory while preserving its Git pointer and mode changed the inode to 145.
+- Changing only the owner or only the mode failed the corresponding comparison.
+- An access ACL and a default ACL each failed their own comparison with mode `0755` unchanged.
+  The fixture enabled POSIX ACLs for those checks and restored the inherited setting.
+- A different recorded GUID for the parent or slot was refused even with device 55 in the record.
+  A version 2 slot from device 42 was refused under a proven version 3 parent.
+- A bind mount of either folder onto itself preserved its inode but crossed a mount boundary.
+- A real ZFS copy of the checkout with the same two inodes and Git pointer failed the live mount source check.
+
+A refusal for one slot can accompany exit status zero and a published readiness record.
+Inspect the sweep's per-slot result and the actual mount.
+After restoring the original fixtures,
+starting the service mounted the clone again.
+The checkout and slot passed the same checksum and Git checks.
+The follow-up private mount tests found that a slave mount could pass a shared-group-only check.
+Commit `0fb19ae8a3` also excludes slave and unbindable mounts from the dataset proof.
+Release verification and any workstation move remain separate.
+
 [setup]: ../runbook/zfs-checkout-migration-and-boot-setup.md
 [reuse]: git-zfs-first-mount-and-repeated-worktree-name.md
 [store]: ../decision/cli-git-zfs-slot-identity-store-format.md

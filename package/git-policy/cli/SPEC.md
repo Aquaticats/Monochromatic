@@ -9870,6 +9870,25 @@ The version 2 grammar has no GUID.
 A record with a header from one version and fields from the other is refused.
 A reader that only understands version 2 refuses the new header.
 
+The [reboot rehearsal][checkout-device-proof] produced these records on the first boot.
+The next boot used device 55 for the same dataset and left both records unchanged.
+
+The file `.parent` contained the parent evidence.
+
+```text
+# monochromatic-git-policy-cli worktree clone slot identities, version 3
+parent - 42:162:1000:0755:-:-:13020232660654581157
+```
+
+The file `fresh-boot` contained the evidence for that slot.
+
+```text
+# monochromatic-git-policy-cli worktree clone slot identities, version 3
+slot fresh-boot 42:147:1000:0755:-:-:13020232660654581157
+```
+
+[checkout-device-proof]: ../../../doc/troubleshooting/git-zfs-worktree-mount-refused-after-the-device-number-changes.md
+
 The version 2 examples show what an older gate can leave on disk.
 The parent folder's record,
 at `.parent`:
