@@ -57,6 +57,8 @@ use crate::lean_run::{
     MechanismReport,
     RunOptions,
 };
+/// The number of paths a report names for an incomplete listing.
+use crate::lean_run_report::FOLDER_EXAMPLES;
 /// The names the checkouts pin,
 /// and the pin files that could not be read.
 use crate::lean_rustup_toolchains::Pins;
@@ -338,19 +340,19 @@ pub(crate) fn tree_report_with_the_folders_not_listed(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const folder of foldersNotListed.slice(0, 25)) lines.push(`  a folder of the base could not be listed, so the trees inside it were not judged: ${folder.folder}: ${folder.why}`); if (foldersNotListed.length > 25) lines.push(`  and ${foldersNotListed.length - 25} more such folder(s)`);
+    // for (const folder of foldersNotListed.slice(0, folderExamples)) lines.push(`  a folder of the base could not be listed, so the trees inside it were not judged: ${folder.folder}: ${folder.why}`); if (foldersNotListed.length > folderExamples) lines.push(`  and ${foldersNotListed.length - folderExamples} more such folder(s)`);
     // ```
-    for folder in folders_not_listed.iter().take(25) {
+    for folder in folders_not_listed.iter().take(FOLDER_EXAMPLES) {
         lines.push(format!(
             "  a folder of the base could not be listed, so the trees inside it were not judged: {}: {}",
             folder.folder.display(),
             folder.why
         ));
     }
-    if folders_not_listed.len() > 25 {
+    if folders_not_listed.len() > FOLDER_EXAMPLES {
         lines.push(format!(
             "  and {} more such folder(s)",
-            folders_not_listed.len() - 25
+            folders_not_listed.len() - FOLDER_EXAMPLES
         ));
     }
     // What: one line for each directory of the base that holds nothing of Cargo's, after the folders the pass could not read.

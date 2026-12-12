@@ -8,13 +8,14 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function unitProfiles(base: string | undefined, checkouts: string[]): [string, number][]
+//! function unitProfiles(base: string | undefined, checkouts: string[], deadline: Deadline): ProfileListing | undefined
 //! const byProfile = (left: [string, number], right: [string, number]): number => ...
 //! const sameProfile = (left: [string, number], right: [string, number]): boolean => ...
 //! ```
 /// Imports the tree listing and the profile directories of one tree,
 /// and the answer a walk the deadline stopped gives.
 use crate::lean_build_trees::{
+    NotRead,
     WalkUnknown,
     list_trees_with_the_folders_not_listed,
     profile_dirs_of,
@@ -26,6 +27,8 @@ use crate::lean_policy::{
     HOST_PROFILE_CAP_BYTES,
     IN_TREE_PROFILE_CAP_BYTES,
 };
+/// The sample size used when a folder could not be listed.
+use crate::lean_run_report::FOLDER_EXAMPLES;
 /// Imports the target directories of one checkout.
 use crate::lean_run_discovery::target_directories;
 /// Imports the borrowed and owned path types a profile directory is named by.
@@ -66,8 +69,56 @@ pub enum ProfilePlace {
 /// type ListedProfile = { profile: string; capBytes: number; place: ProfilePlace };
 /// ```
 pub type ListedProfile = (PathBuf, u64, ProfilePlace);
+
 /// What:
-/// `pub fn unit_profiles(base: Option<&Path>, checkouts: &[PathBuf], deadline: &Deadline) -> Option<Vec<ListedProfile>>` lists every profile directory
+/// Profiles from complete walks and the checkout targets a local error kept out of this pass.
+/// Why:
+/// A partial target could hide evidence needed to judge that target.
+/// The other targets and the shared base still have complete walks of their own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ProfileListing = { profiles: ListedProfile[], skipped: number, examples: string[] };
+/// ```
+#[derive(Default)]
+pub(crate) struct ProfileListing {
+    /// The sorted list that progress positions index.
+    pub(crate) profiles: Vec<ListedProfile>,
+    /// Number of entire checkout targets omitted, including those outside the sample.
+    skipped: usize,
+    /// Concrete target paths and reasons for keeping them.
+    examples: Vec<String>,
+}
+
+impl ProfileListing {
+    /// Keep a bounded sample while counting every incomplete target exactly once.
+    fn leave_target_alone(&mut self, target: &Path, refusal: NotRead) {
+        self.skipped += 1;
+        if self.examples.len() < FOLDER_EXAMPLES {
+            self.examples.push(format!(
+                "  left {} alone because the profile walk stopped at {}: {}",
+                target.display(),
+                refusal.folder.display(),
+                refusal.why,
+            ));
+        }
+    }
+
+    /// Explain which targets the profile count excludes and how to check again.
+    pub(crate) fn report_skipped_targets(self, lines: &mut Vec<String>) {
+        if self.skipped == 0 {
+            return;
+        }
+        lines.push(format!(
+            "  checkout targets left out of the profile count: {}. Showing {}. Check the paths and retry with cargo-shadow lean run --dry-run --only units.",
+            self.skipped, self.examples.len(),
+        ));
+        lines.extend(self.examples);
+    }
+}
+
+/// What:
+/// `pub fn unit_profiles(base: Option<&Path>, checkouts: &[PathBuf], deadline: &Deadline) -> Option<ProfileListing>` lists every profile directory
 /// the sweep and the size caps reach,
 /// each with the cap that applies to it and where it sits,
 /// and answers nothing when the deadline stopped the listing.
@@ -78,35 +129,31 @@ pub type ListedProfile = (PathBuf, u64, ProfilePlace);
 /// Listing fifty thousand trees is itself longer than a bound,
 /// so a cut answers no list at all rather than a shorter one:
 /// a pass that reported a part of the base as the directories it listed would read as a finished listing.
-/// A tree whose profile directories could not all be found is left out with no line here,
-/// because nothing may be swept or capped in a directory the walk did not finish,
-/// and the tree pass is the one that names such a tree.
+/// A target with an unreadable folder contributes no profiles.
+/// The report names skipped checkout targets here because the trees pass only names folders in the shared base.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function unitProfiles(base: string | undefined, checkouts: string[], deadline: Deadline): ListedProfile[] | undefined
+/// function unitProfiles(base: string | undefined, checkouts: string[], deadline: Deadline): ProfileListing | undefined
 /// ```
 pub fn unit_profiles(
     base: Option<&Path>,
     checkouts: &[PathBuf],
     deadline: &Deadline,
-) -> Option<Vec<ListedProfile>> {
-    let mut profiles: Vec<ListedProfile> = Vec::new();
+) -> Option<ProfileListing> {
+    let mut listing = ProfileListing::default();
     for checkout in checkouts {
         for target in target_directories(checkout) {
-            let Ok(found) = profile_dirs_of(&target, deadline) else {
-                // What: a walk the deadline stopped, and a folder nothing could list, leave the same answer here: no list at all.
-                // Why: a pass that swept part of a checkout's `target/` and reported the rest as absent is the misreport a bound must
-                // never cause, and the next pass lists it again.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (profiles.kind !== 'read') return undefined;
-                // ```
-                return None;
+            let found = match profile_dirs_of(&target, deadline) {
+                Ok(whole_target) => whole_target,
+                Err(WalkUnknown::DeadlinePassed) => return None,
+                Err(WalkUnknown::FolderNotRead(refusal)) => {
+                    listing.leave_target_alone(&target, refusal);
+                    continue;
+                }
             };
             for profile in found {
-                profiles.push((profile, IN_TREE_PROFILE_CAP_BYTES, ProfilePlace::Checkout));
+                listing.profiles.push((profile, IN_TREE_PROFILE_CAP_BYTES, ProfilePlace::Checkout));
             }
         }
     }
@@ -123,7 +170,7 @@ pub fn unit_profiles(
             match profile_dirs_of(&tree.path, deadline) {
                 Ok(inside_the_tree) => {
                     for profile in inside_the_tree {
-                        profiles.push((profile, HOST_PROFILE_CAP_BYTES, ProfilePlace::Shared));
+                        listing.profiles.push((profile, HOST_PROFILE_CAP_BYTES, ProfilePlace::Shared));
                     }
                 }
                 Err(WalkUnknown::DeadlinePassed) => return None,
@@ -139,9 +186,9 @@ pub fn unit_profiles(
             }
         }
     }
-    profiles.sort_by(by_profile);
-    profiles.dedup_by(same_profile);
-    return Some(profiles);
+    listing.profiles.sort_by(by_profile);
+    listing.profiles.dedup_by(same_profile);
+    return Some(listing);
 }
 
 /// What:

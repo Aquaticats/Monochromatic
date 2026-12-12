@@ -203,9 +203,9 @@ pub(crate) fn run_mechanism(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const profiles = unitProfiles(context.base, context.checkouts, context.deadline); if (profiles === undefined) return { lines: ['older-compiler sweep: the deadline passed while listing the profile directories, so no profile directory was judged'], resumeAfter: context.progress.after(LongPass.Units) };
+            // const listing = unitProfiles(context.base, context.checkouts, context.deadline); if (listing === undefined) return { lines: ['older-compiler sweep: the deadline passed while listing the profile directories, so no profile directory was judged'], resumeAfter: context.progress.after(LongPass.Units) };
             // ```
-            let profiles: Vec<ListedProfile> = match unit_profiles(
+            let listing = match unit_profiles(
                 context.base,
                 context.checkouts,
                 &context.deadline,
@@ -221,8 +221,9 @@ pub(crate) fn run_mechanism(
                 }
             };
             let listing_seconds: u64 = listing_began.elapsed().as_secs();
+            let profiles = &listing.profiles;
             let mut keys: Vec<PathBuf> = Vec::with_capacity(profiles.len());
-            for (profile, _cap, _place) in &profiles {
+            for (profile, _cap, _place) in profiles {
                 keys.push(profile.clone());
             }
             let start: usize = resume_index(&keys, context.progress.after(LongPass::Units));
@@ -257,6 +258,7 @@ pub(crate) fn run_mechanism(
                     listing_seconds
                 ),
             );
+            listing.report_skipped_targets(&mut lines);
             // The position notes come before the notes of what was skipped or left alone.
             if let (true, Some(last)) = (judged < chosen.len(), last_judged) {
                 lines.insert(1, format!("  the deadline passed after {judged} of {} profile directories, at {}; the next run continues after it", chosen.len(), last.0.display()));

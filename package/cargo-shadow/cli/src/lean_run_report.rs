@@ -17,6 +17,11 @@ use std::path::Path;
 /// File system statistics.
 use rustix::fs::statvfs;
 
+/// Share the tree report's existing sample size across incomplete listings.
+/// The checkout walk met 337 such targets during the 2026-12-12T16:04:34-05:00 census.
+/// Printing every path on each service run would repeat the same failures in the journal.
+pub(crate) const FOLDER_EXAMPLES: usize = 25;
+
 /// What:
 /// `pub fn free_bytes(path: &Path) -> Option<u64>` is the space an unprivileged user can still write on the file system of a path.
 /// Why:
