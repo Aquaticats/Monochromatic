@@ -62,8 +62,22 @@ fn setup_makes_only_the_missing_store_under_root_control() {
         Err(StoreRefusal::Missing { .. })
     ));
     assert!(!folder.exists(), "a reader creates nothing");
-    publish_parent_identity_under_root_control(&folder, &parent, &parent)
-        .expect("setup makes the folder and publishes its first record");
+    use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store_control::{
+        RECORD_MODE,
+        STORE_FOLDER_MODE,
+    };
+
+    // SAFETY: this test runs in a separate namespace child. umask accepts only mode bits.
+    let previous = unsafe { libc::umask(0o077) };
+    let published = publish_parent_identity_under_root_control(&folder, &parent, &parent);
+    // SAFETY: restore the child's original mask before checking the result.
+    unsafe { libc::umask(previous) };
+    published.expect("setup makes the folder and publishes its first record");
+    let mode_of = |entry: &Path| {
+        return entry.metadata().expect("setup created the entry").mode() & 0o7777;
+    };
+    assert_eq!(mode_of(&folder), STORE_FOLDER_MODE);
+    assert_eq!(mode_of(&folder.join(PARENT_RECORD_NAME)), RECORD_MODE);
     let record: PathBuf = folder.join(PARENT_RECORD_NAME);
     let held: std::fs::File = std::fs::File::open(&record).expect("parent record");
     publish_parent_identity_under_root_control(&folder, &parent, &parent)
