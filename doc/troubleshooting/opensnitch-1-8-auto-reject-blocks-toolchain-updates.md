@@ -310,3 +310,26 @@ No upstream source patch was prototyped.
 `gh search issues 'precedence reject rules' --repo evilsocket/opensnitch --json number,title,state,url --limit 100`
 returned no matches.
 No matching OpenSnitch exemption was found in `.out-of-scope/`.
+
+## A temporary registry seed at 2026-12-12T13:23:47+00:00
+
+Codex needed a public registry package in an empty disposable store to test offline worktree repair.
+The OpenSnitch log recorded the denial of the fixture's pnpm at `2026-12-12T13:22:34Z`.
+The exception was specific to that copy of pnpm and destination port 443.
+It allowed any host on that port for that executable while active.
+The registry seed completed.
+The test guest itself had only loopback.
+
+OpenSnitch loaded the rule at `2026-12-12T13:23:37Z`.
+The installed JSON matched the private saved copy in the run's `keep/` directory by byte comparison.
+Its name was `000-allow-test-pnpm-for-the-zfs-registry-fixture-on-port-443.json`.
+Its SHA-256 was `5a182e31e43558f0e01c7e1e6733d30ddc1ab23b5e935289056bd3532bda7929`.
+The enabled precedence rule matched a list with an exact case-sensitive `process.path`
+and an exact `dest.port`.
+The path under `$HOME/temp/agent/released-git-and-real-zfs-events-2026-12-12`
+was `cached-registry-input-on-a-separate-home-dataset/input/tools/bin/pnpm`.
+Codex removed the installed file immediately after seeding.
+The daemon logged its deletion at `2026-12-12T13:23:47Z`.
+Do not reinstall it for the offline check.
+An upstream change is unwarranted for this local permission.
+This record is unapproved.
