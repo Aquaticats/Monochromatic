@@ -107,12 +107,12 @@
 //!   the check one forwarded command makes,
 //!   one `stat` when nothing waits,
 //!   before forwarding to Git.
-//! - `unanswered_requests_while_the_helper_runs.rs`:
-//!   the commit server's receipt and claim checks around a slow device read.
 //! - `mount_request_wait.rs`:
 //!   the wrapper's wait for a matching receipt,
 //!   what it last saw,
 //!   the provisional mount-request deadline and the timeout report.
+//! - `unanswered_requests_while_the_helper_runs.rs`:
+//!   the commit server's receipt and claim checks around a slow device read.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
