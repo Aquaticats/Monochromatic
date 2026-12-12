@@ -42,6 +42,7 @@ import {
   guestDriverOptions,
   type GuestDriverOptions,
 } from '../bin/mvm-guest-options.ts';
+import { runWholeGuestRun, } from '../bin/mvm-guest-whole-run.ts';
 import {
   FOLDER_MODE,
 } from '../bin/mvm-guest-bounds.ts';
@@ -436,44 +437,33 @@ async function destroy(chosen: GuestDriverOptions,): Promise<void> {
 }
 
 /**
- The guest this run made, destroyed however the run ends.
-
- The step's own `finally` destroyed the guest after the build and the arm; a disposable does the same and leaves the
- run one shape, whether the arm passed, threw, or was never reached.
+ Create the guest and release it after preparation, the build or the arm, including a refusal.
 
  @param chosen - the run's options
 
- @returns the guest, whose disposal destroys it unless the run keeps it
-
- @example
- ```ts
- await using thisGuest = madeGuest(chosen);
- ```
- */
-function madeGuest(chosen: GuestDriverOptions,): { readonly [Symbol.asyncDispose]: () => Promise<void>; } {
-  return {
-    async [Symbol.asyncDispose](): Promise<void> {
-      await destroy(chosen,);
-    },
-  };
-}
-
-/**
- Create, prepare, build, arm and destroy, in that order.
-
- @param chosen - the run's options
-
- @throws Error naming the step or the claim that refused
+ @throws Error naming the first failed step or missing claim even when destroying the guest also fails
  */
 async function all(chosen: GuestDriverOptions,): Promise<void> {
-  await create(chosen,);
-  /**
-   The guest this run made, destroyed however this run ends.
-   */
-  await using thisGuest = madeGuest(chosen,);
-  await prepare(chosen,);
-  await build(chosen,);
-  await arm(chosen,);
+  await runWholeGuestRun({
+    chosen,
+    label: 'ZFS doctor guest',
+    keepGuest: chosen.keepGuest,
+    steps: {
+      async create() {
+        await create(chosen,);
+      },
+      async prepare() {
+        await prepare(chosen,);
+      },
+      async work() {
+        await build(chosen,);
+        await arm(chosen,);
+      },
+      async destroy() {
+        await destroy(chosen,);
+      },
+    },
+  },);
 }
 
 //endregion Steps
