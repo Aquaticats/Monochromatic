@@ -280,6 +280,19 @@ impl StoreRefusal {
                 recorded,
                 live,
                 fields,
+            } if fields.as_slice() == [CloneFolderField::Device] => format!(
+                "the store folder {} already records the `.claude/worktrees` parent folder, and only the device number changed (recorded device {} inode {}, live device {} inode {}). Nothing was written. After a ZFS import the same folder can have a new device number. Another dataset can also use the same inode. This record cannot distinguish them. Check which ZFS dataset is mounted at the checkout and compare its GUID with the recorded checkout. Running setup again cannot resolve this difference. Keep the parent and slot records. If the folder was actually recreated, an administrator can use `adopt-worktree-parent` to check it and replace the parent record. That does not replace any slot records.",
+                path.display(),
+                recorded.device,
+                recorded.inode,
+                live.device,
+                live.inode
+            ),
+            StoreRefusal::ParentAlreadyRecorded {
+                path,
+                recorded,
+                live,
+                fields,
             } => format!(
                 "the store folder {} already records the `.claude/worktrees` parent folder, and the live folder's {} differs from that record (recorded device {} inode {}, live device {} inode {}). Nothing was written, because the setup run publishes the parent record once and only the administrator's `adopt-worktree-parent` replaces it. Ways forward: when the recorded folder is the one this checkout has, run the setup again and it compares equal; when the folder really was recreated, run `adopt-worktree-parent` so an administrator's decision replaces the record.",
                 path.display(),
