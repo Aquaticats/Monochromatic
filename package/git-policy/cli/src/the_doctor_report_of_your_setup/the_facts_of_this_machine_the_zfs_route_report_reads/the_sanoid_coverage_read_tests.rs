@@ -344,11 +344,14 @@ fn an_unreadable_snapshot_marker_keeps_the_boot_settings_of_later_datasets() {
         u64::from(false),
     );
     let mut malformed = DatasetBuilder::healthy(POOL, "none").build();
-    malformed.properties.add_str(AUTO_SNAPSHOT_PROPERTY, AUTO_SNAPSHOT_OFF);
+    malformed
+        .properties
+        .add_str(AUTO_SNAPSHOT_PROPERTY, AUTO_SNAPSHOT_OFF);
     for facts in [numeric, malformed] {
         machine.pool = machine.pool.answering(POOL, Reading::Read(facts));
-        let inventory = the_pool_inventory(&machine.pool, &machine.fixture.checkout, CHECKOUT_DATASET)
-            .expect("a malformed snapshot marker leaves the boot check usable");
+        let inventory =
+            the_pool_inventory(&machine.pool, &machine.fixture.checkout, CHECKOUT_DATASET)
+                .expect("a malformed snapshot marker leaves the boot check usable");
         let [setting] = inventory.nested.as_slice() else {
             panic!("the walk missed the nested dataset {child}");
         };
@@ -391,7 +394,9 @@ fn a_symlink_in_place_of_the_sanoid_configuration_is_not_read() {
 #[test]
 fn the_sanoid_comparison_never_substitutes_text_for_a_store_path() {
     let machine = SnapshotMachine::made("coverage-non-text");
-    let elsewhere = machine.store.with_file_name(std::ffi::OsStr::from_bytes(&[u8::MAX]));
+    let elsewhere = machine
+        .store
+        .with_file_name(std::ffi::OsStr::from_bytes(&[u8::MAX]));
     std::fs::rename(&machine.store, &elsewhere).expect("move the fixture store");
     std::os::unix::fs::symlink(&elsewhere, &machine.store).expect("link to the moved store");
     machine.expect_unknown("UTF-8");
