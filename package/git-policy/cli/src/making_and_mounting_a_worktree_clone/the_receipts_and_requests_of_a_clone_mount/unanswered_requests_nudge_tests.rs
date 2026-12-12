@@ -22,7 +22,7 @@
 use super::{
     TheGaps,
     ask_for_a_nudge,
-    claim_the_next_attempt,
+    claim_when_due,
     is_due,
     the_gap_before,
     the_gaps,
@@ -93,6 +93,36 @@ const STATED: TheGaps = TheGaps {
     longest: Duration::from_secs(8),
     wait_delay: Duration::from_secs(1),
 };
+
+/// Advance the test clock beyond the longest gap for the real file's modification time.
+fn claim_the_next_attempt(
+    folder: &UnansweredRequests,
+    name: EntryName,
+    entry: &RequestEntry,
+) -> Option<EntryName> {
+    let now = SystemTime::now() + STATED.longest;
+    return claim_when_due(folder, name, entry, now, &STATED);
+}
+
+/// The command sees the retry's own clock even where the original intent is much older.
+#[test]
+fn the_modification_time_of_the_entry_starts_the_gap() {
+    let requests = folder("an-old-intent-with-a-recent-retry");
+    let entry = waiting();
+    let observed = requests
+        .record_the_request(&entry)
+        .expect("the wait stands");
+    let written = std::fs::metadata(requests.path().join(observed.file_name()))
+        .expect("the waiting entry exists")
+        .modified()
+        .expect("the waiting entry records its write time");
+    assert_eq!(
+        claim_when_due(&requests, observed, &entry, written, &STATED),
+        None
+    );
+    let due = written + STATED.first;
+    assert!(claim_when_due(&requests, observed, &entry, due, &STATED).is_some());
+}
 
 /// The gap doubles from the first attempt and stops at the longest.
 #[test]

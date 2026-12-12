@@ -26,7 +26,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const folder = UnansweredRequests.inTheCommonDir(commonDir);
-//! folder.recordTheRequest(entry); folder.removeEveryAttempt(guid);
+//! folder.recordTheRequest(entry); folder.removeAnswered(entry);
 //! ```
 
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_request_entry::{
@@ -42,6 +42,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use super::unanswered_requests_one_entry_read::{
     open_requests,
     read_at,
+    read_or_empty,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::publishing_entries_in_one_open_folder::{
@@ -218,14 +219,8 @@ impl UnansweredRequests {
         let Ok(attempts) = Self::attempts_in(&folder, answered.guid) else {
             return;
         };
-        let latest = attempts.iter().rev().find_map(|attempt| {
-            let name = EntryName {
-                guid: answered.guid,
-                attempt: *attempt,
-            };
-            return read_at(&folder, &self.directory, self.account, name).ok();
-        });
-        let Some(current) = latest else {
+        let Some((_, current, _)) = self.latest_for_change(&folder, answered.guid, &attempts)
+        else {
             return;
         };
         if current.nonce != answered.nonce
@@ -286,6 +281,28 @@ impl UnansweredRequests {
             }
         }
         return taken;
+    }
+
+    /// An unreadable newer attempt could be a new wait.
+    /// Only a file shown to be empty can be skipped before changing anything.
+    pub(super) fn latest_for_change(
+        &self,
+        folder: &File,
+        guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid,
+        attempts: &[u32],
+    ) -> Option<(EntryName, RequestEntry, std::fs::Metadata)> {
+        for attempt in attempts.iter().rev() {
+            let name = EntryName {
+                guid,
+                attempt: *attempt,
+            };
+            if let Some((entry, facts)) =
+                read_or_empty(folder, &self.directory, self.account, name).ok()?
+            {
+                return Some((name, entry, facts));
+            }
+        }
+        return None;
     }
 
     /// A test can inspect the actual names, including claims left empty after a crash.

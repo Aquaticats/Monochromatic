@@ -40,10 +40,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     one_past_the_highest,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_folder::UnansweredRequests;
-use super::unanswered_requests_one_entry_read::{
-    open_requests,
-    read_at,
-};
+use super::unanswered_requests_one_entry_read::open_requests;
 use std::time::{
     Duration,
     SystemTime,
@@ -147,25 +144,23 @@ pub(crate) fn is_due(
 /// ```ts
 /// const claim = claimTheNextAttempt(folder, observed, entry); // undefined when another command won
 /// ```
-pub(crate) fn claim_the_next_attempt(
+pub(crate) fn claim_when_due(
     folder: &UnansweredRequests,
     observed: EntryName,
     entry: &RequestEntry,
+    now: SystemTime,
+    gaps: &TheGaps,
 ) -> Option<EntryName> {
     let held = open_requests(folder.path(), folder.account()).ok()?;
     let present = UnansweredRequests::attempts_in(&held, entry.guid).ok()?;
     // A second reader may reach this point after the winner linked its claim.
     // Recheck the exact observation against the same names used to choose the next attempt.
     // A writer arriving after the listing must still win the same exclusive link.
-    let (latest, current) = present.iter().rev().find_map(|attempt| {
-        let name = EntryName {
-            guid: entry.guid,
-            attempt: *attempt,
-        };
-        let read = read_at(&held, folder.path(), folder.account(), name).ok()?;
-        return Some((name, read));
-    })?;
+    let (latest, current, facts) = folder.latest_for_change(&held, entry.guid, &present)?;
     if latest != observed || &current != entry {
+        return None;
+    }
+    if !is_due(latest.attempt, facts.modified().ok()?, now, gaps) {
         return None;
     }
     let claim: EntryName = EntryName {
@@ -202,18 +197,7 @@ pub(crate) fn ask_for_a_nudge(
     entry: &RequestEntry,
 ) -> Option<EntryName> {
     let gaps: TheGaps = the_gaps()?;
-    let Ok(facts) = std::fs::metadata(folder.path().join(name.file_name())) else {
-        return None;
-    };
-    let written: SystemTime = facts.modified().unwrap_or(SystemTime::UNIX_EPOCH);
-    if !is_due(name.attempt, written, SystemTime::now(), &gaps) {
-        return None;
-    }
-    // What: the helper that writes this claim's nudge is started at step 22, with the gaps above.
-    // Why:  its mode is a word of the one executable, and the file that dispatches a wrapper's arguments is
-    //       being changed by the round for issue 6641 now, so the mode and the spawn land together with the
-    //       numbers rather than ahead of them.
-    return claim_the_next_attempt(folder, name, entry);
+    return claim_when_due(folder, name, entry, SystemTime::now(), &gaps);
 }
 
 /// Controls stay out of the release executable.

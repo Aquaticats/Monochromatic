@@ -99,6 +99,23 @@ pub(super) fn read_at(
     account: u32,
     name: EntryName,
 ) -> Result<RequestEntry, RequestsRefusal> {
+    return match read_or_empty(folder, directory, account, name)? {
+        Some((entry, _facts)) => Ok(entry),
+        None => Err(RequestsRefusal::File {
+            path: directory.join(name.file_name()),
+            reason: String::from("the attempt is empty"),
+        }),
+    };
+}
+
+/// Only a verified empty claim may be skipped before a destructive operation.
+/// The modification time and the entry come from the same open file.
+pub(super) fn read_or_empty(
+    folder: &File,
+    directory: &Path,
+    account: u32,
+    name: EntryName,
+) -> Result<Option<(RequestEntry, Metadata)>, RequestsRefusal> {
     let leaf = name.file_name();
     let path: PathBuf = directory.join(&leaf);
     let refusal = |reason: String| {
@@ -123,6 +140,9 @@ pub(super) fn read_at(
             "it belongs to account {}, and this account is {account}",
             facts.uid()
         )));
+    }
+    if facts.len() == 0 {
+        return Ok(None);
     }
     if facts.mode() & OTHER_WRITERS != 0 {
         return Err(refusal(format!(
@@ -154,7 +174,7 @@ pub(super) fn read_at(
             entry.guid.value(),
         )));
     }
-    return Ok(entry);
+    return Ok(Some((entry, facts)));
 }
 
 /// Controls stay out of the release executable.
