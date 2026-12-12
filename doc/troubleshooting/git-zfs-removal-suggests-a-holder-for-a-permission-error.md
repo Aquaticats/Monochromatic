@@ -5,8 +5,7 @@
 On 2026-12-12T10:29:18+00:00,
 Codex ran `git worktree remove` as the account with just the grants an add needs.
 After unmounting the clone,
-`monochromatic-git-policy-cli` said
-“the head destroy of this clone did not take it (errno 1)”
+`monochromatic-git-policy-cli` said “the head destroy of this clone did not take it (errno 1)”
 and “release what holds the clone and run the removal again”.
 The registration remained but its worktree was no longer mounted.
 This record is unapproved.

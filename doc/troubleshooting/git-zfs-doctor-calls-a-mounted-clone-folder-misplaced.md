@@ -4,8 +4,7 @@
 
 At 2026-12-12T10:29:18+00:00,
 Codex ran `git monochromatic-git-policy-cli doctor` on an encrypted guest after an unattended boot.
-It printed `zfs: slot-identity: finding` and advised
-“attach the clone to a folder on the checkout's own filesystem”.
+It printed `zfs: slot-identity: finding` and advised “attach the clone to a folder on the checkout's own filesystem”.
 The clone was already attached at its recorded slot.
 This record is unapproved.
 
