@@ -68,6 +68,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     a_marked_checks_pool,
     a_record_stands,
     a_scan_with_a_holder,
+    a_scan_with_an_incomplete_read,
     a_scan_with_more_refused_links_than_a_result_names,
     an_intent_property,
     complete,
@@ -656,7 +657,7 @@ fn an_incomplete_namespace_read_is_carried_into_the_report() {
         fixture.recorded().clone_guid,
         Rc::clone(&hidden),
     );
-    let holders: ScriptedHolders = ScriptedHolders::always(crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_scan_with_an_incomplete_read());
+    let holders: ScriptedHolders = ScriptedHolders::always(a_scan_with_an_incomplete_read());
     let settle: ScriptedSettle = ScriptedSettle::succeeding();
     let done = complete(&TheCompletion {
         fixture: &fixture,
@@ -677,7 +678,7 @@ fn an_incomplete_namespace_read_is_carried_into_the_report() {
     );
     assert!(
         done.text()
-            .contains("namespace read(s) of the fresh scans could not be completed"),
+            .contains("Highest number of incomplete namespace reads in a single scan by the Git command"),
         "{}",
         done.text()
     );
@@ -701,8 +702,11 @@ fn the_report_counts_every_refused_link_and_not_the_lines_it_names() {
         fixture.recorded().clone_guid,
         Rc::clone(&hidden),
     );
-    let holders: ScriptedHolders =
-        ScriptedHolders::always(a_scan_with_more_refused_links_than_a_result_names());
+    // A shorter second scan distinguishes the peak from both the sum and the last reading.
+    let holders: ScriptedHolders = ScriptedHolders::in_order(vec![
+        a_scan_with_more_refused_links_than_a_result_names(),
+        a_scan_with_an_incomplete_read(),
+    ]);
     let settle: ScriptedSettle = ScriptedSettle::succeeding();
     let done = complete(&TheCompletion {
         fixture: &fixture,
@@ -724,8 +728,10 @@ fn the_report_counts_every_refused_link_and_not_the_lines_it_names() {
     );
     assert!(
         done.text().contains(
-            format!("{counted} namespace read(s) of the fresh scans could not be completed")
-                .as_str()
+            format!(
+                "Highest number of incomplete namespace reads in a single scan by the Git command was {counted}"
+            )
+            .as_str()
         ),
         "{}",
         done.text()

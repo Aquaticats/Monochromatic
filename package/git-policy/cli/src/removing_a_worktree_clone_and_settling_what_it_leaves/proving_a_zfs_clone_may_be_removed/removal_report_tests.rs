@@ -69,6 +69,17 @@ fn a_finished_removal() -> TheRemovalDone {
     };
 }
 
+/// A removal with every read complete must omit the warning about missed mounts.
+#[test]
+fn complete_caller_scans_omit_the_unfinished_read_warning() {
+    let done = TheRemovalDone {
+        holder_reads_unfinished: 0,
+        ..a_finished_removal()
+    };
+    assert!(!done.text().contains("incomplete namespace reads"));
+    assert!(!done.text().contains("The root service checked for mounts separately before unmounting."));
+}
+
 #[test]
 fn a_healthy_removal_names_what_is_gone_the_bookmarks_and_the_slot_it_freed() {
     let done: TheRemovalDone = a_finished_removal();
@@ -77,7 +88,13 @@ fn a_healthy_removal_names_what_is_gone_the_bookmarks_and_the_slot_it_freed() {
     assert!(text.contains("destroyed snapshot tank/wt/fix-flaky-test@worktree-own"));
     assert!(text.contains("1 bookmark(s) went with the clone's head and cannot be restored"));
     assert!(text.contains("the clone's head destroy answered and its absence is proved"));
-    assert!(text.contains("1 namespace read(s) of the fresh scans could not be completed"));
+    let worst = done.holder_reads_unfinished;
+    assert!(text.contains(&format!(
+        "Highest number of incomplete namespace reads in a single scan by the Git command was {worst}"
+    )));
+    assert!(text.contains("The root service checked for mounts separately before unmounting."));
+    assert!(text.contains("An incomplete read alone does not stop removal"));
+    assert!(text.contains("a scan can miss a mount"));
     assert!(text.contains("the origin cleanup destroyed the snapshot"));
     assert!(text.contains("The worktree name can be used again"));
     assert!(text.contains("Any root-owned folder record stays in place"));
