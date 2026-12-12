@@ -195,7 +195,7 @@ pub fn attempt_the_cleanup(attempt: &CleanupAttempt<'_>) -> CleanupOutcome {
 
 /// One block whose errno is zero,
 /// because no request was made.
-fn blocked(
+pub(in crate::removing_a_worktree_clone_and_settling_what_it_leaves) fn blocked(
     record: &OriginCleanupRecord,
     attempted_at: &str,
     reason: BlockReason,

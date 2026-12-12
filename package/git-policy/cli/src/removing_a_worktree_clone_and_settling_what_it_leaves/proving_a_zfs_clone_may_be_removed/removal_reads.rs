@@ -118,6 +118,19 @@ pub struct LiveRemovalReads {
 }
 
 impl LiveRemovalReads {
+    /// What:
+    ///  The same open device the removal's identity reads use.
+    /// Why:
+    ///  A cleanup must issue its single snapshot request through the gate that checked those reads.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const device = reads.checkedDevice();
+    /// ```
+    pub(crate) fn checked_device(&self) -> &ZfsDevice {
+        return &self.device;
+    }
+
     /// Run the start-time gate,
     /// then open the device.
     ///

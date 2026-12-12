@@ -31,6 +31,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     CleanupAttempt,
     CleanupOutcome,
     attempt_the_cleanup,
+    blocked,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_lines::{
     line_of_a_block,
@@ -47,7 +48,14 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_wr
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::CleanupRefusal;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{
+    LiveRemovalReads,
+    RemovalPoolReads,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::CleanupRefusalCause;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::BlockReason;
+use std::cell::OnceCell;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_send::SnapshotDestroyDevice;
 use std::path::{
     Path,
@@ -94,7 +102,7 @@ pub struct OriginCleanupLook<'a> {
 /// ```ts
 /// type Answer = { lines: string[]; finished: number; blocked: number; refused: number };
 /// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct LookAnswer {
     /// The lines the command prints on standard error,
     /// in the order it met them.
@@ -108,87 +116,154 @@ pub struct LookAnswer {
 }
 
 /// What:
-///  What:
-///   One look over one repository's cleanup folder.
+///  The cleanup names found before a worktree command, or the reason the folder could not be read.
 /// Why:
-///  The healthy case is one failed open and no line at all,
-///  and every other case is one record's own outcome,
-///  so one function serves all five commands that run it.
+///  A removal tries the origin it creates itself. Never schedule that new record twice.
+///  The names are candidates only. Each attempt reads and proves the live record after Git runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PendingOrigins = { commonDir: string; listing: CleanupListing | CleanupRefusal };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PendingOrigins {
+    /// The repository whose validated records authorize the attempts.
+    common_dir: PathBuf,
+    /// What was pending when the command started.
+    listing: Result<CleanupListing, CleanupRefusal>,
+}
+
+impl PendingOrigins {
+    /// What:
+    ///  Keep work for one command only when its repository has a record or a refusal to report.
+    /// Why:
+    ///  Without a pending entry the wrapper can still become Git directly.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const pending = PendingOrigins.beforeCommand(commonDir);
+    /// ```
+    pub(crate) fn before_command(common_dir: &Path) -> Option<Box<PendingOrigins>> {
+        let listing: Result<CleanupListing, CleanupRefusal> = match list_the_origin_cleanups(common_dir) {
+            Ok(None) => return None,
+            Ok(Some(entries)) => {
+                if entries.records.is_empty() && entries.staging.is_empty() && entries.foreign.is_empty() {
+                    return None;
+                }
+                Ok(entries)
+            }
+            Err(error) => Err(error),
+        };
+        return Some(Box::new(PendingOrigins {
+            common_dir: common_dir.to_path_buf(),
+            listing,
+        }));
+    }
+
+    /// What:
+    ///  Open the device through the compatibility gate at the first valid record.
+    /// Why:
+    ///  A malformed record needs a path and a refusal even on a machine without ZFS.
+    ///  A command with several records needs only one checked device.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const report = pending.afterSuccess();
+    /// ```
+    pub(crate) fn after_success(&self) -> LookAnswer {
+        let live: OnceCell<Result<LiveRemovalReads, String>> = OnceCell::new();
+        let now: String = now_iso();
+        return self.attempt_records(&|record| {
+            let reads: &LiveRemovalReads = match live.get_or_init(LiveRemovalReads::open) {
+                Ok(opened) => opened,
+                Err(error) => {
+                    return blocked(record, now.as_str(), BlockReason::Unproved, error.clone());
+                }
+            };
+            return attempt_the_cleanup(&CleanupAttempt {
+                record,
+                reads,
+                device: reads.checked_device(),
+                attempted_at: now.as_str(),
+            });
+        });
+    }
+
+    /// Check only the names this command saw and keep one unreadable entry from hiding its siblings.
+    fn attempt_records(
+        &self,
+        attempt: &dyn Fn(&OriginCleanupRecord) -> CleanupOutcome,
+    ) -> LookAnswer {
+        let mut answer = LookAnswer::default();
+        let listing: &CleanupListing = match &self.listing {
+            Ok(entries) => entries,
+            Err(refusal) => {
+                answer.refused += 1;
+                answer.lines.push(line_of_a_refusal(
+                    "<the folder>",
+                    refusal,
+                    origin_cleanups_folder(self.common_dir.as_path()).as_path(),
+                ));
+                return answer;
+            }
+        };
+        for name in &listing.foreign {
+            answer.refused += 1;
+            let refusal: CleanupRefusal = CleanupRefusal::at(
+                CleanupRefusalCause::NotCanonical,
+                "name",
+                String::from(name),
+            );
+            let path: PathBuf = origin_cleanups_folder(self.common_dir.as_path()).join(name);
+            answer.lines.push(line_of_a_refusal(name, &refusal, path.as_path()));
+        }
+        for name in &listing.staging {
+            answer.refused += 1;
+            let path: PathBuf = origin_cleanups_folder(self.common_dir.as_path()).join(name);
+            answer.lines.push(format!(
+                "the origin cleanup folder holds a staging file at {}. A writer may still be using it. This check left it in place.",
+                path.display()
+            ));
+        }
+        for name in &listing.records {
+            attempt_one(self.common_dir.as_path(), name, attempt, &mut answer);
+        }
+        return answer;
+    }
+}
+
+/// What:
+///  Apply the same command path to an injected pool and clock.
+/// Why:
+///  A caller with an open device must not reopen the host device or mix reads from different pools.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const answer = theOriginCleanupLook({ commonDir, reads, device, now });
 /// ```
 pub fn the_origin_cleanup_look(look: &OriginCleanupLook<'_>) -> LookAnswer {
-    let mut answer: LookAnswer = LookAnswer {
-        lines: Vec::new(),
-        finished: 0,
-        blocked: 0,
-        refused: 0,
+    let Some(pending) = PendingOrigins::before_command(look.common_dir) else {
+        return LookAnswer::default();
     };
-    let maybe_listing: Option<CleanupListing> = match list_the_origin_cleanups(look.common_dir) {
-        Ok(found) => found,
-        Err(refusal) => {
-            answer.refused += 1;
-            answer.lines.push(line_of_a_refusal(
-                "<the folder>",
-                &refusal,
-                origin_cleanups_folder(look.common_dir).as_path(),
-            ));
-            return answer;
-        }
-    };
-    let Some(listing) = maybe_listing else {
-        return answer;
-    };
-    for name in &listing.foreign {
-        answer.refused += 1;
-        let refusal: CleanupRefusal = CleanupRefusal::at(
-            crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::CleanupRefusalCause::NotCanonical,
-            "name",
-            String::from(name),
-        );
-        answer.lines.push(line_of_a_refusal(
-            name,
-            &refusal,
-            origin_cleanups_folder(look.common_dir).as_path(),
-        ));
-    }
-    for name in &listing.staging {
-        answer.refused += 1;
-        let path: PathBuf = origin_cleanups_folder(look.common_dir).join(name);
-        answer.lines.push(format!(
-            "the origin cleanup folder holds the staging name {}, which a killed writer left; nothing was destroyed and `doctor` removes it once it is sure no writer is alive.",
-            path.display()
-        ));
-    }
-    let folder: CleanupFolder = match CleanupFolder::open_or_create(look.common_dir) {
-        Ok(opened) => opened,
-        Err(refusal) => {
-            answer.refused += 1;
-            answer.lines.push(line_of_a_refusal(
-                "<the folder>",
-                &refusal,
-                origin_cleanups_folder(look.common_dir).as_path(),
-            ));
-            return answer;
-        }
-    };
-    for name in &listing.records {
-        attempt_one(look, &folder, name, &mut answer);
-    }
-    return answer;
+    return pending.attempt_records(&|record| {
+        return attempt_the_cleanup(&CleanupAttempt {
+            record,
+            reads: look.reads,
+            device: look.device,
+            attempted_at: look.now,
+        });
+    });
 }
 
 /// One record's attempt and the lines it prints.
 fn attempt_one(
-    look: &OriginCleanupLook<'_>,
-    folder: &CleanupFolder,
+    common_dir: &Path,
     name: &str,
+    attempt: &dyn Fn(&OriginCleanupRecord) -> CleanupOutcome,
     answer: &mut LookAnswer,
 ) {
-    let path: PathBuf = folder.path().join(name);
-    let record: OriginCleanupRecord = match read_the_cleanup_record(look.common_dir, name) {
+    let path: PathBuf = origin_cleanups_folder(common_dir).join(name);
+    let record: OriginCleanupRecord = match read_the_cleanup_record(common_dir, name) {
         Ok(read) => read,
         Err(refusal) => {
             answer.refused += 1;
@@ -198,12 +273,15 @@ fn attempt_one(
             return;
         }
     };
-    let outcome: CleanupOutcome = attempt_the_cleanup(&CleanupAttempt {
-        record: &record,
-        reads: look.reads,
-        device: look.device,
-        attempted_at: look.now,
-    });
+    let folder: CleanupFolder = match CleanupFolder::open_or_create(common_dir) {
+        Ok(opened) => opened,
+        Err(refusal) => {
+            answer.refused += 1;
+            answer.lines.push(line_of_a_refusal(name, &refusal, path.as_path()));
+            return;
+        }
+    };
+    let outcome: CleanupOutcome = attempt(&record);
     match outcome {
         CleanupOutcome::Finished {
             destroyed,
