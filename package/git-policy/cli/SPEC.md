@@ -7449,9 +7449,13 @@ and the removal's command path asks the same reversal at its stop points through
 - It settles every destroyed tuple of the plan against the clone's live inventory,
   reports every snapshot already destroyed,
   and restores none of them.
-- It asks the handler for one `mount` request under a fresh nonce,
-  settles the staging folder and its record on the answer,
-  and puts the clone back at its slot.
+- When the mount still needs reversing,
+  it asks the handler for one `mount` request under a fresh nonce and checks the receipt and the live mount.
+  The check for permission to remove the staging folder and record runs after that.
+  A retained folder can therefore return exit 1 after the clone is back.
+  The report identifies the failed cleanup and leaves the mount and the folder in place.
+  With a mount intent and the clone at its slot,
+  a repeated cancellation can reach the same cleanup check without asking for another mount.
 - It destroys nothing,
   forces no unmount,
   ends no holder,
@@ -11384,6 +11388,15 @@ and the `doctor` and journal commands that inspect the handler.
 A deadline is not cancellation:
 the durable request stays on the clone and a later sweep may still act on it,
 so the report says so rather than promising nothing happened.
+
+The add and removal paths name the operation that timed out and the chance of a later sweep.
+A late mount does not finish an add.
+The registration can still be locked and the clone may still hold a copy of the checkout's `.git` directory.
+The same add from the original checkout checks the binding before finishing it.
+A receipt wait that fails during removal establishes neither an open file nor a destroyed clone.
+If the unmount arrives later,
+the way back to inspect the files is `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`.
+Use the slot name alone in the original checkout.
 
 The mount-request deadline is this route's first ZFS wait constant.
 It ships as a provisional 30 seconds,

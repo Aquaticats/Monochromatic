@@ -3042,6 +3042,9 @@ A second removal of the same clone goes on with the folder it finds rather than 
 another.
 A removal that cancels itself and puts its clone back keeps the folder too,
 and its report says no staging claim stands to prove the wrapper made it.
+The staging check in `doctor` lists folders separately from the handler's regular record and temporary file.
+Only the exact record names derived from a dataset identifier receive this treatment.
+A link or a directory with the same suffix still appears in the check.
 The pin that check reads is root's record at
 `/var/lib/monochromatic-git-policy-cli/user-cache-pin`:
 one JSON object naming the dataset that must stand at your `~/.cache` and the mount root's inode,
@@ -3248,11 +3251,13 @@ and this release's management grammar admits it:
 prints its usage and exits 0 for `--help`,
 and answers the caller's own status for a mistake in the words.
 A slot no removal has touched refuses with the command's own sentence and exit 2.
-A cancel that refuses changes nothing:
-the plan folder is not created,
-no clone is unmounted,
-and every snapshot,
-bookmark and registration still stands.
+A refusal before cancellation starts leaves the clone and its records alone.
+A failure during staging cleanup can return exit 1 with the clone already back at its slot.
+Check the mount with `findmnt --mountpoint .claude/worktrees/<slot>`
+and the staging report with `git monochromatic-git-policy-cli doctor`.
+Keep the staging folder and record when the claim is missing.
+Repeating cancellation cannot create the missing claim,
+and another removal would ask to destroy the clone.
 The removal itself asks the same reversal through
 `removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam`,
 so a stop point needs no grammar entry.
@@ -3988,6 +3993,22 @@ checkout provider startup,
 boot reconciliation or a manual sweep.
 A deadline does not cancel a durable request.
 Check the mounted state and receipt before asking for a different operation.
+
+If a mount finishes after `git worktree add` gives up waiting,
+leave the slot unused.
+The clone can still contain a copy of the checkout's `.git` directory.
+From the original checkout,
+repeat the same add with the same arguments so the wrapper can check the registration and finish the worktree.
+Confirm that the slot's `.git` is now a file and that Git reports the expected common directory.
+
+If an unmount finishes after `git worktree remove` gives up waiting,
+an empty slot cannot tell you whether the clone has edits.
+A missing receipt cannot tell you what process holds a file.
+After confirming a late unmount,
+run `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` from the original checkout
+with the name under `.claude/worktrees` alone.
+Check that the expected clone is mounted and inspect the worktree before deciding whether to remove it.
+The staging check can report a retained folder even after the mount succeeds.
 
 The [timing decision](../../../doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md)
 records the worktree counts and the cost of a request that cannot finish.
