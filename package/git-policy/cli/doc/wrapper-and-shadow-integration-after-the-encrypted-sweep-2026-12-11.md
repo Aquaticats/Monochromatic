@@ -1818,8 +1818,7 @@ The host checkout and its mounts did not participate.
 
 Without a cache pin the removal stopped before a request.
 The guest's cache had its own mounted ZFS dataset.
-Writing the inode and device as bare JSON numbers failed with
-`` `root-inode` is absent or is not text ``.
+With bare JSON numbers Git returned `` `root-inode` is absent or is not text ``.
 Changing the same values to quoted decimal strings let removal reach its wait.
 
 With ZED stopped the add's clone remained mounted while the waiting removal had a new unmount request.
@@ -1829,7 +1828,8 @@ The commit server wrote the new property at `2026-12-12T23:05:36.374Z`.
 The matching `done` unmount receipt at `2026-12-12T23:05:36.458Z`
 preceded the clone and origin destruction events at `23:05:36.515Z` and `23:05:36.522Z`.
 The command exited successfully.
-The registration, clone and origin were gone.
+The registration,
+clone and origin were gone.
 The separate control worktree retained mount ID `289`.
 
 ### Compare a due command with the same Git command on the ordinary build
@@ -1846,7 +1846,8 @@ The ordinary and retry builds were unchanged for the comparison.
 
 Each command was `git rev-parse --is-inside-work-tree` as the guest account.
 The fixture checked Git's output and status,
-the request folder, the intent and the sweep property.
+the request folder,
+the intent and the sweep property.
 It aged the pending entry before the command.
 A matching receipt removed the attempts without a nudge.
 When the intent was absent or its nonce differed,
@@ -1858,31 +1859,37 @@ The figures give the median ratio and its range.
 The two ordinary arms show how much a repeat varies.
 
 - Matching receipt.
-  Repeat 0.986 (0.945 to 1.044), retry build 1.018 (0.980 to 1.082).
+  Repeat 0.986 (0.945 to 1.044),
+  retry build 1.018 (0.980 to 1.082).
 - Changed intent.
-  Repeat 0.943 (0.911 to 0.997), retry build 1.021 (0.986 to 1.125).
+  Repeat 0.943 (0.911 to 0.997),
+  retry build 1.021 (0.986 to 1.125).
 - Missing intent.
-  Repeat 0.969 (0.837 to 1.023), retry build 1.101 (1.010 to 1.155).
+  Repeat 0.969 (0.837 to 1.023),
+  retry build 1.101 (1.010 to 1.155).
 - Due with a writable receipt directory.
-  Repeat 0.990 (0.881 to 1.064), retry build 1.161 (1.031 to 1.201).
+  Repeat 0.990 (0.881 to 1.064),
+  retry build 1.161 (1.031 to 1.201).
 - Due with a read-only receipt directory.
-  Repeat 0.999 (0.953 to 1.108), retry build 1.169 (1.044 to 1.314).
+  Repeat 0.999 (0.953 to 1.108),
+  retry build 1.169 (1.044 to 1.314).
 
 The last two cases ran against two mounted clones.
 Codex moved only the target receipt aside.
 For a request that could never finish,
 a read-only bind of the guest receipt directory prevented publication.
 The handler reported the read-only error and the fixture restored the mount and receipt.
-Each retry command generated one history event, one admitted handler and one pass.
+Each retry command generated one history event,
+one admitted handler and one pass.
 There were 180 of each for each case and none for the 240 ordinary commands.
 The journal matched the admission and summary by process ID.
 
 For elapsed time from admission to summary,
 the unchanged retry builds compared at 1.003 (0.943 to 1.049) with publication
 and 0.987 (0.939 to 1.052) without it.
-The reference arm's corresponding medians were 71.419 ms (63.141 to 93.117)
-and 71.106 ms (63.898 to 85.838).
-These are elapsed times, including waits.
+The reference medians were 71.419 ms (63.141 to 93.117) and 71.106 ms (63.898 to 85.838).
+These are elapsed times,
+including waits.
 
 The server measurement ran from command start until the observer saw the new attempt and retirement of the old one.
 With publication,
@@ -1894,13 +1901,18 @@ This gives no reason to remove the gate.
 
 The fixture timed a fresh detached add and its removal.
 It recorded the elapsed time from the waiting record's timestamp to the matching receipt.
-It checked the dataset, mount, Git registration, contents, exit and absence of a leftover attempt.
+It checked the dataset,
+mount,
+Git registration,
+contents,
+exit and absence of a leftover attempt.
 The mounted clone had no sweep property.
 The sample excludes a checkout that contained 932 saved observations in its Git directory.
 Each saved observation matched its copy outside the checkout.
 The fixture let Git finish retiring its copied metadata before checking ignored files.
 
-In each population the ordinary, retry and identical ordinary executable rotated across eight rounds.
+In each population the ordinary,
+retry and identical ordinary executable rotated across eight rounds.
 Each round included three pairs per arm.
 The smaller population started with one clone and used a three-second test delay.
 With 27 other clones an add brought the registration count to 29 including the checkout,
@@ -1908,12 +1920,20 @@ the count observed on the host.
 The larger case used a 250 ms first gap and wait delay.
 
 - One other clone.
-  For 72 mounts, repeat 1.067 (0.838 to 1.109), retry build 1.038 (0.878 to 1.155).
-  For 72 unmounts, repeat 0.994 (0.752 to 1.051), retry build 0.975 (0.708 to 1.152).
+  For 72 mounts,
+  repeat 1.067 (0.838 to 1.109),
+  retry build 1.038 (0.878 to 1.155).
+  For 72 unmounts,
+  repeat 0.994 (0.752 to 1.051),
+  retry build 0.975 (0.708 to 1.152).
   No receipt reached 150 ms.
 - With 27 other clones.
-  For 72 mounts, repeat 1.056 (0.881 to 1.184), retry build 1.087 (0.937 to 1.197).
-  For 72 unmounts, repeat 1.028 (0.884 to 1.282), retry build 1.098 (0.950 to 1.263).
+  For 72 mounts,
+  repeat 1.056 (0.881 to 1.184),
+  retry build 1.087 (0.937 to 1.197).
+  For 72 unmounts,
+  repeat 1.028 (0.884 to 1.282),
+  retry build 1.098 (0.950 to 1.263).
   One unmount reached 153 ms and no receipt reached 200 ms.
 
 The earlier [guest measurements](../../../../doc/planning/cli-git-zfs-step-22-guest-half-measurements.md)
@@ -1922,6 +1942,39 @@ A first retry at the next 50 ms polling interval leaves all these observed waits
 The earlier figure measures a whole phase,
 whereas the new times end at publication.
 The samples give no guarantee for a larger population or a slower disk.
+
+### Size the last gap against the number of worktrees in use
+
+Codex repeated the due command with 28 mounted clones at `2026-12-12T23:17:25+00:00`.
+This matched the host registration count including the checkout.
+The guest needed `journalctl --all`.
+For the same journal cursor the default JSON output gave a null message and the full output gave 7,295 characters.
+The summary counted the children only.
+The preflight matched all 28 clones before timing.
+
+There were 600 timed commands.
+All 360 retry commands generated one event and one handler pass each.
+The ordinary commands generated none.
+The two arms that used the normal server accounted for 120 passes per outcome.
+
+- Writable receipts.
+  For command time the ordinary repeat compared at 0.991 (0.946 to 1.086) and the retry at 1.126 (1.057 to 1.260).
+  For the pass the two matching builds compared at 0.990 (0.959 to 1.019).
+  The reference pass took a median of 115.856 ms (110.184 to 135.767).
+- Read-only receipts.
+  For command time the ordinary repeat compared at 0.986 (0.881 to 1.084) and the retry at 1.104 (1.003 to 1.299).
+  For the pass the two matching builds compared at 1.002 (0.942 to 1.042).
+  The reference pass took a median of 120.844 ms (110.866 to 152.307).
+
+With a request that could never finish the two ordinary server arms together took 120.81 ms per pass at the median.
+At a sustained rate of one due command every 30 seconds for that request,
+120 passes in an hour give about 14.50 seconds of handler time at that median.
+At 60 seconds it is 7.25 seconds and at 15 seconds it is 28.99 seconds.
+These examples describe a request already at the cap.
+They omit the initial doubling and count elapsed time including waits.
+A larger population can cost more.
+Without a Git command there is no periodic retry.
+The preferred cap remains open.
 
 [keyring84]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [git84]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.84
