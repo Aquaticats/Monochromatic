@@ -84,6 +84,44 @@ The [cleanup note](../troubleshooting/kubernetes-namespace-remains-when-the-last
 records the metrics service diagnosis and recovery.
 The [integration record][checks] records the cleanup and installation checks.
 
+## Published installs and worker retirement at 2026-12-12T04:46:26+00:00
+
+Codex used a temporary `c3-32` worker for the shared shadow and Git checks,
+including the checks of the published binaries.
+An initial container could not reach the Node distribution site.
+A fresh job reused the node and finished the checks.
+The ten-tool installation under a fresh data root installed ten and failed none.
+Repeating through the installed launcher twice kept ten on both runs.
+The [integration record][checks] distinguishes file reuse from a change of launcher.
+The real kernel and service cases stayed separate from the unprivileged pod.
+
+The Kubernetes API confirmed the test namespace and its workloads gone before the node pool deletion request.
+At 2026-12-12T04:46:26+00:00 OVHcloud reported zero pools.
+The cluster reported zero nodes.
+The free control plane remains.
+
+### Compute estimate
+
+Codex used the following six observed resource windows on 2026-12-12 in UTC.
+Each ends at the recorded removal or the observation of absence.
+Times are rounded to seconds.
+The catalogue rates in Canadian dollars per hour before tax are for the corresponding BHS5 size.
+
+- Release archives on `d2-8` from 02:41:52 to 03:10:34 at CAD 0.06392 per hour.
+- Test builds on `c3-32` from 02:58:29 to 03:40:37 at CAD 0.68164 per hour.
+- Published installation on `d2-8` from 03:43:01 to 03:58:38 at CAD 0.06392 per hour.
+- ZFS guest on `d2-8` from 01:39:39 to 03:36:24 at CAD 0.06392 per hour.
+- Guest gate on `c3-16-flex` from 02:22:55 to 02:54:40 at CAD 0.307985 per hour.
+- Integrated checks on `c3-32` from 04:00:15 to 04:46:26 at CAD 0.68164 per hour.
+
+Multiplying each window in seconds by its rate and dividing by 3,600 gives a combined estimate of
+CAD 1.34 before tax.
+This covers the listed resources only.
+It excludes any transfer fees,
+provider rounding and unobserved time.
+Creation and deletion requests can include time when no node is running.
+Only provider billing can establish the actual charge.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
