@@ -90,6 +90,53 @@ fn the_decided_guard_passes_and_names_what_it_cannot_prune() {
     }
 }
 
+/// A recursive guard must never promise that every child snapshot is safe.
+#[test]
+fn a_recursive_guard_makes_no_claim_that_its_children_are_untouched() {
+    let mut facts = decided_guard();
+    facts.recursive = true;
+    let answer = super::check_space_guard_scope(&facts);
+    assert!(matches!(answer.outcome, CheckOutcome::Finding { .. }));
+    assert!(
+        !answer.lines.iter().any(|line| return line.contains("cannot prune a snapshot of")),
+        "{:?}",
+        answer.lines
+    );
+}
+
+/// A guard moved to a child can prune that child. The finding must not
+/// also list it among the datasets the guard cannot reach.
+#[test]
+fn a_guard_on_a_child_never_promises_that_child_is_untouched() {
+    let mut facts = decided_guard();
+    facts.configured_dataset = String::from(WORKTREES);
+    let answer = super::check_space_guard_scope(&facts);
+    assert!(matches!(answer.outcome, CheckOutcome::Finding { .. }));
+    let contradiction = format!("cannot prune a snapshot of {WORKTREES}");
+    assert!(
+        !answer.lines.iter().any(|line| return line.contains(&contradiction)),
+        "{:?}",
+        answer.lines
+    );
+}
+
+/// The project limits the guard to the names Sanoid creates. A changed
+/// prefix can put different snapshots in scope at the same mount point.
+#[test]
+fn another_snapshot_prefix_cannot_pass_as_the_decided_guard() {
+    for prefix in ["manual-", "", "git-worktree-clone-origin-"] {
+        let mut facts = decided_guard();
+        facts.pruned_prefix = String::from(prefix);
+        let answer = super::check_space_guard_scope(&facts);
+        assert!(
+            matches!(answer.outcome, CheckOutcome::Finding { .. }),
+            "a guard pruning {prefix:?} was accepted: {answer:?}"
+        );
+        assert!(detail_of(&answer).contains("autosnap_"));
+        assert!(detail_of(&answer).contains(&format!("{prefix:?}")));
+    }
+}
+
 /// A guard that descends is a finding naming the scope the project kept.
 #[test]
 fn a_guard_that_descends_is_a_finding() {
