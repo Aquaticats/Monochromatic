@@ -170,13 +170,14 @@ impl WaitRefusal {
             WaitRefusal::Unread {
                 refusal,
             } => format!(
-                "no receipt could be read because the read could not be given to the blocking pool ({refusal}), so the mount was not confirmed in the caller's view. Nothing was matched, mounted or unmounted on a receipt. Ways forward: check the process limit (`ulimit -u`) and the control group's `pids.max`, then read the receipt files under {RESULTS_DIRECTORY}. {NO_DOCTOR_LINE_AND_NO_INSTALLED_UNIT}."
+                "no receipt could be read because the read could not be given to the blocking pool ({refusal}), so the requested operation was not confirmed in the caller's view. Nothing was matched, mounted or unmounted on a receipt. Ways forward: check the process limit (`ulimit -u`) and the control group's `pids.max`, then read the receipt files under {RESULTS_DIRECTORY}. {NO_DOCTOR_LINE_AND_NO_INSTALLED_UNIT}."
             ),
             WaitRefusal::TimedOut {
                 request,
                 last,
                 deadline_millis,
             } => {
+                let operation: &str = request.operation.word();
                 let observed: String = match last {
                     Some(observation) => observation.word(),
                     None => String::from("No receipt was on the file at the deadline."),
@@ -188,8 +189,7 @@ impl WaitRefusal {
                 #[cfg(not(all(target_os = "linux", feature = "zfs-lost-event-nudge")))]
                 let retry: &str = "";
                 format!(
-                    "no result for this request was filed within {deadline_millis} milliseconds, so the mount was not confirmed in the caller's view. The request is operation `{}` under nonce {} for dataset GUID {} in boot {}. {observed} A deadline is not cancellation: the durable request stays on the clone and a later sweep may still act on it, so inspect before writing another request.{retry} Ways forward: read the receipt files under {RESULTS_DIRECTORY}, one per clone dataset and named for that dataset's GUID, and run the add again once the request's answer or the slot's state is clear. {NO_DOCTOR_LINE_AND_NO_INSTALLED_UNIT}; do not retry a conflicting request until the clone's intent and mount state have been verified.",
-                    request.operation.word(),
+                    "no result for this request was filed within {deadline_millis} milliseconds, so the {operation} was not confirmed in the caller's view. The request is operation `{operation}` under nonce {} for dataset GUID {} in boot {}. {observed} A deadline is not cancellation: the durable request stays on the clone and a later sweep may still act on it, so inspect before writing another request.{retry} Ways forward: read the receipt files under {RESULTS_DIRECTORY}, one per clone dataset and named for that dataset's GUID, and check the slot's mount state before resuming the command that requested this {operation}. {NO_DOCTOR_LINE_AND_NO_INSTALLED_UNIT}; do not retry a conflicting request until the clone's intent and mount state have been verified.",
                     request.nonce.as_str(),
                     request.dataset.file_name(),
                     request.boot
