@@ -71,7 +71,7 @@ import { loadTheTemplateModuleStep, } from './load-the-template-module-step.ts';
 import {
   guestRustInstallScript,
   templateRustChecks,
-} from './rust-tools-for-guest-builds.ts';
+} from './fixture.rust-tools-for-guest-builds.ts';
 import {
   addNextest,
   addTestSteps,
