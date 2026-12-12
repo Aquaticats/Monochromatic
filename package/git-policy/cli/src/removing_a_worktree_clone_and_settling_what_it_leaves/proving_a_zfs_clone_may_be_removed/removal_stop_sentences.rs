@@ -307,6 +307,14 @@ impl RemovalStop {
                 step,
                 said,
             } if step == RefusalWord::HolderHeld.word() => the_holder_the_handler_named(said),
+            // The receipt wait can end before the handler unmounts the clone.
+            // No process was identified by that observation.
+            RemovalStop::UnmountFailed {
+                step,
+                said,
+            } if step == "receipt" => format!(
+                "The unmount step `{step}` did not confirm the result ({said}). This step made no destruction plan and destroyed nothing. A missing answer alone identifies no holder. Ways forward: inspect the slot's mount and the receipt from the original checkout. After a late unmount, use `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` to request a checked mount before inspecting the worktree. Use just the slot name under `.claude/worktrees`. Keep the clone and its snapshot until the mount and the files have been checked."
+            ),
             RemovalStop::UnmountFailed {
                 step,
                 said,
