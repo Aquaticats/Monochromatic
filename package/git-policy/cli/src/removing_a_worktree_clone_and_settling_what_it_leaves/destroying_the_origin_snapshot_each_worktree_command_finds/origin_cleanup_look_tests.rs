@@ -48,6 +48,27 @@ use std::rc::Rc;
 /// The moment every look records.
 const NOW: &str = "2026-11-25T09:15:01-05:00";
 
+/// The guest kept the right record after a hold, but the first retry tried to write a
+/// fractional timestamp ending in Z. The original removal's record format refused that write.
+#[test]
+fn a_real_command_clock_can_republish_a_block_and_a_repeat_is_quiet() {
+    let (common, folder) = a_folder("real-clock");
+    folder.publish(&an_owed_record()).expect("the original removal left its record");
+    let retry = || {
+        let pending = PendingOrigins::before_command(&common).expect("one older record");
+        return pending.after_opening_with(|| return Err(String::from("fixture gate refused")));
+    };
+    let first: LookAnswer = retry();
+    assert_eq!(first.blocked, 1, "{first:?}");
+    assert_eq!(first.refused, 0, "{first:?}");
+    assert_eq!(first.lines.len(), 1);
+    assert!(first.lines[0].contains("fixture gate refused"), "{first:?}");
+    let next: LookAnswer = retry();
+    assert_eq!(next.blocked, 1, "{next:?}");
+    assert!(next.lines.is_empty(), "{next:?}");
+    std::fs::remove_dir_all(common).expect("remove the fixture");
+}
+
 /// A removal publishes its own record only after it unmounts and destroys the clone.
 /// This command must not ask the kernel again for an origin it has just failed to destroy.
 #[test]

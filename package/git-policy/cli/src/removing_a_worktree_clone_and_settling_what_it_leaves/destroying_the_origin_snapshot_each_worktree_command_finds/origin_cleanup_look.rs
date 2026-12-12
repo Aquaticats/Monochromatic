@@ -192,10 +192,18 @@ impl PendingOrigins {
     /// const report = pending.afterSuccess();
     /// ```
     pub(crate) fn after_success(&self) -> LookAnswer {
+        return self.after_opening_with(LiveRemovalReads::open);
+    }
+
+    /// Use the command's real clock and publication code even when a test supplies the gate refusal.
+    fn after_opening_with(
+        &self,
+        open: fn() -> Result<LiveRemovalReads, String>,
+    ) -> LookAnswer {
         let live: OnceCell<Result<LiveRemovalReads, String>> = OnceCell::new();
         let now: String = now_iso();
         return self.attempt_records(&|record| {
-            let reads: &LiveRemovalReads = match live.get_or_init(LiveRemovalReads::open) {
+            let reads: &LiveRemovalReads = match live.get_or_init(open) {
                 Ok(opened) => opened,
                 Err(error) => {
                     return blocked(record, now.as_str(), BlockReason::Unproved, error.clone());
