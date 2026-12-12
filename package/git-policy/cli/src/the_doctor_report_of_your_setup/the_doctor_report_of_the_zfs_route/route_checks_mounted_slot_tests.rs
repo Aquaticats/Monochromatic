@@ -144,13 +144,13 @@ fn a_missing_recorded_slot_names_the_new_clone_and_ordinary_checkout_choices() {
     // The same failure without a matching root record cannot establish the reason for a fallback.
     facts.store.slots.clear();
     let CheckOutcome::Finding {
-        detail,
+        detail: unrecorded_detail,
         ..
     } = slot_outcome(&facts)
     else {
         panic!("the missing folder still needs a finding");
     };
-    assert!(!detail.contains("new worktree name"), "{detail}");
+    assert!(!unrecorded_detail.contains("new worktree name"), "{unrecorded_detail}");
 }
 
 /// A different,
