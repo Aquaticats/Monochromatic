@@ -134,6 +134,14 @@ fn the_pools_facts_carry_its_name_and_its_reading() {
         panic!("the pool answered: {:?}", facts.reading);
     };
     assert_eq!(guid, 7);
+    // The root dataset bears the same name. Its reply must not decide the pool check.
+    let hidden_root: AScriptedPool = answered.answering(
+        facts.pool.as_str(),
+        Reading::Unreadable {
+            why: String::from("the root dataset cannot be read"),
+        },
+    );
+    assert_eq!(the_pool_facts(&layout, &hidden_root).reading, facts.reading);
     let missing: AScriptedPool = AScriptedPool::a_healthy_machine().answering(
         "zpcachyos",
         Reading::Missing {
