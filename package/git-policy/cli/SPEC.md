@@ -6643,7 +6643,16 @@ and the slot's per-slot claim is its first step and its last:
    a clone an interrupted removal left mounted on the folder covers its name,
    and the open that crosses nothing refuses there,
    so a name that holds a directory is the folder that stands and the handler
-   finishes the interrupted unmount from its record;
+   finishes the interrupted unmount from its record.
+   When the staging mount is clear,
+   the handler checks its mount table for the worktree path before confirming completion.
+   No mount there lets it report the finished unmount.
+   One mount showing the recorded ZFS dataset at its root returns to ordinary unmount checks.
+   An unreadable table,
+   several mounts or a different filesystem,
+   source or root stop recovery.
+   The staging record grants no permission to unmount a replacement.
+   For staging itself,
    an entry in its name that is not a folder this route may use,
    a pin this release cannot read and a `.cache` whose mount is not the pinned
    dataset each stop the removal before it asks for anything,
@@ -7175,8 +7184,11 @@ and removes the plan only when that plan witnessed nothing,
 so a stop after a destroyed snapshot keeps the plan as the loss record.
 The report says where it stopped,
 every holder it named,
-what it destroyed and that no cancellation restores it,
+the destroyed names it recorded and that no cancellation restores them,
 and the way back.
+An empty list means this attempt reports no destruction.
+A rollback during unmount can precede adoption of the previous plan,
+so a retry in that state directs the reader to check the prior record.
 The cancellation is asked through
 `removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam`,
 whose answer is
@@ -8215,10 +8227,14 @@ or run the removal with the two forces that hand the holders to the forced arm.
 The force word keeps only its other part,
 which is the ending of a holder and the taking of a copy out of a namespace.
 A removal whose requester sits inside what the act would end stops twice in this release.
-The refusal a failed unmount prints names the two ways forward for that holder,
-with the words `holder-held` as its step,
-and it says the scan file beside the receipt holds the namespaces,
-the mount points and the tasks it read.
+At `holder-held` the wrapper checks the protected scan file for the clone GUID,
+the nonce of this unmount and the expected dataset name.
+The refusal prints the scan time,
+the number of incomplete namespace reads and each other namespace's task and mount points.
+If the file fails validation or names no other namespace,
+the message omits the list.
+These details are only for diagnosis.
+A task can exit after the scan and another can acquire its number.
 The decision those reads hand their findings to refuses a holder the never-end set's own half holds where a read hands it one,
 with `caller-protected-holds`
 (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/holder_preflight.rs`,

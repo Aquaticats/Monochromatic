@@ -3201,7 +3201,19 @@ When the pool and mount table identify the expected clone,
 `doctor` reports the hidden folder's identity as unknown.
 There is no need to move a working clone just to inspect what is underneath.
 
-A removal that meets a holder cancels itself and puts the clone back at its slot,
+If `git worktree remove` stops at `holder-held`,
+read the scan time and the mounts in other namespaces in the refusal.
+Each task number identifies the process or thread whose mount table the root service read.
+It can be reused and several tasks can share a namespace.
+Check what still holds the copy before stopping a job.
+If the wrapper cannot verify the scan for this unmount,
+it says so and leaves the task list out.
+Once the copies are gone,
+retry ordinary removal.
+A retry checks whether a rollback has already put the clone back at the worktree path.
+An empty staging folder alone cannot prove that the unmount finished.
+
+A removal cancels itself and puts the clone back at its slot when a holder blocks it
 at each of the three stop points `SPEC.md` names:
 the handler's rollback of an unmount a holder kept busy,
 the fresh scan before a snapshot delete,
@@ -3209,7 +3221,10 @@ and the head destroy refused `dataset is busy` after the clone's own snapshots w
 Its report names the holder,
 what was destroyed and that no cancellation restores it,
 and the way back,
-and the plan it leaves is the loss record unless it witnessed nothing.
+and the plan it leaves records the outcomes.
+An attempt that destroyed no snapshots says so.
+An unmount that stops during staging can leave a previous removal's plan untouched.
+Check it separately for earlier losses.
 
 `cancel-worktree-removal <slot>`,
 which the record's own sentences and the checks' refusals name,

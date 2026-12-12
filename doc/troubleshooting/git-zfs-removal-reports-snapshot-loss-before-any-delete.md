@@ -32,7 +32,12 @@ loss = if self.stop.destroyed_nothing() { "nothing was destroyed and every snaps
 ```
 
 That explains the warning.
-Why the retry after the holder left still saw the clone at its own slot is a separate open question.
+The retry also went through staged unmount recovery.
+In the old implementation,
+a clear staging folder with a current record returned `Finished` without reading the mount at the slot.
+The controls reproduced that answer even with the clone mounted back at its slot.
+That explains how Git could skip a new unmount and run into its own mount.
+The guest retry remains the check of this explanation.
 The fresh unmount intent was in the pool history.
 The last holder scan still named the previous attempt.
 A scan with another nonce cannot identify a current holder.
@@ -99,6 +104,32 @@ They establish the identities still present and cannot restore anything already 
 
 Retrying the old plan after the private namespace went away repeated the warning.
 Reading a historical task number as evidence of who holds the mount now can implicate another process.
+
+## Regression checks at 2026-12-12T15:12:00+00:00
+
+Codex ran the old report on the new cases in `8c95e4a0c4`.
+It reported loss before a delete and missed the supplied prior loss at another stop point.
+Both cases passed with `81c8ec7041`.
+A separate control in `34cd76a6fd` rejected an assurance about every snapshot.
+An unmount rollback can leave the previous removal's plan for another command.
+The new report in `c0e7fa032d` scopes the empty list to this attempt.
+
+With `4ffe9c3e56` the old recovery also finished on a foreign or stacked mount and an unreadable table.
+With `67607ce6d6` the ordinary route rechecks the clone after a rollback and the ambiguous cases refuse.
+Of the 122 selected checks,
+91 passed on OVH Kubernetes.
+The pod's `unshare` reported `Operation not permitted` on the rest.
+Codex matched the failed names to the 31 passing host cases.
+`54e9552c79` also checked a subtree bind and a different filesystem with the same source.
+Both refused.
+
+The ordinary `holder-held` report formerly pointed to `doctor`,
+which gathered no facts about this clone in the guest.
+The controls in `e37ec83e88` caught both the missing details and the referral.
+With `176286b91c` the 82 selected tests passed,
+including omission of a missing or unrelated scan and the matching task.
+The task named the namespace at scan time.
+The message cannot establish a current holder.
 
 ## Upstream filing
 

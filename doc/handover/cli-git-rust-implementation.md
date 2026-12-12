@@ -36,8 +36,9 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
   Keep an older record without enough evidence blocked after a device change.
   The owner decides release qualification and chooses the migration and reboot windows.
   Use the [setup runbook][checkout-page] for the current checks and rollback procedure.
-- Fix the [cancelled removal report][snapshot-loss] and verify a retry after the holding namespace exits.
-  Name the holders the root scan saw only for the correct request.
+- Check the [cancellation and retry changes][snapshot-loss] in the guest with the same binary on each side.
+  Verify the task named by the refusal,
+  the outcomes for a clone with snapshots and the retry after the holder leaves.
 - Measure storage on the workstation pool only once the checkout is on its own dataset.
 
 [snapshot-loss]: ../troubleshooting/git-zfs-removal-reports-snapshot-loss-before-any-delete.md
@@ -11404,11 +11405,10 @@ and a copy that ended always leaves its record.
   The forced path keeps its refusals and its order;
   the page is now `package/git-policy/cli/doc/the-order-an-unmount-turn-reads-every-holder-namespace-before-its-first-mount-call-2026-12-07T14-01-08-05-00.md`.
   The [live guest check][snapshot-loss] exercised an ordinary refusal across accounts.
-  The wrapper prints no holder the scan named on this path
-  (the handler's sentence carries them and `verify_the_answer` keeps only the
-  step word),
-  and its `holder-held` sentence points a person at the scan file,
-  which plan step 17's wrapper refusal still owes as a printed list;
+  The published `0.6.1-alpha.77` only pointed at the file.
+  The candidate prints the matching root scan in the `holder-held` refusal.
+  Verify the task and the mount in the guest.
+  To compare namespaces,
   `proving_a_zfs_clone_may_be_removed/uses/` gained a link to the kernel folder
   for that comparison,
   one-way (the kernel folder's release code uses nothing there);
