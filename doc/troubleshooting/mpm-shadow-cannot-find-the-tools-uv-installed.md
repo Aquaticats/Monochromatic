@@ -44,9 +44,12 @@ both under `package/mpm-shadow/cli`.
 ## Reproduction and checks
 
 Codex observed this at 2026-12-12T04:12:11+00:00.
-The disposable checkout had only the `mpm-shadow`, `uv` and `mpm` rows from the plan at `bd04ee4041`.
+The disposable checkout had only the `mpm-shadow`,
+`uv` and `mpm` rows from the plan at `bd04ee4041`.
 It used the matching repository lock as input to `mpm-shadow install --lockfile-only --offline`.
-The fixture used a private home, data directory, writable runtime directory and uv cache.
+The fixture used a private home,
+data directory,
+writable runtime directory and uv cache.
 
 With that checkout and its locked `uv` on `PATH`,
 run these commands from the checkout root.
