@@ -1249,16 +1249,17 @@ fn a_second_setup_run_compares_the_live_parent_with_the_parent_record() {
         device: live.device + 1,
         ..live.clone()
     };
-    let refused: StoreRefusal = publish_parent_identity(folder.as_path(), &remounted, &remounted)
-        .expect_err("an inode alone cannot prove this is the recorded parent");
-    let message: String = refused.message();
+    let device_refusal: StoreRefusal =
+        publish_parent_identity(folder.as_path(), &remounted, &remounted)
+            .expect_err("an inode alone cannot prove this is the recorded parent");
+    let device_message: String = device_refusal.message();
     assert!(
-        message.contains("only the device number changed")
-            && message.contains("same inode")
-            && message.contains("ZFS dataset")
-            && message.contains("slot records")
-            && !message.contains("it compares equal"),
-        "{message}"
+        device_message.contains("only the device number changed")
+            && device_message.contains("same inode")
+            && device_message.contains("ZFS dataset")
+            && device_message.contains("slot records")
+            && !device_message.contains("it compares equal"),
+        "{device_message}"
     );
     let mut moved: CloneFolderIdentity = live.clone();
     moved.inode = live.inode + 1;
