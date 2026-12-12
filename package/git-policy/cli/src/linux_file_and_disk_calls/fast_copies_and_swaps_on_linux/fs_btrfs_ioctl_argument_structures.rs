@@ -183,15 +183,15 @@ const _: () = assert!(std::mem::size_of::<SubvolumeInfoArgs>() == SUBVOLUME_INFO
 /// const filesystem = result.subarray(twoDeviceCounters, twoDeviceCounters + uuidSize);
 /// ```
 #[repr(C)]
-pub struct FilesystemInfoArgs {
+pub(super) struct FilesystemInfoArgs {
     /// Highest assigned device ID.
-    pub max_id: u64,
+    pub(super) max_id: u64,
     /// Number of devices.
-    pub num_devices: u64,
+    pub(super) num_devices: u64,
     /// Filesystem UUID shared by all its subvolumes.
-    pub fsid: [u8; 16],
+    pub(super) fsid: [u8; 16],
     /// Node size through the reserved tail, including the input flags.
-    pub remainder: [u8; FILESYSTEM_INFO_BYTES - std::mem::size_of::<[u64; 2]>() - 16],
+    pub(super) remainder: [u8; FILESYSTEM_INFO_BYTES - std::mem::size_of::<[u64; 2]>() - 16],
 }
 
 const _: () = assert!(std::mem::size_of::<FilesystemInfoArgs>() == FILESYSTEM_INFO_BYTES);

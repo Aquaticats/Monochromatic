@@ -145,7 +145,7 @@ pub const VOLUME_ARGUMENT_BYTES: usize = 4096;
 
 /// Linux `btrfs.h` pads `struct btrfs_ioctl_fs_info_args` to one KiB.
 /// The argument structure checks this size at compile time.
-pub const FILESYSTEM_INFO_BYTES: usize = 1024;
+pub(super) const FILESYSTEM_INFO_BYTES: usize = 1024;
 
 /// The size of `struct btrfs_ioctl_get_subvol_info_args`:
 /// its fields come to 504 bytes,
@@ -279,7 +279,7 @@ pub const BTRFS_IOC_INO_LOOKUP: libc::Ioctl =
     ioc_read_write_with(HOST_IOC_LAYOUT, 18, VOLUME_ARGUMENT_BYTES) as libc::Ioctl;
 
 /// Linux `btrfs.h` assigns request 31 to `BTRFS_IOC_FS_INFO`.
-pub const BTRFS_IOC_FS_INFO: libc::Ioctl = ioc_read(31, FILESYSTEM_INFO_BYTES);
+pub(super) const BTRFS_IOC_FS_INFO: libc::Ioctl = ioc_read(31, FILESYSTEM_INFO_BYTES);
 
 /// `BTRFS_IOC_GET_SUBVOL_INFO`:
 /// `_IOR(0x94, 60, struct btrfs_ioctl_get_subvol_info_args)`.

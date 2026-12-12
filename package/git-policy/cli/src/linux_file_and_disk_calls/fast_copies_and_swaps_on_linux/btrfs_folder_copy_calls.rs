@@ -443,7 +443,7 @@ pub fn snapshot_create_at(
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct SubvolumeInfo {
     /// Btrfs transaction numbers are comparable only within this filesystem.
-    pub filesystem: [u8; 16],
+    pub(crate) filesystem: [u8; 16],
     /// The subvolume's own UUID.
     pub uuid: [u8; 16],
     /// The UUID of the subvolume this one is a snapshot of,

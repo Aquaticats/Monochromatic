@@ -51,7 +51,7 @@ use std::path::Path;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct SnapshotOrigin {
     /// Btrfs filesystem shared by the source and journal when the binding was made.
-    pub filesystem: [u8; 16],
+    pub(crate) filesystem: [u8; 16],
     /// The UUID of the source subvolume the snapshot is taken from.
     pub parent: [u8; 16],
     /// A snapshot already present before the binding write was created no later than this.
