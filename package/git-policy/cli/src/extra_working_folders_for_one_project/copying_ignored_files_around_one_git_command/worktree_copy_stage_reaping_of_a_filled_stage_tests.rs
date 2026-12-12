@@ -71,6 +71,38 @@ fn half_filled_stage(container: &Path) {
         .expect("registration");
 }
 
+/// A claim can be replaced between the directory listing and the final maker check.
+/// A proved exit for the new path says nothing about the folder already selected.
+#[test]
+fn a_changed_plain_copy_claim_cannot_authorize_removing_the_previous_path() {
+    let (root, common, destination) = scene("plain-copy-different-stage");
+    let current: StageClaim =
+        the_claim_of_an_interrupted_add(common.as_path(), destination.as_path());
+    std::fs::remove_file(current.path.with_extension("add")).expect("plain copy");
+    let previous: PathBuf = root.join(current.container().file_name().expect("stage name"));
+    assert_ne!(previous.as_path(), current.container());
+    half_filled_stage(previous.as_path());
+    let staged: PathBuf = previous.join("payload/data");
+    let original: Vec<u8> = std::fs::read(&staged).expect("only staged bytes");
+    let mut notices: Vec<String> = Vec::new();
+    reap_the_stage_of_one_claim(
+        common.as_path(),
+        journal_root(common.as_path()).as_path(),
+        current.path.as_path(),
+        previous.as_path(),
+        &RecoveryDestinations::EveryDestination,
+        &mut notices,
+    )
+    .expect("reap");
+    assert_eq!(std::fs::read(staged).expect("previous stage kept"), original);
+    assert!(current.path.exists(), "the new claim stays in place");
+    assert!(
+        notices.iter().any(|notice| return notice.contains("another folder")),
+        "the reason names the change of path: {notices:?}"
+    );
+    remove(root.as_path());
+}
+
 /// A stage a live command is filling under a dead add's own claim is kept,
 /// and the line says which command fills it.
 ///
