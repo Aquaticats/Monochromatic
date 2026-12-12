@@ -441,7 +441,15 @@ fn a_whole_worktree_refuses_its_removal() {
         "{stderr}"
     );
     assert!(stderr.contains("state: mounted managed clone"), "{stderr}");
-    assert!(stderr.contains("next safe action:"), "{stderr}");
+    assert!(
+        stderr.contains("next safe action: Stay out of the worktree"),
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains("before the removal attempt"),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("run Git in the worktree as usual"), "{stderr}");
     assert!(
         stderr.contains("the removal's lineage proof could not run"),
         "a record that never reached the clone is reported rather than guessed at: {stderr}"
@@ -537,6 +545,13 @@ fn a_slot_a_destruction_plan_names_is_the_removals_own() {
     );
     assert!(
         answer.stderr.contains("state: pending removal"),
+        "{}",
+        answer.stderr
+    );
+    assert!(
+        answer
+            .stderr
+            .contains("next safe action: Stay out of the worktree"),
         "{}",
         answer.stderr
     );
