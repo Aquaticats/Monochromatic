@@ -206,10 +206,10 @@ const POOL_IMAGE_SIZE: &str = "1G";
 /// The one intent nonce this arm writes.
 const NONCE: &str = "0123456789abcdef0123456789abcdef";
 
-/// The install path the checks name as a placeholder for the one executable.
+/// The installed root-mode executable.
 const EXECUTABLE_PATH: &str = git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_paths_and_modes::ROOT_MODE_EXECUTABLE_PATH;
 
-/// The ZED event path the checks name as a placeholder.
+/// The symbolic link ZED reads under the event name.
 const ZEDLET_PATH: &str =
     git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_paths_and_modes::ZEDLET_EVENT_PATH;
 
@@ -567,9 +567,15 @@ fn capture(path: &Path) -> CloneFolderIdentity {
     return CloneFolderIdentity::capture(&folder).expect("the folder's identity");
 }
 
-/// The one executable's placeholder path,
-/// the ZED event's placeholder path and the configuration,
-/// with root's ownership and the modes the checks fix.
+/// What:
+///  Install the root-mode executable, its event link and the configuration in the named guest.
+/// Why:
+///  The doctor checks the link target. An executable shell script at the event path is a finding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// copyFile(wrapper, executable); symlink(executable, event);
+/// ```
 fn install_the_handlers() {
     std::fs::create_dir_all(
         Path::new(EXECUTABLE_PATH)
@@ -583,10 +589,14 @@ fn install_the_handlers() {
         .expect("the executable's mode");
     std::fs::create_dir_all(Path::new(ZEDLET_PATH).parent().expect("the zed.d folder"))
         .expect("the zed.d folder");
-    let shim: String = format!("#!/bin/sh\nexec {EXECUTABLE_PATH}\n");
-    std::fs::write(ZEDLET_PATH, shim).expect("the zedlet");
-    std::fs::set_permissions(ZEDLET_PATH, std::fs::Permissions::from_mode(0o755))
-        .expect("the zedlet's mode");
+    // A second run can reuse its link. Never open a stale entry for writing through a symlink.
+    if !Path::new(ZEDLET_PATH).is_symlink() {
+        std::os::unix::fs::symlink(EXECUTABLE_PATH, ZEDLET_PATH).expect("the ZED event link");
+    }
+    assert_eq!(
+        std::fs::read_link(ZEDLET_PATH).expect("the ZED event link target"),
+        Path::new(EXECUTABLE_PATH)
+    );
     std::fs::create_dir_all(
         Path::new(CONFIGURATION_PATH)
             .parent()
@@ -1113,7 +1123,11 @@ fn handler_facts() -> (
     };
     let installation: HandlerInstallationFacts = HandlerInstallationFacts {
         executable: path(EXECUTABLE_PATH),
-        zedlet: path(ZEDLET_PATH),
+        // The independent fixture reads the absolute target it installed. The release also accepts relative links.
+        zedlet: PathFacts {
+            path: PathBuf::from(ZEDLET_PATH),
+            state: path_state(&std::fs::read_link(ZEDLET_PATH).expect("the ZED event link")),
+        },
     };
     let configuration: HandlerConfigurationFacts = HandlerConfigurationFacts {
         file: path(CONFIGURATION_PATH),
