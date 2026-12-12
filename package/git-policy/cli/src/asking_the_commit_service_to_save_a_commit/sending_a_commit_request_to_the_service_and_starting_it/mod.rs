@@ -17,6 +17,14 @@
 //!   and the flag they set for the wait.
 //! - `service_client_settings_and_watches.rs`:
 //!   the settings of one client run and the watch on the service manager's answer.
+//! - `service_server_start_by_the_wrapper_the_marker.rs`:
+//!   the right of one command to start a worktree's service,
+//!   published whole and once,
+//!   and the takeover of a marker whose owner is gone.
+//! - `service_server_start_by_the_wrapper.rs`:
+//!   the one command that starts a worktree's service,
+//!   the marker the others wait behind,
+//!   and the greeting that says the service is there.
 //! - `service_client_reach_service_the_waits_own_steps.rs`:
 //!   the wait for a service that speaks this release:
 //!   the start it asks the manager for,
@@ -74,14 +82,6 @@
 //! - `service_route_what_the_status_answers.rs`:
 //!   what the status of a worktree's service answers,
 //!   and the words it answers with.
-//! - `service_server_start_by_the_wrapper_the_marker.rs`:
-//!   the right of one command to start a worktree's service,
-//!   published whole and once,
-//!   and the takeover of a marker whose owner is gone.
-//! - `service_server_start_by_the_wrapper.rs`:
-//!   the one command that starts a worktree's service,
-//!   the marker the others wait behind,
-//!   and the greeting that says the service is there.
 //! - `held_push_release_wakes_the_service.rs`:
 //!   the wake a command gives the service when it releases a held push by itself.
 //! - `service_handoff.rs`:

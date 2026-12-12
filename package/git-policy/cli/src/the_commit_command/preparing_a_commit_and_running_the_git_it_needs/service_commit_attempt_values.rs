@@ -175,7 +175,7 @@ pub(crate) fn the_attempt(
     timing.request = Some(id.clone());
     let standard_input: Option<Vec<u8>> = standard_input_for(invocation)?;
     // The address is kept for the build, which asks the service for a finished shadow before anything is created.
-    let config: ClientConfig = managed_client_config(address.clone());
+    let config: ClientConfig = managed_client_config(address.clone(), host.as_ref());
     let editor_possible: bool = opens_editor(after.as_slice());
     let rewords: bool = crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_commit_line_reissued::rewords_a_commit(
         invocation.arguments,

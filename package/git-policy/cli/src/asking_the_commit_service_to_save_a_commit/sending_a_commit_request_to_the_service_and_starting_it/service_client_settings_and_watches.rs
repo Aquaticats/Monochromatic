@@ -14,6 +14,7 @@
 
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::Platform;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::ServiceHost;
 use std::time::Duration;
 /// How long a start takes before the client says it is starting the service.
 pub const START_NOTICE_GRACE: Duration = Duration::from_secs(1);
@@ -24,13 +25,34 @@ pub const RECONNECTS: usize = 5;
 /// The pause between connection tries while the service starts.
 pub(crate) const CONNECT_PAUSE: Duration = Duration::from_millis(25);
 
-/// What the client may rely on the operating system to do.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+/// Who can start a replacement when the service the client asked to retire leaves its socket.
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Activation {
     /// The manager owns the socket and starts the service on demand.
     Managed,
+    /// This command can start its own worktree's service through the host selected for the initial start.
+    ByWrapper(std::sync::Arc<ServiceHost>),
     /// This platform cannot start the service on demand.
     Unsupported(Platform),
+}
+
+impl Activation {
+    /// What:
+    ///  Retain the start information only when this command has a host for the worktree.
+    /// Why:
+    ///  The first start can meet an earlier release. Only the client reading its greeting knows it must retire.
+    ///  A command with only an address has no authority to choose a program to run.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return host === undefined ? managed : byWrapper(host);
+    /// ```
+    pub(crate) fn for_host(host: Option<&ServiceHost>) -> Self {
+        return match host {
+            Some(known) => Self::ByWrapper(std::sync::Arc::new(known.clone())),
+            None => Self::Managed,
+        };
+    }
 }
 
 /// What the client needs to reach the service.
@@ -38,7 +60,7 @@ pub enum Activation {
 pub struct ClientConfig {
     /// Where the service listens.
     pub address: Bind,
-    /// What the operating system can do about a service that is not running.
+    /// What this command can do when a retired service gives up its address.
     pub activation: Activation,
     /// Longest wait for a start when `start_watch` is absent;
     /// with a watch the wait ends only when the manager says the start

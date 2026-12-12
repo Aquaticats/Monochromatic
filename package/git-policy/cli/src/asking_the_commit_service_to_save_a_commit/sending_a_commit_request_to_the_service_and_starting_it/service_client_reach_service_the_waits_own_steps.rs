@@ -69,6 +69,8 @@ use std::time::{
 /// and a unit it calls `inactive` is asked to start at the first answer,
 /// because nothing else
 ///  repairs either state.
+/// When an earlier release gave up the address after a retirement request,
+/// a command that knows how to start its own service starts the replacement once.
 /// Where the manager cannot be asked it ends at the start wait,
 /// as it always did.
 /// Once a service
@@ -87,9 +89,12 @@ pub(crate) fn reach(
     announced: &mut bool,
     trace: &mut ReachTrace,
     service_seen: bool,
+    after_retirement_request: bool,
 ) -> Result<(BufReader<UnixStream>, u32, Option<String>), ClientFailure> {
     let started: Instant = Instant::now();
     let mut refused_here: bool = false;
+    // The client asks for retirement before writing any request. A lost answer after a write is a different case.
+    let mut may_replace: bool = after_retirement_request && !service_seen;
     // Nothing has been asked of the manager yet: the first connection that finds nothing listening asks at once, because a unit
     //  that stopped is unloaded and only a start loads it again (`ManagerAnswer`).
     let mut last_asked: Option<Instant> = None;
@@ -196,7 +201,7 @@ pub(crate) fn reach(
                 Activation::Unsupported(platform) => {
                     return Err(ClientFailure::NoActivation(platform));
                 }
-                Activation::Managed => {
+                Activation::Managed | Activation::ByWrapper(_) => {
                     // What: Nothing was listening at the address when this try asked.
                     // Why:  The difference between this and a connection nothing greets is whose start is owed, and a control
                     //       reads it to tell a service that is not up from one that is.
@@ -208,6 +213,16 @@ pub(crate) fn reach(
                     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::mark(scope, "client/nothing-listening");
                     trace.refused += 1;
                     refused_here = true;
+                    // Only an empty address after the retirement request licenses this start.
+                    // The normal starter shares its marker with concurrent commands and checks the address again.
+                    if may_replace && let Activation::ByWrapper(host) = &config.activation {
+                        may_replace = false;
+                        super::service_server_start_by_the_wrapper::start_the_server_within(
+                            host,
+                            config.start_wait.saturating_sub(started.elapsed()),
+                        )?;
+                        continue;
+                    }
                 }
             },
         }

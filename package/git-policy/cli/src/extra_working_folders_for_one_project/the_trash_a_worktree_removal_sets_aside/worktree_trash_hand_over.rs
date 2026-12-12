@@ -354,7 +354,7 @@ pub fn hand_over_with(
                 None => {
                     let config: ClientConfig = ClientConfig {
                         address,
-                        activation: Activation::Managed,
+                        activation: Activation::for_host(host.as_ref()),
                         start_wait: reach.start_wait,
                         heartbeat_silence: HEARTBEAT_SILENCE,
                         // What: No process of this program is a unit any more, so nothing watches a manager's answer

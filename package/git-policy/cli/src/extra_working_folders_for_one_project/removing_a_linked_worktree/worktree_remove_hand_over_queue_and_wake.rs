@@ -245,7 +245,7 @@ pub fn wake_the_service(
     //       repository wakes the same service (`wait_ceilings.rs`, `HAND_OVER_GREETING_WAIT`).
     let config: ClientConfig = ClientConfig {
         address,
-        activation: Activation::Managed,
+        activation: Activation::for_host(host.as_ref()),
         start_wait: HAND_OVER_GREETING_WAIT,
         heartbeat_silence: HEARTBEAT_SILENCE,
         // What: No process of this program is a unit any more, so nothing watches a manager's answer about one.

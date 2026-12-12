@@ -115,7 +115,7 @@ pub struct AskTheService<'a> {
 fn client_config(route: &Route) -> ClientConfig {
     return ClientConfig {
         address: route.address.clone(),
-        activation: Activation::Managed,
+        activation: Activation::for_host(route.host.as_ref()),
         // The held push's record is durable, so the wake waits the hand-over's own greeting bound.
         start_wait: HAND_OVER_GREETING_WAIT,
         heartbeat_silence: HEARTBEAT_SILENCE,

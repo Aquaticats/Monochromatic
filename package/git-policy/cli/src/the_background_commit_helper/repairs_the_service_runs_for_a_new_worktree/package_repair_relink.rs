@@ -40,6 +40,7 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Import the client configuration every session of this wrapper reaches a service with.
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_commit_input_notes_and_embedded_commit::managed_client_config;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::ServiceHost;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_messages::render;
 /// Import the words and the rendering of a client's failure.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
@@ -198,10 +199,10 @@ pub fn hand_over_with(
             } = route;
             let reached: Result<(), String> = match host.as_ref() {
                 Some(setup) => match (reach.starter)(setup) {
-                    Ok(()) => wake_the_service(address, common_dir, reach.start_wait),
+                    Ok(()) => wake_the_service(address, Some(setup), common_dir, reach.start_wait),
                     Err(failure) => Err(render(&failure)),
                 },
-                None => wake_the_service(address, common_dir, reach.start_wait),
+                None => wake_the_service(address, None, common_dir, reach.start_wait),
             };
             match reached {
                 Ok(()) => {
@@ -264,13 +265,14 @@ fn not_written(reason: String) -> NotTaken {
 /// ```
 fn wake_the_service(
     address: Bind,
+    host: Option<&ServiceHost>,
     common_dir: &Path,
     start_wait: std::time::Duration,
 ) -> Result<(), String> {
     let config: ClientConfig = ClientConfig {
         start_wait,
         start_ceiling: start_wait,
-        ..managed_client_config(address)
+        ..managed_client_config(address, host)
     };
     let mut silent: std::io::Sink = std::io::sink();
     return wake(&config, common_dir, None, &[], &mut silent).map_err(render_failure);

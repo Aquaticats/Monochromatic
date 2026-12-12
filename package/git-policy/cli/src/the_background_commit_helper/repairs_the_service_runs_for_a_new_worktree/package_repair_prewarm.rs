@@ -212,7 +212,7 @@ pub fn hand_over_with(
     let config: ClientConfig = ClientConfig {
         start_wait: reach.start_wait,
         start_ceiling: reach.start_wait,
-        ..managed_client_config(address)
+        ..managed_client_config(address, host.as_ref())
     };
     // The wake's lines are not the add's: it says once what became of the filling.
     let mut silent: std::io::Sink = std::io::sink();

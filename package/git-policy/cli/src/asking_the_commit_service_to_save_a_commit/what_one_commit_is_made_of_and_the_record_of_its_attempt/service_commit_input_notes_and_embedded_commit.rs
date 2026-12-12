@@ -420,12 +420,15 @@ pub(crate) fn route_for_this_worktree(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const config = managedClientConfig(address)
+/// const config = managedClientConfig(address, host)
 /// ```
-pub(crate) fn managed_client_config(address: Bind) -> ClientConfig {
+pub(crate) fn managed_client_config(
+    address: Bind,
+    host: Option<&ServiceHost>,
+) -> ClientConfig {
     return ClientConfig {
         address,
-        activation: Activation::Managed,
+        activation: Activation::for_host(host),
         start_wait: START_WAIT,
         heartbeat_silence: HEARTBEAT_SILENCE,
         start_watch: None,

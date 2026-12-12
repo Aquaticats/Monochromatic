@@ -381,8 +381,24 @@ fn not_greeted(
 /// switch (start(host.server())) { case 'greeted': case 'another-command-starts-it': return; case 'did-not-greet': throw couldNotStart({ program: host.server().program, log }) }
 /// ```
 pub(crate) fn start_the_server_of(host: &ServiceHost) -> Result<(), ClientFailure> {
+    return start_the_server_within(host, START_WAIT);
+}
+
+/// What:
+///  Start the service of this worktree with the caller's wait for the greeting.
+/// Why:
+///  A wake after a durable handover has its own wait. Replacing an earlier release uses the same starter and marker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return startWithin(host.server(), wait);
+/// ```
+pub(super) fn start_the_server_within(
+    host: &ServiceHost,
+    wait: Duration,
+) -> Result<(), ClientFailure> {
     let server: ServerToStart = host.server();
-    return match start(&server) {
+    return match start_within(&server, wait) {
         StartAttempt::Greeted | StartAttempt::AnotherCommandStartsIt => Ok(()),
         StartAttempt::DidNotGreet(log) => Err(ClientFailure::CouldNotStart(not_greeted(
             server.program.as_path(),

@@ -150,8 +150,14 @@ pub(crate) fn reach_current_untimed(
 ) -> Result<BufReader<UnixStream>, ClientFailure> {
     let mut give_up_at: Option<Instant> = None;
     loop {
-        let (mut reader, version, release) =
-            reach(config, notices, announced, trace, service_seen)?;
+        let (mut reader, version, release) = reach(
+            config,
+            notices,
+            announced,
+            trace,
+            service_seen,
+            give_up_at.is_some(),
+        )?;
         // What: Whether this build keeps the service that greeted:
         //       a release at least as new as this one.
         // Why:  A service of a newer release is the better program and it is running,
