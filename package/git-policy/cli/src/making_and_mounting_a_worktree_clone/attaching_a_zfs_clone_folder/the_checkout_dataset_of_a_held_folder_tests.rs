@@ -29,7 +29,10 @@ const DATASET: &str = "pool/home/checkout";
 /// ```ts
 /// const mount = checkoutMount("/", "shared:7");
 /// ```
-fn checkout_mount(root: &str, propagation: &str) -> MountFacts {
+fn checkout_mount(
+    root: &str,
+    propagation: &str,
+) -> MountFacts {
     let line = format!("48 31 0:42 {root} {CHECKOUT} rw{propagation} - zfs {DATASET} rw\n");
     return parse_mount_table(line.as_bytes())
         .pop()
@@ -41,20 +44,31 @@ fn checkout_mount(root: &str, propagation: &str) -> MountFacts {
 fn the_dataset_must_be_mounted_at_the_checkout() {
     let canonical = Path::new(CHECKOUT);
     let mut mount = checkout_mount("/", "");
-    assert_eq!(source_of_checkout(&mount, canonical).expect("private ZFS mount"), Some(DATASET));
+    assert_eq!(
+        source_of_checkout(&mount, canonical).expect("private ZFS mount"),
+        Some(DATASET)
+    );
     assert_eq!(
         source_of_checkout(&mount, &canonical.join("child")).expect("another folder"),
         None
     );
     assert!(source_of_checkout(&checkout_mount("/child", ""), canonical).is_err());
     mount.filesystem_type = String::from("btrfs");
-    assert_eq!(source_of_checkout(&mount, canonical).expect("another filesystem"), None);
+    assert_eq!(
+        source_of_checkout(&mount, canonical).expect("another filesystem"),
+        None
+    );
 }
 
 /// A slave or unbindable mount can lack a shared group without being private.
 #[test]
 fn only_a_private_mount_can_supply_a_checkout_guid() {
-    for propagation in [" shared:7", " master:7", " unbindable", " shared:9 master:7"] {
+    for propagation in [
+        " shared:7",
+        " master:7",
+        " unbindable",
+        " shared:9 master:7",
+    ] {
         let mount = checkout_mount("/", propagation);
         assert_eq!(mount.optional_fields.join(" "), propagation.trim());
         assert!(

@@ -1264,10 +1264,22 @@ fn a_changed_header_cannot_upgrade_or_strip_a_dataset_proof() {
         std::fs::write(&path, &invalid).expect("crossed header");
         assert!(matches!(store.slot(name), Err(StoreRefusal::Line { .. })));
     }
-    for guid in ["", "0", "01", "+1", "-1", "1:2", "a", &format!("{}0", u64::MAX)] {
+    for guid in [
+        "",
+        "0",
+        "01",
+        "+1",
+        "-1",
+        "1:2",
+        "a",
+        &format!("{}0", u64::MAX),
+    ] {
         let bad = format!("{header}\nslot {name} {legacy}:{guid}\n");
         std::fs::write(&path, &bad).expect("untrusted slot");
-        assert!(matches!(store.slot(name), Err(StoreRefusal::Line { .. })), "{guid}");
+        assert!(
+            matches!(store.slot(name), Err(StoreRefusal::Line { .. })),
+            "{guid}"
+        );
     }
     remove(&root);
 }
