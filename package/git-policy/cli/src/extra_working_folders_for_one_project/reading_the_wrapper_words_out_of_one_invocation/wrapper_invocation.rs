@@ -59,6 +59,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     GlobalLayout,
     GlobalOutcome,
     global_layout,
+    option_tokens,
 };
 /// The namespace's own grammar,
 /// which is the one list of the spellings its help question takes.
@@ -741,6 +742,9 @@ const SUBCOMMANDS_THAT_TAKE_NO_LOCK: [&[u8]; 9] = [
 ///   const layout = globalLayout(clean);
 ///   if (layout.outcome === 'query') return true;
 ///   if (layout.outcome !== 'command') return false;
+///   if (clean[layout.prefixLen] === 'status') {
+///     return optionTokens(clean.slice(0, layout.prefixLen)).includes('--no-optional-locks');
+///   }
 ///   return SUBCOMMANDS_THAT_TAKE_NO_LOCK.includes(clean[layout.prefixLen]);
 /// }
 /// ```
@@ -772,8 +776,16 @@ pub(crate) fn the_answer_takes_no_lock(arguments: &[OsString]) -> bool {
     let Some(word) = words.first() else {
         return false;
     };
-    // The subcommand as the raw bytes Git compares, which is how the list above is spelled.
+    // Git compares the command name as raw bytes.
     let bytes: &[u8] = word.as_encoded_bytes();
+    // Git's cmd_status asks for the index lock only with optional locks enabled.
+    // Read only global option names. A directory after -C and a path after status
+    // can both be named --no-optional-locks without disabling the index write.
+    if bytes == b"status" {
+        return option_tokens(&clean[..layout.prefix_len])
+            .into_iter()
+            .any(|option| return option.as_encoded_bytes() == b"--no-optional-locks");
+    }
     // Whether the subcommand is one of the words that take no lock; `contains` compares the borrowed bytes of each.
     return SUBCOMMANDS_THAT_TAKE_NO_LOCK.contains(&bytes);
 }
