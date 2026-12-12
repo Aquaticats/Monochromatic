@@ -54,6 +54,23 @@ After both checkout grants were restored,
 A new removal reclaimed its own snapshot.
 The first snapshot and the hash of its blocked record stayed unchanged.
 
+## Retry verification on 2026-12-12T11:25:11+00:00
+
+The command dispatcher now captures the names present before a worktree command.
+A successful command checks the older names once.
+An unrelated command,
+help,
+a preview and failure do no cleanup.
+The real guest exposed a [timestamp failure][clock] and a [hold count error][holds] along that path.
+After their fixes,
+`2348ce3d18` reclaimed just the recorded snapshot on `worktree list`.
+A separate boot of the exported fixture reproduced recovery with `worktree add`.
+The new clone kept its own origin.
+The [command decisions][commands] also keep `doctor` read-only.
+
+[clock]: git-zfs-retry-timestamp-refused-by-its-reader.md
+[holds]: git-zfs-ordinary-hold-mistaken-for-a-free-origin.md
+
 ## Verified workarounds
 
 The full delegation before removal let the guest reclaim its new snapshot immediately.

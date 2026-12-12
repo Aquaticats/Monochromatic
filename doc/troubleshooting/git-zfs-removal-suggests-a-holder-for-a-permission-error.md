@@ -44,6 +44,18 @@ The clone was unmounted and kept its GUID.
 The slot had its original device and inode.
 The registration and the removal plan remained.
 
+## Permission check on 2026-12-12T11:29:46+00:00
+
+With only descendant `destroy` withdrawn from the clone container,
+the candidate at `2348ce3d18` stopped with status 1.
+It named the permission denial,
+the delegation check in `doctor`,
+both grants,
+the system access rules and the preserved plan.
+The same clone GUID and origin GUID remained after unmount.
+The plan remained and the checkout hashes matched.
+The outer VM restarted the test kernel before the follow-up command.
+
 ## Verified workarounds
 
 Run `git monochromatic-git-policy-cli doctor` as the account that removes the worktree.

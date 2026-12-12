@@ -42,6 +42,16 @@ the same slot passed and had its original device and inode.
 A second clone with all nine grants triggered the same finding while mounted.
 The [removal refusal](git-zfs-removal-suggests-a-holder-for-a-permission-error.md) is a separate issue.
 
+## Mounted slot check on 2026-12-12T11:13:40+00:00
+
+The released `0.6.1-alpha.72` and the candidate at `15dc79f23b` inspected the same guest mount.
+Only the candidate reported the underlying directory as unknown and named the verified clone.
+Commit `2348ce3d18` repeated that result with a held snapshot.
+The report left the file and snapshot intact.
+The controls keep a finding for incomplete evidence,
+an unexpected dataset or more than one mount at the slot.
+No attachment check changed.
+
 ## Verified workarounds
 
 In the guest,
