@@ -115,7 +115,11 @@ pub fn checkout_state(
     mounts: &dyn CheckoutMounts,
 ) -> (ReadyState, String) {
     if let Err(refusal) = hold_the_worktrees_parent(checkout) {
-        let said: String = refusal.message();
+        // The sweep already names the checkout. Other walks still need the path in their own message.
+        let said = match refusal.reason {
+            WalkRefusalReason::UnverifiedCheckoutMount => refusal.detail.clone(),
+            _ => refusal.message(),
+        };
         let state: ReadyState = match refusal.reason {
             // A checkout that is not there, or that is reached through a link which is not its own canonical path, is
             // not mounted as the provider promises; every other refusal is a state this run cannot interpret.

@@ -124,7 +124,7 @@ impl WalkRefusal {
                 self.detail
             ),
             WalkRefusalReason::UnverifiedCheckoutMount => format!(
-                "Could not verify the checkout mount at {subject}. {}. See the service journal for the mount and dataset checks.",
+                "Could not verify the checkout mount at {subject} because {}.",
                 self.detail.trim_end_matches('.')
             ),
             WalkRefusalReason::NotTheCanonicalPath => format!(

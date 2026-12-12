@@ -74,7 +74,7 @@ fn only_a_private_mount_can_supply_a_checkout_guid() {
         let error = source_of_checkout(&mount, Path::new(CHECKOUT))
             .expect_err("a non-private mount must never supply a checkout proof");
         let said = refused_mount(Path::new(CHECKOUT), &error).message();
-        assert!(said.contains(CHECKOUT));
+        assert_eq!(said.matches(CHECKOUT).count(), 1);
         assert!(said.contains("private mount"));
         for field in &mount.optional_fields {
             assert!(said.contains(field), "{said}");

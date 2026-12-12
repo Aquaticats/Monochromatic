@@ -59,8 +59,7 @@ fn source_of_checkout<'mount>(
         || mount.optional_field(UNBINDABLE).is_some()
     {
         return Err(Error::other(format!(
-            "the checkout at {} must be a whole private ZFS mount. Mount {} has root {} and propagation fields {:?}. Have the administrator verify the mounted dataset and restore a private mount of its root at the checkout before restarting the service. Keep the recorded folder identities.",
-            canonical.display(),
+            "the checkout must be a whole private ZFS mount. Mount {} has root {} and propagation fields {:?}. Have the administrator verify the mounted dataset and restore a private mount of its root at the checkout before restarting the service. Keep the recorded folder identities.",
             mount.mount_id,
             mount.root.display(),
             mount.optional_fields
