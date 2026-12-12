@@ -167,8 +167,8 @@ fn a_machine_at_the_design_s_state_answers_every_fact_and_no_unknown() {
         .filter(|report| return report.unknown())
         .map(|report| return report.check)
         .collect();
-    // The coverage comparison a later step owns answers unknown naming that step, the backup coverage's own line
-    // answers unknown because its arm is not built, and the slot's walk refuses a store a fixture cannot put under root
+    // The fixture has no Sanoid file. The backup restore arm is still unmeasured,
+    // and the slot's walk refuses a store a fixture cannot put under root
     // control; the cancel command's line passes on the build's own grammar, the covered entry's line answers the entry
     // this control stated (a folder on its parent's device whose flag is clear), the boot setup's line answers the plan
     // this fixture's unit folder does not hold, and every other check answers from its own fact.

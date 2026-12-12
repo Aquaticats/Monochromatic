@@ -33,7 +33,8 @@
 //!   the pool's name and its own identity.
 //! - `the_datasets_read.rs`:
 //!   the checkout,
-//!   the container and every clone below it.
+//!   the container and its clones,
+//!   then one walk for the boot settings and the snapshot tree.
 //! - `the_boot_setup_read.rs`:
 //!   the boot setup's plan read at each install path,
 //!   the key-loading unit the checkout's encryption root names,
@@ -58,9 +59,10 @@
 //!   each clone's request and the receipt that answers it.
 //! - `the_staging_folders_read.rs`:
 //!   the staging folders under the account's cache.
-//! - `the_facts_a_later_step_owns.rs`:
-//!   the four facts plan steps 19 and 20 own,
-//!   three stated as not read and the cancel command's read from the build.
+//! - `the_cancel_command_read.rs`:
+//!   the command's word and usage from this build.
+//! - `the_sanoid_coverage_read.rs`:
+//!   the configuration and the dataset that holds the pnpm store.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -78,6 +80,9 @@ pub(crate) mod the_boot_identity_read;
 /// the key unit,
 /// and the datasets under the checkout.
 pub(crate) mod the_boot_setup_read;
+
+/// The command as it is built.
+pub(crate) mod the_cancel_command_read;
 
 /// The one record the route's boot gate reads.
 pub(crate) mod the_checkout_record_read;
@@ -97,9 +102,8 @@ pub(crate) mod the_datasets_read;
 /// the gate and the pool.
 pub(crate) mod the_device_the_gate_and_the_pool;
 
-/// The four facts plan steps 19 and 20 own,
-/// which this gather states as not read.
-pub(crate) mod the_facts_a_later_step_owns;
+/// The snapshot check over the same pool walk as the boot checks.
+pub(crate) mod the_sanoid_coverage_read;
 
 /// The handler's installed paths and ZED's wiring.
 pub(crate) mod the_handler_paths_read;

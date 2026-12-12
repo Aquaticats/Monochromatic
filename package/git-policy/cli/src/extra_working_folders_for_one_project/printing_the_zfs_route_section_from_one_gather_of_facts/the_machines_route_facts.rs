@@ -64,7 +64,10 @@ use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_ro
 };
 /// The checkout,
 /// the container and every clone below it.
-use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_datasets_read::the_dataset_facts;
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_datasets_read::{
+    the_dataset_facts,
+    the_pool_inventory,
+};
 /// The delegation over the two datasets.
 use super::the_delegation_read::the_delegation_facts;
 /// The device,
@@ -73,12 +76,10 @@ use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_ro
     the_device_facts,
     the_pool_facts,
 };
-/// The four facts plan steps 19 and 20 own,
-/// three of which this gather reads and one stated as not read.
-use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_facts_a_later_step_owns::{
-    TheFactsALaterStepOwns,
-    the_facts_a_later_step_owns,
-};
+/// The cancel command's own word and usage line.
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_cancel_command_read::the_cancel_command;
+/// The snapshot check against the measured pool tree.
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_sanoid_coverage_read::the_sanoid_coverage_read;
 /// The handler's installed paths and ZED's wiring.
 use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_handler_paths_read::{
     TheHandlerPaths,
@@ -299,25 +300,30 @@ pub(crate) fn the_machines_route_facts(
     let staging: crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::staging_folder_checks::StagingFolderFacts =
         the_staging_facts(places, account);
     let delegation = the_delegation_facts(&layout, pool, &mut unread);
-    // What:     the boot setup's plan, read at each install path, with the key unit and the datasets under the checkout.
-    // Why:      This is the read that answers `service-unit`, and it takes the same places and pool every other fact came through.
-    let read_boot_setup = the_boot_setup_read(TheBootSetupRead {
-        places,
+    // What:     the pool walk shared by the boot plan and Sanoid.
+    // Why:      Both checks need the same dataset list, and a truncated walk proves neither.
+    let (settings, tree) = match the_pool_inventory(
         pool,
+        layout.checkout.as_path(),
+        layout.checkout_dataset.as_str(),
+    ) {
+        Ok(inventory) => (Ok(inventory.nested), inventory.tree),
+        Err(why) => (Err(why.clone()), Err(why)),
+    };
+    let boot_setup = the_boot_setup_read(TheBootSetupRead {
+        places,
+        settings,
         checkout: layout.checkout.as_path(),
-        checkout_dataset: layout.checkout_dataset.as_str(),
         datasets: datasets.as_slice(),
         unread: &mut unread,
     });
-    let (boot_protection, boot_setup, cancel_command, sanoid) =
-        the_facts_a_later_step_owns(TheFactsALaterStepOwns {
-            protection: the_protection_of_the_covered_entry(
-                layout.checkout.as_path(),
-                reads.entry,
-                &mut unread,
-            ),
-            boot_setup: read_boot_setup,
-        });
+    let boot_protection = the_protection_of_the_covered_entry(
+        layout.checkout.as_path(),
+        reads.entry,
+        &mut unread,
+    );
+    let cancel_command = the_cancel_command();
+    let sanoid = the_sanoid_coverage_read(places, &mounts.rows, tree);
     // What:     the one record the route's boot gate reads, read at the path the places name.
     // Why:      A boot with no such record mounts no nested dataset, and the report answers that state from the gate's own reader.
     let checkout_record: CheckoutRecordFacts =

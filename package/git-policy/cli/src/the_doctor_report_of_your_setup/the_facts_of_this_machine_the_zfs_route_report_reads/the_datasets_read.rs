@@ -22,7 +22,7 @@
 //!  unknown naming the container,
 //!  because an empty list of clones is what a container with no clone holds
 //!  and would pass both of them.
-//!  The datasets under the checkout are found by walking the whole pool,
+//!  The boot checks and Sanoid share one walk over the whole pool,
 //!  because such a dataset's parent need not be the checkout's own dataset.
 //!  A listing or a reply nobody could read answers the sentence a person sees,
 //!  rather than a shorter list that would pass.
@@ -36,6 +36,13 @@
 use super::the_machines_pool_answers::TheMachinesPool;
 /// The unknown a read that failed answers.
 use super::the_unknown_a_failed_read_answers::the_unknowns_of;
+/// The snapshot marker and the measured tree the coverage check consumes.
+use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and_the_corrections_it_writes::coverage_words::AUTO_SNAPSHOT_PROPERTY;
+/// One entry per filesystem in the same order as the pool walk.
+use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and_the_corrections_it_writes::measured_dataset_tree::{
+    MeasuredDataset,
+    MeasuredTree,
+};
 /// One dataset under the checkout and its `canmount` value.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::boot_setup_facts::NestedDatasetSetting;
 /// One check's stable name,
@@ -57,7 +64,10 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 /// The property a dataset's mountpoint is read from,
 /// and the property reader every reply of this route goes through.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::{
+    CloneObjectFacts,
+    DMU_OBJECT_SET_FILESYSTEM,
     MOUNTPOINT_PROPERTY,
+    PropertyValue,
     value_of,
 };
 /// The bound one walk takes,
@@ -145,8 +155,26 @@ pub(crate) fn the_dataset_facts(
 }
 
 /// What:
-///  Every dataset whose mountpoint lies inside the checkout,
-///  each with the `canmount` value its own reply answered.
+///  The datasets that boot may mount under the checkout,
+///  and the filesystems Sanoid can snapshot.
+/// Why:
+///  Both checks need the same walk.
+///  Only Sanoid needs the snapshot marker,
+///  so an unreadable marker cannot erase a boot finding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ThePoolInventory = { nested: NestedDatasetSetting[]; tree: Result<MeasuredTree, string> };
+/// ```
+pub(crate) struct ThePoolInventory {
+    /// The boot check's settings under the checkout.
+    pub nested: Vec<NestedDatasetSetting>,
+    /// The coverage check's measured filesystems or its own refusal.
+    pub tree: Result<MeasuredTree, String>,
+}
+
+/// What:
+///  Collect the boot settings and snapshot facts in the same bounded walk.
 /// Why:
 ///  such a dataset is mounted by `zfs mount -a` before the gate proved the checkout,
 ///  unless it is `noauto`.
@@ -157,18 +185,18 @@ pub(crate) fn the_dataset_facts(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const under = theDatasetsUnderTheCheckout(pool, checkout, checkoutDataset); // [{ dataset, canmount }]
+/// const {nested, tree} = thePoolInventory(pool, checkout, checkoutDataset);
 /// ```
 ///
 /// # Errors
 /// A pool name that is no dataset name,
 /// a listing the pool refused,
 /// and a reply that named no mountpoint.
-pub(crate) fn the_datasets_under_the_checkout(
+pub(crate) fn the_pool_inventory(
     pool: &dyn TheMachinesPool,
     checkout: &Path,
     checkout_dataset: &str,
-) -> Result<Vec<NestedDatasetSetting>, String> {
+) -> Result<ThePoolInventory, String> {
     // What:     the pool the checkout dataset sits in, which is the first of its name's components.
     // Why:      A dataset whose mountpoint lies inside the checkout may hang under any parent in that pool.
     let pool_name: &str = checkout_dataset
@@ -185,7 +213,10 @@ pub(crate) fn the_datasets_under_the_checkout(
     let mut to_visit: VecDeque<String> = VecDeque::new();
     to_visit.push_back(String::from(pool_name));
     let mut visited: usize = 0;
-    let mut settings: Vec<NestedDatasetSetting> = Vec::new();
+    let mut nested: Vec<NestedDatasetSetting> = Vec::new();
+    let mut tree: Result<MeasuredTree, String> = Ok(MeasuredTree {
+        datasets: Vec::new(),
+    });
     while let Some(dataset) = to_visit.pop_front() {
         visited += 1;
         if visited > MAXIMUM_CHILDREN {
@@ -193,8 +224,27 @@ pub(crate) fn the_datasets_under_the_checkout(
                 "the pool {pool_name} holds more than {MAXIMUM_CHILDREN} dataset(s), so the datasets under the checkout were not all read"
             ));
         }
-        if let Some(setting) = the_setting_of(pool, dataset.as_str(), checkout)? {
-            settings.push(setting);
+        let facts: CloneObjectFacts = the_reply_for(pool, dataset.as_str())?;
+        if !facts.is_snapshot && facts.object_type == DMU_OBJECT_SET_FILESYSTEM {
+            let Some(mountpoint) = facts.mountpoint.text() else {
+                return Err(format!(
+                    "`{dataset}` answered no mountpoint ({}), so whether it lies inside the checkout is unproved",
+                    facts.mountpoint.describe(MOUNTPOINT_PROPERTY)
+                ));
+            };
+            let mounted_at: &Path = Path::new(mountpoint);
+            if mounted_at.starts_with(checkout) && mounted_at != checkout {
+                nested.push(NestedDatasetSetting {
+                    dataset: dataset.clone(),
+                    canmount: value_of(&facts.properties, CANMOUNT_PROPERTY),
+                });
+            }
+            if let Ok(measured) = &mut tree {
+                match the_measurement_of(&facts, mountpoint) {
+                    Ok(row) => measured.datasets.push(row),
+                    Err(why) => tree = Err(why),
+                }
+            }
         }
         match pool.the_containers_children(dataset.as_str()) {
             Ok(children) => {
@@ -207,66 +257,77 @@ pub(crate) fn the_datasets_under_the_checkout(
             }
         }
     }
-    return Ok(settings);
+    return Ok(ThePoolInventory {
+        nested,
+        tree,
+    });
 }
 
 /// What:
-///  One dataset as a dataset under the checkout,
-///  or nothing when its mountpoint lies elsewhere,
-///  or the reason its placement is unproved.
+///  Read the properties of a name the walk listed.
 /// Why:
-///  the `canmount` value alone decides the finding,
-///  and the placement is what puts a dataset in this inventory at all,
-///  so a reply that answers neither is unproved rather than absent.
+///  A name lost between listing and reading leaves the tree unproved.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const setting = theSettingOf(pool, dataset, checkout); // { ok: { dataset, canmount } } | { ok: null }
+/// const facts = theReplyFor(pool, dataset);
 /// ```
 ///
 /// # Errors
-/// A reply the pool could not give,
-/// and a reply that names no mountpoint.
-fn the_setting_of(
+/// A missing or unreadable dataset.
+fn the_reply_for(
     pool: &dyn TheMachinesPool,
     dataset: &str,
-    checkout: &Path,
-) -> Result<Option<NestedDatasetSetting>, String> {
-    // What:     what the dataset's own read answered, taken apart without naming the reply's type.
-    // Why:      The mountpoint and the canmount value come from one reply, so the two cannot describe two states.
-    let facts = match pool.one_datasets_facts(dataset) {
-        Reading::Read(held) => held,
+) -> Result<CloneObjectFacts, String> {
+    return match pool.one_datasets_facts(dataset) {
+        Reading::Read(held) => Ok(held),
         Reading::Missing {
             why,
-        } => {
-            return Err(format!(
+        } => Err(format!(
                 "`{dataset}` was listed in the pool and its own reply is missing ({why}), so whether it lies inside the checkout is unproved"
-            ));
-        }
+        )),
         Reading::Unreadable {
             why,
-        } => {
-            return Err(format!(
+        } => Err(format!(
                 "`{dataset}` could not be read ({why}), so whether its mountpoint lies inside the checkout is unproved"
+        )),
+    };
+}
+
+/// What:
+///  Read a filesystem's snapshot marker without losing the difference
+///  between a missing marker and a reply of the wrong type.
+/// Why:
+///  Only a known value or a proved absence justifies a correction.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const measured = theMeasurementOf(facts, mountpoint);
+/// ```
+///
+/// # Errors
+/// A snapshot marker that is present but unreadable as text.
+fn the_measurement_of(
+    facts: &CloneObjectFacts,
+    mountpoint: &str,
+) -> Result<MeasuredDataset, String> {
+    let marker: PropertyValue = value_of(&facts.properties, AUTO_SNAPSHOT_PROPERTY);
+    let auto_snapshot: Option<String> = match marker {
+        PropertyValue::Absent => None,
+        PropertyValue::Text(value) => Some(value),
+        PropertyValue::Number(_) | PropertyValue::Unreadable { .. } => {
+            return Err(format!(
+                "the snapshot marker on {} could not be read as text ({})",
+                facts.name,
+                marker.describe(AUTO_SNAPSHOT_PROPERTY)
             ));
         }
     };
-    // What:     the path the dataset mounts at, which the reply gives as text.
-    // Why:      A dataset's `mountpoint` is `legacy` or `none` as often as it is a path, and only a path can lie inside the checkout.
-    let Some(mountpoint) = facts.mountpoint.text() else {
-        return Err(format!(
-            "`{dataset}` answered no mountpoint ({}), so whether it lies inside the checkout is unproved",
-            facts.mountpoint.describe(MOUNTPOINT_PROPERTY)
-        ));
-    };
-    let mounted_at: &Path = Path::new(mountpoint);
-    if !mounted_at.starts_with(checkout) || mounted_at == checkout {
-        return Ok(None);
-    }
-    return Ok(Some(NestedDatasetSetting {
-        dataset: String::from(dataset),
-        canmount: value_of(&facts.properties, CANMOUNT_PROPERTY),
-    }));
+    return Ok(MeasuredDataset {
+        name: facts.name.clone(),
+        mountpoint: Some(String::from(mountpoint)),
+        auto_snapshot,
+    });
 }
 
 /// Controls stay out of the release executable.

@@ -65,6 +65,9 @@ use std::path::{
     PathBuf,
 };
 
+/// Sanoid's configuration on this machine, named in the coverage runbook.
+const SANOID_CONFIGURATION: &str = "/etc/sanoid/sanoid.conf";
+
 /// What:
 ///  Every place this machine's route facts are read from,
 ///  each held as a path this value owns.
@@ -76,12 +79,14 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheRoutePlaces = { configuration; checkoutRecord; store; home; readiness; results; executable; zedlet; zedletsFolder; zedUnits; zedEnablements; systemUnitDirectory; device; mountTable; bootIdentity };
+/// type TheRoutePlaces = { configuration; sanoid; checkoutRecord; store; home; readiness; results; executable; zedlet; zedletsFolder; zedUnits; zedEnablements; systemUnitDirectory; device; mountTable; bootIdentity };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct TheRoutePlaces {
     /// The handler's configuration file.
     pub configuration: PathBuf,
+    /// The file whose sections Sanoid reads on this machine.
+    pub sanoid: PathBuf,
     /// The one record that says which dataset is the checkout,
     /// which the boot gate's mode reads before it mounts anything.
     pub checkout_record: PathBuf,
@@ -137,6 +142,7 @@ impl TheRoutePlaces {
     pub(crate) fn live() -> Self {
         return TheRoutePlaces {
             configuration: PathBuf::from(CONFIGURATION_PATH),
+            sanoid: PathBuf::from(SANOID_CONFIGURATION),
             checkout_record: PathBuf::from(CHECKOUT_RECORD_PATH),
             store: PathBuf::from(SLOT_IDENTITY_STORE_PATH),
             home: home_named_by_the_environment(),
@@ -183,6 +189,7 @@ impl TheRoutePlaces {
     pub(crate) fn under(root: &Path) -> Self {
         return TheRoutePlaces {
             configuration: below(root, Path::new(CONFIGURATION_PATH)),
+            sanoid: below(root, Path::new(SANOID_CONFIGURATION)),
             checkout_record: below(root, Path::new(CHECKOUT_RECORD_PATH)),
             store: below(root, Path::new(SLOT_IDENTITY_STORE_PATH)),
             home: Some(below(root, Path::new(HOME_IN_A_FIXTURE))),

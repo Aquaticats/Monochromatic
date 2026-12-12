@@ -30,21 +30,13 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const facts = theBootSetupRead({ places, pool, checkout, checkoutDataset, datasets, unread });
+//! const facts = theBootSetupRead({ places, settings, checkout, datasets, unread });
 //! ```
 
 /// What one look at one install path answered.
 use super::one_look_at_a_path::the_path_state;
-/// Every dataset whose mountpoint lies inside the checkout,
-/// which is the walk over the pool's own replies.
-use super::the_datasets_read::the_datasets_under_the_checkout;
-/// The kernel's answers,
-/// which a control scripts,
-/// and the key-loading unit this machine's boot starts.
-use super::the_machines_pool_answers::{
-    TheMachinesPool,
-    the_key_loading_unit,
-};
+/// The key-loading unit this machine's boot starts.
+use super::the_machines_pool_answers::the_key_loading_unit;
 /// The places every install path is read under.
 use super::the_route_places::TheRoutePlaces;
 /// The unknown a read that failed answers.
@@ -107,8 +99,7 @@ const THE_PLAN_WROTE_NO_GATE: &str =
 /// What:
 ///  Everything one read of the boot setup takes:
 ///  the places each install path is read under,
-///  the kernel's answers,
-///  the checkout's path and the checkout dataset's name,
+///  the nested settings from the pool walk and the checkout path,
 ///  the dataset facts the gather already read,
 ///  and the unknown reports a failed read leaves.
 /// Why:
@@ -119,20 +110,16 @@ const THE_PLAN_WROTE_NO_GATE: &str =
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheBootSetupRead = { places, pool, checkout, checkoutDataset, datasets, unread };
+/// type TheBootSetupRead = { places, settings, checkout, datasets, unread };
 /// ```
 pub(crate) struct TheBootSetupRead<'a> {
     /// The places each install path and the unit folder are read under.
     pub places: &'a TheRoutePlaces,
-    /// The kernel's answers,
-    /// which a control scripts.
-    pub pool: &'a dyn TheMachinesPool,
+    /// The settings under the checkout from the walk shared with Sanoid.
+    pub settings: Result<Vec<NestedDatasetSetting>, String>,
     /// The checkout's path,
     /// which the plan's texts name and the datasets under it are found by.
     pub checkout: &'a Path,
-    /// The checkout dataset's name,
-    /// which names the pool the walk starts at.
-    pub checkout_dataset: &'a str,
     /// Every dataset the gather read,
     /// whose checkout entry answers the key-loading unit.
     pub datasets: &'a [DatasetFacts],
@@ -151,24 +138,22 @@ pub(crate) struct TheBootSetupRead<'a> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const facts = theBootSetupRead({ places, pool, checkout, checkoutDataset, datasets, unread });
+/// const facts = theBootSetupRead({ places, settings, checkout, datasets, unread });
 /// ```
 pub(crate) fn the_boot_setup_read(reads: TheBootSetupRead<'_>) -> BootSetupFacts {
     // What:     this file's four parts, taken apart so each borrow of the unread list stands on its own.
     // Why:      The report line a failed read leaves is one list, and every part of the read may add to it.
     let TheBootSetupRead {
         places,
-        pool,
+        settings,
         checkout,
-        checkout_dataset,
         datasets,
         unread,
     } = reads;
     let key_unit: Option<String> = the_unit_or_unknown(datasets, unread);
     let (gate, others): (PlannedFileReading, Vec<PlannedFileReading>) =
         the_planned_files(places, checkout, key_unit.as_deref(), unread);
-    let nested: Vec<NestedDatasetSetting> =
-        the_datasets_or_unknown(pool, checkout, checkout_dataset, unread);
+    let nested: Vec<NestedDatasetSetting> = the_datasets_or_unknown(settings, unread);
     return BootSetupFacts {
         gate,
         others,
@@ -209,22 +194,18 @@ fn the_unit_or_unknown(
 ///  each with the `canmount` value its own reply answered,
 ///  or no dataset where a read of the pool proved nothing.
 /// Why:
-///  the walk is one question the pool seam answers
-///  (`super::the_machines_pool_answers::the_datasets_under_the_checkout`),
-///  and a listing or a reply nobody could read answers the check's own unknown,
+///  A listing or reply nobody could read answers the check's own unknown,
 ///  because a shorter list is a list that passes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const under = theDatasetsOrUnknown(pool, checkout, checkoutDataset, unread); // [{ dataset, canmount }]
+/// const under = theDatasetsOrUnknown(settings, unread);
 /// ```
 fn the_datasets_or_unknown(
-    pool: &dyn TheMachinesPool,
-    checkout: &Path,
-    checkout_dataset: &str,
+    settings: Result<Vec<NestedDatasetSetting>, String>,
     unread: &mut Vec<CheckReport>,
 ) -> Vec<NestedDatasetSetting> {
-    return match the_datasets_under_the_checkout(pool, checkout, checkout_dataset) {
+    return match settings {
         Ok(settings) => settings,
         Err(why) => {
             unread.push(the_unknown_of(Check::ServiceUnit, why.as_str()));
