@@ -1992,6 +1992,15 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   with the package,
   the locked version,
   what the listing said and the directory `uv tool dir` names.
+  The command links use the directory printed by `uv tool dir --bin`.
+  A nonempty `UV_TOOL_BIN_DIR` wins,
+  then an absolute `XDG_BIN_HOME`,
+  then `$XDG_DATA_HOME/../bin` for an absolute `XDG_DATA_HOME`,
+  then `$HOME/.local/bin`.
+  The parent step follows directory symlinks.
+  Keep these settings the same when installing and running the tool.
+  If the package is present but the commands are missing,
+  [check both directories](../../../doc/troubleshooting/mpm-shadow-cannot-find-the-tools-uv-installed.md).
 - `go install <module>@v<locked>` with `GOBIN` set to the `bin` directory of the version's install directory,
   after which `install` reads back the executables that directory holds.
   A Go install writes no record anywhere and no manager lists a Go tool,
