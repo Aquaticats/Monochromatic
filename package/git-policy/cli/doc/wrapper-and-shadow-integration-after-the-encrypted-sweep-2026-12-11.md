@@ -209,6 +209,25 @@ including the pool identity control,
 the expected report and the public names check.
 Rust formatting and Clippy passed.
 
+### Installation and migration checks on 2026-12-11T20:25:54-05:00
+
+Codex checked the installed wrapper in a second layout.
+The [link check](doctor-and-the-installed-zed-event-link.md) passed in the corrected release build.
+The broader doctor selection passed 516 tests.
+The focused handler selection with the link loop passed 37.
+The selections overlap.
+
+The [migration rehearsal][rollback-run] exposed
+[a service that survived rollback](when-systemd-keeps-the-migration-path-after-rollback.md).
+With the driver repair,
+the guest verified the loaded dependencies on both checkouts.
+The original Git state and the saved service files matched on return.
+Both setup refusal cases passed.
+The package type check and Oxlint on the five affected driver and test files reported no errors or warnings.
+These are targeted checks after the whole run.
+
+[rollback-run]: zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md
+
 ## The shadow checks
 
 Codex ran each package's release tests and checked the built programs in disposable homes.

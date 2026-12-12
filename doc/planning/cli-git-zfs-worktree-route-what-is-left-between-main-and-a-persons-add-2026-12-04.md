@@ -33,6 +33,13 @@ includes the probe dataset and snapshot the startup check needs.
 The owner still chooses the migration window.
 This evidence does not qualify a release or measure storage on a migrated checkout.
 
+On 2026-12-11T20:23:48-05:00,
+Codex also exercised the migration and rollback in a separate Ubuntu guest.
+The guest record includes the checkout record,
+the comparison with the live pool GUID and the loaded boot plan on return.
+The link check covers the installed file.
+Live event delivery and backup coverage remain unproved by this run.
+
 ## The answer in five lines
 
 - The route is reachable by a person's command in a release,

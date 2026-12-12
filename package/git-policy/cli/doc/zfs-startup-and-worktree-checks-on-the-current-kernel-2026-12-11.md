@@ -367,3 +367,87 @@ The outer boot identifier stayed unchanged.
 The provider listed no machine with this run's prefix after deletion.
 These are verification results for owner review.
 They do not qualify physical power failure or authorize a checkout move.
+
+## Checkout migration and rollback on 2026-12-11T20:23:48-05:00
+
+Codex ran this rehearsal on a separate disposable Ubuntu `24.04.4` guest with Linux `6.8.0-136-generic`
+and OpenZFS `2.4.4-1`.
+The boot fixture had an encrypted checkout.
+The migration fixture had its own pool,
+a Git checkout with a linked worktree and a nested dataset.
+This used the release profile of the wrapper with the [ZED link correction][link-check].
+The installed program matched the build byte for byte.
+
+### Setup on an occupied guest
+
+The control at `0104ac626f` failed for both creation paths.
+They could remove a previous test pool and its data.
+At `5ea080a621` setup checks the pool inventory and reserves unused paths.
+The focused unit selection passed both cases.
+
+```sh
+# package/git-policy/cli/mise.toml
+mise run //package/git-policy/cli:test:unit -- e2e/the-guest-setup-keeps-an-existing-boot-or-migration-pool.unit.test.ts
+```
+
+Codex exercised eight isolated shell cases including a failed inventory,
+a dangling link and punctuation in a filename.
+On the running guest,
+both `layout` and `migration` rejected a second creation and named the existing pool.
+The inventory of pool and snapshot IDs,
+Git files and worktrees,
+configuration and key checksum matched byte for byte.
+After both pools were exported,
+the commands still refused the retained fixture directory and migration image.
+The original images and key kept their SHA-256 digests through the fresh run.
+
+### What the new checkout reported
+
+The [runbook][rehearsal] produced a migrated checkout.
+The new mounted report printed 32 distinct ZFS checks.
+Of these,
+25 passed.
+The pool ID matched `zpool get -H -o value guid zfsstep19mig`.
+The root dataset and the checkout dataset had different IDs.
+The checkout record named the checkout's own dataset and its GUID.
+The installed handler and the loaded service plan passed.
+
+- The fixture lacked a `.parent` record,
+  nine required grants and the directory `/run/git-worktree-clone-mount-results`.
+  ZED was installed without an enablement link.
+  These accounted for four findings.
+- With the checkout mounted,
+  the immutable flag on the covered directory was hidden.
+  The fifth finding became a pass in the unmounted reading.
+  That reading had 23 passes,
+  five findings and four unknowns across the same 32 distinct checks.
+  The checkout was mounted again before rollback.
+- The mounted report returned `unknown` for backup coverage and Sanoid.
+  Neither backup policy nor event delivery follows from a successful copy or a valid ZED link.
+
+### What rollback proved
+
+The [first rollback][stale-plan] restored Git but left the migration checkout in systemd's loaded plan.
+At `c5934be6cf` the new check failed on that dependency.
+The corrected driver saved the boot configuration,
+checkout record and both shared service files before switching.
+It verified the original checkout,
+the temporary checkout and the return to the original checkout.
+
+After the switch back,
+the linked worktree listing and status including ignored files matched the source.
+`git fsck --connectivity-only --no-progress` passed.
+The home snapshot was still present and `zpool status -x` reported both pools healthy.
+The saved digests matched after a further `systemctl daemon-reload`.
+The boot service required its own checkout,
+the propagation service bound to that checkout's mount and the migration drop-in was absent.
+
+Codex destroyed the guest.
+At 2026-12-11T20:24:50-05:00,
+`mvm --backend ovh list` returned `no VMs found`.
+This remains an unapproved guest check.
+The workstation was neither migrated nor rebooted.
+
+[link-check]: doctor-and-the-installed-zed-event-link.md
+[rehearsal]: ../../../../doc/runbook/zfs-checkout-migration-and-boot-setup.md
+[stale-plan]: when-systemd-keeps-the-migration-path-after-rollback.md
