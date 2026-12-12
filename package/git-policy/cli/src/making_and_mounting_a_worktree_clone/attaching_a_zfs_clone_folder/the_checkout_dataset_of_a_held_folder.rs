@@ -136,7 +136,10 @@ pub(super) fn capture_parent(
 /// ```ts
 /// const reason = refusedMount(checkout, error);
 /// ```
-fn refused_mount(canonical: &Path, error: &Error) -> WalkRefusal {
+fn refused_mount(
+    canonical: &Path,
+    error: &Error,
+) -> WalkRefusal {
     return WalkRefusal {
         component: canonical.display().to_string(),
         reason: WalkRefusalReason::UnverifiedCheckoutMount,

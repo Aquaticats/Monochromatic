@@ -267,7 +267,9 @@ impl ProbeRefusal {
                     "The sweep read no clone's mount intent, so nothing was enumerated, attached, unmounted or recorded, and every clone's mount intent stands untouched; the sweep runs again on a ZED event, the checkout provider's post-key-load hook, or a caller's sweep nudge.",
                 ),
             ),
-            ProbeRefusal::CheckoutNotReady { .. }
+            ProbeRefusal::CheckoutNotReady {
+                ..
+            }
             | ProbeRefusal::TheAccountHoldingTheCheckout {
                 ..
             } => (

@@ -101,8 +101,8 @@ pub fn look_again_at_the_slot(
 ) -> Result<FreshSlotLookup, CloneSlotRefusal> {
     let (checkout, parent, canonical): (std::fs::File, std::fs::File, PathBuf) =
         walk_to_the_parent(request.checkout)?;
-    let parent_identity: CloneFolderIdentity = capture_parent(&checkout, &parent, &canonical)
-        .map_err(CloneSlotRefusal::Walk)?;
+    let parent_identity: CloneFolderIdentity =
+        capture_parent(&checkout, &parent, &canonical).map_err(CloneSlotRefusal::Walk)?;
     let slot_name: &OsStr = OsStr::new(request.slot);
     let component: String = slot_component(request.slot);
     if let Some(refusal) = slot_name_walk_refusal(component.as_str(), request.slot) {
