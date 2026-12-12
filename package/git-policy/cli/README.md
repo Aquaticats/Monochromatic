@@ -3213,6 +3213,13 @@ retry ordinary removal.
 A retry checks whether a rollback has already put the clone back at the worktree path.
 An empty staging folder alone cannot prove that the unmount finished.
 
+A successful removal can also report incomplete reads of mount namespaces.
+The Git command reports the highest count from one of its checks before deletion.
+It can miss a mount when a thread ends or your account cannot read its mounts.
+The root service makes a separate check before unmounting and may have read every namespace it found.
+An incomplete read by itself does not stop removal.
+A mount that either check detects can still prevent deletion.
+
 Two forces can ask the wrapper to end eligible holders.
 A private mount still visible at the service check stops the removal even then.
 Before each snapshot deletion and before deleting the clone,
@@ -8959,7 +8966,9 @@ and the folder goes once it is empty,
 so a swap interrupted before that cleanup leaves no folder you are told to remove yourself.
 If the add stopped before recording the new snapshot's identity,
 Git checks the source and the transaction of the last journal change.
-A record with only the older `after=` cutoff leaves the folder in place.
+Those transaction numbers give an order only on one Btrfs filesystem.
+Git keeps the folder when the source and journal are on different filesystems,
+the snapshot's filesystem ID disagrees or an older record lacks that ID.
 Check the reported folder for work you need before removing it yourself.
 
 If Git says it kept a staging folder for a copy of ignored files,

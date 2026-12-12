@@ -5521,11 +5521,20 @@ because an object's identity cannot be read before the object does;
 such a record names the container and the instant,
 and it is the whole evidence a kill in the instant between the creation of a snapshot and the record of its identity
 leaves.
-That record also names the source the snapshot is taken from,
-in `snapshotParent=<the source subvolume's UUID in lowercase hexadecimal>`,
+Before the snapshot exists,
+the record can name a shared Btrfs filesystem in `snapshotFilesystem=<the filesystem UUID in lowercase hexadecimal>`,
+the source in `snapshotParent=<the source subvolume's UUID in lowercase hexadecimal>`
 and the transaction its creation must follow,
 in `afterJournalChange=<the last transaction excluded by the journal write>`.
 The add writes its binding before it asks for the snapshot.
+A linked worktree can keep its Git journal on another Btrfs filesystem.
+Each filesystem has its own transaction counter.
+Read `BTRFS_IOC_FS_INFO` and `BTRFS_IOC_GET_SUBVOL_INFO` on the same open directory for each observation.
+Require the same nonzero filesystem UUID for the source and journal before recording a transaction.
+At cleanup require it again on the snapshot.
+A missing or partial origin or an older transaction without its filesystem leaves the folder in place
+when there is no recorded object identity.
+
 A durable write can still be in the Btrfs log while the tree generation lags.
 `BTRFS_IOC_GET_SUBVOL_INFO` gives the tree generation and the last change transaction.
 Take the greater of the generation and the transaction immediately before the change.
@@ -8860,8 +8869,9 @@ the record `<identifier>.made` beside the claim names the container whose creati
 its lines being `stage=<the container's bytes in lowercase hexadecimal>`,
 `object=<device:inode:birth seconds:birth nanoseconds>` when the identity is recorded,
 and `written=<seconds>.<nanoseconds>`,
-with `snapshotParent=<the source's UUID>` and `afterJournalChange=<the transaction the creation must follow>`
-on a record written before the snapshot exists,
+with `snapshotFilesystem=<the filesystem UUID>`,
+`snapshotParent=<the source's UUID>` and `afterJournalChange=<the transaction the creation must follow>`
+together on a record that can prove the origin before the snapshot exists,
 and the object at the container's name is still that identity,
 and no entry of the folder is born after the record's `written` instant
 except the ones the wrapper itself writes there after that instant:

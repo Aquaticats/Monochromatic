@@ -50,8 +50,9 @@ The new limit appears in `worktree_copy_stage_snapshot_origin.rs:89` at `c142c96
     });
 ```
 
-The comparison assumes the source and journal share the filesystem's transaction history.
-It can establish order and parentage only.
+Versions through `0.6.1-alpha.80` assumed the source and journal shared one transaction history.
+The filesystem check at `18b3e87989` now verifies that premise.
+The comparison establishes order and parentage only.
 Another party could create and place a matching snapshot after the journal observation.
 
 ## Verification at 2026-12-12T16:34:05+00:00
@@ -73,6 +74,30 @@ mise run //package/git-policy/cli:native:test:host -- \
   a_snapshot_made_after_the_record_is_proved \
   btrfs_an_old_tree_generation_does_not_authorise_removing_a_snapshot
 ```
+
+## Journal on a different filesystem at 2026-12-12T17:47:38+00:00
+
+Git can keep the common directory for a linked checkout on a different filesystem.
+A small transaction number from that directory cannot rule out an older snapshot on the source filesystem.
+At `4d659a4453` Codex confirmed cleanup removed a disposable snapshot whose record lacked a filesystem ID.
+This was an otherwise matching snapshot on one real Btrfs filesystem.
+The test did not reproduce loss of a user's work or a two-filesystem checkout.
+
+Commit `18b3e87989` reads the filesystem UUID with `BTRFS_IOC_FS_INFO` on the directory descriptor
+that supplies the subvolume data.
+It records `snapshotFilesystem=` alongside the parent and transaction when the source and journal agree.
+If cleanup has no object identity,
+it requires all three and checks the filesystem on the snapshot before comparing transactions.
+Both a record without its filesystem and a record with a different valid ID left the snapshot and ignored file intact.
+An interrupted add with matching evidence was cleaned up.
+The fixture also checked two subvolumes on the same filesystem and distinct filesystem IDs
+in otherwise equivalent records.
+
+Only one Btrfs filesystem was mounted on the workstation.
+The differing ID was supplied by a test.
+The real mount controls passed in the 262 host checks at `46877c6a93`.
+The Kubernetes worker passed 53 portable checks and both Clippy configurations.
+Codex's checks remain unapproved.
 
 ## Verified workarounds
 
