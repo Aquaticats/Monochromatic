@@ -15,6 +15,8 @@
 //!   one clone's whole turn of the sweep.
 //! - `sweep_run.rs`:
 //!   one whole sweep run and the lines it reports.
+//! - `enumerating_clones_with_the_current_mounts.rs`:
+//!   a fresh mount table and one enumeration per pass.
 //! - `attaching_sweep_mode.rs`:
 //!   the default invocation's sweep,
 //!   which step 8 builds.
@@ -34,6 +36,9 @@
 /// The unmount arm of one clone's turn,
 /// once its slot is claimed.
 pub mod sweep_unmount_under_the_claim;
+
+/// A complete pass through the clones with a fresh mount table.
+mod enumerating_clones_with_the_current_mounts;
 
 /// The default invocation:
 /// the clone-mount sweep.

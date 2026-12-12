@@ -213,7 +213,10 @@ fn readiness_clears_a_mark_without_taking_the_event_claim() {
     };
     write_the_mark(&folder).expect("mark for another sweep");
     let opening: &str = "the checkout is private";
-    assert_eq!(before_boot_enumeration(&folder, String::from(opening)), opening);
+    assert_eq!(
+        before_boot_enumeration(&folder, String::from(opening)),
+        opening
+    );
     assert_eq!(the_mark_is_there(&folder), MarkReading::Absent);
     assert!(held.path().is_file());
     held.release().expect("the event still owns its claim");

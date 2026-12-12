@@ -14,6 +14,8 @@
 //!  Before any attach it reads this boot's start-probe record,
 //!  the pool and the checkout,
 //!  because a failed prerequisite authorizes no attachment.
+//!  Once admitted, event sweeps share a run claim and a pending mark.
+//!  A competing trigger asks for one more pass without waiting.
 //!  It reads `.parent` and the record of each slot it reaches and lists no
 //!  name:
 //!  one folder listing per run is what the accepted design's choice 9 does not
@@ -29,7 +31,6 @@
 //! ```
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::CONFIGURATION_PATH;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::per_slot_root_claim::SlotClaimDirectory;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_step_before_a_sweep::ThePropagationStep;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_checkout_mount::LiveCheckoutMounts;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::{
@@ -37,23 +38,20 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     read_configuration,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ZfsDatasetReader;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_first_attach::LiveFirstAttach;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_preconditions::{
     BootFacts,
     PreparedBoot,
     complete,
     prepare,
 };
-use super::sweep_run::{
-    SweepRun,
-    sweep,
+use super::enumerating_clones_with_the_current_mounts::enumerate_clones;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::{
+    SweepsFolder,
+    run_a_merge_pass,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SLOT_IDENTITY_STORE_PATH;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_probe_record::probe_record_path;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_standing_mounts::LiveStandingMounts;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_turn_context_and_outcome::SweepContext;
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReceiptsFolder;
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
 use std::path::PathBuf;
 
@@ -177,36 +175,18 @@ fn run_at_with_the_step(
         )
         .as_str(),
     );
-    let receipts: ReceiptsFolder = ReceiptsFolder::live();
-    let claims: SlotClaimDirectory = SlotClaimDirectory::live();
-    let clock = || {
-        return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso();
-    };
-    let standing: LiveStandingMounts = LiveStandingMounts::read();
-    // The step asks this same reader when the walk stops at a slot that already stands on this clone's own mount, so one
-    // copy of the kernel's table answers both the answer before the walk and the answer at it.
-    let attach: crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_step::RealAttachStep<
-        '_,
-        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_step_calls::RealRollbackCalls,
-        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_step_calls::RealCloneMountCall,
-    > = crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_step::RealAttachStep::release(&standing);
-    let first_attach: LiveFirstAttach = LiveFirstAttach::live();
-    let context: SweepContext<'_> = SweepContext {
-        parent_dataset: configuration.parent_dataset.as_str(),
-        checkout: configuration.checkout.as_path(),
-        checkout_dataset: configuration.checkout_dataset.as_str(),
-        store: places.store.as_path(),
-        claims: &claims,
-        receipts: &receipts,
-        boot: facts.boot.as_str(),
-        time: &clock,
-        reader: &reader,
-        attach: &attach,
-        first_attach: &first_attach,
-        standing: &standing,
-    };
-    let run: SweepRun = sweep(&context);
-    return Ok(format!("{said}\n{}", run.report()));
+    // No failed prerequisite can take the claim or clear another trigger's request.
+    let report: String = run_a_merge_pass(&SweepsFolder::live(), || {
+        let run = enumerate_clones(
+            &configuration,
+            places.store.as_path(),
+            facts.boot.as_str(),
+            &reader,
+        );
+        return Ok(run.report());
+    })
+    .map_err(|reason| return format!("{said}\n{reason}"))?;
+    return Ok(format!("{said}\n{report}"));
 }
 
 /// Controls stay out of the release executable.

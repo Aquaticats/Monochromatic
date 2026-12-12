@@ -33,7 +33,6 @@
 //! ```
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::SweepsFolder;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::per_slot_root_claim::SlotClaimDirectory;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_step_before_a_sweep::ThePropagationStep;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_checkout_mount::LiveCheckoutMounts;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::{
@@ -41,17 +40,15 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     read_configuration,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ZfsDatasetReader;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_first_attach::LiveFirstAttach;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_preconditions::{
     BootFacts,
     PreparedBoot,
     complete,
     prepare,
 };
-use super::sweep_run::{
-    SweepRun,
-    sweep,
-};
+use super::enumerating_clones_with_the_current_mounts::enumerate_clones;
+use super::sweep_run::SweepRun;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::pass_mark::remove_the_mark;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
@@ -64,12 +61,9 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::CONFIGURATION_PATH;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_probe_record::probe_record_path;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_standing_mounts::LiveStandingMounts;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_turn_context_and_outcome::SweepContext;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     ReadinessFile,
     ReadinessRecord,
-    ReceiptsFolder,
     SweepState,
 };
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
@@ -195,40 +189,16 @@ fn run_at_with_the_step(
         .map_err(|refusal| return format!("{said}\n{}", refusal.message()))?;
     record_or_check_the_parent(facts.checkout.as_path(), places.store.as_path())
         .map_err(|reason| return format!("{said}\n{reason}"))?;
-    let boot: String = facts.boot.clone();
     readiness
         .publish(&record_of(&facts, SweepState::Running))
         .map_err(|refusal| return format!("{said}\n{}", refusal.message()))?;
     let said: String = before_boot_enumeration(&SweepsFolder::live(), said);
-    let receipts: ReceiptsFolder = ReceiptsFolder::live();
-    let claims: SlotClaimDirectory = SlotClaimDirectory::live();
-    let clock = || {
-        return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso();
-    };
-    let standing: LiveStandingMounts = LiveStandingMounts::read();
-    // The step asks this same reader when the walk stops at a slot that already stands on this clone's own mount, so one
-    // copy of the kernel's table answers both the answer before the walk and the answer at it.
-    let attach: crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_step::RealAttachStep<
-        '_,
-        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_step_calls::RealRollbackCalls,
-        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_step_calls::RealCloneMountCall,
-    > = crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_step::RealAttachStep::release(&standing);
-    let first_attach: LiveFirstAttach = LiveFirstAttach::live();
-    let context: SweepContext<'_> = SweepContext {
-        parent_dataset: configuration.parent_dataset.as_str(),
-        checkout: configuration.checkout.as_path(),
-        checkout_dataset: configuration.checkout_dataset.as_str(),
-        store: places.store.as_path(),
-        claims: &claims,
-        receipts: &receipts,
-        boot: boot.as_str(),
-        time: &clock,
-        reader: &reader,
-        attach: &attach,
-        first_attach: &first_attach,
-        standing: &standing,
-    };
-    let run: SweepRun = sweep(&context);
+    let run: SweepRun = enumerate_clones(
+        &configuration,
+        places.store.as_path(),
+        facts.boot.as_str(),
+        &reader,
+    );
     let state: SweepState = if run.completed() && run.failed() == 0 {
         SweepState::Finished
     } else {
@@ -342,10 +312,21 @@ fn readiness_line(
 /// const opening = beforeBootEnumeration(folder, propagationReport);
 /// ```
 fn before_boot_enumeration(
-    _folder: &SweepsFolder,
+    folder: &SweepsFolder,
     propagation: String,
 ) -> String {
-    return propagation;
+    // Only touch a mark in the route's own verified folder, even when no event has used it yet.
+    if let Err(reason) = folder.prepare() {
+        return format!(
+            "{propagation}\n{reason}. Boot reconciliation continues without clearing a pending sweep."
+        );
+    }
+    return match remove_the_mark(folder) {
+        Ok(()) => propagation,
+        Err(reason) => format!(
+            "{propagation}\n{reason}. Boot reconciliation continues. A later event may repeat the sweep."
+        ),
+    };
 }
 
 /// Controls stay out of the release executable.
