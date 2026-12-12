@@ -420,3 +420,45 @@ Genuine errors still appear.
 At `15c74d50dc` the guest drivers restrict compilation to the test targets their arms use.
 After the indentation correction at `95dfa807d7`,
 the Git package type check passed and Oxlint reported zero warnings and errors across the eight edited drivers.
+
+## Installed command checks at 2026-12-12T03:56:36+00:00
+
+Codex ran the published `mpm-shadow` in a fresh Kubernetes job with a read-only root.
+It verified all 69 entries of the committed lock.
+No Cargo or Rust compiler was installed in the container.
+The working directory and the tool store were disposable.
+
+To exercise the five releases together,
+Codex copied the checked-in plan rows into a separate test plan.
+The updater generated its own lock with `install --lockfile-only --offline`.
+Each of the five records matched the full lock.
+Adding names to an install would have converged the rest of the plan too.
+
+The initial frozen install reported `5 installed, 0 unchanged, 0 failed`.
+A repeat reported `0 installed, 5 unchanged, 0 failed`.
+Codex compared SHA-256,
+inode and modification time on the versioned executables.
+All five stayed unchanged.
+The store's `current` link names the same copy.
+Counting both paths had made the first check expect one executable where it saw two.
+The updated check counts only the version folder.
+A further frozen install restored a deliberately displaced `cargo` link and retained the installed files.
+
+- The installed Git link ran `status` and `doctor`.
+- The search link directory initially omitted `rg` because ripgrep was absent.
+  With ripgrep on `PATH`,
+  a further install created the link.
+  The installed search wrapper ran the locked ripgrep and matched the literal `--no-config`.
+- The installed pnpm wrapper ran the locked pnpm.
+  With a writable runtime directory,
+  both programs refused a missing project lock with `ERR_PNPM_NO_LOCKFILE`.
+  Both `-C` and `--dir` selected the child project after lock generation.
+  Its dependency was present and no parent lock appeared.
+- Cargo and mpm each returned 127 when the isolated path lacked the downstream command.
+  This job did not exercise a downstream Cargo or mpm installation.
+  The installed `mpm-shadow` verified the five-entry fixture lock.
+
+The first pnpm attempt and its direct control both printed `ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK`.
+The diagnostic named `pnpm-store-operation-locks` and `Read-only file system (os error 30)`.
+Setting `XDG_RUNTIME_DIR` to a private writable directory fixed that fixture.
+The container kept its read-only root.
