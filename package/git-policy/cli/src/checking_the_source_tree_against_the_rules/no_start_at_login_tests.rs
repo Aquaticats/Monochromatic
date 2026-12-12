@@ -1134,7 +1134,7 @@ fn the_client_separates_the_read_of_the_key_service_from_a_stop() {
     let (lookup, after) = rest
         .split_once("pub fn stop_unit(")
         .expect("the stop methods");
-    let source = format!("{before}\n{after}");
+    let stop_calls = format!("{before}\n{after}");
     let mut queried = Vec::new();
     let mut asked: Vec<String> = Vec::new();
     let mut unreadable: Vec<String> = Vec::new();
@@ -1143,7 +1143,7 @@ fn the_client_separates_the_read_of_the_key_service_from_a_stop() {
         queried.extend(queries);
         unreadable.extend(unknown);
         let (members, blind): (Vec<String>, Vec<String>) =
-            the_members_after(source.as_str(), marker);
+            the_members_after(stop_calls.as_str(), marker);
         assert!(
             !members.is_empty(),
             "the client asks the manager nothing through `{marker}`, so the scope of this control reaches no call"
