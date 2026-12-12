@@ -157,6 +157,61 @@ impl SlotIdentityStore {
         });
     }
 
+    /// What:
+    ///  Open the store for boot setup, making just its own directory if absent.
+    /// Why:
+    ///  Setup follows checkout recording, which establishes the root-owned
+    ///  containing directory. Hold and check that directory before creating
+    ///  a name in it. A racing setup can win the name. In either case the
+    ///  result must pass the same checks as the store every reader opens.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const store = openForSetup(path);
+    /// ```
+    ///
+    /// # Errors
+    /// Refuses an unsafe container and a missing, unsafe or uncreatable store.
+    pub(super) fn open_for_setup(path: &Path) -> Result<SlotIdentityStore, StoreRefusal> {
+        let (Some(container), Some(name)) = (path.parent(), path.file_name()) else {
+            return Err(StoreRefusal::Write {
+                path: path.to_path_buf(),
+                reason: String::from(
+                    "the store needs a name inside its own root-controlled folder",
+                ),
+            });
+        };
+        let held: std::fs::File = open_folder(container).map_err(|error| {
+            return StoreRefusal::Unreadable {
+                path: container.to_path_buf(),
+                reason: error.to_string(),
+            };
+        })?;
+        check_under_root_control(container, "the folder containing the identity store", &held)?;
+        match SlotIdentityStore::open_under_root_control(path) {
+            Err(StoreRefusal::Missing {
+                ..
+            }) => {}
+            opened => return opened,
+        }
+        let mode = rustix::fs::Mode::from_bits_truncate(
+            super::slot_identity_store_control::STORE_FOLDER_MODE,
+        );
+        match rustix::fs::mkdirat(&held, name, mode) {
+            Ok(()) => debug(TAG, "boot setup made the slot identity store folder"),
+            Err(rustix::io::Errno::EXIST) => {
+                debug(TAG, "the slot identity store appeared during setup");
+            }
+            Err(error) => {
+                return Err(super::slot_identity_store_refusals::write_refusal(
+                    path,
+                    error.into(),
+                ));
+            }
+        }
+        return SlotIdentityStore::open_under_root_control(path);
+    }
+
     /// The store folder's path,
     /// which a refusal names.
     pub fn path(&self) -> &Path {

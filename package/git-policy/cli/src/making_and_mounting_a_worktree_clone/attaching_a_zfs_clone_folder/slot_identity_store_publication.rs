@@ -247,7 +247,7 @@ pub fn publish_parent_identity_under_root_control(
     identity: &CloneFolderIdentity,
     walked: &CloneFolderIdentity,
 ) -> Result<(), StoreRefusal> {
-    let held: SlotIdentityStore = SlotIdentityStore::open_under_root_control(store)?;
+    let held: SlotIdentityStore = SlotIdentityStore::open_for_setup(store)?;
     return publish_parent_into(&held, identity, walked);
 }
 
