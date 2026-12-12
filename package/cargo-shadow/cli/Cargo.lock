@@ -417,6 +417,7 @@ version = "0.1.5-alpha.45"
 dependencies = [
  "clap",
  "flate2",
+ "libc",
  "monochromatic-dependency-catalog",
  "rustix",
  "serde_json",
