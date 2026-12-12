@@ -22,6 +22,7 @@
 //! ```
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::{
     HolderScan,
     MAXIMUM_REFUSED_LINKS_LISTED,
@@ -356,6 +357,8 @@ impl DatasetDestroyDevice for ScriptedHead {
 /// const holders = { scans: [clear, holding], asked: [] };
 /// ```
 pub struct ScriptedHolders {
+    /// Read a real service record when the test supplies a result directory.
+    pub unmount_report: Option<ScanFile>,
     /// One answer per call,
     /// the last repeated when the calls run out.
     pub answers: Vec<HolderScan>,
@@ -369,6 +372,7 @@ impl ScriptedHolders {
     /// A scan that answers the same value every time.
     pub fn always(answer: HolderScan) -> ScriptedHolders {
         return ScriptedHolders {
+            unmount_report: None,
             answers: vec![answer],
             asked: RefCell::new(Vec::new()),
             calls: Cell::new(0),
@@ -379,6 +383,7 @@ impl ScriptedHolders {
     /// then the last one again.
     pub fn in_order(answers: Vec<HolderScan>) -> ScriptedHolders {
         return ScriptedHolders {
+            unmount_report: None,
             answers,
             asked: RefCell::new(Vec::new()),
             calls: Cell::new(0),

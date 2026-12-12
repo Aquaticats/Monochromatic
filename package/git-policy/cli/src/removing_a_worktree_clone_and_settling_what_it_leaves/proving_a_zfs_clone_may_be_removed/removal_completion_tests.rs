@@ -259,6 +259,60 @@ fn the_origin_record_is_published_before_the_first_snapshot_request() {
     );
 }
 
+/// Even a successful unmount receipt cannot clear the clone without the service's matching scan.
+/// The caller sees no holder here, as in the guest with another account's private mount.
+#[test]
+fn a_missing_root_scan_stops_the_first_delete_despite_a_clear_caller_scan() {
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
+    use std::os::unix::fs::MetadataExt;
+
+    let fixture: RemovalFixture = a_fixture("missing-root-scan");
+    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    let check: Pool = the_checks_pool();
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    );
+    let reports = fixture.common().join("service-results");
+    std::fs::create_dir(&reports).expect("a directory with no service result");
+    let owner = std::fs::metadata(&reports).expect("the fixture account").uid();
+    let mut holders = ScriptedHolders::always(a_clear_scan());
+    holders.unmount_report = Some(ScanFile::at(reports, owner));
+    let settle: ScriptedSettle = ScriptedSettle::succeeding();
+    let stop: RemovalStop = complete(&TheCompletion {
+        fixture: &fixture,
+        pool: &pool,
+        check: &probe,
+        probe: &probe,
+        device: &device,
+        head: &head,
+        holders: &holders,
+        settle: &settle,
+        cancelling: None,
+        budget: the_budget(),
+    })
+    .expect_err("no service report authorises the first delete");
+    assert!(device.sent.borrow().is_empty(), "no snapshot delete");
+    assert!(head.sent.borrow().is_empty(), "no head delete");
+    let words = stop.message();
+    assert!(words.contains("No matching holder list"), "{words}");
+    assert!(words.contains(fixture.recorded().clone_dataset.as_str()), "{words}");
+    let plan = read_the_plan(fixture.common(), fixture.recorded().clone_guid).expect("the plan remains");
+    assert!(
+        plan.named_snapshots().iter().all(|snapshot| return plan
+            .current_state(snapshot.name.as_str())
+            .is_some_and(|held| return held.outcome == SnapshotOutcome::Intact)),
+        "the retained plan records no change to the snapshots"
+    );
+}
+
 #[test]
 fn a_holder_seen_before_the_first_request_stops_the_removal_and_sends_nothing() {
     let fixture: RemovalFixture = a_fixture("completion-holder-first");
