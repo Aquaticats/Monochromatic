@@ -246,23 +246,26 @@ pub enum LockBaseRead {
     ),
     /// The base holds no lockfile for that crate root,
     /// which is what a crate added since the base is.
-    /// `git_lock_reader_at` answers this state for a `git show` that stopped at its bound too,
-    /// so every version in the lockfile counts as new since the base and the check widens to all of them;
-    /// whether that stays is the third question of
-    /// `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`.
+    /// Only the `git ls-tree` behind a `git show` that did not answer can establish it:
+    /// that call succeeding and printing nothing is the one proof of absence,
+    /// and every version in the lockfile then counts as new since the base and the check widens to all of them.
     Absent,
     /// The read did not answer:
     /// a `git show` that ended any other way,
-    /// where the `git ls-tree` behind it showed that the base holds the path,
-    /// ended any other way itself,
+    /// a `git show` that stopped at its bound,
+    /// or the `git ls-tree` asked behind either of those,
+    /// which showed the base holds the path and ended any other way itself,
     /// or stopped at its bound.
-    /// A `git show` that ended that way for a path the base does not hold is `Absent`:
+    /// A `git show` that ended any other way for a path the base does not hold is `Absent`:
     /// the `git ls-tree` behind it succeeds and prints nothing.
     /// So whether the base holds a lockfile there is unknown,
     /// and the line beside the read says what happened to it.
     /// The versions new since the base are then not judged:
     /// a cargo command runs under the shim with `--locked` added,
     /// and `cargo-shadow install` and `cargo-shadow update` end `1`.
+    /// The owner chose that answer for a stop in either call on 2026-12-11
+    /// (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
+    /// "Read the base lockfile only when Git can answer").
     Unreadable,
 }
 
@@ -298,9 +301,9 @@ pub fn git_lock_reader_at(
 /// `pub(crate) fn git_lock_reader_within(root, commit, limit) -> LockReader` is the reader of `git_lock_reader_at` with the bound of both of
 /// its Git calls named by its caller.
 /// Why:
-/// A read that ends at its bound answers differently in each of the two calls:
-/// the stopped `git show` answers `Absent` at the base,
-/// and a stopped `git ls-tree` behind a read that did not answer makes the whole read `Unreadable`.
+/// A stop in either of the two calls makes the whole read `Unreadable`,
+/// and only the `git ls-tree` behind a `git show` that did not answer can establish an absence:
+/// it does so by succeeding and printing nothing.
 /// A control of either answer has to reach that bound,
 /// and the shipped bound is a minute no test may wait,
 /// so the bound travels as an argument while production passes the shipped number and keeps its behaviour.
@@ -367,23 +370,6 @@ pub(crate) fn git_lock_reader_within(
                 // `LockBaseRead::Text(...)`: the variant that carries the lockfile's own text.
                 LockBaseRead::Text(format!("{}\n", String::from_utf8_lossy(&shown.stdout)))
             }
-            // The stop's own arm: this read ended at its bound and it answers `Absent` at the base,
-            // so every version in the lockfile counts as new since the base and the check widens to all of them.
-            // The second call answers the other way (`base_lock_without_an_answer`).
-            // Whether this answer stays is the third question of
-            // `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`.
-            Err(
-                error @ RunError::TimedOut {
-                    ..
-                },
-            ) => {
-                // Macro `eprintln!`: builds or prints text (or a list) from a template.
-                eprintln!(
-                    "{WARNING_LEAD}{error}; the lockfile is treated as absent at the base, so every version in it is checked"
-                );
-                // `LockBaseRead::Absent`: the variant that means the base holds no lockfile for that crate root.
-                LockBaseRead::Absent
-            }
             Ok(shown) => {
                 // Typed binding: `what_the_read_did: String`.
                 // Macro `format!`: builds or prints text (or a list) from a template.
@@ -402,6 +388,9 @@ pub(crate) fn git_lock_reader_within(
                     limit,
                 )
             }
+            // Every other failure of the read, a stop at its bound included,
+            // asks the question below before it answers:
+            // a stop is not an absence unless the base is shown to hold no such lockfile.
             Err(error) => {
                 // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
                 // Typed binding: `what_the_read_did: String`.
@@ -425,6 +414,11 @@ pub(crate) fn git_lock_reader_within(
 /// not answer means for one lockfile,
 /// by asking `git ls-tree` whether the base holds that path at all.
 /// Why:
+/// A `git show` that stopped at its bound arrives here as surely as one that ended nonzero:
+/// neither can say whether the base holds the path,
+/// and the owner chose this same answer for both stops on 2026-12-11
+/// (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
+/// "Read the base lockfile only when Git can answer").
 /// The bound of that question is the caller's,
 /// so a control can stop it without waiting out the minute the shipped bound is.
 /// A stopped question is answered here as `Unreadable`,
