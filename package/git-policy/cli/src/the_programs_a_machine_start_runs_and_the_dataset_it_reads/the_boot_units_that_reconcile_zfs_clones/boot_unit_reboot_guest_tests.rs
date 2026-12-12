@@ -375,7 +375,18 @@ fn read() {
             );
         }
         if let Ok(slot) = std::env::var(SLOT_VARIABLE) {
-            let slot_path: PathBuf = facts().checkout.join(".claude/worktrees").join(slot);
+            let checkout: PathBuf = facts().checkout;
+            let store = crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SlotIdentityStore::open_under_root_control(
+                Path::new(crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SLOT_IDENTITY_STORE_PATH),
+            ).expect("the guest has a root-controlled identity store");
+            let held = crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::hold_the_worktrees_parent(checkout.as_path())
+                .expect("the guest holds the live worktrees parent");
+            assert_eq!(
+                store.parent().expect("boot setup recorded the parent"),
+                held.identity,
+                "the boot record names the live folder"
+            );
+            let slot_path: PathBuf = checkout.join(".claude/worktrees").join(slot);
             assert!(
                 is_mounted(slot_path.as_path()),
                 "the gate attached the idle clone at {} after the reboot",
@@ -469,19 +480,6 @@ fn zfs(arguments: &[&str]) -> String {
 }
 
 /// What:
-///  One managed clone with durable intent,
-/// made through the release writers the
-///  add route uses,
-/// so the boot has something to attach again.
-/// Why:
-///  the setup run that publishes the store's parent record belongs to plan step
-///  19's own wiring and reaches no command yet,
-///  so this phase writes that record with the same release call the sweep's own
-///  arms use,
-///  and the clone itself with `zfs clone` of the checkout dataset's snapshot
-///  under the add route's own origin prefix.
-///  Everything the boot then does is the gate's own work.
-/// What:
 ///  This boot's start-probe record,
 ///  left as the gate's own probe wrote it where it passed.
 /// Why:
@@ -541,6 +539,16 @@ fn ensure_a_passing_probe_record() {
     }
 }
 
+/// What:
+///  Prepare one clone with durable mount intent and an empty identity store.
+/// Why:
+///  Having the fixture publish the parent would hide a boot that never did.
+///  A healthy boot must record the folder before reconciling even the first clone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// cloneOne();
+/// ```
 fn clone_one() {
     let slot: String = std::env::var(SLOT_VARIABLE)
         .unwrap_or_else(|_| panic!("{SLOT_VARIABLE} names the clone's slot"));
@@ -552,17 +560,10 @@ fn clone_one() {
     ensure_a_passing_probe_record();
     let worktrees: PathBuf = checkout.join(".claude").join("worktrees");
     std::fs::create_dir_all(worktrees.as_path()).expect("the worktrees parent is made");
-    let parent: std::fs::File = std::fs::File::open(worktrees.as_path())
-        .expect("the worktrees parent opens for its identity");
-    let identity: crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::CloneFolderIdentity =
-        crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::CloneFolderIdentity::capture(&parent)
-            .expect("the parent's identity reads");
-    crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::publish_parent_identity_under_root_control(
-        Path::new(crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SLOT_IDENTITY_STORE_PATH),
-        &identity,
-        &identity,
-    )
-    .expect("the parent record is published under root control");
+    let store: &Path = Path::new(
+        crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SLOT_IDENTITY_STORE_PATH,
+    );
+    std::fs::create_dir_all(store).expect("the guest has a root-owned store for setup");
     let slot_folder: PathBuf = worktrees.join(slot.as_str());
     std::fs::create_dir_all(slot_folder.as_path()).expect("the slot folder is made");
     let pointer: String = format!(
