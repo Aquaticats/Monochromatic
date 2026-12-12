@@ -111,6 +111,25 @@ fn an_executable_owned_by_another_account_is_a_finding() {
     assert!(detail.contains("1000"), "{detail}");
 }
 
+/// The program runs as its owner and another account must not be able to rewrite it.
+#[test]
+fn the_owner_must_be_able_to_start_a_program_only_the_owner_can_write() {
+    let owner_only: u32 = 0o700;
+    let group_execute_only: u32 = 0o010;
+    let group_write: u32 = 0o020;
+    let other_write: u32 = 0o002;
+    for mode in [group_execute_only, owner_only | group_write, owner_only | other_write] {
+        let facts: HandlerInstallationFacts = HandlerInstallationFacts {
+            executable: owned_by(ROOT_MODE_EXECUTABLE_PATH, ROOT_OWNER, mode),
+            ..healthy_installation()
+        };
+        let super::CheckOutcome::Finding { field, .. } = check_handler_installation(&facts) else {
+            panic!("mode {mode:04o} should be a finding");
+        };
+        assert_eq!(field, "mode");
+    }
+}
+
 /// An installed file without an executable bit is a finding naming the mode.
 #[test]
 fn a_file_without_an_executable_bit_is_a_finding() {

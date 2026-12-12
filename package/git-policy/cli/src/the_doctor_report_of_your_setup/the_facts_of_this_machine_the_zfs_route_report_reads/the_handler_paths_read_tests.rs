@@ -72,6 +72,8 @@ fn the_installed_halves_and_the_folders_answer_their_looks() {
             mode: 0o755,
         }
     );
+    assert_eq!(handler.installation.zedlet.path, places.zedlet);
+    assert_eq!(handler.installation.zedlet.state, handler.installation.executable.state);
     assert_eq!(
         handler.configuration.file.state,
         PathState::File {
@@ -173,6 +175,47 @@ fn a_zedlets_folder_nobody_could_list_answers_an_unknown() {
     assert!(handler.wiring.other_zedlets.is_empty());
 }
 
+/// The design's relative link and the setup's absolute link reach the same installed file.
+#[test]
+fn a_relative_zed_link_answers_with_the_programs_permissions() {
+    let root: PathBuf = fixture("zed-relative");
+    let places: TheRoutePlaces = TheRoutePlaces::under(root.as_path());
+    write_the_handlers(&places);
+    let folder = places.zedlet.parent().expect("the ZED folder");
+    let relative: PathBuf = folder
+        .strip_prefix(&root)
+        .expect("the fixture contains ZED")
+        .components()
+        .map(|_| "..")
+        .collect();
+    let program = places.executable.strip_prefix(&root).expect("the fixture contains the wrapper");
+    std::fs::remove_file(&places.zedlet).expect("replace the absolute link");
+    std::os::unix::fs::symlink(relative.join(program), &places.zedlet).expect("the relative link");
+    let handler: TheHandlerPaths = the_handler_paths_read(&places, &mut Vec::new());
+    assert_eq!(handler.installation.zedlet.state, handler.installation.executable.state);
+}
+
+/// A separate program would stay behind when the wrapper is replaced.
+#[test]
+fn the_zed_entry_must_reach_the_installed_wrapper() {
+    let root: PathBuf = fixture("zed-unrelated");
+    let places: TheRoutePlaces = TheRoutePlaces::under(root.as_path());
+    write_the_handlers(&places);
+    let other: PathBuf = root.join("other");
+    std::fs::copy(&places.executable, &other).expect("another executable with the same bytes");
+    std::fs::remove_file(&places.zedlet).expect("replace the link");
+    std::fs::copy(&other, &places.zedlet).expect("a standalone copy");
+    let copied: TheHandlerPaths = the_handler_paths_read(&places, &mut Vec::new());
+    assert!(matches!(copied.installation.zedlet.state, PathState::WrongKind { .. }));
+    std::fs::remove_file(&places.zedlet).expect("replace the copy");
+    std::os::unix::fs::symlink(&other, &places.zedlet).expect("a link to the other file");
+    let wrong: TheHandlerPaths = the_handler_paths_read(&places, &mut Vec::new());
+    assert!(matches!(wrong.installation.zedlet.state, PathState::WrongKind { .. }));
+    std::fs::remove_file(&other).expect("leave a dangling link");
+    let dangling: TheHandlerPaths = the_handler_paths_read(&places, &mut Vec::new());
+    assert!(matches!(dangling.installation.zedlet.state, PathState::WrongKind { .. }));
+}
+
 /// One fixture's installed halves,
 /// its configuration and its two folders.
 fn write_the_handlers(places: &TheRoutePlaces) {
@@ -182,12 +225,9 @@ fn write_the_handlers(places: &TheRoutePlaces) {
         std::fs::Permissions::from_mode(0o755),
     )
     .expect("the executable's mode");
-    write_file(places.zedlet.as_path(), "#!/bin/sh\nexec true\n");
-    std::fs::set_permissions(
-        places.zedlet.as_path(),
-        std::fs::Permissions::from_mode(0o755),
-    )
-    .expect("the zedlet's mode");
+    let folder = places.zedlet.parent().expect("the ZED entry's folder");
+    std::fs::create_dir_all(folder).expect("the ZED folder");
+    std::os::unix::fs::symlink(&places.executable, &places.zedlet).expect("ZED starts the installed file");
     write_file(places.configuration.as_path(), "{}\n");
     for folder in [places.readiness.as_path(), places.results.as_path()] {
         std::fs::create_dir_all(folder).expect("a folder");
