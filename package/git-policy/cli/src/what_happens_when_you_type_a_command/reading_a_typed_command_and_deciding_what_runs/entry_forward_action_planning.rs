@@ -50,6 +50,8 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
     WorktreeIdentity,
     common_directory,
 };
+/// Count force flags even when a shell alias leaves the target's directory unknown.
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_plan::count_of_the_force;
 /// The worktree plans this decision reads from the resolved command.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::entry_forward_action_planning_the_worktree_plans::{
     plan_copy_destination,
