@@ -109,7 +109,7 @@ pub enum StoreRefusal {
         /// The slot that has a record.
         slot: String,
         /// The identity the winner recorded.
-        identity: CloneFolderIdentity,
+        identity: Box<CloneFolderIdentity>,
     },
     /// A slot name is not one plain folder name.
     SlotName {

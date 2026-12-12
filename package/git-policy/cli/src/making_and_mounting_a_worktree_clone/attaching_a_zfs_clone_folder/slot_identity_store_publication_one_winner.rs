@@ -218,6 +218,6 @@ pub(super) fn lose_the_race(
     return Err(StoreRefusal::SlotAlreadyRecorded {
         path: store.path().join(&slot),
         slot,
-        identity: winner,
+        identity: Box::new(winner),
     });
 }

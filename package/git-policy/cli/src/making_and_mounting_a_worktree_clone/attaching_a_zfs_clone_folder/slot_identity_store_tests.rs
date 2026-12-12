@@ -313,7 +313,7 @@ fn two_recorders_of_one_slot_publish_once_and_the_second_reads_the_first() {
         "{loser:?}"
     );
     assert!(
-        matches!(loser, StoreRefusal::SlotAlreadyRecorded { identity: ref carried, .. } if carried == &second),
+        matches!(loser, StoreRefusal::SlotAlreadyRecorded { identity: ref carried, .. } if carried.as_ref() == &second),
         "the loser carries the record that won"
     );
     assert!(
@@ -574,7 +574,7 @@ fn the_rename_fallback_s_loser_keeps_the_record_that_won() {
         "{refused:?}"
     );
     assert!(
-        matches!(refused, StoreRefusal::SlotAlreadyRecorded { identity: ref carried, .. } if carried == &winner),
+        matches!(refused, StoreRefusal::SlotAlreadyRecorded { identity: ref carried, .. } if carried.as_ref() == &winner),
         "the loser carries the record that won"
     );
     assert_eq!(
