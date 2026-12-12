@@ -31,3 +31,33 @@ fn the_bound_is_the_protocol_s_provisional_deadline() {
         "a wait of no time would never see the handler's mount"
     );
 }
+
+#[test]
+fn a_mount_after_the_deadline_cannot_finish_the_add() {
+    let root = fixture("an-add-that-never-saw-the-mount");
+    let clone = "tank/clones/topic";
+    let last = "the slot shows no mount";
+    let message = super::the_missing_mount_at_the_deadline(&root, clone, last);
+    remove(&root);
+    assert!(message.contains(clone), "{message}");
+    assert!(message.contains(last), "{message}");
+    assert!(
+        message.contains("a later mount does not finish the add"),
+        "{message}"
+    );
+    assert!(message.contains("zfs: unresolved-requests:"), "{message}");
+    #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+    {
+        assert!(message.contains("zfs-unanswered-requests"), "{message}");
+        assert!(
+            message.contains("the next Git command in this repository"),
+            "{message}"
+        );
+        assert!(message.contains("running commit server"), "{message}");
+    }
+    #[cfg(not(all(target_os = "linux", feature = "zfs-lost-event-nudge")))]
+    assert!(
+        !message.contains("the next Git command in this repository"),
+        "{message}"
+    );
+}

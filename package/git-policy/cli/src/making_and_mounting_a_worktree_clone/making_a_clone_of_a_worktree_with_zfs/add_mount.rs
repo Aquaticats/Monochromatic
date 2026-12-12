@@ -104,11 +104,30 @@ pub fn wait_for_the_mount(
         }
         std::thread::sleep(POLL_INTERVAL.min(MOUNT_WAIT.saturating_sub(started.elapsed())));
     }
-    return Err(format!(
+    return Err(the_missing_mount_at_the_deadline(slot, clone, &last));
+}
+
+/// What:
+///  The refusal when the command never saw the clone mounted at its slot.
+///
+/// Why:
+///  A pending request can outlive the add.
+///  A late mount cannot resume the interrupted work that would prepare the Git files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const message = theMissingMountAtTheDeadline(slot, clone, last);
+/// ```
+fn the_missing_mount_at_the_deadline(
+    slot: &Path,
+    clone: &str,
+    last: &str,
+) -> String {
+    return format!(
         "the clone {clone} was not mounted at {} within {} milliseconds, so the fill cannot see the clone in this command's namespace; {last}. The durable mount request stays on the clone and a later sweep may still act on it. Ways forward: read the handler's journal (`journalctl -u reconcile-git-worktree-clone-mounts.service`) and inspect the clone's mount state; do not retry the add until it has been inspected",
         slot.display(),
         MOUNT_WAIT.as_millis()
-    ));
+    );
 }
 
 /// One look at the slot's mount.
