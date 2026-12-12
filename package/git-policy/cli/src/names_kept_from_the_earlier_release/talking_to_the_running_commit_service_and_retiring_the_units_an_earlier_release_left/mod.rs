@@ -23,6 +23,8 @@
 //!   and the pause that ends at the control's release file or at its own ceiling.
 //! - `service_warm_request.rs`:
 //!   the client's one-way request to a running service to compile a repository's rules.
+//! - `service_zfs_retry_request.rs`:
+//!   a single nonblocking handoff of a claimed mount request.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -44,5 +46,9 @@ pub mod service_warm_request_control_window;
 
 /// The client's one-way request to a running service to compile a repository's rules.
 pub mod service_warm_request;
+
+/// Offer a claimed retry only to the existing worktree service.
+#[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+pub(crate) mod service_zfs_retry_request;
 
 pub mod the_earlier_releases_unit_files_and_their_markers;

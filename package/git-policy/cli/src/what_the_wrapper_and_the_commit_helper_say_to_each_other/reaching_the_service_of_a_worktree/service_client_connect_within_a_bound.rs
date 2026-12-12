@@ -198,6 +198,8 @@ impl Address {
             match error.raw_os_error() {
                 // A second connect of a socket that is already connected says so.
                 Some(libc::EISCONN) => return self.proved(descriptor),
+                // A zero budget is a single attempt. A ZFS retry may not poll a full queue.
+                _ if self.within.is_zero() => return Err(error),
                 // No room in the queue, a connect under way, or a signal that came first: each is waited for below, and the
                 //  ask is made again, because a connect into a full queue has connected nothing.
                 Some(libc::EAGAIN | libc::EINPROGRESS | libc::EALREADY | libc::EINTR) => {}
@@ -285,7 +287,7 @@ pub(crate) fn connect_within(address: &Bind) -> std::io::Result<UnixStream> {
 
 /// What:
 ///  `connect_within`,
-///  waiting no longer than `within`.
+///  waiting no longer than `within`. Zero offers the socket one attempt without polling.
 /// Why:
 ///   A caller whose own answer is waited for with a shorter bound (a status command) connects within that bound,
 /// and
