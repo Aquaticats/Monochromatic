@@ -70,10 +70,10 @@ fn still_waiting(
     name: EntryName,
     claim: &RequestEntry,
 ) -> bool {
-    if !folder.still_owns_the_claim(name,claim) {
+    if !folder.still_owns_the_claim(name, claim) {
         return false;
     }
-    if the_receipt_answers(receipts,claim) {
+    if the_receipt_answers(receipts, claim) {
         folder.remove_answered(claim);
         return false;
     }
@@ -89,9 +89,16 @@ fn still_waiting(
 /// ```ts
 /// return now - parseTime(writtenAt) > mountRequestDeadline;
 /// ```
-fn past_the_commit_window(claim: &RequestEntry, now: SystemTime) -> bool {
-    let Some(written) = instant_of_iso(&claim.written_at) else {return false;};
-    return now.duration_since(written).is_ok_and(|age| return age > PROVISIONAL_MOUNT_REQUEST_DEADLINE);
+fn past_the_commit_window(
+    claim: &RequestEntry,
+    now: SystemTime,
+) -> bool {
+    let Some(written) = instant_of_iso(&claim.written_at) else {
+        return false;
+    };
+    return now
+        .duration_since(written)
+        .is_ok_and(|age| return age > PROVISIONAL_MOUNT_REQUEST_DEADLINE);
 }
 
 /// What:
@@ -114,9 +121,13 @@ pub(crate) fn retry_a_claim<Write: FnOnce() -> NudgeResult>(
     now: SystemTime,
     read: impl FnOnce() -> NextAction<Write>,
 ) {
-    if !still_waiting(folder, receipts, name, claim) {return;}
+    if !still_waiting(folder, receipts, name, claim) {
+        return;
+    }
     let action = read();
-    if !still_waiting(folder, receipts, name, claim) {return;}
+    if !still_waiting(folder, receipts, name, claim) {
+        return;
+    }
     let outcome = match action {
         NextAction::RefusedGate => RequestOutcome::RefusedGate,
         NextAction::RefusedDevice => RequestOutcome::RefusedDevice,
@@ -130,9 +141,10 @@ pub(crate) fn retry_a_claim<Write: FnOnce() -> NudgeResult>(
             NudgeResult::Written => RequestOutcome::Nudged,
             NudgeResult::Refused => RequestOutcome::RefusedDevice,
             NudgeResult::CloneGone => RequestOutcome::CloneGone,
-        }
+        },
     };
-    if folder.record_the_nudge_result(name, claim, outcome) && outcome == RequestOutcome::CloneGone {
+    if folder.record_the_nudge_result(name, claim, outcome) && outcome == RequestOutcome::CloneGone
+    {
         folder.remove_answered(claim);
     }
 }

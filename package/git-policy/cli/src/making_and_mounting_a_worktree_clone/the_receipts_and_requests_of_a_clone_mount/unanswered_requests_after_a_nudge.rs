@@ -82,8 +82,14 @@ impl UnansweredRequests {
     /// ```ts
     /// return sameEntry(readLatestClaim(name), expected);
     /// ```
-    pub(super) fn still_owns_the_claim(&self, name: EntryName, expected: &RequestEntry) -> bool {
-        let Ok(held) = open_requests(self.path(), self.account()) else {return false;};
+    pub(super) fn still_owns_the_claim(
+        &self,
+        name: EntryName,
+        expected: &RequestEntry,
+    ) -> bool {
+        let Ok(held) = open_requests(self.path(), self.account()) else {
+            return false;
+        };
         return self.current_claim_in(&held, name).as_ref() == Some(expected);
     }
 
