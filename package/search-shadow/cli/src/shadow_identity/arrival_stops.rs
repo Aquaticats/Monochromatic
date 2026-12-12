@@ -521,21 +521,13 @@ pub fn arrival_line(
     // person's shell holds when a wrapper narrowed it.
     let path_variable: OsString = std::env::var_os("PATH").unwrap_or_default();
     let programs: Vec<PathBuf> = programs_on_path(&path_variable, looked_up);
-    // What:     `own_programs` is the list of this shadow's own name when the marker names another tool, and the empty
-    // list when the two names are the same.
-    // Why:      The entry a person has to act on is one of this shadow's own name, and the marker's list alone would
-    // name the other end of the chain only (finding M3).
-    let own_programs: Vec<PathBuf> = if looked_up == tool {
-        Vec::new()
-    } else {
-        programs_on_path(&path_variable, tool)
-    };
-    // What:     `programs_sentence` is one sentence of the marker's name, or two when this shadow runs as another.
-    // Why:      Both ends of the chain are named, and the list of the marker's name comes first because that is the
-    // start the opening describes.
-    let programs_sentence: String = if own_programs.is_empty() {
+    // What:     Give the search result for each distinct name, starting with the one the marker names.
+    // Why:      A shadow launched by its own path need not have any program of its name on PATH.
+    // The empty search is an answer the person following that end of the chain needs.
+    let programs_sentence: String = if looked_up == tool {
         programs_text(looked_up, &programs)
     } else {
+        let own_programs: Vec<PathBuf> = programs_on_path(&path_variable, tool);
         format!(
             "{} {}",
             programs_text(looked_up, &programs),
