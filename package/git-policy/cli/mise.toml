@@ -144,6 +144,14 @@ run = "cargo clippy --locked --offline --all-targets --features test-only-switch
 # The nudge on Git commands is compiled only where its switch is on, and the gate's Clippy step compiles without a feature,
 # so this task is what lints the lines only that build has
 # (doc/how-to-write-this-packages-code-and-tests.md, "A round runs no whole container gate").
+[tasks."native:build:zfs-retry-measurement"]
+description = "Build an optimized Git for disposable retry measurements with explicit test delays. Never install or release this executable."
+run = "cargo build --locked --offline --release --bin monochromatic-git-policy-cli --features zfs-lost-event-nudge,test-only-switches"
+
+[tasks."native:clippy:zfs-retry-measurement"]
+description = "Check the measurement build including its test-only inputs"
+run = "cargo clippy --locked --offline --all-targets --features zfs-lost-event-nudge,test-only-switches -- -D warnings"
+
 [tasks."native:clippy:zfs-lost-event-nudge"]
 description = "Lint the build that turns the nudge on Git commands on"
 run = "cargo clippy --locked --offline --all-targets --features zfs-lost-event-nudge -- -D warnings"
