@@ -264,3 +264,8 @@ pub(super) fn offer_the_claim(
 #[cfg(test)]
 #[path = "unanswered_requests_nudge_tests.rs"]
 mod tests;
+
+/// The measurement executable alone accepts explicitly chosen test delays.
+#[cfg(all(test,feature="test-only-switches"))]
+#[path = "unanswered_requests_measurement_inputs_tests.rs"]
+mod measurement_inputs;
