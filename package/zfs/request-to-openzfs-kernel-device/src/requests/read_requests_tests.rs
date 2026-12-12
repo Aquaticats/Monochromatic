@@ -1,5 +1,5 @@
 //! What:
-//!  The device-free proof of the five read requests:
+//!  The device-free proof of the read requests:
 //! the operation,
 //! the target
 //!  in `zc_name`,
@@ -17,6 +17,20 @@ use crate::nvlist::{
     NvData,
     NvList,
 };
+
+/// The pool and its root dataset have the same name and different request numbers.
+#[test]
+fn the_pool_properties_read_is_distinct_from_the_root_dataset_read() {
+    let pool: &str = "pool";
+    let properties: Request = pool_get_props(pool).expect("the pool name fits");
+    let root: Request = objset_stats(pool).expect("the root dataset name fits");
+    assert_eq!(properties.operation(), Operation::PoolGetProps);
+    assert_ne!(properties.operation(), root.operation());
+    assert_eq!(properties.command().name(), root.command().name());
+    assert!(properties.input_bytes().is_empty());
+    assert_eq!(properties.command().zc_nvlist_src, 0);
+    assert!(pool_get_props("pool\0another").is_err());
+}
 
 #[test]
 fn objset_stats_names_the_dataset_and_carries_no_input() {

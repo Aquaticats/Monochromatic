@@ -57,6 +57,11 @@ fn listing_the_clone_parent_returns_every_child_and_then_its_end() {
     let first: String = pool.clone_of(&origin, "first");
     let second: String = pool.clone_of(&origin, "second");
     let device: ZfsDevice = ZfsDevice::open().expect("the fixture has the device");
+    let guid: String = fixture.zpool(&["get", "-H", "-o", "value", "guid", &pool.name]);
+    let root: DatasetIdentity = device.objset_stats(&pool.name).expect("the pool's root dataset");
+    let live: u64 = device.pool_guid(&pool.name).expect("the storage pool's GUID");
+    assert_eq!(live.to_string(), guid.trim());
+    assert_ne!(live, root.stats.dds_guid);
     let names: Vec<String> = listing_names(|cursor| {
         return device.dataset_list_next(&pool.clones, cursor);
     });

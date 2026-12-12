@@ -16,7 +16,7 @@ use super::*;
 
 #[test]
 fn every_request_number_is_the_openzfs_one() {
-    let expected: [(Operation, u64); 12] = [
+    let expected: [(Operation, u64); Operation::ALL.len()] = [
         (Operation::ObjsetStats, 0x5a12),
         (Operation::DatasetListNext, 0x5a14),
         (Operation::SnapshotListNext, 0x5a15),
@@ -24,6 +24,7 @@ fn every_request_number_is_the_openzfs_one() {
         (Operation::Destroy, 0x5a18),
         (Operation::Promote, 0x5a22),
         (Operation::Snapshot, 0x5a23),
+        (Operation::PoolGetProps, 0x5a27),
         (Operation::GetFsacl, 0x5a29),
         (Operation::DestroySnaps, 0x5a3b),
         (Operation::Clone, 0x5a42),
