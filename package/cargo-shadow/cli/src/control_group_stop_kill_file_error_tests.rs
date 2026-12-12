@@ -23,30 +23,55 @@ use std::io;
 /// Check which signal ended the only real process in the fixture.
 use std::os::unix::process::ExitStatusExt;
 /// Pass the fixture directory to the child without sharing a control group.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Start a process that is safe to signal and reap.
-use std::process::{Child, Command};
+use std::process::{
+    Child,
+    Command,
+};
 /// Keep the stop clock independent of scheduling.
-use std::time::{Duration, Instant};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// The platform supplies both the error number and the signal number.
 use rustix::io::Errno;
 use rustix::process::Signal;
 
 /// The production stop and its answers.
-use super::{StopReading, report::StopReport, report::members::MemberStanding};
+use super::{
+    StopReading,
+    report::StopReport,
+    report::members::MemberStanding,
+};
 /// The stop uses its ordinary bound. The sleeper must outlive the test.
-use crate::bounded_run::{QUIESCE_BOUND, STALL_CEILING};
+use crate::bounded_run::{
+    QUIESCE_BOUND,
+    STALL_CEILING,
+};
 /// Use the same observation bound as the real cgroup tests.
 use crate::cgroup_test_support::STATE_WAIT;
 /// Exercises the production group's stop in a private directory.
 use crate::control_group::ControlGroup;
 /// The ordinary bounded wait for a child this control started.
-use crate::control_group_route_child_runs::{Reap, reap_within};
+use crate::control_group_route_child_runs::{
+    Reap,
+    reap_within,
+};
 /// Alter either the kill write or the proof of absence in the child.
-use crate::failpoints::{Point, arm};
+use crate::failpoints::{
+    Point,
+    arm,
+};
 /// Read the standard error of a single repeat of the current test.
-use crate::test_scratch::probe_test_in_a_child::{is_the_child, the_same_test_in_a_child};
+use crate::test_scratch::probe_test_in_a_child::{
+    is_the_child,
+    the_same_test_in_a_child,
+};
 /// A fresh parent directory keeps the tests independent.
 use crate::test_scratch::scratch;
 
@@ -102,12 +127,23 @@ impl StopReading for Observation {
         return self.at;
     }
 
-    fn standing(&self, _pid: i32, _deadline: Instant) -> MemberStanding {
+    fn standing(
+        &self,
+        _pid: i32,
+        _deadline: Instant,
+    ) -> MemberStanding {
         panic!("an immediately empty group needs no straggler inspection")
     }
 
-    fn wait(&self, _events: &fs::File, _span: Duration) -> io::Result<()> {
-        assert!(!self.waited.replace(true), "waited again after the empty notification");
+    fn wait(
+        &self,
+        _events: &fs::File,
+        _span: Duration,
+    ) -> io::Result<()> {
+        assert!(
+            !self.waited.replace(true),
+            "waited again after the empty notification"
+        );
         return fs::write(&self.events, EMPTY);
     }
 }
@@ -179,8 +215,13 @@ fn stop_in_child(expect_wait: bool) -> io::Result<StopReport> {
 /// ```ts
 /// const stderr = await runChild({ directory, injectNoDevice });
 /// ```
-fn hear_stop(root: &Path, no_device: bool) -> String {
-    let directory = root.to_str().expect("the test's temporary directory is text");
+fn hear_stop(
+    root: &Path,
+    no_device: bool,
+) -> String {
+    let directory = root
+        .to_str()
+        .expect("the test's temporary directory is text");
     let mode = if no_device { "yes" } else { "no" };
     return the_same_test_in_a_child(
         STATE_WAIT,
@@ -198,7 +239,11 @@ fn hear_stop(root: &Path, no_device: bool) -> String {
 /// expect(stderr).toContain(error.message);
 /// expect(stderr).toContain(scope.directory);
 /// ```
-fn check_failure(heard: &str, scope: &ControlGroup, no_device: bool) {
+fn check_failure(
+    heard: &str,
+    scope: &ControlGroup,
+    no_device: bool,
+) {
     let refused = if no_device {
         io::Error::from_raw_os_error(Errno::NODEV.raw_os_error())
     } else {
@@ -207,7 +252,10 @@ fn check_failure(heard: &str, scope: &ControlGroup, no_device: bool) {
             .open(scope.directory().join("cgroup.kill"))
             .expect_err("a directory cannot be opened for writing")
     };
-    let prefix = format!("cgroup.kill of {} could not be written ({refused})", scope.directory().display());
+    let prefix = format!(
+        "cgroup.kill of {} could not be written ({refused})",
+        scope.directory().display()
+    );
     assert_eq!(heard.matches(&prefix).count(), 1, "{heard}");
 }
 
@@ -253,7 +301,10 @@ fn a_confirmed_empty_group_silences_only_the_missing_device_error() {
 }
 
 /// The ordinary race is quiet. The other error survives without a claim of signals.
-fn check_quiet_race(root: &Path, scope: &ControlGroup) {
+fn check_quiet_race(
+    root: &Path,
+    scope: &ControlGroup,
+) {
     let refused = hear_stop(root, false);
     check_failure(&refused, scope, false);
     assert!(!refused.contains(FALLBACK), "{refused}");
@@ -334,20 +385,30 @@ fn a_populated_group_keeps_the_warning_and_signals_the_member_after_either_error
     for no_device in [false, true] {
         let root = scratch();
         let scope = refuse_kill(root.path());
-        fs::write(scope.directory().join("cgroup.events"), POPULATED).expect("report a live member");
+        fs::write(scope.directory().join("cgroup.events"), POPULATED)
+            .expect("report a live member");
         let mut member = Member(
             Command::new("sleep")
                 .arg(STALL_CEILING.as_secs().to_string())
                 .spawn()
                 .expect("start a member the stop can signal"),
         );
-        fs::write(scope.directory().join("cgroup.procs"), format!("{}\n", member.0.id()))
-            .expect("list only the sleeper in this group");
+        fs::write(
+            scope.directory().join("cgroup.procs"),
+            format!("{}\n", member.0.id()),
+        )
+        .expect("list only the sleeper in this group");
         let heard = hear_stop(root.path(), no_device);
         check_failure(&heard, &scope, no_device);
         assert_eq!(heard.matches(FALLBACK).count(), 1, "{heard}");
-        assert!(matches!(reap_within(&mut member.0, Instant::now() + STATE_WAIT), Reap::Reaped));
-        let status = member.0.wait().expect("read the cached status of the reaped child");
+        assert!(matches!(
+            reap_within(&mut member.0, Instant::now() + STATE_WAIT),
+            Reap::Reaped
+        ));
+        let status = member
+            .0
+            .wait()
+            .expect("read the cached status of the reaped child");
         assert_eq!(status.signal(), Some(Signal::KILL.as_raw()));
     }
 }
