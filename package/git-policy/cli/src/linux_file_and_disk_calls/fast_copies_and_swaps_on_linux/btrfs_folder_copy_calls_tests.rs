@@ -314,6 +314,9 @@ fn a_positive_ioctl_answer_is_not_a_failure() {
     );
 }
 
+/// The fixture's change falls after its tree generation and differs from its creation.
+const STATED_CHANGE: u64 = STATED_RECORD.generation + 1;
+
 /// What:
 ///  The record a stated answer fills:
 /// an identity,
@@ -326,13 +329,12 @@ fn a_positive_ioctl_answer_is_not_a_failure() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const STATED_RECORD = { uuid: [3, ...], parentUuid: [5, ...], generation: 11, transidAtChange: 12, transidAtCreation: 13 };
+/// const STATED_RECORD = { uuid: [3, ...], parentUuid: [5, ...], generation: 11, transidAtCreation: 13 };
 /// ```
 const STATED_RECORD: SubvolumeInfo = SubvolumeInfo {
     uuid: [3u8; 16],
     parent_uuid: [5u8; 16],
     generation: 11,
-    transid_at_change: 12,
     transid_at_creation: 13,
 };
 
@@ -351,7 +353,7 @@ fn filled(answered: libc::c_int) -> impl FnOnce(&mut SubvolumeInfoArgs) -> libc:
         arguments.uuid = STATED_RECORD.uuid;
         arguments.parent_uuid = STATED_RECORD.parent_uuid;
         arguments.generation = STATED_RECORD.generation;
-        arguments.ctransid = STATED_RECORD.transid_at_change;
+        arguments.ctransid = STATED_CHANGE;
         arguments.otransid = STATED_RECORD.transid_at_creation;
         return answered;
     };
@@ -370,24 +372,24 @@ fn filled(answered: libc::c_int) -> impl FnOnce(&mut SubvolumeInfoArgs) -> libc:
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(recordFromAnswer(operation, path, filled(1))).toEqual(STATED_RECORD);
-/// expect(recordFromAnswer(operation, path, filled(0))).toEqual(STATED_RECORD);
+/// expect(recordFromAnswer(operation, path, filled(1))).toEqual([STATED_RECORD, STATED_CHANGE]);
+/// expect(recordFromAnswer(operation, path, filled(0))).toEqual([STATED_RECORD, STATED_CHANGE]);
 /// expect(() => recordFromAnswer(operation, path, filled(-1))).toThrow();
 /// ```
 #[test]
 fn answers_of_one_and_zero_return_the_subvolume_record_and_a_negative_answer_fails() {
     let operation: &'static str = "BTRFS_IOC_GET_SUBVOL_INFO";
     let path: PathBuf = PathBuf::from("/the/subvolume/the/answer/is/stated/for");
-    let on_one: SubvolumeInfo = record_from_answer(operation, path.as_path(), filled(1))
+    let on_one = record_from_answer(operation, path.as_path(), filled(1))
         .expect("an answer of one is the request's own value, not a failure");
     assert_eq!(
-        on_one, STATED_RECORD,
+        on_one, (STATED_RECORD, STATED_CHANGE),
         "the record is the structure the request filled"
     );
-    let on_zero: SubvolumeInfo = record_from_answer(operation, path.as_path(), filled(0))
+    let on_zero = record_from_answer(operation, path.as_path(), filled(0))
         .expect("an answer of zero is a success");
     assert_eq!(
-        on_zero, STATED_RECORD,
+        on_zero, (STATED_RECORD, STATED_CHANGE),
         "an answer of zero fills the record the same way"
     );
     let failure: PrimitiveError = record_from_answer(operation, path.as_path(), filled(-1))

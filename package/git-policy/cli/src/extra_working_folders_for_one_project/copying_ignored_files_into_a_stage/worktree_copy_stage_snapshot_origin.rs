@@ -81,14 +81,14 @@ pub fn origin_of_the_source(
 ) -> Option<SnapshotOrigin> {
     let source: crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::SubvolumeInfo =
         crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_info(source_root).ok()?;
-    let journal: crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::SubvolumeInfo =
-        crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_info(
+    let (journal, change) =
+        crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_info_and_change(
             crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal::journal_root(common_dir).as_path(),
         )
         .ok()?;
     return Some(SnapshotOrigin {
         parent: source.uuid,
-        after: journal.generation.max(journal.transid_at_change.checked_sub(1)?),
+        after: journal.generation.max(change.checked_sub(1)?),
     });
 }
 

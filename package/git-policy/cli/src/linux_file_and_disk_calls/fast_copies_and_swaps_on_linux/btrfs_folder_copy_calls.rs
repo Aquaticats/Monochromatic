@@ -427,7 +427,7 @@ pub fn snapshot_create_at(
 ///  The facts the subvolume's own record gives about it:
 /// its identity,
 /// the subvolume it is a snapshot of,
-/// its committed tree generation, its change transaction,
+/// its committed tree generation,
 /// and the transaction that created it.
 /// Why:
 ///   A command that records which snapshot it is about to make needs these facts before the object exists and after it,
@@ -436,7 +436,7 @@ pub fn snapshot_create_at(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SubvolumeInfo = { uuid: Uint8Array /* 16 */; parentUuid: Uint8Array /* 16 */; generation: bigint; transidAtChange: bigint; transidAtCreation: bigint };
+/// type SubvolumeInfo = { uuid: Uint8Array /* 16 */; parentUuid: Uint8Array /* 16 */; generation: bigint; transidAtCreation: bigint };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct SubvolumeInfo {
@@ -447,8 +447,6 @@ pub struct SubvolumeInfo {
     pub parent_uuid: [u8; 16],
     /// The generation of the subvolume's tree, which can lag a durable write.
     pub generation: u64,
-    /// The transaction of the last change, including a change in the current transaction.
-    pub transid_at_change: u64,
     /// The transaction that created this subvolume.
     pub transid_at_creation: u64,
 }
@@ -491,7 +489,7 @@ fn record_from_answer(
     operation: &'static str,
     path: &Path,
     answer_the_request: impl FnOnce(&mut SubvolumeInfoArgs) -> libc::c_int,
-) -> Result<SubvolumeInfo, PrimitiveError> {
+) -> Result<(SubvolumeInfo, u64), PrimitiveError> {
     // SAFETY: `SubvolumeInfoArgs` is plain integers and bytes, so the all-zero value is a valid value.
     let mut arguments: SubvolumeInfoArgs = unsafe { std::mem::zeroed() };
     // What: the answer the caller's request gave, read once.
@@ -500,13 +498,13 @@ fn record_from_answer(
     if is_a_failure(&answered) {
         return Err(PrimitiveError::last_os_error(operation, path));
     }
-    return Ok(SubvolumeInfo {
+    let info = SubvolumeInfo {
         uuid: arguments.uuid,
         parent_uuid: arguments.parent_uuid,
         generation: arguments.generation,
-        transid_at_change: arguments.ctransid,
         transid_at_creation: arguments.otransid,
-    });
+    };
+    return Ok((info, arguments.ctransid));
 }
 
 /// What:
@@ -526,6 +524,21 @@ fn record_from_answer(
 /// const info = await subvolumeInfo(path); // { uuid, parentUuid, generation, transidAtCreation }
 /// ```
 pub fn subvolume_info(path: &Path) -> Result<SubvolumeInfo, PrimitiveError> {
+    let (info, _) = subvolume_info_and_change(path)?;
+    return Ok(info);
+}
+
+/// What:
+///  Return the public record and the transaction of the last change from one kernel answer.
+/// Why:
+///  Only the interrupted snapshot check needs the change transaction.
+///  It can advance before a tree generation catches up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [subvolume, changedIn] = subvolumeInfoAndChange(journal);
+/// ```
+pub(crate) fn subvolume_info_and_change(path: &Path) -> Result<(SubvolumeInfo, u64), PrimitiveError> {
     let operation: &'static str = "BTRFS_IOC_GET_SUBVOL_INFO";
     let directory: File = open_directory(path, operation)?;
     // What: the request itself, handed to the one reader so this call site never holds its answer.
