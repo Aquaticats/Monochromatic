@@ -3903,8 +3903,10 @@ A later request can leave the file for the next trigger.
 Boot reconciliation clears the pending file and runs without waiting for the event claim.
 Each pass still has to claim each worktree before changing it.
 
-Check `journalctl -u zfs-zed.service` for the handler's decisions.
-It also writes to standard error.
+Read the root handler's decisions with `journalctl --boot --identifier=monochromatic-git-policy-cli _UID=0`.
+Use `journalctl --boot --unit=zfs-zed.service` for the daemon's own messages.
+A short invocation can leave a decision without a service name in the journal.
+The handler also writes to standard error.
 Failure to send to the journal or to use the sweep records does not prevent a pass.
 The time budget and automatic Git retries still need measurements.
 

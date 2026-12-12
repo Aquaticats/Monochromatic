@@ -988,11 +988,16 @@ Still owed:
   in `doc/planning/cli-git-zfs-private-propagation-guest-measurements.md`,
   and whether the trigger stays is still the project's to decide,
   which neither that page nor this one does.
-- The AppArmor rules in `/etc/apparmor.d/local/zed`
-  and the ordering arms of a live ZED (replay,
-  dropped events,
-  concurrent zedlets,
-  stale receipts and a pending unmount across a restart) belong to the lost-event rounds and run nowhere yet.
+- The [release checks][event-checks] covered ZED restart,
+  an unrelated event,
+  overlapping sweeps,
+  stale receipts and pending removal in a disposable guest.
+  A separate test of the ordering used the test binary with real ZED and a stand-in for the sweep body.
+  Check the workstation's `/etc/apparmor.d/local/zed` and delivery here before relying on it.
+  Use `journalctl --boot --identifier=monochromatic-git-policy-cli _UID=0` for decisions.
+  Read `journalctl --boot --unit=zfs-zed.service` for ZED's starts and stops.
+  A decision can lack a service field.
+  Compare the dataset and time of the change to the handler's report.
 - This page has not been run on this machine:
   the owner chooses the moment,
   and the migration,
@@ -1000,3 +1005,5 @@ Still owed:
   the flag and the units wait on that moment,
   then the agent runs them,
   by the answers the Status section cites.
+
+[event-checks]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md

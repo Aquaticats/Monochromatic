@@ -11301,7 +11301,10 @@ The per-slot claim still protects each clone.
 
 The handler sends the filter decision and sweep answer to the system journal and to standard error.
 The journal socket is nonblocking.
-Use `journalctl -u zfs-zed.service` to read a ZED invocation.
+Use `journalctl --boot --identifier=monochromatic-git-policy-cli _UID=0` for root decisions.
+This includes manual invocations.
+Match the event and dataset to the invocation under investigation.
+The daemon's own unit log can omit decisions that lack a recorded service name.
 The pass time budget is off until the measurements in step 22.
 
 The texts are read by a real manager only in a guest.

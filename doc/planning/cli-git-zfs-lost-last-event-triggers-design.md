@@ -4148,6 +4148,13 @@ so V17 and V18 sit beside the entries they belong with.
 
 ### V8. Where a ZED-started handler's decisions are recorded
 
+Verification at 2026-12-12T19:05:00+00:00 supersedes the unit filter in the design examples.
+Read root decisions with `journalctl --boot --identifier=monochromatic-git-policy-cli _UID=0`.
+The [guest check][zed-journal] found a decision with no service field.
+A line about a time budget is still an example until the measurement enables it.
+
+[zed-journal]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
+
 - A,
   adopted:
   the handler writes its own lines to journald as well as to standard error,
