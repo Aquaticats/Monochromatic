@@ -26,13 +26,15 @@ and the units.
 The owner chooses the moment,
 and the reboot stays the owner's own to choose.
 
-The pieces this page installs are built in
-`package/git-policy/cli/src/native/checkout_boot_units/`
-(the unit and drop-in texts)
-and `package/git-policy/cli/src/native/checkout_underlay_entry/`
-(the immutable entry's verdict),
-and the recording command is the wrapper's own
-`zfs-root record-checkout` mode.
+The boot sources now live under `package/git-policy/cli/src/`
+in `the_programs_a_machine_start_runs_and_the_dataset_it_reads/`.
+The wrapper's `zfs-root record-checkout` mode records the checkout.
+
+- At 2026-12-10T01:55:37-05:00 the unit and drop-in texts moved from `native/checkout_boot_units/`
+  to `the_boot_units_that_reconcile_zfs_clones/`.
+- The verdict for the immutable entry left `native/checkout_underlay_entry/` at 2026-12-07T21:16:06-05:00.
+  It reached `the_dataset_the_checkout_sits_on/underlay_entry_verdict.rs` at 2026-12-10T01:58:15-05:00.
+
 The design this page follows is
 `doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 "One-time move and checkout boot protection" and "Boot and shutdown unit",
@@ -481,6 +483,33 @@ the checkout was mounted and the gate ran again,
 both checks and `zfs: readiness` passed.
 Do not initialize a repository in the exposed directory or write there while the checkout is absent.
 
+### Compare the pool with the installed wrapper's report
+
+Codex verified this distinction in a disposable pool at 2026-12-11T19:28:52-05:00.
+For this machine's planned layout run the following from the mounted checkout.
+The account needs permission to read the pool and root dataset.
+
+```sh
+# doc/runbook/zfs-checkout-migration-and-boot-setup.md
+git monochromatic-git-policy-cli doctor
+zpool get -H -o value guid zpcachyos
+zfs get -H -p -o value guid zpcachyos
+```
+
+The GUID in `zfs: pool: pass` must match the `zpool` answer.
+The `zfs` answer belongs to the root dataset.
+An older wrapper can report a pass while printing that dataset's GUID instead.
+If the pool value is missing or differs,
+stop before using the route and check the installed build and pool.
+Preserve existing worktrees and their records.
+[The pool identity report](../../package/git-policy/cli/doc/zfs-pool-and-root-dataset-identities.md)
+shows how to check them without forcing removal.
+
+The source of the machine readings moved out of `package/git-policy/cli/src/native/machine_route_facts/`
+at 2026-12-10T02:04:26-05:00.
+See `the_facts_of_this_machine_the_zfs_route_report_reads/`
+under `package/git-policy/cli/src/the_doctor_report_of_your_setup/`.
+
 ## Give the startup probe its empty snapshot
 
 Codex checked this sequence in a disposable encrypted pool on 2026-12-11T15:50:38-05:00.
@@ -773,8 +802,7 @@ Still owed:
   the checkout's own dataset,
   the boot setup's plan and files,
   the boot findings and the immutable covered entry among them
-  (`package/git-policy/cli/src/native/machine_route_facts/`,
-  `SPEC.md`,
+  (see `SPEC.md`,
   "The ZFS route's checks"),
   and the record's line came in `96625da5c5` (2026-12-07T07:26:01-05:00).
   A run read the report on a checkout this page's migration made,
