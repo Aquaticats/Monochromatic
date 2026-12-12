@@ -13,7 +13,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(done.lines()[0]).toContain('nothing was destroyed and every snapshot survives');
+//! expect(done.lines()[0]).toContain('this attempt destroyed no snapshots');
 //! ```
 
 use super::{
@@ -108,7 +108,7 @@ fn a_cancellation(
 }
 
 #[test]
-fn an_arm_that_destroyed_nothing_says_every_snapshot_survives() {
+fn an_empty_destroyed_list_does_not_promise_that_history_from_prior_attempts_survived() {
     for stop in [
         WhereItStopped::BeforeTheMove,
         WhereItStopped::InStaging,
@@ -124,10 +124,11 @@ fn an_arm_that_destroyed_nothing_says_every_snapshot_survives() {
             &["mnt:[4026532396] holds the clone"],
         );
         let text: String = done.lines().join("\n");
-        assert!(
-            text.contains("nothing was destroyed and every snapshot survives"),
-            "{stop:?}: {text}"
-        );
+        assert!(text.contains("this attempt destroyed no snapshots"), "{stop:?}: {text}");
+        assert!(!text.contains("every snapshot survives"), "{stop:?}: {text}");
+        if stop == WhereItStopped::InStaging {
+            assert!(text.contains("previous removal"), "{text}");
+        }
         assert!(text.contains("mounted at its slot"), "{stop:?}: {text}");
         assert!(
             text.contains("mnt:[4026532396] holds the clone"),
