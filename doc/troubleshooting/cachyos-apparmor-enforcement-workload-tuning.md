@@ -4788,3 +4788,34 @@ Not yet exercised:
 live Dolphin cancellation firing `signal (receive) set=(term, kill) peer=dolphin`,
 browser playback in `firefox` or `helium`,
 and a cold boot loading the rebuilt early-policy cache.
+
+## Git on the Btrfs test mount at 2026-12-12T05:28:33+00:00
+
+The Git wrapper's Btrfs checks use a private fixture root on the existing Btrfs mount.
+The `git` profile already covered home scratch.
+The mounted root resolved under `/mnt/encrypted/temp/agent/`.
+Real Git failed at `git init --quiet --initial-branch=main` with `.git: Permission denied`.
+The audit log at `/var/log/audit/audit.log` recorded events `148117` and `148118`,
+both `apparmor="DENIED" operation="mkdir" profile="git"` for the test repositories' `.git/` directories.
+
+Codex added this owner-only rule to the local include,
+which `/etc/apparmor.d/git` loads.
+It allows work inside these test directories and links between files there.
+It grants no executable permission.
+
+```apparmor
+# /etc/apparmor.d/local/git
+owner /mnt/encrypted/temp/agent/wrapper-removal-and-copy-controls-*/** rwlk -> /mnt/encrypted/temp/agent/wrapper-removal-and-copy-controls-*/**,
+```
+
+Codex reloaded the enforcing profile,
+then ran `apparmor_parser --replace --skip-read-cache --write-cache --show-cache /etc/apparmor.d/git`.
+The parser reported a cache write and `aa-status` listed `git` in enforce mode.
+With `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED` unset and the same `CLI_GIT_TEST_ROOT`,
+the package's `native:test:host` passed both original failures.
+They were `btrfs_a_ladder_step_that_waits_on_a_filter_ends_at_its_ceiling`
+and `btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree`.
+The checks used disposable fixtures on the mount with `user_subvol_rm_allowed`.
+No reboot or mount change was needed.
+Cold boot remains untested.
+This record is unapproved.
