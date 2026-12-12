@@ -12,8 +12,7 @@ two controls in `git_fallback_tests.rs` failed.
 - `a_git_that_outlives_its_bound_is_stopped_and_named` printed `5.319330824s`
   at the assertion on elapsed time in the original run.
 - `a_timeout_in_the_sequential_fallback_is_reported_not_skipped` expected a timeout.
-  Cargo shadow instead reported
-  `the members of the process group could not be shown gone within 5s`.
+  Cargo shadow reported `the members of the process group could not be shown gone within 5s`.
 
 The first run passed 66 of 68 selected tests.
 The pod's process table showed 204 zombies.
