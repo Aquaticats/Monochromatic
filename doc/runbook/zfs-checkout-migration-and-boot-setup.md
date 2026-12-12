@@ -35,11 +35,9 @@ The wrapper's `zfs-root record-checkout` mode records the checkout.
 - The verdict for the immutable entry left `native/checkout_underlay_entry/` at 2026-12-07T21:16:06-05:00.
   It reached `the_dataset_the_checkout_sits_on/underlay_entry_verdict.rs` at 2026-12-10T01:58:15-05:00.
 
-The design this page follows is
-`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+The design this page follows is `doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 "One-time move and checkout boot protection" and "Boot and shutdown unit",
-with the owner's answers in
-`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`
+with the owner's answers in `doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`
 and `doc/decision/cli-git-zfs-checkout-propagation-repair.md`.
 
 ## What this page changes
@@ -47,8 +45,7 @@ and `doc/decision/cli-git-zfs-checkout-propagation-repair.md`.
 - Two sibling datasets under the home dataset:
   `monochromatic-git-checkout`,
   mounted at the checkout path,
-  and the unmounted container
-  `monochromatic-git-worktree-clone-datasets`.
+  and the unmounted container `monochromatic-git-worktree-clone-datasets`.
 - The empty startup source `zpcachyos/nosnap/git-worktree-probe@ready`.
 - The immutable flag on the checkout path's covered entry in the home underlay.
 - `snapdir=disabled` on both datasets,
@@ -154,16 +151,14 @@ in the record's section "Two answers of 2026-12-07".
 
     **Corrected 2026-11-27:**
     the name carried the day the page was written,
-    so a second run on another day failed on an existing snapshot or named one a
-    reader could not tell from the first.
+    so a second run on another day failed on an existing snapshot or named one a reader could not tell from the first.
     The name is the day the operator runs the step,
     and the second command lists the snapshots the parent holds.
 
     Keep the snapshot until the checkout,
     every linked worktree and every nested mount pass the checks below.
     A rollback to a snapshot taken before the immutable flag also removes the flag,
-    which is why the
-    protection is verified after a rollback and not only at installation.
+    which is why the protection is verified after a rollback and not only at installation.
 
 5.  Confirm the copies' free space covers the measured bytes plus a margin:
 
@@ -189,11 +184,9 @@ sudo zfs create -o mountpoint=legacy -o canmount=off \
 ```
 
 **Corrected 2026-11-27:**
-the checkout dataset was made with
-`-o mountpoint=<the checkout path>`,
+the checkout dataset was made with `-o mountpoint=<the checkout path>`,
 which mounts it over the very tree the next section has to read,
-and "Copy the checkout" then created the same dataset a second time at a
-temporary mount point,
+and "Copy the checkout" then created the same dataset a second time at a temporary mount point,
 which answers `cannot create ...: dataset already exists` and stops the page.
 The dataset is made once,
 at the staging mount point the copy and verify steps use,
@@ -206,8 +199,7 @@ temporary folder there and uses that name throughout.
 "What hiding comes to,
 answered 2026-11-23").
 It exists from OpenZFS 2.3.0 on,
-and where the loaded module refuses the value the two commands fail
-with the module's own error.
+and where the loaded module refuses the value the two commands fail with the module's own error.
 Read that as the answer it is:
 this module cannot hide the snapshot directories,
 the mount table's bound is all that stands in their place,
@@ -242,8 +234,7 @@ sudo rsync --archive --hard-links --acls --xattrs --numeric-ids --one-file-syste
 ```
 
 **Corrected 2026-11-27:**
-the `zfs create` at the head of this block made the
-dataset a second time,
+the `zfs create` at the head of this block made the dataset a second time,
 and the previous section now makes it once.
 
 `--one-file-system` keeps the nested dataset's contents out of the copy,
@@ -284,22 +275,19 @@ sudo mount --make-rprivate /home/user/Monochromatic
 ```
 
 **Corrected 2026-11-27:**
-the `sudo umount /home/user/Monochromatic` this block
-began with answers `not mounted` and stops a run under `set -e`:
+the `sudo umount /home/user/Monochromatic` this block began with answers `not mounted` and stops a run under `set -e`:
 the tree being replaced is a folder of the home dataset,
 and only the dataset the two `zfs` lines mount is a mount of its own.
 Its folders stay where they are and the new dataset hides them,
 which is what the covered entry below is set on.
-The `mount --make-rprivate` line is here because a mount made by hand comes up
-shared:
+The `mount --make-rprivate` line is here because a mount made by hand comes up shared:
 until the boot units exist nothing else makes the checkout private.
 
 The checkout's own mount is `shared` on this host's home dataset until the boot unit makes it private,
 and a mount made by hand comes up shared again.
 That is what the propagation unit and the boot unit's first act exist for;
 they are installed below,
-and until then a clone attached under a shared checkout is copied into every
-other mount namespace.
+and until then a clone attached under a shared checkout is copied into every other mount namespace.
 
 Reopen the watches and the sessions the move stopped only after the checks pass.
 
@@ -345,8 +333,7 @@ The `umount` named a path that is not a mount,
 the `zfs mount` of the home dataset answers `filesystem already mounted`
 because that dataset was never unmounted,
 and the covered entry keeps the immutable flag the section below sets,
-so a person who rolled back found the folder they had to fill again was
-unchanged only because it was still flagged.
+so a person who rolled back found the folder they had to fill again was unchanged only because it was still flagged.
 The guest unmounted the dataset by its checkout path.
 The `chattr -i` is the flag's own removal,
 which a person runs before the path may be used as a folder again.
@@ -396,29 +383,24 @@ with the key unloaded,
 `zfs mount -a` exits zero and mounts nothing,
 and the checkout's `keystatus` stays `unavailable`,
 so a boot with no key provider comes up with no checkout,
-and the gate then refuses for the checkout's own state rather than for its
-ordering.
+and the gate then refuses for the checkout's own state rather than for its ordering.
 
 Name the unit the machine loads keys with,
-because the gate's key lines exist for it and the boot needs it before
-`zfs-mount.service`:
+because the gate's key lines exist for it and the boot needs it before `zfs-mount.service`:
 
 ```bash
 systemctl list-unit-files 'zfs-load-key*'
 systemctl list-units --all 'zfs-load-key*' 'zfs-load-key@*'
 ```
 
-A packaged OpenZFS on Debian and Ubuntu ships `zfs-load-key.service` and its
-per-dataset `zfs-load-key@.service`;
+A packaged OpenZFS on Debian and Ubuntu ships `zfs-load-key.service` and its per-dataset `zfs-load-key@.service`;
 the upstream tree this route's guests are built from ships neither,
-and Ubuntu 24.04's image masks `zfs-load-key.service` in
-`/usr/lib/systemd/system`.
+and Ubuntu 24.04's image masks `zfs-load-key.service` in `/usr/lib/systemd/system`.
 Where the machine has one,
 `zfs-root record-checkout`'s own line and the gate's two key lines name it and
 this page's setup writes it into the record;
 where it has none,
-the checkout is unencrypted or the key is loaded by the person before the
-gate runs,
+the checkout is unencrypted or the key is loaded by the person before the gate runs,
 and the setup says which.
 
 ## Write the route's root-owned files
@@ -439,9 +421,11 @@ bin="$tool/current/monochromatic-git-policy-cli"
 ```
 
 Check the version against `cargo:monochromatic-git-policy-cli` in `toolchain.lock.json`.
-Stop on a failed install, missing file or version difference.
+Stop on a failed install,
+missing file or version difference.
 Keep the source and destination in the same shell.
-Install the root program and the event link during setup, while the route is inactive.
+Install the root program and the event link during setup,
+while the route is inactive.
 
 ```bash
 # doc/runbook/zfs-checkout-migration-and-boot-setup.md
@@ -679,11 +663,9 @@ in the order a setup run writes it:
   lies inside the checkout
 
 The plan refuses a value a systemd line cannot carry,
-and it refuses to write the propagation pair
-beside a gate whose text lacks `ExecReload=`:
+and it refuses to write the propagation pair beside a gate whose text lacks `ExecReload=`:
 without that line the pair's request is a restart,
-which runs the gate's stop pass and unmounts every
-attached clone.
+which runs the gate's stop pass and unmounts every attached clone.
 
 Each nested dataset also carries `canmount=noauto`,
 which the agent sets on an existing dataset,
@@ -749,11 +731,9 @@ verify the installed release and read the gate's journal before adding a worktre
 
 Do not start the propagation service by hand:
 the mount unit's `Upholds=` starts it,
-and an enabled copy would run at a boot whose checkout may not be
-mounted at all.
+and an enabled copy would run at a boot whose checkout may not be mounted at all.
 The provider drop-in asks the gate for a reload after `zfs mount -a`,
-including a provider started by
-something other than the boot,
+including a provider started by something other than the boot,
 which is the trigger a key-load event before the checkout cannot give.
 
 Read what the manager loaded,
@@ -768,8 +748,7 @@ systemd-analyze verify /etc/systemd/system/reconcile-git-worktree-clone-mounts.s
 The verify command reports one line for the propagation pair on a machine whose mount unit systemd
 learned from the mount table (`Unit <escaped checkout path>.mount not found`);
 that is an artifact of verify having no live manager,
-and the pair resolves once the mount unit is
-loaded.
+and the pair resolves once the mount unit is loaded.
 Any other line is a finding.
 
 ## After the boot
@@ -791,8 +770,7 @@ cat /run/git-worktree-clone-mount-propagation/result
 
 The gate's start bound is `5min` and its stop bound `1min`,
 the owner's numbers,
-which plan step 22
-replaces with measured ceilings.
+which plan step 22 replaces with measured ceilings.
 A start that failed its stop pass leaves the stop line prefixed with `-`,
 so a shutdown reports the unmount refusal and still ends.
 
@@ -810,13 +788,11 @@ The [guest record][migrated-guest] lists the other findings and what the rollbac
 Run in a throwaway guest on 2026-11-27 by plan step 19's own round
 (`package/git-policy/cli/e2e/zfs-step-19-guest.ts`):
 the migration and its rollback on a disposable layout,
-each step's command and
-output kept in that run's logs;
+each step's command and output kept in that run's logs;
 the install plan written at the paths systemd reads,
 each unit file parsed by the guest's own `systemd-analyze verify`,
 and every drop-in read back from the guest's manager;
-the immutable entry's verdict against a real folder carrying the kernel's flag
-on a real dataset,
+the immutable entry's verdict against a real folder carrying the kernel's flag on a real dataset,
 with the account's own refused rename and removal beside it;
 the `snapdir=disabled` set on both datasets and the clone that inherits it;
 and a reboot of the guest with the plan installed,
@@ -827,8 +803,7 @@ where nothing attached and no mountpoint folder appeared in the home underlay.
 What the boot arms showed:
 
 - The plan's files written where systemd reads them,
-  the gate enabled and the
-  guest rebooted,
+  the gate enabled and the guest rebooted,
   the manager starts the gate,
   its `ExecStartPre` runs the start probe,
   and a probe that cannot prove the route refuses the whole reconciliation:
@@ -836,14 +811,11 @@ What the boot arms showed:
   no readiness record is published for that boot,
   the nested dataset's unit stays `inactive`,
   no nested dataset is mounted,
-  and no mountpoint folder appears under the checkout path in the home
-  underlay.
+  and no mountpoint folder appears under the checkout path in the home underlay.
   That is the plan's "fail a prerequisite,
-  assert no nested dataset attaches or creates mountpoint folders in the home
-  underlay" arm,
+  assert no nested dataset attaches or creates mountpoint folders in the home underlay" arm,
   run against a real manager (the step 19 guest of 2026-11-27,
-  `STEP19-BOOT read expect=failed gate=failed ... nested-mounted=false
-  underlay-folder=false`).
+  `STEP19-BOOT read expect=failed gate=failed ... nested-mounted=false underlay-folder=false`).
 - The same boot also ran `ExecStopPost`'s `shutdown-unmount`,
   which refuses in words that name plan step 19,
   so the journal of one boot carries both an undone start and an undone stop.
@@ -896,8 +868,7 @@ Still owed:
   and the ordering arms of a live ZED (replay,
   dropped events,
   concurrent zedlets,
-  stale receipts and a pending unmount across a restart) belong to the
-  lost-event rounds and run nowhere yet.
+  stale receipts and a pending unmount across a restart) belong to the lost-event rounds and run nowhere yet.
 - This page has not been run on this machine:
   the owner chooses the moment,
   and the migration,
