@@ -92,9 +92,9 @@ export function guestRustInstallScript({
     'if test ! -x /root/.cargo/bin/cargo-nextest; then',
     `  archive=/root/${NEXTEST_ARCHIVE}`,
     `  checksum="${NEXTEST_SHA256}  $archive"`,
-    '  if ! test -f "$archive" || ! printf "%s\\n" "$checksum" | sha256sum --check --strict --status -; then',
+    String.raw`  if ! test -f "$archive" || ! printf "%s\n" "$checksum" | sha256sum --check --strict --status -; then`,
     `    curl --fail --location --retry ${String(retries,)} --max-time ${String(downloadTimeoutSeconds,)} --output "$archive" ${NEXTEST_URL}`,
-    '    printf "%s\\n" "$checksum" | sha256sum --check --strict -',
+    String.raw`    printf "%s\n" "$checksum" | sha256sum --check --strict -`,
     '  fi',
     // Publish only a complete executable. A failed extraction must leave the next preparation free to retry.
     '  staged=/root/.cargo/bin/cargo-nextest.part',
