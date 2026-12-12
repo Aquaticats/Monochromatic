@@ -637,3 +637,92 @@ All 47 generator tests passed in `mise run //package/git-policy/cli.fuzz:test`,
 including `generated_arguments_reach_every_frontier_ending`.
 This verifies the current lock with the downloads present.
 It does not identify the cause of the original download failure or cover a fuzz campaign.
+
+## Live worktree removal and release replacement at 2026-12-12T06:04:24+00:00
+
+Codex checked the two commands in disposable repositories with a local bare remote.
+The release and the lock update have landed.
+This verification remains unapproved.
+
+### When a service finishes a removal
+
+A real service from `0.6.1-alpha.69` removed a landed worktree while the foreground command was checking it.
+Pausing the foreground at the listing or status check produced an exit of `128`.
+Pausing it at a reference or object check instead produced an exit of `1` and obsolete advice.
+The [removal record](../../../../doc/troubleshooting/git-worktree-remove-races-the-commit-service.md)
+gives the commands,
+the separate conditions and their controls for issue 6648.
+
+The checks failed at `b1c7997273`.
+With `8cea6c64f7` every live invocation returned zero,
+but two still printed advice meant for a refusal.
+At `5e23bb981e` all returned a single notice.
+The worker also passed eight executable controls and 345 library checks.
+The final published executable repeated all four live cases,
+including a fresh request whose `128` proved that success needs an observation of a real worktree.
+
+A separate Btrfs reproduction put a repository under a submodule during an interrupted removal.
+Another put a nested volume in the target.
+Both reported the refusal twice before `bd8582560e`.
+After the change 13 executable tests and 317 library checks passed on Btrfs.
+Both Clippy configurations passed.
+The workstation needed a
+[local AppArmor rule](../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md)
+to reach the disposable Btrfs fixtures.
+These checks did not move the main checkout.
+
+### When the first commit meets an older service
+
+On this machine,
+after the Git launcher switched from `alpha.67` to `alpha.69`,
+the first commit retired the old process and failed.
+The Kubernetes reproduction found the original file and tip intact.
+Only a second attempt landed the change.
+The [replacement record](../../../../doc/troubleshooting/git-wrapper-commit-after-replacing-the-service.md)
+explains why starting a successor in the test had missed this case.
+
+The new binary control failed at `280a8fc58b` and passed with `01e6022367`.
+Commit `356ce102ed` kept the replacement within the remaining greeting budget.
+The worker passed ten executable controls and 340 library checks with that change.
+The wrapper only starts a service on the command's own behalf before submitting work.
+It does not use a lost reply to justify resubmitting a commit.
+
+### Released archive and checkout
+
+GitHub signed `678b490151` in run `48938271008`.
+Run `48938396100` published
+[the Git release](https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.70).
+The tag resolved to that commit.
+The verification worker compared each Linux archive with the GitHub asset digest and the published checksum list.
+It verified the ELF architecture for x86-64 and ARM64.
+Only x86-64 ran.
+
+With the installed archive of `alpha.69` serving each test checkout,
+the published `alpha.70` handled both cases on the first attempt.
+
+- One scoped commit advanced the branch by one and the file had its new value.
+  The log recorded a single new service.
+- Two simultaneous scoped commits both returned zero.
+  The range contained exactly their two subjects,
+  both new file values were present,
+  and the log showed one new service.
+
+On that worker the published shadows also passed their executable identity checks.
+The observed tool names matched `pgrep --exact` and the corresponding executables.
+
+`mise run toolchain:update -- cargo:monochromatic-git-policy-cli` produced the repository pin in `d0506f29a9`.
+Codex compared its bytes against a separately generated lock from a clean tree.
+An unrelated working change to `rumdl` stayed outside the commit.
+`mise run toolchain:lock:check` verified all 69 tools and the digest.
+The release archive URLs and checksums in the lock matched GitHub.
+
+The clean lock let `mise run toolchain:install -- --frozen-lockfile` install just Git on this workstation.
+The installation replaced Git and left the other 68 tools unchanged with no failures.
+All 69 then matched the committed lock.
+The local launcher's warning came from a machine-wide Git lock still at `alpha.67`.
+`mise run toolchain:update:global -- cargo:monochromatic-git-policy-cli` updated that row to `alpha.70`.
+The plan and all other rows retained their previous digests.
+The named global update check found no further change.
+`git --version` reported Git `2.56.1` and wrapper `0.6.1-alpha.70`.
+`git status` returned zero with empty standard error.
+No machine-wide installation of the other tools ran.
