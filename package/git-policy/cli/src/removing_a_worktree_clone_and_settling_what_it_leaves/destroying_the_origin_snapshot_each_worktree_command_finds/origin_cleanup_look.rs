@@ -53,7 +53,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     RemovalPoolReads,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::CleanupRefusalCause;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::now_with_offset;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::BlockReason;
 use std::cell::OnceCell;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_send::SnapshotDestroyDevice;
@@ -201,7 +201,8 @@ impl PendingOrigins {
         open: fn() -> Result<LiveRemovalReads, String>,
     ) -> LookAnswer {
         let live: OnceCell<Result<LiveRemovalReads, String>> = OnceCell::new();
-        let now: String = now_iso();
+        // Cleanup records require seconds and a numeric offset, like the removal that wrote them.
+        let now: String = now_with_offset();
         return self.attempt_records(&|record| {
             let reads: &LiveRemovalReads = match live.get_or_init(open) {
                 Ok(opened) => opened,

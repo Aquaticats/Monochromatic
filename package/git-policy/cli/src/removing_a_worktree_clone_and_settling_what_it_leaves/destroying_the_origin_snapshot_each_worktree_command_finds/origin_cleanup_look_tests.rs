@@ -53,7 +53,9 @@ const NOW: &str = "2026-11-25T09:15:01-05:00";
 #[test]
 fn a_real_command_clock_can_republish_a_block_and_a_repeat_is_quiet() {
     let (common, folder) = a_folder("real-clock");
-    folder.publish(&an_owed_record()).expect("the original removal left its record");
+    folder
+        .publish(&an_owed_record())
+        .expect("the original removal left its record");
     let retry = || {
         let pending = PendingOrigins::before_command(&common).expect("one older record");
         return pending.after_opening_with(|| return Err(String::from("fixture gate refused")));
