@@ -295,7 +295,7 @@ pub fn step_mount(
     // What: the answered request's entry goes before the step reports the mount.
     // Why:  a repository whose request was answered returns to the one-`stat` case, and a command's receipt read
     //       would otherwise be the only thing that clears it.
-    requests.remove_every_attempt(guid);
+    requests.remove_answered(&entry);
     steps.stops.after("mount");
     return record_mounted(steps, record);
 }

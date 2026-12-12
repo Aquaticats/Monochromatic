@@ -109,7 +109,7 @@ pub(crate) fn check_at(
     }
     for (name, entry) in folder.the_entries() {
         if the_receipt_answers(receipts, &entry) {
-            folder.remove_every_attempt(entry.guid);
+            folder.remove_answered(&entry);
             continue;
         }
         the_nudge_a_due_entry_asks_for(folder, name, &entry);

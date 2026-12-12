@@ -29,17 +29,31 @@
 //! folder.recordTheRequest(entry); folder.removeEveryAttempt(guid);
 //! ```
 
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_request_entry::RequestEntry;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_request_entry::{
+    RequestEntry,
+    RequestOutcome,
+};
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_request_names::{
     EntryName,
     fresh_staging_name,
     one_past_the_highest,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_refusals::RequestsRefusal;
-use std::os::unix::fs::{
-    DirBuilderExt,
-    OpenOptionsExt,
+use super::unanswered_requests_one_entry_read::{
+    open_requests,
+    read_at,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::publishing_entries_in_one_open_folder::{
+    create_new_entry,
+    fill_entry_and_sync,
+    link_entry,
+    remove_entry,
+};
+use std::ffi::OsStr;
+use std::fs::File;
+use std::io::Write;
+use std::os::unix::fs::DirBuilderExt;
 use std::path::{
     Path,
     PathBuf,
@@ -53,6 +67,9 @@ pub(crate) const REQUESTS_FOLDER_NAME: &str = "zfs-unanswered-requests";
 /// The mode the folder is made with:
 /// the account alone may read and write it.
 const FOLDER_MODE: u32 = 0o700;
+
+/// Only the account that asked for the mount may read or change its record.
+const ENTRY_MODE: u32 = 0o600;
 
 /// What:
 ///  The folder of unanswered requests of one repository,
@@ -102,7 +119,7 @@ impl UnansweredRequests {
     }
 
     /// The account every file in the folder must belong to.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "zfs-lost-event-nudge"))]
     pub(crate) fn account(&self) -> u32 {
         return self.account;
     }
@@ -168,27 +185,26 @@ impl UnansweredRequests {
         return self.write_whole(name, entry);
     }
 
-    /// What:
-    ///  Remove every attempt of one clone,
-    ///  then the folder when its last entry went.
-    /// Why:
-    ///   A receipt that answers any attempt answers the clone's request,
-    ///  and an older attempt can never be answered under this route's one
-    ///  nonce per clone,
-    ///  so the answered clone's every attempt goes at once.
-    pub(crate) fn remove_every_attempt(
-        &self,
-        guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid,
-    ) {
-        let Ok(names) = self.names() else {
+    /// Remove attempts for the request this command saw answered.
+    /// A new wait for the same clone can arrive before the unlink,
+    /// so the dataset number alone cannot select the files to remove.
+    pub(crate) fn remove_answered(&self, answered: &RequestEntry) {
+        let Ok(folder) = open_requests(&self.directory, self.account) else {
+            return;
+        };
+        let Ok(names) = Self::names(&folder) else {
             return;
         };
         for name in names {
-            match EntryName::parse(name.as_str()) {
-                Ok(found) if found.guid == guid => {
-                    let _gone = std::fs::remove_file(self.directory.join(name.as_str()));
-                }
-                Ok(_) | Err(_) => {}
+            if name.guid != answered.guid {
+                continue;
+            }
+            if let Ok(current) = read_at(&folder, &self.directory, self.account, name)
+                && current.nonce == answered.nonce
+                && current.operation == answered.operation
+                && current.dataset == answered.dataset
+            {
+                let _gone = remove_entry(&folder, OsStr::new(&name.file_name()));
             }
         }
         // What: the folder goes with its last entry, and a folder a racing creator left costs one `read_dir`.
@@ -206,15 +222,12 @@ impl UnansweredRequests {
     ///  and the attempt under it is the clone's trigger,
     ///  so the reader never answers that the clone waits for nothing.
     pub(crate) fn the_entries(&self) -> Vec<(EntryName, RequestEntry)> {
-        let Ok(names) = self.names() else {
+        let Ok(folder) = open_requests(&self.directory, self.account) else {
             return Vec::new();
         };
-        let mut numbered: Vec<EntryName> = Vec::<EntryName>::new();
-        for name in names {
-            if let Ok(found) = EntryName::parse(name.as_str()) {
-                numbered.push(found);
-            }
-        }
+        let Ok(mut numbered) = Self::names(&folder) else {
+            return Vec::new();
+        };
         // What: highest attempt first, so the first readable one of a clone ends its turn.
         // Why:  the design's reader takes the highest attempt and uses the highest readable lower one.
         numbered.sort_by(|left, right| {
@@ -226,17 +239,10 @@ impl UnansweredRequests {
         });
         let mut taken: Vec<(EntryName, RequestEntry)> = Vec::<(EntryName, RequestEntry)>::new();
         for name in numbered {
-            if taken
-                .iter()
-                .any(|(found, _)| return found.guid == name.guid)
-            {
+            if taken.last().is_some_and(|(found, _)| return found.guid == name.guid) {
                 continue;
             }
-            if let Ok(entry) = super::unanswered_requests_one_entry_read::read_one(
-                self.directory.as_path(),
-                self.account,
-                name,
-            ) {
+            if let Ok(entry) = read_at(&folder, &self.directory, self.account, name) {
                 taken.push((name, entry));
             }
         }
@@ -252,44 +258,27 @@ impl UnansweredRequests {
         &self,
         guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid,
     ) -> Vec<u32> {
-        let mut attempts: Vec<u32> = Vec::<u32>::new();
-        let Ok(names) = self.names() else {
-            return attempts;
+        let Ok(folder) = open_requests(&self.directory, self.account) else {
+            return Vec::new();
         };
-        for name in names {
-            if let Ok(found) = EntryName::parse(name.as_str())
-                && found.guid == guid
-            {
-                attempts.push(found.attempt);
-            }
-        }
+        let Ok(names) = Self::names(&folder) else {
+            return Vec::new();
+        };
+        let mut attempts: Vec<u32> = names
+            .into_iter()
+            .filter(|name| return name.guid == guid)
+            .map(|name| return name.attempt)
+            .collect();
         attempts.sort_unstable();
         return attempts;
     }
 
-    /// Every name in the folder,
-    /// where a folder that is not there holds none.
-    fn names(&self) -> Result<Vec<String>, RequestsRefusal> {
-        let entries = match std::fs::read_dir(self.directory.as_path()) {
-            Ok(found) => found,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-            Err(error) => {
-                return Err(RequestsRefusal::Folder {
-                    path: self.directory.clone(),
-                    reason: error.to_string(),
-                });
-            }
-        };
-        let mut names: Vec<String> = Vec::<String>::new();
-        for found in entries {
-            let Ok(listed) = found else {
-                continue;
-            };
-            if let Some(name) = listed.file_name().to_str() {
-                names.push(String::from(name));
-            }
-        }
-        return Ok(names);
+    /// Only canonical attempt names can affect the choice of an entry or its cleanup.
+    fn names(folder: &File) -> std::io::Result<Vec<EntryName>> {
+        return Ok(entry_names(folder)?
+            .iter()
+            .filter_map(|leaf| return EntryName::parse(leaf.to_str()?).ok())
+            .collect());
     }
 
     /// Make the folder when it is absent,
@@ -311,10 +300,9 @@ impl UnansweredRequests {
         };
     }
 
-    /// Write one entry whole under a staging name,
-    /// sync it,
-    /// link it to the attempt's name,
-    /// then remove the staging name.
+    /// Publish the whole file through the same open directory.
+    /// Only a writer that created its private staging file may remove that name.
+    /// The durable wait survives a crash while a retry claim may be lost.
     fn write_whole(
         &self,
         name: EntryName,
@@ -326,33 +314,27 @@ impl UnansweredRequests {
                 reason: error.to_string(),
             };
         };
-        self.make()?;
+        let folder = open_requests(&self.directory, self.account)?;
         let staging: String = fresh_staging_name().map_err(|refusal| {
             return RequestsRefusal::Folder {
                 path: self.directory.clone(),
                 reason: refusal.message(),
             };
         })?;
-        let staging_path: PathBuf = self.directory.join(staging.as_str());
-        let text: String = entry.text();
-        let write = || -> std::io::Result<()> {
-            let mut file: std::fs::File = std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .mode(0o600)
-                .open(staging_path.as_path())?;
-            std::io::Write::write_all(&mut file, text.as_bytes())?;
-            file.sync_all()?;
-            return std::fs::hard_link(
-                staging_path.as_path(),
-                self.directory.join(name.file_name()).as_path(),
-            );
+        let staged = OsStr::new(&staging);
+        let mut file = create_new_entry(&folder, staged, ENTRY_MODE)
+            .map_err(|error| return refused(self.directory.join(staged), error))?;
+        let text = entry.text();
+        let mut write = || -> std::io::Result<()> {
+            if entry.outcome == RequestOutcome::Claimed {
+                file.write_all(text.as_bytes())?;
+            } else {
+                fill_entry_and_sync(&mut file, text.as_bytes(), ENTRY_MODE)?;
+            }
+            return link_entry(&folder, staged, OsStr::new(&name.file_name()));
         };
-        let landed: std::io::Result<()> = write();
-        // What: the staging name is this writer's, so its removal after the link is the writer's own cleanup.
-        // Why:  a leftover blocks no later writer because every writer's name is fresh, but leaving it would
-        //       make `doctor` print a killed writer's name for a writer that finished.
-        let _cleaned: std::io::Result<()> = std::fs::remove_file(staging_path.as_path());
+        let landed = write();
+        let _cleaned = remove_entry(&folder, staged);
         return match landed {
             Ok(()) => Ok(true),
             // What: a name another writer took is the one answer that is not a failure.

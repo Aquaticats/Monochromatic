@@ -128,10 +128,10 @@ fn the_folder_goes_with_its_last_entry() {
         .record_the_request(&waiting())
         .expect("the second attempt is written");
     assert_eq!(folder.the_entries().len(), 1, "one entry per clone is read");
-    folder.remove_every_attempt(guid());
+    folder.remove_answered(&waiting());
     assert!(!folder.stands(), "the folder went with its last entry");
     assert!(folder.the_entries().is_empty());
-    folder.remove_every_attempt(guid());
+    folder.remove_answered(&waiting());
 }
 
 /// An empty attempt above a readable one is skipped,
@@ -227,7 +227,7 @@ fn an_exchanged_request_folder_keeps_its_entries() {
     std::fs::rename(folder.path(), &other).expect("the fixture moves the folder");
     std::os::unix::fs::symlink(&other, folder.path()).expect("the fixture leaves a link");
     let observed = folder.the_entries();
-    folder.remove_every_attempt(guid());
+    folder.remove_answered(&waiting());
     assert!(other.join(attempt.file_name()).is_file(), "cleanup followed a folder link");
     assert!(observed.is_empty(), "the reader followed a folder link");
 }
@@ -258,6 +258,6 @@ fn a_receipt_observed_before_a_new_request_cannot_erase_it() {
         ..waiting()
     };
     let name = folder.record_the_request(&newer).expect("the later wait is visible");
-    folder.remove_every_attempt(guid());
+    folder.remove_answered(&waiting());
     assert_eq!(folder.the_entries(), [(name, newer)]);
 }

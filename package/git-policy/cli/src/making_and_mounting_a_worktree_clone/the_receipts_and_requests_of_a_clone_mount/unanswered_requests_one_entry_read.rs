@@ -74,6 +74,7 @@ pub(super) fn open_requests(directory: &Path, account: u32) -> Result<File, Requ
 /// The file is not a regular file of the account's own,
 /// it is larger than one page,
 /// or its text is not one entry.
+#[cfg(any(test, feature = "zfs-lost-event-nudge"))]
 pub(crate) fn read_one(
     directory: &Path,
     account: u32,
