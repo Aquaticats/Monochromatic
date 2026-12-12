@@ -14,8 +14,7 @@ A timeout can report progress without having any failed step.
 
 ## Root cause
 
-The root sources live in
-`package/git-policy/cli/src/the_parts_that_run_as_root_and_the_scans_they_make/`.
+The root sources live in `package/git-policy/cli/src/the_parts_that_run_as_root_and_the_scans_they_make/`.
 The worker's parent captured progress at the deadline.
 See `the_mode_and_worker_that_run_the_probe_and_the_namespaces_they_scan/probe_mode.rs:281`.
 
@@ -122,6 +121,63 @@ The cases also cover a partial record at `279bc33e04`.
   empty or set to `none`,
   the new test checks that no step name is invented.
   No timeout allows the sweep to attach a worktree.
+
+### Measure the directory reads on 2026-12-12T10:13:07+00:00
+
+The disposable guest booted from a shared root with `virtiofsd --cache=never`.
+Before the first mount table read,
+the worker resolved each absolute `/proc/<pid>/task` path through that root.
+It repeated the lookup for each thread's `ns/mnt` link and `root` directory.
+This happens even though the files themselves are on procfs.
+
+Codex collected kernel events in a private tracing instance,
+following the worker from its fork through exit.
+The control was `4edf28c304`.
+The build at `d2fe36ef89` used the directory handle in
+`scanning_other_mount_namespaces/visit_threads_from_an_open_proc_folder.rs`.
+Each of the probe's passes opens the supplied procfs afresh.
+The namespace and root reads in `mount_namespace_tasks.rs` start at that handle.
+The returned thread paths still name the caller's directory.
+
+- In the control,
+  the shared filesystem answered 557 task folder lookups,
+  569 namespace link lookups,
+  569 thread root lookups and 37 table lookups.
+- In the changed build,
+  the only shared filesystem lookups for those paths were the 37 table lookups.
+  The table counts in each run were 13 while the worker held the mount,
+  12 after the holder exited and 12 at the closing scan.
+- The sets of thread paths used for root and namespace reads agreed within each pass.
+  The counts of live threads differed across runs.
+  They were 190, 189 and 190 in the control and 183, 182 and 182 with the open directory.
+  The trace reported no buffer overruns or dropped events.
+
+With only process events traced,
+the same executable run twice reached the deadline both times in the control
+and passed both times with the open directory.
+Worker lifetimes for these repeats ranged from 349,797 to 349,973 microseconds
+and from 156,848 to 210,229 microseconds respectively.
+Across four interleaved pairs with both orders represented,
+the new worker ran for 0.343 to 0.441 times the observed lifetime of the control.
+Each control timed out and each changed build passed.
+These ratios compare against a worker stopped at the deadline.
+They cannot predict how long the control would have taken to finish.
+The identity records matched their saved hashes.
+
+The earlier experiment in `dadafa8b6f` changed the worker's current directory.
+The source guard `no_source_changes_the_process_directory` rejected that call.
+The change was removed in `1930566c5a`.
+The final traversal has no process directory change.
+The fixture at `d2fe36ef89` checks both reads after the procfs name moves,
+a fresh listing of its replacement and a long link target.
+
+On a fresh boot without the tracer,
+the guest imported the same offline image,
+loaded the test key and ran `zfs-mount.service`.
+The probe passed on the first try and reached `teardown`.
+The distinct device mismatch still stopped reconciliation.
+No test extended the deadline or rewrote an identity.
+This measurement is specific to the guest's shared root.
 
 ## Verified workarounds
 
