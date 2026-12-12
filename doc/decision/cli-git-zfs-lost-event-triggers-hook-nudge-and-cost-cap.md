@@ -313,3 +313,23 @@ how long a lost request keeps being nudged,
 is no veto entry:
 it is the answer under "A further answer:
 how long a lost request keeps being nudged".
+
+## The commit server carries the retry at 2026-12-12T21:49:55+00:00
+
+The project chose B in the question about a ZFS retry starting the wrapper's own executable.
+The reason given was "because if the commit server is unavailable, we have bigger problems."
+This replaces the process choice in V17 and in item 4 of the accepted preview.
+It preserves the [self-invocation rule](../planning/cli-git-no-self-invocation.md),
+including the existing exception for starting the commit server.
+
+The command that claims the attempt sends a separate request to the commit server.
+The service's availability is now a dependency of this retry.
+The additional request needs handling and cleanup.
+A missing service leaves the durable request available for a later attempt.
+No retry command starts another copy of the wrapper to write the sweep nonce.
+The forwarded command does not wait for the device or the outcome,
+and its output and exit status stay its own.
+The same handoff applies to the waiting command's one retry.
+
+Codex recorded the choice.
+The implementation and the measurements that size the gaps remain unapproved.

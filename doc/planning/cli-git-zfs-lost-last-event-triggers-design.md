@@ -1,5 +1,22 @@
 # Which triggers a lost last event waits for, and how nudges are merged
 
+## How the command asks for a retry at 2026-12-12T21:49:55+00:00
+
+The [commit server now carries the retry][retry-server].
+This amends V17 throughout the design,
+including its examples,
+controls and cost measurements.
+Where the original text spawns a detached helper,
+the link winner sends a request to the commit server.
+The helper's device check,
+property write and result belong to that server.
+Count a handoff where a control counts a start.
+Measure the cost of making that handoff and the effect of an unavailable server.
+A lost handoff leaves the claim eligible for the next gap.
+The wrapper's self-start guard keeps its existing scope.
+
+[retry-server]: ../decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md
+
 **Note,
 2026-11-25:**
 where a command in this document begins with `mount-git-worktree-clone-datasets`,
@@ -3888,6 +3905,8 @@ so V17 and V18 sit beside the entries they belong with.
   and C leaves the burst to the merge device alone.
 
 ### V17. How the nudge is written without the command waiting
+
+The [commit server decision][retry-server] supersedes the original choice recorded here.
 
 - A,
   adopted:

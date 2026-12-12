@@ -7269,6 +7269,8 @@ whose `gives_up` has no caller outside its own file,
 `worktree_clone_forced_removal/the_progress_file_reads.rs:176`;
 the nudge's gaps,
 where `the_gaps` answers `None` behind the off feature `zfs-lost-event-nudge`,
+with the [commit server responsible for retries](../decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md)
+since 2026-12-12T21:49:55+00:00,
 in `worktree_clone_mount_protocol/unanswered_requests_nudge.rs:90` to `:92`,
 with the feature off at `Cargo.toml:96`;
 and the settle that would destroy what a failed add made,
