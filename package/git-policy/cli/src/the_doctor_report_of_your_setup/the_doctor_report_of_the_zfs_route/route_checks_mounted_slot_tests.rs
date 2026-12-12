@@ -113,6 +113,44 @@ fn doctor_explains_the_slot_hidden_under_its_verified_clone() {
     assert!(!reason.contains("attach the clone"), "{reason}");
 }
 
+/// The guest kept the protected record after a successful removal.
+/// A new add with the same name then used an ordinary checkout.
+#[test]
+fn a_missing_recorded_slot_names_the_new_clone_and_ordinary_checkout_choices() {
+    let mut facts = covered_slot();
+    facts.mounts.rows.pop().expect("the clone was unmounted");
+    facts.datasets.retain(|dataset| return dataset.name != CLONE_DATASET);
+    let slot = facts.slots.last_mut().expect("the recorded slot");
+    let Some(CloneSlotRefusal::Walk(walk)) = &mut slot.refusal else {
+        panic!("the slot fixture reports a walk refusal");
+    };
+    walk.reason = WalkRefusalReason::Missing;
+    let component = walk.component.clone();
+    let CheckOutcome::Finding {
+        field,
+        detail,
+    } = slot_outcome(&facts)
+    else {
+        panic!("the recorded folder is missing");
+    };
+    assert_eq!(field, component);
+    assert!(detail.contains(CLONE_SLOT), "{detail}");
+    assert!(detail.contains("new worktree name"), "{detail}");
+    assert!(detail.contains("ordinary Git"), "{detail}");
+    assert!(!detail.contains("let the add create the slot"), "{detail}");
+
+    // The same failure without a matching root record cannot establish the reason for a fallback.
+    facts.store.slots.clear();
+    let CheckOutcome::Finding {
+        detail,
+        ..
+    } = slot_outcome(&facts)
+    else {
+        panic!("the missing folder still needs a finding");
+    };
+    assert!(!detail.contains("new worktree name"), "{detail}");
+}
+
 /// A different,
 /// stacked,
 /// unrecorded or partial mount never earns the managed-mount explanation.
