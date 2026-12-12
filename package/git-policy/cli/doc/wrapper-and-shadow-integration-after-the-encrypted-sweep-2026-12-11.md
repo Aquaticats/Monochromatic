@@ -6,6 +6,24 @@ The owner decides on release qualification and the time to move the checkout.
 [The decisions](../../../../doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md)
 give the intended behavior.
 
+## Check diagnostics on the encrypted checkout on 2026-12-12T09:54:15+00:00
+
+The [probe timeout](../../../../doc/troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md) and the
+[device change](../../../../doc/troubleshooting/git-zfs-worktree-mount-refused-after-the-device-number-changes.md) each blocked an unattended boot.
+Codex checked both refusals on a real disposable checkout.
+The check of the library's published names also caught a method exposed by `8eeaf7b8bd`.
+Commit `25a4e0d7ef` kept `Bus::unit_file_is_available` within the crate.
+The public list and the test that compares it with the library stayed intact.
+
+At `4edf28c304` the Kubernetes run passed 618 of 624 tests.
+The six cases that required user namespaces or Btrfs passed separately
+on the encrypted Btrfs filesystem at `dadafa8b6f`.
+That result covers the selected checks across the environments.
+The full package suite has not run on this revision.
+The Clippy runs rejected the repeated test variable names.
+Commit `b26d030d51` renamed them.
+The worker's new scan and the corrected lint run still need verification.
+
 ## Verify the published Git wrapper on 2026-12-12T09:25:20+00:00
 
 GitHub verified the signature of the release commit `237280af7b`.

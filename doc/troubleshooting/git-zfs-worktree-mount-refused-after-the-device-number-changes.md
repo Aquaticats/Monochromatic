@@ -158,6 +158,17 @@ This recovered one fixture.
 It does not guarantee a device number.
 The automatic provider used another order and other numbers.
 
+### Distinguish a change of device on 2026-12-12T09:54:15+00:00
+
+After the [startup probe](git-zfs-start-probe-timeout-reports-no-step.md) passed on retry,
+Codex ran the release and the build at `4edf28c304` against the same checkout.
+Device 62 became 55 with the parent inode still 42.
+The release advised running setup again.
+The newer build said “only the device number changed” and explained why setup still refuses.
+Both returned 2.
+The worktree remained unmounted and the recorded identities and probe result retained their hashes.
+The control for another inode still named the administrator's adoption command.
+
 ## What does not work
 
 A restart with the checkout still on the changed device never changed that device or repaired the records.

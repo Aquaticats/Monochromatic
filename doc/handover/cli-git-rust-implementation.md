@@ -29,7 +29,7 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
   The [integration record][wrapper-checks] covers the installed archives and what ran in the guest.
   Before any move,
   resolve the [failure after ZFS changes device numbers](../troubleshooting/git-zfs-worktree-mount-refused-after-the-device-number-changes.md)
-  and verify the startup probe during boot.
+  and verify the [startup probe](../troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md) during boot.
   The owner decides release qualification and chooses the migration and reboot windows.
   Use the [setup runbook][checkout-page] for the current checks and rollback procedure.
 - Measure storage on the workstation pool only once the checkout is on its own dataset.
