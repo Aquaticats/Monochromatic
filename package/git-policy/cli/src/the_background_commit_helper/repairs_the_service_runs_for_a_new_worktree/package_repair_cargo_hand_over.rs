@@ -13,13 +13,13 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const handedOver = async (request, entries) => { const told = await handOverWithinTheBudget(request.gitProgram, await commonDirectory(request.destination), request.destination, entries); return repaired(told); };
+//! const handedOver = async (request, entries) => { const told = await handOverWithinTheBudget(request.gitProgram, await commonDirectory(request.destination), request.destination, entries); return receiptOrLocalResult(told); };
 //! ```
 
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
-use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm::hand_over_in_a_job;
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm::{hand_over_in_a_job,PrewarmProblem};
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_entry::PrewarmEntry;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::{
     Finding,
@@ -71,7 +71,7 @@ fn moved_aside(entry: &PrewarmEntry) -> usize {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const handedOver = async (request, entries) => { const told = await handOverWithinTheBudget(request.gitProgram, await commonDirectory(request.destination), request.destination, entries); return repaired(told); };
+/// const handedOver = async (request, entries) => { const told = await handOverWithinTheBudget(request.gitProgram, await commonDirectory(request.destination), request.destination, entries); return receiptOrLocalResult(told); };
 /// ```
 pub(crate) async fn hand_the_filling_over(
     request: &RepairRequest<'_>,
@@ -82,7 +82,7 @@ pub(crate) async fn hand_the_filling_over(
     let began: Instant = Instant::now();
     // Where a person watches what became of the work this add leaves behind: the queue's own states, and the service's journal.
     let the_queues_states: Option<String> = common_dir.map(queues_states);
-    let told: Result<Result<(), String>, BlockingJobError> = match common_dir {
+    let told: Result<Result<(), PrewarmProblem>, BlockingJobError> = match common_dir {
         Some(common) => {
             let state: (PathBuf, PathBuf, PathBuf, Vec<PrewarmEntry>) = (
                 request.git_program.to_path_buf(),
@@ -92,9 +92,9 @@ pub(crate) async fn hand_the_filling_over(
             );
             run_a_job_or_in_turn(state, hand_over_in_a_job).await
         }
-        None => Ok(Err(String::from(
+        None => Ok(Err(PrewarmProblem::NoReceipt(String::from(
             "git could not name the repository's common directory",
-        ))),
+        )))),
     };
     steps.note("cargoPrewarmHandOver", began.elapsed());
     let staged: usize = entries.iter().map(moved_aside).sum();
@@ -127,6 +127,7 @@ pub(crate) async fn hand_the_filling_over(
             if staged == 1 { "it" } else { "them" }
         )
     };
+    let queued: bool = matches!(told, Ok(Ok(()) | Err(PrewarmProblem::Wake(_))));
     let detail: String = match told {
         Ok(Ok(())) => format!(
             "Cargo kept dependency builds and handed the filling of {} {workspace_noun} to the commit service{moved}, whose progress shows in {queue}, and which fills or cleans {them} after this command returns",
@@ -134,20 +135,33 @@ pub(crate) async fn hand_the_filling_over(
         ),
         // The record stays and the service fills it when it next runs for this repository, so this is a line of the report and
         //  never the add's failure: the worktree is whole either way and its first build only compiles more.
-        Ok(Err(reason)) => format!(
+        Ok(Err(PrewarmProblem::Wake(reason))) => format!(
             "Cargo kept dependency builds and wrote the record that fills {} {workspace_noun}{moved}, which it could not hand to the commit service ({reason}); the worktree's first build compiles what it needs itself, and the record waits in {queue} until a service runs for this repository",
             entries.len()
         ),
-        Err(refusal) => format!(
+        Ok(Err(PrewarmProblem::NoReceipt(refusal))) => format!(
             "Cargo kept dependency builds and could not write the record that fills {} {workspace_noun}{moved} ({refusal}); the worktree's first build compiles what it needs itself, and nothing was left for a service to pick up",
             entries.len()
         ),
+        Err(refusal) => format!(
+            "Cargo kept dependency builds but could not confirm the request to fill {} {workspace_noun}{moved} ({refusal}). Check {queue} for a record. The first build compiles what it needs itself",
+            entries.len()
+        ),
+    };
+    let millis: u128 = began.elapsed().as_millis();
+    let outcome: Outcome = if queued {
+        Outcome::Queued {
+            detail,
+            millis,
+        }
+    } else {
+        Outcome::Repaired {
+            detail,
+            millis,
+        }
     };
     return Finding {
         tool: Tool::Cargo,
-        outcome: Outcome::Repaired {
-            detail,
-            millis: began.elapsed().as_millis(),
-        },
+        outcome,
     };
 }

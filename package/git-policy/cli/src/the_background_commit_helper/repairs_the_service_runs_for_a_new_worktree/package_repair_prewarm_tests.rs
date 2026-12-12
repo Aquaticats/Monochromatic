@@ -223,6 +223,39 @@ fn a_hand_over_starts_the_service_itself_when_nothing_listens() {
 }
 
 /// What:
+///  A queue whose parent is a regular file has no saved work.
+/// Why:
+///   A refusal to write used to print the same receipt as a failed wake.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = tryQueueUnderFile(); assert(answer.kind === 'write');
+/// ```
+#[test]
+fn a_failed_prewarm_write_has_no_receipt() {
+    let root: PathBuf = fixture("prewarm-queue-not-a-folder");
+    let common: PathBuf = root.join("common");
+    let destination: PathBuf = root.join("topic");
+    std::fs::create_dir(&destination).expect("the worktree");
+    std::fs::write(&common, b"keep").expect("the occupied name");
+    let entries: [PrewarmEntry; 1] = [entry("/w/lib", "/cache/old", "/cache/new")];
+    let result = super::write_and_wake(
+        git_context().real_git.as_path(),
+        common.as_path(),
+        destination.as_path(),
+        &entries,
+        &no_reach(),
+    );
+    let Err(super::PrewarmProblem::NoReceipt(detail)) = result else {
+        panic!("the queue path is not usable: {result:?}");
+    };
+    assert!(detail.contains("could not be written"), "{detail}");
+    assert_eq!(std::fs::read(&common).expect("occupied name"), b"keep");
+    assert!(!work_directory(common.as_path()).exists());
+    remove(root.as_path());
+}
+
+/// What:
 ///  A hand-over that finds no service still leaves the record under the repository's common
 /// directory,
 /// and says so.
@@ -240,14 +273,16 @@ fn a_hand_over_with_no_service_leaves_the_record_and_says_why() {
     std::fs::create_dir_all(&destination).expect("the worktree");
     let entries: Vec<PrewarmEntry> =
         vec![entry("/w/package/linter/rust", "/cache/old", "/cache/new")];
-    let told: Result<(), String> = hand_over_with(
+    let told = super::write_and_wake(
         git_context().real_git.as_path(),
         common.as_path(),
         destination.as_path(),
         entries.as_slice(),
         &no_reach(),
     );
-    let reason: String = told.expect_err("a session with no service is reported");
+    let Err(super::PrewarmProblem::Wake(reason)) = told else {
+        panic!("a session with a saved record and no service is reported: {told:?}");
+    };
     assert!(
         reason.contains("no commit service can be started from this session"),
         "{reason}"

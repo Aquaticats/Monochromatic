@@ -132,6 +132,55 @@ pub fn item_of(
 }
 
 /// What:
+///  Which side of the queue write failed and what that step reported.
+/// Why:
+///   A failed wake leaves a record the service can still claim. A failed write leaves no confirmed work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PrewarmProblem = { kind: 'write' | 'wake'; reason: string };
+/// ```
+#[derive(Debug)]
+pub(super) enum PrewarmProblem {
+    /// There is no receipt for the work.
+    NoReceipt(String),
+    /// The record was written before the service was called.
+    Wake(String),
+}
+
+/// What:
+///  The error text for a caller that only reports why the hand-over failed.
+/// Why:
+///   The add uses the structured answer. The existing public functions return the original words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reason = (problem: PrewarmProblem) => problem.reason;
+/// ```
+fn reason(problem: PrewarmProblem) -> String {
+    return match problem {
+        PrewarmProblem::NoReceipt(text) | PrewarmProblem::Wake(text) => text,
+    };
+}
+
+/// What:
+///  How both entry points wake the service.
+/// Why:
+///   They must use the same route and greeting bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const serviceReach = () => ({ router, starter, startWait });
+/// ```
+fn service_reach() -> Reach<'static> {
+    return Reach {
+            router: &route_from_environment,
+            starter: &crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper::start_the_server_of,
+            start_wait: HAND_OVER_GREETING_WAIT,
+        };
+}
+
+/// What:
 ///  Write the prewarm's record and wake the service that runs it.
 /// Why:
 ///   The record is written first,
@@ -148,17 +197,7 @@ pub fn hand_over_to_the_service(
     destination: &Path,
     entries: &[PrewarmEntry],
 ) -> Result<(), String> {
-    return hand_over_with(
-        real_git,
-        common_dir,
-        destination,
-        entries,
-        &Reach {
-            router: &route_from_environment,
-            starter: &crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper::start_the_server_of,
-            start_wait: HAND_OVER_GREETING_WAIT,
-        },
-    );
+    return hand_over_with(real_git, common_dir, destination, entries, &service_reach());
 }
 
 /// What:
@@ -179,21 +218,43 @@ pub fn hand_over_with(
     entries: &[PrewarmEntry],
     reach: &Reach<'_>,
 ) -> Result<(), String> {
+    return write_and_wake(real_git, common_dir, destination, entries, reach).map_err(reason);
+}
+
+/// What:
+///  Report whether a failed hand-over still left a record for a later service.
+/// Why:
+///   Only a successful enqueue proves it is useful to look for work in the queue.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = await write(entries); await wake(record);
+/// ```
+fn write_and_wake(
+    real_git: &Path,
+    common_dir: &Path,
+    destination: &Path,
+    entries: &[PrewarmEntry],
+    reach: &Reach<'_>,
+) -> Result<(), PrewarmProblem> {
     if entries.is_empty() {
         return Ok(());
     }
-    let item: WorkItem = item_of(common_dir, destination, entries)?;
+    let item: WorkItem =
+        item_of(common_dir, destination, entries).map_err(PrewarmProblem::NoReceipt)?;
     if let Err(reason) = enqueue(work_directory(common_dir).as_path(), &item) {
         debug(
             TAG,
             format!("the work item could not be written: {reason}").as_str(),
         );
-        return Err(format!("the work item could not be written: {reason}"));
+        return Err(PrewarmProblem::NoReceipt(format!(
+            "the work item could not be written: {reason}"
+        )));
     }
     let Some(route) = (reach.router)(real_git, common_dir) else {
-        return Err(String::from(
+        return Err(PrewarmProblem::Wake(String::from(
             "no commit service can be started from this session",
-        ));
+        )));
     };
     let crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_route::Route {
         address,
@@ -202,7 +263,7 @@ pub fn hand_over_with(
     if let Some(setup) = host.as_ref()
         && let Err(failure) = (reach.starter)(setup)
     {
-        return Err(render(&failure));
+        return Err(PrewarmProblem::Wake(render(&failure)));
     }
     // What: The record is written before this wake, so the wake waits the hand-over's own greeting bound and never the
     //       commit's start wait.
@@ -216,7 +277,9 @@ pub fn hand_over_with(
     };
     // The wake's lines are not the add's: it says once what became of the filling.
     let mut silent: std::io::Sink = std::io::sink();
-    return wake(&config, common_dir, None, &[], &mut silent).map_err(render_failure);
+    return wake(&config, common_dir, None, &[], &mut silent)
+        .map_err(render_failure)
+        .map_err(PrewarmProblem::Wake);
 }
 
 /// What:
@@ -248,13 +311,14 @@ type ClientConfig = crate::asking_the_commit_service_to_save_a_commit::sending_a
 /// ```ts
 /// const handOverInAJob = ([realGit, commonDir, destination, entries]) => handOverToTheService(realGit, commonDir, destination, entries);
 /// ```
-pub(super) fn hand_over_in_a_job(state: TheHandOver) -> Result<(), String> {
+pub(super) fn hand_over_in_a_job(state: TheHandOver) -> Result<(), PrewarmProblem> {
     let (real_git, common_dir, destination, entries): TheHandOver = state;
-    return hand_over_to_the_service(
+    return write_and_wake(
         real_git.as_path(),
         common_dir.as_path(),
         destination.as_path(),
         entries.as_slice(),
+        &service_reach(),
     );
 }
 
