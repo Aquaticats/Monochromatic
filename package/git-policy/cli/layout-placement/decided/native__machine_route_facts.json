@@ -29,6 +29,12 @@
     "file": "the_boot_setup_read",
     "why": "The boot setup's plan at each install path, the key-loading unit and the datasets under the checkout, which the doctor report of the ZFS route checks, so it joins the folder that reads those facts."
   },
+  "native/machine_route_facts/the_cancel_command_read.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_cancel_command_read",
+    "why": "The checkout's cancel executable and the user allowed to run it are machine facts the doctor reads to check the ZFS route."
+  },
   "native/machine_route_facts/the_checkout_record_read.rs": {
     "crate": "cli",
     "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
@@ -100,6 +106,12 @@
     "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
     "file": "the_route_places",
     "why": "Every path a machine fact is read from, named once so no gathering code resolves one of its own, so it joins the folder that reads this machine's facts for the ZFS route's report."
+  },
+  "native/machine_route_facts/the_sanoid_coverage_read.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_sanoid_coverage_read",
+    "why": "The doctor reads the installed Sanoid configuration, store paths and datasets here to check the ZFS route's snapshot coverage."
   },
   "native/machine_route_facts/the_staging_folders_read.rs": {
     "crate": "cli",
