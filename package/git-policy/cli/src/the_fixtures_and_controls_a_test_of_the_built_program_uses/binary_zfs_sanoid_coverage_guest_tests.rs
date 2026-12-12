@@ -71,7 +71,11 @@ use git_policy_cli::the_doctor_report_of_your_setup::what_the_coverage_check_com
     sections_of,
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_zfs_controls::machine_hostname;
 use std::fs;
+use std::path::Path;
 use std::process::{
     Command,
     Output,
@@ -225,6 +229,54 @@ fn create(
     zfs(arguments.as_slice());
 }
 
+/// What:
+///  Take the fixture directory before creating the pool image.
+/// Why:
+///  The driver names one guest and a repeat run there can reuse a process number.
+///  The checks must run before the first write to the image.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// reserveFixture(guest, directory);
+/// ```
+fn reserve_fixture(
+    _guest: &str,
+    directory: &Path,
+) -> std::io::Result<()> {
+    return fs::create_dir_all(directory);
+}
+
+/// A copied guest setting must stop the run before it creates even a directory.
+#[test]
+fn sanoid_fixture_refuses_a_different_machine() {
+    let fixture: Fixture = fixture("sanoid-wrong-guest");
+    let directory = fixture.root.join("unused");
+    let wrong: String = format!("other-{}", machine_hostname());
+    let error = reserve_fixture(wrong.as_str(), &directory).expect_err("a different guest");
+    assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
+    assert!(!directory.try_exists().expect("the unused path can be checked"));
+}
+
+/// A fresh directory on the named guest is usable only once,
+/// even through a second name pointing at it.
+#[test]
+fn sanoid_fixture_takes_only_an_unused_directory() {
+    let fixture: Fixture = fixture("sanoid-existing-image");
+    let directory = fixture.root.join("reserved");
+    let guest: String = machine_hostname();
+    reserve_fixture(&guest, &directory).expect("a fresh folder on this machine");
+    let image = directory.join("pool.img");
+    let contents = b"image from another run";
+    fs::write(&image, contents).expect("the image to preserve");
+    let alias = fixture.root.join("alias");
+    std::os::unix::fs::symlink(&directory, &alias).expect("another name of the same folder");
+    for occupied in [&directory, &alias] {
+        let error = reserve_fixture(&guest, occupied).expect_err("a folder already in use");
+        assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(fs::read(&image).expect("preserved image"), contents);
+    }
+}
+
 /// The pool and its image.
 struct Pool {
     /// The pool's name,
@@ -240,10 +292,12 @@ impl Pool {
     /// Nothing is destroyed first:
     /// the pool's name and the fixture folder carry the process's number,
     /// so a repeat run in one guest shares no dataset and no configuration.
-    fn create() -> Pool {
+    fn create(guest: &str) -> Pool {
         let number: u32 = std::process::id();
         let fixture: String = format!("{FIXTURE_BASE}-{number}");
-        fs::create_dir_all(fixture.as_str()).expect("the fixture folder");
+        reserve_fixture(guest, Path::new(fixture.as_str())).unwrap_or_else(|error| {
+            panic!("cannot reserve {fixture} for {GUEST_VARIABLE}={guest}: {error}")
+        });
         let image: String = format!("{fixture}/pool.img");
         run("truncate", &["--size", IMAGE_SIZE, image.as_str()]);
         let name: String = format!("sanoidstep20x{number}");
@@ -1062,7 +1116,7 @@ fn zfs_sanoid_coverage_guest() {
         println!("SKIP {GUEST_VARIABLE} is empty");
         return;
     }
-    let pool: Pool = Pool::create();
+    let pool: Pool = Pool::create(&guest);
     println!("SANOID-GUEST pool {}", pool.name);
     println!(
         "SANOID-GUEST measured sanoid {}",
