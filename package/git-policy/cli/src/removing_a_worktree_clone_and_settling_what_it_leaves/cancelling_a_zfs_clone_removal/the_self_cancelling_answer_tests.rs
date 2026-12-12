@@ -61,8 +61,9 @@ fn a_slot_with_no_binding_answers_its_own_sentence_and_writes_nothing() {
 
 #[test]
 fn each_design_stop_point_is_named_by_the_cancellations_own_word() {
-    let named: [(TheStopPoint, WhereItStopped); 3] = [
+    let named = [
         (TheStopPoint::InStaging, WhereItStopped::InStaging),
+        (TheStopPoint::AtTheRootScan, WhereItStopped::AtTheRootScan),
         (
             TheStopPoint::ByAScanBeforeADelete,
             WhereItStopped::ByAScanBeforeADelete,

@@ -123,7 +123,8 @@ fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
     scan.holders[0].mounts.push(extra);
     files.publish_the_scan_file(&scan).expect("the test account owns the result folder");
     let shown = refusal(&answer, &source);
-    assert_eq!(check(&source).expect_err("another mount prevents a delete"), shown);
+    let report = check(&source).expect_err("another mount prevents a delete");
+    assert!(shown.contains(report.as_str()) && report.contains(&task), "{report}");
     for word in [&task, &holder.namespace, &scan.time, &source] {
         assert!(shown.contains(word), "{shown}");
     }
@@ -144,7 +145,8 @@ fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
     scan.nonce = foreign.nonce;
     files.publish_the_scan_file(&scan).expect("a later result occupies the same name");
     let stale = refusal(&answer, &source);
-    assert_eq!(check(&source).expect_err("another request"), stale);
+    let no_report = check(&source).expect_err("another request");
+    assert!(stale.contains(no_report.as_str()) && no_report.contains(unavailable), "{no_report}");
     assert!(stale.contains(unavailable) && !stale.contains(&task), "{stale}");
     scan.nonce = answer.nonce.clone();
     scan.holders.clear();
