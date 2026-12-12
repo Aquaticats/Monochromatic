@@ -7,8 +7,7 @@ The record is unapproved.
 The workstation still uses its shared home dataset.
 
 On the published Git wrapper `0.6.1-alpha.70`,
-`git worktree add --detach .claude/worktrees/event-test HEAD`
-stopped after the mount wait of 30000 ms.
+`git worktree add --detach .claude/worktrees/event-test HEAD` stopped after the mount wait of 30000 ms.
 The registration was locked,
 the clone existed and the clone was unmounted.
 The checkout and clone container were mounted and the boot gate had reported ready.
@@ -52,7 +51,7 @@ The pool history contained snapshot,
 clone and set events 83 to 85 and the daemon had advanced through 85.
 That alone cannot establish whether a handler ran.
 An explicit reconciliation found the child and refused it at the missing parent.
-A second observer found the same refusal without any change to the folder.
+The adoption command also refused the missing record and left the folder unchanged.
 A separate probe failed a closing scan once and passed on retry.
 Only a run that reaches the record check diagnoses this failure.
 
