@@ -25,14 +25,18 @@ use super::{
     MountNamespaceTasks,
     NamespaceListing,
     NamespaceRoot,
+    ROOT_LINK,
     RootAt,
     RootIdentity,
+    THREADS_FOLDER,
     TaskLink,
     ThreadAt,
     UnreadableLink,
     is_a_thread_that_ended,
     task_link,
+    task_link_at,
     threads_by_mount_namespace,
+    visit_threads,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use std::os::unix::fs::PermissionsExt;
@@ -73,6 +77,61 @@ fn listing_of(root: &Path) -> NamespaceListing {
         readers_root: None,
     })
     .expect("the fixture lists");
+}
+
+/// Once the scan has opened the supplied procfs,
+/// replacing that name must not change which namespace or root a thread reports.
+/// The path returned for later mount table reads remains the caller's spelling.
+#[test]
+fn both_thread_reads_follow_the_open_folder_after_its_name_moves() {
+    let parent = fixture("mount-namespace-threads-moved");
+    let proc_root = parent.join("proc");
+    let pid = "21";
+    let tid = "23";
+    let original = "mnt:[7]";
+    let replacement = "mnt:[8]";
+    thread(&proc_root, pid, tid, Some(original), None);
+    let relative = Path::new(pid).join(THREADS_FOLDER).join(tid);
+    let recorded = RootIdentity::of(&proc_root.join(&relative).join(ROOT_LINK))
+        .expect("the original root is present");
+    let mut visited = Vec::new();
+    visit_threads(&proc_root, THREADS_FOLDER, |proc, path, number| {
+        assert_eq!(path, relative);
+        std::fs::rename(&proc_root, parent.join("previous")).expect("the original tree moves");
+        thread(&proc_root, pid, tid, Some(replacement), None);
+        let renamed = proc_root.join(path);
+        assert_eq!(
+            task_link(&renamed),
+            TaskLink::Namespace(replacement.to_owned())
+        );
+        assert_ne!(RootIdentity::of(&renamed.join(ROOT_LINK)), Some(recorded));
+        assert_eq!(
+            task_link_at(proc, path),
+            TaskLink::Namespace(original.to_owned())
+        );
+        assert_eq!(
+            RootIdentity::of_at(proc, &path.join(ROOT_LINK)),
+            Some(recorded)
+        );
+        visited.push(number.to_string());
+    })
+    .expect("the open folder remains readable");
+    assert_eq!(visited, [tid]);
+    assert_eq!(listing_of(&proc_root).namespaces[0].namespace, replacement);
+}
+
+/// A namespace link longer than a single file name must reach the grouping uncut.
+#[test]
+fn the_whole_link_target_names_the_group_even_when_it_spans_many_components() {
+    let root = fixture("mount-namespace-threads-long-link");
+    let target = "proc/".repeat(usize::from(u8::MAX));
+    thread(&root, "31", "31", Some(&target), None);
+    let listed = listing_of(&root);
+    assert_eq!(listed.namespaces[0].namespace, target);
+    assert_eq!(
+        listed.namespaces[0].threads[0].thread,
+        root.join("31/task/31")
+    );
 }
 
 /// Two threads of one namespace are one group,
