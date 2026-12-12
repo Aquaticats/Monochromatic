@@ -35,12 +35,8 @@
 //! const read = readOneNamespace(group, readersRoot); // { namespace, attempts: [{ thread, mounts? , ended?, reason? }] }
 //! ```
 
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::mount_namespace_tasks::{
-    MountNamespaceTasks,
-    ROOT_LINK,
-    RootIdentity,
-    is_a_thread_that_ended,
-};
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::mount_namespace_tasks::{MountNamespaceTasks,ROOT_LINK,RootIdentity};
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::reading_a_threads_mount_namespace_link::{is_a_thread_that_ended};
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{
     MountFacts,
     parse_mount_table,

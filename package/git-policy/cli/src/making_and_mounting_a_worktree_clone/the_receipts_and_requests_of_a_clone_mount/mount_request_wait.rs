@@ -35,7 +35,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     RESULTS_DIRECTORY,
     ReceiptsRefusal,
 };
-pub use super::the_request_a_clone_receipt_answers::{
+use super::the_request_a_clone_receipt_answers::{
     MountRequest,
     ReceiptStanding,
     StaleReason,

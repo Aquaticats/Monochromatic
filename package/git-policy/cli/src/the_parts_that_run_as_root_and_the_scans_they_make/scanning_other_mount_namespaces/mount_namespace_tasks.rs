@@ -40,15 +40,7 @@
 //! listing.namespaces[0].threads[0].atTheReadersRoot; // false for a container's task
 //! ```
 
-use super::reading_a_threads_mount_namespace_link::task_link_at;
-/// Keep the same entry points for callers that also use the thread listing.
-pub use super::reading_a_threads_mount_namespace_link::{
-    MOUNT_NAMESPACE_LINK,
-    TaskLink,
-    is_a_thread_that_ended,
-    namespace_target,
-    task_link,
-};
+use super::reading_a_threads_mount_namespace_link::{task_link_at,TaskLink};
 use super::visit_threads_from_an_open_proc_folder::visit_threads;
 use rustix::fs::{
     AtFlags,

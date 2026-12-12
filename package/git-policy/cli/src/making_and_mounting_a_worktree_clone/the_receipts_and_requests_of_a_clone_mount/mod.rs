@@ -191,7 +191,7 @@ pub mod clone_mount_readiness_file_withdraw;
 pub mod mount_request_wait;
 
 /// Match an operation to the current boot's root-owned receipt.
-mod the_request_a_clone_receipt_answers;
+pub mod the_request_a_clone_receipt_answers;
 
 /// One line of the folder of unanswered requests:
 /// its fields,
@@ -355,17 +355,8 @@ pub use local_user_property::{
 
 /// The wrapper's wait,
 /// its stale-result rule and its provisional deadline.
-pub use mount_request_wait::{
-    LastObservation,
-    MOUNT_REQUEST_POLL_INTERVAL,
-    MountRequest,
-    PROVISIONAL_MOUNT_REQUEST_DEADLINE,
-    ReceiptStanding,
-    StaleReason,
-    WaitRefusal,
-    standing_of,
-    wait_for_answer,
-};
+pub use mount_request_wait::{LastObservation,MOUNT_REQUEST_POLL_INTERVAL,PROVISIONAL_MOUNT_REQUEST_DEADLINE,WaitRefusal,wait_for_answer};
+pub use the_request_a_clone_receipt_answers::{MountRequest,ReceiptStanding,StaleReason,standing_of};
 
 /// The nonce and its refusal.
 pub use request_nonce::{

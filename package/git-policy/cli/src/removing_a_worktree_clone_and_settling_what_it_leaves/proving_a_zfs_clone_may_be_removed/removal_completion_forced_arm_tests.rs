@@ -3794,8 +3794,8 @@ impl RemovalUnmount for TheUnmountWhoseWaitRunsOnTheRuntime {
         _the_values: &monochromatic_zfs_request_to_openzfs_kernel_device::NvList,
         the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
-        let request: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::MountRequest =
-            crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::MountRequest {
+        let request: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::the_request_a_clone_receipt_answers::MountRequest =
+            crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::the_request_a_clone_receipt_answers::MountRequest {
                 dataset: the_pools_answer,
                 operation: intent.operation,
                 nonce: intent.nonce.clone(),

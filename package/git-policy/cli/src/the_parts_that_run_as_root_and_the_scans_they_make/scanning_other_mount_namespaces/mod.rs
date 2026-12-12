@@ -45,7 +45,7 @@
 mod visit_threads_from_an_open_proc_folder;
 
 /// Read a thread's namespace relative to the same procfs directory the scan opened.
-mod reading_a_threads_mount_namespace_link;
+pub mod reading_a_threads_mount_namespace_link;
 
 /// The live threads of one `/proc` root,
 /// grouped by mount namespace,
@@ -60,23 +60,8 @@ pub mod zfs_source_mounts;
 
 /// The thread grouping,
 /// its identity and root reads and its refusal.
-pub use mount_namespace_tasks::{
-    ListingRefusal,
-    ListingRequest,
-    MountNamespaceTasks,
-    NamespaceListing,
-    ROOT_LINK,
-    RootAt,
-    RootIdentity,
-    THREADS_FOLDER,
-    TaskLink,
-    ThreadAt,
-    UnreadableLink,
-    is_a_thread_that_ended,
-    namespace_target,
-    task_link,
-    threads_by_mount_namespace,
-};
+pub use mount_namespace_tasks::{ListingRefusal,ListingRequest,MountNamespaceTasks,NamespaceListing,ROOT_LINK,RootAt,RootIdentity,THREADS_FOLDER,ThreadAt,UnreadableLink,threads_by_mount_namespace};
+pub use reading_a_threads_mount_namespace_link::{TaskLink,is_a_thread_that_ended,namespace_target,task_link};
 /// One namespace's table read and what each attempt answered.
 pub use namespace_table_reads::{
     MOUNT_TABLE_FILE,
