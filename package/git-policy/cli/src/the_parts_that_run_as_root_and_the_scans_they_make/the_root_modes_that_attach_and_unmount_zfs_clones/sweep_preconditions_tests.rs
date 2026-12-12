@@ -512,6 +512,15 @@ fn prepare_reads_the_record_and_the_checkout_before_any_device() {
         matches!(admission, ProbeRefusal::CheckoutNotReady { .. }),
         "{admission:?}"
     );
+    let shared: ProbeRefusal = ProbeRefusal::CheckoutNotReady {
+        checkout: facts.checkout.clone(),
+        state: ReadyState::Unknown,
+        said: String::from("The checkout must be a whole private ZFS mount. Check the startup service."),
+    };
+    let explanation = shared.message();
+    assert!(explanation.contains("Check the startup service. Nothing was enumerated"));
+    assert!(!explanation.contains("load the pool's key"));
+    assert!(!explanation.contains("zfs-root start-probe"));
     let unknown: BootFacts = BootFacts {
         checkout_state: ReadyState::Ready,
         pool_state: ReadyState::Unknown,
@@ -572,6 +581,8 @@ fn a_shared_checkout_is_refused_with_its_own_reason() {
         said.contains("shared:217"),
         "the refusal names the shared tag a person must clear: {said}"
     );
+    assert!(said.contains("private"), "tell the operator which mount is required: {said}");
+    assert!(!said.contains("load the pool's key"), "{said}");
     assert!(
         !said.contains("did not reach its worktrees folder"),
         "the refusal does not name a walk that did reach the folder: {said}"
