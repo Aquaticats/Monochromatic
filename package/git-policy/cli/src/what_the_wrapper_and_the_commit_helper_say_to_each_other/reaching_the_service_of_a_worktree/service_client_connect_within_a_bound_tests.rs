@@ -267,7 +267,8 @@ fn the_connect_bound_is_the_silence_a_working_service_keeps() {
     );
 }
 
-/// A retry has no wait budget. A full listen queue has to return the kernel's refusal without polling it.
+/// A retry has no wait budget.
+/// A full listen queue has to return the kernel's refusal without polling it.
 #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
 #[test]
 fn a_zfs_retry_cannot_wait_for_space_in_the_commit_server_queue() {

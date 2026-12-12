@@ -1,7 +1,8 @@
 //! What:
 //! Exercise the commit server's decision with kernel-shaped replies and refused compatibility checks.
 //! Why:
-//! A dataset with the requested name might be a replacement, a snapshot or a clone with another request.
+//! A dataset with the requested name might be a replacement,
+//! a snapshot or a clone with another request.
 //! Only the same clone with the same local operation and nonce may supply a write.
 //!
 //! In TS you'd write (pseudocode):

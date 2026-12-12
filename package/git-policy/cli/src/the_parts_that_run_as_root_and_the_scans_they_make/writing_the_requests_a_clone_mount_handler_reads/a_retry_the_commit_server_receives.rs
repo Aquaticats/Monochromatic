@@ -1,9 +1,11 @@
 //! What:
 //! Run the account's ZFS retry on the commit server's blocking pool.
 //! Why:
-//! The socket only carries a hint. Derive the common directory from the git directory the instance serves,
+//! The socket only carries a hint.
+//! Derive the common directory from the git directory the instance serves,
 //! re-read the private claim and compare it with the clone's local request before sending one fresh sweep nonce.
-//! No release of the caller's terminal, no commit and no response depends on the ZFS transaction group.
+//! No release of the caller's terminal,
+//! no commit and no response depends on the ZFS transaction group.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -11,7 +13,8 @@
 //! retryIfStillWaiting(expected, () => readAndMatchClone(expected));
 //! ```
 
-/// An account may only change the sweep nonce. Leave the desired state property alone.
+/// An account may only change the sweep nonce.
+/// Leave the desired state property alone.
 use super::clone_mount_intent_write::nudge_property;
 /// Request and receipt formats belong to the mount protocol.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
@@ -37,7 +40,8 @@ use std::path::{Path,PathBuf};
 use std::time::SystemTime;
 
 /// What:
-/// Read the instance's common directory, distinguishing a main checkout from an unreadable link.
+/// Read the instance's common directory,
+/// distinguishing a main checkout from an unreadable link.
 /// Why:
 /// No message may choose a second directory containing the claim.
 ///
@@ -56,9 +60,11 @@ fn common_directory(git_dir: &Path) -> Option<PathBuf> {
 }
 
 /// What:
-/// Decode a handoff only when its number, entry and claimed state agree.
+/// Decode a handoff only when its number,
+/// entry and claimed state agree.
 /// Why:
-/// The entry on the socket is the one expected by the winner. Reading whatever stands now could retry a later wait.
+/// The entry on the socket is the one expected by the winner.
+/// Reading whatever stands now could retry a later wait.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -83,7 +89,8 @@ fn expected_claim(
 /// What:
 /// Check the live clone and distinguish evidence of a superseded request from a failed read.
 /// Why:
-/// A recycled name does not prove the old clone is gone. Only an absent intent or a different nonce on
+/// A recycled name does not prove the old clone is gone.
+/// Only an absent intent or a different nonce on
 /// the same clone can end a stale wait after its deadline.
 ///
 /// In TS you'd write (pseudocode):
@@ -125,7 +132,8 @@ fn compare_intent<Write>(
 /// What:
 /// Classify the kernel answer to the write itself.
 /// Why:
-/// Only a write that reports a missing clone ends this retry. An unknown outcome stays retryable.
+/// Only a write that reports a missing clone ends this retry.
+/// An unknown outcome stays retryable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -148,7 +156,8 @@ fn write_nonce(
 /// What:
 /// Keep the verified device open between the read and the conditional property write.
 /// Why:
-/// The missing device is reported separately from an unproved layout, even when the gate found it missing.
+/// The missing device is reported separately from an unproved layout,
+/// even when the gate found it missing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -212,7 +221,8 @@ pub(crate) fn handle(
     );
 }
 
-/// Refused gate, clone identity and intent controls use no live device.
+/// Refused gate,
+/// clone identity and intent controls use no live device.
 #[cfg(test)]
 #[path = "a_retry_the_commit_server_receives_tests.rs"]
 mod tests;

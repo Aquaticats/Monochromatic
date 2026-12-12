@@ -204,7 +204,8 @@ pub(crate) fn ask_for_a_nudge(
 /// What:
 /// Publish the winning attempt before offering exactly that record to the commit server.
 /// Why:
-/// A lost message, a server restart or a refusal must leave the same durable fallback as a killed helper.
+/// A lost message,
+/// a server restart or a refusal must leave the same durable fallback as a killed helper.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

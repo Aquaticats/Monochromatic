@@ -2,7 +2,8 @@
 //! Check the decision to write the sweep nonce after a command has claimed a retry.
 //! Why:
 //! Receipts and new requests can arrive both before the helper starts and while it reads the device.
-//! Only the instant of the decision is simulated. The private files and receipts are real.
+//! Only the instant of the decision is simulated.
+//! The private files and receipts are real.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,7 +22,8 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso;
 use std::time::{Duration, SystemTime};
 
-/// A held claim is the helper's input. The command's separate controls cover winning the link.
+/// A held claim is the helper's input.
+/// The command's separate controls cover winning the link.
 struct Retry {
     requests: UnansweredRequests,
     receipts: ReceiptsFolder,

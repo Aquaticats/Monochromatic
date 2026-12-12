@@ -1,7 +1,8 @@
 //! What:
 //! Decide whether the commit server can still retry a mount request after a command wins the next attempt.
 //! Why:
-//! A slow device check can outlive the wait, a receipt or even the request itself.
+//! A slow device check can outlive the wait,
+//! a receipt or even the request itself.
 //! Check the same private claim and receipt on both sides of that work.
 //! A device refusal never retires the request.
 //!
@@ -25,17 +26,21 @@ use super::unanswered_request_names::EntryName;
 use super::unanswered_requests_before_a_command::the_receipt_answers;
 /// Every change is relative to a proven directory.
 use super::unanswered_requests_folder::UnansweredRequests;
-/// The timestamp stored with the original request, independent of the retry's modification time.
+/// The timestamp stored with the original request,
+/// independent of the retry's modification time.
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso;
-/// The instant of the initial examination, before any slow device read.
+/// The instant of the initial examination,
+/// before any slow device read.
 use std::time::SystemTime;
 
 /// What the compatibility check and read of the clone establish.
-/// Only a matching local intent supplies a write, held until the last check of the claim.
+/// Only a matching local intent supplies a write,
+/// held until the last check of the claim.
 pub(crate) enum NextAction<Write> {
     /// An incompatible or unproved kernel layout prevented a read.
     RefusedGate,
-    /// The device, dataset identity or intent could not be verified.
+    /// The device,
+    /// dataset identity or intent could not be verified.
     RefusedDevice,
     /// A successful read found an absent intent or another nonce.
     NoMatchingIntent,
@@ -43,7 +48,8 @@ pub(crate) enum NextAction<Write> {
     Write(Write),
 }
 
-/// What the property write established, independently of the handler's eventual answer.
+/// What the property write established,
+/// independently of the handler's eventual answer.
 pub(crate) enum NudgeResult {
     /// ZFS accepted the sweep nonce.
     Written,
@@ -56,7 +62,8 @@ pub(crate) enum NudgeResult {
 /// What:
 /// Skip the device or the write when the claim has changed or the receipt has arrived.
 /// Why:
-/// A replacement request can reuse the same file name. Compare the whole entry on a fresh open.
+/// A replacement request can reuse the same file name.
+/// Compare the whole entry on a fresh open.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -83,7 +90,8 @@ fn still_waiting(
 /// What:
 /// An absent or replaced intent settles only an entry strictly older than the mount request deadline.
 /// Why:
-/// The entry goes to disk before the intent. A failed clock comparison cannot prove that interval has ended.
+/// The entry goes to disk before the intent.
+/// A failed clock comparison cannot prove that interval has ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -102,10 +110,13 @@ fn past_the_commit_window(
 }
 
 /// What:
-/// Resolve one winning claim. Only the commit server supplies a real device read and write.
+/// Resolve one winning claim.
+/// Only the commit server supplies a real device read and write.
 /// Why:
-/// An unknown result has to stay retryable. The successful property write itself answers no mount request.
-/// Only a receipt, a proved stale intent or the disappearance of the clone ends these attempts.
+/// An unknown result has to stay retryable.
+/// The successful property write itself answers no mount request.
+/// Only a receipt,
+/// a proved stale intent or the disappearance of the clone ends these attempts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

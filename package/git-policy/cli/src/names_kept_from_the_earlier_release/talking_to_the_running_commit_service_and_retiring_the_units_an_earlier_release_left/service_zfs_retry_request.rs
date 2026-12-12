@@ -1,8 +1,10 @@
 //! What:
-//! Offer a winning retry to this worktree's commit server without waiting for it to accept, greet or answer.
+//! Offer a winning retry to this worktree's commit server without waiting for it to accept,
+//! greet or answer.
 //! Why:
 //! A busy or missing server cannot make a Git command wait for a ZFS transaction.
-//! A partial frame lacks its final newline, so the server declines it and the next gap can recover.
+//! A partial frame lacks its final newline,
+//! so the server declines it and the next gap can recover.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -10,7 +12,8 @@
 //! if (connection?.sameAccount) connection.tryWrite(line + "\\n");
 //! ```
 
-/// The same socket as a commit, including the kernel name when a pathname would be too long.
+/// The same socket as a commit,
+/// including the kernel name when a pathname would be too long.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::{service_address_of_a_worktree::socket_address_of,service_server_socket_binding::Bind};
 /// A zero wait offers the socket a single nonblocking connection.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::{
@@ -34,7 +37,10 @@ use std::time::Duration;
 /// What:
 /// Deliver one framed request only to this account's listener.
 /// Why:
-/// Any failure, including a short write, loses this handoff alone. The claim is already in the Git directory.
+/// Any failure,
+/// including a short write,
+/// loses this handoff alone.
+/// The claim is already in the Git directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,7 +70,8 @@ fn send_to(
 }
 
 /// What:
-/// Offer the claim to a running instance, silently leaving the request on disk if there is none.
+/// Offer the claim to a running instance,
+/// silently leaving the request on disk if there is none.
 /// Why:
 /// A retry on an unrelated forwarded command has no authority to launch another process.
 ///

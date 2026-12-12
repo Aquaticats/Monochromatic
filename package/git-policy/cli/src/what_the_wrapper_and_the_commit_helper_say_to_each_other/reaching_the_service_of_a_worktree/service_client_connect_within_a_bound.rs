@@ -287,7 +287,8 @@ pub(crate) fn connect_within(address: &Bind) -> std::io::Result<UnixStream> {
 
 /// What:
 ///  `connect_within`,
-///  waiting no longer than `within`. Zero offers the socket one attempt without polling.
+///  waiting no longer than `within`.
+///  Zero offers the socket one attempt without polling.
 /// Why:
 ///   A caller whose own answer is waited for with a shorter bound (a status command) connects within that bound,
 /// and

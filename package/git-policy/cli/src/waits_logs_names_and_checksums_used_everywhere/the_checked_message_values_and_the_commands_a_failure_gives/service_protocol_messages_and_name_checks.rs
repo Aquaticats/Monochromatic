@@ -494,15 +494,18 @@ pub enum ClientMessage {
         scratch: PathBuf,
     },
     /// A command won the next retry of a clone's pending request.
-    /// A second, short-lived record on the socket names the private claim the server must reread.
+    /// A second,
+    /// short-lived record on the socket names the private claim the server must reread.
     /// There is no answer on the command's path.
     #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
     RetryZfs {
         /// The worktree's own Git directory selects the serving instance.
         git_dir: PathBuf,
-        /// A dataset GUID and an attempt number. The receiver parses both before opening the claim.
+        /// A dataset GUID and an attempt number.
+        /// The receiver parses both before opening the claim.
         attempt: String,
-        /// The whole claim to compare with the file, including the original time and nonce.
+        /// The whole claim to compare with the file,
+        /// including the original time and nonce.
         claim: String,
     },
     /// The rules text of this repository changed (a checkout,
