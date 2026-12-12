@@ -321,17 +321,17 @@ fn release_the_claim(
 }
 
 /// What:
-///  Drop an inherited setgid bit on a directory this call just made.
+///  Drop only the extra setgid bit on an empty staging folder owned by this account.
 /// Why:
 ///  Linux inherits the cache's group bit even with an owner-only mkdir mode.
 ///  The handler records exactly 0700.
 ///  Work through the held directory with no link or mount crossing.
-///  Never supply permissions missing at creation,
-///  or change a folder a previous removal left behind.
+///  A previous build left empty folders at 2700.
+///  Retrying the removal must work without changing a populated directory or granting missing permissions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// if (made && mode === (wanted | setgid)) await held.chmod(wanted);
+/// if (owned && empty && mode === (wanted | setgid)) await held.chmod(wanted);
 /// ```
 fn clear_inherited_group_bit(
     cache: &std::fs::File,
@@ -343,10 +343,13 @@ fn clear_inherited_group_bit(
         PermissionsExt,
     };
 
+    use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
+
     let held: std::fs::File = open_directory_at(cache, name)?;
     let facts: std::fs::Metadata = held.metadata()?;
     if facts.mode() & 0o7777 == (wanted | libc::S_ISGID)
         && facts.uid() == rustix::process::geteuid().as_raw()
+        && entry_names(&held)?.is_empty()
     {
         held.set_permissions(std::fs::Permissions::from_mode(wanted))?;
     }
@@ -425,12 +428,11 @@ pub fn make_staging_folder(
     let made: std::io::Result<bool> =
         crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::make_directory_at(cache, name.as_os_str(), wanted);
     return match made {
-        Ok(true) => {
+        Ok(created) => {
             clear_inherited_group_bit(cache, name.as_os_str(), wanted)
-                .map_err(|error| return format!("the new staging folder {name:?} could not be prepared for the handler's mode {wanted:04o}: {error}"))?;
-            Ok(true)
+                .map_err(|error| return format!("the staging folder {name:?} could not be prepared for the handler's mode {wanted:04o}: {error}"))?;
+            Ok(created)
         }
-        Ok(false) => Ok(false),
         Err(error) => {
             match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::a_directory_stands_at(
                 cache,

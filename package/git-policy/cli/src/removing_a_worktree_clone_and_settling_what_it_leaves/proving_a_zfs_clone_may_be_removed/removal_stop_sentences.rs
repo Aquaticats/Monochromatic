@@ -301,6 +301,12 @@ impl RemovalStop {
             RemovalStop::UnmountFailed {
                 step,
                 said,
+            } if step == crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_checks::STAGING_FOLDER_STEP => format!(
+                "The handler could not use the staging folder at step `{step}` ({said}). Removal stopped before writing a destruction plan. Check the handler's journal for the precise reason. The staging folder in the account's cache must have the same owner as the cache, be empty and have mode 0700. Leave any mount or existing files in place for diagnosis. A retry can clear the extra group bit on an empty private folder left by an older build. Run git worktree remove again after checking the folder."
+            ),
+            RemovalStop::UnmountFailed {
+                step,
+                said,
             } => format!(
                 "the unmount step `{step}` did not prove the clone absent ({said}), so the removal stops before it records a destruction plan and before the forced act is asked. Nothing was destroyed, every snapshot and bookmark stands, and the clone either stays where the step left it or stands at its slot again. Ways forward: find what holds the clone, release it, and run the removal again. The commonest holder is a process of this command's own mount namespace whose working directory or open file is inside the clone, such as a shell standing in the slot: no read of this release names one, and no force count ends one, so leaving that folder or ending that job is what frees this unmount. Two forces end the holders a fresh all-namespace scan names in another mount namespace, and that act runs only after this step has proved the clone unmounted, so no force count reaches the holder that stopped this unmount."
             ),

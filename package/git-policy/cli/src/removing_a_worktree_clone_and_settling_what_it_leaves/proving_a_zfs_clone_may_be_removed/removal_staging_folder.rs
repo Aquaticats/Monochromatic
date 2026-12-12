@@ -42,9 +42,7 @@ use std::path::{
     PathBuf,
 };
 
-/// The step word a refusal of this folder names,
-/// which is the handler's own word for the same folder.
-const STAGING_FOLDER_STEP: &str = "staging-folder";
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_checks::STAGING_FOLDER_STEP;
 
 /// The step word a refusal of this account's home names,
 /// which is the handler's own for the same read.
