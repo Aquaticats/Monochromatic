@@ -10,6 +10,9 @@
 //! expect(slotOutcome(twoMounts)).toBeAFinding();
 //! ```
 
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_dataset_roles::DatasetRole;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::PropertyValue;
 use super::{
     RouteFacts,
     route_checks,
@@ -34,6 +37,16 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
 /// Start with the route's bound and mounted clone. Give the report the matching full mount row.
 fn covered_slot() -> RouteFacts {
     let mut facts: RouteFacts = healthy_route_facts();
+    // The live report reads the container's datasets and the mount table without a per-clone report.
+    facts.clones.clear();
+    let clone_object = facts.datasets.iter_mut()
+        .find(|dataset| return matches!(dataset.role, DatasetRole::Clone))
+        .expect("the container lists a clone");
+    let Reading::Read(object) = &mut clone_object.reading else {
+        panic!("the mounted clone is readable");
+    };
+    // The kernel supplies a numeric encryption property or none. The display-only fixture uses text.
+    object.encryption = PropertyValue::Absent;
     let slot = clone_slot_path();
     let component = slot
         .strip_prefix(&facts.mounts.checkout_path)
@@ -125,8 +138,20 @@ fn doctor_keeps_the_boundary_finding_for_unproved_mounts() {
         .push("part");
     finding(&partial);
     let mut unrecorded = covered_slot();
-    unrecorded.clones.clear();
+    unrecorded.store.slots.clear();
     finding(&unrecorded);
+    let mut unchecked = covered_slot();
+    unchecked.datasets.retain(|dataset| return !matches!(dataset.role, DatasetRole::Clone));
+    finding(&unchecked);
+    let mut other_origin = covered_slot();
+    let clone_object = other_origin.datasets.iter_mut()
+        .find(|dataset| return matches!(dataset.role, DatasetRole::Clone))
+        .expect("clone dataset");
+    let Reading::Read(object) = &mut clone_object.reading else {
+        panic!("the clone is readable");
+    };
+    object.origin.clear();
+    finding(&other_origin);
     let mut parent = covered_slot();
     let Some(CloneSlotRefusal::Walk(walk)) = &mut parent.slots.last_mut().expect("slot").refusal
     else {
