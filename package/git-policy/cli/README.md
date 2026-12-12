@@ -11737,11 +11737,8 @@ The service is a mode of the same executable,
 `--instance` and,
 for a development run,
 `--path` or `--abstract`),
-that the operating system
-starts on demand;
-the wrapper never starts it,
-and typed by hand with no socket from the manager and no address it refuses
-and starts nothing.
+that the wrapper starts on demand.
+Running that service command by hand with neither an inherited socket nor an address starts nothing.
 The release archive holds that one executable,
  which is the only `[[bin]]` the crate declares.
 
@@ -11812,7 +11809,8 @@ the replacement of a service and the removal sweep end only a process whose note
 a note of another boot ends no process,
 and neither does a note an earlier release wrote,
 which names no boot,
-so a service an earlier release started keeps serving until it ends by itself or a person ends its process.
+so the note alone gives the wrapper no right to signal that process.
+An answering service can still accept a retirement request on its own socket.
 Commits queue in arrival order,
 a batch of whatever is queued lands with one
 durable write,
@@ -11864,8 +11862,14 @@ and a commit that ends there names the journal command.
   published with one `link`,
   names its owner by process birth identity,
   so a marker a killed command left is recognised as nobody's and taken over.
-  A service of an earlier release that still holds the address is retired first:
-  the earlier release's own files go,
+  After an upgrade the client reads the release in the greeting before sending any work.
+  When the serving release is older,
+  the client asks it to retire.
+  Once the address is free the same command starts its replacement with the same marker.
+  The commit goes to the replacement once.
+  A lost answer to an already submitted commit never authorizes this start.
+  There is also a separate repair for installations that used persistent service units.
+  In that repair the earlier release's own files go,
   its socket unit is stopped through the manager,
   and a service that is landing a batch when that repair asks it to retire is left running and the commit goes on
   through it.

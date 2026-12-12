@@ -21031,6 +21031,13 @@ one service per worktree,
 at an address made from the runtime directory and the worktree's instance.
 The command that first needs the service starts it,
 and the service inherits that command's environment.
+A client that greets an older release asks it to retire before sending work.
+When the address then has no listener,
+the same command can start the replacement with its original program and worktree,
+under the same start marker as a first start.
+The replacement must greet before it gets the commit or wake.
+A command with only an address cannot invent a program to run.
+A lost answer after submission gives no permission to repeat the commit.
 Where this session has a service manager of its own the server is started as a transient scope of it,
 so it gets a cgroup of its own and is neither killed with,
 nor charged to,
