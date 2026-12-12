@@ -85,12 +85,17 @@ fn the_report_never_names_the_wrapper() {
 }
 
 #[test]
-fn the_report_ends_with_the_rule_and_says_pnpm_still_runs() {
+fn the_report_ends_with_the_rule_and_promises_no_run_of_its_own() {
     let text: String = render_report(Path::new("/work"), &report_with(&["a/package.json"], &[]))
         .expect("a report");
 
     assert!(text.trim_end().ends_with(RULE_SUMMARY));
-    assert!(text.contains("pnpm runs anyway"));
+    // The manifest scan has not tried to start pnpm yet.
+    assert!(text.contains("advice only"));
+    assert!(!text.contains("runs anyway"));
+    assert!(!text.contains("pnpm runs next with its own arguments and its own exit status"));
+    assert!(text.contains("If pnpm starts, it receives your original arguments"));
+    assert!(text.contains("returns its own exit status"));
 }
 
 #[test]

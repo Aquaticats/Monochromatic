@@ -162,7 +162,10 @@ One block on standard error,
 only when there is something to say:
 a first line with the count and the workspace root,
 one `warning:` line per finding or note,
-and a closing line that states the rule and says the warning is advice only.
+and a closing line that states the rule and explains that the warning is advisory.
+If pnpm starts,
+it receives the original arguments and returns its own exit status.
+See [what happens when pnpm cannot start](doc/the-warning-says-what-happens-when-pnpm-cannot-start.md).
 The warning lines never name the wrapper:
 the wrapper names itself in exactly two places,
 after `pnpm --version` or `pnpm -v` (one line on standard output:
