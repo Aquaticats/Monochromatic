@@ -177,6 +177,30 @@ The same 492 rules reported 453 warnings and 151 errors there,
 down from 540 warnings and 163 errors on the base.
 The separate wrapper gate does not include this file.
 
+### Pool identity integration checked at 2026-12-11T19:52:49-05:00
+
+Codex ran `native:rented:gate` from a detached checkout of `90cd4eb6c4`.
+The namespace checks,
+base image,
+compilation and Clippy passed.
+Nextest reported 13744 passes,
+one failure and 65 skips.
+The unit log had 390 passes.
+The type check passed and Oxlint reported no warnings or errors in 716 files.
+The driver reported `GATE-END=1`.
+The provider no longer listed the guest at 2026-12-11T19:53:22-05:00.
+
+The only failing case was `the_list_of_published_names_holds_every_published_name_and_no_other`.
+The [pool identity change](zfs-pool-and-root-dataset-identities.md) made `OpenedDevice::pool_guid` public.
+Only the add route needs that method.
+Commit `0dc12232f3` restricted it to the parent module.
+The same check then passed on the host.
+The combined check of add and published names passed all 63 selected cases.
+The [holder check](when-the-guest-reports-a-holder-before-it-enters-the-clone.md) also passed in its guest.
+The [verification decision](../../../../doc/decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md)
+calls for the affected checks after a fix.
+The whole run at `90cd4eb6c4` remains a failed run.
+
 ## The shadow checks
 
 Codex ran each package's release tests and checked the built programs in disposable homes.
