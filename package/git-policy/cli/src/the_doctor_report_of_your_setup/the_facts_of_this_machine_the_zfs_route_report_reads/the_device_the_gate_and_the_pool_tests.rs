@@ -39,9 +39,8 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 /// The three names a layout holds.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::SweepConfiguration;
-/// One dataset's facts,
-/// which a scripted pool answers with.
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::CloneObjectFacts;
+/// Read the root dataset directly to check which identity the report used.
+use super::super::the_machines_pool_answers::TheMachinesPool;
 /// The owned and borrowed paths these controls use.
 use std::path::{
     Path,
@@ -121,7 +120,7 @@ fn the_devices_facts_name_the_place_and_the_state() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(thePoolFacts({ layout, pool })).toMatchObject({ pool: 'zpcachyos', reading: { kind: 'read', value: 7 } });
+/// expect(thePoolFacts({ layout, pool }).reading).toEqual(pool.poolGuid);
 /// ```
 #[test]
 fn the_pools_facts_carry_its_name_and_its_reading() {
@@ -133,7 +132,11 @@ fn the_pools_facts_carry_its_name_and_its_reading() {
     let Reading::Read(guid) = facts.reading else {
         panic!("the pool answered: {:?}", facts.reading);
     };
-    assert_eq!(guid, 7);
+    assert_eq!(facts.reading, answered.pool_guid);
+    let Reading::Read(dataset) = answered.one_datasets_facts(facts.pool.as_str()) else {
+        panic!("the root dataset of the healthy fixture is unreadable");
+    };
+    assert_ne!(guid, dataset.guid);
     // The root dataset bears the same name. Its reply must not decide the pool check.
     let hidden_root: AScriptedPool = answered.answering(
         facts.pool.as_str(),
@@ -142,12 +145,12 @@ fn the_pools_facts_carry_its_name_and_its_reading() {
         },
     );
     assert_eq!(the_pool_facts(&layout, &hidden_root).reading, facts.reading);
-    let missing: AScriptedPool = AScriptedPool::a_healthy_machine().answering(
-        "zpcachyos",
-        Reading::Missing {
+    let missing: AScriptedPool = AScriptedPool {
+        pool_guid: Reading::Missing {
             why: String::from("no such pool"),
         },
-    );
+        ..AScriptedPool::a_healthy_machine()
+    };
     let unanswered: PoolFacts = the_pool_facts(&layout, &missing);
     assert_eq!(
         unanswered.reading,
@@ -155,12 +158,12 @@ fn the_pools_facts_carry_its_name_and_its_reading() {
             why: String::from("no such pool"),
         }
     );
-    let unreadable: AScriptedPool = AScriptedPool::a_healthy_machine().answering(
-        "zpcachyos",
-        Reading::Unreadable {
+    let unreadable: AScriptedPool = AScriptedPool {
+        pool_guid: Reading::Unreadable {
             why: String::from("EACCES"),
         },
-    );
+        ..AScriptedPool::a_healthy_machine()
+    };
     assert_eq!(
         the_pool_facts(&layout, &unreadable).reading,
         Reading::Unreadable {
@@ -170,9 +173,7 @@ fn the_pools_facts_carry_its_name_and_its_reading() {
 }
 
 /// What:
-///  A pool read that answered a dataset keeps the GUID the pool's own
-///  statistics named,
-///  and one the scripted pool never answered reads as missing.
+///  A checkout on a different pool cannot inherit the scripted pool's identity.
 /// Why:
 ///  The pool's identity is the one term the pool check reports,
 ///  and a name no read answered must not pass for a pool that is there.
@@ -184,12 +185,12 @@ fn the_pools_facts_carry_its_name_and_its_reading() {
 #[test]
 fn a_pool_no_read_answered_is_missing() {
     let root: PathBuf = fixture("pool-unanswered");
-    let layout: SweepConfiguration = the_layout(root.join("checkout").as_path());
-    let empty: AScriptedPool = AScriptedPool {
-        datasets: Vec::<(String, Reading<CloneObjectFacts>)>::new(),
-        ..AScriptedPool::a_healthy_machine()
+    let layout: SweepConfiguration = SweepConfiguration {
+        checkout_dataset: format!("another-{CHECKOUT_DATASET}"),
+        ..the_layout(root.join("checkout").as_path())
     };
-    let facts: PoolFacts = the_pool_facts(&layout, &empty);
+    let pool: AScriptedPool = AScriptedPool::a_healthy_machine();
+    let facts: PoolFacts = the_pool_facts(&layout, &pool);
     assert!(
         matches!(facts.reading, Reading::Missing { .. }),
         "{:?}",

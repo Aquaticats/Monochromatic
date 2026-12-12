@@ -58,13 +58,15 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AScriptedPool = { device; abi; datasets: Map<string, Reading<CloneObjectFacts>>; children: Map<string, string[] | Error>; grants: Map<string, Grant[] | Error> };
+/// type AScriptedPool = { device; abi; poolGuid: Reading<bigint>; datasets: Map<string, Reading<CloneObjectFacts>>; children: Map<string, string[] | Error>; grants: Map<string, Grant[] | Error> };
 /// ```
 pub(crate) struct AScriptedPool {
     /// What the look at the device and the open answered.
     pub device: DeviceState,
     /// What the layout gate answered.
     pub abi: AbiFacts,
+    /// The storage pool answers separately from its identically named root dataset.
+    pub pool_guid: Reading<u64>,
     /// One reading per dataset,
     /// in the order the design's layout names them.
     pub datasets: Vec<(String, Reading<CloneObjectFacts>)>,
@@ -95,17 +97,17 @@ impl AScriptedPool {
     /// const pool = AScriptedPool.aHealthyMachine(); // device opens, layout compatible, three datasets, one child
     /// ```
     pub(crate) fn a_healthy_machine() -> Self {
+        // Give the same name two different IDs, as the two OpenZFS reads do on a live pool.
+        let root: CloneObjectFacts = DatasetBuilder::healthy(POOL, "/nonexistent").build();
         return AScriptedPool {
+            pool_guid: Reading::Read(root.guid + 1),
             device: DeviceState::Opens,
             abi: AbiFacts::Compatible {
                 module: Some(String::from("2.4.4-1")),
                 details: vec![String::from("base type information 1234 bytes")],
             },
             datasets: vec![
-                (
-                    String::from(POOL),
-                    Reading::Read(DatasetBuilder::healthy(POOL, "/nonexistent").build()),
-                ),
+                (String::from(POOL), Reading::Read(root)),
                 (
                     String::from(CHECKOUT_DATASET),
                     Reading::Read(DatasetBuilder::checkout().build()),
@@ -217,19 +219,11 @@ impl TheMachinesPool for AScriptedPool {
         &self,
         pool: &str,
     ) -> Reading<u64> {
-        // Each scripted name has a single answer. No live dataset read runs in this fixture.
-        return match self.one_datasets_facts(pool) {
-            Reading::Read(facts) => Reading::Read(facts.guid),
-            Reading::Missing {
-                why,
-            } => Reading::Missing {
-                why,
-            },
-            Reading::Unreadable {
-                why,
-            } => Reading::Unreadable {
-                why,
-            },
+        if pool == POOL {
+            return self.pool_guid.clone();
+        }
+        return Reading::Missing {
+            why: format!("the scripted machine has no pool named {pool}"),
         };
     }
 
