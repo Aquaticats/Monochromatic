@@ -33,8 +33,16 @@ use crate::support_fixture_directories::{
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::Observed;
 use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     run_wrapped,
     stderr_of,
+};
+#[cfg(target_os = "linux")]
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_publication::CleanupFolder;
+#[cfg(target_os = "linux")]
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::{
+    ORIGIN_SNAPSHOT_NONCE_DIGITS,
+    ORIGIN_SNAPSHOT_PREFIX,
 };
 use std::path::PathBuf;
 
@@ -422,4 +430,72 @@ fn a_destination_below_missing_directories_gets_the_copy() {
             .exists()
     );
     remove(&fixture);
+}
+
+/// What:
+///  A truncated record must survive each command that reads it.
+///  The refusal belongs on standard error and must never pollute the porcelain listing.
+/// Why:
+///  The existing tests exercised the cleanup in isolation.
+///  A successful command could still bypass it and leave a snapshot indefinitely.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(wrappedList.stdout).toEqual(gitList.stdout);
+/// for (const run of worktreeCommands) expect(run.stderr).toContain(recordName);
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn worktree_commands_name_and_keep_an_unreadable_origin_record() {
+    let fixture = fixture("worktree-commands-and-origin-record");
+    stub_manual_viewer(&fixture);
+    let repo = repository_with_rules(&fixture, true);
+    let common: PathBuf = repo.join(".git");
+    let folder = CleanupFolder::open_or_create(common.as_path()).expect("private cleanup folder");
+    let name: String = format!(
+        "{ORIGIN_SNAPSHOT_PREFIX}{}",
+        "a".repeat(ORIGIN_SNAPSHOT_NONCE_DIGITS)
+    );
+    let record: PathBuf = folder.path().join(&name);
+    let truncated = b"# incomplete origin";
+    std::fs::write(&record, truncated).expect("simulate an interrupted write");
+
+    let listing = ["worktree", "list", "--porcelain", "-z"];
+    let original = git(&fixture, repo.as_path(), &listing);
+    let mut missed: Vec<Vec<&str>> = Vec::new();
+    for arguments in [
+        listing.to_vec(),
+        vec!["-c", "alias.wl=worktree list", "wl", "--porcelain", "-z"],
+        vec!["worktree", "prune"],
+        vec!["worktree", "repair"],
+        vec!["worktree", "add", "--detach", "../pending-origin", "HEAD"],
+        vec!["worktree", "remove", "../pending-origin"],
+    ] {
+        let observed: Observed = run_wrapped(&fixture, repo.as_path(), arguments.as_slice());
+        let stderr = stderr_of(&observed);
+        assert_eq!(observed.code, Some(0), "{arguments:?}: {stderr}");
+        if arguments.ends_with(&["--porcelain", "-z"]) {
+            assert_eq!(observed.stdout, original.stdout, "{arguments:?}");
+        }
+        if !stderr.contains(name.as_str()) {
+            missed.push(arguments);
+        }
+        assert_eq!(std::fs::read(&record).expect("kept the record"), truncated);
+    }
+    for arguments in [
+        vec!["status", "--porcelain"],
+        vec!["worktree", "prune", "--dry-run"],
+        vec!["worktree", "prune", "-nv"],
+        vec!["worktree", "list", "--help"],
+        vec!["worktree", "-h", "add"],
+        vec!["worktree", "add", "-qh"],
+        vec!["worktree", "add", "../never-created", "--help"],
+        vec!["worktree", "list", "--no-such-option"],
+    ] {
+        let observed = run_wrapped(&fixture, repo.as_path(), arguments.as_slice());
+        assert!(!stderr_of(&observed).contains(name.as_str()), "{arguments:?}");
+        assert_eq!(std::fs::read(&record).expect("kept the record"), truncated);
+    }
+    remove(&fixture);
+    assert!(missed.is_empty(), "did not report the record: {missed:?}");
 }
