@@ -149,7 +149,7 @@ impl OpenedDevice {
     ///
     /// # Errors
     /// The pool properties could not be read or did not include a valid GUID.
-    pub fn pool_guid(
+    pub(super) fn pool_guid(
         &self,
         name: &str,
     ) -> Result<DatasetGuid, String> {
