@@ -304,7 +304,7 @@ fn the_planned_files(
     // What:     the gate's own install path, which the plan's first file carries.
     // Why:      The check reads the provider and the bounds from the gate rather than from any other file.
     let gate_path: &Path = Path::new(BOOT_GATE_UNIT_PATH);
-    let mut gate: Option<PlannedFileReading> = None;
+    let mut gate_file: Option<PlannedFileReading> = None;
     let mut others: Vec<PlannedFileReading> = Vec::new();
     for file in plan {
         // What:         one file of the plan with the text it writes and what stands at its path.
@@ -315,7 +315,7 @@ fn the_planned_files(
             planned_text: file.text,
         };
         if reading.path == gate_path {
-            gate = Some(reading);
+            gate_file = Some(reading);
             continue;
         }
         others.push(reading);
@@ -324,7 +324,7 @@ fn the_planned_files(
     // Why:      The installer leaves those lines out. A service can appear after setup.
     //           Only a byte-for-byte match to the generated variant may change the comparison.
     let mut gate =
-        gate.unwrap_or_else(|| return the_gate_that_was_not_planned(THE_PLAN_WROTE_NO_GATE));
+        gate_file.unwrap_or_else(|| return the_gate_that_was_not_planned(THE_PLAN_WROTE_NO_GATE));
     if let Some(unit) = key_unit
         && let FileAtInstallPath::Content(text) = &gate.at_the_path
         && *text != gate.planned_text
