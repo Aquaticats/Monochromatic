@@ -141,7 +141,8 @@ So did the tests withholding individual permissions.
 The add runs across the two selections reported ten passes,
 including three cases which printed `UNRUN`.
 The account arm ran separately and passed.
-No orderly reboot or power cut of a guest was tested here.
+This selection omitted both halves of the restart tests.
+[The separate run](#restart-and-abrupt-reset-on-2026-12-11t190252-0500) covers the guest reboot and reset.
 The binding's `e2e/guest-backend.ts` excludes these steps from its OVHcloud driver.
 
 The first account run expected the same failure on every kernel when the caller asked to deny group changes.
@@ -251,3 +252,70 @@ After checking the account pool's sole image and the absence of both wrapper fix
 Codex removed that pool.
 The guest reported zero pools and zero datasets at 2026-12-11T23:03:36+00:00.
 A fresh provider listing for this guest's prefix was empty after deletion.
+
+## Restart and abrupt reset on 2026-12-11T19:02:52-05:00
+
+Codex exercised the split add tests at `d8bfe67e3b` in an isolated QEMU guest on a rented machine.
+The test guest had its own kernel,
+no network,
+a disposable `virtiofs` root and one encrypted file-backed pool.
+The outer machine's boot identifier stayed the same.
+No workstation or cloud instance power action was involved.
+The [backend restriction](../../../zfs/request-to-openzfs-kernel-device/e2e/guest-backend.ts) still applies.
+
+### Selecting the module
+
+The unmodified boot test ignored `MONOCHROMATIC_ZFS_FIXTURE_MODULE_RELEASE=2.4.5-1`.
+It tried the Ubuntu driver's `extra/spl.ko`.
+On `7.3.8-1-cachyos` the module was already loaded from `extramodules/zfs.ko.zst`.
+`insmod` reported `No such file or directory` and nextest reported one failure.
+
+The [boot and reset tests](../src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_add_guest_tests.rs)
+now verify the selected module and its kernel type information before importing the pool.
+With no explicit release the Ubuntu loader still owns that step.
+For the preloaded guest,
+`modinfo --field=version zfs` and `/sys/module/zfs/version` both answered `2.4.5-1`.
+The user tools answered `2.4.4-1`.
+
+- A different release,
+  an empty value and a non-text value each failed before Git initialized the checkout.
+- Hiding `/sys/kernel/btf/zfs` in a private mount namespace made the read-back test refuse.
+- Rebuilding a disposable copy without the explicit checks let the wrong release,
+  the empty value and the hidden type information pass the same read.
+  With the committed test restored,
+  each failed and the unmodified guest passed.
+  The wrapper executable's SHA-256 was identical in all the builds.
+
+### What survived
+
+Codex selected each test by name in a release nextest archive with `test-only-switches`.
+The phase variable was `CLI_GIT_ZFS_ADD_PHASE`,
+first `before` and then `after` in a new boot.
+The new kernel reported no imported pools before each second half.
+Each positive read required the named test to pass and a measurement with `bytes-match=yes`.
+
+- `the_boot_arm_reads_a_record_written_before_the_guest_rebooted` saved a 1454-byte binding.
+  After `systemctl reboot` the bytes matched,
+  and they matched again after an explicit pool export and import.
+  The guest console also logged `Unable to finalize remaining file systems, ignoring.` during shutdown.
+  The test establishes recovery across an orderly reboot request.
+  It does not prove that shutdown exported every filesystem cleanly.
+- For `CLI_GIT_ZFS_ADD_PLANT=1`,
+  moving the unmounted `boot-plant` folder aside and making an empty replacement
+  changed its inode from 388 to 10 and its birth time.
+  The test failed with `slotIdentity= no longer names the slot folder`.
+- `a_flushed_write_is_read_back_after_the_guest_loses_power` began without a saved record or boot identifier.
+  The before half with `CLI_GIT_ZFS_ADD_CUT_POWER=1` recorded `phase=Filled` and 1466 bytes.
+  The guest console reported `sysrq: Resetting`.
+  The boot identifier changed again.
+  The after half without the cut variable read identical bytes.
+  This loses the guest kernel's cache.
+  The host storage and its cache stayed powered,
+  so physical media power loss remains untested.
+
+All three saved records matched the live checkout,
+clone and origin snapshot identifiers.
+`zpool status -x` reported `all pools are healthy`.
+A separate comparison of the records' `poolGuid` with the storage pool's own GUID failed.
+The field contained the root dataset's GUID.
+The restart checks only established that the bytes and the identities they checked survived.
