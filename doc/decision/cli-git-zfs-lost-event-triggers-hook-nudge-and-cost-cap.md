@@ -317,7 +317,8 @@ how long a lost request keeps being nudged".
 ## The commit server carries the retry at 2026-12-12T21:49:55+00:00
 
 The project chose B in the question about a ZFS retry starting the wrapper's own executable.
-The reason given was "because if the commit server is unavailable, we have bigger problems."
+The reason given was "because if the commit server is unavailable,
+we have bigger problems."
 This replaces the process choice in V17 and in item 4 of the accepted preview.
 It preserves the [self-invocation rule](../planning/cli-git-no-self-invocation.md),
 including the existing exception for starting the commit server.
