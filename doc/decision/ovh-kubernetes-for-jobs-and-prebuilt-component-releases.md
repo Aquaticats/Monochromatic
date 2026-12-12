@@ -386,6 +386,28 @@ Using CAD 0.68164 per hour for the request to removal window adds an estimated C
 The running compute estimate is CAD 8.8202 before tax,
 provider rounding or transfers.
 
+## Verify Cargo cleanup on ext4 at 2026-12-12T21:33:10+00:00
+
+Codex requested a `c3-32` worker at 21:09:03 UTC.
+A single pod kept the Rust downloads and compiled dependencies across the profile and trash checks.
+The ext4 volume reproduced inode reuse on replacement and the deletion of fixture files.
+The corrected cleanup passed all 462 selected tests.
+After additional controls and a Clippy correction,
+19 focused tests and release Clippy passed.
+The selections overlap.
+The host provided ZFS,
+mount namespaces and tracing for the checks the pod could not exercise.
+No VM was provisioned for these checks.
+
+The job succeeded and its process at PID 1 collected seven adopted children.
+Codex verified that the namespace was gone and no other workloads used the worker.
+OVH accepted the pool deletion at 21:32:08 UTC and reported no pools or nodes at 21:33:10 UTC.
+Codex removed the temporary credentials and allocation records.
+The request to removal interval was 1,447.104 seconds.
+At CAD 0.68164 per hour this adds an estimated CAD 0.2740.
+The running compute estimate is CAD 9.0942 before tax,
+provider rounding or transfers.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
