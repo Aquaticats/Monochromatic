@@ -40,14 +40,10 @@
 //! listing.namespaces[0].threads[0].atTheReadersRoot; // false for a container's task
 //! ```
 
+use super::visit_threads_from_an_open_proc_folder::visit_threads;
 use rustix::fs::{
     AtFlags,
     CWD,
-    Dir,
-    Mode,
-    OFlags,
-    open,
-    openat,
     readlinkat,
     statat,
 };
@@ -519,68 +515,43 @@ pub struct ListingRequest<'a> {
 pub fn threads_by_mount_namespace(
     request: &ListingRequest<'_>
 ) -> Result<NamespaceListing, ListingRefusal> {
-    // Open the supplied procfs once per pass. Resolving /proc from / for every
-    // task and thread crossed the shared root filesystem on each lookup at boot.
-    let refused = |error: rustix::io::Errno| {
-        return ListingRefusal {
-            path: request.proc_root.to_path_buf(),
-            reason: std::io::Error::from(error).to_string(),
-        };
-    };
-    let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC;
-    let proc = open(request.proc_root, flags, Mode::empty()).map_err(refused)?;
-    let listing = Dir::read_from(&proc).map_err(refused)?;
     let mut grouped: std::collections::BTreeMap<String, Vec<(u32, ThreadAt)>> =
         std::collections::BTreeMap::new();
     let mut unreadable: Vec<UnreadableLink> = Vec::new();
-    for entry in listing.filter_map(|entry| return entry.ok()) {
-        let Ok(pid) = entry.file_name().to_str() else {
-            continue;
-        };
-        if pid.parse::<u32>().is_err() {
-            continue;
-        }
-        let task = Path::new(pid).join(THREADS_FOLDER);
-        let Ok(mut threads) = openat(&proc, &task, flags, Mode::empty()).and_then(Dir::new) else {
-            continue;
-        };
-        // An entry that disappeared while this task exited ends just this task's listing.
-        while let Some(Ok(listed)) = threads.next() {
-            let Ok(name) = listed.file_name().to_str() else {
-                continue;
-            };
-            let Ok(tid) = name.parse::<u32>() else {
-                continue;
-            };
-            let relative = task.join(name);
-            // Callers still need the full path to read mountinfo or name a refusal.
-            let thread = request.proc_root.join(&relative);
-            match task_link_at(&proc, &relative) {
-                TaskLink::Namespace(namespace) => {
-                    let root: RootAt = match RootIdentity::of_at(&proc, &relative.join(ROOT_LINK)) {
-                        Some(identity) => RootAt::Known(identity),
-                        None => RootAt::Unknown {
-                            reason: String::from("its root could not be read"),
-                        },
-                    };
-                    grouped.entry(namespace).or_default().push((
-                        tid,
-                        ThreadAt {
-                            thread,
-                            root,
-                        },
-                    ));
-                }
-                TaskLink::Ended => continue,
-                TaskLink::Unreadable {
-                    reason,
-                } => unreadable.push(UnreadableLink {
-                    thread,
-                    reason,
-                }),
+    visit_threads(request.proc_root, THREADS_FOLDER, |proc, relative, tid| {
+        // Callers still need the full path to read mountinfo or name a refusal.
+        let thread = request.proc_root.join(relative);
+        match task_link_at(proc, relative) {
+            TaskLink::Namespace(namespace) => {
+                let root: RootAt = match RootIdentity::of_at(proc, &relative.join(ROOT_LINK)) {
+                    Some(identity) => RootAt::Known(identity),
+                    None => RootAt::Unknown {
+                        reason: String::from("its root could not be read"),
+                    },
+                };
+                grouped.entry(namespace).or_default().push((
+                    tid,
+                    ThreadAt {
+                        thread,
+                        root,
+                    },
+                ));
             }
+            TaskLink::Ended => return,
+            TaskLink::Unreadable {
+                reason,
+            } => unreadable.push(UnreadableLink {
+                thread,
+                reason,
+            }),
         }
-    }
+    })
+    .map_err(|error| {
+        return ListingRefusal {
+            path: request.proc_root.to_path_buf(),
+            reason: error.to_string(),
+        };
+    })?;
     let mut namespaces: Vec<MountNamespaceTasks> = Vec::with_capacity(grouped.len());
     for (namespace, mut threads) in grouped {
         threads.sort_by_key(|(tid, _thread)| return *tid);

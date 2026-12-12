@@ -25,6 +25,7 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `visit_threads_from_an_open_proc_folder.rs` visits thread folders from one open procfs root.
 //! - `mount_namespace_tasks.rs`:
 //!   one `/proc` root's live threads grouped by `ns/mnt`,
 //!   each thread's root,
@@ -42,6 +43,9 @@
 //! const read = readOneNamespace(listing.namespaces[0], undefined);
 //! const held = mountsOfSource(read.table()?.mounts ?? [], source);
 //! ```
+
+/// The thread walk holds the procfs directory open for one pass.
+mod visit_threads_from_an_open_proc_folder;
 
 /// The live threads of one `/proc` root,
 /// grouped by mount namespace,
