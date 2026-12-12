@@ -177,6 +177,19 @@ pub(crate) async fn answer_request(
             Some(false) => answer_the_shadow_question(scratch.as_path(), write_half, shared).await,
             None => tell_unavailable(write_half).await,
         },
+        #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+        Ok(ClientMessage::RetryZfs { git_dir, attempt, claim }) => match is_foreign(shared, git_dir.clone()).await {
+            Some(true) => refuse_a_message_for(git_dir.as_path(), write_half).await,
+            Some(false) => {
+                // The serving task was spawned for this connection. Keep disk work off both the runtime threads
+                // and the queue that lands commits. No reply or commit depends on a transaction group.
+                let _touched = shared.queue.send(Job::Activity);
+                let _finished = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job(move || {
+                    crate::the_parts_that_run_as_root_and_the_scans_they_make::writing_the_requests_a_clone_mount_handler_reads::a_retry_the_commit_server_receives::handle(&git_dir,&attempt,&claim);
+                }).await;
+            }
+            None => tell_unavailable(write_half).await,
+        },
         Ok(ClientMessage::Warm {
             repository,
             git_dir,

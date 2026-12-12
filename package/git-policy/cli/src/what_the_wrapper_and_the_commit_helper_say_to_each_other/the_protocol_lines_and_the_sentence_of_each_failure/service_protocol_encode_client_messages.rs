@@ -81,6 +81,16 @@ pub fn encode_client(message: &ClientMessage) -> String {
             path_bytes::write_field(&mut fields, "scratch", scratch.as_path());
             Value::Object(fields).to_string()
         }
+        #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+        ClientMessage::RetryZfs {git_dir, attempt,claim} => {
+            let mut fields: Map<String, Value> = Map::new();
+            put(&mut fields, "type", Value::from("retry-zfs"));
+            put(&mut fields, "version", Value::from(PROTOCOL_VERSION));
+            path_bytes::write_field(&mut fields,"gitDir",git_dir.as_path());
+            put(&mut fields, "attempt", Value::from(attempt.as_str()));
+            put(&mut fields, "claim", Value::from(claim.as_str()));
+            Value::Object(fields).to_string()
+        }
         ClientMessage::Warm {
             git_dir,
             repository,

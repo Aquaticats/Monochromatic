@@ -103,6 +103,20 @@ pub fn decode_client(line: &str) -> Result<ClientMessage, String> {
                 scratch,
             });
         }
+        #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+        "retry-zfs" => {
+            let git_dir = path_bytes::read_field(&value, "gitDir")?;
+            let attempt = field(&value,"attempt")?;
+            let claim = field(&value,"claim")?;
+            if !git_dir.is_absolute() || git_dir.to_string_lossy().contains('\0')
+                || attempt.is_empty() || attempt.len() > MAX_ID_BYTES
+                || !attempt.bytes().all(|byte| return byte.is_ascii_digit() || byte == b'.')
+                || claim.is_empty() || claim.contains('\0')
+            {
+                return Err(String::from("the ZFS retry needs an absolute Git directory, a numbered attempt and its private claim"));
+            }
+            return Ok(ClientMessage::RetryZfs {git_dir, attempt: attempt.to_string(), claim: claim.to_string()});
+        }
         "warm" => {
             let git_dir: PathBuf = path_bytes::read_field(&value, "gitDir")?;
             let repository: PathBuf = path_bytes::read_field(&value, "repository")?;
