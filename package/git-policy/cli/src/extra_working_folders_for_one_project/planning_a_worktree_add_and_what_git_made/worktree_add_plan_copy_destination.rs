@@ -96,21 +96,17 @@ fn is_valued_global_with_equals(word: &[u8]) -> bool {
 ///  lines 157 to 370,
 ///  and the same arms in that file at `v2.56.1`.
 ///  The arm that ends its chain decides that Git accepts nothing else:
-///  `} else {` /
-///  `fprintf(stderr, _("unknown option: %s\n"), cmd);` /
-///  `usage(git_usage_string);`
+///  `} else {` / `fprintf(stderr, _("unknown option: %s\n"), cmd);` / `usage(git_usage_string);`
 ///  (lines 361 to 364).
 ///  Five arms end the run before any command word is read,
 ///  so they stand in no command's global prefix and none is in those three tables:
 ///  `--exec-path` without `=` prints the path and exits (lines 178 to 185),
 ///  `--html-path`,
-///  `--man-path` and
-///  `--info-path` print one and exit (lines 186 to 197),
+///  `--man-path` and `--info-path` print one and exit (lines 186 to 197),
 ///  and `--list-cmds=` lists commands and exits (lines 329 to 341).
 ///  `--help`,
 ///  `-h`,
-///  `--version` and
-///  `-v` end the loop as the command word itself (lines 171 to 173),
+///  `--version` and `-v` end the loop as the command word itself (lines 171 to 173),
 ///  so they name no global option either.
 ///  Two forms are read by `copy_start_directory` itself rather than by a table:
 ///  `-C`,
@@ -144,8 +140,7 @@ const COPY_NEUTRAL_GLOBALS: &[&[u8]] = &[
 ];
 
 /// The global options that take a value in the next token or after `=`,
-/// and change nothing about where a relative
-/// destination lies (`git.c` of Git 2.56.0,
+/// and change nothing about where a relative destination lies (`git.c` of Git 2.56.0,
 /// `handle_options`:
 /// `--git-dir`,
 /// `--work-tree`,
@@ -153,8 +148,7 @@ const COPY_NEUTRAL_GLOBALS: &[&[u8]] = &[
 /// `--config-env`,
 /// `--attr-source`).
 /// A relative destination lies against the working directory whatever they say:
-/// Git changes into the work
-/// tree and prefixes the operand when the working directory is inside it,
+/// Git changes into the work tree and prefixes the operand when the working directory is inside it,
 /// and leaves it alone when it is outside
 /// (`setup.c`,
 /// lines 1222 to 1231).
@@ -175,8 +169,7 @@ const COPY_SEPARATE_VALUE_GLOBALS: &[&[u8]] = &[b"-c", b"--shallow-file"];
 /// Why:
 ///   Only `-C` moves it;
 /// the others change nothing about it.
-/// An option this reading does not know leaves the destination
-///  unknown,
+/// An option this reading does not know leaves the destination unknown,
 /// and the copy then says it did not run.
 ///
 /// In TS you'd write (pseudocode):
@@ -261,18 +254,15 @@ pub(crate) fn copy_add_operands(region: &[OsString]) -> Option<Vec<&OsString>> {
 /// What:
 ///  Detect a help option or collect the operands of `git worktree add`,
 /// the path and the optional commit-ish,
-/// with every option skipped the way Git's
-///  `parse_options` skips it.
+/// with every option skipped the way Git's `parse_options` skips it.
 /// Why:
 ///   The destination of a copy must be known from the command line.
 /// Long options are resolved by `resolve_long`,
-/// short
-///  options bundle (`-fq`,
+/// short options bundle (`-fq`,
 /// `-bfeature`,
 /// `-b feature`),
 /// `--` and `--end-of-options` end the options,
-/// and everything Git
-///  rejects makes the reading refuse,
+/// and everything Git rejects makes the reading refuse,
 /// so the copy never guesses an operand.
 ///
 /// In TS you'd write (pseudocode):
@@ -327,13 +317,11 @@ fn read_add_request(region: &[OsString]) -> Option<AddRequest<'_>> {
 /// whether or not its parent directories exist yet.
 /// Why:
 ///   Git creates the leading directories of the destination,
-/// so `.claude/worktrees/topic` names a destination before
-///  `.claude/worktrees` does;
+/// so `.claude/worktrees/topic` names a destination before `.claude/worktrees` does;
 /// the nearest existing ancestor is resolved to its real path and the rest is appended as written.
 ///  A destination that is a link is declined,
 /// as in the ladder's reading,
-/// and a `..` in the part that does not exist yet is
-///  declined because it cannot be resolved without the directories.
+/// and a `..` in the part that does not exist yet is declined because it cannot be resolved without the directories.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -374,8 +362,7 @@ pub(crate) fn creating_destination(
 /// for every form Git's option parser accepts.
 /// Why:
 ///   The ignored-state copy goes to the worktree this command created,
-/// found from the command line instead of by comparing
-///  the repository's registrations before and after,
+/// found from the command line instead of by comparing the repository's registrations before and after,
 /// which another add running at the same time would disturb.
 ///
 /// In TS you'd write (pseudocode):

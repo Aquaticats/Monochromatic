@@ -6,8 +6,7 @@
 //! Why:
 //!  `entry.rs` decides the whole invocation;
 //! this part decides only the forwarded command,
-//! so each file stays small and
-//!  neither uses the other in a circle.
+//! so each file stays small and neither uses the other in a circle.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -63,8 +62,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 };
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward::copy_applies_with;
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
 ///   Arguments and environment values are never decoded.
 ///
