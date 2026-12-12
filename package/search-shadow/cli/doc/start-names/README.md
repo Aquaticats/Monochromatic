@@ -41,6 +41,47 @@ not a plan.
   twice,
   with the two lines as 0.2.3-alpha.3 shipped them beside the first.
 
+## Check the installed releases at 2026-12-12T19:36:29+00:00
+
+Codex's checks for issue 6798 are unapproved.
+On `7.3.8-1-cachyos` the process probe used a copy of `sleep` under each tool's name in a private `PATH`.
+Each check compared `/proc/<pid>/exe` with the chosen file,
+read `comm` and the first word of the command line,
+and looked for that PID in `pgrep --exact` output.
+
+The controls executed those same files via their open descriptors.
+All four showed a numeric name and escaped the exact name search.
+The released shadows kept the typed word and the exact searches found each process.
+
+- `search-shadow` `0.2.3-alpha.11` ran `rg`.
+- `cargo-shadow` `0.1.5-alpha.45` ran `cargo`.
+- `pnpm-shadow` `0.1.3-alpha.9` ran `pnpm`.
+- `mpm-shadow` `0.2.7-alpha.45` ran `mpm`.
+
+### Check the real tools in a container
+
+The [recorded checks](../container-check-runs/run-of-2026-12-12T19-36-29+00-00.txt)
+used an isolated `CARGO_TARGET_DIR` with the installed `search-shadow` copied into its `release` directory.
+`mise run --skip-deps //package/search-shadow/cli:test:container` skipped the source build.
+The executable's SHA-256 inside the image matched the release.
+All 46 checks passed.
+The 17 link checks included the absence of `fdfind`.
+The other checks covered 16 version announcements,
+the priority and executable of both waiting programs,
+six refused commands and three allowed cases.
+
+When the previous FIFO probe missed its `grep` PID,
+`ionice` reported `option requires an argument`,
+the shell printed `comm:` with no name and `wait` kept the container alive.
+The diagnostic run ended at its Podman limit.
+After `c55c74dcdd` each probe keeps the tool on a FIFO,
+looks for the command line and checks that the PID runs the expected file.
+A miss ends with an error.
+The container tears down its own processes on exit.
+Changing just the expected command or just the expected file in the generated probes
+produced exit 1 in each of the four controls.
+No test container remained.
+
 ## The probes, so a reader can take the readings again
 
 The three C files in `probes/` build with `gcc -O1 -o <name> <file>.c`;

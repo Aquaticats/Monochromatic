@@ -1325,6 +1325,11 @@ mise run //package/search-shadow/cli:test
 mise run //package/search-shadow/cli:test:container
 ```
 
+The container checks keep `grep` and `find` waiting on an open pipe while reading their disk priority.
+They verify both the command line and the file running under the observed PID.
+A failed lookup names the expected program and command.
+The [process checks](doc/start-names/README.md) include the route for checking an installed binary.
+
 `format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
 and `mise run //package/search-shadow/cli:format:rust -- --check` prints every file it would rewrite,
 changing nothing.
