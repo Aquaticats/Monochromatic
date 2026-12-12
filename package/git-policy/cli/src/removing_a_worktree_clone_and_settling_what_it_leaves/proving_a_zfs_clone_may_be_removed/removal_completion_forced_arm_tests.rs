@@ -561,7 +561,7 @@ fn a_holder_holding_the_clone(name: &str) -> AHolderHoldingTheClone {
     command.current_dir(mount.as_path());
     command.stdin(std::process::Stdio::null());
     command.stdout(std::process::Stdio::null());
-    command.stderr(std::process::Stdio::null());
+    command.stderr(std::process::Stdio::piped());
     // SAFETY: `setsid` is async-signal-safe and touches no memory of this process.
     unsafe {
         command.pre_exec(|| {
@@ -569,9 +569,10 @@ fn a_holder_holding_the_clone(name: &str) -> AHolderHoldingTheClone {
             return Ok(());
         });
     }
-    let child: Child = spawn_owned(&mut command).expect("a holder of the control's own");
+    let mut child: Child = spawn_owned(&mut command).expect("a holder of the control's own");
     let pid: i32 = child.id() as i32;
-    let namespace: String = the_holders_own_mount_namespace(pid);
+    let namespace: String =
+        the_holders_own_mount_namespace(&mut child).unwrap_or_else(|reason| panic!("{reason}"));
     return AHolderHoldingTheClone {
         task: PathBuf::from("/proc")
             .join(pid.to_string())
@@ -584,73 +585,71 @@ fn a_holder_holding_the_clone(name: &str) -> AHolderHoldingTheClone {
 }
 
 /// What:
-///  The mount namespace one holder stands in once it has made one of its own,
-///  waited for as long as this run keeps working,
-///  and the read that refused when it never did.
+///  Wait for this live child to leave the caller's mount namespace or report why it exited.
 /// Why:
-///  `unshare` makes the namespace between the spawn and the program it runs,
-///  so a read taken at once names this process's own namespace,
-///  and a control that took that answer would hand the removal the machine's namespace again,
-///  which is the defect this control is mended for.
-///  The wait is the crate's own (`test_support::wait_until`),
-///  so a run that stopped working ends ///  it rather than a clock over a host somebody else loads.
+///  A lookup immediately after spawning `unshare` can still see the parent's namespace.
+///  A dead child cannot make progress. Keep its diagnostic instead of retrying a missing PID.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const namespace = theHoldersOwnMountNamespace(pid); // throws when the link never differs from this process's
+/// await waitUntil(() => child.exited || hasPrivateMountNamespace(child.pid));
+/// if (child.exited) throw Error(await child.stderr.text());
+/// return readNamespace(child.pid);
 /// ```
-fn the_holders_own_mount_namespace(pid: i32) -> String {
-    // What: the link the kernel publishes for the holder's mount namespace.
-    // Why: this is the read a scan is handed as the namespace its holder stands in.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const theirLink = `/proc/${pid}/ns/mnt`;
-    // ```
-    let their_link: PathBuf = PathBuf::from("/proc")
-        .join(pid.to_string())
-        .join("ns")
-        .join("mnt");
-    // What: this process's own mount namespace, which the holder's has to differ from.
-    // Why: the whole point of the switches is that the holder left this one.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const ours = readlinkSync('/proc/self/ns/mnt');
-    // ```
-    let ours: String = std::fs::read_link(Path::new("/proc/self/ns/mnt"))
-        .expect("the kernel names this process's own mount namespace")
-        .to_string_lossy()
-        .into_owned();
-    // What: whether the holder's link now names a namespace of its own.
-    // Why: `unshare` makes it after the spawn answered, so the first reads may still name this process's.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const differs = () => { try { return readlinkSync(theirLink) !== ours; } catch { return false; } };
-    // ```
-    let differs = || {
-        return std::fs::read_link(their_link.as_path())
-            .map(|theirs| return theirs.to_string_lossy() != ours)
-            // A link this account may not read is not a namespace of the holder's own.
-            .unwrap_or(false);
+fn the_holders_own_mount_namespace(child: &mut Child) -> Result<String, String> {
+    let pid = child.id();
+    let link = PathBuf::from(format!("/proc/{pid}/ns/mnt"));
+    let ours = std::fs::read_link("/proc/self/ns/mnt")
+        .expect("the kernel names this process's mount namespace");
+    let holder = std::cell::RefCell::new(child);
+    let finished_or_private = || {
+        if holder
+            .borrow_mut()
+            .try_wait()
+            .expect("query the holder")
+            .is_some()
+        {
+            return true;
+        }
+        return std::fs::read_link(&link).is_ok_and(|theirs| return theirs != ours);
     };
-    let waited: bool = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(&differs);
-    // What: the namespace the holder's link names once the wait is over, or what the link refused with.
-    // Why: the assertion names the read that decided it, so a failure says which link answered what.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const theirs = readlinkOrWhy(theirLink);
-    // ```
-    let theirs: String = std::fs::read_link(their_link.as_path())
-        .map(|target| return target.to_string_lossy().into_owned())
-        .unwrap_or_else(|refused| return format!("the link answered {refused}"));
-    assert!(
-        waited && theirs != ours,
-        "the holder {pid} never stood in a mount namespace of its own: its link answered {theirs}, and this process stands in {ours}"
-    );
-    return theirs;
+    let ready = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(&finished_or_private);
+    // Read while the process still owns its PID. Reject an exit even if the link just changed.
+    let namespace = std::fs::read_link(&link);
+    let child = holder.into_inner();
+    if let Some(status) = child.try_wait().expect("check whether the holder exited") {
+        let stderr = child.stderr.take().expect("the holder's diagnostic pipe");
+        let diagnostic = std::io::read_to_string(stderr).expect("read the holder's diagnostic");
+        return Err(format!(
+            "the mount namespace holder {pid} exited with {status} before it was ready. {UNSHARE} reported {}",
+            diagnostic.trim()
+        ));
+    }
+    let theirs =
+        namespace.map_err(|error| return format!("reading {} failed ({error})", link.display()))?;
+    if !ready || theirs == ours {
+        return Err(format!(
+            "the holder {pid} did not establish a separate mount namespace. Its link names {} and the caller's names {}",
+            theirs.display(),
+            ours.display()
+        ));
+    }
+    return Ok(theirs.to_string_lossy().into_owned());
+}
+
+/// A setup failure has its own evidence even on a host where creating mount namespaces works.
+#[test]
+fn an_exited_holder_reports_why_unshare_stopped() {
+    let rejected = "--reject-this-holder-control";
+    let mut command = std::process::Command::new(UNSHARE);
+    command.arg(rejected);
+    command.stderr(std::process::Stdio::piped());
+    let mut child = spawn_owned(&mut command).expect("start the rejected invocation");
+    let problem =
+        the_holders_own_mount_namespace(&mut child).expect_err("the child cannot hold a mount");
+    assert!(problem.contains(rejected), "{problem}");
+    assert!(problem.contains(&child.id().to_string()), "{problem}");
+    assert!(child.try_wait().expect("the child is collected").is_some());
 }
 
 /// A holder of this control that stays in the test process's own session.
