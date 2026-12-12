@@ -13,8 +13,8 @@
  alone: it reads the request this driver wrote on disk rather than the clone's intent property, because the sweep
  that reads that property is plan step 8's and is not this round's.
 
- Usage: mise exec -- node e2e/lost-event-triggers-guest.ts <create|prepare|arms|judge|destroy|all>
-          [--name <guest>] [--log-dir <dir>] [--keep-guest]
+ Usage: mise run //package/git-policy/cli:e2e:lost-event-triggers -- <check|create|prepare|arms|judge|destroy|all>
+          [--test-archive <trusted tar file>] [--name <guest>] [--log-dir <dir>] [--keep-guest]
  `create` refuses a name `mvm list` already reports, and `all` destroys only a guest its own `create` returned.
 
  The evidence of one run is `lost-event-arm.log` and `lost-event-judge.log`, pulled back into the log directory,
@@ -29,6 +29,7 @@ import {
 } from '../bin/mvm-guest-backend.ts';
 import {
   mkdir,
+  mkdtempDisposable,
 } from 'node:fs/promises';
 import {
   resolve,
@@ -41,19 +42,17 @@ import {
 import {
   recipe,
 } from '../bin/mvm-guest-host-command.ts';
-import {
-  runWholeGuestRun,
-  type GuestRunSteps,
-} from '../bin/mvm-guest-whole-run.ts';
+import { runWholeGuestRun, } from '../bin/mvm-guest-whole-run.ts';
+import { recipeStepOf, } from '../bin/mvm-guest-recipe-step.ts';
 import type {
   GuestFacts,
 } from '../bin/mvm-guest-guest-facts.ts';
-
-
-
-
 import {
-  buildInGuest,
+  checkGuestTest,
+  type GuestTest,
+  installGuestTest,
+} from './lost-event-arms/prebuilt-guest-test.ts';
+import {
   caseScript,
   judgeArguments,
   judgeLog,
@@ -80,6 +79,10 @@ type Options = {
    The step the command line names.
    */
   readonly step: string;
+  /**
+   The trusted native test build to check before the run needs a machine.
+   */
+  readonly archive: string;
   /**
    The guest's `mvm` name.
    */
@@ -113,6 +116,8 @@ function options({
 },): Options {
   return {
     step: argumentsRead.step,
+    archive: argumentsRead.values.get('--test-archive',)
+      ?? resolve(import.meta.dirname, '../target/verification/native-tests.tar.zst',),
     name: argumentsRead.values
       .get('--name',)
       ?? defaultGuestName,
@@ -186,18 +191,29 @@ async function destroy(chosen: Options,): Promise<void> {
 }
 
 /**
- Build the crate in the guest and run the cases of every delivery.
+ Install the verified binary and run the delivery cases.
 
  @param chosen - the run's guest and log folder
+ @param binary - the test target verified before creating the guest
 
  @throws Error naming the step that refused, or the marker a pulled log lacks
 
  @example
  ```ts
- await arms(chosen);
+ await arms({ chosen, binary });
  ```
  */
-async function arms(chosen: GuestFacts,): Promise<void> {
+async function arms({
+  chosen,
+  binary,
+}: {
+  readonly chosen: GuestFacts;
+  readonly binary: GuestTest;
+},): Promise<void> {
+  await installGuestTest({
+    chosen,
+    binary,
+  },);
   /**
    The case log the guest wrote, whose markers the pull refused when one was
    missing.
@@ -234,55 +250,54 @@ async function judge(chosen: GuestFacts,): Promise<void> {
 }
 
 /**
- Create, prepare, run every case, judge and destroy, destroying even when a step
- refused.
+ Inspect the build on the host first, even for a run that will create its own guest.
+ Keep the extracted file private to this run until the last transfer has finished.
 
- @param chosen - the run's options
+ @param chosen - the caller's step, guest, log directory and trusted archive
 
- @throws Error naming the step that refused, after the guest it created is gone
-
- @example
- ```ts
- await all(chosen);
- ```
+ @throws GuestDriverError when a test, a transfer or a guest step refuses
  */
-async function all(chosen: Options,): Promise<void> {
+async function runWithTheCheckedBinary(chosen: Options,): Promise<void> {
+  /**
+   A fresh directory for one member, removed on success or a refused step.
+   */
+  await using directory = await mkdtempDisposable(resolve(chosen.logDir, 'zed-test-',),);
+  /**
+   The one test executable checked before the first chargeable operation.
+   */
+  const binary = await checkGuestTest({
+    chosen,
+    archive: chosen.archive,
+    directory: directory.path,
+  },);
+  console.log(`Verified ${chosen.archive} for both ZED tests. Test executable SHA-256 ${binary.digest}`);
+  if (chosen.step === 'check')
+    return;
+  if (chosen.step === 'arms') {
+    await arms({
+      chosen,
+      binary,
+    },);
+    return;
+  }
   await runWholeGuestRun({
     label: 'lost-event triggers guest',
     chosen,
     keepGuest: chosen.keepGuest,
-    steps: runSteps,
+    steps: {
+      create: recipeStepOf({ step: 'create', },),
+      prepare: recipeStepOf({ step: 'prepare', },),
+      async work(run,) {
+        await arms({
+          chosen: run.chosen,
+          binary,
+        },);
+        await judge(run.chosen,);
+      },
+      destroy: recipeStepOf({ step: 'destroy', },),
+    },
   },);
 }
-
-/**
- The four steps one `all` run performs, named once so no function of them is
- declared inside another.
- */
-const runSteps: GuestRunSteps = {
-  create: async function createTheGuest(run,) {
-    await recipe({
-      chosen: run.chosen,
-      step: 'create',
-    },);
-  },
-  prepare: async function prepareTheGuest(run,) {
-    await recipe({
-      chosen: run.chosen,
-      step: 'prepare',
-    },);
-  },
-  work: async function runEveryCase(run,) {
-    await arms(run.chosen,);
-    await judge(run.chosen,);
-  },
-  destroy: async function destroyTheGuest(run,) {
-    await recipe({
-      chosen: run.chosen,
-      step: 'destroy',
-    },);
-  },
-};
 
 /**
  The steps this driver knows, and nothing else.
@@ -297,8 +312,12 @@ const steps: ReadonlyMap<string, (chosen: Options,) => Promise<unknown>> = new M
     prepare,
   ],
   [
+    'check',
+    runWithTheCheckedBinary,
+  ],
+  [
     'arms',
-    arms,
+    runWithTheCheckedBinary,
   ],
   [
     'judge',
@@ -310,7 +329,7 @@ const steps: ReadonlyMap<string, (chosen: Options,) => Promise<unknown>> = new M
   ],
   [
     'all',
-    all,
+    runWithTheCheckedBinary,
   ],
 ]);
 
@@ -358,5 +377,6 @@ const chosen: Options = options({
 },);
 // The run's own word decides which machine every step drives, so a run that names no backend is refused here rather
 // than by the step table, which says only which steps this driver has.
-guestBackend();
+if (chosen.step !== 'check')
+  guestBackend();
 await runTheStep(chosen,);

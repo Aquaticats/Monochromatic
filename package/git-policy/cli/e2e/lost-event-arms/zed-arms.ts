@@ -11,21 +11,14 @@
 
  @example
  ```ts
- await buildInGuest({ chosen });
  const pulled = await pullArmLog({ chosen });
  ```
  */
 
-import { pushWorktreeSnapshot, } from '../../bin/mvm-guest-host-command.ts';
 import { guest, } from '../../bin/mvm-guest-script.ts';
 import { requireMarkers, } from '../../bin/mvm-guest-arm-log.ts';
 import type { GuestFacts, } from '../../bin/mvm-guest-guest-facts.ts';
 import { detachedStep, } from '../adoption-guest-arms/detached-step.ts';
-
-/**
- Where the crate is unpacked and built inside the guest.
- */
-export const crateDirectory = '/opt/lost-events/crate';
 
 /**
  The `PATH` the guest's OpenZFS 2.4.4 userspace needs.
@@ -52,26 +45,16 @@ export const judgeLog = 'lost-event-judge.log';
  The exact test names `native_binary --list` reports. A bare function name
  with `--exact` runs no tests and still exits successfully.
  */
-const zedletTest = 'zfs_lost_event_triggers_guest::zfs_lost_event_zedlet_arm';
+export const zedletTest = 'zfs_lost_event_triggers_guest::zfs_lost_event_zedlet_arm';
 /**
  The guest judge that reads the delivery log after the last restart.
  */
-const judgeTest = 'zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest';
+export const judgeTest = 'zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest';
 
 /**
  The pool the cases build, which is the guest's own.
  */
 export const pool = 'zfsr9';
-
-/**
- Milliseconds the guest's build may take.
- Value:
-  four times the 516 s a guest's build of this crate took on 2026-11-27
-  (`e2e/README.md`,
-  the doctor route's build), with the swap file the recipe adds,
-  so a build that outlasts it is one this bound ends rather than a slow build.
- */
-const buildBoundMilliseconds = 2_400_000;
 
 /**
  Milliseconds one case script may take,
@@ -109,55 +92,6 @@ export const expectedArmMarkers: readonly string[] = [
 ];
 
 /**
- The one build the cases need: the crate's `native_binary` test target, whose
- single tests are both the installed zedlet and the judge.
- */
-const buildScript = [
-  'set -eu',
-  'if test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi',
-  'rm --recursive --force /opt/lost-events/crate',
-  'mkdir --parents /opt/lost-events/crate',
-  'tar --extract --gzip --file /root/subject.tar.gz --directory /opt/lost-events/crate',
-  'cd /opt/lost-events/crate/package/git-policy/cli',
-  'export PATH=/root/.cargo/bin:$PATH',
-  'if ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi',
-  'CARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked --features test-only-switches'
-    + ' > /root/lost-event-build.log 2>&1',
-  'tail --lines=3 /root/lost-event-build.log',
-  'built=$(find target/release/deps -maxdepth 1 -name "native_binary-*" -type f -perm -u+x | head --lines=1)',
-  'test -n "$built"',
-  String.raw`printf "%s\n" "$built" > /opt/lost-events/binary`,
-  'echo "LOST-EVENT build-binary=$built"',
-].join('\n',);
-
-/**
- Build the crate's test target in the guest, detached, because it takes minutes.
-
- @param chosen - the run's guest and log folder
-
- @throws Error naming the status the build ended with
-
- @example
- ```ts
- await buildInGuest({ chosen });
- ```
- */
-export async function buildInGuest({
-  chosen,
-}: {
-  readonly chosen: GuestFacts;
-},): Promise<void> {
-  await pushWorktreeSnapshot({ chosen, },);
-  await detachedStep({
-    chosen,
-    script: buildScript,
-    log: 'lost-event-build-step.log',
-    timeoutMilliseconds: buildBoundMilliseconds,
-    finishTimeoutMilliseconds: buildBoundMilliseconds + pullMarginMilliseconds,
-  },);
-}
-
-/**
  The case script: the fixture, then one case per delivery the plan names.
 
  @returns the shell script the guest runs
@@ -166,6 +100,7 @@ function casesScript(): string {
   return [
     'set -eu',
     `export PATH=${openZfsPath}`,
+    'export LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib',
     'built=$(cat /opt/lost-events/binary)',
     'case "$built" in /*) test -x "$built" ;; *) echo "the test path must be absolute" >&2; exit 1 ;; esac',
     `"$built" --list --exact ${zedletTest} | grep --fixed-strings --line-regexp "${zedletTest}: test"`,
@@ -327,6 +262,7 @@ export function judgeArguments(): string {
   return [
     'set -eu',
     `export PATH=${openZfsPath}`,
+    'export LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib',
     'test -s /etc/hostname',
     `export ${guestVariable}=$(cat /etc/hostname)`,
     'built=$(cat /opt/lost-events/binary)',
