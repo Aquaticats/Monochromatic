@@ -159,6 +159,21 @@ fn a_stale_receipt_is_not_an_answer_and_is_reported() {
     );
     let message: String = refusal.message();
     assert!(message.contains(NONCE), "{message}");
+    #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+    {
+        assert!(message.contains("zfs-unanswered-requests"), "{message}");
+        assert!(
+            message.contains("the next Git command in this repository"),
+            "{message}"
+        );
+        assert!(message.contains("running commit server"), "{message}");
+        assert!(message.contains("after the retry gap"), "{message}");
+    }
+    #[cfg(not(all(target_os = "linux", feature = "zfs-lost-event-nudge")))]
+    assert!(
+        !message.contains("the next Git command in this repository"),
+        "a build without retries cannot offer one: {message}"
+    );
     assert!(message.contains("not this request's answer"), "{message}");
     assert!(
         message.contains("`git monochromatic-git-policy-cli doctor`"),
