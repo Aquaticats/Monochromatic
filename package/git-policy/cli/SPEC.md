@@ -1111,9 +1111,9 @@ the checkout it names,
 and the command that records one where none stands;
 the checkout's covered entry answers the underlay entry's own verdict;
 the cancel command's line answers from the command's own usage;
-and Sanoid's coverage answers from the comparison in `src/the_doctor_report_of_your_setup/checking_the_coverage_and_the_space_guard_and_naming_each_drift/, src/the_doctor_report_of_your_setup/what_the_coverage_check_compares_and_the_corrections_it_writes/`,
-with the correction for each confirmed drift below its line.
-The backup coverage is the one line that answers unknown,
+and Sanoid coverage uses the pool inventory and the configured sections
+with the correction for each confirmed difference.
+The backup coverage check still answers unknown,
 because the arm that reads which paths a configured backup job can see,
 and whether a restore brings the checkout back with its origins still pinned,
 is not built.
@@ -11224,28 +11224,23 @@ and the propagation step,
 which no mode calls yet,
 so the pair's trigger is read but never fired.
 
-#### Sanoid coverage and the space guard's scope, built and reached by no command
+#### How `doctor` checks Sanoid coverage
 
-Plan step 20's checks live in `src/the_doctor_report_of_your_setup/checking_the_coverage_and_the_space_guard_and_naming_each_drift/, src/the_doctor_report_of_your_setup/what_the_coverage_check_compares_and_the_corrections_it_writes/`:
-the `sanoid.conf` sections that cover home recursively and name the nine exclusions in the order that takes
-effect,
-the `com.sun:auto-snapshot=false` marker every exclusion carries,
-`doctor`'s comparison of the measured dataset tree and store against that coverage,
-with the concrete INI or `zfs set` correction for confirmed drift,
-and the report of what the space guard can actually prune.
-Every check takes its facts as a value,
-so the wording and the decision are tested on built facts and no control opens the device.
+`the_sanoid_coverage_read` reads the plain file `/etc/sanoid/sanoid.conf`.
+It requires the decided home dataset in the inventory from `the_pool_inventory`.
+The boot and snapshot checks share that bounded walk.
+An unreadable snapshot marker leaves the boot check's nested dataset settings available.
+The comparison resolves the directory `$HOME/.local/share/pnpm/store`.
+The deepest enclosing dataset mount must agree with the source of its visible ZFS mount.
+A partial inventory, a missing directory or an unverified holder gives an unknown with the reason.
 
-No command reaches the folder in this release:
-`doctor` prints none of these lines,
-nothing writes `sanoid.conf` or sets the marker,
-and a property on an existing dataset is the agent's act,
-logged,
-by the owner's answers of 2026-11-26
-(`doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
-merged as `0a58781554`,
-2026-11-26T01:37:29-05:00),
-written up in `doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md`.
+`sanoid_report` compares the recursive home section, the exclusion sections in file order,
+the excluded datasets' `com.sun:auto-snapshot=false` markers and coverage of the store.
+Confirmed differences give corrections on standard error.
+The check sets no property and writes no configuration.
+The guard's separate scope comparison still needs live settings before it can answer for this machine.
+The [setup record](../../../doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md)
+describes configuration, the snapshot simulation and the limits of the guard.
 
 #### The wrapper's side and its deadline
 

@@ -3714,9 +3714,9 @@ and the command that records one where none stands,
 which is the file the boot's nested-dataset unit reads before it mounts under the checkout.
 The checkout's covered entry answers the underlay entry's own verdict,
 the cancel command's line answers from the command's own usage,
-and Sanoid's coverage answers from the comparison in `src/the_doctor_report_of_your_setup/checking_the_coverage_and_the_space_guard_and_naming_each_drift/, src/the_doctor_report_of_your_setup/what_the_coverage_check_compares_and_the_corrections_it_writes/`
-with the correction for each confirmed drift.
-The backup coverage is the line that answers unknown,
+and the `sanoid` line compares the machine with the project's snapshot rules
+when the configuration, the pool and the pnpm store can be read.
+The backup coverage check still answers unknown,
 because the arm that reads which paths a configured backup job can see,
 and whether a restore brings the checkout back with its origins still pinned,
 is not built.
@@ -4014,18 +4014,20 @@ Whether the provisional systemd trigger stays is the guest measurement the
 accepted design asks for,
 and this release ships neither the trigger nor its findings.
 
-#### Sanoid coverage and the space guard's scope, built and reached by no command
+#### How `doctor` checks Sanoid coverage
 
-Plan step 20's checks are built in `src/the_doctor_report_of_your_setup/checking_the_coverage_and_the_space_guard_and_naming_each_drift/, src/the_doctor_report_of_your_setup/what_the_coverage_check_compares_and_the_corrections_it_writes/`:
-the recursive coverage of home,
-the nine exclusions in the order Sanoid reads them,
-the marker every exclusion carries,
-the comparison `doctor` prints with the correction for confirmed drift,
-and the report of what the space guard can prune.
-Nothing here writes `sanoid.conf` or changes a property,
-no command reaches the folder,
-and the setup is your own act,
-written up in `doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md`.
+Once the route's layout is known,
+`git monochromatic-git-policy-cli doctor` reads `/etc/sanoid/sanoid.conf`,
+the datasets in the checkout pool and the filesystem holding `$HOME/.local/share/pnpm/store`.
+It compares the section for home, the exclusion sections in file order and their `com.sun:auto-snapshot` markers.
+Read `zfs: sanoid:` on standard error.
+A finding includes a correction.
+An unknown names what could not be established.
+If the layout itself is missing, the route section explains that before it can report individual checks.
+
+The comparison writes no configuration or properties.
+A pass does not test backup recovery, retention or the space guard's live settings.
+See the [snapshot setup and guard limits](../../../doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md).
 
 ### The Git lock a managed clone's registration holds
 

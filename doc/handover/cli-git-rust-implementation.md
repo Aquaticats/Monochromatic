@@ -7241,14 +7241,9 @@ So nothing in the code keeps an add off the route once the migration has mounted
 
 The code still leaves these undone,
 each named by the package's own records and none of them met by a run:
-the backup-coverage arm and Sanoid's comparison that no command calls,
-both of which `doctor` reaches and prints as unknown of the checks,
-`health/doctor_zfs_route/backup_coverage_checks.rs:48` to `:52`,
-and `machine_route_facts/the_facts_a_later_step_owns.rs:52` and `:105` to `:110`,
-while `sanoid_report`,
-the function that builds the comparison in `src/native/health/sanoid_coverage/`,
-has only its controls as callers,
-and `SPEC.md` names that comparison as the line's source;
+the backup coverage check, which still answers unknown,
+and reading the space guard's effective settings for the scope comparison
+(the Sanoid configuration comparison itself now runs from `the_sanoid_coverage_read`),
 the wrapper reading the handler's progress file to give up early,
 whose `gives_up` has no caller outside its own file,
 `worktree_clone_forced_removal/the_progress_file_reads.rs:176`;

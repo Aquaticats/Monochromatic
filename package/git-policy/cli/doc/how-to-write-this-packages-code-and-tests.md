@@ -1688,12 +1688,13 @@ Nothing but a round's own habit ran that check before this task existed,
 and seventeen files of this crate drifted that way
 (`doc/planning/git-policy-cli-rust-layout-check-in-the-lint-and-the-gate.md`).
 
-## Run the whole `source_guard` module before you report
+## Run the source checks before reporting
 
-A round that changes Rust under `src/native/` also runs the whole `source_guard` module before it reports
-(`cargo test --locked --offline --lib --features test-only-switches source_guard`,
-in a capped scope),
-and names its `test result` line.
+After changing the package's Rust sources, run
+`mise run //package/git-policy/cli:native:test:host -- checking_the_source_tree_against_the_rules`.
+Check that Nextest lists the source tests by name and report its `Summary` line.
+The filter `source_guard` became stale when the module moved on 2026-12-10T02:07:25-05:00.
+A successful run selecting no tests proves nothing.
 Those tests read the release code for patterns no module test sees,
 such as a thread started off the async runtime.
 On 2026-11-24 a merged branch broke `the_release_code_keeps_blocking_work_off_the_runtime`
