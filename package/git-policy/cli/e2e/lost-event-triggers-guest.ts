@@ -157,7 +157,7 @@ async function create(chosen: Options,): Promise<void> {
 }
 
 /**
- Prepare the guest with OpenZFS 2.4.4 and the Rust toolchain.
+ Prepare OpenZFS for the checked executable without a guest Rust installation.
 
  @param chosen - the run's options
 
@@ -171,7 +171,7 @@ async function create(chosen: Options,): Promise<void> {
 async function prepare(chosen: Options,): Promise<void> {
   await recipe({
     chosen,
-    step: 'prepare',
+    step: 'prepare-zfs',
   },);
 }
 
@@ -294,7 +294,7 @@ async function runWithTheCheckedBinary(chosen: Options,): Promise<void> {
     keepGuest: chosen.keepGuest,
     steps: {
       create: recipeStepOf({ step: 'create', },),
-      prepare: recipeStepOf({ step: 'prepare', },),
+      prepare: recipeStepOf({ step: 'prepare-zfs', },),
       async work(run,) {
         await arms({
           chosen: run.chosen,

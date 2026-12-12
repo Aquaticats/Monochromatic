@@ -16,7 +16,7 @@
 //        host-built binary would not start there; building in the guest keeps the
 //        test binary matched to the guest's own libc and needs no cross toolchain.
 //
-// Usage: node e2e/run-fixture.ts <create|prepare|run|record|destroy|all|pool|wrapper|arm|
+// Usage: node e2e/run-fixture.ts <create|prepare|prepare-zfs|run|record|destroy|all|pool|wrapper|arm|
 //          zfs-attach-pool|zfs-attach-arm|zfs-gate-arm|zfs-gate-version-arm|zfs-gate-change-arm|
 //          zfs-protocol-pool|zfs-protocol-arm|zfs-protocol-teardown|zfs-protocol-record|
 //          zfs-batch-pool|zfs-batch-arm|zfs-batch-teardown|zfs-batch-record|
@@ -452,10 +452,17 @@ function create(options: Options, bounds: CreateBounds = CREATE_BOUNDS,): void {
  (issue 6644).
 
  @param options - the run's options, naming the expected kernel release
+ @param checkRust - require the template's build tools only for guest builds
 
  @throws Error when the guest boots another release or lacks one of those parts
  */
-function prepareFromTemplate(options: Options): void {
+function prepareFromTemplate({
+  options,
+  checkRust,
+}: {
+  readonly options: Options;
+  readonly checkRust: boolean;
+}): void {
   const checks = [
     'set -eu',
     'echo "== the release this guest boots"',
@@ -470,8 +477,12 @@ function prepareFromTemplate(options: Options): void {
     `test -d ${OPENZFS_SOURCE}`,
     `ls ${OPENZFS_SOURCE}/include/zfs_fletcher.h`,
     'echo "== the tools the arms start"',
-    'test -x /root/.cargo/bin/cargo',
-    'test -x /root/.cargo/bin/cargo-nextest',
+    ...(checkRust
+      ? [
+        'test -x /root/.cargo/bin/cargo',
+        'test -x /root/.cargo/bin/cargo-nextest',
+      ]
+      : []),
     'git --version',
     'pahole --version',
     'strace --version | head --lines=1',
@@ -513,13 +524,32 @@ function kernelReleaseOf(options: Options): string {
   return answered;
 }
 
-/** Install the tools, build OpenZFS 2.4.4, and install Rust and nextest. */
-function prepare(options: Options): void {
+/**
+ Prepare the running kernel and OpenZFS for either a prebuilt test or a build in the guest.
+ The prebuilt ZED test runs directly, so even checking for Rust would reject a usable image.
+
+ @param options - chosen guest and kernel release
+ @param checkRust - require the template's Rust tools when later steps build tests
+
+ @throws Error when preparing the guest or checking its installed components fails
+ */
+function prepareOpenZfs({
+  options,
+  checkRust,
+}: {
+  readonly options: Options;
+  readonly checkRust: boolean;
+}): void {
   if (options.image !== undefined) {
-    prepareFromTemplate(options);
-  } else {
-    prepareUbuntu(options, kernelReleaseOf(options));
+    prepareFromTemplate({ options, checkRust, });
+    return;
   }
+  prepareUbuntu(options, kernelReleaseOf(options));
+}
+
+/** Prepare OpenZFS and install the toolchain for suites that build in the guest. */
+function prepare(options: Options): void {
+  prepareOpenZfs({ options, checkRust: true, });
   installToolchain(options);
 }
 
@@ -1966,6 +1996,9 @@ async function step10(options: Options): Promise<void> {
 const steps: Record<string, (checked: Options) => void> = {
   create,
   prepare,
+  'prepare-zfs': (options: Options): void => {
+    prepareOpenZfs({ options, checkRust: false, });
+  },
   run,
   record,
   destroy,
