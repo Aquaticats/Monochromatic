@@ -25,6 +25,8 @@ use super::{
     DispatchPlaces,
     EXIT_DONE,
     EXIT_REFUSED,
+    EventIdentity,
+    answer_a_delivery,
     attaching_sweep_mode,
     behind_the_gate,
     behind_the_gate_for_the_probe_as,
@@ -434,4 +436,56 @@ fn a_start_probe_that_is_not_root_is_refused_before_the_gate_or_any_write() {
         !place.result().exists(),
         "the refused caller wrote a record"
     );
+}
+
+/// A refusal here means the gate was reached. It cannot open the machine's device.
+#[test]
+fn an_unrelated_delivery_finishes_before_the_compatibility_check() {
+    let places: DispatchPlaces = fixture_places("early-event-filter");
+    let configuration: &std::path::Path = places.sweep.configuration.as_path();
+    write_a_fixture_configuration_only_this_account_may_write(
+        configuration,
+        r#"{"cloneMounts":{"parent":"sample/clones","checkout":"/unused","checkoutDataset":"sample/source"}}"#,
+    );
+    for (pool, dataset) in [
+        ("neighbor", "neighbor/clones"),
+        ("sample", "sample/clones-other"),
+        ("sample", "sample/source@autosnap_hourly"),
+    ] {
+        let event: EventIdentity = EventIdentity::of(Some(pool), Some(dataset));
+        let line: String = answer_a_delivery(&RefusingGate, &places.sweep, &event)
+            .expect("an unrelated event cannot reach the refusing gate");
+        assert!(line.contains("no pass ran"), "{line}");
+        assert!(line.contains(pool), "{line}");
+    }
+    assert!(!places.sweep.store.exists());
+}
+
+/// A matching or uncertain event still has to pass every device check.
+#[test]
+fn a_relevant_or_uncertain_delivery_cannot_skip_the_gate() {
+    let places: DispatchPlaces = fixture_places("event-needs-gate");
+    let configuration: &std::path::Path = places.sweep.configuration.as_path();
+    let outside: EventIdentity = EventIdentity::of(Some("elsewhere"), Some("elsewhere/source"));
+    // The empty configuration cannot prove that any given event is unrelated.
+    let refused: String = answer_a_delivery(&RefusingGate, &places.sweep, &outside)
+        .expect_err("unknown parent must reach the gate");
+    assert!(refused.contains("it is absent"), "{refused}");
+    write_a_fixture_configuration_only_this_account_may_write(
+        configuration,
+        r#"{"cloneMounts":{"parent":"sample/clones","checkout":"/unused","checkoutDataset":"sample/source"}}"#,
+    );
+    for event in [
+        EventIdentity::of(Some("sample"), Some("sample/clones")),
+        EventIdentity::of(Some("sample"), Some("sample/clones/one")),
+        EventIdentity::of(Some("sample"), Some("sample/clones/one@snap")),
+        EventIdentity::of(Some("sample"), None),
+        EventIdentity::of(None, Some("elsewhere/source")),
+        EventIdentity::of(None, None),
+    ] {
+        let line: String = answer_a_delivery(&RefusingGate, &places.sweep, &event)
+            .expect_err("the gate refused before the sweep");
+        assert!(line.contains("it is absent"), "{line}");
+    }
+    assert!(!places.sweep.store.exists());
 }

@@ -19,6 +19,7 @@
 //! ```
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::adopt_worktree_parent_mode;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::EventIdentity;
 use super::attaching_sweep_mode::{
     self,
     SweepPlaces,
@@ -410,6 +411,24 @@ pub fn run_behind(
 }
 
 /// What:
+///  Answer a single delivery to the installed ZED hook.
+/// Why:
+///  The delivery comes from the process environment.
+///  A test hands this function the same names without changing another test's environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = answerADelivery(gate, places, event);
+/// ```
+fn answer_a_delivery(
+    gate: &dyn BeforeRequests,
+    places: &SweepPlaces,
+    _event: &EventIdentity,
+) -> Result<String, String> {
+    return behind_the_gate(gate, || return attaching_sweep_mode::run_at(places));
+}
+
+/// What:
 ///  Read one invocation and run it behind the given gate,
 ///  from the places it is given.
 /// Why:
@@ -445,9 +464,9 @@ pub fn run_behind_at(
             report_line(crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::version_line().as_str());
             EXIT_DONE
         }
-        HandlerMode::AttachingSweep => report(behind_the_gate(gate, || {
-            return attaching_sweep_mode::run_at(&places.sweep);
-        })),
+        HandlerMode::AttachingSweep => {
+            report(answer_a_delivery(gate, &places.sweep, &EventIdentity::live()))
+        }
         HandlerMode::BootReconcile => report(behind_the_gate(gate, || {
             return boot_reconcile_mode::run_at(&places.reconcile, &places.readiness);
         })),
