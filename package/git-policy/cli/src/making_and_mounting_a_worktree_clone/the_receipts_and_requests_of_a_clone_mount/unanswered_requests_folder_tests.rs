@@ -254,7 +254,6 @@ fn a_request_folder_must_be_private_to_its_account() {
     assert!(folder.record_the_request(&waiting()).is_err());
 }
 
-/// A receipt observed by an old command does not settle another wait for the same clone.
 /// A new durable wait takes over the same clone's trigger.
 /// Once the new request is answered an older nonce must never reappear.
 #[test]
@@ -298,6 +297,7 @@ fn an_empty_claim_does_not_keep_an_answered_folder_alive() {
     assert!(!folder.stands(), "the empty attempt outlived its request");
 }
 
+/// A receipt observed by an old command does not settle another wait for the same clone.
 #[test]
 fn a_receipt_observed_before_a_new_request_cannot_erase_it() {
     let root = root("a-later-request-under-the-same-dataset-number");

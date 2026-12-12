@@ -15,7 +15,7 @@
 //! one file per clone").
 //!  One file per attempt is published whole under a staging name made with
 //!  `O_EXCL`,
-//!  synced and linked,
+//!  synced for a new wait and linked without a sync for a retry,
 //!  so a reader never sees half an entry and two writers cannot share one,
 //!  and the entry is read without following a link,
 //!  one page at a time,
@@ -153,16 +153,34 @@ impl UnansweredRequests {
         entry: &RequestEntry,
     ) -> Result<EntryName, RequestsRefusal> {
         self.make()?;
-        let attempts: Vec<u32> = self.attempts_of(entry.guid);
+        let folder = open_requests(&self.directory, self.account)?;
+        let attempts = Self::attempts_in(&folder, entry.guid).map_err(|error| {
+            return RequestsRefusal::Folder {
+                path: self.directory.clone(),
+                reason: error.to_string(),
+            };
+        })?;
         let name: EntryName = EntryName {
             guid: entry.guid,
             attempt: one_past_the_highest(attempts.as_slice()),
         };
-        if !self.publish_a_new_attempt(name, entry)? {
+        if !self.write_whole(&folder, name, entry)? {
             return Err(RequestsRefusal::Folder {
                 path: self.directory.join(name.file_name()),
                 reason: String::from("another writer took this attempt's name first"),
             });
+        }
+        // Only this new, durable wait supersedes an older nonce.
+        // A failed publication leaves the old trigger intact.
+        for attempt in attempts {
+            if attempt >= name.attempt {
+                continue;
+            }
+            let old = EntryName {
+                guid: entry.guid,
+                attempt,
+            };
+            let _gone = remove_entry(&folder, OsStr::new(&old.file_name()));
         }
         return Ok(name);
     }
@@ -177,6 +195,7 @@ impl UnansweredRequests {
     ///
     /// # Errors
     /// The folder or the staging file cannot be written.
+    #[cfg(all(test, feature = "zfs-lost-event-nudge"))]
     pub(crate) fn publish_a_new_attempt(
         &self,
         name: EntryName,
@@ -196,20 +215,33 @@ impl UnansweredRequests {
         let Ok(folder) = open_requests(&self.directory, self.account) else {
             return;
         };
-        let Ok(names) = Self::names(&folder) else {
+        let Ok(attempts) = Self::attempts_in(&folder, answered.guid) else {
             return;
         };
-        for name in names {
-            if name.guid != answered.guid {
-                continue;
-            }
-            if let Ok(current) = read_at(&folder, &self.directory, self.account, name)
-                && current.nonce == answered.nonce
-                && current.operation == answered.operation
-                && current.dataset == answered.dataset
-            {
-                let _gone = remove_entry(&folder, OsStr::new(&name.file_name()));
-            }
+        let latest = attempts.iter().rev().find_map(|attempt| {
+            let name = EntryName {
+                guid: answered.guid,
+                attempt: *attempt,
+            };
+            return read_at(&folder, &self.directory, self.account, name).ok();
+        });
+        let Some(current) = latest else {
+            return;
+        };
+        if current.nonce != answered.nonce
+            || current.operation != answered.operation
+            || current.dataset != answered.dataset
+        {
+            return;
+        }
+        // This snapshot of names also covers an empty claim from a crash.
+        // A later wait takes a higher number and cannot belong to the list.
+        for attempt in attempts {
+            let name = EntryName {
+                guid: answered.guid,
+                attempt,
+            };
+            let _gone = remove_entry(&folder, OsStr::new(&name.file_name()));
         }
         // What: the folder goes with its last entry, and a folder a racing creator left costs one `read_dir`.
         // Why:  a repository whose request was answered returns to the one-`stat` case, and a failure here is
@@ -256,32 +288,33 @@ impl UnansweredRequests {
         return taken;
     }
 
-    /// The attempt numbers of one clone present in the folder,
-    /// empty or readable,
-    /// because the number a claim takes is decided by the names alone.
-    /// A folder that cannot be listed holds none,
-    /// and the write that follows refuses on its own terms.
+    /// A test can inspect the actual names, including claims left empty after a crash.
+    #[cfg(test)]
     pub(crate) fn attempts_of(
         &self,
         guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid,
     ) -> Vec<u32> {
-        let Ok(folder) = open_requests(&self.directory, self.account) else {
-            return Vec::new();
-        };
-        let Ok(names) = Self::names(&folder) else {
-            return Vec::new();
-        };
-        let mut attempts: Vec<u32> = names
+        let folder = open_requests(&self.directory, self.account).expect("the private folder opens");
+        return Self::attempts_in(&folder, guid).expect("the private folder lists");
+    }
+
+    /// List attempt numbers once on the directory used for the claim or cleanup.
+    /// Only a successful listing can establish that the clone has no attempts.
+    pub(super) fn attempts_in(
+        folder: &File,
+        guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid,
+    ) -> std::io::Result<Vec<u32>> {
+        let mut attempts: Vec<u32> = Self::names(folder)?
             .into_iter()
             .filter(|name| return name.guid == guid)
             .map(|name| return name.attempt)
             .collect();
         attempts.sort_unstable();
-        return attempts;
+        return Ok(attempts);
     }
 
     /// Only canonical attempt names can affect the choice of an entry or its cleanup.
-    pub(super) fn names(folder: &File) -> std::io::Result<Vec<EntryName>> {
+    fn names(folder: &File) -> std::io::Result<Vec<EntryName>> {
         return Ok(entry_names(folder)?
             .iter()
             .filter_map(|leaf| return EntryName::parse(leaf.to_str()?).ok())

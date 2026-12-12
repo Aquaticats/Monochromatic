@@ -31,7 +31,6 @@
 //! const claim = claimTheNextAttempt(folder, entry); // one link winner
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_request_entry::{
     RequestEntry,
     RequestOutcome,
@@ -154,13 +153,7 @@ pub(crate) fn claim_the_next_attempt(
     entry: &RequestEntry,
 ) -> Option<EntryName> {
     let held = open_requests(folder.path(), folder.account()).ok()?;
-    let mut present: Vec<u32> = UnansweredRequests::names(&held)
-        .ok()?
-        .into_iter()
-        .filter(|name| return name.guid == entry.guid)
-        .map(|name| return name.attempt)
-        .collect();
-    present.sort_unstable();
+    let present = UnansweredRequests::attempts_in(&held, entry.guid).ok()?;
     // A second reader may reach this point after the winner linked its claim.
     // Recheck the exact observation against the same names used to choose the next attempt.
     // A writer arriving after the listing must still win the same exclusive link.
@@ -181,7 +174,6 @@ pub(crate) fn claim_the_next_attempt(
     };
     let claimed: RequestEntry = RequestEntry {
         outcome: RequestOutcome::Claimed,
-        written_at: now_iso(),
         ..entry.clone()
     };
     return match folder.write_whole(&held, claim, &claimed) {
