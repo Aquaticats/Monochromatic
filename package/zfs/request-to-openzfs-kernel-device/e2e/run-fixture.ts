@@ -69,6 +69,10 @@ import {
 import { loadTheBuiltModuleStep, } from './load-the-built-module-step.ts';
 import { loadTheTemplateModuleStep, } from './load-the-template-module-step.ts';
 import {
+  guestRustInstallScript,
+  templateRustChecks,
+} from './rust-tools-for-guest-builds.ts';
+import {
   addNextest,
   addTestSteps,
 } from './fixture.run-the-zfs-worktree-add-tests.ts';
@@ -160,31 +164,9 @@ const MODULE_BTF = '/sys/kernel/btf/zfs';
  */
 const OPENZFS_TARBALL_SHA256 = '2a3c70d55a37cc71618a95a60e81ad66530201eb118d37741dc92efcf848c8b1';
 /**
- The rustup release the installer comes from.
- Pinned: {@link RUSTUP_INIT_SHA256} is that release's `rustup-init` digest,
- so an unpinned download would
- need a new digest with every rustup release.
+ This step runs a prebuilt test without looking for a compiler or installing one.
  */
-const RUSTUP_VERSION = '1.29.3';
-/** The pinned installer's own archive path. */
-const RUSTUP_INIT_URL = `https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/x86_64-unknown-linux-gnu/rustup-init`;
-/** sha256 of that installer (`rustup-init.sha256` beside it in the same release). */
-const RUSTUP_INIT_SHA256 = 'b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55';
-/**
- The stable Rust release the guest installs.
- Pinned: it is the release the 2026-11-19 review-fix guest run built this crate
- with, as its `versions.log` records,
- so a newer stable is a deliberate move of this
- constant rather than an unrecorded change between runs.
- */
-const RUST_TOOLCHAIN = '1.100.0';
-/**
- The `cargo-nextest` release the guest installs.
- Pinned: it is the release the same guest run recorded,
- and `versions.log` proves what a
- run used.
- */
-const NEXTEST_VERSION = '0.9.152';
+const PREPARE_FOR_PREBUILT_TESTS = 'prepare-zfs';
 /** Seconds one guest download may take before `curl` gives up. */
 const DOWNLOAD_TIMEOUT_SECONDS = 300;
 /** How often `curl` retries a download that failed mid-transfer. */
@@ -452,17 +434,10 @@ function create(options: Options, bounds: CreateBounds = CREATE_BOUNDS,): void {
  (issue 6644).
 
  @param options - the run's options, naming the expected kernel release
- @param checkRust - require the template's build tools only for guest builds
 
  @throws Error when the guest boots another release or lacks one of those parts
  */
-function prepareFromTemplate({
-  options,
-  checkRust,
-}: {
-  readonly options: Options;
-  readonly checkRust: boolean;
-}): void {
+function prepareFromTemplate(options: Options): void {
   const checks = [
     'set -eu',
     'echo "== the release this guest boots"',
@@ -477,12 +452,7 @@ function prepareFromTemplate({
     `test -d ${OPENZFS_SOURCE}`,
     `ls ${OPENZFS_SOURCE}/include/zfs_fletcher.h`,
     'echo "== the tools the arms start"',
-    ...(checkRust
-      ? [
-        'test -x /root/.cargo/bin/cargo',
-        'test -x /root/.cargo/bin/cargo-nextest',
-      ]
-      : []),
+    ...(options.step === PREPARE_FOR_PREBUILT_TESTS ? [] : templateRustChecks),
     'git --version',
     'pahole --version',
     'strace --version | head --lines=1',
@@ -525,32 +495,32 @@ function kernelReleaseOf(options: Options): string {
 }
 
 /**
- Prepare the running kernel and OpenZFS for either a prebuilt test or a build in the guest.
- The prebuilt ZED test runs directly, so even checking for Rust would reject a usable image.
+ Prepare OpenZFS and the tools the requested suite needs.
 
- @param options - chosen guest and kernel release
- @param checkRust - require the template's Rust tools when later steps build tests
+ @param options - guest and kernel selection, including the step that uses a prebuilt binary
 
- @throws Error when preparing the guest or checking its installed components fails
+ @throws Error when preparing the guest or checking the installed components fails
  */
-function prepareOpenZfs({
-  options,
-  checkRust,
-}: {
-  readonly options: Options;
-  readonly checkRust: boolean;
-}): void {
-  if (options.image !== undefined) {
-    prepareFromTemplate({ options, checkRust, });
-    return;
-  }
-  prepareUbuntu(options, kernelReleaseOf(options));
-}
-
-/** Prepare OpenZFS and install the toolchain for suites that build in the guest. */
 function prepare(options: Options): void {
-  prepareOpenZfs({ options, checkRust: true, });
-  installToolchain(options);
+  if (options.image !== undefined) {
+    prepareFromTemplate(options);
+  } else {
+    prepareUbuntu(
+      options,
+      kernelReleaseOf(options),
+    );
+  }
+  if (options.step === PREPARE_FOR_PREBUILT_TESTS)
+    return;
+  guest({
+    options,
+    script: guestRustInstallScript({
+      retries: DOWNLOAD_RETRIES,
+      downloadTimeoutSeconds: DOWNLOAD_TIMEOUT_SECONDS,
+    },),
+    log: 'guest-toolchain.log',
+    timeout: PREPARE_TOOLCHAIN_TIMEOUT_MS,
+  },);
 }
 
 /** Install the Debian packages and build OpenZFS 2.4.4 in the Ubuntu guest. */
@@ -599,25 +569,6 @@ function prepareUbuntu(options: Options, kernelRelease: string): void {
     'tail --lines=5 /root/zfs-build.log',
   ].join('\n');
   guest({ options, script: build, log: 'guest-build.log', timeout: PREPARE_BUILD_TIMEOUT_MS });
-}
-
-/** Install Rust and `cargo-nextest` unless the guest already carries them. */
-function installToolchain(options: Options): void {
-  const toolchain = [
-    'set -eu',
-    'if test ! -x /root/.cargo/bin/cargo; then',
-    `  curl --fail --location --retry ${DOWNLOAD_RETRIES} --max-time ${DOWNLOAD_TIMEOUT_SECONDS} --output /root/rustup-init ${RUSTUP_INIT_URL}`,
-    `  printf '%s  %s\\n' ${RUSTUP_INIT_SHA256} /root/rustup-init | sha256sum --check --strict -`,
-    '  chmod +x /root/rustup-init',
-    `  /root/rustup-init --yes --profile minimal --default-toolchain ${RUST_TOOLCHAIN} > /root/zfs-toolchain.log 2>&1`,
-    'fi',
-    'if test ! -x /root/.cargo/bin/cargo-nextest; then',
-    `  /root/.cargo/bin/cargo install cargo-nextest --locked --version ${NEXTEST_VERSION} >> /root/zfs-toolchain.log 2>&1`,
-    'fi',
-    '/root/.cargo/bin/cargo --version',
-    '/root/.cargo/bin/cargo nextest --version',
-  ].join('\n');
-  guest({ options, script: toolchain, log: 'guest-toolchain.log', timeout: PREPARE_TOOLCHAIN_TIMEOUT_MS });
 }
 
 /** Push the crate, build it inside the guest, and run the root and account suites. */
@@ -1996,9 +1947,7 @@ async function step10(options: Options): Promise<void> {
 const steps: Record<string, (checked: Options) => void> = {
   create,
   prepare,
-  'prepare-zfs': (options: Options): void => {
-    prepareOpenZfs({ options, checkRust: false, });
-  },
+  [PREPARE_FOR_PREBUILT_TESTS]: prepare,
   run,
   record,
   destroy,
