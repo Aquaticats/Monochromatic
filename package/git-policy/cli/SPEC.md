@@ -10771,13 +10771,14 @@ and the handler runs it in two modes:
 
 - no argument,
   which is what ZED's own start hands it,
-  reads the handler configuration,
+  filters the history event before the compatibility check,
+  reads the handler configuration for an admitted event,
   runs the checkout's propagation step,
   reads this boot's start probe record,
   the pool,
   the checkout,
   and the checkout's covered entry,
-  then runs one sweep;
+  then tries the event claim and can run one extra sweep for a pending request.
 - `boot-reconcile`,
   which step 19's unit starts,
   reads the same checks,
@@ -10786,7 +10787,7 @@ and the handler runs it in two modes:
   and publishes it again as `finished`,
   or `failed` when the listing stopped or a clone failed.
 
-Both read the checkout's propagation step first,
+Both run the checkout's propagation step before reading the probe record,
 because the project made it the gate's first act,
 and it is the one raw request a run makes before this boot's start probe record is
 read.
@@ -11261,90 +11262,47 @@ each driven through the step as root,
 beside the measurement of the provisional systemd trigger the accepted design
 asks for.
 
-#### The event filter and the merge device, built and reached by no command
+#### Which ZFS events run a sweep
 
-Plan step 19's lost-event triggers have a handler side that lives in two folders,
-and no command reaches either of them in this release.
+The no-argument handler reads `ZEVENT_POOL` and `ZEVENT_HISTORY_DSNAME`.
+Before the compatibility gate it resolves the parent from the trusted configuration and,
+where discovery needs it,
+the kernel mount table.
+It repeats the configuration and mount checks after admission.
+A changed or unreadable setting cannot authorize any mount through the filter.
 
-`src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/` is the event filter:
+- A known other pool is enough to skip the sweep.
+- On the parent pool,
+  the comparison drops a snapshot suffix at `@` and accepts the parent or a child below a slash.
+  A sibling such as `clones-other` stays outside `clones`.
+- A missing pool,
+  a missing dataset on a matching pool or an unresolved parent sends the request through the gate.
+- A skipped event exits 0 with the comparison and opens neither the ZFS device nor the run claim.
+  An unrelated event therefore provides no accidental recovery for a missed request.
 
-- the pool and the dataset one ZED delivery carries,
-  read from the `ZEVENT_POOL` and `ZEVENT_HISTORY_DSNAME` variables ZED sets for a
-  zedlet,
-  which are the names the distribution's own zedlets read;
-- the pool and the dataset the route's clone parent has,
-  read from the one dataset name the configuration carries,
-  whose first `/`-separated component is its pool;
-- and the rule that lets an event through when it is about the clone parent or a
-  dataset below it,
-  and drops every other history event.
+After propagation and the sweep's prerequisites,
+one event pass at a time holds `run.<generation>` in `/run/git-worktree-clone-mount-sweeps`.
+This root-owned directory has mode `0755`.
+The numbered claim uses mode `0600`.
+A competing trigger writes the pending mark `another-pass-is-due` with mode `0644` and contents `v1`.
+It tries the claim once more without waiting.
+If another process still owns it,
+the handler reports the hold and exits 2 without enumerating any clones.
 
-A snapshot's `@` name is cut off before the dataset is compared,
-so a snapshot of a clone is that clone's own event,
-and a dataset name that only begins like the parent's is another dataset.
-An event about another pool is dropped.
-Each drop is reported in one line that names both sides of the comparison and
-says that no pass ran,
-and the drop happens before the compatibility gate and before `/dev/zfs` is
-opened,
-so a dropped event costs the fork ZED already paid and nothing more.
-Two deliveries pass that the route's scope does not name:
-one whose parent name could not be read,
-and one that carried no pool or no dataset.
-Both pass because the handler's own checks decide on live facts,
-so the filter never fails closed,
-and what it gives up is the accidental recovery an unrelated event would have
-provided,
-which is the price the accepted design states for the bound.
+An admitted pass removes the mark before enumerating.
+After releasing the claim it checks for a new mark and can take the claim for one extra pass.
+Each pass reads a fresh mount table.
+Any further mark remains for another trigger.
+The boot path publishes running readiness before removing the mark and enumerating,
+without taking an event claim.
+A failure before admission leaves an existing mark alone.
+Unreadable sweep records are reported and the pass runs anyway.
+The per-slot claim still protects each clone.
 
-`src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/` is the merge device:
-
-- one root-owned folder under `/run`,
-  `git-worktree-clone-mount-sweeps`,
-  made at mode `0755` when a fresh boot has none;
-- the run claim of one event-driven pass,
-  published by the repository's numbered claim as `run.<generation>` at mode
-  `0600`;
-- the mark `another-pass-is-due` at mode `0644`,
-  holding the one line `v1`,
-  whose presence is its whole meaning;
-- and the pass budget,
-  which plan step 22 builds.
-
-A trigger takes the run claim without waiting.
-A trigger whose attempt finds a live pass writes the mark and tries the claim
-once more,
-and whether that second attempt wins or loses it never waits.
-A trigger that holds the claim drops the mark,
-runs its pass,
-gives the claim back and looks for the mark again,
-and a mark it finds buys exactly one more pass,
-which is the most one invocation runs.
-A mark that survives that second pass is left standing for the next trigger,
-so the mark is never lost,
-only the pass that would answer it made later.
-Only event-driven passes take the claim and the mark.
-A readiness pass removes the mark and enumerates,
-so a boot or a provider transition is never held.
-
-The device is cost and never safety.
-A record it cannot read is reported beside the pass's own line and the pass
-runs,
-which is why an unreadable folder under `/run` never decides whether a worktree
-is available.
-What keeps two passes safe on one clone is the per-slot claim,
-not this device.
-The pass budget and its number are plan step 22's,
-so nothing in this build reads or writes one,
-no number ships here,
-and the rule is not in force until that step lands.
-
-No command reaches either folder.
-The filter's call at the head of the handler's dispatch and the device's call at
-the entry of the default sweep are plan step 19's wiring,
-which is the round that calls them,
-so until it lands the default sweep runs one pass per trigger with no filter,
-no claim and no mark.
+The handler sends the filter decision and sweep answer to the system journal and to standard error.
+The journal socket is nonblocking.
+Use `journalctl -u zfs-zed.service` to read a ZED invocation.
+The pass time budget is off until the measurements in step 22.
 
 The texts are read by a real manager only in a guest.
 `e2e/zfs-step-19-guest.ts` writes the plan at the paths systemd reads,
@@ -11370,13 +11328,10 @@ so the pair is proved through that manager's own view too.
 The immutable covered entry's verdict is read the same way,
 against a real folder carrying the kernel's flag on a real dataset,
 with the account's own refused rename and removal beside it.
-What those arms still wait for:
-the shutdown half of the plan's "reboot and shutdown with idle and busy legacy
-clones" arm,
-which needs a guest whose module is the route's,
-and the propagation step,
-which no mode calls yet,
-so the pair's trigger is read but never fired.
+The [shutdown check](./doc/the-step-19-stop-line-runs-the-pass-in-a-real-shutdown.md) covers an idle and a busy clone.
+Both sweep modes call the propagation step.
+The [guest check](../../../doc/planning/cli-git-zfs-private-propagation-guest-measurements.md)
+records what happened when the checkout mount was replaced.
 
 #### How `doctor` checks Sanoid coverage
 

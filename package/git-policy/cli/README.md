@@ -3882,42 +3882,31 @@ reads each drop-in back from the guest's manager,
 and reboots the guest to read what the boot made of it,
 which is the one place a boot and a shutdown can be measured.
 
-#### The event filter and the merge device, built and reached by no command
+#### Which ZFS events run a sweep
 
-Plan step 19's lost-event triggers have a handler side in two folders,
-and no command reaches either of them in this release.
+ZED starts the installed handler for history events on every pool.
+The handler compares the event pool and dataset with the configured clone parent before opening `/dev/zfs`.
+An event for another pool or a dataset outside that parent ends successfully without taking a claim.
+For example,
+`pool/clones/one@daily` belongs to `pool/clones`,
+while `pool/clones-other` does not.
+When the available names leave the answer uncertain,
+the handler proceeds to the normal compatibility and mount checks.
+An unrelated event can no longer rescue a missed request.
 
-`src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/` is the event filter:
-ZED starts the installed handler for every history event of every pool,
-and this rule reads the delivery's own pool and dataset and drops everything
-that is not about your clone parent or a dataset below it.
-A drop writes one line and opens nothing,
-so a dropped event costs the fork ZED already paid and no pass.
-A delivery that named no pool,
-no dataset,
-or whose parent name could not be read is let through instead,
-because the handler's own checks then decide on live facts.
-The cost of that bound is the accidental recovery an unrelated event would have
-given,
-which the accepted design states.
+Event sweeps run one at a time when the handler can use its records under `/run/git-worktree-clone-mount-sweeps`.
+An overlapping request leaves a file named `another-pass-is-due` and tries once more without waiting.
+If the other sweep still holds the claim,
+the new handler explains the delay and exits 2.
+The running handler can make one extra pass with a fresh mount table.
+A later request can leave the file for the next trigger.
+Boot reconciliation clears the pending file and runs without waiting for the event claim.
+Each pass still has to claim each worktree before changing it.
 
-`src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/` is the merge device:
-two triggers that arrive together need one pass that reads the clone after both
-writes,
-so one event-driven pass holds a run claim under `/run`,
-a trigger that finds the claim held writes the mark `another-pass-is-due` and
-tries once more without waiting,
-and a mark a running pass finds buys it exactly one more pass.
-A mark that survives that second pass waits for the next trigger.
-The device is cost and never safety:
-a record it cannot read is reported and the pass runs,
-and the per-slot claim is what keeps two passes safe on one clone.
-The pass budget and its number are plan step 22's,
-so nothing here reads or writes one.
-
-No command reaches either folder yet:
-the filter's call at the head of the handler's dispatch and the device's call at
-the entry of the default sweep are plan step 19's wiring.
+Check `journalctl -u zfs-zed.service` for the handler's decisions.
+It also writes to standard error.
+Failure to send to the journal or to use the sweep records does not prevent a pass.
+The time budget and automatic Git retries still need measurements.
 
 #### The folder of unanswered requests, and the nudge that is off
 
