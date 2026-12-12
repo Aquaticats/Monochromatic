@@ -3886,6 +3886,7 @@ fn a_record_written_before_the_container_exists_names_the_snapshot_it_will_make(
     let container: PathBuf = claim.container().to_path_buf();
     let written: std::time::SystemTime = std::time::SystemTime::now();
     let origin = crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_snapshot_origin::SnapshotOrigin {
+        filesystem: *b"test filesystem!",
         parent: [7u8; 16],
         after: 42,
     };
