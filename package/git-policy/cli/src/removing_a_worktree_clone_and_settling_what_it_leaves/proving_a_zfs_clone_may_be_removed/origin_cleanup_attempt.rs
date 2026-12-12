@@ -226,9 +226,11 @@ fn blocked_with_errno(
 }
 
 /// What:
-///  Read the same identity proof and live blockers as removal, without a destroy handle.
+///  Read the same identity proof and live blockers as removal,
+///  without a destroy handle.
 /// Why:
-///  A stored name can outlive its snapshot. Even a manual command needs a current proof.
+///  A stored name can outlive its snapshot.
+///  Even a manual command needs a current proof.
 ///  This function never publishes the temporary result of checking for holds and dependents.
 ///
 /// In TS you'd write (pseudocode):

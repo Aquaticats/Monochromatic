@@ -270,8 +270,10 @@ pub struct RouteFacts {
 ///  Identify a single whole clone mounted at the recorded slot where the folder walk stopped.
 /// Why:
 ///  The service's mount covers the directory whose identity the walk checks.
-///  The live report already reads the protected slot record, the pool and the mount table.
-///  A parent boundary, extra mount or unproved clone keeps the walk's original finding.
+///  The live report already reads the protected slot record,
+///  the pool and the mount table.
+///  A parent boundary,
+///  extra mount or unproved clone keeps the walk's original finding.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

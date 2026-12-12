@@ -72,7 +72,8 @@ fn doctor_only_offers_manual_cleanup_after_verifying_a_free_origin() {
     assert!(!done.contains("zfs destroy "), "{done}");
 }
 
-/// An ordinary OpenZFS hold leaves defer_destroy off. It must prevent even a destroy request.
+/// An ordinary OpenZFS hold leaves defer_destroy off.
+/// It must prevent even a destroy request.
 /// Missing userrefs is different from a verified count of zero.
 #[test]
 fn a_user_hold_or_an_unknown_count_stops_the_request_even_without_a_deferred_mark() {
@@ -111,8 +112,9 @@ fn a_user_hold_or_an_unknown_count_stops_the_request_even_without_a_deferred_mar
     }
 }
 
-/// The guest kept the right record after a hold, but the first retry tried to write a
-/// fractional timestamp ending in Z. The original removal's record format refused that write.
+/// The guest kept the right record after a hold,
+/// but the first retry tried to write a fractional timestamp ending in `Z`.
+/// The original removal's record format refused that write.
 #[test]
 fn a_real_command_clock_can_republish_a_block_and_a_repeat_is_quiet() {
     let (common, folder) = a_folder("real-clock");

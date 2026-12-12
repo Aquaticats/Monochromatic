@@ -151,7 +151,8 @@ pub enum Action {
         arguments: Vec<OsString>,
         /// Variables added to the inherited environment.
         overlay: Vec<(OsString, OsString)>,
-        /// What a copy or removal needs, if the command carries one.
+        /// What a copy or removal needs,
+        /// if the command carries one.
         copy: Option<Box<CopyFacts>>,
         /// Common directory to check for older origins immediately before this command runs.
         origins: Option<PathBuf>,

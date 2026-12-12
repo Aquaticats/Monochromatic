@@ -2,7 +2,8 @@
 //!  The doctor report for a slot whose walk stops at a mount.
 //! Why:
 //!  In an encrypted guest the service had mounted the recorded clone at its own slot.
-//!  The walk correctly stopped there, but doctor told the caller to move the clone.
+//!  The walk correctly stopped there,
+//!  but doctor told the caller to move the clone.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -34,7 +35,8 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     WalkRefusalReason,
 };
 
-/// Start with the route's bound and mounted clone. Give the report the matching full mount row.
+/// Start with the route's bound and mounted clone.
+/// Give the report the matching full mount row.
 fn covered_slot() -> RouteFacts {
     let mut facts: RouteFacts = healthy_route_facts();
     // The live report reads the container's datasets and the mount table without a per-clone report.
@@ -83,7 +85,8 @@ fn covered_slot() -> RouteFacts {
     return facts;
 }
 
-/// Inspect the same report doctor prints, so the mount and binding must reach the identity check.
+/// Inspect the same report doctor prints,
+/// so the mount and binding must reach the identity check.
 fn slot_outcome(facts: &RouteFacts) -> CheckOutcome {
     return route_checks(facts)
         .into_iter()
@@ -92,7 +95,8 @@ fn slot_outcome(facts: &RouteFacts) -> CheckOutcome {
         .outcome;
 }
 
-/// An attached clone hides the underlying folder. Neither its success nor its failure is proved.
+/// An attached clone hides the underlying folder.
+/// Neither its success nor its failure is proved.
 #[test]
 fn doctor_explains_the_slot_hidden_under_its_verified_clone() {
     let facts: RouteFacts = covered_slot();
@@ -109,7 +113,9 @@ fn doctor_explains_the_slot_hidden_under_its_verified_clone() {
     assert!(!reason.contains("attach the clone"), "{reason}");
 }
 
-/// A different, stacked, unrecorded or partial mount never earns the managed-mount explanation.
+/// A different,
+/// stacked,
+/// unrecorded or partial mount never earns the managed-mount explanation.
 #[test]
 fn doctor_keeps_the_boundary_finding_for_unproved_mounts() {
     let finding = |facts: &RouteFacts| {

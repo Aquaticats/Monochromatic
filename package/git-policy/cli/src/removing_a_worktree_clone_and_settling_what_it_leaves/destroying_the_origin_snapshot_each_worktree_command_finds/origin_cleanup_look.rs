@@ -117,10 +117,13 @@ pub struct LookAnswer {
 }
 
 /// What:
-///  The cleanup names found before a worktree command, or the reason the folder could not be read.
+///  The cleanup names found before a worktree command,
+///  or the reason the folder could not be read.
 /// Why:
-///  A removal tries the origin it creates itself. Never schedule that new record twice.
-///  The names are candidates only. Each attempt reads and proves the live record after Git runs.
+///  A removal tries the origin it creates itself.
+///  Never schedule that new record twice.
+///  The names are candidates only.
+///  Each attempt reads and proves the live record after Git runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,7 +142,8 @@ impl PendingOrigins {
     ///  The repository whose origin folder warrants keeping the wrapper alive.
     /// Why:
     ///  Returning just the common directory keeps private record contents out of a public action.
-    ///  A missing directory costs one check. Any other error needs a diagnostic from the reader.
+    ///  A missing directory costs one check.
+    ///  Any other error needs a diagnostic from the reader.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -357,7 +361,8 @@ fn attempt_one(
 /// What:
 ///  Explain the repository's outstanding origins on doctor's diagnostic stream.
 /// Why:
-///  Reading a name does not authorize a change. Doctor takes no publication handle,
+///  Reading a name does not authorize a change.
+///  Doctor takes no publication handle,
 ///  and a damaged record must be visible even if this machine has no ZFS device.
 ///
 /// In TS you'd write (pseudocode):

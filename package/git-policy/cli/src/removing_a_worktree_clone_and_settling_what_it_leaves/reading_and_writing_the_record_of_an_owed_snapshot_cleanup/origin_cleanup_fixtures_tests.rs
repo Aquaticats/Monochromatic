@@ -107,7 +107,8 @@ pub struct VisiblePool {
     pub clones: u64,
     /// The mark the snapshot reports.
     pub mark: u64,
-    /// The user hold count, which is independent of deferred destruction.
+    /// The user hold count,
+    /// which is independent of deferred destruction.
     pub holds: Option<u64>,
 }
 
