@@ -27,9 +27,12 @@ use std::io::{Error, Result};
 use std::num::NonZeroU64;
 use std::path::Path;
 
-/// The propagation field in the kernel's mount table.
-/// A shared checkout cannot receive a clone mount.
+/// A shared peer group in the kernel's mount table.
 const SHARED: &str = "shared:";
+/// A mount that still receives changes from another peer group.
+const MASTER: &str = "master:";
+/// A mount the kernel forbids binding elsewhere.
+const UNBINDABLE: &str = "unbindable";
 
 /// What:
 ///  Require the whole checkout at its canonical path on a private ZFS mount.
@@ -48,7 +51,11 @@ fn source_of_checkout<'mount>(
     if mount.filesystem_type != ZFS_FILE_SYSTEM_TYPE || mount.mount_point != canonical {
         return Ok(None);
     }
-    if mount.root != Path::new("/") || mount.optional_field(SHARED).is_some() {
+    if mount.root != Path::new("/")
+        || mount.optional_field(SHARED).is_some()
+        || mount.optional_field(MASTER).is_some()
+        || mount.optional_field(UNBINDABLE).is_some()
+    {
         return Err(Error::other(format!(
             "the checkout at {} must be a whole private ZFS mount. Mount {} has root {} and propagation fields {:?}. Check the checkout mount and the startup service before trying again.",
             canonical.display(),
