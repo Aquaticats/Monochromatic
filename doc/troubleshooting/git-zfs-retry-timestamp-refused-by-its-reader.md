@@ -12,9 +12,8 @@ The earlier cleanup record stayed byte for byte intact.
 ## Root cause
 
 At `aef7287ce4`,
-the retry path under
-`package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves`
-used a JavaScript timestamp with milliseconds and a trailing `Z`.
+the retry used a JavaScript timestamp with milliseconds and a trailing `Z`.
+The retry path lives in `package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves`.
 
 ```rust
 // destroying_the_origin_snapshot_each_worktree_command_finds/origin_cleanup_look.rs:204
