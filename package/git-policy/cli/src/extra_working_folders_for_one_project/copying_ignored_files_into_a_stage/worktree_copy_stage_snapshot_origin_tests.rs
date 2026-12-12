@@ -59,6 +59,15 @@ fn a_snapshot_made_before_the_record_is_not_proved() {
     let Some((root, source)) = source_and_a_written_journal("origin-before") else {
         return;
     };
+    // The same source can be snapshotted twice without a change to its own tree.
+    // An intervening snapshot on another subvolume moves the pool's transaction on
+    // while the first tree can keep its earlier generation.
+    let anchor: PathBuf = root.join("unchanged-source");
+    crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::snapshot_create_at(source.as_path(), anchor.as_path())
+        .expect("commit the source tree");
+    let unrelated: PathBuf = root.join("another-snapshot");
+    crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::snapshot_create_at(anchor.as_path(), unrelated.as_path())
+        .expect("move the filesystem on without changing the source");
     let person: PathBuf = root.join("a-persons-snapshot");
     crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::snapshot_create_at(source.as_path(), person.as_path())
         .expect("the person's snapshot");
