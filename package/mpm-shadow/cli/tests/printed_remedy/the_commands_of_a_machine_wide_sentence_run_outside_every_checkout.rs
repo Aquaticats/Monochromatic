@@ -231,6 +231,7 @@ fn a_components_row_whose_toolchain_is_not_installed_prints_a_command_that_runs_
         "the machine-global install failed:\n{}",
         text(&installed.stderr)
     );
+    machine.provide_rustup_without_toolchains();
     // What: a machine-global plan and lock whose only row is a `rustup-components` row for a channel no machine has.
     // Why: `list` reads such a row from `rustup` itself,
     //  and a listing that names no toolchain for the channel is the state whose line names the install.

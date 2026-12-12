@@ -233,6 +233,24 @@ impl Machine {
     }
 
     /// What:
+    /// A rustup with an empty list of toolchains, ahead of the system programs on this machine's PATH.
+    /// Why:
+    /// The missing channel diagnostic needs a successful listing after the component query failed.
+    /// The system directories need not hold rustup, and an install command in the message must stay in the fixture.
+    /// Rustup 1.29.3 printed this line with an empty home and refused the invented channel.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// machine.putInLocalBin('rustup', args => args === 'toolchain list' ? 'no installed toolchains' : refuse());
+    /// ```
+    pub(super) fn provide_rustup_without_toolchains(&self) {
+        crate::through_a_child_process::write_program(
+            &self.home().join(".local").join("bin").join("rustup"),
+            b"#!/bin/sh\n[ \"$*\" = 'toolchain list' ] || exit 1\necho 'no installed toolchains'\n",
+        );
+    }
+
+    /// What:
     /// Writes the machine-global lock so that its only row is `row`,
     /// with the digest a hand-written file never has.
     /// Why:
