@@ -263,9 +263,11 @@ fn check_plain_copy_without_a_proved_maker(name: &str, owner_line: &str, reason:
     assert!(
         notices.iter().any(|notice| {
             return notice.contains(claim.container().to_string_lossy().as_ref())
-                && notice.contains(reason);
+                && notice.contains(reason)
+                && notice.contains("copy of ignored files")
+                && !notice.contains("worktree add");
         }),
-        "the notice names the unproved stage and the missing evidence: {notices:?}"
+        "name the plain copy and the missing evidence without claiming a worktree add: {notices:?}"
     );
     make_removable(claim.container());
     remove(root.as_path());
