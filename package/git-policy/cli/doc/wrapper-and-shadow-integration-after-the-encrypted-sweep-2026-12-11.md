@@ -1582,8 +1582,7 @@ Codex checked [Git 0.6.1-alpha.84][git84] at `c2ad6f82b7` and the pin at `e8fd9c
 The dry release ran as `49024539509`,
 the live release as `49025036546`
 and the archive build as `49025164120`.
-Both Git commands verified the signed commit with the disposable keyring
-described in [the AppArmor record][keyring84].
+Native Git and the wrapper verified the commit with [a disposable keyring][keyring84].
 The release checksums and GitHub's asset digests agreed for both GNU/Linux archives.
 Each held an executable with the expected ELF machine,
 a directory and a README.
