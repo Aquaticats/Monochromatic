@@ -49,7 +49,7 @@ let _sent = reader.get_mut().write_all(retire.as_bytes());
 
 The old client had no host to start a replacement in the next wait.
 At `280a8fc58b` the empty socket arm in
-`service_client_reach_service_the_waits_own_steps.rs:199` counted the refusal.
+`service_client_reach_service_the_waits_own_steps.rs:209` counted the refusal.
 The separate test at `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/`
 in `binary_service_tests.rs:1936` provided its own replacement.
 Its success could never establish that the command starts one.
