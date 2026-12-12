@@ -4185,7 +4185,8 @@ For a direct removal this route serves,
 the wrapper remembers which registered worktree the operand named before the audit.
 That observation can establish that a removal has happened.
 Every destructive step still requires its own current plan.
-The wrapper checks the repository, registration and folder before reporting success.
+The wrapper checks the repository,
+registration and folder before reporting success.
 It also checks after a proof that would refuse the removal or leave it to Git.
 A missing index during that proof warrants no force advice when the folder and registration are both gone.
 

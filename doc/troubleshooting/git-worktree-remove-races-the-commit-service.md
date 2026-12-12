@@ -10,8 +10,7 @@ By the time the typed command returned,
 both the directory and the registration had gone.
 
 - A pause during the listing or status check ended with status `128`.
-  Git printed `fatal: '/work/list-guest-repro/main/.claude/worktrees/landed' is not a working tree`
-  in the listing run.
+  The listing run printed `fatal: '/work/list-guest-repro/main/.claude/worktrees/landed' is not a working tree`.
 - A pause during the reference check ended with status `1` and
   `keeps Git work that a removal would destroy, so nothing was removed`.
 - A pause during the object check also ended with status `1`.
@@ -21,9 +20,8 @@ both the directory and the registration had gone.
 
 ## Root cause
 
-Source names in this section are relative to
-`package/git-policy/cli/src/what_happens_when_you_type_a_command/`
-under `reading_a_typed_command_and_deciding_what_runs/`.
+Start in `package/git-policy/cli/src/what_happens_when_you_type_a_command/`.
+The source files are in `reading_a_typed_command_and_deciding_what_runs/`.
 
 The excerpts break qualified Rust paths across lines.
 The audit can outlive the registration.

@@ -18,14 +18,12 @@ the branch had not moved and `git monochromatic-git-policy-cli service status` r
 
 ## Root cause
 
-The paths for the service here start in
-`package/git-policy/cli/src/asking_the_commit_service_to_save_a_commit/`
-under `sending_a_commit_request_to_the_service_and_starting_it/`.
+Start in `package/git-policy/cli/src/asking_the_commit_service_to_save_a_commit/`.
+The service files are in `sending_a_commit_request_to_the_service_and_starting_it/`.
 Line numbers refer to `01e6022367` unless specified.
 
 The command checks for a listener before it submits anything in `service_commit.rs:297`.
-The starter recognizes a listener without learning its release in
-`service_server_start_by_the_wrapper.rs:197`.
+At `service_server_start_by_the_wrapper.rs:197` the starter sees a listener without learning its release.
 
 ```rust
 // service_commit.rs
@@ -48,8 +46,8 @@ let _sent = reader.get_mut().write_all(retire.as_bytes());
 ```
 
 The old client had no host to start a replacement in the next wait.
-At `280a8fc58b` the empty socket arm in
-`service_client_reach_service_the_waits_own_steps.rs:209` counted the refusal.
+At `280a8fc58b`,
+`service_client_reach_service_the_waits_own_steps.rs:209` counted the empty socket as a refusal.
 The separate test at `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/`
 in `binary_service_tests.rs:1936` provided its own replacement.
 Its success could never establish that the command starts one.
