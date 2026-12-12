@@ -72,7 +72,9 @@ async function checkRefusal({
   const { said, } = run;
   hold({
     claim: `${step} reports ${reason} and leaves ${occupied} alone, calls were ${calls}`,
-    holds: said.includes(reason,) && (calls === `--backend ${backend} list`) && survives,
+    holds: said.includes(reason,)
+      && (calls === `--backend ${backend} list`)
+      && survives,
   },);
 }
 
