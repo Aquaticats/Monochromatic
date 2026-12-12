@@ -494,28 +494,25 @@ Two files carry the route's names for a person and for root:
 
 ### Prepare the worktrees folder before the gate runs
 
-From the verified, mounted checkout, let the usual account create its worktrees folder.
-Give root a separate folder for the records under `/var/lib`.
-Preserve an existing store and its records.
-Stop if the store is a link, has a different owner or allows another account to write.
+Let the checkout account create its worktrees folder on the mounted dataset.
+Keep any existing records under `/var/lib`.
+The boot gate creates the missing store itself,
+after checking the folder that holds it.
+It refuses unsafe ownership,
+links and permissions that allow another account to write.
 
 ```bash
 # doc/runbook/zfs-checkout-migration-and-boot-setup.md
 mkdir --parents .claude/worktrees
-store=/var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities
-if ! test -e "$store" && ! test -L "$store"
-then
-  sudo install --directory --owner=root --group=root --mode=0755 "$store"
-fi
-stat --format='%F %u:%g %a %n' "$store" .claude/worktrees
+stat --format='%F %u:%g %a %n' .claude/worktrees
 ```
 
-Expect a directory owned by `0:0` with mode `755` for the store.
 The checkout account owns `.claude/worktrees`.
 The gate checks the mounted checkout before it records that folder as `.parent`,
 even when there are no clones.
 It accepts the same identity on the next run.
-If the identity changed, preserve the records and investigate before any adoption.
+If the identity changed,
+preserve the records and investigate before any adoption.
 `adopt-worktree-parent` only replaces a verified existing record.
 It cannot create the first one.
 Check `zfs: parent-identity: pass` with `git monochromatic-git-policy-cli doctor` as the checkout account.
@@ -740,7 +737,15 @@ Load the units and enable the gate:
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now reconcile-git-worktree-clone-mounts.service
+store=/var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities
+stat --format='%F %u:%g %a %n' "$store" "$store/.parent"
 ```
+
+On a fresh store expect root ownership,
+mode `755` on the directory and `644` on its parent record.
+An older gate can start without leaving a parent record.
+If that happened,
+verify the installed release and read the gate's journal before adding a worktree.
 
 Do not start the propagation service by hand:
 the mount unit's `Upholds=` starts it,
