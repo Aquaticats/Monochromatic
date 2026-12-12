@@ -1978,6 +1978,76 @@ The [retry decision][retry-gap-choice] sets the cap at 30 seconds.
 
 [retry-gap-choice]: ../../../../doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md
 
+## Exercise both kinds of retry on the default build at 2026-12-12T23:35:30+00:00
+
+Codex ran these controls.
+The results are incomplete and awaiting review.
+The checkout on the workstation stayed in place.
+
+### Require the cache identity in the form the reader accepts
+
+An unmount in the isolated guest refused the cache pin when an operator could have followed the old message.
+The inode and device must be JSON strings containing decimal digits.
+The release accepted neither field as a JSON number.
+Two controls at `68e1af9d01` showed that the messages omitted the types and how to put them right.
+The change at `3a35d029b0` kept the file checks.
+
+Run each case on an encrypted disposable clone with the published Git and then with the fix.
+Remove the pin from its usual place,
+then try a number in `root-inode` alone,
+then a number in `device` alone.
+Each removal exited 1 before changing the request,
+receipt or registration.
+The new messages say which field needs a quoted decimal string.
+Reinstating the verified pin allowed both removals to finish.
+In the Kubernetes job,
+93 of 96 selected tests passed.
+Two needed `unshare`,
+which returned `Operation not permitted`,
+and one needed a password database entry for the worker account.
+All three and both diagnostic controls passed on the workstation.
+
+### Drop the original delivery on a build with no timing switches
+
+The control at `1bafabde21` found no schedule on a regular invocation.
+At `892372e78a` the package ran 187 selected tests on the reused Kubernetes node.
+All passed.
+Clippy passed on the default build,
+with the test switches and without the retry feature.
+The guest used the node's debug executable with its hash checked after transfer.
+No test variable selected the gaps.
+The released handler and the encrypted pool stayed in service.
+
+With 28 other clones mounted,
+stop ZED and start an ordinary detached add for a new slot.
+Wait for its own pending record and matching durable property.
+Discard the pending events and resume ZED with no receipt and no sweep nonce yet.
+The waiting add recovered.
+Its matching mount receipt named mount ID 324.
+The one new history event followed the discarded queue.
+On the same slot,
+repeat the loss with a clean removal.
+Its unmount receipt matched the new nonce and the same dataset GUID.
+The command removed the registration,
+clone and origin snapshot.
+Both commands exited 0.
+The other 28 clones and their snapshots remained and the control mount kept ID 289.
+
+### Replace the server between attempts
+
+Start the published server on an isolated socket,
+place a due entry with a stale request nonce in the disposable Git directory
+and run the regular client.
+The forwarded command returned Git's answer.
+The server stayed alive and left the waiting record and the next claim.
+An immediate command created no further claim.
+Stop the fixture server and start the new one on the same socket.
+After the next gap,
+the same Git command retired the stale request without changing the intent,
+sweep property or mount.
+The test replaced its own server explicitly.
+It did not exercise a package upgrade on an active account.
+
 [keyring84]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [git84]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.84
 [git83]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.83
