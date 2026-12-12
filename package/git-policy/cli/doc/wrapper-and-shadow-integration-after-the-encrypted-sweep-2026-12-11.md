@@ -1517,6 +1517,64 @@ The existing file length finding remained,
 with its count down from 1,630 to 1,624.
 The comparison found no new rule violations.
 
+## Claim a guest only after creation at 2026-12-12T19:54:43+00:00
+
+Codex checked the drivers against stand-ins.
+These are command and cleanup checks.
+They leave the guest kernel and the real provider's deletion behavior untested.
+
+- At `dead7c7050`,
+  the forced act driver passed eleven simulated runs.
+  The build overlaps guest creation and preparation.
+  A failed build,
+  preparation,
+  stop measurement,
+  transfer or test attempts to release a created guest unless explicitly retained.
+- At `93e34f6d85`,
+  the deferred origin check driver passed eight simulations.
+  Before the fix four cases failed,
+  including retention after success and cleanup after a failed preparation.
+- At `0e4c23e3ed` and `15e2139c8f`,
+  the doctor driver kept the original failure visible when deletion also failed.
+  All nine simulations passed after the change.
+  The existing slot state driver passed eight checks unchanged.
+- The four selected forced act and shared driver suites passed.
+  The backend and command checks ran again after the doctor change.
+  The wrapper package passed type checks.
+  Oxlint accepted the changed drivers and the doctor's required log lines.
+
+The binding's [whole command check][guest-claim] reproduced a different defect.
+An `arm` that failed before requesting a machine still asked for deletion by name.
+At `1531561328` all ten ownership checks and all 22 creation checks passed.
+The changed stand-in and checks passed Oxlint.
+The shared `run-fixture.ts` file still reported 433 warnings and 140 errors.
+None of their locations was in the changed cleanup or dispatch code.
+
+## Use the published nextest release at 2026-12-12T19:54:43+00:00
+
+`8864a9e5c2` and `6df5d92ae9` change the Rust installation in ordinary `prepare`.
+`prepare-zfs` still makes no Rust request on either image route.
+All preparation commands outside the nextest installation matched the earlier recipe.
+The binding passed type checks and Oxlint accepted the installer.
+
+Codex checked the 12,393,262 byte archive against both the release asset digest and the publisher's checksum.
+The URL in the generated command returned HTTP 200 after a redirect with the same length.
+The actual generated commands ran in an offline Ubuntu 24.04 container,
+using the release binary,
+Cargo 1.100.1 and a stand-in for `curl`.
+The guest still requests Rust 1.100.0 on a fresh installation.
+
+- The first run installed `cargo-nextest 0.9.152` without a compiler.
+  This container could not run the previous source installation.
+- Restoring the executable from the archive requested no additional download.
+  An installed executable also needed no archive.
+  A corrupt local archive triggered a replacement.
+- A bad download failed verification before publishing the executable.
+  A simulated download refusal retained status 22.
+  A retry produced a byte-identical executable.
+
+[guest-claim]: ../../../../doc/troubleshooting/zfs-guest-arm-requests-deletion-after-refusing-a-name.md
+
 [git83]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.83
 [event-runbook]: ../../../../doc/runbook/zfs-checkout-migration-and-boot-setup.md
 [t82]: ../../../../doc/troubleshooting/cargo-shadow-git-timeout-tests-leave-a-sleeper-in-the-process-group.md

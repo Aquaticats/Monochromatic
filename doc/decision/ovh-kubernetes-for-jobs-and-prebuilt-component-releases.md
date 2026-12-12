@@ -356,6 +356,17 @@ The catalogue rate of CAD 0.17375 per hour gives a window estimate of CAD 0.0243
 The cumulative compute estimate was CAD 8.3838 before tax,
 rounding or transfer charges.
 
+### Avoid compiling nextest during guest setup at 2026-12-12T19:54:43+00:00
+
+The binding's `prepare` now takes the Linux binary from the pinned upstream nextest release.
+A checksum check protects extraction from both a fresh download and the guest's saved archive.
+Codex verified installation,
+reuse and recovery from a corrupt archive inside a disposable container.
+The [checks][nextest-reuse] did not rent a machine.
+No reduction in billed time has been measured.
+
+[nextest-reuse]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty

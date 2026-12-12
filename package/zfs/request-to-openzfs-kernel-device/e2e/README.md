@@ -133,7 +133,7 @@ An occupied name or unreadable listing stops both commands before deletion.
 The creation step handles its own partial request.
 If the provider refuses cleanup,
 the error names the retained guest.
-The [ownership check](../../../../doc/troubleshooting/zfs-guest-arm-requests-deletion-after-refusing-a-name.md) uses a private backend.
+The [ownership check][guest-claim] uses a private backend.
 `--keep-guest` leaves the created guest running for inspection until you destroy it.
 `--log-dir <dir>` moves the logs (default `target/e2e-logs` under this package),
 and `--crate <dir>` names the crate to push.
@@ -275,6 +275,8 @@ Its timings and what it refused first are in
 `package/git-policy/cli/e2e/README.md`,
 "The recipe's first OVHcloud run".
 The run is unapproved and non-final.
+
+[guest-claim]: ../../../../doc/troubleshooting/zfs-guest-arm-requests-deletion-after-refusing-a-name.md
 
 ## A create that fails leaves no machine
 
