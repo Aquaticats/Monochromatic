@@ -113,9 +113,10 @@ and `git commit` create `.git/index.lock`,
 
 It does not prove the command takes no lock,
 and this page does not claim it does:
-`builtin/status.c` holds no occurrence of `lock` either,
-and `git status --short` still takes the index lock through `refresh_index` in the library,
-which the probe showed.
+The reference here to `builtin/status.c` was incorrect.
+Git 2.56.1 implements `cmd_status` in `builtin/commit.c`.
+The index refresh and the optional lock request are separate steps.
+The probe showed `git status --short` taking the index lock.
 So the evidence for each word is the probe,
 at a state where a lock-taking command does take one,
 and the source reading only says that the word's own file asks for no lock and refreshes no index.
@@ -136,8 +137,43 @@ and the remedy is a probe of that shape and,
 if it locks,
 that word's removal from the
 list.
-What the list has on its side is that each of its files names no lock-taking call at all,
-where `status`'s file names none either and `status` still locks through the library.
+Keep the command traces alongside the source checks.
+The conditional lock request in `cmd_status` requires a separate check of the global options.
+
+## Explicit read-only status at 2026-12-12T18:13:22+00:00
+
+Codex checked Git 2.56.1 and the wrapper at `4730b9e06f`.
+These checks are unapproved.
+In the Git source at tag `v2.56.1`,
+`git.c` lines 302 to 303 set `GIT_OPTIONAL_LOCKS` to zero for the global option `--no-optional-locks`.
+In `builtin/commit.c` lines 1629 to 1658,
+`cmd_status` refreshes its in-memory index and asks for the index lock only when `use_optional_locks()` is true.
+It calls `repo_update_index_if_able` only when it acquired a descriptor.
+
+Codex touched a tracked file without changing its contents before each trace.
+On the same checkout,
+`strace` showed native `git status --short` creating an index lock
+and `git --no-optional-locks status --short` creating none.
+The released wrapper `0.6.1-alpha.81` opened 512 planted holder records in each case.
+Changing directory with `-C --no-optional-locks -C ..` before `status --short` still created an index lock.
+The first directory in that command was a real directory with that name.
+
+At `f2acc8545c` the binary control for the explicit option counted one listing and 515 record opens.
+Its count includes the command's own records.
+The matching control at `4730b9e06f` required and got zero listings,
+record opens and lock creations.
+The controls for a command that does take a lock and for the bounded window passed too.
+A separate trace with 4,000 planted records and 256 rerere entries on `0.6.1-alpha.81` saw no listing
+of either directory for `--version`,
+`rev-parse HEAD` or `rev-list --count HEAD..HEAD`.
+These are counts of calls and files,
+not a timing comparison.
+
+The exception requires `status` and a global flag in the parsed option names.
+A directory argument,
+configuration value or path after `--` with that spelling keeps the pass.
+So does the environment variable alone.
+The command `git --no-optional-locks add` still needs its mandatory lock.
 
 ## What the pass costs, from a trace
 
@@ -218,11 +254,9 @@ These look read-only and are not skipped,
 because a form of theirs writes,
 or because Git's library takes the lock for them:
 
-- `status` and `diff`:
-  `refresh_index` writes the refreshed index and takes its lock
-  (`read-cache.c`;
-  `builtin/diff.c`,
-  `refresh_index_quietly` takes `repo_hold_locked_index`).
+- Ordinary `status` can take the index lock after refreshing the index in memory.
+  The explicit global `--no-optional-locks` case has its own check.
+- `diff` can take the index lock through `refresh_index_quietly` in `builtin/diff.c`.
 - `symbolic-ref`:
   `git symbolic-ref HEAD` reads and `git symbolic-ref HEAD refs/heads/x` writes.
 - `describe`:
