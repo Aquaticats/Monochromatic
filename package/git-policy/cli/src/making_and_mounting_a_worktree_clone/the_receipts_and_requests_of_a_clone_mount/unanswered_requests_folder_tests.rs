@@ -297,6 +297,38 @@ fn an_empty_claim_does_not_keep_an_answered_folder_alive() {
     assert!(!folder.stands(), "the empty attempt outlived its request");
 }
 
+/// A caller that cannot read a later request has no evidence that it was answered.
+/// Keep that request even if the older receipt still matches a readable attempt.
+#[test]
+fn cleanup_of_an_older_receipt_leaves_a_newer_inaccessible_wait_alone() {
+    let root = root("an-inaccessible-wait-during-cleanup");
+    let folder = folder_at(&root);
+    let old = folder
+        .record_the_request(&waiting())
+        .expect("the first wait is present");
+    let later = EntryName {
+        attempt: old.attempt + 1,
+        ..old
+    };
+    let other = RequestEntry {
+        nonce: RequestNonce::fresh().expect("the later wait has its own nonce"),
+        ..waiting()
+    };
+    let target = folder.path().join(later.file_name());
+    std::fs::write(&target, other.text()).expect("the other file is visible before its predecessor goes");
+    std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o640))
+        .expect("the new entry is outside the reader's trust");
+    assert_eq!(folder.the_entries(), [(old, waiting())]);
+    folder.remove_answered(&waiting());
+    assert!(
+        target.exists(),
+        "the older receipt erased a request it could not verify"
+    );
+    std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o600))
+        .expect("the folder owner repairs its permissions");
+    assert_eq!(folder.the_entries(), [(later, other)]);
+}
+
 /// A receipt observed by an old command does not settle another wait for the same clone.
 #[test]
 fn a_receipt_observed_before_a_new_request_cannot_erase_it() {
