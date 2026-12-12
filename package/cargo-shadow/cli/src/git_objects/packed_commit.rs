@@ -22,6 +22,8 @@ use super::{
     MAX_COMMIT_BYTES,
     OBJECT_NAME_BYTES,
     PACK_TYPE_COMMIT,
+    PACK_TYPE_OFS_DELTA,
+    PACK_TYPE_REF_DELTA,
     inflate_complete,
     looks_like_commit,
     open_regular,
@@ -165,14 +167,14 @@ pub(crate) fn check_pack_opens(
 }
 
 /// What:
-/// `fn packed_entry_is_commit(pack: &File, offset: u64) -> Result<bool, String>` confirms a pack entry:
-/// a whole commit entry (not a
-/// delta),
+/// `packed_entry_is_commit` confirms a whole commit entry,
 /// a complete zlib stream of exactly the declared size,
 /// and a body Git's commit parser accepts.
 /// Why:
 /// Review finding (4a 2):
 /// one type byte does not show the entry is readable.
+/// A delta only identifies a way to build an object.
+/// Ask Git for the final type and contents before deciding whether to use it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,8 +188,20 @@ pub(crate) fn packed_entry_is_commit(
     let first: Vec<u8> = read_at(pack, offset, 1).map_err(pack_failure)?;
     let mut byte: u8 = first[0];
     let kind: u8 = (byte >> 4) & 0x7;
-    if kind != PACK_TYPE_COMMIT {
-        return Ok(false);
+    match kind {
+        PACK_TYPE_COMMIT => {}
+        PACK_TYPE_OFS_DELTA | PACK_TYPE_REF_DELTA => {
+            let encoding = if kind == PACK_TYPE_OFS_DELTA {
+                "OFS_DELTA"
+            } else {
+                "REF_DELTA"
+            };
+            return Err(format!(
+                "the entry at byte offset {offset} is stored as a delta ({encoding}). \
+                 Git must reconstruct the object to check whether it is a commit"
+            ));
+        }
+        _ => return Ok(false),
     }
     let mut size: u64 = u64::from(byte & 0x0f);
     let mut shift: u32 = 4;
@@ -275,7 +289,8 @@ pub(crate) fn packed_commit(
         // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
         // Borrow `&pack`: lends the value without copying or giving it away.
         check_pack_opens(&pack, &index)?;
-        return packed_entry_is_commit(&pack, offset, name);
+        return packed_entry_is_commit(&pack, offset, name)
+            .described(format_args!("reading {}", pack_path.display()));
     }
     return Ok(false);
 }

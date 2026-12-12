@@ -91,6 +91,12 @@ pub(crate) const OBJECT_NAME_BYTES: usize = OBJECT_NAME_DIGITS / 2;
 /// The pack entry type of a commit that is stored whole.
 pub(crate) const PACK_TYPE_COMMIT: u8 = 1;
 
+/// Git's `gitformat-pack` object types identify deltas whose bases are given by a pack offset.
+pub(crate) const PACK_TYPE_OFS_DELTA: u8 = 6;
+
+/// Git's `gitformat-pack` identifies a reference delta by its base object's name.
+pub(crate) const PACK_TYPE_REF_DELTA: u8 = 7;
+
 /// What:
 /// `fn hex_to_bytes(hex: &str) -> Option<[u8; OBJECT_NAME_BYTES]>` decodes an object name.
 /// Why:
@@ -576,7 +582,7 @@ pub fn confirm_commit(
         // Borrow `&loose`: lends the value without copying or giving it away.
         return loose_commit(&loose, &name);
     }
-    if packed_commit(&objects, &name)? {
+    if packed_commit(&objects, &name).described(format_args!("checking object {object}"))? {
         // `Ok(...)`: builds the success or the failure variant of a `Result`.
         return Ok(());
     }
