@@ -756,6 +756,71 @@ fn the_state_of_a_unit_is_read_from_its_object_and_an_unloaded_unit_has_none() {
     remove(root.as_path());
 }
 
+/// What:
+///  Only a missing or masked key service gives a proved absence.
+/// Why:
+///  An installed service can be disabled,
+///  and a failed lookup leaves its status unknown.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(await manager.available("disabled.service")).toBe(true);
+/// ```
+#[test]
+fn installed_disabled_masked_and_unreadable_services_give_different_answers() {
+    use super::super::systemd_dbus_manager_calls_and_error_names::EXCHANGE_WAIT;
+
+    let root = short_directory("files");
+    let socket = root.join("bus");
+    let listener = UnixListener::bind(&socket).expect("listen");
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let script = Script {
+        answers: vec![
+            vec![string_return(1, ":1.42")],
+            vec![string_return(2, "generated")],
+            vec![string_return(3, "disabled")],
+            vec![string_return(4, "masked")],
+            vec![string_return(5, "masked-runtime")],
+            vec![error_return(
+                6,
+                "org.freedesktop.DBus.Error.FileNotFound",
+                "absent",
+            )],
+            vec![error_return(7, NO_SUCH_UNIT, "absent")],
+            vec![error_return(
+                8,
+                "org.freedesktop.DBus.Error.AccessDenied",
+                "unreadable",
+            )],
+            vec![string_return(9, "bad")],
+        ],
+    };
+    serve_bus(listener, script, sender);
+    let bus = Bus::connect(&socket, EXCHANGE_WAIT).expect("connected");
+    let name = "zfs-load-key@pool-root.service";
+    for present in [true, true, false, false, false, false] {
+        assert_eq!(bus.unit_file_is_available(name), Ok(present));
+    }
+    assert!(matches!(
+        bus.unit_file_is_available(name),
+        Err(CallError::Manager { .. })
+    ));
+    assert!(matches!(
+        bus.unit_file_is_available(name),
+        Err(CallError::Malformed(_))
+    ));
+    let (_auth, calls) = receiver.recv().expect("the listener saw every call");
+    for call in calls.iter().skip(1) {
+        for text in ["GetUnitFileState", name] {
+            assert!(
+                call.windows(text.len())
+                    .any(|part| return part == text.as_bytes())
+            );
+        }
+    }
+    remove(&root);
+}
+
 /// A peer that answers `Hello`,
 /// reads the next call,
 /// answers it after `delay` (never,

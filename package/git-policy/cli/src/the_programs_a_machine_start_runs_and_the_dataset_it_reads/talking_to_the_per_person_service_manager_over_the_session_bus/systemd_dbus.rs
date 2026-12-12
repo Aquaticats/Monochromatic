@@ -223,6 +223,47 @@ impl Bus {
         });
     }
 
+    /// What:
+    ///  Ask the manager about the installed unit file without loading or starting a service.
+    /// Why:
+    ///  A dataset can name an encryption root on a machine with no matching key loader.
+    ///  An installed but disabled service can still be started by the gate.
+    ///  A masked one cannot.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const state = await manager.getUnitFileState(name);
+    /// ```
+    ///
+    /// # Errors
+    /// The manager or the connection failed,
+    /// or systemd gave a state that does not establish availability.
+    pub fn unit_file_is_available(
+        &self,
+        name: &str,
+    ) -> Result<bool, CallError> {
+        let reply = match self.call_manager("GetUnitFileState", (name.to_string(),)) {
+            Ok(message) => message,
+            Err(CallError::Manager {
+                name: error,
+                ..
+            }) if error == "org.freedesktop.DBus.Error.FileNotFound" || error == NO_SUCH_UNIT => {
+                return Ok(false);
+            }
+            Err(error) => return Err(error),
+        };
+        let state: String = reply.body().deserialize().map_err(malformed)?;
+        // systemctl(1), "is-enabled", lists the unit file states.
+        return match state.as_str() {
+            "masked" | "masked-runtime" => Ok(false),
+            "enabled" | "enabled-runtime" | "linked" | "linked-runtime" | "alias" | "static"
+            | "indirect" | "disabled" | "generated" | "transient" => Ok(true),
+            _ => Err(CallError::Malformed(format!(
+                "systemd returned unit file state `{state}` for `{name}`, which does not establish whether it can start"
+            ))),
+        };
+    }
+
     /// Stops a unit,
     /// replacing a queued job for it.
     pub fn stop_unit(
