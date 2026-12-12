@@ -150,7 +150,10 @@ fn a_missing_recorded_slot_names_the_new_clone_and_ordinary_checkout_choices() {
     else {
         panic!("the missing folder still needs a finding");
     };
-    assert!(!unrecorded_detail.contains("new worktree name"), "{unrecorded_detail}");
+    assert!(
+        !unrecorded_detail.contains("new worktree name"),
+        "{unrecorded_detail}"
+    );
 }
 
 /// A different,

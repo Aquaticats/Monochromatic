@@ -112,7 +112,10 @@ impl StoredIdentity {
     pub(super) fn header(&self) -> &'static str {
         let identity = match self {
             StoredIdentity::Parent(parent) => parent,
-            StoredIdentity::Slot { identity, .. } => identity,
+            StoredIdentity::Slot {
+                identity,
+                ..
+            } => identity,
         };
         return match identity.checkout_guid {
             Some(_) => DATASET_STORE_HEADER,
@@ -224,7 +227,9 @@ pub(super) fn parse_one_record(
         return Err(StoreRefusal::Line {
             path: path.to_path_buf(),
             number: 1,
-            reason: format!("the file is empty: it must start with `{DATASET_STORE_HEADER}` or `{STORE_HEADER}`"),
+            reason: format!(
+                "the file is empty: it must start with `{DATASET_STORE_HEADER}` or `{STORE_HEADER}`"
+            ),
         });
     }
     let Some(parsed) = record else {

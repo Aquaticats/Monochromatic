@@ -51,7 +51,10 @@ fn source_of_checkout<'mount>(
     if mount.root != Path::new("/") || mount.optional_field(SHARED).is_some() {
         return Err(Error::other(format!(
             "the checkout at {} must be a whole private ZFS mount. Mount {} has root {} and propagation fields {:?}. Check the checkout mount and the startup service before trying again.",
-            canonical.display(), mount.mount_id, mount.root.display(), mount.optional_fields
+            canonical.display(),
+            mount.mount_id,
+            mount.root.display(),
+            mount.optional_fields
         )));
     }
     return Ok(Some(mount.source.as_str()));
@@ -113,7 +116,9 @@ pub(super) fn capture_parent(
     };
     let guid = checkout_guid(source)?;
     let fresh = mount_facts_of(number).map_err(|refusal| return Error::other(refusal.message()))?;
-    if source_of_checkout(&fresh, canonical)? != Some(source) || observed_path(checkout)? != canonical {
+    if source_of_checkout(&fresh, canonical)? != Some(source)
+        || observed_path(checkout)? != canonical
+    {
         return Err(Error::other(format!(
             "the mount of {} changed while verifying the checkout dataset `{source}`. Check the mounted checkout before retrying.",
             canonical.display()

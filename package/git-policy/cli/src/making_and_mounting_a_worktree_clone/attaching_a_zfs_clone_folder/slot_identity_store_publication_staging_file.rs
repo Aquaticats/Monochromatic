@@ -64,11 +64,7 @@ pub(crate) fn record_bytes(
     record: &StoredIdentity,
     store: &Path,
 ) -> Result<String, StoreRefusal> {
-    let text: String = format!(
-        "{}\n{}\n",
-        record.header(),
-        record.encode()
-    );
+    let text: String = format!("{}\n{}\n", record.header(), record.encode());
     let bytes: u64 = text.len() as u64;
     if bytes > RECORD_MAXIMUM_BYTES {
         // The record's key is `-` for the parent folder, which is no file's name; the refusal names the file the

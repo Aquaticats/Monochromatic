@@ -990,7 +990,12 @@ fn a_record_larger_than_the_bound_is_refused_by_name_and_size() {
     );
     // A hundred bytes over, not one: the read's own cap reports the bound it reads and not the file's size, so a
     // file of the bound plus one could answer either way and the control would prove neither.
-    let over: String = format!("{}\n{}\n{}", widest.header(), widest.encode(), "#".repeat(100));
+    let over: String = format!(
+        "{}\n{}\n{}",
+        widest.header(),
+        widest.encode(),
+        "#".repeat(100)
+    );
     let over_name: String = "b".repeat(255);
     let over_size: u64 = over.len() as u64;
     assert_eq!(
