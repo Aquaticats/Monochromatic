@@ -4,14 +4,11 @@
 //!  and the sources it declines the whole route for.
 //! Why:
 //!  A0 is one step with no write,
-//!  so its checks live together and the runner calls them once and hands what
-//!  they proved to every step after it
+//!  so its checks live together and the runner calls them once and hands what they proved to every step after it
 //!  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 //!  A0).
-//!  The handler's readiness and the source's eligibility are the two facts a
-//!  later step cannot re-read cheaply,
-//!  and the delegation is read here because a granted permission no later step
-//!  can repair
+//!  The handler's readiness and the source's eligibility are the two facts a later step cannot re-read cheaply,
+//!  and the delegation is read here because a granted permission no later step can repair
 //!  (`super::add_grants`).
 //!  A source the fill's own restore would refuse is not this route's yet:
 //!  nothing of this release settles a failed restore at a slot,
@@ -21,15 +18,13 @@
 //!  and `SPEC.md`,
 //!  "What this release does not yet do").
 //!  The preflight declines such a source and the add reaches the ladder,
-//!  which settles its own failed restore and falls back to Git's own
-//!  checkout.
+//!  which settles its own failed restore and falls back to Git's own checkout.
 //!  A decline carries the one line a person reads for it,
 //!  which names the check and what it found (`crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_decline`),
 //!  because a declined add that said nothing left a person with Git's own checkout,
 //!  which is not a clone (issue 6680).
 //!  That answer is judged before the route's own invocation rules,
-//!  so the person's
-//!  `--lock`,
+//!  so the person's `--lock`,
 //!  `--reason` or `--checkout` reaches the ladder with the add instead of
 //!  failing in a rule of a route that is not serving it (issue 6453).
 //!
@@ -112,8 +107,7 @@ pub(crate) struct Preflight {
 /// or decline the route when the source holds a path,
 /// which the fill's restore would refuse.
 /// The device comes from the caller's own answer,
-/// so a host control proves every step after it without opening this machine's
-/// `/dev/zfs`.
+/// so a host control proves every step after it without opening this machine's `/dev/zfs`.
 ///
 /// # Errors
 /// The sentence each refusal prints,
@@ -251,12 +245,10 @@ pub(crate) fn preflight_the_add(
 }
 
 /// What:
-///  The refusal for a container whose properties the design does not serve for
-///  the clones below it.
+///  The refusal for a container whose properties the design does not serve for the clones below it.
 /// Why:
 ///  `doctor` already judges a container against exactly these properties,
-///  and the add must judge the same container the same way rather than grow a
-///  second check that could disagree
+///  and the add must judge the same container the same way rather than grow a second check that could disagree
 ///  (`doc/planning/cli-git-zfs-clone-mountpoint-without-the-forbidden-grant.md`,
 ///  Choice 2);
 ///  the sentence names the container,

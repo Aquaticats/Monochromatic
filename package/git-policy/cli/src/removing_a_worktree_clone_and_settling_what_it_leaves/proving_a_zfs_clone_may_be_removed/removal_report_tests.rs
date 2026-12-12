@@ -5,8 +5,7 @@
 //!  the origin cleanup's own line,
 //!  and the slot it freed.
 //! Why:
-//!  The printed report is the only trace of a destruction that outlives the removal beyond its
-//!  records,
+//!  The printed report is the only trace of a destruction that outlives the removal beyond its records,
 //!  so the lines must say what is gone for good and what a person still has to do.
 //!
 //! In TS you'd write (pseudocode):

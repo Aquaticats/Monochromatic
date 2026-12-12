@@ -2,21 +2,18 @@
 //!  The staging folder one removal's unmount needs,
 //!  made by the wrapper before it asks the handler to bind it.
 //! Why:
-//!  The handler's unmount turn opens that folder first and answers `cancelled`
-//!  at `staging-folder` when it is absent,
+//!  The handler's unmount turn opens that folder first and answers `cancelled` at `staging-folder` when it is absent,
 //!  and the accepted staging design gives the folder's creation to the wrapper:
 //!  "The wrapper creates one folder per removal",
 //!  at the pin-checked cache and after that check
 //!  (`doc/decision/cli-git-zfs-staging-under-cache.md`,
 //!  "Decision";
 //!  `SPEC.md`,
-//!  "the wrapper creates the folder with mode `0700` only after the `user-cache`
-//!  pin check").
+//!  "the wrapper creates the folder with mode `0700` only after the `user-cache` pin check").
 //!  `making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup::create_the_staging_folder` is the
 //!  function the staging module holds for that duty,
 //!  and no release code called it,
-//!  so every removal of a real clone asked the handler to bind a folder nothing
-//!  had made,
+//!  so every removal of a real clone asked the handler to bind a folder nothing had made,
 //!  and stopped there (cause B of issue 6669).
 //!  The seam exists because the folder's place and the pin are this account's:
 //!  a control on a person's machine answers it with a fixture cache and a pin it
@@ -87,8 +84,7 @@ pub trait RemovalStagingFolder {
 ///  and the staging module's own creation.
 /// Why:
 ///  The pin is checked before anything is made,
-///  so a cache whose mount is not the pinned dataset writes no entry on the home
-///  underlay,
+///  so a cache whose mount is not the pinned dataset writes no entry on the home underlay,
 ///  which is the ordering the accepted staging design rests on.
 ///
 /// In TS you'd write (pseudocode):

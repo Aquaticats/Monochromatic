@@ -1,16 +1,12 @@
 //! Controls for the preflight's own shape:
 //!  it makes the delegation read once,
 //!  that read answers before the claim is taken,
-//!  a removal's plan that still names the clone stops the preflight after the
-//!  device opens,
+//!  a removal's plan that still names the clone stops the preflight after the device opens,
 //!  in the stop's own words and with the command that ends the plan,
-//!  a checkout whose source the fill's own restore would refuse makes the
-//!  preflight decline,
+//!  a checkout whose source the fill's own restore would refuse makes the preflight decline,
 //!  in one line naming the check and the paths it found,
-//!  so the add takes the ladder and nothing of the route's is
-//!  written,
-//!  the clone container is refused before any write for each property the design
-//!  does not serve,
+//!  so the add takes the ladder and nothing of the route's is written,
+//!  the clone container is refused before any write for each property the design does not serve,
 //!  a checkout with an ordinary uncommitted change is served,
 //!  and a sparse checkout,
 //!  a worktree-scope configuration and an unfinished merge still fail the add.
@@ -19,32 +15,26 @@
 //!  the source check and the slot's parent stand before the device is opened,
 //!  so a fixture decides every answer they give and no control needs a pool.
 //!  The device itself comes from the source a control hands in,
-//!  so a control reads every answer behind it without opening this machine's
-//!  `/dev/zfs`,
+//!  so a control reads every answer behind it without opening this machine's `/dev/zfs`,
 //!  and the sentence it answers is how a control names the step.
 //!  The plan's stop stands after the device,
 //!  so its sentence is controlled in `add_plan_stop_tests.rs`,
 //!  and what only the preflight can show is the source read below.
 //!  The route's entry point reads this host's mount table and answers no route on
 //!  any machine before plan step 19's migration,
-//!  so the controls start at the
-//!  preflight and,
+//!  so the controls start at the preflight and,
 //!  in `add_route_run_tests.rs`,
-//!  at the runner that entry point
-//!  calls.
+//!  at the runner that entry point calls.
 //!
 //! Why a source scan for the delegation read:
 //!  the delegation is a raw pool request,
-//!  so a control drives the preflight no further than the device source it hands
-//!  in,
-//!  and this crate's own idiom for the shape a release file must have is
-//!  `checking_the_source_tree_against_the_rules`.
+//!  so a control drives the preflight no further than the device source it hands in,
+//!  and this crate's own idiom for the shape a release file must have is `checking_the_source_tree_against_the_rules`.
 //!  The arm fails when the read is dropped from the preflight,
 //!  which is the defect the read was built for.
 //!
 //! Why the plan's stop is driven on fixtures and read in the source:
-//!  the command a person reads beside a standing plan needs the clone the pool can
-//!  find,
+//!  the command a person reads beside a standing plan needs the clone the pool can find,
 //!  which is a request through the device the caller's source opens
 //!  (`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`,
 //!  choice 2C),
@@ -53,8 +43,7 @@
 //!  The sentence's own controls stand in `add_plan_stop_tests.rs`,
 //!  and this file controls what only the preflight's code can show:
 //!  the stop sits after the device is asked for,
-//!  and what the add hands over is the stop's sentence rather than a Rust
-//!  `Debug` value (issue 6450).
+//!  and what the add hands over is the stop's sentence rather than a Rust `Debug` value (issue 6450).
 
 use super::OpenedDevice;
 use super::Preflight;
@@ -182,11 +171,9 @@ fn the_preflight_refuses_through_the_grant_read() {
 ///  and no control on this file drives the preflight that far:
 ///  the device source here opens nothing.
 ///  The refusal is the whole of what the person gets,
-///  so a `Debug` value there would name types instead of the removal that ends
-///  the plan (issue 6450),
+///  so a `Debug` value there would name types instead of the removal that ends the plan (issue 6450),
 ///  and the stop's return type is the sentence itself,
-///  which is what makes that
-///  unreachable rather than merely absent today.
+///  which is what makes that unreachable rather than merely absent today.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -240,8 +227,7 @@ fn the_preflight_reads_the_plan_after_the_device_opens_with_the_stops_sentence()
 /// Why:
 ///  This is the seam's control:
 ///  the preflight's own file names no `/dev/zfs` opener,
-///  so a host control of it reaches every step behind the device by answering the
-///  open itself,
+///  so a host control of it reaches every step behind the device by answering the open itself,
 ///  and a build that opened the device again would answer the gate's or the pool's
 ///  sentence and fail here (the alpha.47 release pass's Low 4,
 ///  fixed for the removal refusal by `b2ee59cff6`).
@@ -287,8 +273,7 @@ fn the_preflight_opens_the_device_source_it_was_given() {
 ///  The names are the three ways this crate opens the device:
 ///  the add's own opener,
 ///  the device's,
-///  and the start-time gate that stands in
-///  front of both.
+///  and the start-time gate that stands in front of both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -319,8 +304,7 @@ fn the_preflights_own_file_opens_no_device() {
 /// The sentence a control's device source answers.
 /// Why:
 ///  It is written here and nowhere else in the crate,
-///  so a refusal carrying it can only be the preflight's own read of the seam a
-///  control handed it.
+///  so a refusal carrying it can only be the preflight's own read of the seam a control handed it.
 const NO_DEVICE: &str =
     "this control opens no ZFS device, so this sentence is the whole answer the preflight got";
 
@@ -363,16 +347,12 @@ fn no_device() -> NoDevice {
 ///  until the verified dirty restore landed,
 ///  an add from a dirty main checkout took rung 3
 ///  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
-///  lines 1858 to
-///  1862),
+///  lines 1858 to 1862),
 ///  and the route now restores the copy instead of declining it.
 ///  The refusal is the seam's own sentence rather than this machine's,
-///  so the control holds the same answer on a host whose `/dev/zfs` opens and on the
-///  gate's container,
-///  and a build that opened the device itself would answer with the gate's or the
-///  pool's sentence and fail here.
-///  `StepRefusal` carries the person's words and an exit status and no step of its
-///  own,
+///  so the control holds the same answer on a host whose `/dev/zfs` opens and on the gate's container,
+///  and a build that opened the device itself would answer with the gate's or the pool's sentence and fail here.
+///  `StepRefusal` carries the person's words and an exit status and no step of its own,
 ///  so the sentence the seam wrote is how the control names the step.
 ///
 /// In TS you'd write (pseudocode):
@@ -427,8 +407,7 @@ fn an_uncommitted_file_is_a_source_the_preflight_serves() {
     remove(root.as_path());
 }
 /// What:
-///  A checkout holding an untracked Git repository of its own makes the preflight
-///  decline the whole route,
+///  A checkout holding an untracked Git repository of its own makes the preflight decline the whole route,
 ///  before the claim,
 ///  so nothing of the route's own is written.
 /// Why:
@@ -438,8 +417,7 @@ fn an_uncommitted_file_is_a_source_the_preflight_serves() {
 ///  and nothing of this release settles a failed restore at a slot
 ///  (`SPEC.md`,
 ///  "What this release does not yet do").
-///  The ladder settles the same refusal in its own stage and finishes with Git's
-///  own checkout.
+///  The ladder settles the same refusal in its own stage and finishes with Git's own checkout.
 ///  On this machine the pool's read is what stops a served source,
 ///  so a control that read a refusal here would pass with the defect in place;
 ///  what it reads instead is the preflight's own decline.
@@ -498,8 +476,7 @@ fn an_untracked_repository_declines_the_preflight() {
 }
 
 /// What:
-///  A checkout whose tracked file has become a directory makes the preflight
-///  decline the whole route,
+///  A checkout whose tracked file has become a directory makes the preflight decline the whole route,
 ///  before the claim.
 /// Why:
 ///  The restore removes the files its reset cannot see as files or links,
@@ -564,8 +541,7 @@ fn a_directory_where_the_index_records_a_file_declines_the_preflight() {
 ///  because that is a source no copy reproduces and not a source that is dirty.
 /// Why:
 ///  Only a refusal about uncommitted changes makes the route decline;
-///  a decline here would send the add to the ladder for a reason the ladder cannot
-///  serve either,
+///  a decline here would send the add to the ladder for a reason the ladder cannot serve either,
 ///  and the person would read Git's failure instead of the reason.
 ///
 /// In TS you'd write (pseudocode):
@@ -642,8 +618,7 @@ fn a_worktree_scope_configuration_still_refuses_the_add() {
 ///  because an operation in progress is a state a restore cannot undo,
 ///  so it is not dirt.
 /// Why:
-///  The code's own line between dirt and every other refusal is
-///  `CleanRefusalKind::restorable`,
+///  The code's own line between dirt and every other refusal is `CleanRefusalKind::restorable`,
 ///  and this control sits on its refused side:
 ///  without it,
 ///  a decline for an unfinished merge would leave the person reading
@@ -767,11 +742,9 @@ fn a_container_the_design_does_not_serve_is_refused_before_any_write() {
 const THE_ANCESTOR_DATASET: &str = "preflightfixturepool/home";
 
 /// What:
-///  A container that inherits `mountpoint=legacy` from an ancestor is refused in the
-///  preflight,
+///  A container that inherits `mountpoint=legacy` from an ancestor is refused in the preflight,
 ///  and the clone it would hand a clone is refused by the read after the clone request,
-///  so the route's two checks of the same container agree and the refusal stands before
-///  any write.
+///  so the route's two checks of the same container agree and the refusal stands before any write.
 /// Why:
 ///  A clone inherits the value from its own parent and OpenZFS names the nearest dataset
 ///  that set it,
