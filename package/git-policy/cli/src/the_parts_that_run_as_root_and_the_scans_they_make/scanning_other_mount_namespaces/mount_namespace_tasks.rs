@@ -47,7 +47,18 @@
 //! listing.namespaces[0].threads[0].atTheReadersRoot; // false for a container's task
 //! ```
 
-use std::os::unix::fs::MetadataExt;
+use rustix::fs::{
+    AtFlags,
+    CWD,
+    Dir,
+    Mode,
+    OFlags,
+    open,
+    openat,
+    readlinkat,
+    statat,
+};
+use std::os::fd::AsFd;
 use std::path::{
     Path,
     PathBuf,
@@ -86,10 +97,18 @@ impl RootIdentity {
     /// The identity of one directory a link names,
     /// or nothing when it cannot be read.
     pub fn of(path: &Path) -> Option<Self> {
-        let fields = std::fs::metadata(path).ok()?;
+        return Self::of_at(CWD, path);
+    }
+
+    /// Follow the root link from the same open directory that supplied the thread names.
+    fn of_at(
+        directory: impl AsFd,
+        path: &Path,
+    ) -> Option<Self> {
+        let fields = statat(directory, path, AtFlags::empty()).ok()?;
         return Some(RootIdentity {
-            device: fields.dev(),
-            inode: fields.ino(),
+            device: fields.st_dev,
+            inode: fields.st_ino,
         });
     }
 }
@@ -449,10 +468,18 @@ pub fn is_a_thread_that_ended(error: &std::io::Error) -> bool {
 /// const link = taskLink('/proc/11/task/12'); // { kind: 'namespace', namespace: 'mnt:[…]' }
 /// ```
 pub fn task_link(thread: &Path) -> TaskLink {
+    return task_link_at(CWD, thread);
+}
+
+/// Read the namespace link relative to the caller's procfs handle.
+fn task_link_at(
+    directory: impl AsFd,
+    thread: &Path,
+) -> TaskLink {
     let link: PathBuf = thread
         .join(MOUNT_NAMESPACE_LINK[0])
         .join(MOUNT_NAMESPACE_LINK[1]);
-    return match std::fs::read_link(link.as_path()) {
+    return match readlinkat(directory, &link, Vec::new()).map_err(std::io::Error::from) {
         Ok(target) => TaskLink::Namespace(target.to_string_lossy().into_owned()),
         Err(error) if is_a_thread_that_ended(&error) => TaskLink::Ended,
         Err(error) => TaskLink::Unreadable {
@@ -517,44 +544,45 @@ pub struct ListingRequest<'a> {
 pub fn threads_by_mount_namespace(
     request: &ListingRequest<'_>
 ) -> Result<NamespaceListing, ListingRefusal> {
-    let listing: std::fs::ReadDir = match std::fs::read_dir(request.proc_root) {
-        Ok(iter) => iter,
-        Err(error) => {
-            return Err(ListingRefusal {
-                path: request.proc_root.to_path_buf(),
-                reason: error.to_string(),
-            });
-        }
+    // Open the supplied procfs once per pass. Resolving /proc from / for every
+    // task and thread crossed the shared root filesystem on each lookup at boot.
+    let refused = |error: rustix::io::Errno| {
+        return ListingRefusal {
+            path: request.proc_root.to_path_buf(),
+            reason: std::io::Error::from(error).to_string(),
+        };
     };
+    let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC;
+    let proc = open(request.proc_root, flags, Mode::empty()).map_err(refused)?;
+    let listing = Dir::read_from(&proc).map_err(refused)?;
     let mut grouped: std::collections::BTreeMap<String, Vec<(u32, ThreadAt)>> =
         std::collections::BTreeMap::new();
     let mut unreadable: Vec<UnreadableLink> = Vec::new();
     for entry in listing.filter_map(|entry| return entry.ok()) {
-        // One guard reads the name: a `/proc` entry that is no pid is no task, and a number too large for a pid
-        // is none either.
-        if entry.file_name().to_string_lossy().parse::<u32>().is_err() {
+        let Ok(pid) = entry.file_name().to_str() else {
+            continue;
+        };
+        if pid.parse::<u32>().is_err() {
             continue;
         }
-        let mut threads: std::fs::ReadDir =
-            match std::fs::read_dir(entry.path().join(THREADS_FOLDER)) {
-                Ok(iter) => iter,
-                // The process ended between the listing and its thread folder, which is a task that ended.
-                Err(_ended) => continue,
-            };
-        loop {
-            let Some(thread_entry) = threads.next() else {
-                break;
-            };
-            let Ok(listed) = thread_entry else {
-                break;
-            };
-            let Ok(tid) = listed.file_name().to_string_lossy().parse::<u32>() else {
+        let task = Path::new(pid).join(THREADS_FOLDER);
+        let Ok(mut threads) = openat(&proc, &task, flags, Mode::empty()).and_then(Dir::new) else {
+            continue;
+        };
+        // An entry that disappeared while this task exited ends just this task's listing.
+        while let Some(Ok(listed)) = threads.next() {
+            let Ok(name) = listed.file_name().to_str() else {
                 continue;
             };
-            let thread: PathBuf = listed.path();
-            match task_link(thread.as_path()) {
+            let Ok(tid) = name.parse::<u32>() else {
+                continue;
+            };
+            let relative = task.join(name);
+            // Callers still need the full path to read mountinfo or name a refusal.
+            let thread = request.proc_root.join(&relative);
+            match task_link_at(&proc, &relative) {
                 TaskLink::Namespace(namespace) => {
-                    let root: RootAt = match RootIdentity::of(thread.join(ROOT_LINK).as_path()) {
+                    let root: RootAt = match RootIdentity::of_at(&proc, &relative.join(ROOT_LINK)) {
                         Some(identity) => RootAt::Known(identity),
                         None => RootAt::Unknown {
                             reason: String::from("its root could not be read"),
