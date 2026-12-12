@@ -29,6 +29,7 @@
 //! ```
 
 use super::add_zfs_pool_answers::{
+    guid_of,
     read_identity,
     read_the_clone,
     refuse_any_element,
@@ -61,10 +62,6 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::{
     ZfsDevice,
 };
 
-// The pool's GUID check, which the controls of `add_zfs_tests.rs` read through
-// this file; the release reads it through `read_identity` in the answers' own file.
-#[cfg(test)]
-use super::add_zfs_pool_answers::guid_of;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_pool_answers::CloneMade;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_pool_answers::ObjectIdentity;
 
@@ -146,6 +143,20 @@ impl OpenedDevice {
         return Ok(OpenedDevice {
             device,
         });
+    }
+
+    /// The persistent GUID of the storage pool that holds both datasets.
+    ///
+    /// # Errors
+    /// The pool properties could not be read or did not include a valid GUID.
+    pub fn pool_guid(
+        &self,
+        name: &str,
+    ) -> Result<DatasetGuid, String> {
+        let value: u64 = self.device.pool_guid(name).map_err(|error| {
+            return format!("the storage pool {name} did not answer with its GUID ({error})");
+        })?;
+        return guid_of(value, name);
     }
 
     /// One dataset's or snapshot's identity,

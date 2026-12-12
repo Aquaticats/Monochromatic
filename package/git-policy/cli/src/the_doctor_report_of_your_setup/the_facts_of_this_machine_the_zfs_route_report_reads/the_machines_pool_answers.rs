@@ -91,7 +91,7 @@ use std::path::{
 };
 
 /// What:
-///  The five questions the machine's route facts ask of the kernel,
+///  The questions the machine's route facts ask of the kernel,
 ///  asked of one value so a control answers them without a device.
 /// Why:
 ///  A control must prove each answer the gatherer turns into a fact,
@@ -100,13 +100,18 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface TheMachinesPool { devicesState(); layoutsVerdict(); oneDatasetsFacts(name); containersChildren(container); grantsAt(name); }
+/// interface TheMachinesPool { devicesState(); layoutsVerdict(); poolGuid(pool); oneDatasetsFacts(name); containersChildren(container); grantsAt(name); }
 /// ```
 pub(crate) trait TheMachinesPool {
     /// What the look at the device and this account's open of it answered.
     fn the_devices_state(&self) -> DeviceState;
     /// What the start-time layout gate answered.
     fn the_layouts_verdict(&self) -> AbiFacts;
+    /// The pool's persistent GUID from the pool properties.
+    fn pool_guid(
+        &self,
+        pool: &str,
+    ) -> Reading<u64>;
     /// One dataset's properties,
     /// its own GUID,
     /// or why the pool answered none.
@@ -200,6 +205,16 @@ impl TheMachinesPool for TheLivePool {
 
     fn the_layouts_verdict(&self) -> AbiFacts {
         return abi_facts_of(LiveGate.verdict());
+    }
+
+    fn pool_guid(
+        &self,
+        pool: &str,
+    ) -> Reading<u64> {
+        let result = ZfsDevice::open_at(self.device.as_path()).and_then(|device| {
+            return device.pool_guid(pool);
+        });
+        return reading_of(result.map_err(|error| return failed_read(&error)));
     }
 
     fn one_datasets_facts(

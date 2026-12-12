@@ -36,8 +36,7 @@ use super::the_route_places::TheRoutePlaces;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_machine_prerequisites::DeviceFacts;
 /// The pool's name and what a read of the pool itself answered.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_machine_prerequisites::PoolFacts;
-/// What one dataset's read answered,
-/// which the pool's own identity is read through.
+/// The result of reading the storage pool's properties.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
 /// The three names the route's layout holds.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::SweepConfiguration;
@@ -101,8 +100,7 @@ pub(crate) fn the_pools_name(checkout_dataset: &str) -> String {
 ///  finding naming the pool,
 ///  and one this account could not read is unknown,
 ///  so the reading travels with the name rather than a bare boolean.
-///  The pool's own GUID is what the kernel answers for it,
-///  and the dataset read that carries a GUID is the one read of it there is.
+///  Only the pool property identifies the pool. A dataset query by the same name would identify its root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,19 +111,7 @@ pub(crate) fn the_pool_facts(
     pool: &dyn TheMachinesPool,
 ) -> PoolFacts {
     let name: String = the_pools_name(layout.checkout_dataset.as_str());
-    let identity: Reading<u64> = match pool.one_datasets_facts(name.as_str()) {
-        Reading::Read(facts) => Reading::Read(facts.guid),
-        Reading::Missing {
-            why,
-        } => Reading::Missing {
-            why,
-        },
-        Reading::Unreadable {
-            why,
-        } => Reading::Unreadable {
-            why,
-        },
-    };
+    let identity: Reading<u64> = pool.pool_guid(name.as_str());
     return PoolFacts {
         pool: name,
         reading: identity,

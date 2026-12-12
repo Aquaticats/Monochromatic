@@ -213,6 +213,26 @@ impl TheMachinesPool for AScriptedPool {
         return self.abi.clone();
     }
 
+    fn pool_guid(
+        &self,
+        pool: &str,
+    ) -> Reading<u64> {
+        // Each scripted name has a single answer. No live dataset read runs in this fixture.
+        return match self.one_datasets_facts(pool) {
+            Reading::Read(facts) => Reading::Read(facts.guid),
+            Reading::Missing {
+                why,
+            } => Reading::Missing {
+                why,
+            },
+            Reading::Unreadable {
+                why,
+            } => Reading::Unreadable {
+                why,
+            },
+        };
+    }
+
     fn one_datasets_facts(
         &self,
         dataset: &str,

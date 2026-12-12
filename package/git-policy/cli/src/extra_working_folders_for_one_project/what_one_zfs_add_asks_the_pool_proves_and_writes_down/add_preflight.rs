@@ -222,8 +222,8 @@ pub(crate) fn preflight_the_add(
     let checkout: ObjectIdentity = device
         .identity_of(route.checkout_dataset.as_str())
         .map_err(StepRefusal::refused)?;
-    let pool: ObjectIdentity = device
-        .identity_of(route.pool.as_str())
+    let pool_guid: DatasetGuid = device
+        .pool_guid(route.pool.as_str())
         .map_err(StepRefusal::refused)?;
     let container_facts: CloneObjectFacts = device.facts_of(route.container_dataset.as_str()).map_err(|reason| {
         return StepRefusal::refused(format!(
@@ -268,7 +268,7 @@ pub(crate) fn preflight_the_add(
         source,
         device,
         checkout_guid: checkout.guid,
-        pool_guid: pool.guid,
+        pool_guid,
         warnings,
     }));
 }

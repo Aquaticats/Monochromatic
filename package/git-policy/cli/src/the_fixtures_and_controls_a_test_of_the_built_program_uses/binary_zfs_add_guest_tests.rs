@@ -560,7 +560,8 @@ impl Fixture {
         &self,
         record: &BindingRecord,
     ) {
-        let output: Output = self.openzfs("zpool", &["get", "-H", "-o", "value", "guid", &self.pool]);
+        let output: Output =
+            self.openzfs("zpool", &["get", "-H", "-o", "value", "guid", &self.pool]);
         assert!(
             output.status.success(),
             "zpool get guid {} was refused: {}",
