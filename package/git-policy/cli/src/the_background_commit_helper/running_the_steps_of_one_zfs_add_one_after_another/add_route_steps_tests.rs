@@ -145,14 +145,14 @@ fn the_mount_step_files_the_request_before_the_intent_and_removes_it_once_answer
         .find("wait_for_the_mount(")
         .expect("the mount step waits for the mount");
     let removed: usize = body
-        .find("requests.remove_every_attempt(")
+        .find("requests.remove_answered(&entry)")
         .expect("the mount step removes the answered request's entry");
     assert!(
         filed < asked,
         "the entry is written with the request and before the intent, so a killed wait leaves the trigger"
     );
     assert!(
-        waited < removed,
+        asked < waited && waited < removed,
         "the entry is removed only once the wait is answered"
     );
 }

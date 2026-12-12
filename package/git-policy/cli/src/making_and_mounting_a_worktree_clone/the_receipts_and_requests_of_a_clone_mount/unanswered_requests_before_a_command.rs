@@ -98,7 +98,7 @@ pub fn check_before_a_command(common_dir: Option<&Path>) {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// for (const [name, entry] of folder.theEntries())
-///   if (answered(receipts, entry)) folder.removeEveryAttempt(entry.guid);
+///   if (answered(receipts, entry)) folder.removeAnswered(entry);
 /// ```
 pub(crate) fn check_at(
     folder: &UnansweredRequests,
