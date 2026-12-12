@@ -691,7 +691,7 @@ It does not use a lost reply to justify resubmitting a commit.
 
 GitHub signed `678b490151` in run `48938271008`.
 Run `48938396100` published
-[the Git release](https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.70).
+[release](https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.70).
 The tag resolved to that commit.
 The verification worker compared each Linux archive with the GitHub asset digest and the published checksum list.
 It verified the ELF architecture for x86-64 and ARM64.
