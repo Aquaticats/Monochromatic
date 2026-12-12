@@ -294,7 +294,8 @@ impl UnansweredRequests {
         &self,
         guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid,
     ) -> Vec<u32> {
-        let folder = open_requests(&self.directory, self.account).expect("the private folder opens");
+        let folder =
+            open_requests(&self.directory, self.account).expect("the private folder opens");
         return Self::attempts_in(&folder, guid).expect("the private folder lists");
     }
 

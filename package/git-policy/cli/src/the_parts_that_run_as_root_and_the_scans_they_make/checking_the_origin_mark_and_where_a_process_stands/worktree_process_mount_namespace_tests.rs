@@ -415,8 +415,8 @@ fn a_real_process_in_a_copied_mount_namespace_is_not_outside() {
         standard_error: std::process::Stdio::piped(),
         ..ChildTest::default()
     });
-    let mut child =
-        wait_for_the_namespace_copy(started_copy, ready.as_path()).expect("the namespace copy is ready");
+    let mut child = wait_for_the_namespace_copy(started_copy, ready.as_path())
+        .expect("the namespace copy is ready");
     let entry: PathBuf = Path::new("/proc").join(child.id().to_string());
     // What:     `readlink` of each `ns/mnt` link answers the namespace's own identifier, and the two are compared as
     //           text.
