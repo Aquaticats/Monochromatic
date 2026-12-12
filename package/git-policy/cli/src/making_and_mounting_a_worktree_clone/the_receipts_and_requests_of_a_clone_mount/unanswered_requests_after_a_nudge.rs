@@ -60,7 +60,11 @@ impl UnansweredRequests {
     /// ```ts
     /// const currentClaim = (folder, name) => latestReadable(folder, name.guid).claimedAt(name);
     /// ```
-    fn current_claim_in(&self, held: &File, name: EntryName) -> Option<RequestEntry> {
+    fn current_claim_in(
+        &self,
+        held: &File,
+        name: EntryName,
+    ) -> Option<RequestEntry> {
         let attempts = Self::attempts_in(held, name.guid).ok()?;
         let (latest, entry, _) = self.latest_for_change(held, name.guid, &attempts)?;
         if latest != name || entry.outcome != RequestOutcome::Claimed {
@@ -102,10 +106,15 @@ impl UnansweredRequests {
         let Ok(mut file) = create_new_entry(&held, staged, ENTRY_MODE) else {
             return false;
         };
-        let result = RequestEntry { outcome, ..claim.clone() };
+        let result = RequestEntry {
+            outcome,
+            ..claim.clone()
+        };
         let written = fill_entry_and_sync(&mut file, result.text().as_bytes(), ENTRY_MODE);
-        if written.is_err() || self.current_claim_in(&held, name).as_ref() != Some(claim)
-            || rename_entry_replacing(&held, staged, OsStr::new(&name.file_name())).is_err() {
+        if written.is_err()
+            || self.current_claim_in(&held, name).as_ref() != Some(claim)
+            || rename_entry_replacing(&held, staged, OsStr::new(&name.file_name())).is_err()
+        {
             let _cleaned = remove_entry(&held, staged);
             return false;
         }
@@ -126,7 +135,12 @@ impl UnansweredRequests {
     /// ```ts
     /// for (const earlier of attemptsBefore(name)) if (isEmptyOrSameRequest(earlier, result)) unlinkAt(held, earlier);
     /// ```
-    fn retire_lower_attempts(&self, held: &File, name: EntryName, result: &RequestEntry) {
+    fn retire_lower_attempts(
+        &self,
+        held: &File,
+        name: EntryName,
+        result: &RequestEntry,
+    ) {
         let Ok(attempts) = Self::attempts_in(held, name.guid) else {
             return;
         };
@@ -140,13 +154,18 @@ impl UnansweredRequests {
             if attempt >= name.attempt {
                 break;
             }
-            let earlier = EntryName { guid: name.guid, attempt };
+            let earlier = EntryName {
+                guid: name.guid,
+                attempt,
+            };
             let Ok(previous) = read_or_empty(held, self.path(), self.account(), earlier) else {
                 continue;
             };
             if let Some((recorded, _)) = previous
-                && (recorded.nonce != result.nonce || recorded.operation != result.operation
-                    || recorded.written_at != result.written_at || recorded.dataset != result.dataset)
+                && (recorded.nonce != result.nonce
+                    || recorded.operation != result.operation
+                    || recorded.written_at != result.written_at
+                    || recorded.dataset != result.dataset)
             {
                 continue;
             }
