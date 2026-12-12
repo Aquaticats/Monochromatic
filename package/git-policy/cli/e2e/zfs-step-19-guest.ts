@@ -18,6 +18,9 @@
    `remove`, `all` are the arms; `create`, `prepare` and `destroy` are the recipe's own steps.
    `create` refuses a name `mvm list` already reports, and `all` destroys only a guest its own `create` returned.
 
+ Run `layout` and `migration` once per guest. Each needs unused pool names and paths.
+ Inspect a retained guest before disposing of it. Use `rebuild` to replace a program on its existing boot layout.
+
  The evidence of one run is one log per step in the log folder, and a run passes only when an arm's own log carries every
  line the driver expects: an arm that returned without running prints `SKIPPED` and exits zero, which is why a green exit
  status alone proves nothing (`AGENTS.md` rule `TRV`).

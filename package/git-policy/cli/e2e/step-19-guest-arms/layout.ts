@@ -3,8 +3,7 @@
  inside the checkout, the store the clone records live in, the root-owned configuration, the grants the add route's
  preflight reads, one Git history at the checkout path, and the provider units a boot imports and mounts the pool with.
 
- Every path here is written literally, because a fixture folder is removed by this driver and a deletion with a variable
- in it is the shape `AGENTS.md` rule `RLW` refuses.
+ The boot image and migration backup share a directory. Neither setup may clear an earlier run's files.
 
  The provider units are the OpenZFS release's own texts, from the tree the recipe built: the design's provider is
  `zfs-mount.service` (V1), and a boot that never ran it is what the failed-boot arms are about.
@@ -15,6 +14,7 @@
  ```
  */
 
+import { shellQuote, } from '../../bin/mvm-guest-command-line.ts';
 import type { GuestFacts, } from '../../bin/mvm-guest-guest-facts.ts';
 import { guest, } from '../../bin/mvm-guest-script.ts';
 
@@ -85,7 +85,54 @@ export const checkoutRecord = '/var/lib/monochromatic-git-policy-cli/git-worktre
 export const configurationPath = '/etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc';
 
 /**
- Build the design's layout on the guest's own disk, replacing whatever an earlier run of this driver left.
+ Refuse to reuse another run's pool or files, including a dangling link.
+ Both callers use `set -eu` so a failed inventory stops setup before it creates anything.
+
+ @param name - exact pool name this step would create
+
+ @param paths - guest paths which must be absent before a new run
+
+ @returns shell lines to run before reserving the new fixture directory
+
+ @example
+ ```ts
+ const checks = requireFreshPool({ name: pool, paths: [fixtureRoot] });
+ ```
+ */
+export function requireFreshPool({
+  name,
+  paths,
+}: {
+  readonly name: string;
+  readonly paths: readonly string[];
+},): readonly string[] {
+  /**
+   Match a whole line even when the boot name is a prefix of the migration pool.
+   */
+  const match = shellQuote(`\n${name}\n`,);
+  /**
+   A path can be in use even when the pool is exported or its creation failed.
+   */
+  const words = paths.map(function quotePath(path,) {
+    return shellQuote(path,);
+  },);
+  return [
+    'names=$(zpool list -H -o name)',
+    `case "\n$names\n" in *${match}*)`,
+    `  echo ${shellQuote(`Pool ${name} already exists. Inspect it with zpool status -P and use a fresh guest.`,)} >&2`,
+    '  exit 1 ;;',
+    'esac',
+    `for place in ${words.join(' ',)}; do`,
+    '  if test -e "$place" || test -L "$place"; then',
+    '    echo "Keeping existing path $place. Inspect the fixture and use a fresh guest." >&2',
+    '    exit 1',
+    '  fi',
+    'done',
+  ];
+}
+
+/**
+ Build the design's layout on the guest's own disk, leaving any earlier run intact.
 
  @param chosen - the run's guest and log folder
 
@@ -108,9 +155,11 @@ export async function guestLayout({
     'set -eu',
     `export PATH=${openZfsPath}`,
     `export LD_LIBRARY_PATH=${openZfsLibrary}`,
-    `zpool destroy -f ${pool} > /dev/null 2>&1 || true`,
-    `rm --recursive --force ${fixtureRoot}`,
-    `mkdir --parents ${fixtureRoot}/home`,
+    ...requireFreshPool({
+      name: pool,
+      paths: [fixtureRoot,],
+    },),
+    `mkdir ${fixtureRoot} ${fixtureRoot}/home`,
     `chmod 0755 ${fixtureRoot} ${fixtureRoot}/home`,
     `truncate --size 2G ${fixtureRoot}/pool.img`,
     `head --bytes 32 /dev/urandom > ${fixtureRoot}/checkout-key`,
@@ -192,8 +241,8 @@ export async function guestLayout({
     'test "$(modinfo --field filename zfs)" = "$modules/updates/zfs.ko"',
     'test "$(modinfo --field filename spl)" = "$modules/updates/spl.ko"',
     // The loaded module must be the one the recipe built: the guest's own 2.2.2 refuses `snapdir=disabled`, and the
-    // route's gate refuses every raw request against a module whose layout it cannot read. Nothing holds the module
-    // here, because the teardown above destroyed every pool, so it is removed and the built one inserted.
+    // route's gate refuses every raw request against a module whose layout it cannot read.
+    // An in-use module can refuse removal. Setup keeps the existing pools intact.
     'module="$modules/updates/zfs.ko"',
     'spl="$modules/updates/spl.ko"',
     'if test "$(cat /sys/module/zfs/version 2>/dev/null)" != "$(modinfo --field version "$module")"; then',

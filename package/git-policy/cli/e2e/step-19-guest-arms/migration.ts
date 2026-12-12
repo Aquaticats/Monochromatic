@@ -49,6 +49,7 @@ import { guest, } from '../../bin/mvm-guest-script.ts';
 import { installThePlan, } from './boot.ts';
 
 import {
+  fixtureRoot,
   installedProgram,
   migrationImage,
   openZfsLibrary,
@@ -57,6 +58,7 @@ import {
 import {
   checkoutRecord,
   configurationPath,
+  requireFreshPool,
 } from './layout.ts';
 import {
   theDoctorReportStep,
@@ -357,19 +359,19 @@ export async function migrateAndRollBack({
   readonly chosen: GuestFacts;
 },): Promise<readonly string[]> {
   /**
-   What the step that wrote and enabled the plan's units, which the page installs before it reads them back, wrote.
-   */
-  const installed = await installThePlan({ chosen, },);
-  /**
-   What the layout the page moves wrote before its first step ran.
+   Reserve the disposable home before changing any installed units.
    */
   const laidOut = await layOutTheDisposableHome({ chosen, },);
+  /**
+   The boot plan the page will replace and read back.
+   */
+  const installed = await installThePlan({ chosen, },);
   return await runTheSteps({
     chosen,
     remaining: steps,
     said: [
-      installed,
       laidOut,
+      installed,
     ],
   },);
 }
@@ -480,10 +482,21 @@ export async function layOutTheDisposableHome({
     script: [
       ...shellHeader,
       'set -x',
-      `zpool destroy -f ${migrationPool} > /dev/null 2>&1 || true`,
-      `rm --force ${migrationImage}`,
-      `rm --recursive --force ${migrationHomePath}`,
-      `mkdir --parents ${migrationHomePath}`,
+      ...requireFreshPool({
+        name: migrationPool,
+        paths: [
+          migrationImage,
+          migrationHomePath,
+          migrationStaging,
+        ],
+      },),
+      `if ! test -d ${fixtureRoot} || test -L ${fixtureRoot}; then`,
+      `  echo 'The boot fixture needs its own directory at ${fixtureRoot}. Inspect the layout step.' >&2`,
+      '  exit 1',
+      'fi',
+      `mkdir ${migrationHomePath}`,
+      // The boot folder is shared. Reserve the image without truncating a file that appeared during setup.
+      `(set -C; : > ${migrationImage})`,
       `truncate --size 1G ${migrationImage}`,
       `zpool create -O mountpoint=none ${migrationPool} ${migrationImage}`,
       `zfs create -o mountpoint=none ${migrationPool}/ROOT`,
