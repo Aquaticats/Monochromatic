@@ -4672,22 +4672,15 @@ shows how to prove which package loaded.
 A Cargo job the wrapper saved can still run even if the service did not answer.
 A failed write gives no receipt.
 Your first build can compile missing dependencies itself.
-For a relink the commit service took,
-the report names the record,
- and the queue's states it moves through,
- `<git-common-dir>/monochromatic-git-policy-cli/work/{pending,claimed,done,failed}`,
- and the commit service's journal beside them,
- so one look answers whether the relinking has finished:
- `done` says the service finished the record,
- `pending` and `claimed` say it has not,
- and `failed` says the service gave it up.
-The line this section words under "When a relink does not finish" is named by that same id,
- so a record in `failed` and the line about it are found by one name.
-When no service can be reached at all (a session with no user service manager,
- such as a container,
- or a service program that cannot load under the limit on open files it is given),
- the add relinks the worktree itself,
- which is what every release before this one did.
+For a relink the report names the record and the commit service's journal.
+Look for the record in `<git-common-dir>/monochromatic-git-policy-cli/work/{pending,claimed,done,failed}`.
+In `done` the service finished the record.
+In `pending` or `claimed` it still has work to do.
+In `failed` it gave up.
+The notice for a failed record has the same ID.
+When no service can answer,
+for instance in a container without a user service manager,
+the add relinks the worktree itself.
 
 The service retries a failed relink because concurrent installs can interfere with one another.
 Its journal says when the record has reached the retry limit.
