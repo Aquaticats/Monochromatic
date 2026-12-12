@@ -315,7 +315,8 @@ fn cleanup_of_an_older_receipt_leaves_a_newer_inaccessible_wait_alone() {
         ..waiting()
     };
     let target = folder.path().join(later.file_name());
-    std::fs::write(&target, other.text()).expect("the other file is visible before its predecessor goes");
+    std::fs::write(&target, other.text())
+        .expect("the other file is visible before its predecessor goes");
     std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o640))
         .expect("the new entry is outside the reader's trust");
     assert_eq!(folder.the_entries(), [(old, waiting())]);
