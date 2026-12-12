@@ -8,10 +8,8 @@
 //!  and a `/proc` root that cannot be listed is a refusal naming it.
 //! Why:
 //!  The scan's cost follows the namespaces,
-//!  so a grouping that made one group per thread would read one table per
-//!  thread,
-//!  and a dropped link is exactly how a scan went blind while answering
-//!  clear,
+//!  so a grouping that made one group per thread would read one table per thread,
+//!  and a dropped link is exactly how a scan went blind while answering clear,
 //!  which is the integration pass's finding M1.
 //!
 //! In TS you'd write (pseudocode):
@@ -191,8 +189,7 @@ fn a_thread_without_a_namespace_link_is_left_out() {
     );
 }
 
-/// A link that answers an error other than the thread's ending is kept and
-/// named,
+/// A link that answers an error other than the thread's ending is kept and named,
 /// so a scan that may not read it reports it instead of dropping it.
 #[test]
 fn a_link_that_cannot_be_read_is_kept_and_named() {
@@ -211,8 +208,7 @@ fn a_link_that_cannot_be_read_is_kept_and_named() {
     .expect("the fixture folder is readable again");
 }
 
-/// A process whose leader's link is gone is still read through the thread that
-/// lives,
+/// A process whose leader's link is gone is still read through the thread that lives,
 /// which is what a task whose main thread ended looks like.
 #[test]
 fn a_process_is_read_through_the_thread_that_lives() {

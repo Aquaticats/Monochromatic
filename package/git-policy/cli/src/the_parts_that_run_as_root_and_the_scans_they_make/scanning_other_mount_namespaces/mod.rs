@@ -4,22 +4,18 @@
 //!  one `mountinfo` read per distinct namespace,
 //!  and the match that says which mounts are mounts of one exact ZFS source.
 //! Why:
-//!  The start probe's arm 7 and the root handler's holder scan ask the same
-//!  question of the same kernel files,
-//!  and a second scanner of the same mechanism would answer it twice and
-//!  disagree once
+//!  The start probe's arm 7 and the root handler's holder scan ask the same question of the same kernel files,
+//!  and a second scanner of the same mechanism would answer it twice and disagree once
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The arms",
 //!  which proposes that plan step 9 reuse the probe's grouping and source match;
 //!  `doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 9).
 //!  Neither caller's own policy lives here:
-//!  the probe refuses a table it may not read and compares the namespaces it
-//!  found with the ones it made,
+//!  the probe refuses a table it may not read and compares the namespaces it found with the ones it made,
 //!  the holder scan reports every incomplete read and every holder,
 //!  and both read the answer this folder gives them.
-//!  Reading a `/proc` root the caller names is what lets a control read a
-//!  fixture tree,
+//!  Reading a `/proc` root the caller names is what lets a control read a fixture tree,
 //!  so no control on a person's machine reads another account's processes.
 //!
 //! Files in this folder,

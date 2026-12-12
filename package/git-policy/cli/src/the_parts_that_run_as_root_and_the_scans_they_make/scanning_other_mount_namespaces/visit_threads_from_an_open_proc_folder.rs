@@ -1,8 +1,7 @@
 //! What:
 //!  The kernel's thread folders under one open procfs directory.
 //! Why:
-//!  Resolving an absolute path for every thread crosses the root filesystem
-//!  at every lookup.
+//!  Resolving an absolute path for every thread crosses the root filesystem at every lookup.
 //!  In a guest with a shared root this exhausted the boot probe's deadline.
 //!  Keep the directory open for this pass alone,
 //!  without changing the working directory or reusing a previous pass's thread list.
