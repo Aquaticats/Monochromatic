@@ -71,7 +71,10 @@ fn a_derived_folder_answers_its_mode_its_derivation_and_its_emptiness() {
     let empty: PathBuf = cache.join(format!("{STAGING_FOLDER_PREFIX}1837462836473829"));
     make_folder(empty.as_path(), 0o700);
     // The handler writes these beside a folder. Neither file is itself a staging folder.
-    let component = empty.file_name().expect("the staging name").to_string_lossy();
+    let component = empty
+        .file_name()
+        .expect("the staging name")
+        .to_string_lossy();
     for suffix in [RECORD_SUFFIX, TEMPORARY_SUFFIX] {
         std::fs::write(cache.join(format!("{component}{suffix}")), b"{}")
             .expect("a regular record or the handler's staging file");
@@ -87,6 +90,8 @@ fn a_derived_folder_answers_its_mode_its_derivation_and_its_emptiness() {
             mode: 0o700,
         }
     );
+    let actual_folders = [empty, holding];
+    assert_eq!(facts.folders.len(), actual_folders.len());
     let derived: &StagedFolder = facts
         .folders
         .iter()
@@ -159,7 +164,10 @@ fn a_directory_a_link_and_a_malformed_file_stay_visible_beside_the_records() {
     let facts = the_staging_facts(&places, AN_ACCOUNT);
     for expected in [directory, link, malformed] {
         assert!(
-            facts.folders.iter().any(|folder| return folder.name == expected),
+            facts
+                .folders
+                .iter()
+                .any(|folder| return folder.name == expected),
             "{expected} was not reported"
         );
     }
