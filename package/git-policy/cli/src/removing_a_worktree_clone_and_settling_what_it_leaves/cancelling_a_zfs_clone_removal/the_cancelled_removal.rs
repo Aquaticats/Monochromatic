@@ -196,11 +196,19 @@ impl TheSelfCancellationDone {
     /// ```
     pub fn lines(&self) -> Vec<String> {
         let mut lines: Vec<String> = Vec::with_capacity(6);
+        // A rollback during unmount has no destruction plan in hand.
+        // The next attempt can still find an earlier plan with losses of its own.
+        let loss = match (self.destroyed.is_empty(), self.stop) {
+            (false, _) => "snapshots were destroyed and cannot be restored.",
+            (true, WhereItStopped::InStaging) => {
+                "this attempt destroyed no snapshots. On a retry, check the previous removal's destruction plan for earlier losses."
+            }
+            (true, _) => "this attempt destroyed no snapshots.",
+        };
         lines.push(format!(
             "removal of `{slot}` cancelled itself: {clause}, so {loss} The clone is mounted at its slot.",
             slot = self.slot,
             clause = self.stop.clause(),
-            loss = if self.destroyed.is_empty() { "nothing was destroyed and every snapshot survives." } else { "snapshots were destroyed and cannot be restored." }
         ));
         lines.push(format!(
             "The request that was blocked is the removal's `unmount`; the removal wrote a fresh `mount` request under nonce `{nonce}` and the handler answered it, observing mount {mount_id}. The clone's dataset is `{dataset}` (GUID `{guid}`).",

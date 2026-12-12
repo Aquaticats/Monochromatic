@@ -37,8 +37,8 @@ use std::path::Path;
 
 /// The lines an answer that cancels a removal reports.
 const THE_ANSWERS_LINES: &[&str] = &[
-    "removal of `one` cancelled itself: a holder kept the clone's unmount busy, so nothing was destroyed and every snapshot survives. The clone is mounted at its slot.",
-    "The destruction plan at /tmp/one stands as the loss record.",
+    "removal of `one` cancelled itself: a holder kept the clone's unmount busy, so this attempt destroyed no snapshots. On a retry, check the previous removal's destruction plan for earlier losses. The clone is mounted at its slot.",
+    "The destruction plan at the saved path records the outcomes of the removal attempts.",
 ];
 
 /// The sentence an answer that cannot cancel reports.
