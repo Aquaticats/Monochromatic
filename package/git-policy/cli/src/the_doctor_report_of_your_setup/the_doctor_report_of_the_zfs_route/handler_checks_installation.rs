@@ -45,13 +45,8 @@ use std::ffi::OsString;
 ///  the root-owned wrapper executable a caller and the boot unit start,
 ///  and the ZED history event that starts its sweep mode.
 /// Why:
-///  ZED runs the event file as an executable,
-///  so both are files,
-///  both are root's,
-///  and both carry an executable bit;
-///  a zedlet that is not executable never delivers an event nobody notices.
-///  The executable's path is a placeholder until the design that moves the
-///  handler's modes into the wrapper names it.
+///  Root and ZED start the same program.
+///  The event entry reports the program's permissions only when its link reaches that installation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -61,11 +56,14 @@ use std::ffi::OsString;
 pub struct HandlerInstallationFacts {
     /// The root-owned wrapper executable root's modes run as.
     pub executable: PathFacts,
-    /// The ZED history event file that starts its sweep mode.
+    /// The ZED history event link and the program it reaches.
     pub zedlet: PathFacts,
 }
 
-/// One installed file against root ownership and its executable bit.
+/// A group or other account able to write the file could change what root runs.
+const GROUP_OR_OTHER_WRITE: u32 = 0o022;
+
+/// One installed file against root ownership and the permissions of the root program.
 fn installed_file_outcome(facts: &PathFacts) -> Result<String, CheckOutcome> {
     let path: String = facts.path.display().to_string();
     return match &facts.state {
@@ -81,11 +79,11 @@ fn installed_file_outcome(facts: &PathFacts) -> Result<String, CheckOutcome> {
                     ),
                 ));
             }
-            if mode & EXECUTABLE_BIT == 0 {
+            if mode & EXECUTABLE_BIT == 0 || mode & GROUP_OR_OTHER_WRITE != 0 {
                 return Err(finding(
                     "mode",
                     format!(
-                        "{path} is mode {mode:04o} without an executable bit, and this file is started as a program"
+                        "{path} is mode {mode:04o}. The owner needs execute permission and group and other users must have no write permission. Check the installed wrapper and its mode before starting it as root."
                     ),
                 ));
             }
@@ -99,7 +97,7 @@ fn installed_file_outcome(facts: &PathFacts) -> Result<String, CheckOutcome> {
             found,
         } => Err(finding(
             "installation",
-            format!("{path} is not a regular file ({found})"),
+            format!("{path} cannot start the installed wrapper ({found})"),
         )),
         PathState::Directory {
             ..

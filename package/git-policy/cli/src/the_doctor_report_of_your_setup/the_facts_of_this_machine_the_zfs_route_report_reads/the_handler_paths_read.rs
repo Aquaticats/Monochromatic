@@ -31,7 +31,10 @@
 
 /// The look at one path,
 /// which every handler check's owner and mode come through.
-use super::one_look_at_a_path::the_path_facts;
+use super::one_look_at_a_path::{
+    the_path_facts,
+    the_zedlet_facts,
+};
 /// The places every one of these paths is named by.
 use super::the_route_places::TheRoutePlaces;
 /// The unknown a read that failed answers.
@@ -107,10 +110,12 @@ pub(crate) fn the_handler_paths_read(
     places: &TheRoutePlaces,
     unread: &mut Vec<CheckReport>,
 ) -> TheHandlerPaths {
+    let executable: PathFacts = the_path_facts(places.executable.as_path());
+    let zedlet: PathFacts = the_zedlet_facts(places.zedlet.as_path(), &executable);
     return TheHandlerPaths {
         installation: HandlerInstallationFacts {
-            executable: the_path_facts(places.executable.as_path()),
-            zedlet: the_path_facts(places.zedlet.as_path()),
+            executable,
+            zedlet,
         },
         configuration: HandlerConfigurationFacts {
             file: the_path_facts(places.configuration.as_path()),

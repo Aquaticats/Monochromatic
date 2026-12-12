@@ -81,8 +81,8 @@ pub const READINESS_DIRECTORY_MODE: u32 = 0o755;
 /// from the receipts folder's own constant.
 pub const RESULTS_DIRECTORY_MODE: u32 = crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DIRECTORY_MODE;
 
-/// The executable bit a handler build and its zedlet must have.
-pub const EXECUTABLE_BIT: u32 = 0o111;
+/// The owner must be able to execute the root program through either name.
+pub const EXECUTABLE_BIT: u32 = 0o100;
 
 //region What a path is
 

@@ -16,9 +16,8 @@
 //!  another owner is a file the route does not control,
 //!  and a refused look proves nothing at all
 //!  (`crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_paths_and_modes`).
-//!  The look reads the link itself rather than what it points at,
-//!  because a link at an install path is the one state a person may not mean
-//!  and a check must name.
+//!  The ordinary look reads the link itself.
+//!  Only the ZED event name is meant to be a link to the installed wrapper.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -62,6 +61,52 @@ pub(crate) fn the_path_facts(path: &Path) -> PathFacts {
     return PathFacts {
         path: path.to_path_buf(),
         state: the_path_state(path),
+    };
+}
+
+/// What:
+///  ZED's event name and the permissions of the wrapper it starts.
+/// Why:
+///  The event entry must be a link. A second program could outlive an upgrade.
+///  Only this path may name the installed program through a link.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const zedlet = theZedletFacts(eventPath, installedProgram);
+/// ```
+pub(super) fn the_zedlet_facts(path: &Path, executable: &PathFacts) -> PathFacts {
+    return PathFacts {
+        path: path.to_path_buf(),
+        state: the_zedlet_state(path, executable),
+    };
+}
+
+/// Resolve the event link without running anything. Keep the program's own no-follow check.
+fn the_zedlet_state(path: &Path, executable: &PathFacts) -> PathState {
+    let expected: &Path = executable.path.as_path();
+    let target = match std::fs::read_link(path) {
+        Ok(target) => target,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return PathState::Absent,
+        Err(error) if error.kind() == std::io::ErrorKind::InvalidInput => {
+            return PathState::WrongKind {
+                found: format!("the ZED entry must be a symbolic link to {}", expected.display()),
+            };
+        }
+        Err(error) => return PathState::Unreadable { why: error.to_string() },
+    };
+    // Resolve relative links from ZED's folder. The path that root runs is an absolute installation path.
+    match path.canonicalize() {
+        Ok(program) if program == expected => return executable.state.clone(),
+        Ok(_) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return PathState::Unreadable { why: error.to_string() },
+    }
+    return PathState::WrongKind {
+        found: format!(
+            "the ZED link to {} must resolve to {}",
+            target.display(),
+            expected.display()
+        ),
     };
 }
 
