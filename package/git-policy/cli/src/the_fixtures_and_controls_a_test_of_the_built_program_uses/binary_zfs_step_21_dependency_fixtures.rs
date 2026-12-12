@@ -29,7 +29,7 @@ pub(super) const PNPM: &str = "/usr/local/bin/pnpm";
 
 /// The Node the pnpm arm resolves one dependency through,
 /// which is what a relink that did not happen fails at.
-pub(super) const NODE: &str = "/usr/bin/node";
+const NODE: &str = "/usr/bin/node";
 
 /// The guest's Cargo,
 /// which the repair finds on the fixture's search path.
@@ -71,7 +71,7 @@ const PNPM_SETTINGS: &str = "packageImportMethod: clone-or-copy\nstoreDir: ${HOM
 
 /// The one dependency the pnpm and queued arms resolve after their install,
 /// so a relink that never ran is a failure and not a silence.
-pub(super) const RESOLVED: &str = "is-odd";
+const RESOLVED: &str = "is-odd";
 
 /// The folder the design keeps the one pnpm store in,
 /// under the home every install of a round runs with
@@ -129,7 +129,7 @@ const MPM_STAND_IN: &str = "#!/bin/sh\nprintf '%s|%s|%s\\n' \"$*\" \"$(pwd -P)\"
 /// ```ts
 /// const store = join(fixture.homeFolder(), '.local/share/pnpm/store');
 /// ```
-pub(super) fn the_store(fixture: &Fixture) -> PathBuf {
+fn the_store(fixture: &Fixture) -> PathBuf {
     return fixture.home_folder().join(STORE_FROM_HOME);
 }
 
@@ -246,14 +246,14 @@ fn the_store_behind(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const specifier = specifierOf(lockfile, RESOLVED); assert(isRegistry(specifier)); const store = storeBehind(project, RESOLVED);
-/// assert(store.startsWith(theStore())); return `dependency=${RESOLVED} specifier=${specifier} store=${theStore()}`;
+/// assert(isBelow(store, theStore())); assert(isBelow(require.resolve('./node_modules/is-odd'), store));
 /// ```
 pub(super) fn the_installation(
     fixture: &Fixture,
     project: &Path,
 ) -> String {
-    let lockfile: String = std::fs::read_to_string(fixture.root().join("pnpm-lock.yaml"))
-        .expect("the lockfile the node project committed");
+    let lockfile: String = std::fs::read_to_string(project.join("pnpm-lock.yaml"))
+        .expect("the lockfile of the project being checked");
     let specifier: String = the_specifier_of(lockfile.as_str(), RESOLVED);
     assert!(
         came_from_the_registry(specifier.as_str()),
@@ -267,9 +267,27 @@ pub(super) fn the_installation(
         wanted.display(),
         answered.display()
     );
+    // Bare package lookup also searches the parent checkout. A missing or
+    // dangling link in this project must fail even when its parent works.
+    let relative = format!("./node_modules/{RESOLVED}");
+    let resolved = fixture.run(
+        Path::new(NODE),
+        &["--print", "require.resolve(process.argv[1])", &relative],
+        project,
+    );
+    let output = std::str::from_utf8(&resolved.stdout).expect("the fixture paths are text");
+    let entry = Path::new(output.trim_end());
+    assert!(
+        entry.starts_with(&answered),
+        "Node resolved {} outside the link {} of {}",
+        entry.display(),
+        answered.display(),
+        project.display()
+    );
     return format!(
-        "dependency={RESOLVED} specifier={specifier} store={}",
-        wanted.display()
+        "dependency={RESOLVED} specifier={specifier} store={} resolves={}",
+        wanted.display(),
+        entry.display()
     );
 }
 

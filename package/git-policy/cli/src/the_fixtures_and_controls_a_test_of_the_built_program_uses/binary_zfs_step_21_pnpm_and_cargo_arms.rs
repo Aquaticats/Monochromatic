@@ -27,14 +27,11 @@
 
 use super::zfs_step_21_dependency_fixtures::{
     CARGO,
-    NODE,
     PNPM,
     PRISTINE_MODULES,
-    RESOLVED,
     the_cargo_workspace,
     the_installation,
     the_node_project,
-    the_store,
 };
 use super::zfs_step_21_guest_fixture::{
     AddRound,
@@ -161,23 +158,8 @@ fn pnpm_after_an_add(
     assert_the_route_served_the_add(fixture, name.as_str(), &added);
     let millis: u128 = the_time_of(added.said.as_str(), "pnpm relinked node_modules");
     let slot: PathBuf = fixture.slot(name.as_str());
-    let resolved: std::process::Output = fixture.run(
-        Path::new(NODE),
-        &["--print", format!("require.resolve('{RESOLVED}')").as_str()],
-        slot.as_path(),
-    );
-    let answer: String = String::from_utf8_lossy(resolved.stdout.as_slice())
-        .trim()
-        .to_string();
-    // One global virtual store keeps every package inside the store, so the clone's link names a folder there once the
-    // repair has relinked the `node_modules` the clone carried.
-    let store: PathBuf = the_store(fixture);
-    assert!(
-        answer.starts_with(store.to_str().expect("a text path")),
-        "the clone resolves {RESOLVED} outside the home store: {answer}"
-    );
-    let installation: String = the_installation(fixture, slot.as_path());
-    println!("STEP21 pnpm arm round={round} ms={millis} {installation} resolves={answer}");
+    let installation = the_installation(fixture, &slot);
+    println!("STEP21 pnpm arm round={round} ms={millis} {installation}");
     fixture.clear(name.as_str());
     return (millis, added.elapsed.as_millis());
 }

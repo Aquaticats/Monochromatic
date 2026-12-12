@@ -27,10 +27,9 @@
 #![cfg(target_os = "linux")]
 
 use super::zfs_step_21_dependency_fixtures::{
-    RESOLVED,
     the_cargo_workspace,
     the_node_project,
-    the_store,
+    the_installation,
 };
 use super::zfs_step_21_guest_fixture::{
     AddRound,
@@ -49,10 +48,7 @@ use super::zfs_step_21_repair_readings::{
     the_repair_line,
     the_time_of,
 };
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// What:
 ///  The checkout's state for this arm:
@@ -118,21 +114,7 @@ fn queued_after_an_add(
     );
     wait_until_settled(fixture);
     let slot: PathBuf = fixture.slot(name.as_str());
-    let resolved: std::process::Output = fixture.run(
-        Path::new("/usr/bin/node"),
-        &["--print", format!("require.resolve('{RESOLVED}')").as_str()],
-        slot.as_path(),
-    );
-    let answer: String = String::from_utf8_lossy(resolved.stdout.as_slice())
-        .trim()
-        .to_string();
-    // One global virtual store keeps every package inside the store, so the clone's link names a folder there once the
-    // service's relink has been made.
-    let store: PathBuf = the_store(fixture);
-    assert!(
-        answer.starts_with(store.to_str().expect("a text path")),
-        "the service's relink left the clone resolving {RESOLVED} outside the home store: {answer}"
-    );
+    let installation = the_installation(fixture, &slot);
     let published: bool = slot.join("target").is_dir();
     let staged_gone: bool = !slot.join("target.monochromatic-prewarm").exists();
     let checked_out: Vec<u8> =
@@ -147,10 +129,9 @@ fn queued_after_an_add(
     .map(|entries| return entries.count())
     .unwrap_or(0);
     println!(
-        "STEP21 queued round={round} add-ms={} target-published={published} staging-gone={staged_gone} lock-restored={} displaced-folders={kept} store={}",
+        "STEP21 queued round={round} add-ms={} target-published={published} staging-gone={staged_gone} lock-restored={} displaced-folders={kept} {installation}",
         added.elapsed.as_millis(),
-        in_the_clone == checked_out,
-        store.display()
+        in_the_clone == checked_out
     );
     assert!(
         published,
@@ -202,24 +183,11 @@ fn inline_after_an_add(
         "the inline add handed the filling to a service that was not there: {line}"
     );
     let slot: PathBuf = fixture.slot(name.as_str());
-    let resolved: std::process::Output = fixture.run(
-        Path::new("/usr/bin/node"),
-        &["--print", format!("require.resolve('{RESOLVED}')").as_str()],
-        slot.as_path(),
-    );
-    let answer: String = String::from_utf8_lossy(resolved.stdout.as_slice())
-        .trim()
-        .to_string();
-    let store: PathBuf = the_store(fixture);
-    assert!(
-        answer.starts_with(store.to_str().expect("a text path")),
-        "the add's own relink left the clone resolving {RESOLVED} outside the home store: {answer}"
-    );
+    let installation = the_installation(fixture, &slot);
     println!(
-        "STEP21 inline round={round} add-ms={} pnpm-ms={pnpm_millis} staging-left={} store={}",
+        "STEP21 inline round={round} add-ms={} pnpm-ms={pnpm_millis} staging-left={} {installation}",
         added.elapsed.as_millis(),
-        slot.join("target.monochromatic-prewarm").exists(),
-        store.display()
+        slot.join("target.monochromatic-prewarm").exists()
     );
     fixture.clear(name.as_str());
     return added.elapsed.as_millis();
