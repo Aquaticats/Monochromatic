@@ -80,7 +80,9 @@ fn a_healthy_removal_names_what_is_gone_the_bookmarks_and_the_slot_it_freed() {
     assert!(text.contains("the clone's head destroy answered and its absence is proved"));
     assert!(text.contains("1 namespace read(s) of the fresh scans could not be completed"));
     assert!(text.contains("the origin cleanup destroyed the snapshot"));
-    assert!(text.contains("frees the slot for the next add"));
+    assert!(text.contains("The worktree name can be used again"));
+    assert!(text.contains("root-owned folder record stays in place"));
+    assert!(text.contains("a new name for a ZFS clone"));
     assert!(done.is_finished());
 }
 
