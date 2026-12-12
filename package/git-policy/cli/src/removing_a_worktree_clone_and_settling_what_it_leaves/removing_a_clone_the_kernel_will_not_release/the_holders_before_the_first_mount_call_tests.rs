@@ -66,6 +66,10 @@ const NONCE: &str = "00112233445566778899aabbccddeeff";
 /// The mount the clone has at its slot in this command's own namespace,
 /// which no fixture mount table holds.
 const MOUNT_ID: u64 = 41;
+/// The mount in the other process's fixture namespace.
+const PRIVATE_COPY: u32 = 77;
+/// The task whose thread folder supplies that namespace's table.
+const HOLDER_PID: &str = "4242";
 
 /// The namespace every stated holder is in.
 const A_NAMESPACE: &str = "mnt:[4026532001]";
@@ -109,12 +113,12 @@ fn proc_with_one_holder(root: &Path) -> PathBuf {
     std::fs::create_dir_all(proc.as_path()).expect("the fixture proc root is made");
     thread(
         proc.as_path(),
-        "4242",
+        HOLDER_PID,
         Some(A_NAMESPACE),
-        Some(mount_line(77, SLOT).as_str()),
+        Some(mount_line(PRIVATE_COPY, SLOT).as_str()),
     );
     // The kernel's own record of that task, which the weighing reads before it names the kind.
-    std::fs::write(proc.join("4242/stat"), stat_line("worker"))
+    std::fs::write(proc.join(HOLDER_PID).join("stat"), stat_line("worker"))
         .expect("the fixture process record is written");
     return proc;
 }
@@ -675,4 +679,41 @@ fn an_ordinary_removal_refuses_a_holder_the_scan_named() {
     reader
         .read_the_scan_file(question.dataset, &question.nonce)
         .expect("the scan file stands after an ordinary removal's refusal");
+}
+
+/// An idle process in another account can keep a mount without an open file,
+/// a working directory in the clone or a task the user can signal.
+/// A readable table and a successful plan must not let that mount through.
+#[test]
+fn two_forces_stop_at_a_private_copy_even_if_the_task_holds_no_path() {
+    let root: PathBuf = fixture("preflight-idle-private-copy");
+    let proc: PathBuf = proc_with_one_holder(root.as_path());
+    let question: AQuestion = AQuestion::one();
+    let preflight = ThePreflightTheUnmountTurnMakes {
+        proc_root: proc.clone(),
+        scan_file: a_scan_folder(root.as_path()),
+        inside: Some(&AStatedNamespaceTable {
+            answer: Ok((mount_line(PRIVATE_COPY, SLOT), Some(PRIVATE_COPY))),
+        }),
+        namespaces: Some(&AStatedHolderNamespace {
+            tasks: vec![proc.join(HOLDER_PID)],
+            holds: TaskHolds::DoesNotHold,
+            locked: false,
+        }),
+    };
+    let answer: UnmountOutcome = preflight
+        .before_the_first_mount_call(&question.at())
+        .expect("the idle holder still has its private mount");
+    let UnmountOutcome::Refused { step, said, .. } = answer else {
+        panic!("the clone must stay mounted at its slot: {answer:?}");
+    };
+    assert_eq!(step, "holder-held");
+    for part in [A_NAMESPACE, SLOT, HOLDER_PID, "two forces", "still mounted"] {
+        assert!(said.contains(part), "missing {part:?} in {said}");
+    }
+    assert!(!said.contains("fewer than two forces"), "{said}");
+    let scan = a_scan_folder(root.as_path())
+        .read_the_scan_file(question.dataset, &question.nonce)
+        .expect("even the forced refusal identifies the holder for the client");
+    assert!(scan.holders.iter().any(|holder| holder.namespace == A_NAMESPACE));
 }
