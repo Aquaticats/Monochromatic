@@ -98,7 +98,7 @@ fn a_wait_s_entry_is_published_whole_and_read_back() {
         .expect("the entry exists")
         .permissions()
         .mode()
-        & 0o001;
+        & 0o077;
     assert_eq!(entry_mode, 0, "the entry is the account's alone");
     assert_eq!(
         folder.the_entries(),
@@ -194,4 +194,70 @@ fn a_killed_writer_s_staging_name_blocks_nothing() {
         "a staging name another writer made is left for `doctor` to remove"
     );
     assert_ne!(lower, written);
+}
+
+/// A link in the common directory must never redirect a pending request into another folder.
+#[test]
+fn a_folder_link_cannot_redirect_a_request_write() {
+    let root = root("a-link-in-place-of-the-request-folder");
+    let folder = folder_at(&root);
+    let other = root.join("another-private-folder");
+    std::fs::create_dir(&other).expect("the other directory is available");
+    std::fs::set_permissions(&other, std::fs::Permissions::from_mode(0o700))
+        .expect("the other directory belongs to this account alone");
+    std::os::unix::fs::symlink(&other, folder.path()).expect("the fixture installs the link");
+    let result = folder.record_the_request(&waiting());
+    assert!(
+        std::fs::read_dir(&other)
+            .expect("the target still lists")
+            .next()
+            .is_none(),
+        "the request escaped the repository's own folder"
+    );
+    assert!(result.is_err(), "the wait needs the folder refusal");
+}
+
+/// A substitution after publication cannot redirect either the read or the cleanup.
+#[test]
+fn an_exchanged_request_folder_keeps_its_entries() {
+    let root = root("an-exchanged-request-folder");
+    let folder = folder_at(&root);
+    let attempt = folder.record_the_request(&waiting()).expect("the wait records its request");
+    let other = root.join("now-another-folder");
+    std::fs::rename(folder.path(), &other).expect("the fixture moves the folder");
+    std::os::unix::fs::symlink(&other, folder.path()).expect("the fixture leaves a link");
+    let observed = folder.the_entries();
+    folder.remove_every_attempt(guid());
+    assert!(other.join(attempt.file_name()).is_file(), "cleanup followed a folder link");
+    assert!(observed.is_empty(), "the reader followed a folder link");
+}
+
+/// A different account or a writable parent would let someone else replace an entry.
+#[test]
+fn a_request_folder_must_be_private_to_its_account() {
+    let root = root("request-folder-for-another-account");
+    let folder = folder_at(&root);
+    let _saved = folder.record_the_request(&waiting()).expect("publish a private request");
+    let other = UnansweredRequests::at(folder.path().to_path_buf(), this_account().wrapping_add(1));
+    assert!(other.the_entries().is_empty());
+    assert!(other.record_the_request(&waiting()).is_err());
+    std::fs::set_permissions(folder.path(), std::fs::Permissions::from_mode(0o770))
+        .expect("the fixture makes the directory group writable");
+    assert!(folder.the_entries().is_empty());
+    assert!(folder.record_the_request(&waiting()).is_err());
+}
+
+/// A receipt observed by an old command does not settle another wait for the same clone.
+#[test]
+fn a_receipt_observed_before_a_new_request_cannot_erase_it() {
+    let root = root("a-later-request-under-the-same-dataset-number");
+    let folder = folder_at(&root);
+    let _observed = folder.record_the_request(&waiting()).expect("the earlier wait is visible");
+    let newer = RequestEntry {
+        nonce: RequestNonce::fresh().expect("the second wait has another intent"),
+        ..waiting()
+    };
+    let name = folder.record_the_request(&newer).expect("the later wait is visible");
+    folder.remove_every_attempt(guid());
+    assert_eq!(folder.the_entries(), [(name, newer)]);
 }
