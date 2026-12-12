@@ -17,6 +17,24 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
+## ZFS checkout readiness at 2026-12-11T20:29:35-05:00
+
+Codex checked the merged wrapper and shadows in disposable environments.
+The [integration record][wrapper-checks] distinguishes the failed whole run from the passing focused checks.
+The [guest record][checkout-checks] lists the live checks and the limits of the rollback rehearsal.
+
+- Keep the [mount check first][owner-answers].
+  Verify backup and Sanoid coverage and live event delivery before relying on them.
+- The installed workstation program still predates these changes.
+  The owner decides release qualification and chooses the migration and reboot windows.
+  Use the [setup runbook][checkout-page] for the current checks and rollback procedure.
+- Measure storage on the workstation pool only once the checkout is on its own dataset.
+
+[wrapper-checks]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
+[checkout-checks]: ../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md
+[owner-answers]: ../decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md
+[checkout-page]: ../runbook/zfs-checkout-migration-and-boot-setup.md
+
 ## How the work is laid out
 
 The levels are Linear's,
@@ -7246,11 +7264,7 @@ Nobody has met the last three and nothing is lost by them,
 so no round is briefed for them.
 
 Note added 2026-12-11T12:37:28-05:00:
-the skip of the separate ignored-file copy after a successful clone fill left this list,
-because it is not a gap: `run_served` asks `run_a_zfs_add` first and returns its answer,
-so an add the route serves never reaches the ladder's copy,
-and `SPEC.md` and `README.md` said otherwise until this round corrected them.
-The forward's controls pin that order and the route's own pin that `finish_the_add` still runs after the fill.
+The [integration record][wrapper-checks] covers the ignored-file copy after a successful clone fill.
 
 Met by a run since,
 as of 2026-12-05T01:31:50-05:00:

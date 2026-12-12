@@ -9,8 +9,7 @@ The next release containing the upstream change has not been tested here.
 Send the ordered names `s1`,
 `s2`,
 `s3`,
-`s4` from one clone in one
-`ZFS_IOC_DESTROY_SNAPS` request without `defer`.
+`s4` from one clone in one `ZFS_IOC_DESTROY_SNAPS` request without `defer`.
 Only `s2` has a user hold.
 Both kernels returned `EBUSY` and named only `s2` in the error list.
 
@@ -122,9 +121,8 @@ The kernel regression is upstream,
 the maintainers can repair it,
 and the request is a supported operation.
 They already accepted the relevant change in `openzfs/zfs#19865`.
-Its [batch sync task][repaired] in `module/zfs/dsl_destroy.c:677` to `678`
-is an implemented fix,
-so a duplicate proposal has no clear benefit.
+The [batch sync task][repaired] contains the fix at `module/zfs/dsl_destroy.c:677` to `678`.
+A second proposal would duplicate that work.
 
 ```c
 // module/zfs/dsl_destroy.c, preserve atomic batch snapshot destruction

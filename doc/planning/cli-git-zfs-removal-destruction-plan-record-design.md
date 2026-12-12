@@ -1663,9 +1663,9 @@ If a non-held name was submitted before the held name and was already destroyed,
 the live inventory closes the absent identity as `destroyed`.
 Only the survivor can go into a later request.
 
-The check `a_partial_batch_is_unknown_on_disk_until_a_retry_checks_each_identity`
-publishes and reopens the refusal,
-then tests the two possible inventories against the same saved record.
+The test publishes and reopens the refusal,
+then checks both possible inventories against the same saved record.
+Run `a_partial_batch_is_unknown_on_disk_until_a_retry_checks_each_identity` to exercise that case.
 The related live test holds the second name to distinguish a partial deletion from an unchanged set.
 
 ### The absence rule, object by object

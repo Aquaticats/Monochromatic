@@ -656,8 +656,7 @@ The owner decided it (`2026-12-11T11:24:16-05:00`,
 `doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
 "Delivered orphaned owed index records (issue 6657)"):
 a record left by a checkout that moved stands for ever and makes `doctor` name it after every landing,
-while settling it inside the commit service keeps both the single-settler rule and `doctor`'s read-only
-invariant.
+while the commit service can settle it as the sole writer and keep `doctor` read-only.
 The key is the opt-out that keeps the behavior inside the 2026-11-12 safety rule,
 which says a command that could destroy a person's data is refused unless the person's own option runs it
 (`doc/decision/cli-git-never-discarding-a-persons-data-means-refusing-with-an-opt-out-owner-answers-2026-11-12.md`).
@@ -5958,13 +5957,11 @@ and every step reads the state a kill at the step before it leaves:
   that name stands only once the tree is proven.
 - The paths a `.gitattributes` rule reaches are then written through Git,
   because the reset rewrites only a path its own stat check sees changed,
-  and a clone of the checkout keeps the inode and the times the source's index
-  recorded:
-  the fence reads the source's own attributes,
+  and a clone keeps the inode and times recorded in the source index.
+  The fence reads the source's own attributes,
   as the snapshot rung's fence does,
   and each path it leaves to Git is zeroed in `index.pending`,
-  and written by one `git checkout-index --force -u -z --stdin` pointed at that
-  index,
+  and written by one `git checkout-index --force -u -z --stdin` using that index,
   so the path holds the destination's own conversion of its blob.
   The zeroing is what makes Git write a path whose entry still matches,
   the names travel NUL-terminated,
