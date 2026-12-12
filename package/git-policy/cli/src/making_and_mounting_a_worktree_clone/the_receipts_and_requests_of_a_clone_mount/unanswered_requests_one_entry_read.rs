@@ -51,13 +51,20 @@ const OTHER_WRITERS: u32 = 0o077;
 
 /// Open only the account's private request folder.
 /// Keep this handle through listing and publication so a replacement cannot redirect the operation.
-pub(super) fn open_requests(directory: &Path, account: u32) -> Result<File, RequestsRefusal> {
-    let refused = |reason: String| return RequestsRefusal::Folder {
-        path: directory.to_path_buf(),
-        reason,
+pub(super) fn open_requests(
+    directory: &Path,
+    account: u32,
+) -> Result<File, RequestsRefusal> {
+    let refused = |reason: String| {
+        return RequestsRefusal::Folder {
+            path: directory.to_path_buf(),
+            reason,
+        };
     };
     let folder = open_folder(directory).map_err(|error| return refused(error.to_string()))?;
-    let facts = folder.metadata().map_err(|error| return refused(error.to_string()))?;
+    let facts = folder
+        .metadata()
+        .map_err(|error| return refused(error.to_string()))?;
     if facts.uid() != account || facts.mode() & OTHER_WRITERS != 0 {
         return Err(refused(format!(
             "the folder belongs to account {} with mode {:o}. Only account {account} may access its requests",

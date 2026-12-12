@@ -222,13 +222,18 @@ fn a_folder_link_cannot_redirect_a_request_write() {
 fn an_exchanged_request_folder_keeps_its_entries() {
     let root = root("an-exchanged-request-folder");
     let folder = folder_at(&root);
-    let attempt = folder.record_the_request(&waiting()).expect("the wait records its request");
+    let attempt = folder
+        .record_the_request(&waiting())
+        .expect("the wait records its request");
     let other = root.join("now-another-folder");
     std::fs::rename(folder.path(), &other).expect("the fixture moves the folder");
     std::os::unix::fs::symlink(&other, folder.path()).expect("the fixture leaves a link");
     let observed = folder.the_entries();
     folder.remove_answered(&waiting());
-    assert!(other.join(attempt.file_name()).is_file(), "cleanup followed a folder link");
+    assert!(
+        other.join(attempt.file_name()).is_file(),
+        "cleanup followed a folder link"
+    );
     assert!(observed.is_empty(), "the reader followed a folder link");
 }
 
@@ -237,7 +242,9 @@ fn an_exchanged_request_folder_keeps_its_entries() {
 fn a_request_folder_must_be_private_to_its_account() {
     let root = root("request-folder-for-another-account");
     let folder = folder_at(&root);
-    let _saved = folder.record_the_request(&waiting()).expect("publish a private request");
+    let _saved = folder
+        .record_the_request(&waiting())
+        .expect("publish a private request");
     let other = UnansweredRequests::at(folder.path().to_path_buf(), this_account().wrapping_add(1));
     assert!(other.the_entries().is_empty());
     assert!(other.record_the_request(&waiting()).is_err());
@@ -252,12 +259,16 @@ fn a_request_folder_must_be_private_to_its_account() {
 fn a_receipt_observed_before_a_new_request_cannot_erase_it() {
     let root = root("a-later-request-under-the-same-dataset-number");
     let folder = folder_at(&root);
-    let _observed = folder.record_the_request(&waiting()).expect("the earlier wait is visible");
+    let _observed = folder
+        .record_the_request(&waiting())
+        .expect("the earlier wait is visible");
     let newer = RequestEntry {
         nonce: RequestNonce::fresh().expect("the second wait has another intent"),
         ..waiting()
     };
-    let name = folder.record_the_request(&newer).expect("the later wait is visible");
+    let name = folder
+        .record_the_request(&newer)
+        .expect("the later wait is visible");
     folder.remove_answered(&waiting());
     assert_eq!(folder.the_entries(), [(name, newer)]);
 }

@@ -328,8 +328,14 @@ fn wait_for_the_namespace_copy(
             || ready.exists();
     });
     let mut checked = active.into_inner();
-    if let Some(status) = checked.try_wait().expect("check the namespace child's exit") {
-        let stderr = checked.stderr.take().expect("the namespace child's diagnostic pipe");
+    if let Some(status) = checked
+        .try_wait()
+        .expect("check the namespace child's exit")
+    {
+        let stderr = checked
+            .stderr
+            .take()
+            .expect("the namespace child's diagnostic pipe");
         let diagnostic = std::io::read_to_string(stderr).expect("read the namespace child's error");
         return Err(format!(
             "the namespace child {pid} exited before it was ready ({status}). {}",

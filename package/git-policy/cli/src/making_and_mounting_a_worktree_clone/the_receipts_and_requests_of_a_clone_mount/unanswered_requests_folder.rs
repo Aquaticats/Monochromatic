@@ -189,7 +189,10 @@ impl UnansweredRequests {
     /// Remove attempts for the request this command saw answered.
     /// A new wait for the same clone can arrive before the unlink,
     /// so the dataset number alone cannot select the files to remove.
-    pub(crate) fn remove_answered(&self, answered: &RequestEntry) {
+    pub(crate) fn remove_answered(
+        &self,
+        answered: &RequestEntry,
+    ) {
         let Ok(folder) = open_requests(&self.directory, self.account) else {
             return;
         };
@@ -240,7 +243,10 @@ impl UnansweredRequests {
         });
         let mut taken: Vec<(EntryName, RequestEntry)> = Vec::<(EntryName, RequestEntry)>::new();
         for name in numbered {
-            if taken.last().is_some_and(|(found, _)| return found.guid == name.guid) {
+            if taken
+                .last()
+                .is_some_and(|(found, _)| return found.guid == name.guid)
+            {
                 continue;
             }
             if let Ok(entry) = read_at(&folder, &self.directory, self.account, name) {

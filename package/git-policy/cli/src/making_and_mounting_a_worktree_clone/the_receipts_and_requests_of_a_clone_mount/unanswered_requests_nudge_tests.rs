@@ -198,7 +198,10 @@ fn the_first_claim_takes_the_number_past_the_waiting_entry() {
         .record_the_request(&waiting())
         .expect("the control plants the waiting entry");
     let first = claim_the_next_attempt(&requests, original, &waiting());
-    let (observed, current) = requests.the_entries().pop().expect("the winning claim is readable");
+    let (observed, current) = requests
+        .the_entries()
+        .pop()
+        .expect("the winning claim is readable");
     let second = claim_the_next_attempt(&requests, observed, &current);
     assert_eq!(
         first,
@@ -276,7 +279,8 @@ fn a_helper_killed_before_it_records_leaves_the_claim_and_the_attempt_under_it()
     let under: EntryName = requests
         .record_the_request(&waiting())
         .expect("the control plants the waiting entry");
-    let claim: EntryName = claim_the_next_attempt(&requests, under, &waiting()).expect("the claim wins");
+    let claim: EntryName =
+        claim_the_next_attempt(&requests, under, &waiting()).expect("the claim wins");
     let mut helper: std::process::Command = std::process::Command::new("/usr/bin/sleep");
     helper.arg("60");
     let mut child: std::process::Child =
@@ -304,8 +308,8 @@ fn a_helper_killed_before_it_records_leaves_the_claim_and_the_attempt_under_it()
         "the attempt the reader takes names the request that still waits"
     );
     assert_ne!(held[0].0, under);
-    let next: EntryName =
-        claim_the_next_attempt(&requests, held[0].0, &held[0].1).expect("the next claim takes a free name");
+    let next: EntryName = claim_the_next_attempt(&requests, held[0].0, &held[0].1)
+        .expect("the next claim takes a free name");
     assert_eq!(
         next.attempt, 3,
         "the next claim takes the number one past the highest name present"
@@ -320,7 +324,9 @@ fn a_helper_killed_before_it_records_leaves_the_claim_and_the_attempt_under_it()
 #[test]
 fn a_common_directory_the_command_cannot_write_in_claims_nothing() {
     let requests: UnansweredRequests = folder("nudge-read-only");
-    let observed = requests.record_the_request(&waiting()).expect("the control records the wait");
+    let observed = requests
+        .record_the_request(&waiting())
+        .expect("the control records the wait");
     let _closed = std::fs::set_permissions(
         requests.path(),
         std::os::unix::fs::PermissionsExt::from_mode(0o500),
