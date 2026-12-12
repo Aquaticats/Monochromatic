@@ -287,6 +287,8 @@ This estimate excludes the next worker.
 Codex requested a `c3-32` pool at 17:31:47 UTC.
 The job shared its Cargo downloads and builds across revisions.
 The process watching the worker collected 58 adopted children.
+The [Cargo timeout controls](../troubleshooting/cargo-shadow-git-timeout-tests-leave-a-sleeper-in-the-process-group.md)
+show why the container's first process must collect exited children while the job runs.
 The job succeeded and the test namespace was gone before the pool was removed.
 OVHcloud reported no nodes or pools.
 Codex removed this worker's local credentials.
