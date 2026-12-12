@@ -11803,8 +11803,9 @@ The pin that check reads is root's record at
 one JSON object whose `version` is `v1`,
 whose `kind` is `user-cache-pin`,
 whose `source` is the dataset's own name,
-and whose `root-inode` and `device` are the mount's two numbers,
-at mode `0644`.
+and whose `root-inode` and `device` are quoted decimal strings for the mounted root's inode and device number.
+The reader refuses JSON numbers for either field.
+The file belongs to root and has mode `0644`.
 No release ships the setup that writes it
 (plan step 19,
 and `zfs-root --help` says the same of the setup it names),

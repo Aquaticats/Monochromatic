@@ -3055,7 +3055,9 @@ and a person who needs one writes that file by hand as root before the removal:
 `version` `v1`,
 `kind` `user-cache-pin`,
 `source` the dataset's own name,
-`root-inode` and `device` the mount's two numbers.
+`root-inode` and `device` the verified mount root's inode and device number as quoted decimal strings.
+Use the cache record procedure in `doc/runbook/zfs-checkout-migration-and-boot-setup.md`
+to check the mount and write the file before retrying.
 A promoted clone,
 or a clone whose recorded identities the pool no longer answers,
 is refused with the check that stopped it and the object it named,

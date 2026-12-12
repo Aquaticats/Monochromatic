@@ -537,6 +537,8 @@ The installed unit writer and `record-checkout` do not write the cache record.
 The [cache decision](../decision/cli-git-zfs-staging-under-cache.md) requires both the dataset source
 and the inode of its mounted root.
 The device number describes the mount in this boot and may change.
+Keep the JSON quotes around the inode and device number in the `printf` command.
+The reader requires decimal strings for both fields and refuses bare numbers.
 
 In a trusted root Bash shell,
 start in the mounted checkout owned by the account that will remove the worktrees.
