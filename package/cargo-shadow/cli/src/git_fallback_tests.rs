@@ -743,7 +743,9 @@ fn a_git_that_outlives_its_bound_is_stopped_and_named() {
     // Typed binding: `environment: NativeEnvironment`.
     let mut environment: NativeEnvironment = controlled(&fixture);
     let directory = scratch();
-    environment.git.program = script(directory.path(), "slow-git", "sleep 5");
+    // Replace the shell so the timeout only needs to reap its own child.
+    // `bounded_run_tests` separately checks descendants left by a command.
+    environment.git.program = script(directory.path(), "slow-git", "exec sleep 5");
     environment.git.bound = Duration::from_millis(300);
     let started = Instant::now();
 
@@ -1138,8 +1140,10 @@ fn a_timeout_in_the_sequential_fallback_is_reported_not_skipped() {
     include_with(&fixture, "");
     let directory = scratch();
     // Macro `format!`: builds or prints text (or a list) from a template.
+    // The upstream query itself outlives the bound. A second process would
+    // also test whether the surrounding container collects an orphan.
     let body = format!(
-        "case \"$1\" in\n  cat-file) head -n 1 >/dev/null; echo '{second} commit 100'; exit 128;;\n  rev-parse) case \"$*\" in *upstream*) sleep 5;; *) echo {second};; esac;;\nesac",
+        "case \"$1\" in\n  cat-file) head -n 1 >/dev/null; echo '{second} commit 100'; exit 128;;\n  rev-parse) case \"$*\" in *upstream*) exec sleep 5;; *) echo {second};; esac;;\nesac",
         second = fixture.second
     );
     // Borrow `&fixture`: lends the value without copying or giving it away.
