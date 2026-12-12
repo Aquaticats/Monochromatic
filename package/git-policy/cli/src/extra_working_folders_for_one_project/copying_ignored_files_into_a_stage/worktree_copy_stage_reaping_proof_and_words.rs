@@ -199,10 +199,11 @@ pub(crate) fn provenance_of(
 /// Why:
 ///   The person reads which folder stands,
 /// why nothing in it was changed,
-/// and how to remove it,
-/// so a kept folder never waits for something the wrapper will not do.
+/// and when to leave it alone.
+/// A plain copy has no add record and its owner can still be writing.
+/// Only an add gets the instructions for removing an interrupted add's folder.
 ///
-/// What the person may do is said as three facts the code makes true:
+/// What the person may do with an add's folder follows from these facts:
 /// every command of the repository reads this name,
 /// the folder's own directories are made writable first and its files need not be,
 /// so a plain `rm -r` can fail on one,
@@ -211,12 +212,20 @@ pub(crate) fn provenance_of(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// `the stage ${path} was left by an interrupted \`git worktree add\` and was not changed: ${reason}; when no command is finishing a copy into that worktree, make its directories writable and remove it: chmod and then rm, or btrfs subvolume delete when it is a snapshot`
+/// if (!ofAnAdd) return `The copy of ignored files at ${path} was kept. ${reason}. Check for a writer first.`;
+/// return howToRemoveAnInterruptedAdd(path, reason);
 /// ```
 pub(crate) fn kept_stage_words(
     container: &Path,
+    of_an_add: bool,
     reason: &str,
 ) -> String {
+    if !of_an_add {
+        return format!(
+            "monochromatic-git-policy-cli: the staging folder {} for a copy of ignored files was not changed because {reason}. Leave the folder and its claim in place while a copy may be running. Check for a running copy and save any files you need before removing the folder.",
+            quote(container.to_string_lossy().as_ref())
+        );
+    }
     let quoted: String = crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(container);
     return format!(
         "monochromatic-git-policy-cli: the stage {} was left by an interrupted `git worktree add` and was not changed: {reason}; when no `git` command of this repository is finishing a copy into that worktree, make its directories writable and remove it yourself: `chmod -R u+w -- {quoted}` and then `rm -r -- {quoted}`, or `btrfs subvolume delete -- {quoted}` when it is a snapshot.",
@@ -231,18 +240,20 @@ pub(crate) fn kept_stage_words(
 ///   A stage a plain copy fills has no record of the object its creation made,
 /// so the person reads the other fact that decides it:
 /// which process made the folder and what this command could make of it,
-/// with the one command left to them.
+/// so a live copy is left alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// keptStageWords(container, `the process that made it, process ${pid}, still runs, and no record of the object its creation made stands beside its claim`)
+/// keptStageWords(container, ofAnAdd, `the process that made it, process ${pid}, still runs, and no record of the object its creation made stands beside its claim`)
 /// ```
 pub(crate) fn kept_stage_of_a_live_maker_words(
     container: &Path,
+    of_an_add: bool,
     pid: i64,
 ) -> String {
     return kept_stage_words(
         container,
+        of_an_add,
         format!(
             "the process that made it, process {pid}, still runs, and no record of the object its creation made stands beside its claim"
         )
@@ -256,14 +267,15 @@ pub(crate) fn kept_stage_of_a_live_maker_words(
 ///   The person reads what could not be compared and,
 /// where the record names one,
 /// which process to look for,
-/// so the one command left to them is taken with both facts in hand.
+/// so they can check for a live copy before changing the folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// keptStageWords(container, `nothing shows whether the process that made it, process ${pid}, still runs: ${reason}, and no record of the object its creation made stands beside its claim`)
+/// keptStageWords(container, ofAnAdd, `nothing shows whether the process that made it, process ${pid}, still runs: ${reason}, and no record of the object its creation made stands beside its claim`)
 /// ```
 pub(crate) fn kept_stage_of_an_unjudged_maker_words(
     container: &Path,
+    of_an_add: bool,
     pid: Option<i64>,
     reason: &str,
 ) -> String {
@@ -275,6 +287,7 @@ pub(crate) fn kept_stage_of_an_unjudged_maker_words(
     };
     return kept_stage_words(
         container,
+        of_an_add,
         format!("{caused}, and no record of the object its creation made stands beside its claim")
             .as_str(),
     );
@@ -328,18 +341,20 @@ pub(crate) fn kept_stage_of_an_unjudged_filling_command_words(
 /// and a refusal is not the command's own failure:
 /// the person reads what stands there,
 /// why it stood,
-/// and the commands that remove it once they can.
+/// and how to proceed with this kind of copy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// keptStageWords(container, `removing it was refused, so it stands as it was (${cause})`)
+/// keptStageWords(container, ofAnAdd, `removing it was refused, so it stands as it was (${cause})`)
 /// ```
 pub(crate) fn kept_stage_that_could_not_be_removed_words(
     container: &Path,
+    of_an_add: bool,
     cause: &str,
 ) -> String {
     return kept_stage_words(
         container,
+        of_an_add,
         format!("removing it was refused, so it stands as it was ({cause})").as_str(),
     );
 }

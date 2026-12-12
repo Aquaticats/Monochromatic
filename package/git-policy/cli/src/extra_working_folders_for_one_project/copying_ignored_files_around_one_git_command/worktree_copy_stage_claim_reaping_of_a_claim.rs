@@ -168,6 +168,7 @@ pub(crate) fn reap_the_stage_of_one_claim(
                 Err(error) => {
                     notices.push(kept_stage_that_could_not_be_removed_words(
                         container,
+                        of_an_add,
                         error.0.as_str(),
                     ));
                     stage_stays = true;
@@ -175,7 +176,7 @@ pub(crate) fn reap_the_stage_of_one_claim(
             },
             Provenance::Gone => {}
             Provenance::Unproved(reason) => {
-                notices.push(kept_stage_words(container, reason.as_str()));
+                notices.push(kept_stage_words(container, of_an_add, reason.as_str()));
                 stage_stays = true;
             }
             // A stage a plain copy fills has no record of the object its creation made at all, so what decides
@@ -190,6 +191,7 @@ pub(crate) fn reap_the_stage_of_one_claim(
                     if proved.as_path() != container {
                         notices.push(kept_stage_words(
                             container,
+                            of_an_add,
                             "the claim now names another folder, so the maker it describes cannot authorize removing this one",
                         ));
                         return Ok(());
@@ -225,6 +227,7 @@ pub(crate) fn reap_the_stage_of_one_claim(
                         Err(error) => {
                             notices.push(kept_stage_that_could_not_be_removed_words(
                                 container,
+                                of_an_add,
                                 error.0.as_str(),
                             ));
                             stage_stays = true;
@@ -234,7 +237,7 @@ pub(crate) fn reap_the_stage_of_one_claim(
                 MakerStanding::Running {
                     pid,
                 } => {
-                    notices.push(kept_stage_of_a_live_maker_words(container, pid));
+                    notices.push(kept_stage_of_a_live_maker_words(container, of_an_add, pid));
                     stage_stays = true;
                 }
                 MakerStanding::Unjudged {
@@ -243,6 +246,7 @@ pub(crate) fn reap_the_stage_of_one_claim(
                 } => {
                     notices.push(kept_stage_of_an_unjudged_maker_words(
                         container,
+                        of_an_add,
                         pid,
                         reason.as_str(),
                     ));

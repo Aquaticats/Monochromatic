@@ -265,7 +265,10 @@ fn check_plain_copy_without_a_proved_maker(name: &str, owner_line: &str, reason:
             return notice.contains(claim.container().to_string_lossy().as_ref())
                 && notice.contains(reason)
                 && notice.contains("copy of ignored files")
-                && !notice.contains("worktree add");
+                && !notice.contains("worktree add")
+                && !notice.contains("chmod")
+                && !notice.contains("rm -r")
+                && !notice.contains("subvolume delete");
         }),
         "name the plain copy and the missing evidence without claiming a worktree add: {notices:?}"
     );
