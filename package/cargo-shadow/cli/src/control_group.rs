@@ -341,6 +341,54 @@ impl ControlGroup {
     }
 
     /// What:
+    /// `#[cfg(test)] pub(crate) fn made_in(parent: PathBuf, name: String) -> io::Result<ControlGroup>` is a scope whose
+    /// directory a control made and filled itself.
+    /// Why:
+    /// What the files of a group answer while the group is removed,
+    /// and what a write into its `cgroup.kill` answers then,
+    /// cannot be staged inside a real scope:
+    /// the manager removes a group's directory the moment its last member leaves,
+    /// and no path of this host answers the error a removed group's own control file answers
+    /// (`doc/what-enodev-on-a-control-group-file-says-and-whether-descriptor-200-survives-a-scope-start-2026-12-01.md`,
+    /// "Fresh opens raced against removals").
+    /// The view and the namespace are this process's own,
+    /// so the check that makes an absence readable as emptiness answers for a made directory as it does for a planned scope.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static madeIn(parent: string, name: string): ControlGroup
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn made_in(
+        parent: PathBuf,
+        name: String,
+    ) -> io::Result<ControlGroup> {
+        // What:     `view_of(&parent)?` asks the kernel for the mount id and inode of the directory the scope sits in.
+        // Why:      The absence check compares that view with the one the scope was planned in, and a control's directory is
+        //           planned here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const parentView = viewOf(parent)
+        // ```
+        let parent_view: View = view_of(&parent)?;
+        // What:     `Ok(ControlGroup { ... })` builds the scope, with the directory the manager would have made under that name.
+        // Why:      The stop reads and writes the files of `directory`, so a control points it at the directory it filled.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { name, directory: `${parent}/${name}.scope`, parent, parentView, namespace: namespaceId() }
+        // ```
+        return Ok(ControlGroup {
+            directory: parent.join(format!("{name}.scope")),
+            name,
+            parent,
+            parent_view,
+            namespace: namespace_id()?,
+        });
+    }
+
+    /// What:
     /// `pub(crate) fn directory(&self) -> &Path` is the scope's directory.
     /// Why:
     /// Tests and the record name it.

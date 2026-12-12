@@ -168,6 +168,20 @@ pub(crate) mod listing;
 pub(crate) mod report;
 
 /// What:
+/// `mod kill_file_error_tests;` declares the controls of what a stop says when its `cgroup.kill` write answers an error.
+/// Why:
+/// That line was read on a real build while nothing was signalled,
+/// and the states it must be kept for and dropped for are a subject of their own;
+/// `#[path]` keeps its file beside this one and named for what it holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a sidecar test file next to the module it tests
+/// ```
+#[cfg(test)]
+#[path = "control_group_stop_kill_file_error_tests.rs"]
+mod kill_file_error_tests;
+/// What:
 /// `#[cfg(test)] mod leftover_tests;` declares the controls of the leftovers a stop of a scope can report.
 /// Why:
 /// Each of them reaches the decision `refusal_of_scope` makes,
@@ -532,10 +546,7 @@ impl ControlGroup {
                     return Ok(StopReport::absent(elapsed_since(reading, started)));
                 }
                 // The signal pass below does the stopping when the kill file cannot be written.
-                Err(error) => eprintln!(
-                    "{WARNING_LEAD}cgroup.kill of {} could not be written ({error}); signalling the members one by one",
-                    self.directory.display()
-                ),
+                Err(error) => eprintln!("{}", the_fallback_line(&self.directory, &error)),
             }
         }
         let events = match fs::File::open(self.directory.join("cgroup.events")) {
@@ -720,6 +731,35 @@ impl ControlGroup {
             Err(_) => None,
         };
     }
+}
+
+/// What:
+/// `fn the_fallback_line(directory: &Path, error: &io::Error) -> String` is the sentence a stop prints when it signals the
+/// members one by one because `cgroup.kill` could not be written.
+/// Why:
+/// The sentence names the write's own error,
+/// so it is built in one place and printed only where a signal is really sent;
+/// a control that reads the line a person reads compares it with this one build of it rather than with a copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theFallbackLine(directory: string, error: Error): string
+/// ```
+fn the_fallback_line(
+    directory: &Path,
+    error: &io::Error,
+) -> String {
+    // What:     `format!("...")` builds the one line, with the scope's directory and the write's error in it.
+    // Why:      A person who reads it needs both: which scope, and what the kernel or the file system answered.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `${WARNING_LEAD}cgroup.kill of ${directory} could not be written (${error}); signalling the members one by one`
+    // ```
+    return format!(
+        "{WARNING_LEAD}cgroup.kill of {} could not be written ({error}); signalling the members one by one",
+        directory.display()
+    );
 }
 
 /// What:
