@@ -102,7 +102,7 @@ The Sanoid timer was active.
 The noon UTC snapshot exposed the checkout's `.git/HEAD` and `package/git-policy/cli/Cargo.toml`.
 Its `AGENTS.md` matched the working copy by SHA-256.
 This checks a sample on the same pool.
-A whole restore and an off-machine copy remain unverified.
+This check alone did not verify a restore or an independent copy.
 
 The home section and `template_home` in `/etc/sanoid/sanoid.conf` did not set `recursive`.
 The installed defaults leave it empty.
@@ -146,6 +146,62 @@ The decision on [lost events](../decision/cli-git-zfs-lost-event-triggers-hook-n
 keeps the check for missed events off the service bus.
 The [key loader check](../../package/git-policy/cli/SPEC.md) uses a read-only query for that separate purpose.
 No change to either check follows from this observation.
+
+### Restore the tracked tree and check the independent copy at 2026-12-12T20:08:54+00:00
+
+Codex verified a disposable restore.
+The workstation move remains unapproved.
+This check changed no backup schedule or dataset policy.
+
+The local `autosnap_2026-12-12_20:00:03_hourly` snapshot recorded `main` at `626d29a0d2`.
+Codex took the list of tracked paths from that commit and restored their actual working files from the snapshot.
+The restore never followed symbolic links.
+A separate comparison read all 38,781 paths again and matched every byte,
+link target and executable flag to the snapshot.
+The content and link targets totalled 954,790,373 bytes.
+
+The comparison with Git counted 34,371 ordinary blobs,
+139 executable files,
+2,521 symbolic links and 1,746 Git LFS payloads.
+The SHA-256 and size of each LFS payload reproduced its committed pointer.
+Four working files differed from the raw Git blobs.
+
+- The two changed IDE files and `toolchain.lock.json` matched the live edits.
+- The Markdown boundary fixture under `package/linter/monochromatic-lint.fuzz` matched after CRLF normalization.
+
+Changing an ordinary file,
+an LFS payload,
+an executable flag or a link target in the restore made the corresponding check fail.
+This check excluded `.git`,
+untracked files,
+ignored data and nested datasets.
+It does not exercise a pool rollback or a full system restore.
+
+The installed Kopia configuration names a filesystem at `/mnt/pcloud/rclone`.
+That mount was absent.
+Codex used the configured rclone remote in a private mount namespace.
+The kernel reported a read-only mount,
+Kopia reported `Read-only: true`,
+and automatic maintenance and actions were disabled for these reads.
+The backup timer remained disabled.
+
+Across all hosts,
+`kopia snapshot list --all --show-identical --incomplete --json` listed 51 checkout records.
+The query checked the exact checkout,
+the account's home directory and the filesystem root.
+No newer backup of those paths appeared.
+The newest checkout record ended at `2026-11-09T05:04:08.860282204Z`.
+Its error and ignored error counters were zero.
+Codex restored `AGENTS.md` and `package/git-policy/cli/Cargo.toml` to a private folder.
+Their content matched Git at `eac193b07c` byte for byte.
+The private mount,
+temporary configuration,
+cached index and restore copies were removed.
+
+The independent sample establishes recovery of those older files only.
+It does not protect the changes since November 9.
+Keep the pre-migration snapshot and the original checkout until the checks in
+[the migration procedure](zfs-checkout-migration-and-boot-setup.md) pass.
 
 ## Steps
 
