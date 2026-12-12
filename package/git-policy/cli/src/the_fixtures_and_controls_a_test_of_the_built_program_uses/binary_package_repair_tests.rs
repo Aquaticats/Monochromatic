@@ -1529,10 +1529,16 @@ fn a_failing_pnpm_never_fails_the_add() {
     let printed: String = stderr_of(&created);
     let line: &str = printed
         .lines()
-        .find(|line: &&str| {
-            return line.contains(REPAIRED_WORDS);
-        })
+        .find(|line: &&str| return line.contains("package-manager state of"))
         .expect("one line about the repair");
+    assert!(
+        !line.contains(REPAIRED_WORDS),
+        "the add handed over a relink that fails, so it cannot report working packages: {line}"
+    );
+    assert!(
+        line.contains("queued") && line.contains("relink-") && line.contains("claimed"),
+        "the add names the record and where to check what became of it: {line}"
+    );
     assert!(line.contains("pnpm"), "{line}");
     assert!(
         line.contains(fixture.root.join("one").to_str().expect("utf8")),
