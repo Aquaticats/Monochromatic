@@ -1893,13 +1893,14 @@ fn the_units_processes(unit: &str) -> Vec<u32> {
 ///  and outside its control group,
 ///  which is what makes it a holder the removal may end,
 ///  and it has to hold the clone through a path so the removal's read finds it.
-///  The manager's command ends by itself once the unit runs,
-///  so the arm owns it and reaps it here rather than in a second program.
+///  A cgroup can already list a child whose working directory is still `/`.
+///  The guest's `systemd-run --service-type=exec` reports success after the change
+///  of directory and successful execution of `sleep`. Read the unit's process then.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const started = spawn('/usr/bin/systemd-run', ['--unit', unit, '--collect', '--working-directory', slot, 'sleep', '600']);
-/// const pid = waitForTheUnit(unit);
+/// await startService({ unit, type: 'exec', cwd: slot, program: 'sleep', args: [A_HOLDERS_OWN_END] });
+/// const [pid] = theUnitsProcesses(unit);
 /// ```
 fn a_holder_in_a_unit_of_its_own(slot: &Path) -> u32 {
     let mut command: Command = Command::new(THE_UNIT_MAKER);
@@ -1908,6 +1909,7 @@ fn a_holder_in_a_unit_of_its_own(slot: &Path) -> u32 {
         THE_ENDABLE_HOLDERS_UNIT,
         "--collect",
         "--quiet",
+        "--service-type=exec",
         "--working-directory",
         shown(slot),
         "sleep",
@@ -1920,17 +1922,6 @@ fn a_holder_in_a_unit_of_its_own(slot: &Path) -> u32 {
     let mut started: Child = spawn_owned(&mut command).unwrap_or_else(|error| {
         panic!("the guest's own manager is asked for a unit of its own: {error}")
     });
-    let deadline: Instant = Instant::now() + THE_UNITS_OWN_DEADLINE;
-    let mut held: Option<u32> = None;
-    while Instant::now() < deadline {
-        held = the_units_processes(THE_ENDABLE_HOLDERS_UNIT)
-            .first()
-            .copied();
-        if held.is_some() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
     if !wait_for_the_manager_client(&mut started) {
         let (word, _gone): (String, bool) = what_became_of(&mut started);
         panic!(
@@ -1938,13 +1929,17 @@ fn a_holder_in_a_unit_of_its_own(slot: &Path) -> u32 {
             THE_UNITS_OWN_DEADLINE.as_secs_f64()
         );
     }
-    let Some(pid) = held else {
-        panic!(
-            "the guest's own manager gave a task of this account a unit of its own within {} s: {THE_UNIT_MAKER} finished and {THE_ENDABLE_HOLDERS_UNIT}.service lists no task",
-            THE_UNITS_OWN_DEADLINE.as_secs_f64()
-        );
+    let status: std::process::ExitStatus = started.wait().expect("the manager client's exit status");
+    assert!(
+        status.success(),
+        "{THE_UNIT_MAKER} could not start sleep in {} for {THE_ENDABLE_HOLDERS_UNIT}.service ({status})",
+        slot.display()
+    );
+    let tasks: Vec<u32> = the_units_processes(THE_ENDABLE_HOLDERS_UNIT);
+    let [pid] = tasks.as_slice() else {
+        panic!("{THE_ENDABLE_HOLDERS_UNIT}.service should hold sleep alone after exec, found {tasks:?}");
     };
-    return pid;
+    return *pid;
 }
 
 /// What:
