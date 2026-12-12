@@ -29,6 +29,7 @@ use crate::world::{
     SECOND_TRIED_PATH,
     SHADOW_BINARY,
     SIGTERM_NUMBER,
+    World,
     a_path_whose_first_entry_is_not_text,
     a_pnpm_the_kernel_will_not_start,
     expected_version_line,
@@ -450,6 +451,183 @@ fn with_no_real_pnpm_on_path_it_exits_127_after_the_warning() {
     assert!(stderr.contains("left-pad"));
     assert!(stderr.contains("no real pnpm found on PATH"));
     assert_eq!(output.status.code(), Some(127));
+}
+
+/// What:
+/// `const EMPTY_ENTRY_FOLDER: &str = "entry-empty";` names the `PATH` folder a control below puts behind the shadow's
+/// own link and leaves empty.
+/// Why:
+/// The reported run met a folder that exists and holds no `pnpm` at all,
+/// which is a different fixture from a folder that is not there,
+/// and the closing line of the warning has to be true in both.
+const EMPTY_ENTRY_FOLDER: &str = "entry-empty";
+
+/// What:
+/// `fn an_empty_folder_behind_the_shadow(world: &World) -> PathBuf` makes a folder in the world's scratch root that
+/// holds nothing, and answers its path.
+/// Why:
+/// A lookup that passes the shadow's own link and then an empty folder finds no program,
+/// so the warning a person sees there is followed by the shadow's own missing-tool line rather than by pnpm.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const anEmptyFolderBehindTheShadow = (world: World): string => { const folder = join(dirname(world.shadowDirectory), EMPTY_ENTRY_FOLDER); mkdirSync(folder, { recursive: true }); return folder; };
+/// ```
+fn an_empty_folder_behind_the_shadow(world: &World) -> PathBuf {
+    // What: the folder sits beside the folder the shadow's own link is in, so the `PATH` a control builds is the
+    //       world's whole list of entries and its scratch guard deletes this folder too.
+    // Why: a folder made anywhere else would have to be removed by the test itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = join(dirname(world.shadowDirectory), EMPTY_ENTRY_FOLDER);
+    // ```
+    let folder: PathBuf = world
+        .shadow_directory
+        .parent()
+        .expect("the shadow folder stands under the world folder")
+        .join(EMPTY_ENTRY_FOLDER);
+    std::fs::create_dir_all(&folder).expect("make an empty folder on PATH");
+    // What: `folder` is handed back as the entry a `PATH` list names.
+    // Why: the caller puts this one behind the shadow's own link.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return folder;
+    // ```
+    return folder;
+}
+
+/// What:
+/// `fn the_statuses_a_warning_names() -> String` is the part of the closing line that says which statuses end a command
+/// when no real pnpm was found or started,
+/// built from the same two constants the shadow exits with.
+/// Why:
+/// The warning used to promise that pnpm runs anyway;
+/// a run that could not find a real pnpm printed that promise and then ended 127 with nothing of pnpm run,
+/// so the corrected closing line has to name both endings and a control has to read the numbers the code uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theStatusesAWarningNames = (): string => `${NOT_FOUND_EXIT_CODE} (no real pnpm found) or ${EXEC_FAILED_EXIT_CODE} (a pnpm that could not be started)`;
+/// ```
+fn the_statuses_a_warning_names() -> String {
+    // What: `format!` fills the two placeholders with the two status constants, and the text of each meaning follows
+    //       in parentheses.
+    // Why: a control compares this with what the built shadow printed, so neither side writes a number of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `${NOT_FOUND_EXIT_CODE} (no real pnpm found) or ${EXEC_FAILED_EXIT_CODE} (a pnpm that could not be started)`;
+    // ```
+    return format!(
+        "{NOT_FOUND_EXIT_CODE} (no real pnpm found) or {EXEC_FAILED_EXIT_CODE} (a pnpm that could not be started)"
+    );
+}
+
+/// What:
+/// `fn the_warning_makes_no_promise_of_a_start_when_the_search_finds_no_pnpm()` is the control of the reported run:
+/// a pnpm workspace holding one literal version,
+/// a `PATH` of this shadow's own link and then a folder that holds nothing,
+/// and the words the shadow prints before it says no real pnpm was found.
+/// Why:
+/// The warning promised `pnpm runs anyway` and `pnpm runs next with its own arguments and its own exit status`,
+/// and both lines preceded the missing-tool line and status `127`
+/// (measured 2026-12-11T21:14:00-05:00 against the release binary of commit `c86c932603`).
+/// A reader who acts on that advice is told a command ran that never started,
+/// so this control fails unless the warning states the conditional instead.
+#[test]
+fn the_warning_makes_no_promise_of_a_start_when_the_search_finds_no_pnpm() {
+    let world = make_world();
+    write_workspace(&world, LITERAL);
+    let empty: PathBuf = an_empty_folder_behind_the_shadow(&world);
+    let path: String = path_of(&[&world.shadow_directory, &empty]);
+
+    let output = run_shadow(&world, &path, &["install"], 0);
+    let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+
+    assert!(stderr.contains("left-pad"), "the warning stopped naming the finding: {stderr}");
+    // What: the two sentences the warning used to promise with, which a command that never started contradicts.
+    // Why: the whole point of this control is that neither promise survives this state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(stderr).not.toContain('runs anyway');
+    // expect(stderr).not.toContain('pnpm runs next with its own arguments and its own exit status');
+    // ```
+    assert!(
+        !stderr.contains("runs anyway"),
+        "the warning still promises that pnpm runs: {stderr}"
+    );
+    assert!(
+        !stderr.contains("pnpm runs next with its own arguments and its own exit status"),
+        "the warning still promises a start with pnpm's own arguments and status: {stderr}"
+    );
+    assert!(
+        stderr.contains(&the_statuses_a_warning_names()),
+        "the warning does not say which statuses end a command that never reached pnpm: {stderr}"
+    );
+    assert!(
+        stderr.contains("no real pnpm found on PATH"),
+        "the missing-tool line is gone: {stderr}"
+    );
+    assert_eq!(
+        output.status.code(),
+        Some(NOT_FOUND_EXIT_CODE),
+        "the command did not end with the status of a search that found nothing: {stderr}"
+    );
+    assert!(
+        output.stdout.is_empty(),
+        "something of pnpm ran and printed: {}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+}
+
+/// What:
+/// `fn the_warning_says_what_a_started_pnpm_gets_and_pnpm_keeps_its_own_status()` is the other arm of the same
+/// control:
+/// the same workspace and warning with a stand-in real pnpm behind the shadow's link on `PATH`.
+/// Why:
+/// The corrected closing line may only narrow the promise to the case where a real pnpm is found and started,
+/// so this arm shows that a found pnpm still receives the caller's arguments untouched and keeps its own status.
+/// Without it a warning that promised nothing at all would pass the arm above.
+#[test]
+fn the_warning_says_what_a_started_pnpm_gets_and_pnpm_keeps_its_own_status() {
+    let world = make_world();
+    write_workspace(&world, LITERAL);
+    let path: String = path_of(&[&world.shadow_directory, &world.fake_directory]);
+
+    let output = run_shadow(
+        &world,
+        &path,
+        &["install", "--frozen-lockfile"],
+        DISTINCT_EXIT_CODE,
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+
+    assert!(stderr.contains("left-pad"), "the warning stopped naming the finding: {stderr}");
+    assert!(
+        stderr.contains("advice only"),
+        "the closing line no longer says the warning is advice: {stderr}"
+    );
+    assert!(
+        stderr.contains("runs next with the caller's own arguments and its own exit status"),
+        "the closing line does not say what a start of pnpm gets: {stderr}"
+    );
+    assert!(
+        !stderr.contains("runs anyway"),
+        "the warning still promises that pnpm runs without naming when: {stderr}"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim_end(),
+        format!("{FAKE_MARKER} install --frozen-lockfile"),
+        "the real pnpm did not receive the caller's arguments untouched"
+    );
+    assert_eq!(
+        output.status.code(),
+        Some(DISTINCT_EXIT_CODE),
+        "the caller did not see pnpm's own exit status: {stderr}"
+    );
 }
 
 /// What:

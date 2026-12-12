@@ -3,6 +3,20 @@
 //! one prefixed line per finding,
 //! the closing rule.
 
+/// Imports the two statuses the closing line names,
+/// so a control reads the numbers the shadow exits with instead of writing them.
+/// Why:
+/// The corrected advice says what happens when no real `pnpm` was found or started,
+/// and the number it quotes there must be the number the code exits with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EXEC_FAILED_EXIT_CODE, NOT_FOUND_EXIT_CODE } from './constants';
+/// ```
+use crate::constants::{
+    EXEC_FAILED_EXIT_CODE,
+    NOT_FOUND_EXIT_CODE,
+};
 /// Imports the function and constants under test.
 use crate::report::{
     LINE_PREFIX,
@@ -85,12 +99,28 @@ fn the_report_never_names_the_wrapper() {
 }
 
 #[test]
-fn the_report_ends_with_the_rule_and_says_pnpm_still_runs() {
+fn the_report_ends_with_the_rule_and_promises_no_run_of_its_own() {
     let text: String = render_report(Path::new("/work"), &report_with(&["a/package.json"], &[]))
         .expect("a report");
 
     assert!(text.trim_end().ends_with(RULE_SUMMARY));
-    assert!(text.contains("pnpm runs anyway"));
+    // What: the two sentences the report used to promise with, and the truth it says instead.
+    // Why: a run that could find no real pnpm printed both promises and then ended 127 with nothing of pnpm run,
+    // so the closing line may only promise a start it then names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(text).toContain('advice only');
+    // expect(text).not.toContain('runs anyway');
+    // expect(text).not.toContain("pnpm runs next with its own arguments and its own exit status");
+    // ```
+    assert!(text.contains("advice only"));
+    assert!(!text.contains("runs anyway"));
+    assert!(!text.contains("pnpm runs next with its own arguments and its own exit status"));
+    assert!(RULE_SUMMARY.contains(&format!("{NOT_FOUND_EXIT_CODE} (no real pnpm found)")));
+    assert!(RULE_SUMMARY.contains(&format!(
+        "{EXEC_FAILED_EXIT_CODE} (a pnpm that could not be started)"
+    )));
 }
 
 #[test]
