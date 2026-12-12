@@ -412,7 +412,8 @@ at line 1525.
   the request names the pool and carries a `snaps` nvlist
   (the kernel's name/value list),
   not a recursive flag.
-- `ZFS_IOC_POOL_GET_PROPS` (`0x5a27`), added for the binding's pool GUID on 2026-12-11T19:22:13-05:00.
+- `ZFS_IOC_POOL_GET_PROPS` (`0x5a27`),
+  added for the binding's pool GUID on 2026-12-11T19:22:13-05:00.
   Read the persistent `guid.value` as a nonzero unsigned integer.
   The root dataset answers a different GUID to `OBJSET_STATS` under the same name.
   Importing the pool changes `load_guid` even if the pool itself has kept its identity.

@@ -79,7 +79,7 @@ generic property setter.
   boolean flags in the input list.
 - `ZFS_IOC_POOL_GET_PROPS` (`0x5a27`).
   `ZfsDevice::pool_guid` reads the storage pool's persistent `guid.value`.
-  It rejects a missing, mistyped or zero GUID.
+  The GUID must be a nonzero unsigned integer.
   The root dataset has the same name and its own GUID.
   Compare the result with `zpool get -H -o value guid <pool>`.
   The separate `load_guid` property changes on import.
