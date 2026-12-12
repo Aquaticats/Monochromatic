@@ -29,6 +29,8 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::StepGuard;
+/// Read only real `-C` operands, skipping empty paths and values of other options.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::directory_changes;
 /// Private exclusive files for standard input.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_scratch;
 /// Unique temporary names.
@@ -317,6 +319,36 @@ pub(crate) fn input_file(
 }
 
 /// What:
+///  A caller can leave an inherited directory it lacks permission to enter by name.
+/// Why:
+///  A redundant change of directory can fail before Git gets its absolute `-C`.
+///  Leave every change to Git in its original order.
+///  A relative first change or a request for a different starting directory still needs the supplied base.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const inherit = !omitGlobals && isAbsolute(firstChange) && cwd() === requestedDirectory;
+/// ```
+fn can_inherit_the_starting_directory(
+    context: &GitContext,
+    request: &GitRequest,
+) -> bool {
+    if request.without_prefix || context.global_prefix.is_empty() {
+        return false;
+    }
+    let changes: Vec<OsString> = directory_changes(context.global_prefix.as_slice());
+    let Some(first) = changes.first() else {
+        return false;
+    };
+    if !Path::new(first).is_absolute() {
+        return false;
+    }
+    return std::env::current_dir().is_ok_and(|here| {
+        return here.as_os_str() == request.cwd.as_os_str();
+    });
+}
+
+/// What:
 ///  Build the child command for one request.
 /// Why:
 ///   The prefix,
@@ -340,7 +372,9 @@ pub(crate) fn build_command(
         context.overlay.as_slice(),
         StartOwner::Wrapper,
     );
-    command.current_dir(request.cwd.as_path());
+    if !can_inherit_the_starting_directory(context, request) {
+        command.current_dir(request.cwd.as_path());
+    }
     for name in &request.unset {
         command.env_remove(name);
     }
