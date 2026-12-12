@@ -3501,61 +3501,73 @@ MVM_BACKEND=ovh mise exec -- node e2e/zfs-step-21-guest.ts destroy --name <guest
 ```
 ## The lost-event triggers' guest cases
 
-`lost-event-triggers-guest.ts` runs plan step 19's lost-event cases in a guest
-with a real `zfs-zed.service`:
+Use `e2e:lost-event-triggers` to check delivery and ordering through a real `zfs-zed.service`.
+The guest replays a request on start,
+drops unrelated events with and without a waiting caller,
+runs overlapping handlers,
+replaces a stale receipt and answers an unmount pending across a restart.
 
-- an event a ZED start replays,
-- a dropped event with nobody waiting,
-- a dropped event with a live caller,
-- two zedlets ZED forked at once,
-- a stale receipt,
-- and a pending unmount across a restart.
+The fixture uses the real event filter,
+run claim,
+pending mark and receipt writer.
+The body of each pass reads a request from `/opt/lost-events` and writes the receipt.
+See [the release checks][live-zed] for the separate test with an encrypted checkout and the real Git commands.
 
-The handler side is built ahead of the wiring that calls it,
-so the installed zedlet is this arm's own:
-`/etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets` runs one test
-of the crate's `native_binary` target,
-and that process reads the delivery ZED handed it,
-decides it through the released `the_root_modes_that_attach_and_unmount_zfs_clones`,
-and,
-when the event passes,
-runs the released `the_root_modes_that_attach_and_unmount_zfs_clones` around a stand-in pass
-that files the product's receipt.
-The stand-in is the pass's work alone:
-it reads the request the driver wrote under `/opt/lost-events`,
-because the sweep that reads a clone's intent property is plan step 8's.
-Everything else is the product's:
-the filter's rule and words,
-the device's folder under `/run`,
-its claim and its mark,
-and the receipt writer.
+### Prepare the test executable
 
-The fixture is the guest's own file-backed pool `zfsr9`:
-a clone parent,
-one clone under it,
-and a dataset outside the parent whose property change is the event the filter
-drops.
-The cases change only the guest's `/etc/zfs/zed.d`,
-its `zfs-zed.service` and its
-`/run`.
+Use a **trusted** native test archive for the source revision being checked.
+The driver runs its `native_binary` executable with `--list` on the host.
+The binary must run on both the host and the guest.
+The release executable has no Rust test entry points.
+Reuse a compatible archive.
+When one needs building,
+the existing `native:test:archive` task writes `target/verification/native-tests.tar.zst` in this package.
+Run the build where Cargo's cache is warm.
 
 ```sh
-# package/git-policy/cli: one throwaway guest for the whole arm
-MVM_BACKEND=ovh mise exec -- node e2e/lost-event-triggers-guest.ts all --name zfs-r9-lost-event-triggers --log-dir <dir>
+# From the repository root with an existing trusted archive
+mise run //package/git-policy/cli:e2e:lost-event-triggers -- check --test-archive "$archive"
 ```
 
-The evidence is `lost-event-arm.log`,
-which carries one `LOST-EVENT` line per case,
-and `lost-event-judge.log`,
-which carries the judge's claims and ends `LOST-EVENTS every case held`.
-The driver refuses a case log that lacks one of its lines and a judge that did
-not print the last one,
-so an arm that returned without running fails the run.
-`--keep-guest` keeps a failed run's guest to inspect.
+The host check needs no guest backend.
+It selects one executable under `target/`,
+requires both fully qualified test names and prints its SHA-256.
+Use an absolute path for an archive outside the package.
+Omit `--test-archive` to read this package's default archive.
+A matching digest confirms the transfer.
+It does not establish the source revision or the archive's origin.
 
-Its build runs detached (`e2e/adoption-guest-arms/detached-step.ts`),
-because a test build of this crate takes minutes in a guest,
-and its one plain `guest()` command is the judge above.
+### Run on a disposable guest
+
+```sh
+# From the repository root with a unique guest name and an absolute log folder
+MVM_BACKEND=ovh mise run //package/git-policy/cli:e2e:lost-event-triggers -- all \
+  --name "$guest" --log-dir "$logs" --test-archive "$archive"
+```
+
+`all` checks the archive before creating the machine.
+The shared recipe prepares OpenZFS.
+The driver pushes only the selected test executable and verifies its digest after installation.
+The guest must have no imported pool,
+existing handler or sweep state.
+It makes a file-backed pool named `zfsr9`.
+ZED reads the handler in `/opt/openzfs-2.4.4/etc/zfs/zed.d` on the recipe's build
+or `/etc/zfs/zed.d` with the distribution daemon.
+
+Inspect `lost-event-arm.log` for the case markers and delivery trace.
+Check `lost-event-judge.log` for exactly one passing judge and `LOST-EVENTS every case held`.
+See [diagnosing missing deliveries][guest-failures] for the negative controls.
+
+The individual steps are `create`,
+`prepare`,
+`arms`,
+`judge` and `destroy`.
+`all` destroys only a guest it created.
+`--keep-guest` retains it after success or failure.
+Use `destroy` with the same backend and guest name once inspection is over.
+
+[live-zed]: ../doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
+[guest-failures]: ../../../../doc/troubleshooting/git-zfs-ordering-guest-runs-no-tests-or-waits-for-a-completed-event.md
 
 ## The system unit's phase, its control's red, and a typed two-force removal against a held clone, 2026-11-30T08:04:56-05:00
 
