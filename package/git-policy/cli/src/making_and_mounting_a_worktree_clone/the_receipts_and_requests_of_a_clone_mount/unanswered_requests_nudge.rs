@@ -88,18 +88,18 @@ pub(crate) struct TheGaps {
 pub(crate) fn the_gaps() -> Option<TheGaps> {
     #[cfg(feature="test-only-switches")]
     return measurement_gaps(crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text);
-    #[cfg(not(feature="test-only-switches"))]
+    #[cfg(not(feature = "test-only-switches"))]
     return None;
 }
 
 /// The measured delays are inputs to a disposable fixture.
 /// No test delay is a release setting.
-#[cfg(feature="test-only-switches")]
-const FIRST_GAP:&str="CLI_GIT_TEST_ONLY_ZFS_RETRY_FIRST_MS";
-#[cfg(feature="test-only-switches")]
-const LONGEST_GAP:&str="CLI_GIT_TEST_ONLY_ZFS_RETRY_LONGEST_MS";
-#[cfg(feature="test-only-switches")]
-const WAIT_DELAY:&str="CLI_GIT_TEST_ONLY_ZFS_RETRY_WAIT_MS";
+#[cfg(feature = "test-only-switches")]
+const FIRST_GAP: &str = "CLI_GIT_TEST_ONLY_ZFS_RETRY_FIRST_MS";
+#[cfg(feature = "test-only-switches")]
+const LONGEST_GAP: &str = "CLI_GIT_TEST_ONLY_ZFS_RETRY_LONGEST_MS";
+#[cfg(feature = "test-only-switches")]
+const WAIT_DELAY: &str = "CLI_GIT_TEST_ONLY_ZFS_RETRY_WAIT_MS";
 
 /// What:
 /// Require all the measurement inputs and preserve the ordering of the backoff.
@@ -111,16 +111,22 @@ const WAIT_DELAY:&str="CLI_GIT_TEST_ONLY_ZFS_RETRY_WAIT_MS";
 /// ```ts
 /// if (first > longest || !first || !longest || !waitDelay) return undefined;
 /// ```
-#[cfg(feature="test-only-switches")]
-fn measurement_gaps(read:impl Fn(&str)->Option<String>)->Option<TheGaps>{
-    let duration=|name:&str|->Option<Duration>{
-        let millis=read(name)?.parse::<std::num::NonZeroU64>().ok()?;
+#[cfg(feature = "test-only-switches")]
+fn measurement_gaps(read: impl Fn(&str) -> Option<String>) -> Option<TheGaps> {
+    let duration = |name: &str| -> Option<Duration> {
+        let millis = read(name)?.parse::<std::num::NonZeroU64>().ok()?;
         return Some(Duration::from_millis(millis.get()));
     };
-    let first=duration(FIRST_GAP)?;
-    let longest=duration(LONGEST_GAP)?;
-    if first>longest{return None;}
-    return Some(TheGaps{first,longest,wait_delay:duration(WAIT_DELAY)?});
+    let first = duration(FIRST_GAP)?;
+    let longest = duration(LONGEST_GAP)?;
+    if first > longest {
+        return None;
+    }
+    return Some(TheGaps {
+        first,
+        longest,
+        wait_delay: duration(WAIT_DELAY)?,
+    });
 }
 
 /// What:
@@ -298,6 +304,6 @@ pub(super) fn offer_the_claim(
 mod tests;
 
 /// The measurement executable alone accepts explicitly chosen test delays.
-#[cfg(all(test,feature="test-only-switches"))]
+#[cfg(all(test, feature = "test-only-switches"))]
 #[path = "unanswered_requests_measurement_inputs_tests.rs"]
 mod measurement_inputs;
