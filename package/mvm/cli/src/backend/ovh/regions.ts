@@ -152,7 +152,7 @@ export function orderRegions({
  @example
  ```ts
  selectDefaultRegions({ details, endpointRoot: 'https://ca.api.ovh.com' });
- // ['bhs5', 'de1', 'gra11']
+ // ['BHS5', 'DE1', 'GRA11']
  ```
  */
 export function selectDefaultRegions({
@@ -228,8 +228,10 @@ export async function listDefaultRegions(): Promise<readonly string[]> {
  
  @example
  ```ts
- await resolveRegions('bhs5,gra9'); // ['bhs5', 'gra9']
- await resolveRegions(undefined);   // the project's own regions
+ // ['BHS5', 'GRA11']
+ await resolveRegions('BHS5,GRA11');
+ // The project's own regions
+ await resolveRegions(undefined);
  ```
  */
 export function resolveRegions(override?: string,): Promise<readonly string[]> {

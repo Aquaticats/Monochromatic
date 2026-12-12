@@ -2302,9 +2302,10 @@ as `MVM_VIRSH_COMMAND` does for libvirt.
 # newest plain Ubuntu image that size boots)
 mise run //package/mvm/cli:run -- --backend ovh create dev-01
 
+# Copy the region names exactly as listed by the project, including capitalization.
 # Pick a flavor and a region series (the first region with stock wins)
 mise run //package/mvm/cli:run -- --backend ovh create big \
-  --server-type b3-16 --location bhs5,gra9
+  --server-type b3-16 --location BHS5,GRA11
 
 # Run a command (over SSH), copy files (over SCP), open a shell, then destroy
 mise run //package/mvm/cli:run -- --backend ovh exec dev-01 -- uname -a

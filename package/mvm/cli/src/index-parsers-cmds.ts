@@ -111,7 +111,7 @@ const locationOption = optional(
     string({ metavar: 'LOCATION', },),
     {
       description:
-        message`Location: a Hetzner location series (e.g. fsn1,nbg1) or OVHcloud regions (e.g. bhs5); defaults to the Hetzner EU locations or every region of the OVHcloud project; ignored by the libvirt backend`,
+        message`Use Hetzner locations (fsn1,nbg1) or exact OVHcloud project region names (BHS5,GRA11) in order. Defaults to the Hetzner EU locations or the project’s available OVHcloud regions. The libvirt backend ignores this option.`,
     },
   ),
 );
