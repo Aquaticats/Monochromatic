@@ -879,34 +879,35 @@ fn abi_facts() -> AbiFacts {
     };
 }
 
-/// The pool's facts.
+/// What:
+///  Read the pool's own GUID through the guest's `zpool`.
+/// Why:
+///  Its root dataset answers under the same name with a different GUID.
+///  The helper checks the release's device read against OpenZFS's command output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const id = BigInt(run("zpool", ["get", "-Hp", "-o", "value", "guid", pool]));
+/// ```
 fn pool_facts() -> PoolFacts {
     let name: String = pool();
-    let device: ZfsDevice = ZfsDevice::open().expect("the device opens in the guest");
-    let reading: Reading<u64> =
-        match git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::reading_of(
-            device.objset_stats(name.as_str()).map_err(|error| {
-                return ReadFailure {
-                    said: error.to_string(),
-                    errno: error.errno(),
-                };
-            }),
-        ) {
-            Reading::Read(held) => Reading::Read(held.stats.dds_guid),
-            Reading::Missing {
-                why,
-            } => Reading::Missing {
-                why,
-            },
-            Reading::Unreadable {
-                why,
-            } => Reading::Unreadable {
-                why,
-            },
-        };
+    let mut command: Command = Command::new("zpool");
+    command.args(["get", "-Hp", "-o", "value", "guid", name.as_str()]);
+    let output: Output = output_of_within_bound(&mut command, AN_INSTALLING_COMMAND_CEILING)
+        .expect("zpool reads the guest pool's GUID");
+    assert!(
+        output.status.success(),
+        "zpool get guid {name} failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let guid: u64 = std::str::from_utf8(&output.stdout)
+        .expect("a pool GUID in decimal")
+        .trim()
+        .parse()
+        .expect("an unsigned pool GUID");
     return PoolFacts {
         pool: name,
-        reading,
+        reading: Reading::Read(guid),
     };
 }
 
