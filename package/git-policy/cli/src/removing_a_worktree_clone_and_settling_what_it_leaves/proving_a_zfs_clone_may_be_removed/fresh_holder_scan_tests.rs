@@ -69,8 +69,14 @@ fn the_scan_names_its_own_mount_and_every_holders_mount() {
     assert!(lines[1].contains("/srv/holder"));
     let scan = a_scan();
     let holder = &scan.holders[0];
-    assert!(lines[1].contains(holder.task.to_string_lossy().as_ref()), "{lines:?}");
-    assert!(lines[1].contains(&format!("mount {}", holder.mounts[0].mount_id)), "{lines:?}");
+    assert!(
+        lines[1].contains(holder.task.to_string_lossy().as_ref()),
+        "{lines:?}"
+    );
+    assert!(
+        lines[1].contains(&format!("mount {}", holder.mounts[0].mount_id)),
+        "{lines:?}"
+    );
 }
 
 #[test]
@@ -86,7 +92,9 @@ fn a_clear_scan_prints_nothing() {
 fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
     let mut scan = a_scan();
     let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("unmount-scan-for-the-receipt");
-    let owner = std::fs::metadata(&root).expect("the temporary result folder").uid();
+    let owner = std::fs::metadata(&root)
+        .expect("the temporary result folder")
+        .uid();
     let files = ScanFile::at(root, owner);
     let expected = ExpectedUnmount {
         clone_guid: scan.dataset,
@@ -114,17 +122,26 @@ fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
             &files, expected.clone_guid, &expected.nonce, name,
         );
     };
-    assert!(check(&source).expect_err("missing report").contains(unavailable));
+    assert!(
+        check(&source)
+            .expect_err("missing report")
+            .contains(unavailable)
+    );
     let holder = scan.holders[0].clone();
     let task = holder.task.display().to_string();
     let mut extra = holder.mounts[0].clone();
     extra.mount_id += 1;
     extra.mount_point = PathBuf::from("/srv/other\nline");
     scan.holders[0].mounts.push(extra);
-    files.publish_the_scan_file(&scan).expect("the test account owns the result folder");
+    files
+        .publish_the_scan_file(&scan)
+        .expect("the test account owns the result folder");
     let shown = refusal(&answer, &source);
     let report = check(&source).expect_err("another mount prevents a delete");
-    assert!(shown.contains(report.as_str()) && report.contains(&task), "{report}");
+    assert!(
+        shown.contains(report.as_str()) && report.contains(&task),
+        "{report}"
+    );
     for word in [&task, &holder.namespace, &scan.time, &source] {
         assert!(shown.contains(word), "{shown}");
     }
@@ -132,25 +149,48 @@ fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
     assert!(!shown.contains("/srv/other\nline"), "{shown}");
     assert!(shown.contains("/srv/holder"), "{shown}");
     assert!(!shown.contains("this process's own namespace"), "{shown}");
-    assert!(shown.contains(&format!("{} namespace read(s) were incomplete", scan.incomplete_reads())), "{shown}");
+    assert!(
+        shown.contains(&format!(
+            "{} namespace read(s) were incomplete",
+            scan.incomplete_reads()
+        )),
+        "{shown}"
+    );
     for mismatched in ["another/clone", ""] {
         let text = refusal(&answer, mismatched);
-        assert!(check(mismatched).expect_err("another dataset name").contains(unavailable));
-        assert!(text.contains(unavailable) && !text.contains(&task), "{text}");
+        assert!(
+            check(mismatched)
+                .expect_err("another dataset name")
+                .contains(unavailable)
+        );
+        assert!(
+            text.contains(unavailable) && !text.contains(&task),
+            "{text}"
+        );
     }
     let mut foreign = answer.clone();
     foreign.nonce = RemovalIntent::fresh().expect("a different request").nonce;
     let wrong_receipt = refusal(&foreign, &source);
     assert!(!wrong_receipt.contains(&task), "{wrong_receipt}");
     scan.nonce = foreign.nonce;
-    files.publish_the_scan_file(&scan).expect("a later result occupies the same name");
+    files
+        .publish_the_scan_file(&scan)
+        .expect("a later result occupies the same name");
     let stale = refusal(&answer, &source);
     let no_report = check(&source).expect_err("another request");
-    assert!(stale.contains(no_report.as_str()) && no_report.contains(unavailable), "{no_report}");
-    assert!(stale.contains(unavailable) && !stale.contains(&task), "{stale}");
+    assert!(
+        stale.contains(no_report.as_str()) && no_report.contains(unavailable),
+        "{no_report}"
+    );
+    assert!(
+        stale.contains(unavailable) && !stale.contains(&task),
+        "{stale}"
+    );
     scan.nonce = answer.nonce.clone();
     scan.holders.clear();
-    files.publish_the_scan_file(&scan).expect("a result with only the ordinary root mount");
+    files
+        .publish_the_scan_file(&scan)
+        .expect("a result with only the ordinary root mount");
     assert!(refusal(&answer, &source).contains(unavailable));
     assert!(!scan.own_mounts.is_empty() && scan.incomplete_reads() > 0);
     check(&source).expect("the ordinary slot and an incomplete read are not private mounts");

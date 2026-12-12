@@ -538,26 +538,32 @@ fn group_threads<T>(
     let mut namespaces: std::collections::BTreeMap<String, Vec<(u32, T)>> =
         std::collections::BTreeMap::new();
     let mut unreadable: Vec<UnreadableLink> = Vec::new();
-    let directory = visit_threads(proc_root, THREADS_FOLDER, |proc, relative, tid| {
-        match task_link_at(proc, relative) {
-            TaskLink::Namespace(namespace) => {
-                namespaces.entry(namespace).or_default().push((tid, describe(proc, relative)));
-            }
-            TaskLink::Ended => return,
-            TaskLink::Unreadable {
-                reason,
-            } => unreadable.push(UnreadableLink {
-                thread: proc_root.join(relative),
-                reason,
-            }),
-        }
-    })
-    .map_err(|error| {
-        return ListingRefusal {
-            path: proc_root.to_path_buf(),
-            reason: error.to_string(),
-        };
-    })?;
+    let directory =
+        visit_threads(
+            proc_root,
+            THREADS_FOLDER,
+            |proc, relative, tid| match task_link_at(proc, relative) {
+                TaskLink::Namespace(namespace) => {
+                    namespaces
+                        .entry(namespace)
+                        .or_default()
+                        .push((tid, describe(proc, relative)));
+                }
+                TaskLink::Ended => return,
+                TaskLink::Unreadable {
+                    reason,
+                } => unreadable.push(UnreadableLink {
+                    thread: proc_root.join(relative),
+                    reason,
+                }),
+            },
+        )
+        .map_err(|error| {
+            return ListingRefusal {
+                path: proc_root.to_path_buf(),
+                reason: error.to_string(),
+            };
+        })?;
     for threads in namespaces.values_mut() {
         threads.sort_by_key(|(tid, _thread)| return *tid);
     }
@@ -582,7 +588,7 @@ fn group_threads<T>(
 /// # Errors
 /// The procfs directory could not be listed.
 pub(crate) fn threads_for_the_probe(
-    proc_root: &Path,
+    proc_root: &Path
 ) -> Result<GroupedThreads<PathBuf>, ListingRefusal> {
     return group_threads(proc_root, |_proc, relative| return relative.to_path_buf());
 }

@@ -422,9 +422,16 @@ pub(super) fn verify_the_clone_unmount(
     files: &ScanFile,
 ) -> Result<UnmountProof, RemovalStop> {
     return match verify_the_answer(answer, expected) {
-        Err(RemovalStop::UnmountFailed { step, .. }) if step == RefusalWord::HolderHeld.word() => {
-            let said = the_root_scan_for_the_receipt(files, expected.clone_guid, &expected.nonce, source);
-            Err(RemovalStop::UnmountFailed { step, said })
+        Err(RemovalStop::UnmountFailed {
+            step,
+            ..
+        }) if step == RefusalWord::HolderHeld.word() => {
+            let said =
+                the_root_scan_for_the_receipt(files, expected.clone_guid, &expected.nonce, source);
+            Err(RemovalStop::UnmountFailed {
+                step,
+                said,
+            })
         }
         other => other,
     };

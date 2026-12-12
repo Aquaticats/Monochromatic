@@ -40,7 +40,10 @@ fn a_journal_bounds_only_snapshots_on_its_own_filesystem() {
         filesystem: [0; 16],
         ..source
     };
-    assert_eq!(origin_on_one_filesystem(&anonymous, &anonymous, change), None);
+    assert_eq!(
+        origin_on_one_filesystem(&anonymous, &anonymous, change),
+        None
+    );
 }
 
 /// A subvolume that stands for a checkout,

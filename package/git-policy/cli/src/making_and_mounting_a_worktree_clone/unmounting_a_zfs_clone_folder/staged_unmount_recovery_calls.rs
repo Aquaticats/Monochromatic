@@ -162,11 +162,17 @@ pub(super) fn after_the_stage_is_clear(
             };
         }
     };
-    let mut at_slot = table.iter().filter(|facts| return facts.mount_point == slot);
+    let mut at_slot = table
+        .iter()
+        .filter(|facts| return facts.mount_point == slot);
     let Some(standing) = at_slot.next() else {
         debug(
             SLOT_TAG,
-            format!("the staging folder and slot `{}` have no mount", slot.display()).as_str(),
+            format!(
+                "the staging folder and slot `{}` have no mount",
+                slot.display()
+            )
+            .as_str(),
         );
         return RecoveryOutcome::Finished {
             mount_id: clone_mount_id,

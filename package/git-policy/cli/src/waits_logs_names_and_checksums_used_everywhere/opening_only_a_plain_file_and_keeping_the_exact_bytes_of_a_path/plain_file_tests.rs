@@ -33,7 +33,8 @@ fn a_read_at_an_open_directory_follows_neither_a_replacement_nor_a_final_link() 
     std::os::unix::fs::symlink(relative, old.join(link)).expect("link to a readable file");
     let linked = read_plain_file_at(&directory, link, limit).expect_err("refuse a link");
     assert_eq!(linked.raw_os_error(), Some(libc::ELOOP));
-    let folder = read_plain_file_at(&directory, Path::new("."), limit).expect_err("refuse a folder");
+    let folder =
+        read_plain_file_at(&directory, Path::new("."), limit).expect_err("refuse a folder");
     assert_eq!(folder.kind(), std::io::ErrorKind::InvalidInput);
     remove(parent.as_path());
 }

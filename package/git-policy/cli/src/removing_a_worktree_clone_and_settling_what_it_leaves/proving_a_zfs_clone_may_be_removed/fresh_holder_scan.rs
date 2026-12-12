@@ -161,7 +161,10 @@ pub fn the_holder_lines(scan: &HolderScan) -> Vec<String> {
 /// ```ts
 /// for (const holder of scan.holders) for (const mount of holder.mounts) lines.push(describe(holder, mount));
 /// ```
-fn add_other_namespaces(lines: &mut Vec<String>, scan: &HolderScan) {
+fn add_other_namespaces(
+    lines: &mut Vec<String>,
+    scan: &HolderScan,
+) {
     for holder in &scan.holders {
         for mount in &holder.mounts {
             lines.push(format!(
@@ -222,7 +225,11 @@ pub(super) fn check_the_root_scan_before_a_delete(
 }
 
 /// The file can have been replaced by the next request, so do not name its tasks.
-fn no_matching_list(files: &ScanFile, dataset: DatasetGuid, source: &str) -> String {
+fn no_matching_list(
+    files: &ScanFile,
+    dataset: DatasetGuid,
+    source: &str,
+) -> String {
     let path = files.folder().join(files.entry_name(dataset));
     return format!(
         "No matching holder list for `{source}` was verified at {}. Retry the removal to request a fresh scan.",

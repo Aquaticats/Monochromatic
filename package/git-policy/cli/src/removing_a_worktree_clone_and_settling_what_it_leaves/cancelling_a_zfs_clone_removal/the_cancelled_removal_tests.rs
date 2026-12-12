@@ -125,8 +125,14 @@ fn an_empty_destroyed_list_does_not_promise_that_history_from_prior_attempts_sur
             &["mnt:[4026532396] holds the clone"],
         );
         let text: String = done.lines().join("\n");
-        assert!(text.contains("this attempt destroyed no snapshots"), "{stop:?}: {text}");
-        assert!(!text.contains("every snapshot survives"), "{stop:?}: {text}");
+        assert!(
+            text.contains("this attempt destroyed no snapshots"),
+            "{stop:?}: {text}"
+        );
+        assert!(
+            !text.contains("every snapshot survives"),
+            "{stop:?}: {text}"
+        );
         if stop == WhereItStopped::InStaging {
             assert!(text.contains("previous removal"), "{text}");
         }

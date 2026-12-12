@@ -451,7 +451,11 @@ const RETURNED: AtTheSlot<'static> = AtTheSlot {
 /// ```ts
 /// recoverEmptyStage({ name, rows, unreadable });
 /// ```
-fn recover_empty_stage(name: &str, rows: &[AtTheSlot<'_>], unreadable: bool) -> RecoveryOutcome {
+fn recover_empty_stage(
+    name: &str,
+    rows: &[AtTheSlot<'_>],
+    unreadable: bool,
+) -> RecoveryOutcome {
     let (root, cache, _pin) = fixture(name);
     let pin = the_fixture_pin(&cache);
     let calls = RecordingCalls::default();
@@ -464,7 +468,10 @@ fn recover_empty_stage(name: &str, rows: &[AtTheSlot<'_>], unreadable: bool) -> 
         .expect("the cache row reads");
     let cache_id = cache_row.mount_id;
     // The cache, the folder and its parent all answer on the same mount.
-    calls.mount_ids.borrow_mut().extend([cache_id, cache_id, cache_id]);
+    calls
+        .mount_ids
+        .borrow_mut()
+        .extend([cache_id, cache_id, cache_id]);
     calls.facts_by_id.borrow_mut().push((cache_id, cache_row));
     let slot = root.join("slot");
     let mut mount = cache_id;
@@ -516,9 +523,18 @@ fn a_clone_returned_to_its_slot_needs_the_ordinary_unmount_even_with_a_current_r
 
 #[test]
 fn a_foreign_or_covered_slot_never_earns_an_unmount_receipt() {
-    let foreign = AtTheSlot { source: "pool/other", ..RETURNED };
-    let subtree = AtTheSlot { root: "/part", ..RETURNED };
-    let another_disk = AtTheSlot { filesystem: "ext4", ..RETURNED };
+    let foreign = AtTheSlot {
+        source: "pool/other",
+        ..RETURNED
+    };
+    let subtree = AtTheSlot {
+        root: "/part",
+        ..RETURNED
+    };
+    let another_disk = AtTheSlot {
+        filesystem: "ext4",
+        ..RETURNED
+    };
     for (name, rows) in [
         ("recover-foreign-slot", &[foreign][..]),
         ("recover-covered-slot", &[RETURNED, foreign][..]),
@@ -527,14 +543,21 @@ fn a_foreign_or_covered_slot_never_earns_an_unmount_receipt() {
         ("recover-same-source-other-filesystem", &[another_disk][..]),
     ] {
         let answer = recover_empty_stage(name, rows, false);
-        assert!(matches!(answer, RecoveryOutcome::Refused { .. }), "{answer:?}");
+        assert!(
+            matches!(answer, RecoveryOutcome::Refused { .. }),
+            "{answer:?}"
+        );
     }
 }
 
 #[test]
 fn a_slot_whose_table_cannot_be_read_never_earns_an_unmount_receipt() {
     let answer = recover_empty_stage("recover-unreadable-slot", &[], true);
-    let RecoveryOutcome::Refused { said, .. } = answer else {
+    let RecoveryOutcome::Refused {
+        said,
+        ..
+    } = answer
+    else {
         panic!("the unreadable table must stop the unmount: {answer:?}");
     };
     assert!(said.contains("slot table is unreadable"), "{said}");

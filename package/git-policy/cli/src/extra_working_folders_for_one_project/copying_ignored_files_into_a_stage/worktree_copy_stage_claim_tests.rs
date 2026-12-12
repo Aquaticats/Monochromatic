@@ -245,7 +245,11 @@ fn an_abandoned_stage_is_removed_with_a_notice() {
 /// await reapAbandonedStages(common);
 /// expect(await readFile(staged)).toEqual(original);
 /// ```
-fn check_plain_copy_without_a_proved_maker(name: &str, owner_line: &str, reason: &str) {
+fn check_plain_copy_without_a_proved_maker(
+    name: &str,
+    owner_line: &str,
+    reason: &str,
+) {
     let (root, common, destination) = scene(name);
     let claim: StageClaim =
         claim_stage_for(common.as_path(), destination.as_path(), &dead_copy_owner())
@@ -259,7 +263,10 @@ fn check_plain_copy_without_a_proved_maker(name: &str, owner_line: &str, reason:
     std::fs::write(&claim.path, &text).expect("legacy claim");
     let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
     assert_eq!(std::fs::read(staged).expect("copy kept"), original);
-    assert_eq!(std::fs::read_to_string(&claim.path).expect("claim kept"), text);
+    assert_eq!(
+        std::fs::read_to_string(&claim.path).expect("claim kept"),
+        text
+    );
     assert!(
         notices.iter().any(|notice| {
             return notice.contains(claim.container().to_string_lossy().as_ref())
@@ -4071,14 +4078,21 @@ fn btrfs_the_snapshot_created_before_its_record_is_removed() {
 /// assert(exists(stage.ignoredFile) && exists(stage.record));
 /// ```
 #[cfg(target_os = "linux")]
-fn a_snapshot_with_insufficient_evidence_is_kept(name: &str, change: impl FnOnce(&str) -> String) {
+fn a_snapshot_with_insufficient_evidence_is_kept(
+    name: &str,
+    change: impl FnOnce(&str) -> String,
+) {
     let Some((root, common, container, _repo)) = killed_snapshot_add_before_its_record(name) else {
         return;
     };
-    let claim = claim_naming_stage(common.as_path(), container.as_path()).expect("the interrupted add");
+    let claim =
+        claim_naming_stage(common.as_path(), container.as_path()).expect("the interrupted add");
     let record = made_record_beside_claim(claim.path.as_path());
     let text = std::fs::read_to_string(&record).expect("the snapshot evidence");
-    assert!(text.lines().any(|line| return line.starts_with("afterJournalChange=")));
+    assert!(
+        text.lines()
+            .any(|line| return line.starts_with("afterJournalChange="))
+    );
     std::fs::write(&record, change(&text)).expect("the evidence under test");
     std::mem::forget(claim);
     let notices = reap_abandoned_stages(common.as_path()).expect("a sweep");
@@ -4087,7 +4101,9 @@ fn a_snapshot_with_insufficient_evidence_is_kept(name: &str, change: impl FnOnce
         "an unproved stage and its record must survive: {notices:?}"
     );
     assert!(
-        notices.iter().any(|notice| return notice.contains("was not changed")),
+        notices
+            .iter()
+            .any(|notice| return notice.contains("was not changed")),
         "the retained folder must be named: {notices:?}"
     );
     remove(root.as_path());

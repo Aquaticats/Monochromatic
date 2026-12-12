@@ -405,7 +405,10 @@ fn a_scan_that_fell_short_refuses_nothing_and_is_reported() {
         "the file names the read the scan could not finish: {:?}",
         scan.incomplete
     );
-    assert!(scan.holders.is_empty(), "the unfinished read alone names no holder");
+    assert!(
+        scan.holders.is_empty(),
+        "the unfinished read alone names no holder"
+    );
 
     // Keep the unreadable namespace and add a real holder to the same scan.
     assert_eq!(proc_with_one_holder(root.as_path()), proc);
@@ -419,7 +422,11 @@ fn a_scan_that_fell_short_refuses_nothing_and_is_reported() {
         .read_the_scan_file(second.dataset, &second.nonce)
         .expect("the scan file is updated when there is also a holder");
     assert!(both.incomplete_reads() > 0);
-    assert!(both.holders.iter().any(|holder| return holder.namespace == A_NAMESPACE));
+    assert!(
+        both.holders
+            .iter()
+            .any(|holder| return holder.namespace == A_NAMESPACE)
+    );
 }
 
 /// What:
@@ -710,7 +717,12 @@ fn two_forces_stop_at_a_private_copy_even_if_the_task_holds_no_path() {
     let answer: UnmountOutcome = preflight
         .before_the_first_mount_call(&question.at())
         .expect("the idle holder still has its private mount");
-    let UnmountOutcome::Refused { step, said, .. } = answer else {
+    let UnmountOutcome::Refused {
+        step,
+        said,
+        ..
+    } = answer
+    else {
         panic!("the clone must stay mounted at its slot: {answer:?}");
     };
     assert_eq!(step, "holder-held");
@@ -721,5 +733,9 @@ fn two_forces_stop_at_a_private_copy_even_if_the_task_holds_no_path() {
     let scan = a_scan_folder(root.as_path())
         .read_the_scan_file(question.dataset, &question.nonce)
         .expect("even the forced refusal identifies the holder for the client");
-    assert!(scan.holders.iter().any(|holder| return holder.namespace == A_NAMESPACE));
+    assert!(
+        scan.holders
+            .iter()
+            .any(|holder| return holder.namespace == A_NAMESPACE)
+    );
 }

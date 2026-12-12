@@ -544,14 +544,17 @@ pub fn subvolume_info(path: &Path) -> Result<SubvolumeInfo, PrimitiveError> {
 /// ```ts
 /// const [subvolume, changedIn] = subvolumeInfoAndChange(journal);
 /// ```
-pub(crate) fn subvolume_info_and_change(path: &Path) -> Result<(SubvolumeInfo, u64), PrimitiveError> {
+pub(crate) fn subvolume_info_and_change(
+    path: &Path
+) -> Result<(SubvolumeInfo, u64), PrimitiveError> {
     let operation: &'static str = "BTRFS_IOC_GET_SUBVOL_INFO";
     let directory: File = open_directory(path, operation)?;
     // Both requests use the same descriptor even if the pathname changes hands.
     // SAFETY: Every field is an integer or byte array. Zero selects no optional input flags.
     let mut filesystem: FilesystemInfoArgs = unsafe { std::mem::zeroed() };
     // SAFETY: The live descriptor and writable buffer match the kernel request and its checked size.
-    let answered = unsafe { libc::ioctl(directory.as_raw_fd(), BTRFS_IOC_FS_INFO, &mut filesystem) };
+    let answered =
+        unsafe { libc::ioctl(directory.as_raw_fd(), BTRFS_IOC_FS_INFO, &mut filesystem) };
     if is_a_failure(&answered) {
         return Err(PrimitiveError::last_os_error("BTRFS_IOC_FS_INFO", path));
     }

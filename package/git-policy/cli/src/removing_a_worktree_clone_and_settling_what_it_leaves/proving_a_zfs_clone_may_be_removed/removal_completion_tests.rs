@@ -283,7 +283,9 @@ fn a_missing_root_scan_stops_the_first_delete_despite_a_clear_caller_scan() {
     );
     let reports = fixture.common().join("service-results");
     std::fs::create_dir(&reports).expect("a directory with no service result");
-    let owner = std::fs::metadata(&reports).expect("the fixture account").uid();
+    let owner = std::fs::metadata(&reports)
+        .expect("the fixture account")
+        .uid();
     let mut holders = ScriptedHolders::always(a_clear_scan());
     holders.unmount_report = Some(ScanFile::at(reports, owner));
     let settle: ScriptedSettle = ScriptedSettle::succeeding();
@@ -304,8 +306,12 @@ fn a_missing_root_scan_stops_the_first_delete_despite_a_clear_caller_scan() {
     assert!(head.sent.borrow().is_empty(), "no head delete");
     let words = stop.message();
     assert!(words.contains("No matching holder list"), "{words}");
-    assert!(words.contains(fixture.recorded().clone_dataset.as_str()), "{words}");
-    let plan = read_the_plan(fixture.common(), fixture.recorded().clone_guid).expect("the plan remains");
+    assert!(
+        words.contains(fixture.recorded().clone_dataset.as_str()),
+        "{words}"
+    );
+    let plan =
+        read_the_plan(fixture.common(), fixture.recorded().clone_guid).expect("the plan remains");
     assert!(
         plan.named_snapshots().iter().all(|snapshot| return plan
             .current_state(snapshot.name.as_str())
@@ -677,8 +683,9 @@ fn an_incomplete_namespace_read_is_carried_into_the_report() {
         "the read the scan could not finish is reported, never read as a clear namespace"
     );
     assert!(
-        done.text()
-            .contains("The highest number of incomplete namespace reads in a single scan by the Git command"),
+        done.text().contains(
+            "The highest number of incomplete namespace reads in a single scan by the Git command"
+        ),
         "{}",
         done.text()
     );

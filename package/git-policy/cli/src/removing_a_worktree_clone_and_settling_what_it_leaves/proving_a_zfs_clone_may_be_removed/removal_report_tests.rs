@@ -77,7 +77,11 @@ fn complete_caller_scans_omit_the_unfinished_read_warning() {
         ..a_finished_removal()
     };
     assert!(!done.text().contains("incomplete namespace reads"));
-    assert!(!done.text().contains("The root service checked for mounts separately before unmounting."));
+    assert!(
+        !done
+            .text()
+            .contains("The root service checked for mounts separately before unmounting.")
+    );
 }
 
 #[test]

@@ -94,10 +94,15 @@ fn a_changed_plain_copy_claim_cannot_authorize_removing_the_previous_path() {
         &mut notices,
     )
     .expect("reap");
-    assert_eq!(std::fs::read(staged).expect("previous stage kept"), original);
+    assert_eq!(
+        std::fs::read(staged).expect("previous stage kept"),
+        original
+    );
     assert!(current.path.exists(), "the new claim stays in place");
     assert!(
-        notices.iter().any(|notice| return notice.contains("another folder")),
+        notices
+            .iter()
+            .any(|notice| return notice.contains("another folder")),
         "the reason names the change of path: {notices:?}"
     );
     remove(root.as_path());
