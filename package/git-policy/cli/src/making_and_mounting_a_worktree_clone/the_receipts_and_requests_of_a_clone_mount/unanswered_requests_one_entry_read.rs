@@ -29,12 +29,18 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_request_names::EntryName;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_refusals::RequestsRefusal;
-use std::fs::Metadata;
-use std::io::Read;
-use std::os::unix::fs::{
-    MetadataExt,
-    OpenOptionsExt,
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
+    open_entry_for_reading,
+    open_folder,
 };
+use std::ffi::OsStr;
+use std::fs::{
+    File,
+    Metadata,
+};
+use std::io::Read;
+use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,
     PathBuf,
@@ -42,6 +48,25 @@ use std::path::{
 
 /// The bits a file of the account's own may not carry.
 const OTHER_WRITERS: u32 = 0o077;
+
+/// Open only the account's private request folder.
+/// Keep this handle through listing and publication so a replacement cannot redirect the operation.
+pub(super) fn open_requests(directory: &Path, account: u32) -> Result<File, RequestsRefusal> {
+    let refused = |reason: String| return RequestsRefusal::Folder {
+        path: directory.to_path_buf(),
+        reason,
+    };
+    let folder = open_folder(directory).map_err(|error| return refused(error.to_string()))?;
+    let facts = folder.metadata().map_err(|error| return refused(error.to_string()))?;
+    if facts.uid() != account || facts.mode() & OTHER_WRITERS != 0 {
+        return Err(refused(format!(
+            "the folder belongs to account {} with mode {:o}. Only account {account} may access its requests",
+            facts.uid(),
+            facts.mode() & 0o777,
+        )));
+    }
+    return Ok(folder);
+}
 
 /// Read one attempt's entry of one folder.
 ///
@@ -54,26 +79,37 @@ pub(crate) fn read_one(
     account: u32,
     name: EntryName,
 ) -> Result<RequestEntry, RequestsRefusal> {
-    let path: PathBuf = directory.join(name.file_name());
+    let folder = open_requests(directory, account)?;
+    return read_at(&folder, directory, account, name);
+}
+
+/// Read one name relative to the folder that was listed.
+/// The name and the private line must identify the same clone.
+pub(super) fn read_at(
+    folder: &File,
+    directory: &Path,
+    account: u32,
+    name: EntryName,
+) -> Result<RequestEntry, RequestsRefusal> {
+    let leaf = name.file_name();
+    let path: PathBuf = directory.join(&leaf);
     let refusal = |reason: String| {
         return RequestsRefusal::File {
             path: path.clone(),
             reason,
         };
     };
-    let file: std::fs::File = std::fs::OpenOptions::new()
-        .read(true)
-        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
-        // The entry is read as a plain file: a link, a pipe or a device would let a reader wait or be led
-        // somewhere else, which the pending check's own read forbids as well.
-        .open(path.as_path())
-        .map_err(|error| return refusal(error.to_string()))?;
+    let file = open_entry_for_reading(folder, OsStr::new(&leaf)).map_err(|error| {
+        return refusal(match error {
+            ReadRefusal::Missing => String::from("the attempt disappeared"),
+            ReadRefusal::NotRegular => String::from("the attempt is not a regular file"),
+            ReadRefusal::TooLarge => String::from("the attempt exceeds one page"),
+            ReadRefusal::Io(reason) => reason.to_string(),
+        });
+    })?;
     let facts: Metadata = file
         .metadata()
         .map_err(|error| return refusal(error.to_string()))?;
-    if !facts.is_file() {
-        return Err(refusal(String::from("it is not a regular file")));
-    }
     if facts.uid() != account {
         return Err(refusal(format!(
             "it belongs to account {}, and this account is {account}",
@@ -96,13 +132,21 @@ pub(crate) fn read_one(
     file.take(MAXIMUM_ENTRY_BYTES as u64 + 1)
         .read_to_end(&mut bytes)
         .map_err(|error| return refusal(error.to_string()))?;
-    let text: std::borrow::Cow<'_, str> = String::from_utf8_lossy(bytes.as_slice());
-    return parse_entry(text.as_ref()).map_err(|entry_refusal| {
+    let text = std::str::from_utf8(&bytes).map_err(|error| return refusal(error.to_string()))?;
+    let entry = parse_entry(text).map_err(|entry_refusal| {
         return RequestsRefusal::Text {
             path: path.clone(),
             refusal: entry_refusal,
         };
-    });
+    })?;
+    if entry.guid != name.guid {
+        return Err(refusal(format!(
+            "the filename names dataset {} while the request names dataset {}",
+            name.guid.value(),
+            entry.guid.value(),
+        )));
+    }
+    return Ok(entry);
 }
 
 /// Controls stay out of the release executable.
