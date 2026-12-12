@@ -310,7 +310,7 @@ pub fn the_removal_with(
             code: REFUSED_EXIT_CODE,
         });
     }
-    let at = crate::extra_working_folders_for_one_project::reading_the_state_and_link_of_a_worktree_clone::the_slot_at_with(
+    let mut at = crate::extra_working_folders_for_one_project::reading_the_state_and_link_of_a_worktree_clone::the_slot_at_with(
         request.common_dir,
         slot.as_str(),
         request.target,
@@ -406,6 +406,11 @@ pub fn the_removal_with(
             _ => TheOpeningLinesArm::Refused,
         },
     });
+    // The mount and the plan can change while this command runs.
+    // Keep the evidence from the check and replace the advice for an idle worktree.
+    at.report.next_safe_action = String::from(
+        "Stay out of the worktree until this command finishes. The state and evidence describe the slot before the removal attempt. Follow the removal result. If the command was interrupted, keep its records and inspect the worktree with `git monochromatic-git-policy-cli doctor` before retrying.",
+    );
     for line in at.lines() {
         stderr.push_str(line.as_str());
         stderr.push('\n');
