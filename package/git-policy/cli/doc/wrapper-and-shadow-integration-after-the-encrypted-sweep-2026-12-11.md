@@ -53,8 +53,7 @@ The tracking ref `refs/remotes/origin/main` recorded `update by push` at 10:07:2
 The GitHub push workflow was created at 10:07:27 UTC.
 Its entry is in `advisory-core-newest-400-push-arrivals-2026-11-28.json`
 under the [runner measurements](../../../../doc/planning/github-hosted-runners-for-package-checks-and-a-guest-evidence).
-The [handover](../../../../doc/handover/cli-git-rust-implementation.md)
-records a manual push.
+The [handover](../../../../doc/handover/cli-git-rust-implementation.md) records a manual push.
 
 Codex looked up each full commit name in the work records.
 The entries for `373f5761e5` and `ed7bfaad44` on either side both have a push in `work/done`.
@@ -206,8 +205,7 @@ The package formatting and Clippy checks passed.
 The repository's additional Rust lint coverage is incomplete.
 The [Dylint issue](../../../../doc/troubleshooting/dylint-linting-does-not-build-against-the-locked-nightly.md)
 kept `rust/avoidable-closure` from running.
-The separate `rust/file-order-in-folder` diagnostic at `src/lib.rs`
-concerns the existing crate alias.
+The `rust/file-order-in-folder` diagnostic at `src/lib.rs` concerns the existing crate alias.
 These checks did not publish a release or install a new workstation wrapper.
 
 ### The merged updater on 2026-12-11T18:34:11-05:00

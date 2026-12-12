@@ -44,11 +44,10 @@ It is unsafe as a diagnostic.
 At `d8bfe67e3b`,
 `add_preflight.rs` lines 225 to 227 used the same identity reader for the pool as for a dataset.
 Line 271 copied that object's GUID.
-The file belongs to
-the add implementation in `what_one_zfs_add_asks_the_pool_proves_and_writes_down`.
+The file is in `what_one_zfs_add_asks_the_pool_proves_and_writes_down`.
 
 ```rust
-// add_preflight.rs at d8bfe67e3b
+//! `add_preflight.rs` at `d8bfe67e3b`.
 let pool: ObjectIdentity = device
     .identity_of(route.pool.as_str())
     .map_err(StepRefusal::refused)?;
@@ -58,7 +57,7 @@ The check in `lineage_proof.rs` lines 174 to 175 and the live reading at line 33
 The removal proof now asks the pool for its persistent GUID on both paths.
 
 ```rust
-// lineage_proof.rs at d8bfe67e3b
+//! `lineage_proof.rs` at `d8bfe67e3b`.
 let pool: ObjectIdentity = identity_of(reads, recorded.pool.as_str())?;
 if pool.guid != recorded.pool_guid {
 ```
@@ -67,7 +66,7 @@ The report's copy came from `the_device_the_gate_and_the_pool.rs` lines 116 to 1
 `the_facts_of_this_machine_the_zfs_route_report_reads`.
 
 ```rust
-// the_device_the_gate_and_the_pool.rs at d8bfe67e3b
+//! `the_device_the_gate_and_the_pool.rs` at `d8bfe67e3b`.
 let identity: Reading<u64> = match pool.one_datasets_facts(name.as_str()) {
     Reading::Read(facts) => Reading::Read(facts.guid),
 ```
@@ -84,28 +83,30 @@ spa_prop_add_list(nv, ZPOOL_PROP_GUID, NULL, spa_guid(spa), src);
 The [typed binding](../../../zfs/request-to-openzfs-kernel-device/src/kernel_device/read_requests.rs)
 reads `guid.value` with `ZFS_IOC_POOL_GET_PROPS`.
 It accepts a nonzero unsigned 64-bit value.
-It refuses missing, zero and mistyped values.
+A missing GUID,
+a zero or a value of another type leads to refusal.
 `load_guid` can change on import and cannot substitute for `guid`.
 The compatibility check covers the request number.
 No pool administration operation was added.
 
 ## Verification on the disposable guest
 
-Codex used Linux `7.3.8-1-cachyos`, module `2.4.5-1` and user tools `2.4.4-1`.
+Codex used Linux `7.3.8-1-cachyos`,
+module `2.4.5-1` and user tools `2.4.4-1`.
 Only disposable file-backed pools in that guest were given new identities.
 The OpenZFS release archive matched its published SHA-256.
 
-- The live add check at `f480ba14fa` failed with
-  `poolGuid must match zpool get guid for zfsstep10`.
+- At `f480ba14fa` the add test failed with `poolGuid must match zpool get guid for zfsstep10`.
   It read `12619356707540038065` from the binding and `12835023768353455204` from the pool.
-- The live binding test
-  `listing_the_clone_parent_returns_every_child_and_then_its_end`
-  compared the device's answer against both OpenZFS commands.
+- The live binding test compared the device's answer against both OpenZFS commands.
+  Its name is `listing_the_clone_parent_returns_every_child_and_then_its_end`.
   The [crate](../../../zfs/request-to-openzfs-kernel-device/README.md) also passed its device-free tests.
 - The wrapper at `90cd4eb6c4` refused single-force removal of the mounted clone with the old record.
   It named both GUIDs.
-  The list of filesystems and snapshots, their GUIDs, mount states, Git registrations and the checked
-  registration file digests matched across the refusal.
+  The filesystem and snapshot names matched across the refusal.
+  So did the GUIDs,
+  mount states,
+  Git registrations and the checked registration file digests.
 - A fresh add stored `12847044093750891330`.
   The root dataset answered `10322243004752072205`.
   The duplicate add was refused.
@@ -124,4 +125,5 @@ It leaves historical records in place.
 No automatic conversion was tested or authorized.
 Reloading the pool or comparing two consumers of the old reader cannot validate the record.
 This is a wrapper defect.
-OpenZFS returned the requested values, so no upstream report was filed.
+OpenZFS returned the requested values.
+There is no upstream report.

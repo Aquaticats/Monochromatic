@@ -2796,7 +2796,8 @@ Compare `git monochromatic-git-policy-cli doctor` with `zpool get -H -o value gu
 The root dataset has the same name and a different GUID.
 A record written by a build that stored the root dataset's GUID can therefore fail the removal proof.
 With zero or one force the proof stops on a mismatch.
-Keep that worktree and check the pool, checkout and clone before deciding what to remove.
+Keep that worktree and check the pool,
+checkout and clone before deciding what to remove.
 A second force authorizes removal from live evidence and can discard work.
 It does not repair a record.
 The [pool identity check](doc/zfs-pool-and-root-dataset-identities.md) gives the diagnostic and the guest evidence.
@@ -7555,9 +7556,9 @@ The sweep keeps a record while the index file it names still stands,
 while the branch does not hold its landing,
 while the branch cannot be read,
 or while the place the index file names may still come back (a drive that is not mounted).
-The service reads the key from the configuration at the top level of the worktree whose Git directory holds
-the record,
-and a configuration it cannot load settles nothing.
+The service reads the top-level configuration of the worktree whose Git directory holds the record.
+If the configuration cannot be loaded,
+the service settles nothing.
 For a linked worktree,
 set the key in the linked checkout itself.
 The service verifies the link in each direction before reading the setting.
