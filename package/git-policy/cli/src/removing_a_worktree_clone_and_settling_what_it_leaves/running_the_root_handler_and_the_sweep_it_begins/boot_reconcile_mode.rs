@@ -3,6 +3,7 @@
 //!  the start-time compatibility gate the dispatch ran,
 //!  this boot's start-probe record,
 //!  the keys and the checkout,
+//!  the identity of its worktrees folder,
 //!  the durable intent of every clone,
 //!  and this boot's readiness.
 //! Why:
@@ -57,7 +58,12 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     debug,
     warn,
 };
-use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SLOT_IDENTITY_STORE_PATH;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
+    HeldWorktreesParent,
+    SLOT_IDENTITY_STORE_PATH,
+    hold_the_worktrees_parent,
+    publish_parent_identity_under_root_control,
+};
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::CONFIGURATION_PATH;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_probe_record::probe_record_path;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_standing_mounts::LiveStandingMounts;
@@ -69,7 +75,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     SweepState,
 };
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Module tag for diagnostics.
 const TAG: &str = "bootReconcileMode";
@@ -190,6 +196,8 @@ fn run_at_with_the_step(
     })?;
     let facts: BootFacts = complete(prepared, &reader, configuration.parent_dataset.as_str())
         .map_err(|refusal| return format!("{said}\n{}", refusal.message()))?;
+    record_or_check_the_parent(facts.checkout.as_path(), places.store.as_path())
+        .map_err(|reason| return format!("{said}\n{reason}"))?;
     let boot: String = facts.boot.clone();
     readiness
         .publish(&record_of(&facts, SweepState::Running))
@@ -240,6 +248,39 @@ fn run_at_with_the_step(
         readiness_line(&facts, state),
         run.report()
     ));
+}
+
+/// What:
+///  Publish the first worktrees parent identity or check the one already there.
+/// Why:
+///  The pool, checkout mount and its covered entry have passed their checks.
+///  Even with no clones yet, the first event needs a parent it can compare.
+///  Hold the first folder while looking it up again before publication.
+///  Only an administrator's adoption can replace a different recorded folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recordOrCheckTheParent(checkout, store);
+/// ```
+///
+/// # Errors
+/// Refuses a failed or changing walk and any store the boot cannot safely use.
+fn record_or_check_the_parent(
+    checkout: &Path,
+    store: &Path,
+) -> Result<(), String> {
+    let held: HeldWorktreesParent =
+        hold_the_worktrees_parent(checkout).map_err(|refusal| return refusal.message())?;
+    let fresh: HeldWorktreesParent =
+        hold_the_worktrees_parent(checkout).map_err(|refusal| return refusal.message())?;
+    if held.identity != fresh.identity {
+        return Err(format!(
+            "the worktrees folder under {} changed during boot setup. No parent record was written. Check the folder and run reconciliation again once it is stable.",
+            checkout.display()
+        ));
+    }
+    return publish_parent_identity_under_root_control(store, &held.identity, &fresh.identity)
+        .map_err(|refusal| return refusal.message());
 }
 
 /// What:
