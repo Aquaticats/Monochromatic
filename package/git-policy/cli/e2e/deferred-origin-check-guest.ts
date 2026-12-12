@@ -16,8 +16,9 @@
  - a moved origin: `zfs promote` moves the lineage under the tuple the removal recorded, and the check refuses on an
    identity.
 
- Usage: mise exec -- node e2e/deferred-origin-check-guest.ts <create|prepare|run|destroy|all> [--name <guest>] [--log-dir <dir>]
- `create` refuses a name `mvm list` already reports, and `all` destroys only a guest its own `create` returned.
+ Usage: mise exec -- node e2e/deferred-origin-check-guest.ts <create|prepare|run|destroy|all> [--name <guest>] [--log-dir <dir>] [--keep-guest]
+ `create` refuses a name `mvm list` already reports. After a successful create, `all` destroys its guest
+ even on failure unless `--keep-guest` asks to leave it running.
 
  The evidence of one run is `deferred-origin-arm.log`, pulled back into the log directory, and a run passes only when it
  carries every `DEFERRED` line below and no `SKIPPED` line, so an arm that returned without running fails the run
@@ -45,6 +46,7 @@ import {
 import {
   guest,
 } from '../bin/mvm-guest-script.ts';
+import { runWholeGuestRun, } from '../bin/mvm-guest-whole-run.ts';
 import {
   guestDriverOptions,
   type GuestDriverOptions,
@@ -317,10 +319,25 @@ async function destroy(chosen: GuestDriverOptions,): Promise<void> {
  @throws Error naming the step that refused
  */
 async function all(chosen: GuestDriverOptions,): Promise<void> {
-  await create(chosen,);
-  await prepare(chosen,);
-  await run(chosen,);
-  await destroy(chosen,);
+  await runWholeGuestRun({
+    label: 'deferred origin check guest',
+    chosen,
+    keepGuest: chosen.keepGuest,
+    steps: {
+      async create() {
+        await create(chosen,);
+      },
+      async prepare() {
+        await prepare(chosen,);
+      },
+      async work() {
+        await run(chosen,);
+      },
+      async destroy() {
+        await destroy(chosen,);
+      },
+    },
+  },);
 }
 
 /**
