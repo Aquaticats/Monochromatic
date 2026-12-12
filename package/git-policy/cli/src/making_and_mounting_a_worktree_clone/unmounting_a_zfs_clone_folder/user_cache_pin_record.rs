@@ -129,7 +129,16 @@ impl PinRefusal {
             PinRefusal::Missing {
                 path,
             } => format!(
-                "the `user-cache` pin is not at {}. Nothing was created or bound, because a bind made before the cache dataset mounts lands on the home underlay. No release ships the one-time setup that records this pin, so a removal on a pool refuses here until a person records one: as root, before the removal, write that file as one JSON object holding `version` `{}`, `kind` `{}`, the dataset's own name as `source`, the mount root's inode as `root-inode`, and that mount's device as `device`, at mode `0644`, owned by root, then run the removal again. Step 19's setup is the command that would write it, and no release ships one.",
+                concat!(
+                    "the `user-cache` pin is missing at {}. Nothing was created or bound, ",
+                    "because a bind made before the cache dataset mounts lands on the home underlay. ",
+                    "No release ships the one-time setup that records this pin. ",
+                    "First verify the intended ZFS dataset is mounted at the account's `.cache`. ",
+                    "Then as root create the pin file with mode `0644`. ",
+                    "Use one JSON object with `version` \"{}\", `kind` \"{}\" and the dataset's own name as `source`. ",
+                    "For that mount, write `root-inode` and `device` as quoted decimal strings ",
+                    "for the root directory's inode and device number. Then run the removal again."
+                ),
                 path.display(),
                 PIN_VERSION,
                 PIN_KIND
@@ -193,12 +202,16 @@ fn pin_number(
 ) -> Result<u64, PinRefusal> {
     let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::string_field(object, key) else {
         return Err(PinRefusal::Malformed {
-            said: format!("`{key}` is absent or is not text"),
+            said: format!(
+                "`{key}` is missing or has the wrong type. Use a quoted decimal string"
+            ),
         });
     };
     return text.parse::<u64>().map_err(|_error| {
         return PinRefusal::Malformed {
-            said: format!("`{key}` is not a decimal number"),
+            said: format!(
+                "`{key}` must be a quoted decimal string for an unsigned 64-bit integer"
+            ),
         };
     });
 }
