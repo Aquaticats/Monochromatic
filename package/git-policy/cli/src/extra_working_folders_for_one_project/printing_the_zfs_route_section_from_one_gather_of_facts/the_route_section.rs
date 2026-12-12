@@ -1,6 +1,6 @@
 //! What:
 //!  The section `doctor` prints for the ZFS route:
-//!  one line per check,
+//!  one summary per check,
 //!  in the checks' own order,
 //!  answered from one gather of this machine's facts,
 //!  a Sanoid finding's evidence and correction,
@@ -62,13 +62,12 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 };
 
 /// What:
-///  The words every line of this section starts with,
-///  which no other section of the report shares.
+///  The start of the ZFS heading in the report.
+///  Check summaries start with `zfs:` and a repair may span several lines.
 /// Why:
-///  A person reading one standard error stream finds the route's lines by
-///  their marker,
-///  and a control finds the section's edge without parsing the lines between
-///  them.
+///  This marker identifies the section on standard error.
+///  Read the following lines too so the report keeps the setting or
+///  command a finding asks the reader to use.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
