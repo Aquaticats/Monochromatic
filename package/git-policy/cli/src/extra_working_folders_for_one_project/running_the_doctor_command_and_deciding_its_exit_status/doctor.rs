@@ -50,7 +50,7 @@ use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_
 /// The status of a wrapper failure that is not a finding.
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// The process's one runtime,
-/// which the doctor's report is built on.
+/// which runs the doctor's Git questions.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// How the checkout the section describes is laid out.
 use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::checkout_layout::CheckoutLayout;
@@ -129,8 +129,9 @@ pub fn doctor_action(
         route: &no_route_section,
         owed_index_records: &no_owed_index_records_section,
     };
-    return match run_on_runtime(doctor_action_with_sections(context, cwd, None, sections)) {
-        Ok(action) => action,
+    return match run_on_runtime(read_for_doctor(context, cwd)) {
+        Ok(Ok(read)) => read.report(None, sections),
+        Ok(Err(failure)) => failure,
         Err(refusal) => {
             doctor_failure(format!("the runtime could not be entered: {refusal}").as_str())
         }
@@ -440,7 +441,10 @@ pub async fn doctor_action_with_section(
         route: &no_route_section,
         owed_index_records: &no_owed_index_records_section,
     };
-    return doctor_action_with_sections(context, cwd, home, sections).await;
+    return match read_for_doctor(context, cwd).await {
+        Ok(read) => read.report(home, sections),
+        Err(failure) => failure,
+    };
 }
 
 /// What:
@@ -455,24 +459,63 @@ pub async fn doctor_action_with_section(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function doctorWithSections({ context, cwd, home, sections }): Promise<Finished>;
+/// function doctorWithSections({ context, cwd, home, sections }): Finished;
 /// ```
-pub(crate) async fn doctor_action_with_sections(
+pub(crate) fn doctor_action_with_sections(
     context: &GitContext,
     cwd: &Path,
     home: Option<&Path>,
     sections: TheDoctorsSections<'_>,
 ) -> Finished {
+    // Leave the runtime before requesting the route. On an encrypted checkout
+    // that section must make a separate bounded call to the system manager.
+    return match run_on_runtime(read_for_doctor(context, cwd)) {
+        Ok(Ok(read)) => read.report(home, sections),
+        Ok(Err(failure)) => failure,
+        Err(refusal) => doctor_failure(format!("the doctor could not ask Git: {refusal}").as_str()),
+    };
+}
+
+/// What:
+///  Everything the repository can answer before the host sections are gathered.
+/// Why:
+///  The report borrows its checkout and Git directory from this one read,
+///  including when the route needs a wait of its own.
+struct DoctorRead {
+    location: HooksLocation,
+    hooks: Vec<PathBuf>,
+    shims: Vec<PathBuf>,
+    findings: ConfigFindings,
+    checkout: Option<PathBuf>,
+    layout: CheckoutLayout,
+    fsmonitor: String,
+}
+
+/// What:
+///  Ask Git the questions shared by the library and the executable.
+/// Why:
+///  No host callback should have to enter the runtime while it is running these questions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const read = await readForDoctor({ context, cwd });
+/// ```
+async fn read_for_doctor(
+    context: &GitContext,
+    cwd: &Path,
+) -> Result<DoctorRead, Finished> {
     let location: HooksLocation = match locate_hooks(context, cwd).await {
         Ok(found) => found,
-        Err(message) => return doctor_failure(message.as_str()),
+        Err(message) => return Err(doctor_failure(message.as_str())),
     };
     // The scan reads directories and shim files under its ceiling (`scan_hooks_directory`), so a mount that stops
     // answering ends the read instead of the report.
     let found: Vec<PathBuf> = match find_traditional_hooks(hook_directories(&location).as_slice()) {
         Ok(listed) => listed,
         Err(error) => {
-            return doctor_failure(format!("cannot read a hooks directory: {error}").as_str());
+            return Err(doctor_failure(
+                format!("cannot read a hooks directory: {error}").as_str(),
+            ));
         }
     };
     let mut shims: Vec<PathBuf> = Vec::new();
@@ -482,76 +525,115 @@ pub(crate) async fn doctor_action_with_sections(
             Ok(true) => shims.push(path),
             Ok(false) => hooks.push(path),
             Err(error) => {
-                return doctor_failure(format!("cannot read a hook file: {error}").as_str());
+                return Err(doctor_failure(
+                    format!("cannot read a hook file: {error}").as_str(),
+                ));
             }
         }
     }
-    // The shims are named by the bytes of their pathnames, as the list of other hooks is, so the explanation is bytes too.
-    let shim_report: Vec<u8> = if shims.is_empty() {
-        Vec::new()
-    } else {
-        render_lfs_shims(shims.as_slice())
-    };
     let findings: ConfigFindings = config_findings(context, cwd).await;
     // The host facts read `statfs` and the mount table under their own ceiling, for the checkout Git named.
     let (checkout, layout): (Option<PathBuf>, CheckoutLayout) =
         checkout_of(context, cwd, &location).await;
-    let viewpoint: CheckoutViewpoint<'_> = CheckoutViewpoint {
-        checkout: checkout.as_deref(),
+    return Ok(DoctorRead {
+        location,
+        hooks,
+        shims,
+        findings,
+        checkout,
         layout,
-        home,
-        git_dir: location.git_directory.as_path(),
-    };
-    // What:     the notes about the configuration, the fsmonitor line, and the owed index records this Git directory holds.
-    // Why:      The records are read where they are and nothing of them is changed: a record whose index is not this
-    //           worktree's is named here and settled by no command, so this report is where a person learns it stands.
-    let notes: String = format!(
-        "{}{}{}",
-        render_notes(&findings),
-        fsmonitor_report(context, cwd).await,
-        (sections.owed_index_records)(&viewpoint)
-    );
-    // A report changes nothing, so the earlier release's names in this directory are read where they are and never moved
-    // (`SPEC.md`, section Doctor): moving them is left to the commands that write there.
-    let discarded: String = doctor_section(location.common_directory.as_path(), findings.discarded);
-    // What:     the filesystem section, then the route's section, in the order a person reads them.
-    // Why:      The route's checks name the checkout the filesystem section just described, and the route is printed last.
-    let section: String = format!(
-        "{}{}",
-        (sections.filesystem)(&viewpoint),
-        (sections.route)(&viewpoint)
-    );
-    if hooks.is_empty() && findings.hooks.is_empty() && shims.is_empty() {
-        // No report names a pathname, so the explanation is text and `Finished::explaining` is the shape it takes.
-        return Finished::explaining(0, format!("{notes}{discarded}{section}").as_str());
-    }
-    if hooks.is_empty() && findings.hooks.is_empty() {
-        // Nothing is listed on standard output, and what explains the shims names their pathnames by their bytes.
+        fsmonitor: fsmonitor_report(context, cwd).await,
+    });
+}
+
+impl DoctorRead {
+    /// What:
+    ///  Assemble the sections in the order they appear on the terminal.
+    /// Why:
+    ///  The executable can gather host facts after its Git questions have returned.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const finished = read.report({ home, sections });
+    /// ```
+    fn report(
+        self,
+        home: Option<&Path>,
+        sections: TheDoctorsSections<'_>,
+    ) -> Finished {
+        let Self {
+            location,
+            hooks,
+            shims,
+            findings,
+            checkout,
+            layout,
+            fsmonitor,
+        } = self;
+        // The shims are named by the bytes of their pathnames, as the list of other hooks is, so the explanation is bytes too.
+        let shim_report: Vec<u8> = if shims.is_empty() {
+            Vec::new()
+        } else {
+            render_lfs_shims(shims.as_slice())
+        };
+        let viewpoint: CheckoutViewpoint<'_> = CheckoutViewpoint {
+            checkout: checkout.as_deref(),
+            layout,
+            home,
+            git_dir: location.git_directory.as_path(),
+        };
+        // What:     the notes about the configuration, the fsmonitor line, and the owed index records this Git directory holds.
+        // Why:      The records are read where they are and nothing of them is changed: a record whose index is not this
+        //           worktree's is named here and settled by no command, so this report is where a person learns it stands.
+        let notes: String = format!(
+            "{}{}{}",
+            render_notes(&findings),
+            fsmonitor,
+            (sections.owed_index_records)(&viewpoint)
+        );
+        // A report changes nothing, so the earlier release's names in this directory are read where they are and never moved
+        // (`SPEC.md`, section Doctor): moving them is left to the commands that write there.
+        let discarded: String =
+            doctor_section(location.common_directory.as_path(), findings.discarded);
+        // What:     the filesystem section, then the route's section, in the order a person reads them.
+        // Why:      The route's checks name the checkout the filesystem section just described, and the route is printed last.
+        let section: String = format!(
+            "{}{}",
+            (sections.filesystem)(&viewpoint),
+            (sections.route)(&viewpoint)
+        );
+        if hooks.is_empty() && findings.hooks.is_empty() && shims.is_empty() {
+            // No report names a pathname, so the explanation is text and `Finished::explaining` is the shape it takes.
+            return Finished::explaining(0, format!("{notes}{discarded}{section}").as_str());
+        }
+        if hooks.is_empty() && findings.hooks.is_empty() {
+            // Nothing is listed on standard output, and what explains the shims names their pathnames by their bytes.
+            let explaining: ExplainedReport<'_> = ExplainedReport {
+                shims: shim_report,
+                notes: notes.as_str(),
+                discarded: discarded.as_str(),
+                section: section.as_str(),
+            };
+            return Finished::reporting(0, Vec::new(), explained_shim_report(explaining));
+        }
+        let explanation: &str = if hooks.is_empty() {
+            ""
+        } else {
+            FOUND_EXPLANATION
+        };
+        // The hook pathnames are bytes and the configured hooks are text, so the report is one byte stream.
+        let mut report: Vec<u8> = render_hooks(hooks.as_slice());
+        report.extend_from_slice(render_hook_lines(&findings).as_bytes());
         let explaining: ExplainedReport<'_> = ExplainedReport {
             shims: shim_report,
             notes: notes.as_str(),
             discarded: discarded.as_str(),
             section: section.as_str(),
         };
-        return Finished::reporting(0, Vec::new(), explained_shim_report(explaining));
+        let mut explanation_and_report: Vec<u8> = explanation.as_bytes().to_vec();
+        explanation_and_report.extend_from_slice(explained_shim_report(explaining).as_slice());
+        return Finished::reporting(HOOKS_FOUND_EXIT_CODE, report, explanation_and_report);
     }
-    let explanation: &str = if hooks.is_empty() {
-        ""
-    } else {
-        FOUND_EXPLANATION
-    };
-    // The hook pathnames are bytes and the configured hooks are text, so the report is one byte stream.
-    let mut report: Vec<u8> = render_hooks(hooks.as_slice());
-    report.extend_from_slice(render_hook_lines(&findings).as_bytes());
-    let explaining: ExplainedReport<'_> = ExplainedReport {
-        shims: shim_report,
-        notes: notes.as_str(),
-        discarded: discarded.as_str(),
-        section: section.as_str(),
-    };
-    let mut explanation_and_report: Vec<u8> = explanation.as_bytes().to_vec();
-    explanation_and_report.extend_from_slice(explained_shim_report(explaining).as_slice());
-    return Finished::reporting(HOOKS_FOUND_EXIT_CODE, report, explanation_and_report);
 }
 
 /// What:

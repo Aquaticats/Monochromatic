@@ -1624,12 +1624,7 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
         route: &route_section,
         owed_index_records: &no_owed_index_records_section,
     };
-    let finished: Finished = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
-        doctor_action_with_sections(&context, repo.as_path(), None, sections),
-    )
-    .expect("the runtime");
-    // What:     `exit_parts` unpacks the status and the two streams as text.
-    // Why:      A report of pathnames is text here, and the hook lines are none.
+    let finished: Finished = doctor_action_with_sections(&context, repo.as_path(), None, sections);
     let (code, stdout, stderr) = exit_parts(finished);
     assert_eq!((code, stdout.as_str()), (0, ""));
     assert!(stderr.contains(filesystem_text), "{stderr}");
@@ -1743,18 +1738,17 @@ fn a_stale_owed_index_record_is_named_by_the_report_and_kept() {
         .expect("the checkout moved with its records");
     std::fs::remove_dir_all(root.join("a-checkout-that-moved")).expect("the earlier place is gone");
     let before: Vec<u8> = std::fs::read(record.as_path()).expect("the record");
-    let (code, stdout, stderr) = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
-        let sections: TheDoctorsSections<'_> = TheDoctorsSections {
+    let sections: TheDoctorsSections<'_> = TheDoctorsSections {
             filesystem: &no_filesystem_section,
             route: &no_route_section,
             owed_index_records: &crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::host_owed_index_records_section,
         };
-        return exit_parts(
-            doctor_action_with_sections(&git_context(), repo.as_path(), None, sections)
-                .await,
-        );
-    })
-    .expect("the runtime");
+    let (code, stdout, stderr) = exit_parts(doctor_action_with_sections(
+        &git_context(),
+        repo.as_path(),
+        None,
+        sections,
+    ));
     assert_eq!((code, stdout.as_str()), (0, ""), "{stderr}");
     assert!(
         stderr.contains(

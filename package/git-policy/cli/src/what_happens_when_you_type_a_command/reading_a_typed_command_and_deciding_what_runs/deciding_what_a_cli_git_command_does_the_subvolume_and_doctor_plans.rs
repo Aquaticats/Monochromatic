@@ -20,12 +20,6 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
-/// The process's one runtime,
-/// which the doctor's report is built on.
-use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
-/// The traditional-hook listing of `git monochromatic-git-policy-cli doctor`,
-/// and the words of a report that could not be started.
-use crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::doctor_failure;
 /// The two host sections the report ends with,
 /// which this file hands to it.
 use crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::{
@@ -273,21 +267,12 @@ pub(super) fn plan_doctor(
         step_record: CurrentStepRecord::nothing(),
     };
     let home: Option<PathBuf> = environment_home(environment);
-    // The doctor's report is built on the runtime, so every Git question of it is awaited there instead of
-    // entering the runtime per step; this command is still synchronous, so the enter happens once, here.
-    let action: Action = action_of_a_finished_command(
-        match run_on_runtime(doctor_action_with_sections(
-            &context,
-            cwd,
-            home.as_deref(),
-            sections,
-        )) {
-            Ok(report) => report,
-            Err(refusal) => {
-                doctor_failure(format!("the doctor could not ask Git: {refusal}").as_str())
-            }
-        },
-    );
+    let action: Action = action_of_a_finished_command(doctor_action_with_sections(
+        &context,
+        cwd,
+        home.as_deref(),
+        sections,
+    ));
     let batches_noted: Action = with_earlier_batches_note(
         action,
         git_global_arguments,
