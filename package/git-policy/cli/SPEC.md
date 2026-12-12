@@ -11461,7 +11461,7 @@ No age removes an entry that still stands,
 and the `doctor` report of step 18 reads the folder and removes the known
 staging names.
 
-#### The check before a command, and the nudge behind its switch
+#### The check before a command and the retry schedule
 
 Every invocation the wrapper forwards to Git checks the folder once on its
 forwarded path,
@@ -11481,19 +11481,23 @@ and one whose repository the wrapper cannot place,
 make no check at all,
 because neither reaches that point with a common directory to look in.
 
-The nudge,
-the claim of a clone's next attempt and the gaps between attempts,
-is built behind the compiled switch `zfs-lost-event-nudge`,
-which is off.
-The first gap,
-the longest gap and a waiting command's own nudge delay await measurement M8.
-The release sets none of them.
+The ordinary Linux build enables `zfs-lost-event-nudge`.
+The first gap and the waiting command's delay are 250 ms.
+Double the gap on successive attempts to a ceiling of 30 seconds.
+The [retry decision](../../../doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md)
+records the measurements and the chosen ceiling.
+Each forwarded command checks the last attempt's modification time.
+The age of the original intent remains available for rejecting a stale request.
+An idle repository gets no periodic retry.
+A build without default features still retires answered records but makes no offer.
+
 Only a build with both `zfs-lost-event-nudge` and `test-only-switches` accepts the measurement inputs.
 The `native:build:zfs-retry-measurement` task produces that executable for disposable fixtures.
 Do not install it.
 All of `CLI_GIT_TEST_ONLY_ZFS_RETRY_FIRST_MS`,
 `CLI_GIT_TEST_ONLY_ZFS_RETRY_LONGEST_MS` and `CLI_GIT_TEST_ONLY_ZFS_RETRY_WAIT_MS` must be positive milliseconds.
 The longest gap must cover the first.
+Anything else keeps the ordinary schedule.
 
 With the switch on,
 an add,

@@ -3912,7 +3912,7 @@ The handler also writes to standard error.
 Failure to send to the journal or to use the sweep records does not prevent a pass.
 The time budget and automatic Git retries still need measurements.
 
-#### The folder of unanswered requests, and the nudge that is off
+#### How commands retry unanswered requests
 
 An add files one entry in its repository's `zfs-unanswered-requests` folder
 before it asks for the clone's mount,
@@ -3968,26 +3968,36 @@ and the plants moved the same arm by 1.141 (1.078 to 1.236) and 1.216
 (1.156 to 1.351),
 so the harness sees a thousand checks and not one.
 
-Released builds leave automatic retry off.
-They can recover a lost notification through a ZED delivery or start,
-the checkout provider starting,
+Linux builds enable automatic retry by default.
+If the mount or unmount still has no matching receipt after 250 ms,
+the waiting command can ask the running commit server for one sweep.
+A later Git command in the same repository can ask again after the gap.
+The gap starts at 250 ms and doubles to 30 seconds per request.
+A failed handoff also consumes an attempt.
+With no Git commands there is no periodic retry.
+
+Only one command wins a given attempt.
+The sender starts no additional program and does not wait for the sweep.
+The server checks the request,
+kernel and live clone before writing a new sweep nonce.
+A receipt that already answers the request ends the retry.
+A server that is absent,
+busy or predates the retry protocol can leave a claim for a later attempt.
+The ordinary alternatives remain a ZED delivery or restart,
+checkout provider startup,
 boot reconciliation or a manual sweep.
+A deadline does not cancel a durable request.
+Check the mounted state and receipt before asking for a different operation.
 
-The `native:build:zfs-retry-measurement` task builds a separate test binary for measuring retry costs.
-It combines `zfs-lost-event-nudge` with `test-only-switches`.
-Only that combination reads the test intervals `CLI_GIT_TEST_ONLY_ZFS_RETRY_FIRST_MS`,
+The [timing decision](../../../doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md)
+records the worktree counts and the cost of a request that cannot finish.
+The `native:build:zfs-retry-measurement` task builds a separate binary for disposable fixtures.
+Only a build with `zfs-lost-event-nudge` and `test-only-switches`
+reads `CLI_GIT_TEST_ONLY_ZFS_RETRY_FIRST_MS`,
 `CLI_GIT_TEST_ONLY_ZFS_RETRY_LONGEST_MS` and `CLI_GIT_TEST_ONLY_ZFS_RETRY_WAIT_MS`.
-Each must be positive and the first gap must fit within the longest.
-Otherwise the command sends no retry.
-
-A waiting command can offer its own unanswered request once to the running commit server.
-After a gap a forwarded command can claim an attempt and make the same offer.
-The server verifies the claim,
-the live kernel and the clone's identity and intent before writing the sweep property.
-An unavailable server leaves the request eligible for a later attempt.
-The client starts no separate retry process.
-The release intervals depend on the measurements in step 22 of the
-[implementation plan](../../../doc/planning/cli-git-zfs-worktree-implementation-plan.md).
+A complete override supplies positive milliseconds and a longest gap at least as long as the first.
+A missing or invalid override leaves the ordinary schedule in effect.
+Keep that measurement binary out of installations.
 
 #### The shutdown pass the gate's stop line runs
 

@@ -33,8 +33,9 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
 - Codex checked the published wrapper and handler on an encrypted guest with live ZED.
   See the [integration record][wrapper-checks] for the overlapping claims,
   restart during removal and separate ordering tests.
-  The waiting add and a later command both recovered a lost event through the running commit server in the test build.
-  Release intervals and the sweep budget remain open.
+  Waiting adds and removals and a later command recovered a lost event in the guest.
+  Check the [default intervals][lost-retry] in the published binary.
+  The sweep budget remains open.
 - The installed workstation wrapper reports `0.6.1-alpha.84`.
   The [integration record][wrapper-checks] covers both unattended boots and removal recovery.
   The [cold startup](../troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md) check
@@ -50,6 +51,7 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
   Both ends protected [clones with private mount copies][private-loss] in the encrypted guest.
 - Measure storage on the workstation pool only once the checkout is on its own dataset.
 
+[lost-retry]: ../decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md
 [private-loss]: ../troubleshooting/git-zfs-removal-deletes-snapshots-while-a-private-copy-is-mounted.md
 [snapshot-loss]: ../troubleshooting/git-zfs-removal-reports-snapshot-loss-before-any-delete.md
 [trusted-dataset]: ../decision/cli-git-zfs-slot-identity-store-format.md
@@ -7268,19 +7270,12 @@ and reading the space guard's effective settings for the scope comparison
 the wrapper reading the handler's progress file to give up early,
 whose `gives_up` has no caller outside its own file,
 `worktree_clone_forced_removal/the_progress_file_reads.rs:176`;
-the gaps and the cost of retrying through the
-[commit server](../decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md),
-where an add,
-an unmount,
-a cancellation or a later command can now offer a retry with the delays of `native:build:zfs-retry-measurement`.
-Measure the command and server separately and the resulting root passes on the guest before setting any release gap.
-The implementation in `the_receipts_and_requests_of_a_clone_mount/unanswered_requests_nudge.rs`
-leaves the feature off in a normal build.
+the [automatic retry through the commit server][lost-retry],
+whose default build needs release checks of event loss and the timeout message.
 Open work also includes the settle that would destroy what a failed add made,
 which `SPEC.md` records as not built,
 under its heading "The add that registers a ZFS clone before it fills the slot",
 in its sentence "That decline is the interim until plan step 16's settle lands".
-The release has no retry schedule yet.
 The settle and the early stop still need checks against a real guest.
 
 Note added 2026-12-11T12:37:28-05:00:
