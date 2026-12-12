@@ -1495,10 +1495,6 @@ function runThenDestroy(checked: Options): void {
    The wrapper arm pulls its own logs. Only the binding suites need the separate recording step.
    */
   const wrapper = checked.step === 'arm';
-  /**
-   Keep the suite's failure even when this run also fails to record or release its guest.
-   */
-  let result: { readonly failed: false; } | { readonly failed: true; readonly error: unknown; };
   try {
     prepare(checked);
     if (wrapper)
@@ -1507,13 +1503,8 @@ function runThenDestroy(checked: Options): void {
       run(checked);
       record(checked);
     }
-    result = { failed: false, };
   }
   catch (error) {
-    result = {
-      failed: true,
-      error,
-    };
     if (!wrapper) {
       try {
         record(checked);
@@ -1522,21 +1513,29 @@ function runThenDestroy(checked: Options): void {
         console.error(`zfs step 2 fixture: recording '${checked.name}' also failed: ${String(recordFailure,)}`,);
       }
     }
-  }
-  if (checked.keepGuest)
-    console.log(`zfs fixture: --keep-guest kept '${checked.name}' to inspect and destroy`,);
-  else {
     try {
-      destroy(checked);
+      releaseAfterRun(checked);
     }
     catch (destruction) {
-      if (!result.failed)
-        throw destruction;
       console.error(`zfs fixture: destroying '${checked.name}' also failed: ${String(destruction,)}`,);
     }
+    throw error;
   }
-  if (result.failed)
-    throw result.error;
+  releaseAfterRun(checked);
+}
+
+/**
+ Release the guest after the suite, unless this run explicitly asked to keep it.
+
+ @param checked - guest this run created and its retention setting
+
+ @throws Error when deleting the guest fails
+ */
+function releaseAfterRun(checked: Options): void {
+  if (checked.keepGuest)
+    console.log(`zfs fixture: --keep-guest kept '${checked.name}' to inspect and destroy`,);
+  else
+    destroy(checked);
 }
 
 /**

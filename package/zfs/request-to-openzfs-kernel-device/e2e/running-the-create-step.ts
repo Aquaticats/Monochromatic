@@ -11,7 +11,9 @@
 // Why the controls are all written: the stand-in reads every control file a scenario could set, so an empty file is
 //        the control a scenario did not set, and no existence test stands between a scenario and its meaning.
 
-import { spawnSync, } from 'node:child_process';
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
+import { text, } from 'node:stream/consumers';
 import {
   mkdir,
   readFile,
@@ -351,15 +353,23 @@ function whatTheStepSaid({
  @returns process refusal, provider calls and surviving machines
 
  @throws Error when starting the recipe fails
+
+ @example
+ ```ts
+ const run = await runTheGuestRecipe({ scenario, step: 'arm' });
+ ```
  */
-export async function runTheGuestRecipe({ scenario, step, }: {
+export async function runTheGuestRecipe({
+  scenario,
+  step,
+}: {
   readonly scenario: Omit<Scenario, 'bounds'>;
   readonly step: 'all' | 'arm';
 },): Promise<Run> {
   /**
    Start the actual command, so a refusal returned by create also reaches the outer cleanup code.
    */
-  const result = spawnSync(
+  const child = spawn(
     process.execPath,
     [
       join(
@@ -376,13 +386,28 @@ export async function runTheGuestRecipe({ scenario, step, }: {
     ],
     {
       env: await writeTheScenario({ scenario, },),
-      encoding: 'utf8',
+      stdio: [
+        'ignore',
+        'ignore',
+        'pipe',
+      ],
     },
   );
-  if (result.error !== undefined)
-    throw result.error;
+  /**
+   A refusal must include the recipe's error. Spawning a missing program rejects the check itself.
+   */
+  const [
+    ,
+    errorText,
+  ] = await Promise.all([
+    once(
+      child,
+      'close',
+    ),
+    text(child.stderr,),
+  ],);
   return {
-    said: result.status === 0 ? '' : result.stderr,
+    said: child.exitCode === 0 ? '' : errorText,
     ...await whatTheStandInAnswered(),
   };
 }

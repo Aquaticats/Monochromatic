@@ -23,35 +23,73 @@ const occupied = 'occupied-by-another-run';
  */
 const backend = 'ovh';
 
-for (const step of ['all', 'arm',] as const) {
-  for (const unreadable of [false, true,] as const) {
-    /**
-     Read the same occupied store once with a working listing and once with an error.
-     */
-    const run = await runTheGuestRecipe({
-      step,
-      scenario: {
-        name: 'a guest name held before create',
-        backend,
-        machineName: occupied,
-        listedBefore: [occupied,],
-        controls: unreadable ? { 'list-exit': '1', } : {},
-      },
+/**
+ Check one command against a fresh copy of the private store.
+
+ @param step - whole command to exercise
+
+ @param unreadable - whether the listing fails before any ownership claim
+ */
+async function checkRefusal({
+  step,
+  unreadable,
+}: {
+  readonly step: 'arm' | 'all';
+  readonly unreadable: boolean;
+},): Promise<void> {
+  /**
+   This listing has the same contents whether the provider can answer or refuses.
+   */
+  const run = await runTheGuestRecipe({
+    step,
+    scenario: {
+      name: 'a guest name held before create',
+      backend,
+      machineName: occupied,
+      listedBefore: [occupied,],
+      controls: unreadable ? { 'list-exit': '1', } : {},
+    },
+  },);
+  /**
+   A command failure for another reason does not exercise the refusal.
+   */
+  const reason = unreadable ? 'list exited' : 'already exists';
+  /**
+   The stand-in must still hold the original guest.
+   */
+  const survives = run.machines
+    .some(function held(machine,) {
+      return machine.name === occupied;
     },);
-    /**
-     A command failure for another reason does not exercise the refusal.
-     */
-    const reason = unreadable ? 'list exited' : 'already exists';
-    hold({
-      claim: `${step} reports ${reason} and leaves ${occupied} alone, calls were ${run.calls.join(', ',)}`,
-      holds: run.said.includes(reason,)
-        && run.calls.join('\n',) === `--backend ${backend} list`
-        && run.machines.some(function held(machine,) {
-          return machine.name === occupied;
-        },),
-    },);
-  }
+  /**
+   Only one provider call is safe, the initial listing.
+   */
+  const calls = run.calls
+    .join(', ',);
+  hold({
+    claim: `${step} reports ${reason} and leaves ${occupied} alone, calls were ${calls}`,
+    holds: run.said
+      .includes(reason,) && (calls === `--backend ${backend} list`) && survives,
+  },);
 }
+
+// One process owns one stand-in store. Each check finishes reading it before the next check replaces it.
+await checkRefusal({
+  step: 'all',
+  unreadable: false,
+},);
+await checkRefusal({
+  step: 'all',
+  unreadable: true,
+},);
+await checkRefusal({
+  step: 'arm',
+  unreadable: false,
+},);
+await checkRefusal({
+  step: 'arm',
+  unreadable: true,
+},);
 
 //endregion A refusal before a machine request must leave the existing guest alone
 
