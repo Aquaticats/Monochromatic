@@ -3,10 +3,8 @@
 //!  and the other zedlets an enablement would also run.
 //! Why:
 //!  The handler's zedlet runs only inside ZED,
-//!  so a route that needs an event and a daemon nobody enabled fails only when
-//!  a clone is made,
-//!  and a person turning ZED on must first see the other zedlets it would
-//!  start.
+//!  so a route that needs an event and a daemon nobody enabled fails only when a clone is made,
+//!  and a person turning ZED on must first see the other zedlets it would start.
 //!  Whether the unit is active is not asked of the service manager,
 //!  because `doctor` neither starts nor signals anything.
 //!
@@ -36,8 +34,7 @@ use super::handler_checks_paths_and_modes::{
 /// Why:
 ///  The handler's zedlet runs only inside ZED,
 ///  so ZED's own unit and its enablement are the route's wiring,
-///  and a person turning ZED on must first see the other zedlets it would
-///  start,
+///  and a person turning ZED on must first see the other zedlets it would start,
 ///  including syslog,
 ///  notification,
 ///  enclosure and scrub effects
@@ -65,8 +62,7 @@ pub struct HandlerWiringFacts {
 ///  Whether ZED is installed and enabled,
 ///  and which other zedlets an enablement would start.
 /// Why:
-///  A route that needs an event and a daemon nobody enabled fails only when a
-///  clone is made,
+///  A route that needs an event and a daemon nobody enabled fails only when a clone is made,
 ///  and the other zedlets are a person's decision before that enablement.
 ///
 /// In TS you'd write (pseudocode):

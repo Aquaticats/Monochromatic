@@ -18,8 +18,7 @@
 //!  kind,
 //!  owner and mode are four answers a person acts on differently,
 //!  and a look this account was refused proves nothing,
-//!  so one look answers one `PathState` and each check turns that into its own
-//!  finding.
+//!  so one look answers one `PathState` and each check turns that into its own finding.
 //!  Nothing here asks the service manager anything:
 //!  `doctor` neither starts nor signals a unit,
 //!  so whether ZED is active is not a fact this report can have.
@@ -74,8 +73,7 @@ use std::path::{
 ///  The installation,
 ///  the configuration,
 ///  the two folders and ZED's wiring are one group of path looks,
-///  so one value carries them to the report and no check reads another
-///  version of a place.
+///  so one value carries them to the report and no check reads another version of a place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -147,8 +145,7 @@ pub(crate) fn the_handler_paths_read(
 ///  which is a person's decision before the link is made
 ///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 ///  "ZFS reconciliation and mount safety").
-///  A folder of zedlets this run could not list leaves the sentence that names
-///  them unproved,
+///  A folder of zedlets this run could not list leaves the sentence that names them unproved,
 ///  so the wiring answers unknown rather than "none besides the route's own".
 ///
 /// In TS you'd write (pseudocode):
@@ -183,8 +180,7 @@ fn the_wiring_read(
 ///  or the reason one of the two looks could not answer.
 /// Why:
 ///  The two answers are one fact of the report,
-///  so a failed look of either makes the one check unknown rather than half a
-///  sentence that reads as a whole one.
+///  so a failed look of either makes the one check unknown rather than half a sentence that reads as a whole one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -254,13 +250,11 @@ fn the_installed_unit(places: &TheRoutePlaces) -> PathFacts {
 }
 
 /// What:
-///  Whether a link enabling ZED's unit stands in one of the places a manager
-///  writes it.
+///  Whether a link enabling ZED's unit stands in one of the places a manager writes it.
 /// Why:
 ///  Enabling a unit is one link,
 ///  and a machine whose link is there needs no root command,
-///  so the answer is a look at each place rather than a question to the
-///  manager.
+///  so the answer is a look at each place rather than a question to the manager.
 ///  A look that failed for any reason but absence proves nothing.
 ///
 /// In TS you'd write (pseudocode):
@@ -308,10 +302,8 @@ fn the_enablement_read(
 ///  in the order the folder gives them.
 /// Why:
 ///  Enabling ZED starts every zedlet of the folder,
-///  and a report that named only the route's own would hide the others from
-///  the person deciding,
-///  so each name is listed beside the route's own zedlet's when it is not that
-///  file.
+///  and a report that named only the route's own would hide the others from the person deciding,
+///  so each name is listed beside the route's own zedlet's when it is not that file.
 ///  A folder that is not there holds no zedlet,
 ///  and one that could not be listed proves nothing.
 ///

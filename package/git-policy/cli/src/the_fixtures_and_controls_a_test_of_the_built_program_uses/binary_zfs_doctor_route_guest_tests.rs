@@ -1,15 +1,13 @@
 //! What:
 //!  Plan step 18's `doctor` checks for steps 2 to 9,
-//!  run against a real
-//!  file-backed pool in a throwaway guest:
+//!  run against a real file-backed pool in a throwaway guest:
 //!  the three groups pass on the design's layout,
 //!  and each broken fact answers the finding that names it.
 //! Why:
 //!  The device,
 //!  the ABI gate,
 //!  a dataset's properties,
-//!  its encryption key and the kernel's delegation reply exist only on a
-//!  machine with OpenZFS,
+//!  its encryption key and the kernel's delegation reply exist only on a machine with OpenZFS,
 //!  and a mount row that hangs from the tree the checkout replaced exists only
 //!  where a mount can be made,
 //!  so no host control may show them
@@ -17,8 +15,7 @@
 //!  step 18,
 //!  "VM measurements";
 //!  `package/git-policy/cli/e2e/doctor-zfs-route-guest.ts`).
-//!  The arm prints `SKIP` where `CLI_GIT_ZFS_DOCTOR_GUEST` does not name the
-//!  guest,
+//!  The arm prints `SKIP` where `CLI_GIT_ZFS_DOCTOR_GUEST` does not name the guest,
 //!  and it creates everything it reads:
 //!  the pool,
 //!  the design's datasets,
@@ -27,8 +24,7 @@
 //!  the records and the staging bind,
 //!  so a run leaves the guest as it found it.
 //!  Every claim is a marker line the driver requires,
-//!  so a section that silently stopped running fails the run instead of
-//!  printing less.
+//!  so a section that silently stopped running fails the run instead of printing less.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -616,10 +612,8 @@ fn install_the_handlers() {
 }
 
 /// The ZED unit the guest's OpenZFS install wrote,
-/// which a source build puts in the prefix and a package in one of the two
-/// system folders,
-/// linked into the wants folder so the route's wiring is enabled as an install
-/// would enable it.
+/// which a source build puts in the prefix and a package in one of the two system folders,
+/// linked into the wants folder so the route's wiring is enabled as an install would enable it.
 fn enable_zed() {
     let found: Option<&str> = [
         "/lib/systemd/system/zfs-zed.service",
@@ -1400,12 +1394,10 @@ fn zfs_doctor_route_guest_three_groups_and_each_finding() {
 ///  The helper was the only gather there was,
 ///  so every check was proven against facts a test built;
 ///  the release's gatherer now reads the same facts from the live system,
-///  and a line that differed would be a fact the release reads differently from
-///  the helper that stood in for it
+///  and a line that differed would be a fact the release reads differently from the helper that stood in for it
 ///  (plan step 18,
 ///  "VM measurements").
-///  A control that only asserted its own lines would pass over a difference
-///  between the two.
+///  A control that only asserted its own lines would pass over a difference between the two.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1472,8 +1464,7 @@ fn route_facts() -> git_policy_cli::the_doctor_report_of_your_setup::the_doctor_
 ///  which is what stood in for a gatherer before the release had one.
 /// Why:
 ///  One helper per fact lets a control change exactly the field it judges,
-///  and the release's gatherer is compared with these lines on the design's
-///  layout,
+///  and the release's gatherer is compared with these lines on the design's layout,
 ///  so a difference between the two is a fact read two ways.
 ///
 /// In TS you'd write (pseudocode):
@@ -1517,8 +1508,7 @@ fn the_helpers_route_facts(
 /// What:
 ///  The pool this arm asks for one dataset's GUID.
 /// Why:
-///  The managed lock's proof compares the mount's clone GUID while a mount
-///  covers the slot,
+///  The managed lock's proof compares the mount's clone GUID while a mount covers the slot,
 ///  so the guest's own pool answers,
 ///  through the arm's own identity read.
 ///
@@ -1784,8 +1774,7 @@ fn report_of<'a>(
 ///  which every broken fact below is re-read through.
 /// Why:
 ///  A broken fact must reach the check through the code a release runs,
-///  so a control that read the helper's version would prove a reader nobody
-///  ships.
+///  so a control that read the helper's version would prove a reader nobody ships.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1910,8 +1899,7 @@ fn breaks_unloaded_key() {
     zfs(&["destroy", "-r", "-f", encrypted.as_str()]);
 }
 
-/// A nested dataset whose row hangs from the tree the checkout replaced is a
-/// finding naming the path's reachability.
+/// A nested dataset whose row hangs from the tree the checkout replaced is a finding naming the path's reachability.
 fn breaks_nested_row() {
     zfs(&["unmount", checkout_dataset().as_str()]);
     std::fs::create_dir_all(CHECKOUT).expect("the underlay path");
@@ -2114,16 +2102,13 @@ fn breaks_missing_slot() {
 }
 
 /// What:
-///  A checkout dataset that lists its snapshot directory is a finding naming
-///  `visible`,
+///  A checkout dataset that lists its snapshot directory is a finding naming `visible`,
 ///  the command that sets `disabled`,
 ///  and the module floor.
 /// Why:
-///  Only `disabled` keeps the kernel from mounting a snapshot an account enters
-///  by name,
+///  Only `disabled` keeps the kernel from mounting a snapshot an account enters by name,
 ///  so a person must learn the value,
-///  the command and that an older module has
-///  no such value,
+///  the command and that an older module has no such value,
 ///  and the value is read through this route's own dataset-stats reply rather
 ///  than through `zfs get`
 ///  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
@@ -2157,12 +2142,10 @@ fn breaks_snapdir_visible() {
 
 /// What:
 ///  A container set to `hidden` is a finding naming that word,
-///  which is how this arm measures what the kernel reports for the value the
-///  reply otherwise leaves out.
+///  which is how this arm measures what the kernel reports for the value the reply otherwise leaves out.
 /// Why:
 ///  The default and an explicitly set `hidden` are the same state to a person,
-///  so a build that could not name one of them would report a value nobody can
-///  act on.
+///  so a build that could not name one of them would report a value nobody can act on.
 fn breaks_snapdir_hidden() {
     zfs(&["set", "snapdir=hidden", container_dataset().as_str()]);
     let datasets: Vec<DatasetFacts> = the_machines_facts().route.datasets;
@@ -2186,14 +2169,11 @@ fn breaks_snapdir_hidden() {
 }
 
 /// What:
-///  A container that inherits an unset value is a finding naming the default
-///  `hidden`,
+///  A container that inherits an unset value is a finding naming the default `hidden`,
 ///  which is the one state the kernel's reply leaves out.
 /// Why:
-///  An absent property must be reported as the default and not as an unread
-///  value,
-///  because a machine that never ran the setup has to learn what its snapshot
-///  directories still do.
+///  An absent property must be reported as the default and not as an unread value,
+///  because a machine that never ran the setup has to learn what its snapshot directories still do.
 fn breaks_snapdir_default() {
     zfs(&["inherit", "snapdir", container_dataset().as_str()]);
     let datasets: Vec<DatasetFacts> = the_machines_facts().route.datasets;
@@ -2225,17 +2205,13 @@ fn snapdir_of(
 }
 
 /// What:
-///  A dataset created plainly below the container follows the container's
-///  `snapdir` rather than keeping a copy,
+///  A dataset created plainly below the container follows the container's `snapdir` rather than keeping a copy,
 ///  which is the fact the container's line states about every clone.
 /// Why:
-///  The decision's words are that the setup sets the value on the clone
-///  container and the clones inherit it,
-///  so a child that did not follow its parent would leave every clone showing
-///  its own snapshot directory;
+///  The decision's words are that the setup sets the value on the clone container and the clones inherit it,
+///  so a child that did not follow its parent would leave every clone showing its own snapshot directory;
 ///  the child carries no origin,
-///  so the read is inheritance rather than a value
-///  a clone copied from its origin snapshot.
+///  so the read is inheritance rather than a value a clone copied from its origin snapshot.
 fn snapdir_follows_the_container() {
     let probe: String = format!("{}/snapdir-probe", container_dataset());
     zfs(&["create", "-o", "mountpoint=legacy", probe.as_str()]);

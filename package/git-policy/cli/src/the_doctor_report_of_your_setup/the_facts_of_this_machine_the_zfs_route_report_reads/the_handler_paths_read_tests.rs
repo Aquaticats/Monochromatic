@@ -9,8 +9,7 @@
 //! Why:
 //!  An install that is incomplete fails only when a clone is made,
 //!  so every one of these places must answer its own state from a fixture,
-//!  and a folder nobody could list must answer the wiring check an unknown
-//!  rather than "none besides the route's own".
+//!  and a folder nobody could list must answer the wiring check an unknown rather than "none besides the route's own".
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -43,15 +42,12 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
 /// What:
-///  The executable and the zedlet answer files this account owns at their own
-///  modes,
+///  The executable and the zedlet answer files this account owns at their own modes,
 ///  the configuration answers a file,
 ///  and the two folders answer folders.
 /// Why:
-///  A handler check reads presence and kind from these looks and its finding
-///  from the owner and mode,
-///  so a control must see the four apart without root and without a ZED
-///  install.
+///  A handler check reads presence and kind from these looks and its finding from the owner and mode,
+///  so a control must see the four apart without root and without a ZED install.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,8 +95,7 @@ fn the_installed_halves_and_the_folders_answer_their_looks() {
 ///  the wants link answers enabled,
 ///  and every other zedlet is named beside the route's own.
 /// Why:
-///  A guest builds OpenZFS from source and a package installs the unit
-///  elsewhere,
+///  A guest builds OpenZFS from source and a package installs the unit elsewhere,
 ///  and an enablement starts every other zedlet,
 ///  which is a person's decision before the link is made.
 ///
@@ -149,8 +144,7 @@ fn the_unit_enablement_and_other_zedlets_answer_the_wiring() {
 ///  A zedlets folder nobody could list answers the wiring check an unknown,
 ///  and leaves the enablement as it read it.
 /// Why:
-///  The sentence a person reads names the other zedlets an enablement would
-///  start,
+///  The sentence a person reads names the other zedlets an enablement would start,
 ///  so a folder nobody listed must not answer "none besides the route's own".
 ///
 /// In TS you'd write (pseudocode):
@@ -304,8 +298,7 @@ fn the_zfs_target_enables_the_installed_zed_unit() {
     assert!(!check(), "an unrelated file cannot enable ZED");
 }
 
-/// One file with the mode every fixture's file carries before a control changes
-/// it.
+/// One file with the mode every fixture's file carries before a control changes it.
 fn write_file(
     path: &std::path::Path,
     text: &str,
