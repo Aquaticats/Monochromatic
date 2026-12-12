@@ -52,7 +52,13 @@ fn the_words_name_the_worktree_what_failed_and_every_command() {
         "the words do not say what failed: {words}"
     );
     assert!(
-        words.contains("ERR_PNPM_META_FETCH_FAIL. Running the same command again"),
+        words.contains("links may be missing")
+            && words.contains("another checkout")
+            && !words.contains("its links still name"),
+        "a failed install can delete a copied link, and a parent package can still resolve: {words}"
+    );
+    assert!(
+        words.contains("ERR_PNPM_META_FETCH_FAIL. Check the cause"),
         "the tool's own words run into the next sentence: {words}"
     );
     assert!(
@@ -95,6 +101,10 @@ fn the_words_of_a_record_with_no_kept_answer_point_at_the_journal() {
         None,
     );
     assert!(words.contains("No tool's answer was kept for this record, so what stopped it is only in the commit service's journal."), "the words do not say what is known: {words}");
+    assert!(
+        !words.contains("would fail the same way"),
+        "a record without a result cannot predict the next attempt: {words}"
+    );
     assert!(
         !words.contains("The last try failed with"),
         "the words name a failure no tool gave: {words}"
