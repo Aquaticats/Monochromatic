@@ -423,6 +423,30 @@ fn a_machine_with_a_key_loading_unit_names_it() {
 }
 
 /// What:
+///  A checkout can be encrypted even though systemd has no per-dataset key service.
+/// Why:
+///  The guest loaded the key before the gate.
+///  The doctor diagnosed a locally edited gate immediately after the real installer wrote it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(serviceUnitLine(encryptedCheckout, noProvider)).toContain("has no key-loading unit");
+/// ```
+#[test]
+fn an_encryption_root_without_a_key_service_accepts_the_installed_plan() {
+    let scripted = AScriptedPool::a_healthy_machine().answering(
+        CHECKOUT_DATASET,
+        Reading::Read(DatasetBuilder::checkout().encrypted(KEY_LOADED).build()),
+    );
+    let (fixture, pool, _installed) =
+        a_machine_with_the_plan("boot-setup-loaded-key-no-unit", scripted, None);
+    let line = the_service_unit_line(&fixture, &pool);
+    assert!(line.starts_with("zfs: service-unit: pass: "), "{line}");
+    assert!(line.contains("has no key-loading unit"), "{line}");
+    assert!(line.contains("load the key"), "{line}");
+}
+
+/// What:
 ///  A machine whose checkout dataset is not encrypted has no key-loading unit.
 ///  Its pass says so rather than naming a unit from another machine.
 /// Why:
