@@ -109,6 +109,8 @@
 //!   before forwarding to Git.
 //! - `unanswered_requests_during_a_wait.rs`:
 //!   the original claim a waiting command can retry once.
+//! - `the_request_a_clone_receipt_answers.rs`:
+//!   the fields a receipt must match before the caller can accept it.
 //! - `mount_request_wait.rs`:
 //!   the wrapper's wait for a matching receipt,
 //!   what it last saw,
@@ -187,6 +189,9 @@ pub mod clone_mount_readiness_file_withdraw;
 
 /// The wrapper's wait for a matching receipt and its deadline.
 pub mod mount_request_wait;
+
+/// Match an operation to the current boot's root-owned receipt.
+mod the_request_a_clone_receipt_answers;
 
 /// One line of the folder of unanswered requests:
 /// its fields,
