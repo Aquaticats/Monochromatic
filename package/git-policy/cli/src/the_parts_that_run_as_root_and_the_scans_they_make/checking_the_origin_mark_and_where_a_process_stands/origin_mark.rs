@@ -157,7 +157,7 @@ impl OriginMark {
 
 /// The holds one reply counted,
 /// or why its hold count is not a number this folder reads.
-fn holds_of(identity: &DatasetIdentity) -> UserHolds {
+pub(crate) fn holds_of(identity: &DatasetIdentity) -> UserHolds {
     let value: PropertyValue = value_of(&identity.properties, USER_HOLDS_PROPERTY);
     return match value.number() {
         Some(count) => UserHolds::Counted(count),

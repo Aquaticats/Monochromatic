@@ -80,8 +80,13 @@ fn a_user_hold_or_an_unknown_count_stops_the_request_even_without_a_deferred_mar
         ("unknown-holds", None, "hold count could not be read"),
     ] {
         let (common, folder) = a_folder(case);
-        folder.publish(&an_owed_record()).expect("a published record");
-        let pool = VisiblePool { holds, ..VisiblePool::free() };
+        folder
+            .publish(&an_owed_record())
+            .expect("a published record");
+        let pool = VisiblePool {
+            holds,
+            ..VisiblePool::free()
+        };
         let device = OneDestroy {
             present: Rc::clone(&pool.present),
             sent: RefCell::new(Vec::new()),
@@ -92,7 +97,10 @@ fn a_user_hold_or_an_unknown_count_stops_the_request_even_without_a_deferred_mar
             device: &device,
             now: NOW,
         });
-        assert!(device.sent.borrow().is_empty(), "{case} reached the destroy device");
+        assert!(
+            device.sent.borrow().is_empty(),
+            "{case} reached the destroy device"
+        );
         assert!(pool.present.get());
         assert_eq!(result.blocked, 1, "{result:?}");
         assert!(result.lines[0].contains(expected), "{result:?}");
