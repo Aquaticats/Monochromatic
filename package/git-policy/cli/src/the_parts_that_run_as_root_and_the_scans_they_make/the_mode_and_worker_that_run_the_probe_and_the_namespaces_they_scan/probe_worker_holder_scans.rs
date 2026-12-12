@@ -63,7 +63,12 @@ pub(super) fn scan_expecting(
     source: &str,
     expected: &[&str],
 ) -> Result<(), ()> {
-    let mentioned: Vec<String> = match scan_namespaces(Path::new("/proc"), source) {
+    // Only the forked worker scans here. Its remaining mount paths are absolute,
+    // and it exits after teardown. The parent and holder keep their own directories.
+    // Starting every task path at / crossed virtiofs twice per lookup in the boot guest.
+    // Enter /proc afresh for each pass. Never fall through to a scan of the caller's directory.
+    std::env::set_current_dir("/proc").map_err(|_| ())?;
+    let mentioned: Vec<String> = match scan_namespaces(Path::new("."), source) {
         Ok(mentioned) => mentioned,
         Err(_) => return Err(()),
     };
