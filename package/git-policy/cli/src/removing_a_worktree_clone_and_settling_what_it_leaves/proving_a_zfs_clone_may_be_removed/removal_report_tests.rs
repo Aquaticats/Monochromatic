@@ -90,7 +90,7 @@ fn a_healthy_removal_names_what_is_gone_the_bookmarks_and_the_slot_it_freed() {
     assert!(text.contains("the clone's head destroy answered and its absence is proved"));
     let worst = done.holder_reads_unfinished;
     assert!(text.contains(&format!(
-        "Highest number of incomplete namespace reads in a single scan by the Git command was {worst}"
+        "The highest number of incomplete namespace reads in a single scan by the Git command was {worst}"
     )));
     assert!(text.contains("The root service checked for mounts separately before unmounting."));
     assert!(text.contains("An incomplete read alone does not stop removal"));

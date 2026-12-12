@@ -127,7 +127,7 @@ pub struct TheRemovalDone {
     pub remaining: Vec<String>,
     /// The head's final word.
     pub head: HeadWord,
-    /// How many namespace reads the fresh scans could not complete.
+    /// Largest incomplete read count in any one of the caller's scans before deletion.
     pub holder_reads_unfinished: usize,
     /// What the origin attempt did.
     pub origin: OriginCleanupDone,
@@ -197,7 +197,9 @@ impl TheRemovalDone {
         });
         if self.holder_reads_unfinished > 0 {
             lines.push(format!(
-                "  {} namespace read(s) of the fresh scans could not be completed; the destroy-anyway decision accepts that residual, and a scan that saw no holder never proves there is none.",
+                "  The highest number of incomplete namespace reads in a single scan by the Git command was {}. \
+                 The root service checked for mounts separately before unmounting. \
+                 An incomplete read alone does not stop removal, but a scan can miss a mount.",
                 self.holder_reads_unfinished
             ));
         }

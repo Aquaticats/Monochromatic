@@ -678,7 +678,7 @@ fn an_incomplete_namespace_read_is_carried_into_the_report() {
     );
     assert!(
         done.text()
-            .contains("Highest number of incomplete namespace reads in a single scan by the Git command"),
+            .contains("The highest number of incomplete namespace reads in a single scan by the Git command"),
         "{}",
         done.text()
     );
@@ -729,7 +729,7 @@ fn the_report_counts_every_refused_link_and_not_the_lines_it_names() {
     assert!(
         done.text().contains(
             format!(
-                "Highest number of incomplete namespace reads in a single scan by the Git command was {counted}"
+                "The highest number of incomplete namespace reads in a single scan by the Git command was {counted}"
             )
             .as_str()
         ),

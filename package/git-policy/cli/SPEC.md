@@ -7953,7 +7953,13 @@ The act is `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a
   `the_holders_the_scan_named`
   (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_scan_as_the_arm_asks_about_it.rs`)
   hands the act the holders alone,
-  and `holder_reads_unfinished` is the count the report's line carries
+  and `holder_reads_unfinished` carries the highest incomplete read count from any one caller scan
+  before a snapshot request or the destruction of the clone.
+  It includes every refused link even when only some links fit in the list.
+  The report omits the line for zero.
+  A positive count names the Git command as the reader and explains that the root service checks mounts separately.
+  Incomplete reads alone do not stop removal.
+  The absence of a reported mount cannot prove none exists
   (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_report.rs`).
   The read before the unmount refuses nothing for them either,
   and names no sentence that says nothing has changed yet for one.

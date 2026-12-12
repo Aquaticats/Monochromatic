@@ -1505,7 +1505,7 @@ fn an_unfinished_read_after_the_plan_does_not_stop_the_act() {
 /// const scans = inOrder([withReads(held, reads), withReads(held, reads), clearWithReads(reads)]);
 /// const done = over(name, scans).completedWith(two, ScriptedForcedArm.endingNothing());
 /// expect(done.holderReadsUnfinished).toBe(reads.length);
-/// expect(done.text()).toContain(`Highest number of incomplete namespace reads in a single scan by the Git command was ${reads.length}`);
+/// expect(done.text()).toContain(`The highest number of incomplete namespace reads in a single scan by the Git command was ${reads.length}`);
 /// ```
 #[test]
 fn a_removal_that_goes_on_prints_how_many_reads_of_its_scans_were_unfinished() {
@@ -1539,7 +1539,7 @@ fn a_removal_that_goes_on_prints_how_many_reads_of_its_scans_were_unfinished() {
     assert!(
         done.text().contains(
             format!(
-                "Highest number of incomplete namespace reads in a single scan by the Git command was {}",
+                "The highest number of incomplete namespace reads in a single scan by the Git command was {}",
                 reads.len()
             )
             .as_str()
