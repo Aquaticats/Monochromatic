@@ -28,17 +28,22 @@ the warning a person acts on was printed by a run that could not start pnpm.
 The two sentences were written as the shadow's promise rather than as a description of a start.
 `render_report` in `src/report.rs` printed them whenever the scan had something to say,
 and the scan runs before the `PATH` search chooses a program
-(`src/shim.rs`: the call to `warn_about_workspace` stands before the lookup),
+(`src/shim.rs`:
+the call to `warn_about_workspace` stands before the lookup),
 so the warning can print and the command can still end without pnpm.
 
-The scan, the search, the arguments handed to pnpm, pnpm's own status and every refusal line stay as they were,
+The scan,
+the search,
+the arguments handed to pnpm,
+pnpm's own status and every refusal line stay as they were,
 and this correction changes no behaviour:
 it changes the words of the first line and of the closing paragraph,
 and one unit control with two controls over the built binary.
 
 ## What the warning says now
 
-The first line ends `the scan stops nothing`, which is the one thing the scan does.
+The first line ends `the scan stops nothing`,
+which is the one thing the scan does.
 
 The closing paragraph states what a start gets and what ends a command that has none,
 and names the two statuses so the promise is not read as unconditional:
@@ -93,29 +98,35 @@ $ echo $?
 
 The stand-in is a shell script written for this measurement,
 not a capture of any pnpm;
-`9` is the code that script exits with, chosen so a pass-through is visible.
+`9` is the code that script exits with,
+chosen so a pass-through is visible.
 
 The binary built before the change printed the two promises before the same missing-tool line and the same `127`
 (measured 2026-12-11T21:14:00-05:00 in the same fixture).
 
 ## The controls
 
-`src/report_tests.rs`, `the_report_ends_with_the_rule_and_promises_no_run_of_its_own`:
+`src/report_tests.rs`,
+`the_report_ends_with_the_rule_and_promises_no_run_of_its_own`:
 the report ends with the rule,
 says the warning is advice,
 contains neither promise,
 and quotes the two statuses out of `NOT_FOUND_EXIT_CODE` and `EXEC_FAILED_EXIT_CODE`.
 
-`tests/shim.rs`, `the_warning_makes_no_promise_of_a_start_when_the_search_finds_no_pnpm`:
-the reported state, started through the built binary.
+`tests/shim.rs`,
+`the_warning_makes_no_promise_of_a_start_when_the_search_finds_no_pnpm`:
+the reported state,
+started through the built binary.
 The warning names the finding,
 promises no run,
 names both statuses a command can end with when no real pnpm is found or started,
 then prints the missing-tool line,
 and the command ends `127` with an empty standard output.
 
-`tests/shim.rs`, `the_warning_says_what_a_started_pnpm_gets_and_pnpm_keeps_its_own_status`:
-the normal state, with the stand-in behind the shadow.
+`tests/shim.rs`,
+`the_warning_says_what_a_started_pnpm_gets_and_pnpm_keeps_its_own_status`:
+the normal state,
+with the stand-in behind the shadow.
 The warning says what a start gets,
 never promises a run without naming when,
 and the stand-in still receives the caller's arguments and its status still reaches the caller.
@@ -124,16 +135,21 @@ Without this arm a warning that promised nothing at all would pass the first arm
 The three controls failed on the merged text and pass with the correction.
 The package suite passed 220 tests and skipped one helper run by another test
 (`mise run //package/pnpm-shadow/cli:test`),
-and `lint`, `lint:clippy` and `format:rust -- --check` passed.
+and `lint`,
+`lint:clippy` and `format:rust -- --check` passed.
 
 ## Not changed
 
-- The scan and its order: the warning is still printed before the `PATH` search.
-- The search, the passed-over block and every refusal line,
+- The scan and its order:
+  the warning is still printed before the `PATH` search.
+- The search,
+  the passed-over block and every refusal line,
   including the closing line that says a folder holding no `pnpm` is left out of the list
   (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
   section "Explain the path search when pnpm is missing").
-- The arguments pnpm receives, pnpm's own exit status, and the `127` and `126` endings.
+- The arguments pnpm receives,
+  pnpm's own exit status,
+  and the `127` and `126` endings.
 - `doc/the-workspace-pnpm-selects-with-the-directory-option.md`
   says a warning is advisory and cannot prevent a command from running,
   which stayed true and is what the corrected first line now says in the warning itself.
