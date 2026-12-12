@@ -54,7 +54,19 @@ both grants,
 the system access rules and the preserved plan.
 The same clone GUID and origin GUID remained after unmount.
 The plan remained and the checkout hashes matched.
-The outer VM restarted the test kernel before the follow-up command.
+The [outer VM restarted the test kernel][upgrade] before the follow-up command.
+
+## Recovery with the published wrapper on 2026-12-12T11:47:01+00:00
+
+Codex repeated the denial using the Linux x86-64 binary of `0.6.1-alpha.73`.
+Doctor named just the missing descendant `destroy` grant and the plan digest stayed the same.
+After restoring that grant the same unprivileged account resumed the removal.
+The clone,
+origin,
+plan and registration were gone.
+The checkout files still matched.
+
+[upgrade]: unattended-upgrade-restarts-a-test-kernel-without-its-virtiofs-server.md
 
 ## Verified workarounds
 

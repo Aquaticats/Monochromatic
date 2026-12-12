@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## ZFS checkout readiness at 2026-12-12T10:33:19+00:00
+## ZFS checkout readiness at 2026-12-12T11:49:41+00:00
 
 Codex checked the merged wrapper and shadows in disposable environments.
 The [integration record][wrapper-checks] distinguishes the failed whole run from the passing focused checks.
@@ -25,11 +25,12 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
 
 - Keep the [mount check first][owner-answers].
   Verify backup and Sanoid coverage and live event delivery before relying on them.
-- The installed workstation wrapper reports `0.6.1-alpha.72`.
-  The [integration record][wrapper-checks] covers both unattended boots and the remaining removal issues.
-  Both passed the [startup probe](../troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md).
+- The installed workstation wrapper reports `0.6.1-alpha.73`.
+  The [integration record][wrapper-checks] covers both unattended boots and removal recovery.
+  Both boots passed the [startup probe](../troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md).
   Before any move,
-  resolve the [changed device number][device-refusal] and verify the outstanding origin cleanup and slot reports.
+  resolve the [changed device number][device-refusal].
+  Codex is correcting the advice during removal and after a protected slot becomes vacant.
   The owner decides release qualification and chooses the migration and reboot windows.
   Use the [setup runbook][checkout-page] for the current checks and rollback procedure.
 - Measure storage on the workstation pool only once the checkout is on its own dataset.

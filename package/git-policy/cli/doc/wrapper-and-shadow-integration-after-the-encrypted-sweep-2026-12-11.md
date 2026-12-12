@@ -6,6 +6,70 @@ The owner decides on release qualification and the time to move the checkout.
 [The decisions](../../../../doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md)
 give the intended behavior.
 
+## Verify the published snapshot recovery on 2026-12-12T11:49:41+00:00
+
+Codex checked [Git 0.6.1-alpha.73][published-retry] from `fcb79252eb` in release run `48969199344`.
+It includes the [origin retry][origin],
+[hold count][holds],
+[timestamp][clock],
+[mounted slot][slot] and [removal permission][permission] changes.
+The release used the four version files generated after `f53675c1ae`.
+The release review request reached the Sonnet quota.
+The full wrapper suite has not passed on this exact revision.
+
+### Check the published binaries
+
+The release metadata and hash file matched the SHA-256 of both Linux archives.
+The binaries were ELF machines 62 and 183 for x86-64 and ARM64 respectively.
+Only the x86-64 binary ran here.
+The copy in the workstation installation and the copy transferred to the guest matched the extracted file.
+The repository lock at `1c82cb7425` changes only the Git entry and digest.
+The separate global update kept the other 59 tool entries.
+The local frozen install followed the concurrent working lock,
+including its change to `rumdl` from `0.4.1` to `0.4.2`.
+It installed two tools,
+kept 67 and failed none.
+The help and alias checks matched Git and the invalid option returned 129 with the same error.
+The registrations remained unchanged.
+
+### Reproduce the request on the encrypted guest
+
+After the [outer package upgrade][upgrade],
+the kernel booted from a verified copy of the exported checkout.
+The installed startup service was still from the preceding release.
+Codex ran the published `.73` wrapper as the unprivileged account.
+On an ordinary hold with deferred destruction off,
+doctor identified one hold without changing the record.
+The first list reported the new reason,
+the alias repeated the list quietly and both outputs matched native Git byte for byte.
+With the hold released,
+doctor named the eligible snapshot.
+The preview kept both snapshot and record.
+The next successful add reclaimed that snapshot and kept its own clone mounted.
+The tracked and ignored file checksums matched.
+Doctor reported the underlying slot as hidden.
+
+Withdrawing only descendant `destroy` from the clone container stopped removal with status 1.
+The clone was unmounted.
+The snapshot and clone identifiers and the plan survived.
+Doctor named the missing grant without changing the plan.
+After restoring that grant the same account finished the same removal.
+No clone,
+snapshot or plan remained.
+
+Reusing the same slot kept its protected root record.
+The add declined a new clone and made an ordinary Git checkout with matching files.
+The account removed that checkout and Git listed only the original one.
+The pre-removal report had still invited the reader to use the mounted clone.
+Doctor had also advised making the missing folder without explaining that the record prevents a replacement clone.
+These observations concern the messages.
+Neither changes what the startup service trusts.
+
+[published-retry]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.73
+[holds]: ../../../../doc/troubleshooting/git-zfs-ordinary-hold-mistaken-for-a-free-origin.md
+[clock]: ../../../../doc/troubleshooting/git-zfs-retry-timestamp-refused-by-its-reader.md
+[upgrade]: ../../../../doc/troubleshooting/unattended-upgrade-restarts-a-test-kernel-without-its-virtiofs-server.md
+
 ## Check the published wrapper on 2026-12-12T10:33:19+00:00
 
 Commit `970a3037e5` published [Git 0.6.1-alpha.72][published-probe] in run `48962253347`.

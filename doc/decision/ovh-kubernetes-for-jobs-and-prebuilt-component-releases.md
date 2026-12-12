@@ -183,9 +183,11 @@ The catalogue rates in Canadian dollars per hour before tax are for the correspo
 - Git integration on `c3-32` from 07:07:51 to 08:36:45 at CAD 0.68164 per hour.
 - Git help and startup checks on `c3-32` from 08:38:55 to 09:07:03 at CAD 0.68164 per hour.
 - Probe checks on `c3-32` from 09:32:33 to 10:19:27 at CAD 0.68164 per hour.
+- Snapshot recovery on `c3-32` from 10:39:52 to 11:29:51 at CAD 0.68164 per hour.
+- Exported ZFS replay on `d2-8` from 11:06:33 to 11:49:41 at CAD 0.06392 per hour.
 
 Codex multiplied each window in seconds by its rate and divided by 3,600.
-The estimates total CAD 4.31 before tax.
+The estimates through 11:49:41 UTC total CAD 4.93 before tax.
 This covers the listed resources only.
 It excludes any transfer fees,
 provider rounding and unobserved time.
