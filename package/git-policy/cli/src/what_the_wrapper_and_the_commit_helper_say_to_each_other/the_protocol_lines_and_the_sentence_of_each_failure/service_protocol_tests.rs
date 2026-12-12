@@ -1522,3 +1522,36 @@ fn the_message_that_gives_up_a_records_programs_travels_and_refuses_anything_els
         assert!(decode_client(bad.as_str()).is_err(), "{why}");
     }
 }
+
+#[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+#[test]
+fn a_zfs_retry_has_one_frame_and_only_an_absolute_git_directory() {
+    use std::os::unix::ffi::OsStringExt;
+    let message = |git_dir: PathBuf, attempt: &str, claim: &str| return ClientMessage::RetryZfs {
+        git_dir,
+        attempt: attempt.to_string(),
+        claim: claim.to_string(),
+    };
+    let path = PathBuf::from(std::ffi::OsString::from_vec(b"/repository/\xff/quote\"\n.git".to_vec()));
+    let name = "123.1";
+    let entry = "request with \"quotes\" and a final line break\n";
+    let expected = message(path.clone(), name, entry);
+    let encoded = encode_client(&expected);
+    assert!(!encoded.contains('\n'));
+    assert_eq!(decode_client(&encoded),Ok(expected));
+    for input in ["relative/.git","","/git\0dir"] {
+        assert!(decode_client(&encode_client(&message(PathBuf::from(input),name,entry))).is_err());
+    }
+    for (attempt,claim) in [("",entry),(name,""),("../file",entry),("a\nb",entry),(name,"line\0text")] {
+        assert!(decode_client(&encode_client(&message(path.clone(),attempt,claim))).is_err());
+    }
+    let absent = format!("{{\"type\":\"retry-zfs\",\"version\":{PROTOCOL_VERSION},\"gitDir\":\"/repo/.git\"}}");
+    assert!(decode_client(&absent).is_err());
+}
+
+#[cfg(all(target_os = "linux", not(feature = "zfs-lost-event-nudge")))]
+#[test]
+fn the_default_server_declines_the_zfs_retry_message() {
+    let retry = format!("{{\"type\":\"retry-zfs\",\"version\":{PROTOCOL_VERSION},\"gitDir\":\"/repo/.git\",\"attempt\":\"123.1\",\"claim\":\"value\"}}");
+    assert!(decode_client(&retry).is_err());
+}
