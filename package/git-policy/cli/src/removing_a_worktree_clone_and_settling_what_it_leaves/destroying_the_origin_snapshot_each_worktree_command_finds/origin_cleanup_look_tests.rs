@@ -57,7 +57,9 @@ fn a_worktree_command_does_not_retry_the_record_it_has_just_created() {
     std::fs::write(&other, b"foreign").expect("an older entry");
     let earlier = PendingOrigins::before_command(&common).expect("the older entry");
     let own = an_owed_record();
-    folder.publish(&own).expect("the removal keeps its own pending origin");
+    folder
+        .publish(&own)
+        .expect("the removal keeps its own pending origin");
     let old_report = earlier.attempt_records(&|_| panic!("the new record is not an older origin"));
     assert_eq!(old_report.refused, 1);
     assert!(old_report.lines[0].contains("notes.txt"));
@@ -67,15 +69,19 @@ fn a_worktree_command_does_not_retry_the_record_it_has_just_created() {
     let answer = later.attempt_records(&|record| {
         assert_eq!(record, &own);
         attempts.set(attempts.get() + 1);
-        return super::CleanupOutcome::Finished { destroyed: None };
+        return super::CleanupOutcome::Finished {
+            destroyed: None,
+        };
     });
     assert_eq!(attempts.get(), 1);
     assert_eq!(answer.finished, 1);
     assert!(!folder.path().join(&own.origin_snapshot).exists());
-    assert_eq!(std::fs::read(other).expect("the foreign entry remains"), b"foreign");
+    assert_eq!(
+        std::fs::read(other).expect("the foreign entry remains"),
+        b"foreign"
+    );
     std::fs::remove_dir_all(common).expect("remove the fixture");
 }
-
 
 /// One throwaway common directory with the cleanup folder made.
 fn a_folder(name: &str) -> (PathBuf, CleanupFolder) {
