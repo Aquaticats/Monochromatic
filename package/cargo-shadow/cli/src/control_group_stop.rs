@@ -536,6 +536,18 @@ impl ControlGroup {
             crate::failpoints::fires(crate::failpoints::Point::ContainmentUnkillableMember);
         #[cfg(not(test))]
         let unkillable: bool = false;
+        // What:     `let mut unwritten: Option<io::Error> = None` is the error the write into `cgroup.kill` answered, kept until
+        //           the stop knows whether it has a member to signal one by one.
+        // Why:      The fallback sentence says what the stop did, so it is true only of a pass that signals; a group the manager
+        //           has already removed, or one that holds nothing, answers that write with an error of its own (`ENODEV` on this
+        //           host), and the next read then proves the absence or the emptiness instead. Said at the write, the sentence
+        //           would announce a fallback that never happens.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let unwritten: Error | undefined
+        // ```
+        let mut unwritten: Option<io::Error> = None;
         if !unkillable {
             match write_text(&self.directory.join("cgroup.kill"), "1") {
                 Ok(()) => {}
@@ -545,8 +557,14 @@ impl ControlGroup {
                     crate::bounded_run::trace(format_args!("scope proved absent"));
                     return Ok(StopReport::absent(elapsed_since(reading, started)));
                 }
-                // The signal pass below does the stopping when the kill file cannot be written.
-                Err(error) => eprintln!("{}", the_fallback_line(&self.directory, &error)),
+                // What:     `unwritten = Some(error)` keeps the reason the kill file could not be written, without saying it yet.
+                // Why:      The signal pass below is what the reason is about, and it may never run.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // unwritten = error
+                // ```
+                Err(error) => unwritten = Some(error),
             }
         }
         let events = match fs::File::open(self.directory.join("cgroup.events")) {
@@ -585,6 +603,19 @@ impl ControlGroup {
                 ));
             }
             if !unkillable {
+                // What:     `if let Some(error) = unwritten.take()` says the fallback sentence at the one moment it is true: the
+                //           kernel reports a member in the scope and the next act is a signal to it.
+                // Why:      A stop that proved the scope gone or empty answers a report before this line, so nothing is said about
+                //           a fallback that never ran, and every other write failure keeps its warning here.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (unwritten !== undefined) { console.error(theFallbackLine(directory, unwritten)); unwritten = undefined }
+                // ```
+                if let Some(error) = unwritten.take() {
+                    let line: String = the_fallback_line(&self.directory, &error);
+                    eprintln!("{line}");
+                }
                 self.signal_members()?;
             }
             let now: Instant = reading.now();
