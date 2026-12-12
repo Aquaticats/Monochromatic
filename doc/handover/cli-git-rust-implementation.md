@@ -7271,8 +7271,7 @@ the gaps and the cost of retrying through the
 [commit server](../decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md),
 where an add,
 an unmount,
-a cancellation or a later command can now offer a retry with the test delays of
-`native:build:zfs-retry-measurement`.
+a cancellation or a later command can now offer a retry with the delays of `native:build:zfs-retry-measurement`.
 Measure the command and server separately and the resulting root passes on the guest before setting any release gap.
 The implementation in `the_receipts_and_requests_of_a_clone_mount/unanswered_requests_nudge.rs`
 leaves the feature off in a normal build.
