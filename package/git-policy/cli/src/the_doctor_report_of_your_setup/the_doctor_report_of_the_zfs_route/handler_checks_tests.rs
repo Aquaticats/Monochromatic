@@ -5,8 +5,7 @@
 //!  ZED wiring,
 //!  readiness and unresolved requests.
 //! Why:
-//!  Each of these is a fact about a root-owned path or a record a caller
-//!  waits for,
+//!  Each of these is a fact about a root-owned path or a record a caller waits for,
 //!  and a pass that survived a wrong owner or a record from another boot would
 //!  let a root program act on an account's choice,
 //!  so each control changes exactly one of them.
