@@ -201,6 +201,14 @@ The [verification decision](../../../../doc/decision/wrapper-merges-and-publishe
 calls for the affected checks after a fix.
 The whole run at `90cd4eb6c4` remains a failed run.
 
+The local [boot fixture report](doctor-boot-fixtures-with-long-systemd-unit-names.md)
+records two failures that depended on the escaped checkout path.
+After the fixture changes at `57f7927029`,
+all 513 selected checks passed on the host,
+including the pool identity control,
+the expected report and the public names check.
+Rust formatting and Clippy passed.
+
 ## The shadow checks
 
 Codex ran each package's release tests and checked the built programs in disposable homes.
