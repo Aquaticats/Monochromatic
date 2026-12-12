@@ -32,7 +32,7 @@ use super::record_checkout_mode_record::{
 };
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::file_only_root_may_write::{
     FileControlRefusal,
-    read_file_only_root_may_write,
+    read_file_only_root_may_write_owned_by,
 };
 use rustix::process::geteuid;
 use std::io::Write;
@@ -60,14 +60,34 @@ use std::path::{
 /// it could not be read,
 /// or it is not the record's shape.
 pub(crate) fn read_record(path: &Path) -> Result<Option<RecordedCheckout>, RecordCheckoutFailure> {
+    return read_record_owned_by(path, geteuid().as_raw());
+}
+
+/// What:
+///  Check a checkout record and its containing folder against the same owner.
+/// Why:
+///  An ordinary account running `doctor` reads the record root wrote.
+///  Its own account must never be accepted as the writer of the installed record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = readRecordOwnedBy(path, routeFileOwner);
+/// ```
+///
+/// # Errors
+/// Refuses the same file and folder problems as `read_record` for the specified owner.
+pub(crate) fn read_record_owned_by(
+    path: &Path,
+    owner: u32,
+) -> Result<Option<RecordedCheckout>, RecordCheckoutFailure> {
     // The folder a record stands in decides whether the record is the one this
     // route wrote, so it answers before the file is read:
     // a record another account could replace in its own folder is no record.
     match path.parent() {
-        Some(folder) if folder.exists() => check_the_record_folder(folder)?,
+        Some(folder) if folder.exists() => check_the_record_folder(folder, owner)?,
         _ => {}
     }
-    let text: Option<String> = match read_file_only_root_may_write(path) {
+    let text: Option<String> = match read_file_only_root_may_write_owned_by(path, owner) {
         Ok(text) => text,
         Err(
             refusal @ FileControlRefusal::Open {
@@ -262,7 +282,7 @@ fn make_the_record_folder(folder: &Path) -> Result<(), RecordCheckoutFailure> {
             rustix::fs::Mode::from_bits_truncate(RECORD_FOLDER_MODE),
         );
     }
-    return check_the_record_folder(folder);
+    return check_the_record_folder(folder, geteuid().as_raw());
 }
 
 /// What:
@@ -276,13 +296,16 @@ fn make_the_record_folder(folder: &Path) -> Result<(), RecordCheckoutFailure> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// checkTheRecordFolder('/var/lib/monochromatic-git-policy-cli');
+/// checkTheRecordFolder('/var/lib/monochromatic-git-policy-cli', owner);
 /// ```
 ///
 /// # Errors
-/// The folder is not this account's,
+/// The folder has a different owner,
 /// or a group or other write bit is set.
-fn check_the_record_folder(folder: &Path) -> Result<(), RecordCheckoutFailure> {
+fn check_the_record_folder(
+    folder: &Path,
+    owner: u32,
+) -> Result<(), RecordCheckoutFailure> {
     let held: std::fs::File = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder(folder)
         .map_err(|error| {
             return RecordCheckoutFailure::RecordUnwritable {
@@ -297,12 +320,11 @@ fn check_the_record_folder(folder: &Path) -> Result<(), RecordCheckoutFailure> {
         };
     })?;
     use std::os::unix::fs::MetadataExt;
-    let this_account: u32 = geteuid().as_raw();
-    if metadata.uid() != this_account {
+    if metadata.uid() != owner {
         return Err(RecordCheckoutFailure::RecordUnwritable {
             path: folder.to_path_buf(),
             reason: format!(
-                "its owner is user {} and this program runs as user {this_account}, so the account that owns it could rewrite the record this route acts on",
+                "its owner is user {} and the required owner is user {owner}, so the account that owns it could rewrite the record this route acts on",
                 metadata.uid()
             ),
         });

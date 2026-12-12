@@ -384,8 +384,29 @@ pub fn read_configuration(
     path: &Path,
     mounts: &dyn MountedDatasets,
 ) -> Result<SweepConfiguration, ConfigurationRefusal> {
+    return read_configuration_owned_by(path, mounts, rustix::process::geteuid().as_raw());
+}
+
+/// What:
+///  Read the sweep's layout under the required installation account.
+/// Why:
+///  The handler runs as root.
+///  A person running `doctor` needs the same names without taking ownership of root's file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const layout = readConfigurationOwnedBy(path, mounts, routeFileOwner);
+/// ```
+///
+/// # Errors
+/// Returns the same refusals as `read_configuration` for the specified owner.
+pub(crate) fn read_configuration_owned_by(
+    path: &Path,
+    mounts: &dyn MountedDatasets,
+    owner: u32,
+) -> Result<SweepConfiguration, ConfigurationRefusal> {
     let document: Option<String> =
-        match crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::file_only_root_may_write::read_file_only_root_may_write(path) {
+        match crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::file_only_root_may_write::read_file_only_root_may_write_owned_by(path, owner) {
             // A file that is there and holds nothing is refused rather than read as a file that names nothing:
             // the project's answer of 2026-11-22 says an empty file is not the same as no file.
             Ok(Some(text)) if text.trim().is_empty() => {

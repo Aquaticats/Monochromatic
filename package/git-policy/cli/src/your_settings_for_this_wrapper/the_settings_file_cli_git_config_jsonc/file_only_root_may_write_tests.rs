@@ -165,7 +165,7 @@ fn a_file_another_account_owns_is_refused() {
         "{reason}"
     );
     assert!(
-        reason.contains(&format!("runs as user {another}")),
+        reason.contains(&format!("required owner is user {another}")),
         "{reason}"
     );
     assert_eq!(

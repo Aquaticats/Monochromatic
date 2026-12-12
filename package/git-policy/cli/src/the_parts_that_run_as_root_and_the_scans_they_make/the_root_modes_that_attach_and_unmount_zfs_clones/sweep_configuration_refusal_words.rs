@@ -166,7 +166,7 @@ impl ConfigurationRefusal {
                 reason,
             } => {
                 format!(
-                    "the clone-mount configuration {} is not a file this program alone may write ({reason})",
+                    "the clone-mount configuration {} is not a file only root may write ({reason})",
                     path.display()
                 )
             }
@@ -234,7 +234,7 @@ impl ConfigurationRefusal {
                 path,
                 ..
             } => format!(
-                "make {} one this program alone may write, with `chown root:root {}` and `chmod go-w {}`, then run the sweep again.",
+                "give root sole write access to {}, with `chown root:root {}` and `chmod go-w {}`, then run the sweep again.",
                 path.display(),
                 path.display(),
                 path.display()

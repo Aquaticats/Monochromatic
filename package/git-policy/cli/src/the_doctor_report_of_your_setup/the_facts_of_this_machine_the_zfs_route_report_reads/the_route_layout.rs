@@ -34,7 +34,7 @@ use super::the_route_places::TheRoutePlaces;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::SweepConfiguration;
 /// The reader of that file,
 /// whose refusals say which entry or which discovery failed.
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::read_configuration;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::read_configuration_owned_by;
 /// Where the rows of a mount table come from,
 /// which is what a file naming no dataset is read against.
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets;
@@ -65,7 +65,7 @@ pub(crate) fn the_routes_layout(
     places: &TheRoutePlaces,
     mounts: &dyn MountedDatasets,
 ) -> Result<SweepConfiguration, String> {
-    return read_configuration(places.configuration.as_path(), mounts).map_err(
+    return read_configuration_owned_by(places.configuration.as_path(), mounts, places.route_file_owner).map_err(
         |refusal| {
             return format!(
                 "the route's own layout could not be named from {}, so no pool, dataset, mount or delegation fact could be read: {}",

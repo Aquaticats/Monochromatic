@@ -133,7 +133,7 @@ impl FileControlRefusal {
                 wanted,
                 ..
             } => format!(
-                "its owner is user {found} and this program runs as user {wanted}, so the account that owns it could rewrite the names this route acts on"
+                "its owner is user {found} and the required owner is user {wanted}, so the account that owns it could rewrite the names this route acts on"
             ),
             FileControlRefusal::WritableByOthers {
                 mode,
@@ -179,10 +179,8 @@ pub fn read_file_only_root_may_write(path: &Path) -> Result<Option<String>, File
 ///  or nothing when no file is there,
 ///  requiring the owner it is given.
 /// Why:
-///  The owner this program runs as is the one fact a control cannot set,
-///  so it is an argument here:
-///  a control drives the owner refusal against its own fixture file,
-///  and the release path passes the account the kernel reports.
+///  An ordinary account can ask for a diagnosis of root's files.
+///  Check the account that controls the installation even when someone else reads it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
