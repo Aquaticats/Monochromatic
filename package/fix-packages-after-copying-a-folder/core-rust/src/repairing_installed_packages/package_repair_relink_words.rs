@@ -1,14 +1,13 @@
 //! What:
 //!  The words a person reads about a relink that was given up on:
-//!  the one line that says what the worktree holds now,
+//!  the warning about the links a failed repair can leave,
 //!  and the commands that finish the job by hand.
 //! Why:
 //!  The relinking runs in the service,
 //!  after the command that added the worktree returned,
 //!  so a command that never finishes the job has nothing attached to it that could say so.
 //!  A work record that reached `failed` is scanned by nothing:
-//!  without a notice the person keeps a worktree whose package links name the checkout it was copied from,
-//!  and learns of it only when a tool fails in it.
+//!  without a notice a person can use packages from the parent checkout when a local link is missing.
 //!  The words hold what the last try failed with,
 //!  which only the round that ran the tool saw (`package_repair_relink_failure.rs`),
 //!  and the commands the record asked for,
@@ -116,7 +115,7 @@ fn commands_for(
 
 /// What:
 ///  The one line a person reads about a relink that was given up on:
-///  what the worktree holds now,
+///  why the worktree's links cannot be assumed to work,
 ///  whether a tool answered and with what,
 ///  and the command the record's tool finishes the job with.
 /// Why:
@@ -138,7 +137,9 @@ fn commands_for(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const words = (worktree, tools, triesAllowed, lastFailure) => `monochromatic-git-policy-cli: the package state of ${worktree} was not relinked, so its links still name the checkout it was copied from. ${lastFailure === undefined ? `No tool's answer was kept for this record, so what stopped it is only in the commit service's journal.` : `The wrapper tried ${triesAllowed} times and gave up. The last try failed with: ${lastFailure.replace(/[. \\n]+$/, '')}.`} Running the same command again would fail the same way, so something only you can change has to come first; after that, ${tools.map((t) => `\\`${commands(t)}\\``).join(' or ')} finishes the job.`;
+/// const warning = `Package links may be missing or may resolve to another checkout.`;
+/// const commands = tools.map((tool) => commandFor(worktree, tool));
+/// return [worktree, warning, failureOrJournal(triesAllowed, lastFailure), remedy(commands)].join(' ');
 /// ```
 pub fn words_for(
     worktree: &Path,
@@ -148,7 +149,7 @@ pub fn words_for(
 ) -> String {
     let commands: Vec<String> = commands_for(worktree, tools);
     let opening: String = format!(
-        "monochromatic-git-policy-cli: the package state of {} was not relinked, so its links still name the checkout it was copied from.",
+        "monochromatic-git-policy-cli: the package state of {} was not relinked successfully. Package links may be missing or may resolve to another checkout.",
         worktree.display()
     );
     // The tool's own words are quoted as they came, minus the stop that would double the sentence's own period.
@@ -163,7 +164,7 @@ pub fn words_for(
         ),
     };
     return format!(
-        "{opening} {what_happened} Running the same command again would fail the same way, so something only you can change has to come first; after that, `{}` finishes the job.",
+        "{opening} {what_happened} Check the cause and correct it before retrying the affected tool with `{}`.",
         commands.join("` or `")
     );
 }

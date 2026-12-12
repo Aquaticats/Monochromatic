@@ -4,8 +4,7 @@
 //!  the failure they quote,
 //!  and every command that finishes the job.
 //! Why:
-//!  The words are the only word the person gets about a worktree whose package links still name the checkout it was
-//!  copied from,
+//!  The notice may be the only warning of missing or stale links,
 //!  so every control here names a phrase they read.
 //!
 //! In TS you'd write (pseudocode):
