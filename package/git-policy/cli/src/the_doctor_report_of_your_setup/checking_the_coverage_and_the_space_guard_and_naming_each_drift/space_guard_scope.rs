@@ -47,6 +47,13 @@ pub const FIELD_GUARD_RECURSION: &str = "guard-recursion";
 /// The stable name of the fact a configured-dataset finding names.
 pub const FIELD_GUARD_DATASET: &str = "guard-dataset";
 
+/// The stable name of the snapshot prefix in a scope finding.
+pub const FIELD_GUARD_PREFIX: &str = "guard-prefix";
+
+/// Space-pressure pruning keeps the installed guard's scope
+/// (`doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md`).
+const SANOID_SNAPSHOT_PREFIX: &str = "autosnap_";
+
 /// What:
 ///  What one machine read about its space guard.
 /// Why:
@@ -100,9 +107,8 @@ pub struct ScopeAnswer {
 ///  The scope report for one machine.
 /// Why:
 ///  It is the one entry the wiring step calls for this check,
-///  and it answers a finding for a guard that reaches beyond the decided
-///  scope,
-///  so an expanded guard is never reported as the decided one.
+///  and a change to the dataset, recursion or snapshot names invalidates
+///  the list of snapshots the decided guard cannot prune.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,6 +116,38 @@ pub struct ScopeAnswer {
 /// ```
 pub fn check_space_guard_scope(facts: &SpaceGuardFacts) -> ScopeAnswer {
     let dataset: &str = facts.configured_dataset.as_str();
+    // The list of snapshots this guard leaves alone is true only for the
+    // measured scope the project kept. A guard aimed at a child can prune it.
+    if facts.recursive {
+        let detail = format!(
+            "the guard on {dataset} descends into child datasets while pruning. The project kept the current scope of one dataset. Limit the guard to {} itself",
+            facts.decision.recursive_root
+        );
+        return ScopeAnswer {
+            outcome: finding(FIELD_GUARD_RECURSION, detail),
+            lines: Vec::new(),
+        };
+    }
+    if dataset != facts.decision.recursive_root {
+        let detail = format!(
+            "the guard prunes {dataset} while the recursive section snapshots {}. Point the guard at the recursive section's root dataset",
+            facts.decision.recursive_root
+        );
+        return ScopeAnswer {
+            outcome: finding(FIELD_GUARD_DATASET, detail),
+            lines: Vec::new(),
+        };
+    }
+    if facts.pruned_prefix != SANOID_SNAPSHOT_PREFIX {
+        let detail = format!(
+            "the guard on {dataset} prunes snapshot names beginning with {:?}. Limit pruning to the Sanoid prefix {SANOID_SNAPSHOT_PREFIX:?}",
+            facts.pruned_prefix
+        );
+        return ScopeAnswer {
+            outcome: finding(FIELD_GUARD_PREFIX, detail),
+            lines: Vec::new(),
+        };
+    }
     let descendants: Vec<String> = facts
         .tree
         .datasets_under(facts.decision.recursive_root.as_str())
@@ -122,25 +160,6 @@ pub fn check_space_guard_scope(facts: &SpaceGuardFacts) -> ScopeAnswer {
         lines.push(format!("the guard cannot prune a snapshot of {child}, including its {} names and the {CLONE_ORIGIN_SNAPSHOT_PREFIX} snapshots a living clone pins", facts.pruned_prefix));
     }
     lines.push(format!("the guard prunes only names beginning {} on {dataset}, so any other snapshot of {dataset} stays", facts.pruned_prefix));
-    if facts.recursive {
-        let detail: String = format!(
-            "the guard descends into child datasets while pruning, and the project kept the current scope of one dataset so a living worktree's history is not destroyed before its expiry"
-        );
-        return ScopeAnswer {
-            outcome: finding(FIELD_GUARD_RECURSION, detail),
-            lines,
-        };
-    }
-    if dataset != facts.decision.recursive_root {
-        let detail: String = format!(
-            "the guard prunes {dataset} and the recursive section snapshots {}, so the hourlies of {} itself are never pruned while they fill the pool",
-            facts.decision.recursive_root, facts.decision.recursive_root
-        );
-        return ScopeAnswer {
-            outcome: finding(FIELD_GUARD_DATASET, detail),
-            lines,
-        };
-    }
     let detail: String = format!(
         "the guard prunes only {dataset}@{}* and cannot free the hourlies of {} dataset(s) under it or the {CLONE_ORIGIN_SNAPSHOT_PREFIX} snapshots a living clone pins",
         facts.pruned_prefix,
