@@ -554,3 +554,86 @@ Claude Sonnet reviewed the shared stop change and the uv lookup separately.
 The live uv check found both link targets kept the parent step.
 The lookup can therefore recognize the stored prefix under the same environment.
 A changed launch environment remains a separate case.
+
+## Combined installation checked at 2026-12-12T04:42:13+00:00
+
+Codex checked the following GitHub releases.
+These are alpha binaries.
+This record remains unapproved.
+
+- `pnpm-shadow` shipped [`0.1.3-alpha.9`][pnpm-shadow] at `23c1b24686` in run `48930734464`.
+- `search-shadow` shipped [`0.2.3-alpha.11`][search-shadow] at `e913992faf` in run `48931162711`.
+- `mpm-shadow` shipped [`0.2.7-alpha.45`][mpm-shadow] at `1ecde04860` in run `48931336196`.
+- `cargo-shadow` shipped [`0.1.5-alpha.44`][cargo-shadow] at `a6c8dc8a5c` in run `48930931063`.
+- `git-policy-cli` shipped [`0.6.1-alpha.69`][git] at `d5c5f293b5` in run `48925235557`.
+
+[pnpm-shadow]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-pnpm-shadow-v0.1.3-alpha.9
+[search-shadow]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-search-shadow-v0.2.3-alpha.11
+[mpm-shadow]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-mpm-shadow-v0.2.7-alpha.45
+[cargo-shadow]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-cargo-shadow-v0.1.5-alpha.44
+[git]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.69
+
+The updater replaced the four shadow entries and the top digest at `1618d856b5`.
+The unrelated `rumdl` edit stayed local.
+`mise run toolchain:lock:check` verified all 69 entries.
+The targeted `toolchain:outdated` run reported zero moves.
+Checking the lock replaced `mpm-shadow` in the local bootstrap cache with `0.2.7-alpha.45`.
+No general workstation toolchain installation ran.
+
+On OVHcloud Kubernetes the two Linux archives per release matched the lock,
+GitHub's asset digests and the published checksum files.
+The ELF machine fields matched x86-64 and AArch64.
+Codex ran only the x86-64 binaries.
+All 16 stopped-chain checks passed with the published shadows.
+The separate source checks for the Git wrapper at `1ecde04860` passed all 312 selected tests,
+including `every_piece_built_ahead_has_its_passage_in_both_documents`.
+This selection did not repeat the whole Git test suite.
+
+### A new root and repeated installs
+
+The disposable plan used the five entries and their supporting commands from the committed lock.
+A first fixture omitted `bin`.
+The installer reported two failures and named it as the prerequisite for pnpm and ripgrep.
+Adding it installed the three missing tools and reused the seven present.
+
+A fresh toolchain root then used all ten entries,
+including `bin`,
+`pnpm`,
+`uv`,
+`mpm` and `ripgrep`.
+`mpm-shadow install --lockfile-only --offline` retained their resolutions.
+`mpm-shadow install --frozen-lockfile` reported ten installed and zero failures.
+The two runs through the newly installed launcher each reported ten unchanged and zero failures.
+Those runs set `UV_OFFLINE` and pointed HTTP and HTTPS proxies at a closed local port.
+They did not measure network traffic.
+
+Switching from the downloaded installer to the installed copy changed the launchers' inode.
+The launchers shared the inode of the installer that ran each time.
+Their bytes matched.
+Repeating the same installed launcher left the launcher paths,
+inodes,
+modification times and digests unchanged.
+The installed release files retained their inodes,
+modification times and digests,
+and the generated lock kept the same digest.
+
+Through the installed links,
+`git`,
+`cargo`,
+`pnpm`,
+`mpm` and `rg` reported the expected versions.
+Git listed the fixture changes and ripgrep matched the literal `--no-config`.
+
+### Fuzz package at 2026-12-12T04:44:54+00:00
+
+At `1618d856b5`,
+the offline `lint:types` run on the worker first reported
+``error: no matching package named `libfuzzer-sys` found``.
+The package's lock includes `borsh` version `1.9.0`,
+the dependency named in [issue 6939](https://github.com/Aquaticats/Monochromatic/issues/6939).
+`mise run fetch:rust-dependencies -- package/git-policy/cli.fuzz` populated the missing inputs.
+`mise run //package/git-policy/cli.fuzz:lint:types` then passed both offline Cargo checks.
+All 47 generator tests passed in `mise run //package/git-policy/cli.fuzz:test`,
+including `generated_arguments_reach_every_frontier_ending`.
+This verifies the current lock with the downloads present.
+It does not identify the cause of the original download failure or cover a fuzz campaign.
