@@ -683,6 +683,32 @@ fn a_trash_entry_whose_name_records_no_judgement_is_left() {
     assert!(named, "the sweep names the entry it left: {sweep:?}");
 }
 
+/// A legacy name can still match the current device and inode after another owner has replaced the entry.
+/// The next pass must leave it in the trash without trusting those numbers alone.
+#[test]
+fn a_legacy_claim_matching_the_live_inode_does_not_authorize_the_next_sweep() {
+    let root = scratch();
+    let trash = root.path().join("trash");
+    let original = root.path().join("legacy");
+    fs::create_dir_all(&trash).expect("trash directory");
+    fs::create_dir_all(&original).expect("directory with a reused identity");
+    let item = item_of(&original).expect("live entry");
+    let pid = std::process::id();
+    let old_name = trash.join(format!(
+        "{pid}-{pid}-{pid}-{:x}-{:x}-legacy",
+        item.identity.device, item.identity.inode,
+    ));
+    fs::rename(&original, &old_name).expect("place an entry under a legacy claim");
+    let precious = old_name.join("precious");
+    let contents = b"not judged by this pass";
+    fs::write(&precious, contents).expect("replacement data");
+    let result = empty_trash(&trash, &spare_time());
+    assert!(precious.is_file(), "{result:?}");
+    assert_eq!(fs::read(&precious).expect("retained data"), contents);
+    assert!(result.deleted.is_empty(), "{result:?}");
+    assert!(result.left.contains(&old_name.display().to_string()), "{result:?}");
+}
+
 /// A claim's name is read back as the identity it was judged at,
 /// and a name from anything else is not a claim.
 #[test]
