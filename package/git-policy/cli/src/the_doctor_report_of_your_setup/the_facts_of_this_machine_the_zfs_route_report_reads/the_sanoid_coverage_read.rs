@@ -142,12 +142,7 @@ fn the_verified_store(
             store.display()
         );
     })?;
-    let Some(path) = resolved.to_str() else {
-        return Err(format!(
-            "the resolved pnpm store at {} has a path the Sanoid comparison cannot read as UTF-8",
-            resolved.display()
-        ));
-    };
+    let path: &str = store_path_text(&resolved)?;
     if !resolved.is_dir() {
         return Err(format!(
             "the pnpm store at {path} is not a readable directory"
@@ -174,6 +169,24 @@ fn the_verified_store(
 }
 
 /// Controls stay out of the release executable.
+/// What:
+///  Keep the resolved store path intact when matching the measured mountpoints.
+/// Why:
+///  A substitution for a non-text byte can name a different directory.
+///  The reason quotes the path with its original bytes escaped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const path = new TextDecoder('utf-8', { fatal: true }).decode(resolved);
+/// ```
+fn store_path_text(resolved: &std::path::Path) -> Result<&str, String> {
+    return resolved.to_str().ok_or_else(|| {
+        return format!(
+            "the resolved pnpm store at {resolved:?} has a path the Sanoid comparison cannot read as UTF-8"
+        );
+    });
+}
+
 #[cfg(test)]
 #[path = "the_sanoid_coverage_read_tests.rs"]
 mod tests;

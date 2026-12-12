@@ -14,6 +14,7 @@
 /// The reader under test and the configured path relative to home.
 use super::{
     STORE_FROM_HOME,
+    store_path_text,
     the_sanoid_coverage_read,
 };
 /// A fixture's pool responses.
@@ -382,22 +383,20 @@ fn a_symlink_in_place_of_the_sanoid_configuration_is_not_read() {
 }
 
 /// What:
-///  A store link resolves to an existing directory with a non-text component.
+///  A resolved store path with a non-text component cannot be compared.
 /// Why:
 ///  A replacement character must never select another dataset's mount point.
+///  The path is a value here because a ZFS dataset with utf8only enabled
+///  refuses to create that name before the check can read it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// machine.linkStoreToDirectoryWithoutATextName();
-/// machine.expectUnknown('UTF-8');
+/// assert.throws(() => storePathText(nonTextPath), /UTF-8/);
 /// ```
 #[test]
 fn the_sanoid_comparison_never_substitutes_text_for_a_store_path() {
-    let machine = SnapshotMachine::made("coverage-non-text");
-    let elsewhere = machine
-        .store
-        .with_file_name(std::ffi::OsStr::from_bytes(&[u8::MAX]));
-    std::fs::rename(&machine.store, &elsewhere).expect("move the fixture store");
-    std::os::unix::fs::symlink(&elsewhere, &machine.store).expect("link to the moved store");
-    machine.expect_unknown("UTF-8");
+    let path = PathBuf::from("/fixture/store").join(std::ffi::OsStr::from_bytes(&[u8::MAX]));
+    let reason = store_path_text(&path).expect_err("the comparison needs a text path");
+    assert!(reason.contains("UTF-8"), "{reason}");
+    assert!(reason.contains("fixture/store"), "{reason}");
 }
