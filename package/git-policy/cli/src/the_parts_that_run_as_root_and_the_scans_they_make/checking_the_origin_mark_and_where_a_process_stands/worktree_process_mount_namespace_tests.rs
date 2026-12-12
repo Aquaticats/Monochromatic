@@ -26,6 +26,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use std::path::{
     Path,
     PathBuf,
@@ -309,6 +310,59 @@ fn a_process_in_another_mount_namespace_waits() {
     std::thread::park();
 }
 
+/// Wait for the marker or the end of the process that must write it.
+/// An early exit carries the program's own error and status.
+/// A child that never reaches the marker must not survive the failed test.
+fn wait_for_the_namespace_copy(
+    child: &mut Child,
+    ready: &Path,
+) -> Result<(), String> {
+    let pid = child.id();
+    let active = std::cell::RefCell::new(child);
+    let finished = wait_until(&|| {
+        return active
+            .borrow_mut()
+            .try_wait()
+            .expect("check the namespace child's status")
+            .is_some()
+            || ready.exists();
+    });
+    let checked = active.into_inner();
+    if let Some(status) = checked.try_wait().expect("check the namespace child's exit") {
+        let stderr = checked.stderr.take().expect("the namespace child's diagnostic pipe");
+        let diagnostic = std::io::read_to_string(stderr).expect("read the namespace child's error");
+        return Err(format!(
+            "the namespace child {pid} exited before it was ready ({status}). {}",
+            diagnostic.trim()
+        ));
+    }
+    if !finished {
+        let _stopped = checked.kill();
+        let _collected = checked.wait();
+        return Err(format!(
+            "the namespace child {pid} never wrote {}",
+            ready.display()
+        ));
+    }
+    return Ok(());
+}
+
+/// The negative case also runs where the kernel permits making a mount namespace.
+#[test]
+fn an_exited_namespace_copy_reports_the_start_error() {
+    let ready = fixture("an-unavailable-mount-namespace").join("never-ready");
+    let rejected = "--reject-this-namespace-copy-control";
+    let mut command = std::process::Command::new("unshare");
+    command.arg(rejected);
+    command.stderr(std::process::Stdio::piped());
+    let mut child = spawn_owned(&mut command).expect("start the invalid invocation");
+    let problem = wait_for_the_namespace_copy(&mut child, ready.as_path())
+        .expect_err("an invalid option must prevent startup");
+    assert!(problem.contains(rejected), "{problem}");
+    assert!(problem.contains(&child.id().to_string()), "{problem}");
+    assert!(child.try_wait().expect("the child is collected").is_some());
+}
+
 /// What:
 ///  A real process in a copy of this command's mount namespace,
 ///  its working folder in the worktree,
@@ -352,15 +406,10 @@ fn a_real_process_in_a_copied_mount_namespace_is_not_outside() {
             ],
         }),
         standard_output: std::process::Stdio::null(),
-        standard_error: std::process::Stdio::null(),
+        standard_error: std::process::Stdio::piped(),
         ..ChildTest::default()
     });
-    assert!(
-        wait_until(&|| {
-            return ready.exists();
-        }),
-        "the child says it is waiting"
-    );
+    wait_for_the_namespace_copy(&mut child, ready.as_path()).expect("the namespace copy is ready");
     let entry: PathBuf = Path::new("/proc").join(child.id().to_string());
     // What:     `readlink` of each `ns/mnt` link answers the namespace's own identifier, and the two are compared as
     //           text.
