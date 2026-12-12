@@ -42,8 +42,8 @@ pub(super) fn visit_threads(
 ) -> std::io::Result<()> {
     let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC;
     let mut listing = Dir::new(open(root, flags, Mode::empty())?)?;
-    while let Some(entry) = listing.next() {
-        let Ok(entry) = entry else {
+    while let Some(read_entry) = listing.next() {
+        let Ok(entry) = read_entry else {
             continue;
         };
         let proc = listing.fd()?;
