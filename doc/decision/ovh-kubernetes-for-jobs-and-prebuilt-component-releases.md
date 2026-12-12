@@ -193,9 +193,10 @@ The catalogue rates in Canadian dollars per hour before tax are for the correspo
 - Real private mount copies on `d2-8` from 14:09:26 to 14:24:42 at CAD 0.06392 per hour.
 - Removal recovery checks on `c3-32` from 14:30:47 to 15:16:29 at CAD 0.68164 per hour.
 - Cancellation and retry in OpenZFS on `d2-8` from 15:24:57 to 15:39:41 at CAD 0.06392 per hour.
+- Snapshot and copy protection checks on `c3-32` from 15:35:02 to 16:23:39 at CAD 0.68164 per hour.
 
 Codex multiplied each window in seconds by its rate and divided by 3,600.
-The closed windows through 15:39:41 UTC total CAD 6.70 before tax.
+The closed windows through 16:23:39 UTC total CAD 7.25 before tax.
 This covers the listed resources only.
 It excludes any transfer fees,
 provider rounding and unobserved time.
@@ -256,7 +257,17 @@ Codex reused the guest image and the verified x86-64 release for both sides of t
 The guest powered down and both process checks returned zero.
 OVHcloud removed the host and the next list showed no matching instance.
 The measured window adds an estimated CAD 0.0157 before tax.
-The overlapping Kubernetes worker is excluded until retirement.
+
+### Retire the snapshot and copy protection worker at 2026-12-12T16:23:39+00:00
+
+Codex ran the Rust checks on Kubernetes,
+reusing the inputs and build output across changes.
+The final selection passed 599 tests and both Clippy modes.
+The Btrfs and mount namespace controls ran on the host.
+The job succeeded and the namespace disappeared.
+OVHcloud reported zero pools and zero nodes.
+Codex removed the local copies of the credentials for this run.
+The estimated window adds CAD 0.5523 before tax.
 
 ## Proposed agent guidance
 
