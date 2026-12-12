@@ -261,7 +261,11 @@ fn sanoid_fixture_refuses_a_different_machine() {
     let wrong: String = format!("other-{}", machine_hostname());
     let error = reserve_fixture(wrong.as_str(), &directory).expect_err("a different guest");
     assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
-    assert!(!directory.try_exists().expect("the unused path can be checked"));
+    assert!(
+        !directory
+            .try_exists()
+            .expect("the unused path can be checked")
+    );
 }
 
 /// A fresh directory on the named guest is usable only once,
