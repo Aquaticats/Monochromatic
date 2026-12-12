@@ -726,3 +726,89 @@ The named global update check found no further change.
 `git --version` reported Git `2.56.1` and wrapper `0.6.1-alpha.70`.
 `git status` returned zero with empty standard error.
 No machine-wide installation of the other tools ran.
+
+## Checking the source changes after publication at 2026-12-12T06:44:35+00:00
+
+Codex checked the source separately from the published archives.
+This record is unapproved.
+
+### Lint and the source layout
+
+The full lint run `48939081892` reported line lengths and Rust findings.
+Commit `4cd4b2271c` wrapped the related documentation.
+The owner authorized the other 68 line breaks at 2026-12-12T06:12:41+00:00.
+Commit `f1e7afafbf` touched only those lines in the Wi-Fi,
+video thumbnail,
+music and website documents.
+The words and the rendered Markdown agreed with their pre-edit versions after whitespace normalization.
+
+The Git changes moved a private import and separated worktree removal planning from the forwarding entry point.
+During the change Rust reported `E0425` on `count_of_the_force`.
+The guard for an unforced removal with `--no-worktree-copy` still reads the force count.
+The subject of `38bdbed7d3` attributed the import to a shell alias in error.
+Commit `8f171f33db` documents the caller.
+Clippy then caught a missing `return` and two reused names.
+At `05b7168b51` both Clippy configurations passed.
+The `split:left` task read all 13 parts as done.
+
+### Workstation and Kubernetes
+
+The [compute record](../../../../doc/decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md)
+covers the worker and its retirement.
+The selections overlap.
+
+- At `38bdbed7d3` the worker passed 344 of 345 selected Git library checks and 17 executable checks.
+  The forced removal of a modified Btrfs subvolume needed a Btrfs filesystem.
+  The workstation passed the Btrfs selections of 27 library and 13 executable checks.
+  At `05b7168b51` the worker passed all 343 selected library checks and all 17 executable checks.
+  The tests covered the removal plan,
+  service handover,
+  shell aliases and source layout.
+  The workstation passed the five selected executable cases around subvolumes on that revision.
+- Cargo split the control group reader and the test clock into their own modules.
+  On the worker eight of nine selected tests passed.
+  The retirement check for a directory without a `populated` line needed a user service manager.
+  It passed in the workstation session,
+  where the four checks of a complete or interrupted listing also passed.
+- pnpm's command record now describes the invocation and the working directory once each.
+  The worker passed all 15 selected checks.
+  Both pnpm and Cargo passed Clippy.
+
+The GitHub push checks at `52bc2a7d97` and `9e776aa286` succeeded in runs `48942120184` and `48942603205`.
+The latter included changed-file lint and a type check of the Git fuzz package.
+Some steps are selected by changes to their inputs.
+These runs leave the earlier full Git test result as recorded.
+
+## Running pnpm immediately after an add at 2026-12-12T06:46:41+00:00
+
+For [issue 6339](https://github.com/Aquaticats/Monochromatic/issues/6339),
+Codex ran the installed Git wrapper `0.6.1-alpha.70` and pnpm shadow `0.1.3-alpha.9` on the workstation.
+This used a private home,
+a local bare remote,
+a committed pnpm lock,
+a local package with an executable and a disposable working directory on ZFS.
+The results await owner review.
+
+In each of two trials `git worktree add --detach` printed a relink identifier and the queue location.
+The identifier was in `claimed` when the add returned.
+An immediate `pnpm install --offline --frozen-lockfile` succeeded with pnpm `12.29.0`.
+The identifier reached `done`.
+The executable reported its own path inside the new worktree's `node_modules`.
+The main checkout and the linked checkout were clean.
+This exercises a live handover with a local dependency.
+The two installers' individual filesystem writes were not traced.
+
+Codex separately wrote a terminal `.unfilled` record with the linked directory's identity
+and the copy owner's token after the owner process exited.
+A status command in that worktree printed its reason once each time.
+Status in the main checkout and in a different linked worktree stayed quiet.
+Both preserved the record byte for byte while the destination existed.
+
+After native Git removed the destination,
+Codex first expected status in the main checkout to settle the record.
+That expectation was incorrect.
+The [specification](../SPEC.md) distinguishes commands that run recovery.
+A trace showed main-checkout status leave the record alone and a new add remove it.
+In the second trial status from the other linked worktree removed it.
+The fixture's service confirmed that it had stopped.
+The [worktree instructions](../README.md) distinguish an interrupted copy from one that ended.

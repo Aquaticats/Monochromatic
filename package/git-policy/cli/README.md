@@ -8963,10 +8963,21 @@ so a credential is never readable at a wider mode than its source,
 not even while the copy runs,
 and a copy killed at any moment leaves nothing at a file's real name for the next command to refuse.
 
-A worktree whose ignored-state copy ended before it finished is named by every command run in that worktree,
-and only those commands can fill it again.
-A copy a kill cut off is finished by the next command run in that worktree,
-from the source its add recorded,
+If the copy of ignored files ended early,
+run `git status` in the affected worktree to see why.
+Commands forwarded to Git there run recovery.
+Only that worktree reports the failure recorded in its `.unfilled` file.
+A `git commit` goes through the commit service and skips this check.
+
+Once the worktree is gone,
+the next recovery that confirms its absence removes the record.
+For example,
+`git status` in another linked worktree runs recovery.
+In the main checkout `git status` leaves the record alone,
+and `git worktree add` runs recovery.
+
+If a process was killed during the copy,
+the next forwarded command in that worktree finishes it from the source its add recorded,
 unless its snapshot was swapped into place already,
 in which case the ignored state came with the files and no command copies anything.
 A copy that ended is not made again when the whole stage was already paid for or the ceiling stopped it:
@@ -8976,7 +8987,7 @@ so a second attempt would read and write the same gigabytes and stop for the sam
 A copy whose staging failed is the other case:
 staging fails for a cause of the world's,
 like a directory the stage could not be made in or a full disk,
-so the next command run in that worktree tries the same copy again,
+so the next forwarded command in that worktree tries the same copy again,
 which is what this program did for every failure before 0.6.1-alpha.58,
 and its record says so.
 Its record says what ended it and what mends it without losing anything,
@@ -8987,20 +8998,16 @@ is `git worktree remove --force <path>`,
 which discards every change not committed in that worktree and every file Git does not track there,
 and then adding a worktree for that branch again with the same `git worktree add` line minus `-b`,
 because a removal leaves the branch and an add with `-b` would refuse.
-A command in another worktree never pays for that copy:
-it names the worktree whose files are missing,
-that the first command run there makes the copy,
-and that it does not wait for it,
-while a registration of this repository still names that worktree;
-one that is gone is named by no command,
-and one command names a worktree once.
+An interrupted copy can still have work pending.
+Recovery in a different worktree can name the registered worktree that needs to finish it.
+That command leaves the copy to the affected worktree and returns without waiting for it.
 Nothing the worktree gained since the add is ever replaced:
 an entry whose bytes differ from the source's is left alone and named.
 An entry something wrote there after the copy claimed its stage is kept as the worktree holds it,
 named in one line the copy prints,
 and the copy finishes;
 an entry written there before that claim stops the copy,
-and the same line comes again from every later command.
+and the same line comes again during recovery in that worktree.
 No command a person runs fills an existing worktree,
 and none is planned:
 the owner answered a request for one (2026-11-10)
@@ -9011,7 +9018,7 @@ The add's own record is written before real Git runs and is handed to the copy r
 done,
 so a command killed between the checkout and the copy's own records still leaves a record that names the worktree.
 The copy writes its own record before its first entry and removes it when it completes,
-so a copy killed at any moment is named by that record and finished by the next command run in that worktree,
+so an interrupted copy is named by that record and finished by the next forwarded command in that worktree,
 and a copy that ended leaves the worktree
 named instead of forgetting what is missing there,
 with what ended it in that record,
