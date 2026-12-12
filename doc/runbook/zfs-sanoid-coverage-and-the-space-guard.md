@@ -114,6 +114,39 @@ Its `kopia-snapshot-all.timer` was disabled and inactive with no last trigger in
 That observation establishes neither an independent backup nor its absence.
 No policy changed in this check.
 
+### Effective guard settings at 2026-12-12T13:07:47+00:00
+
+Codex read the unit and the script without running either.
+The loaded service named `/usr/local/sbin/zfs-space-guard` directly,
+with one argument including the program name,
+no drop-ins,
+no environment files and no dataset override.
+`systemctl show` and read-only queries for the loaded unit on the system bus agreed.
+The manager reported no pending reload.
+Its enabled timer last fired at 13:00:02 UTC in the 13:00:14 UTC sample.
+The service reported success.
+
+The script's defaults select `zpcachyos/ROOT/cos/home` when pool use exceeds 85 percent,
+keeping at least the newest matching snapshot.
+Its listing uses depth 1,
+its fixed match is the full dataset name immediately followed by `@autosnap_`,
+and its destroy line passes one snapshot name.
+A child dataset and a clone origin cannot match that selection.
+This inspection does not test a deletion.
+
+A file comparison alone describes the script and installed unit.
+An override can move the selector while leaving both unchanged.
+For example an effective `DATASET` naming the checkout itself would put its hourly snapshots in scope.
+A read-only `GetUnit` call and property reads can check the loaded command and overrides
+without starting the guard or asking for authorization.
+A missing unit,
+a refused read,
+an unknown script or an unresolved override leaves the live scope unknown.
+The decision on [lost events](../decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md)
+keeps the check for missed events off the service bus.
+The [key loader check](../../package/git-policy/cli/SPEC.md) uses a read-only query for that separate purpose.
+No change to either check follows from this observation.
+
 ## Steps
 
 1.  Read the sections the route generates,

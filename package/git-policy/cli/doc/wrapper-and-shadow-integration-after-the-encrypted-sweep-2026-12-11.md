@@ -1048,5 +1048,22 @@ Only Git changed in the global lock and its second check selected no updates.
 The installed command matched Git's worktree help,
 alias expansion and unknown option results in a disposable repository.
 
+## Compare the absolute directory fix at 2026-12-12T13:03:50+00:00
+
+Codex verified GitHub's signature on commit `f4c2bbffaa` and both archives of [the directory fix][git75].
+The archive sizes,
+release checksums,
+GitHub digests and ELF targets agreed.
+The [guest comparison][directory-start] exercised the published x86-64 binary.
+ARM64 execution remains unchecked.
+Commit `ba80b72244` pinned the project.
+The 69-tool digest passed in the release checkout.
+The global update changed Git alone and its follow-up selected nothing.
+The installed command passed the worktree help and unknown option comparisons.
+The live checkout's separate `rumdl` change stayed out of the pin.
+Sonnet returned a weekly limit for both release reads,
+so these results do not include an independent assessment.
+
+[git75]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.75
 [git74]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.74
 [directory-start]: ../../../../doc/troubleshooting/git-doctor-cannot-leave-an-inaccessible-starting-directory.md

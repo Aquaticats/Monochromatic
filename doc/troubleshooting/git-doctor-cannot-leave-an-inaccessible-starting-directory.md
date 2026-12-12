@@ -63,6 +63,16 @@ a relative first change or a command sent without the prefix still uses the requ
 The old builder failed the absolute directory control while the ordinary control passed.
 The Kubernetes job then passed all 65 selected tests and both Clippy configurations.
 
+## Published comparison at 2026-12-12T13:03:50+00:00
+
+Codex ran the x86-64 download of `0.6.1-alpha.75` beside `0.6.1-alpha.74` without changing the guest service.
+Only the older executable returned 2 when the account inherited `/root`.
+The released fix returned 0 there,
+in the filesystem root,
+in the checkout and with the mixed prefix.
+Both wrappers and Git resolved the same common directory in each location.
+Both trusted records and the saved files were unchanged.
+
 ## Verified workarounds
 
 Start from an accessible directory and use an absolute checkout path.
