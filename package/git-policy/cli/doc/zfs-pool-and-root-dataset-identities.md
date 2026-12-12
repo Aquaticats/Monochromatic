@@ -118,6 +118,37 @@ The OpenZFS release archive matched its published SHA-256.
   A single force on the unmounted clone refused with both pool identities.
   The same comparisons passed and `zpool status -x` reported `all pools are healthy`.
 
+## Doctor and add checks at 2026-12-11T20:01:35-05:00
+
+The scripted machine also answered the pool question from the dataset.
+At `432ecaee2b`,
+making only the root dataset unreadable made the pool reading change from `Read(7)` to `Unreadable`.
+The fixture now holds the pool answer separately.
+The test checks that the identifiers differ and that losing the dataset reply leaves the pool readable.
+It also exercises a missing pool,
+a denied pool read and a different pool name.
+The printed report is compared with the scripted pool's answer.
+At `57f7927029` all 513 selected host checks passed,
+including the report,
+the gather and the list of public names.
+Formatting and Clippy passed.
+
+Codex also ran the device tests on an Ubuntu 24.04 guest with kernel `6.8.0-136-generic` and OpenZFS `2.4.4-1`.
+The compatibility check accepted that kernel.
+The root run passed 255 tests and the delegated account passed nine.
+The pool properties test distinguished the two reads.
+The malformed replies test rejected a load identifier in place of the pool identifier.
+The live directory walk reached the end of the clone container's children.
+
+On the encrypted add fixture,
+`zpool` returned `5071434449335707047` and the root dataset reported `12676339667032305055`.
+The guest wrapper at `0dc12232f3` exercised seven add cases as root and one as the delegated account.
+The root run listed ten passes,
+but its own output labelled the account and both restart cases `UNRUN`.
+The account ran separately.
+The [startup record](zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md)
+covers the restarts on the CachyOS kernel.
+
 ## Recovery limits and filing
 
 The corrected build reads the current pool identity and refuses an unproved ordinary removal.
