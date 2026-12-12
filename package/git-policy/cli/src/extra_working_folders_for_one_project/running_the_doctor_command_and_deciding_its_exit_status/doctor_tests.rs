@@ -394,8 +394,7 @@ fn the_shim_text_carries_the_hook_name_and_ends_with_a_line_feed() {
 
 /// Only shims alone end with status 0,
 /// nothing on standard output,
-/// and a report on standard error that says what
-///  is happening,
+/// and a report on standard error that says what is happening,
 /// that it is normal,
 /// and that nothing needs doing.
 #[cfg(unix)]
@@ -452,8 +451,7 @@ fn a_foreign_hook_beside_shims_still_ends_with_status_one() {
 /// A shim that differs by one byte,
 /// a shim under another hook's name,
 /// a link,
-/// and a missing final line feed are
-///  ordinary unsupported hooks.
+/// and a missing final line feed are ordinary unsupported hooks.
 #[cfg(unix)]
 #[test]
 fn a_modified_misnamed_or_linked_shim_is_an_unsupported_hook() {
@@ -721,13 +719,11 @@ fn take_the_lock_a_maintenance_run_takes(lock: &Path) {
 ///  and it still reports the folder of saved copies an earlier release wrote under its earlier name.
 /// Why:
 ///  The one command documented as changing nothing renamed an earlier release's folders and folded its log lines,
-/// so a
-///  person who ran it to diagnose a read-only problem wrote to a Git directory they may not own
+/// so a person who ran it to diagnose a read-only problem wrote to a Git directory they may not own
 ///  (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
 /// finding 6).
 /// The settling moved to the commands that own the directory;
-/// the doctor reads whichever spelling
-///  stands there.
+/// the doctor reads whichever spelling stands there.
 ///  The listings below meet the one file in such a directory that no command of this test wrote:
 /// the lock a maintenance run takes and gives up,
 /// which the whole gate met once (issue 6351),
@@ -804,8 +800,7 @@ fn the_doctor_changes_nothing_and_still_reports_an_earlier_releases_folder() {
 ///  and never the wrapper's own hooks-off path.
 /// Why:
 ///   The wrapper's switches travel into a child Git as command-scope configuration,
-/// and a Git query that reads Git's
-///  answer sees them last,
+/// and a Git query that reads Git's answer sees them last,
 /// so a run inside wrapper-started Git would scan `/dev/null/cli-git-no-hooks`,
 /// list nothing,
 /// and exit 0.
@@ -852,8 +847,7 @@ fn a_nested_doctor_lists_the_persons_hooks_and_not_the_wrappers() {
 /// the repository Git selected is the one examined.
 /// Why:
 ///  The answers were read as lines,
-/// so a newline in the selected repository's own name ended the answer early and
-///  the doctor scanned,
+/// so a newline in the selected repository's own name ended the answer early and the doctor scanned,
 /// and renamed state in,
 /// an unrelated directory beside it (`STB`).
 #[cfg(unix)]
@@ -897,11 +891,9 @@ fn a_newline_in_a_path_is_no_separator() {
 /// Why:
 ///   The person deletes a hook in another terminal,
 /// a script reinstalls the hooks,
-/// or a `git-lfs` upgrade rewrites
-///  the directory,
+/// or a `git-lfs` upgrade rewrites the directory,
 /// and `doctor` is the report a person reads after a commit warning:
-/// a scan that ended at the first vanished name
-///  would list none of the hooks it did look at.
+/// a scan that ended at the first vanished name would list none of the hooks it did look at.
 #[cfg(unix)]
 #[test]
 fn a_hook_that_vanished_between_the_listing_and_the_look_is_skipped() {
@@ -940,8 +932,7 @@ fn a_hook_that_vanished_between_the_listing_and_the_look_is_skipped() {
 ///  and still lists the one that has an event switched on.
 /// Why:
 ///   A script that gates on `doctor`'s status must not fail for keys that ask for nothing:
-/// `hook.<event>.enabled=false` is
-///  Git's own switch for every hook of that event.
+/// `hook.<event>.enabled=false` is Git's own switch for every hook of that event.
 #[test]
 fn a_hook_of_an_event_the_author_switched_off_is_not_reported() {
     let root: PathBuf = fixture("doctor-event-disabled");
@@ -1080,11 +1071,9 @@ fn stalled_listing(_directory: &Path) -> std::io::Result<Vec<PathBuf>> {
 /// never as an empty directory.
 /// Why:
 ///  A mount whose server stopped answering holds `readdir` and `lstat` in the kernel with no end,
-/// and the owner's rule is
-///  "nothing should ever wait forever or indefinitely".
+/// and the owner's rule is "nothing should ever wait forever or indefinitely".
 /// Silence would read as "no hooks here",
-/// which is the one answer a
-///  report must not give when it could not look.
+/// which is the one answer a report must not give when it could not look.
 #[test]
 fn a_stalled_directory_listing_gives_up_at_its_ceiling() {
     let root: PathBuf = fixture("doctor-stalled-listing");
@@ -1145,12 +1134,10 @@ fn a_hooks_path_that_holds_a_line_break_is_scanned_where_it_points() {
 
 ///  A `core.hooksPath` of `redirect/../hooks`,
 /// where `redirect` is a symbolic link,
-/// scans the directory Git runs hooks
-///  in.
+/// scans the directory Git runs hooks in.
 /// Why:
 ///  A lexical rewrite removes the component before `..` without asking the file system,
-/// while the kernel resolves
-///  `redirect` first:
+/// while the kernel resolves `redirect` first:
 /// Git ran the hook and the doctor listed nothing (`SPEC.md`,
 /// section Doctor,
 ///  "the directory it names").
@@ -1192,8 +1179,7 @@ fn a_dot_dot_after_a_symlink_scans_the_directory_git_runs() {
 ///   The listing is read for its values,
 /// not for its line breaks,
 /// so a value holding a line break,
-/// one of the wrapper's own
-///  paths and an empty value all have to be told apart.
+/// one of the wrapper's own paths and an empty value all have to be told apart.
 #[cfg(unix)]
 #[test]
 fn every_value_of_the_hooks_path_is_told_apart_from_the_one_before_it() {
@@ -1234,8 +1220,7 @@ fn every_value_of_the_hooks_path_is_told_apart_from_the_one_before_it() {
 ///  The section used to read the directory above the common Git directory,
 /// which is a metadata directory when a
 ///  repository keeps its Git directory elsewhere and a bare repository's parent when it keeps none;
-/// both
-///  were measured and named as places to migrate.
+/// both were measured and named as places to migrate.
 #[test]
 fn the_checkout_is_the_one_git_names_and_its_layout_is_gits_answer() {
     let root: PathBuf = fixture("doctor-checkout-identity");
@@ -1272,8 +1257,7 @@ fn the_checkout_is_the_one_git_names_and_its_layout_is_gits_answer() {
 }
 
 /// A bare repository has no checkout at all,
-/// and a repository whose Git directory lives elsewhere is reported on
-///  its worktree,
+/// and a repository whose Git directory lives elsewhere is reported on its worktree,
 /// which is what Git answers and no directory name is.
 #[test]
 fn a_bare_repository_has_no_checkout_and_a_separate_git_directory_keeps_its_worktree() {
@@ -1333,14 +1317,11 @@ fn stalled_identity(_path: &Path) -> Option<PathBuf> {
 ///  A configured `core.hooksPath` is kept when deciding whether it is the default directory never answers.
 /// Why:
 ///  Deciding that resolved both spellings before any ceiling started,
-/// and pathname resolution waits in the kernel on a
-///  mount whose server has stopped,
+/// and pathname resolution waits in the kernel on a mount whose server has stopped,
 /// so the doctor waited with no end before it ever scanned.
-/// The configured directory
-///  is scanned when the answer does not come:
+/// The configured directory is scanned when the answer does not come:
 /// a directory looked at twice costs a duplicate line,
-/// and a directory Git
-///  runs hooks in that was never looked at costs the finding.
+/// and a directory Git runs hooks in that was never looked at costs the finding.
 #[test]
 fn a_directory_identity_that_never_answers_keeps_the_configured_directory() {
     let location: HooksLocation = HooksLocation {
@@ -1379,8 +1360,7 @@ fn a_directory_identity_that_never_answers_keeps_the_configured_directory() {
 /// including when the current folder holds none.
 /// Why:
 ///  The report reads without moving anything,
-/// so a repository that holds both folder names keeps the earlier one's
-///  copies where they are;
+/// so a repository that holds both folder names keeps the earlier one's copies where they are;
 /// a report that named only the current folder hid a person's recoverable data from
 ///  the person who asked what is there.
 #[test]
@@ -1428,11 +1408,9 @@ fn the_doctor_reports_the_saved_copies_of_both_folders() {
 /// never by the pathname its lossy spelling names.
 /// Why:
 ///  `Path::display()` replaces each byte that is not UTF-8 with U+FFFD,
-/// and a directory whose name is exactly that
-///  replacement is a different directory:
+/// and a directory whose name is exactly that replacement is a different directory:
 /// the report named a hook in an unrelated folder,
-/// and a person who
-///  deleted what it named would delete somebody else's script.
+/// and a person who deleted what it named would delete somebody else's script.
 #[cfg(unix)]
 #[test]
 fn a_hook_whose_path_is_not_utf8_is_named_by_its_bytes() {
@@ -1494,8 +1472,7 @@ fn a_hook_whose_path_is_not_utf8_is_named_by_its_bytes() {
 ///  which is a pathname:
 /// `Path::display()` replaces each byte that is not UTF-8 with U+FFFD,
 ///  and a directory whose name is exactly that replacement is another directory,
-/// so a text explanation named a shim
-///  nothing had inspected.
+/// so a text explanation named a shim nothing had inspected.
 ///  The list of other hooks on standard output already keeps its bytes
 ///  (`the_doctor_report_of_your_setup/checking_that_your_setup_works/doctor_hook_entries.rs`,
 /// `render_hooks`);
@@ -1566,16 +1543,13 @@ fn a_shim_whose_path_is_not_utf8_is_explained_by_its_bytes() {
 
 /// What:
 ///  The route's section lands on standard error after the filesystem section,
-///  with one line per check and the sentence for the clone group this build
-///  gathers nothing for,
+///  with one line per check and the sentence for the clone group this build gathers nothing for,
 ///  and the exit status and standard output do not move.
 /// Why:
 ///  Plan step 18 wires the checks into this command,
-///  so the section is the doctor's own text on the stream its other sections
-///  use,
+///  so the section is the doctor's own text on the stream its other sections use,
 ///  and a control over a fixture's facts proves the whole path from the
-///  gathered value to the line a person reads without this machine's
-///  `/dev/zfs`,
+///  gathered value to the line a person reads without this machine's `/dev/zfs`,
 ///  store or `/run` folders.
 ///
 /// In TS you'd write (pseudocode):
@@ -1650,20 +1624,15 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
 }
 
 /// What:
-///  The route's section is printed where this checkout is one the ZFS clone
-///  route can serve,
+///  The route's section is printed where this checkout is one the ZFS clone route can serve,
 ///  and left out whole where it is not.
 /// Why:
 ///  The route's checks describe one machine's datasets,
 ///  store and handler,
-///  and a person on a checkout the route does not serve would read a page
-///  about a route nothing there uses,
-///  while a machine that serves the route must not lose the lines the runbook
-///  reads before a reboot.
+///  and a person on a checkout the route does not serve would read a page about a route nothing there uses,
+///  while a machine that serves the route must not lose the lines the runbook reads before a reboot.
 ///  The verdict and the gather are parameters here,
-///  so this control neither
-///  reads this machine's `/dev/zfs` nor depends on the file system its fixtures
-///  are made on.
+///  so this control neither reads this machine's `/dev/zfs` nor depends on the file system its fixtures are made on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

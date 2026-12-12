@@ -2,17 +2,14 @@
 //!  Two guards for the project's own rules about the service manager:
 //!  nothing of the wrapper starts at system startup or at login,
 //!  and no release file writes a unit file or starts the manager for the commit service.
-//! The source this release ships has
-//!  no `[Install]` section,
+//! The source this release ships has no `[Install]` section,
 //! no `WantedBy=`,
 //! `RequiredBy=`,
 //! `UpheldBy=`,
 //! `Also=`,
-//! `Alias=` or `DefaultInstance=` line in a unit it
-//!  writes,
+//! `Alias=` or `DefaultInstance=` line in a unit it writes,
 //! except the root boot gate's own text and the nested-dataset units' text,
-//!  which the one-time ZFS setup installs at boot
-//!  by the owner's cited exception of 2026-11-25
+//!  which the one-time ZFS setup installs at boot by the owner's cited exception of 2026-11-25
 //!  (`doc/decision/cli-git-zfs-boot-units-start-at-boot-and-the-reload-guard.md`;
 //!  step 19's accepted design,
 //!  `doc/planning/cli-git-zfs-checkout-boot-mount-provider-and-ordering-design.md`),
@@ -27,8 +24,7 @@
 //! never asks the user manager to enable,
 //! link,
 //! preset or default anything,
-//! and speaks to the manager only with the
-//!  members on the list below.
+//! and speaks to the manager only with the members on the list below.
 //! What this reading does not see,
 //! and what a reader therefore checks by hand:
 //!  a start whose program is a value rather than a literal
@@ -41,8 +37,7 @@
 //!  `the_fixtures_and_controls_a_test_of_the_built_program_uses/`,
 //!  a name ending `_tests.rs` or holding `test_support`),
 //!  which `lib.rs` gates with `#[cfg(test)]` today.
-//!  The manager's program is read where the call's `(` ends its line and its literal stands on the next
-//!  one,
+//!  The manager's program is read where the call's `(` ends its line and its literal stands on the next one,
 //!  and the import that renames the type (`use std::process::Command as Cmd;`) is a finding of its own,
 //!  so a start whose type another name spells is refused where that name is brought in.
 //!  A literal further than the next code line from the call's `(` is not read.
@@ -55,8 +50,7 @@
 //!  Owner,
 //! 2026-11-07:
 //! "Were you implying our wrapper or something in it auto starts itself on system startup or user login?
-//! It
-//!  should never do that!
+//! It should never do that!
 //! Follow Bazel."
 //! Then:
 //! "Systemd units are fine."
@@ -65,8 +59,7 @@
 //! like Bazel's server.
 //! A unit with an
 //!  `[Install]` section is what `systemctl --user enable` links into a `*.wants` folder that the login session starts,
-//! so the
-//!  guard keeps that out of every other text,
+//! so the guard keeps that out of every other text,
 //! and the call that would enable one out of the code.
 //!
 //! In TS you'd write (pseudocode):
@@ -90,8 +83,7 @@ use super::lines_holding_one_of;
 /// and inspect the system unit file for loading the checkout key.
 /// A reload is deliberately absent:
 /// it makes the manager read every unit it holds,
-/// at a cost that grows with everything
-///  else it runs,
+/// at a cost that grows with everything else it runs,
 /// and nothing of this wrapper may ask for it
 /// (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
 /// Nothing that enables,
@@ -460,8 +452,7 @@ fn lines_starting_the_manager_s_program(text: &str) -> Vec<(usize, String)> {
 ///  and the one target line below.
 /// The root boot gate reconciles every clone mount after a reboot,
 /// and one unit per nested dataset mounts a dataset the boot left unmounted;
-/// the owner chose this cited exception on 2026-11-25
-///  over installing the gate without an install section,
+/// the owner chose this cited exception on 2026-11-25 over installing the gate without an install section,
 ///  which would leave every clone worktree an empty folder until a command ran
 ///  (`doc/decision/cli-git-zfs-boot-units-start-at-boot-and-the-reload-guard.md`;
 ///  step 19's accepted design,
@@ -1298,23 +1289,20 @@ fn asks_the_manager_for_a_reload(line: &str) -> bool {
 /// on any path:
 /// no `Reload` member,
 /// no `DaemonReload`,
-/// no
-///  `reload` call and no `daemon-reload`.
+/// no `reload` call and no `daemon-reload`.
 /// A unit text's own `ExecReload=` line is not such a request:
 ///  it names the line that reloads that one unit,
 ///  and the record accepts it beside the gate
 ///  (`doc/decision/cli-git-zfs-boot-units-start-at-boot-and-the-reload-guard.md`).
 /// Why:
 ///   A reload holds the manager's own event loop for a time that grows with every unit it holds,
-/// and on 2026-11-12 one
-///  of those,
+/// and on 2026-11-12 one of those,
 /// 139,770 ms long,
 /// expired the desktop's reply to its window manager and ended the session
 /// (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
 /// The list above refuses the member;
 /// this names the absence wherever it would come back,
-/// including a manager of a control's own and a helper that
-///  spells the call some other way.
+/// including a manager of a control's own and a helper that spells the call some other way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

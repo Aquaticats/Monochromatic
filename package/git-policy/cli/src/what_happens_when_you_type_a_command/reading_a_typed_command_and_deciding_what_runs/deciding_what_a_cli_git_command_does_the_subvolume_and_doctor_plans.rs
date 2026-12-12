@@ -73,8 +73,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 /// What:
 ///  Decide the action of `git monochromatic-git-policy-cli migrate-to-subvolume`:
 /// a refused invocation prints its reason,
-/// anything else runs
-///  from the working directory.
+/// anything else runs from the working directory.
 /// Why:
 ///   The command needs neither configuration nor Git:
 /// it reads `.git` itself and calls the filesystem.
@@ -114,18 +113,15 @@ pub(super) fn plan_migrate(
 /// What:
 ///  Decide the action of `git monochromatic-git-policy-cli convert-worktree-to-subvolume`:
 /// a refused invocation prints its reason,
-/// anything else
-///  runs from the working directory.
+/// anything else runs from the working directory.
 /// Why:
 ///   Like the migration,
 /// the command needs no valid configuration and starts no Git.
-/// It resolves the real Git the wrapper
-///  forwards to,
+/// It resolves the real Git the wrapper forwards to,
 /// as every forwarding path does,
 /// because the wrapper's own environment does not name it (only its children's
 ///  does) and the content check needs to know where that Git reads its system files from.
-/// Where no real Git is found the
-///  command still runs,
+/// Where no real Git is found the command still runs,
 /// and a worktree that needs the system files is refused with that reason instead of guessed.
 ///
 /// In TS you'd write (pseudocode):
@@ -228,8 +224,7 @@ pub(super) fn run_migrate(
 /// Why:
 ///  The executable passes the sections this machine answers,
 ///  and a control passes text of its own,
-///  so one body decides whether the report runs at all and neither caller
-///  reaches the other's reads.
+///  so one body decides whether the report runs at all and neither caller reaches the other's reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -288,10 +283,8 @@ pub(super) fn plan_doctor(
 ///  the checkout Git names,
 ///  the repository's common directory and the account's home.
 /// Why:
-///  Both commands read records under one common directory and name a slot below
-///  one checkout,
-///  and the wrapper resolves real Git and its environment for every command that
-///  needs them,
+///  Both commands read records under one common directory and name a slot below one checkout,
+///  and the wrapper resolves real Git and its environment for every command that needs them,
 ///  so the grammar hands the reader the same two and never a path of its own.
 ///
 /// In TS you'd write (pseudocode):

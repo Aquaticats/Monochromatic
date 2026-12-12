@@ -1,26 +1,21 @@
 //! What:
 //!  `git monochromatic-git-policy-cli doctor`:
-//! list the traditional hooks a repository holds and the external hooks its Git
-//!  configuration defines,
+//! list the traditional hooks a repository holds and the external hooks its Git configuration defines,
 //! and note the retired `hooks.concurrentCommits` key.
 //! Why:
 //!  Traditional hooks (executable scripts in `<git-common-dir>/hooks` or in a `core.hooksPath` directory) are
 //!  unsupported,
 //! and their behavior with the wrapper is undefined.
 //!  The commit path warns when `core.hooksPath` is configured but never scans a directory,
-//! because a scan costs
-//!  file system calls on every commit;
+//! because a scan costs file system calls on every commit;
 //! this command is where the scan happens,
 //! on request.
 //!  Exit status 0 means none were found,
 //! 1 means at least one was (a configured hook counts),
-//! and 2 means the
-//!  repository could not be located.
+//! and 2 means the repository could not be located.
 //!  A hook file that is byte for byte the shim `git lfs` writes for its own name is expected and harmless,
-//! because the
-//!  wrapper does the Git LFS upload itself and starts Git with traditional hooks off;
-//! it is explained apart from the
-//!  other hooks and does not make the exit status 1.
+//! because the wrapper does the Git LFS upload itself and starts Git with traditional hooks off;
+//! it is explained apart from the other hooks and does not make the exit status 1.
 //!  It also says on standard error whether Git's own fsmonitor is off (one line) or which file and scope turn it on
 //!  (a finding with the command);
 //! that never changes the exit status (`doctor_fsmonitor.rs`).
@@ -32,8 +27,7 @@
 //!  one line per check,
 //!  each answered from one gather of this machine's facts
 //!  (`machine_route_facts`).
-//!  A check this machine refused to prove answers unknown with that read's own
-//!  words,
+//!  A check this machine refused to prove answers unknown with that read's own words,
 //!  and the route's report changes nothing on the machine but the two known
 //!  staging forms a killed writer left in the slot identity store.
 //!
@@ -106,8 +100,7 @@ use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::lfs_
 /// Why:
 ///   Exit 0 with no output means no traditional hook was found,
 /// exit 1 lists each one on standard output,
-/// and exit 2
-///  reports a repository or a directory that could not be examined.
+/// and exit 2 reports a repository or a directory that could not be examined.
 ///  Git LFS shims are explained on standard error apart from the other hooks and leave an exit status of 0 as it is;
 ///  any other hook beside them still ends in 1 with the unsupported report.
 ///  The report is built on the runtime (`doctor_action_with_section`),
@@ -145,8 +138,7 @@ pub fn doctor_action(
 /// Why:
 ///   The section describes a checkout,
 /// and Git alone says which directory is one:
-/// it reported no top
-///  level for a bare repository,
+/// it reported no top level for a bare repository,
 /// so that field is `None` there and no checkout advice is printed.
 ///  The home is the one the invocation names,
 /// which the line about the repository's link to another drive reads.
@@ -171,8 +163,7 @@ pub struct CheckoutViewpoint<'a> {
 
 /// What:
 ///  The host sections the report appends after its notes,
-///  each read from the running system by the executable and from a control's
-///  own text by a control:
+///  each read from the running system by the executable and from a control's own text by a control:
 ///  the filesystem section,
 ///  the ZFS route's checks,
 ///  and the owed index records of the Git directory Git selected.
@@ -207,13 +198,10 @@ pub(crate) struct TheDoctorsSections<'a> {
 /// as Git answers them.
 /// Why:
 ///   `git rev-parse --show-toplevel` names a worktree root and fails where there is none (a bare repository),
-/// so
-///  the section is never pointed at the directory above a Git directory,
-/// which is a metadata directory or a bare
-///  repository's parent and not a checkout.
+/// so the section is never pointed at the directory above a Git directory,
+/// which is a metadata directory or a bare repository's parent and not a checkout.
 ///  The Git directory equal to the common one means the command runs in the main worktree;
-/// a different one means a
-///  linked worktree,
+/// a different one means a linked worktree,
 /// whose conversion command differs.
 ///
 /// In TS you'd write (pseudocode):
@@ -259,8 +247,7 @@ pub(crate) fn no_filesystem_section(_viewpoint: &CheckoutViewpoint<'_>) -> Strin
 ///  A route section that is always empty,
 ///  for the report that prints no host facts at all.
 /// Why:
-///   The synchronous face and a control that judges the hook listing print no
-///  route,
+///   The synchronous face and a control that judges the hook listing print no route,
 ///  so this named function stands where a closure returning nothing would.
 ///
 /// In TS you'd write (pseudocode):
@@ -292,16 +279,13 @@ pub(crate) fn no_owed_index_records_section(_viewpoint: &CheckoutViewpoint<'_>) 
 ///  one gather of this machine's route facts,
 ///  one line per check,
 ///  the words a check this machine refused to prove answered with,
-///  and the report of the two known staging forms the store's decision leaves
-///  to `doctor` to remove.
+///  and the report of the two known staging forms the store's decision leaves to `doctor` to remove.
 /// Why:
 ///  The checks and their gather were built ahead of the report that prints them,
 ///  so this is the one call that makes `doctor` their caller,
-///  and the only change it makes to the machine is the store's two staging
-///  forms.
+///  and the only change it makes to the machine is the store's two staging forms.
 ///  It lives beside the report rather than in the invocation that passes it,
-///  because the route's folder and that one are already inside one loop a
-///  tolerated allow-list entry records,
+///  because the route's folder and that one are already inside one loop a tolerated allow-list entry records,
 ///  and a tolerated loop may only lose uses.
 ///
 /// In TS you'd write (pseudocode):
@@ -323,11 +307,9 @@ pub(crate) fn host_route_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
 /// What:
 ///  The same section with the gather and that route verdict given.
 /// Why:
-///  The executable passes the gather this machine answers and the verdict this
-///  checkout answers,
+///  The executable passes the gather this machine answers and the verdict this checkout answers,
 ///  and a control passes its own text and verdict,
-///  so the control that the section is left out where the route cannot apply
-///  reads no device on the host it runs on.
+///  so the control that the section is left out where the route cannot apply reads no device on the host it runs on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -368,15 +350,13 @@ pub(crate) fn host_route_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
 /// Why:
 ///   The section is informational and comes last,
 /// after every hook line and note;
-/// a run that could not examine the
-///  repository (status 2) prints none,
+/// a run that could not examine the repository (status 2) prints none,
 /// and the exit status never depends on it.
 /// Git selected the common directory
 ///  (so `-C`,
 /// `--git-dir` and linked worktrees are honored),
 /// and the caller supplies the text function and the home the invocation names,
-/// so the
-///  exact-output controls pass one that returns nothing and stay independent of the host.
+/// so the exact-output controls pass one that returns nothing and stay independent of the host.
 ///
 /// What:
 ///  The parts of the doctor's standard-error explanation:
@@ -449,13 +429,11 @@ pub async fn doctor_action_with_section(
 
 /// What:
 ///  The same report with the host sections the caller supplies,
-///  the filesystem facts a person reads first and the ZFS route's checks after
-///  them.
+///  the filesystem facts a person reads first and the ZFS route's checks after them.
 /// Why:
 ///  The executable hands in the sections it reads from the running system,
 ///  and a control hands in its own text,
-///  so one body decides which lines go where and neither caller can put the
-///  route's lines before the filesystem's.
+///  so one body decides which lines go where and neither caller can put the route's lines before the filesystem's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
