@@ -1355,6 +1355,115 @@ The Sonnet review could not run within its weekly quota.
 These checks remain unapproved.
 The ZED filter and overlapping sweeps are separate work after this release.
 
+## Check Git 0.6.1-alpha.83 and live ZFS delivery at 2026-12-12T19:12:06+00:00
+
+Codex checked [the Git release][git83] at signed commit `4cac2af270`.
+The dry run,
+release and publication jobs were `49011961835`,
+`49012124931` and `49012265999`.
+Both Linux archives matched their published checksums and machine types.
+Only the x86-64 binary ran here.
+The project pin at `db071835cf` kept the concurrent `rumdl` edit separate.
+The frozen install and lock check passed.
+The global launcher used the downloaded binary and kept the other 59 tools.
+The worktree help checks preserved both registrations in the disposable repository.
+The Sonnet review is still blocked by its quota.
+The results are unapproved.
+
+### Release and source checks
+
+- The filter test at `db12b26476` caught an unrelated event opening the ZFS device.
+  The fix at `c78e9ced9d` drops events known to lie outside the parent before opening the device.
+  The readiness controls at `447db13a6c` preceded the merge of overlapping passes at `0a62d385fb`.
+- The Kubernetes worker passed the final selection of 425 tests and three Clippy configurations.
+  The worker could not create the user namespaces needed by two controls.
+  The host passed the 36 selected tests including those controls.
+  The worker's filesystem also lacked Btrfs.
+  The host passed all 23 selected Btrfs checks including the ten affected tests.
+  The stale documentation check was corrected in `6eeed86228`.
+  These counts include overlapping selections.
+- A mount namespace with a test device and a journal socket isolated the released handler.
+  Events for `demo/clones-other` and `remote/clones` each opened the device zero times,
+  reported the drop once and exited successfully.
+  The parent,
+  child,
+  child snapshot,
+  missing dataset and manual invocation each opened the device once,
+  left two journal entries and refused the test device.
+  The previous release opened the device on both unrelated inputs as well.
+
+### Encrypted checkout with both copies on the release
+
+The guest ran kernel `7.3.8-1-cachyos` with OpenZFS tools `2.4.4-1` and module `2.4.5-1`.
+It kept the old records offline and created version 3 proofs in its own root store.
+A delivery before the records were ready was refused.
+Boot reconciliation attached the control clone.
+
+- A property change on the separate checkout dataset left the receipt and run generation unchanged.
+  The parent,
+  child and a snapshot of the child each reached the sweep.
+  The root journal query by identifier found seven drops where the service query found four.
+  The count includes a direct invocation.
+  One observed ZED drop had a root UID,
+  wrapper identifier and handler executable with no service field.
+  Both queries found 18 passes through the filter,
+  two busy reports and one extra pass.
+  Use the [runbook][event-runbook] to find decisions.
+- With the handler stopped by a signal while holding a real run claim,
+  the concurrent delivery left a pending mark and ran no sweep of its own.
+  The resumed holder ran one extra pass and removed the mark.
+  A separate service reload cleared the pending mark during an active claim,
+  left that claim with its owner and preserved the mount.
+- The released `git worktree add --detach` created a separate encrypted trial clone.
+  A fresh mount request issued with ZED stopped replaced the older receipt after restart.
+  The mount ID was unchanged.
+  An unmount without the wrapper's staged removal was refused at `open-bind` with both clones still present.
+- For the positive removal the guest granted the permissions for the trial operation.
+  With ZED stopped,
+  the real `git worktree remove` created its stage and waited.
+  A direct unrelated invocation left it waiting.
+  ZED replayed the unmount after restart.
+  Its receipt matched the request and Git exited successfully.
+  The trial clone,
+  origin snapshot and registration were gone.
+  Dataset identities and file checksums for the checkout and control clone still matched.
+  `doctor` reported the retained root record of the removed slot and could not see the occupied slot underneath its mount.
+  It confirmed the handler installation,
+  wiring and completed readiness record.
+- The service and ZED stopped and the clone,
+  checkout and cache unmounted.
+  Systemd printed `Failed unmounting /opt/zfs-fresh-fixture` for the temporary backing store during poweroff.
+  The kernel powered down and the saved pool image retained its checksum.
+  This is a limit of this shutdown check.
+
+### Real ZED with the cached test executable
+
+A separate boot masked the checkout services,
+started with no imported pool and kept the production handler link outside the ZED directory.
+The reused `native_binary` from the guest test archive listed 1,587 tests.
+Both bare names selected zero.
+The generated commands from `855d9a55ae` used the full test paths.
+The judge ran one test and saw eight deliveries,
+two drops and six passes.
+The replay,
+drops with and without a caller,
+overlapping handlers,
+stale receipt replacement and pending unmount all passed.
+This test uses the crate's receipt writer and a stand-in for the sweep body.
+The release check used the real sweep.
+
+Changing the stale evidence back to `answered` failed the judge.
+Restoring the verified `replaced` result passed.
+A second launch refused the occupied handler before changing ZED,
+receipts,
+pool identity or logs.
+The guest exported its only pool and unmounted the temporary backing store before poweroff.
+Both kernels stopped and the original image checksum held.
+The generated case and judge scripts ran directly in the guest.
+The guest provisioning and log transfer of the TypeScript entry point are separate checks.
+
+[git83]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.83
+[event-runbook]: ../../../../doc/runbook/zfs-checkout-migration-and-boot-setup.md
 [t82]: ../../../../doc/troubleshooting/cargo-shadow-git-timeout-tests-leave-a-sleeper-in-the-process-group.md
 [git82]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.82
 [git81]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.81

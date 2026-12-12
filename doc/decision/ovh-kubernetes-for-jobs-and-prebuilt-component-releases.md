@@ -325,6 +325,21 @@ The cumulative estimate was CAD 8.3389 before tax,
 rounding or transfer charges.
 It excludes the next guest.
 
+### Retire the real ZED guest at 2026-12-12T19:12:06+00:00
+
+The `d2-8` window ran from 18:52:42 UTC to 19:12:06 UTC.
+The first boot used the published Git wrapper and root handler in an encrypted pool.
+A second guest root on the same machine reused the cached test executable for the event ordering checks.
+Both boots required a real ZFS module,
+service manager and ZED.
+Neither compiled the wrapper.
+Codex confirmed shutdown,
+then `mvm` verified deletion by listing and by instance ID.
+A fresh listing found no VMs.
+At CAD 0.06392 per hour the window adds an estimated CAD 0.0207.
+The cumulative compute estimate was CAD 8.3595 before tax,
+rounding or transfer charges.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
