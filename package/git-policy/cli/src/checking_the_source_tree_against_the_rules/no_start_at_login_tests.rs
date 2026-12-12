@@ -1129,7 +1129,7 @@ fn the_client_separates_the_read_of_the_key_service_from_a_stop() {
     // Hold the system query to its own read-only member. A second such
     // query anywhere in the stop paths must still fail their exact list.
     let (before, rest) = source
-        .split_once("pub fn unit_file_is_available(")
+        .split_once("pub(crate) fn unit_file_is_available(")
         .expect("the system manager query");
     let (lookup, after) = rest
         .split_once("pub fn stop_unit(")

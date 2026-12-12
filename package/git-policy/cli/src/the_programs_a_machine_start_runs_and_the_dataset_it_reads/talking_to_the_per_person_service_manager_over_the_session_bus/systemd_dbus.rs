@@ -231,7 +231,7 @@ impl Bus {
     /// # Errors
     /// The manager or the connection failed,
     /// or systemd gave a state that does not establish availability.
-    pub fn unit_file_is_available(
+    pub(crate) fn unit_file_is_available(
         &self,
         name: &str,
     ) -> Result<bool, CallError> {
