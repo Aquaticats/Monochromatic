@@ -18,9 +18,9 @@
 //!  A gate an older release or a hand edit wrote reads exactly like the one
 //!  this build writes until the two are compared.
 //!  That comparison is the answer the page's last steps promise a person.
-//!  The plan is built here from the machine's own facts,
-//!  so a gate for a machine with a key-loading unit is compared with the gate
-//!  that machine's own boot could use.
+//!  Compare the installed gate with what `write-boot-units` actually writes.
+//!  Recognize the generator's exact variant for a loader the system manager knows.
+//!  A missing dependency and a change to the file are separate findings.
 //!  A path nobody could read stays unknown rather than passing:
 //!  the check answers that itself.
 //!  A list or a reply this file could not read answers the check's unknown.
@@ -47,6 +47,8 @@ use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_
     CheckoutBootFacts,
     InstalledUnitFile,
 };
+/// The gate variant that names the checkout's installed key service.
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_gate_unit_text::boot_gate_unit;
 /// The plan a setup run writes,
 /// which is the text this check compares with the machine.
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_install_plan::install_plan;
@@ -259,10 +261,9 @@ fn the_datasets_or_unknown(
 ///  The gate and every other file this build's plan writes,
 ///  each with what stands at its install path.
 /// Why:
-///  The plan is built from this machine's own checkout and key unit,
-///  so the bytes compared are the ones that machine's setup run writes,
-///  and a plan this build refuses leaves the check's unknown:
-///  a finding there would send a person to a file nobody planned.
+///  The installer knows only the checkout and the root executable.
+///  A service found by the doctor cannot change what the installer wrote.
+///  A plan this build refuses leaves the check unknown.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -274,12 +275,12 @@ fn the_planned_files(
     key_unit: Option<&str>,
     unread: &mut Vec<CheckReport>,
 ) -> (PlannedFileReading, Vec<PlannedFileReading>) {
-    // What:     the facts every text of the plan is built from, which are this machine's checkout and its key unit.
-    // Why:      A plan built from another machine's facts would compare a gate this machine's boot never gets.
+    // What:     the inputs to the installer's plan.
+    // Why:      The installer does not open the pool to name a key unit.
     let facts: CheckoutBootFacts = CheckoutBootFacts {
         checkout: checkout.to_path_buf(),
         root_file: PathBuf::from(ROOT_MODE_EXECUTABLE_PATH),
-        key_unit: key_unit.map(|name| return String::from(name)),
+        key_unit: None,
     };
     // What:     the plan's files, or the refusal that stopped it.
     // Why:      A value a systemd line cannot carry is a defect of the inputs, and no file can be compared then.
@@ -319,10 +320,23 @@ fn the_planned_files(
         }
         others.push(reading);
     }
-    return (
-        gate.unwrap_or_else(|| return the_gate_that_was_not_planned(THE_PLAN_WROTE_NO_GATE)),
-        others,
-    );
+    // What:     also recognize the complete gate with both lines for this exact loader.
+    // Why:      The installer leaves those lines out. A service can appear after setup.
+    //           Only a byte-for-byte match to the generated variant may change the comparison.
+    let mut gate =
+        gate.unwrap_or_else(|| return the_gate_that_was_not_planned(THE_PLAN_WROTE_NO_GATE));
+    if let Some(unit) = key_unit
+        && let FileAtInstallPath::Content(text) = &gate.at_the_path
+        && *text != gate.planned_text
+        && let Ok(with_loader) = boot_gate_unit(&CheckoutBootFacts {
+            key_unit: Some(String::from(unit)),
+            ..facts
+        })
+        && with_loader == *text
+    {
+        gate.planned_text = with_loader;
+    }
+    return (gate, others);
 }
 
 /// What:

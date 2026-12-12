@@ -456,6 +456,42 @@ fn a_loader_installed_after_the_gate_needs_key_ordering() {
         "{line}"
     );
     assert!(line.contains("write-boot-units"), "{line}");
+    assert!(!line.contains("differs from the text"), "{line}");
+}
+
+/// What:
+///  The loader's presence does not excuse a change to another line of its gate.
+/// Why:
+///  The template names a working dependency.
+///  Accepting a partial match could miss a changed command or a lost bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(serviceUnitLine(modifiedGate, installedLoader)).toContain("finding: installed-file:");
+/// ```
+#[test]
+fn a_changed_gate_that_names_the_key_still_fails_the_file_check() {
+    let key: String = key_load_unit_name(CHECKOUT_DATASET);
+    let scripted: AScriptedPool = AScriptedPool::a_healthy_machine().answering(
+        CHECKOUT_DATASET,
+        Reading::Read(DatasetBuilder::checkout().encrypted(KEY_LOADED).build()),
+    );
+    let (fixture, pool, installed) =
+        a_machine_with_the_plan("boot-setup-extra-line", scripted, Some(key.as_str()));
+    let gate = installed
+        .iter()
+        .find(|file| return file.installed_at == Path::new(BOOT_GATE_UNIT_PATH))
+        .expect("the plan installs the gate");
+    let mut changed =
+        std::fs::read_to_string(&gate.written_at).expect("the fixture's installed gate");
+    changed.push_str("# extra line\n");
+    std::fs::write(&gate.written_at, changed).expect("the changed gate");
+    let line = the_service_unit_line(&fixture, &pool);
+    assert!(
+        line.starts_with("zfs: service-unit: finding: installed-file:"),
+        "{line}"
+    );
+    assert!(line.contains(BOOT_GATE_UNIT_PATH), "{line}");
 }
 
 /// What:

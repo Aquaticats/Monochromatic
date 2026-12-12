@@ -116,7 +116,9 @@ pub fn check_service_unit(facts: &BootSetupFacts) -> CheckOutcome {
     let provider: Option<String> = first_word_after(gate_text, WANTS_PREFIX);
     let after: Option<String> = words_after(gate_text, AFTER_PREFIX);
     provider_findings(provider.as_deref(), after.as_deref(), &mut findings);
-    key_findings(facts.key_unit.as_deref(), gate_text, &mut findings);
+    if let FileAtInstallPath::Content(installed) = &facts.gate.at_the_path {
+        key_findings(facts.key_unit.as_deref(), installed, &mut findings);
+    }
     bound_findings(gate_text, &mut findings);
     for file in std::iter::once(&facts.gate).chain(facts.others.iter()) {
         file_findings(file, &mut findings, &mut unreadable);
@@ -217,7 +219,7 @@ fn key_findings(
         findings.push((
             FIELD_KEY_UNIT,
             format!(
-                "this machine's key-loading unit is `{key}` and the gate this build's plan writes does not `{REQUIRES_PREFIX}` it and `{AFTER_PREFIX}` it, so the gate can run before the key is loaded and read a dataset nobody can open; correction: install the gate text this build's plan writes for a machine with that unit"
+                "the installed gate needs both `{REQUIRES_PREFIX}{key}` and `{AFTER_PREFIX}{key}` to wait for this machine's key-loading unit. The gate can run before the checkout key is loaded. Check that the machine loads the key before the gate starts. If the key arrived late, mount the checkout and reload the gate. Running `write-boot-units` again leaves these dependencies out."
             ),
         ));
     }
