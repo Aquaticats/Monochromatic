@@ -2403,7 +2403,9 @@ fn the_line_for_work_left_behind_names_the_queue_and_the_journal() {
     let line: String = stderr_of(&created);
     assert!(
         line.contains("work/{pending,claimed,done,failed}")
-            && line.contains("the service's journal"),
+            && line.contains("the service's journal")
+            && line.contains("queued")
+            && !line.contains(REPAIRED_WORDS),
         "the line for work left behind names where its progress shows: {line}"
     );
     remove(&fixture);
