@@ -804,6 +804,34 @@ the request to observed retirement interval of 1,922.158 seconds adds an estimat
 The running estimate is CAD 14.0593 before tax,
 subject to the invoice.
 
+## Git staging diagnostics and account checks at 2026-12-13T11:16:12+00:00
+
+Codex reused a `c3-32` worker for the failing examples,
+the fixes,
+Clippy and the portable test archives.
+The checks and estimated cost await owner review.
+
+- OVH received the request at 2026-12-13T10:53:17.628+00:00.
+  The worker used the supplied Kubernetes cluster and shared the existing Cargo build between revisions.
+- The initial group passed 1,157 of 1,160 library tests.
+  Two tests required private mount namespaces and the worker refused `unshare`.
+  Another expected the pod's numeric UID to have an account entry.
+  Replaying the downloaded archive passed those tests and the three staging checks on the host.
+- At `93a8e5d012` both account tests and the neighbouring staging check passed on the worker.
+  The pod kept its numeric UID.
+  The host used the matching archive for seven passes including both kernel checks.
+  No second build was needed for the host.
+- The namespace was absent at 2026-12-13T11:14:59.825+00:00.
+  OVH accepted pool deletion at 2026-12-13T11:15:00.557+00:00.
+  The cluster reported zero nodes and pools at 2026-12-13T11:16:01.274+00:00.
+  A fresh inventory at 2026-12-13T11:16:12.582+00:00 found zero nodes,
+  pools and persistent claims.
+  Codex removed this job's private files after verifying the pool and ownership.
+
+The interval of 1,363.646 seconds at CAD 0.68164 per hour adds an estimated CAD 0.2582.
+The running estimate is CAD 14.3175 before tax,
+subject to the invoice.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
