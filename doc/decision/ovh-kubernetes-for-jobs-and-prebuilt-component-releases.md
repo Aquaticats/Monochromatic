@@ -700,10 +700,12 @@ The invoice is outstanding.
 - The node request command began at 2026-12-13T08:13:25.970+00:00.
   The pod shared its checkout and Cargo build directory across changes.
   The cached builds could run offline.
-- In the pod's checkout a comment added to search's `shadow_identity/elf_section.rs`
-  made pnpm's comparison fail.
-  After restoring those bytes and checking the diff,
-  the comparison passed for pnpm, search, Cargo and mpm.
+- In the pod's checkout,
+  pnpm's comparison caught a comment added to search's `shadow_identity/elf_section.rs`.
+  After Codex restored those bytes and checked the diff,
+  the comparison passed for pnpm,
+  search,
+  Cargo and mpm.
   Search also passed its six process name tests.
   The combined step failed on the separate Git control,
   which then ran separately and caught the old placeholder.
