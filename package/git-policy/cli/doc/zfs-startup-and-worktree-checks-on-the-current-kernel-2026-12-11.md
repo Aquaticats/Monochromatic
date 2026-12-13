@@ -802,6 +802,55 @@ The separate checkout used for `df69b0563a` kept the unrelated working change to
 The global install changed one tool and kept 59.
 The frozen repository install reused all 69.
 
+## Check the published lock and staging reports at 2026-12-13T10:57:12+00:00
+
+Codex ran [Git 0.6.1-alpha.94][doctor-94] on the guest.
+These results await owner review.
+
+The checkout,
+the managed clone and a worktree using relative links each retained the damaged record's unknown verdicts.
+The healthy record and the ordinary worktree remained distinct.
+The [saved file check][saved-files] covers the separate lock scan on the path into Git.
+
+### Vary the registration while the clone is mounted
+
+A private mount namespace exposed copies of the registrations and an empty cache to the account.
+The real clone remained mounted.
+The unchanged registration and its lock passed.
+Its covered slot identity was unknown.
+
+- Removing the copied lock produced a missing lock finding.
+  Leaving a prefix short of the complete add nonce produced the same refusal as an operator's words.
+  Dropping only the final newline identified a cut-short managed lock at 168 of 169 bytes.
+- Pointing `gitdir` at another path and taking away the registration each produced findings for both checks.
+  A missing registration cannot be recreated by `git worktree repair`.
+- Each invocation returned zero with the diagnostic on standard error.
+  No invocation repaired anything.
+  The registration file names,
+  inodes,
+  modes,
+  owners and bytes matched their inputs.
+
+### Move the clone inside the private namespace
+
+The private bind initially showed the empty `0700` folder.
+The clone on top exposed a `0755` root.
+The clone state reported staging,
+the uncovered slot identity passed and the managed lock and registration still passed.
+The [staging diagnosis][masked-stage] records the incorrect permissions finding,
+the private bind count and the separate test with another directory of the same name.
+
+Moving the clone back restored the initial answers.
+The original namespace kept its mount ID and source.
+The checksums for the worktree registrations,
+clone records,
+Git configuration and the clone's `.git` file matched.
+These are diagnostic checks.
+They did not request a removal or a change to the workstation filesystem.
+
+[masked-stage]: ../../../../doc/troubleshooting/git-doctor-reads-a-mounted-clone-instead-of-its-staging-folder.md
+[saved-files]: ../../../../doc/troubleshooting/git-status-removes-saved-files-named-like-locks.md
+[doctor-94]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.94
 [doctor-93]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.93
 [bump-93]: https://github.com/Aquaticats/Monochromatic/actions/runs/49095004634
 [publish-93]: https://github.com/Aquaticats/Monochromatic/actions/runs/49095117769
