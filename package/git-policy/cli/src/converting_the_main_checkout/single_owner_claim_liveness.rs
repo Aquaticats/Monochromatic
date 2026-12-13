@@ -74,7 +74,8 @@ pub(crate) enum OwnerEvidence {
     LocalUnknown(i64, ProcessIdentityError),
 }
 
-/// Judge one record once. The caller chooses the advice for its own operation.
+/// Judge one record once.
+/// The caller chooses the advice for its own operation.
 pub(crate) fn owner_evidence(
     record: &ClaimRecord,
     path: &Path,
