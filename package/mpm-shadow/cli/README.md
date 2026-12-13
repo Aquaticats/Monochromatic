@@ -961,6 +961,8 @@ llama-cpu-cli \
   mpm links binaries as they are,
   and this repository ships no wrapper script.
 
+[bootstrap-upgrade]: ../../../doc/troubleshooting/mpm-shadow-global-command-breaks-when-the-bootstrap-archive-changes.md
+
 ## Commands
 
 - `mpm-shadow install --lockfile-only --offline`:
@@ -3086,8 +3088,10 @@ and the `update` that syncs the tools it needs)
 makes those names reachable from a fresh shell:
 
 - The scope's exposure farm holds a link named after the running `mpm-shadow`,
-  pointing at the installed program through the tool's `current` link,
-  so a later version move never leaves it dangling.
+  pointing at the installed program through the tool's `current/mpm-shadow` entry.
+  A global link created by an older bootstrap may still name a release folder under `current`.
+  If that command disappears on upgrade,
+  [refresh the affected scope][bootstrap-upgrade].
   It is made when no tool of the scope's lock declares that bin:
   a plan row that declares it owns the farm link and the launcher record behind it,
   even when that row installed nothing.

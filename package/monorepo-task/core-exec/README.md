@@ -254,6 +254,7 @@ Only when no copy is at or above the lock's version does it download the lock's 
 check the SHA-256 recorded beside it,
 unpack it into a hidden staging folder,
 require a program that prints the locked version,
+create a relative `mpm-shadow` link at the version's root if the archive nests its program,
 write the marker last,
 rename the folder to `<version>`,
 point `current` at the newest finished version and remove the older version folders,
@@ -295,6 +296,13 @@ so the command runs from source on a checkout without `node_modules`;
 # Repository root
 task-mpm-shadow install --lockfile-only --frozen-lockfile
 ```
+
+A global toolchain without a declared `mpm-shadow` can point to this store's `current/mpm-shadow`.
+If the global link was made with an older installer and names a release folder after `current`,
+refresh that scope once with `mise run toolchain:install -- --global --frozen-lockfile`.
+The [upgrade check][global-bootstrap] shows how to distinguish this failure from a missing download.
+
+[global-bootstrap]: ../../../doc/troubleshooting/mpm-shadow-global-command-breaks-when-the-bootstrap-archive-changes.md
 
 ### task-daily-update
 
