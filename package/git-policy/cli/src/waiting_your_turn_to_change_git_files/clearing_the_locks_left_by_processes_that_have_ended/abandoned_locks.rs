@@ -99,8 +99,12 @@ const MOST_ENTRIES: usize = 8192;
 /// which holds the records of the processes started here and no lock.
 const SKIPPED_FOLDERS: &[&str] = &["objects", "logs", "rr-cache", crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::HOLDER_FOLDER];
 
-// Jobs belong to the wrapper.
-// No file in the work queue is a Git lock.
+// Discarded files, ignored-file copy records and jobs are the wrapper's private data.
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::where_discarded_copies_live::SAVED_DIRECTORY;
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
+    DATA_FOLDER,
+    WORKTREE_COPY_RECORD_FOLDER,
+};
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::WORK_DIRECTORY;
 
 /// The package repair keeps copies directly under the common Git directory.
@@ -108,6 +112,41 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 
 /// The folder of the common Git directory that holds each linked worktree's own administrative directory.
 const LINKED_WORKTREES_FOLDER: &str = "worktrees";
+
+/// Match a data path with either name of this program's folder.
+/// Both can exist at once. Looking at the spelling avoids opening either folder.
+fn is_data_path(relative: &Path, current: &str) -> bool {
+    let path = Path::new(current);
+    if relative == path {
+        return true;
+    }
+    let (Ok(earlier), Ok(now)) = (
+        relative.strip_prefix(DATA_FOLDER.earlier),
+        path.strip_prefix(DATA_FOLDER.current),
+    ) else {
+        return false;
+    };
+    return earlier == now;
+}
+
+/// A saved file can end in `.lock` and even have a matching PID file beside it.
+/// Only the exact copy and queue roots are private.
+/// When the common directory leads through `worktrees/<id>`,
+/// the worktree's queue lives below its own Git directory.
+fn is_copy_storage_or_job_queue(relative: &Path) -> bool {
+    if relative == Path::new(WORKTREE_COPY_RECORD_FOLDER.current)
+        || relative == Path::new(WORKTREE_COPY_RECORD_FOLDER.earlier)
+        || is_data_path(relative, SAVED_DIRECTORY)
+    {
+        return true;
+    }
+    if let Ok(linked) = relative.strip_prefix(LINKED_WORKTREES_FOLDER) {
+        let mut components = linked.components();
+        let _worktree = components.next();
+        return is_data_path(components.as_path(), WORK_DIRECTORY);
+    }
+    return is_data_path(relative, WORK_DIRECTORY);
+}
 
 /// What:
 ///  What one pass removed.
@@ -217,7 +256,6 @@ pub fn walked(roots: &[PathBuf]) -> Walked {
     let mut complete: bool = true;
     let mut seen: usize = 0;
     for root in roots {
-        let jobs = root.join(WORK_DIRECTORY);
         let mut pending = vec![(root.clone(), 0_usize, false)];
         while let Some((directory, depth, in_refs)) = pending.pop() {
             let Ok(entries) = std::fs::read_dir(directory.as_path()) else {
@@ -241,7 +279,7 @@ pub fn walked(roots: &[PathBuf]) -> Walked {
                     // A branch or tag may contain any of these folder names.
                     if !in_refs
                         && (SKIPPED_FOLDERS.contains(&name.to_string_lossy().as_ref())
-                            || child == jobs
+                            || child.strip_prefix(root).is_ok_and(is_copy_storage_or_job_queue)
                             || (depth == 0 && name == DISPLACED_DIRECTORY))
                     {
                         continue;
