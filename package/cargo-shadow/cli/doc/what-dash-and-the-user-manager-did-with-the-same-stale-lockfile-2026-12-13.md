@@ -260,6 +260,34 @@ only the lockfile changed.
 Both lock patches had SHA-256 `3dda9cb59f99fc4b5c5feec7984130633af5e0919342ca3645ba9dff5086a60b`.
 These checks still leave the original Ubuntu failure unexplained.
 
+## Separating a journal's identity from the machine running the test at 2026-12-13T09:26:26+00:00
+
+Codex ran the same timeout and lockfile selection in Kubernetes and traced two failures.
+The pod had no `/etc/machine-id` and no user manager.
+The kernel boot ID was readable.
+On the workstation both failures passed using the checksummed test archive and the real user manager.
+
+Seven of eight targeted identity tests failed in that pod.
+The tests asked the real machine for the journal's original identity before simulating the next boot.
+They could fail before reaching the recovery decision.
+In `1a03571f6d` the simulated journal and the simulated readings share an initial identity on the test thread.
+Dropping the fixture restores the previous reading.
+The production reader still has to check the real files and mounts.
+
+In the same pod all eight identity tests then passed,
+as did all 30 selected timeout and lockfile tests that did not need the real service.
+The excluded test checks direct child reaping after normal return and timeout.
+Clippy passed on `d13487abb6`.
+Codex verified the 13,374,822 byte nextest archive from that build by SHA-256 on both ends.
+It ran against the workstation's own user manager with a disposable home and temporary directory.
+Eleven selected tests passed and 1,495 were skipped.
+They included the direct child test,
+the live scope member that must keep recovery blocked and the boot ID replacement test in a private mount namespace.
+
+This is test code only.
+It leaves the released `0.1.5-alpha.47` executable unchanged.
+The original Ubuntu incident remains unexplained and this record is unapproved.
+
 [capture]: cargo-check-before-and-after-the-dash-fix-on-ubuntu-2026-12-13.json
 [original]: the-scope-starts-mark-and-the-descriptor-a-posix-shell-can-name-2026-12-01.md
 [free]: the-mark-takes-a-descriptor-the-process-does-not-hold-2026-12-02.md
