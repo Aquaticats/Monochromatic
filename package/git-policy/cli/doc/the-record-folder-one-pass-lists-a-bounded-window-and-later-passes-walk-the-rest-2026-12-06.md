@@ -43,7 +43,7 @@ whatever the folder holds.
 
 ## Progress with records the sweep must keep at 2026-12-13T02:30:02+00:00
 
-Codex checked [retained records](../../../../doc/troubleshooting/git-lock-record-cleanup-stays-on-the-same-files.md) on the released wrapper.
+Codex checked [retained records][held-window] on the released wrapper.
 The estimate in this measurement assumes every listed record can go.
 An entire group from a different machine reproduced the missing case.
 The wrapper reread the same group on every pass.
@@ -52,6 +52,8 @@ A pass judging a Git lock starts at the beginning,
 and every pass uses the existing rule for removing a record.
 See the [specification](../SPEC.md) for limits on progress.
 This correction remains unapproved.
+
+[held-window]: ../../../../doc/troubleshooting/git-lock-record-cleanup-stays-on-the-same-files.md
 
 ## How successive passes walked a folder of ended local holders during the measurement
 

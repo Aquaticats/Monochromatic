@@ -3,9 +3,8 @@
 Codex recorded the failure on 2026-12-13T02:30:02+00:00.
 This is an unapproved investigation of issue 6923.
 The owner decides release qualification.
-All Rust excerpts use the path relative to
-`package/git-policy/cli/src/waiting_your_turn_to_change_git_files/`
-`clearing_the_locks_left_by_processes_that_have_ended/`.
+The Rust excerpts use paths relative to `clearing_the_locks_left_by_processes_that_have_ended`.
+That folder lives in `package/git-policy/cli/src/waiting_your_turn_to_change_git_files/`.
 
 ## Symptom
 
@@ -60,7 +59,7 @@ if pids_in_use.contains(pid)
 {
 ```
 
-The [original reading estimate][estimate] assumed that removing finished records would expose later names.
+The original estimate assumed that removing finished records would expose later names.
 That assumption fails when the first group must stay.
 Cleanup can then miss an ended local process indefinitely.
 The measured count does not tell us how many records can be removed or how they got there.
@@ -138,5 +137,4 @@ Nothing to add upstream.
 Issue 6923 tracks this repository's wrapper.
 The failure depends on its choice of which records to read.
 
-[estimate]: ../../package/git-policy/cli/doc/the-record-folder-one-pass-lists-a-bounded-window-and-later-passes-walk-the-rest-2026-12-06.md
 [spec]: ../../package/git-policy/cli/SPEC.md
