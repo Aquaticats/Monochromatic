@@ -341,25 +341,36 @@ pub fn service_unit_text(
     // const commandLine = `${writtenProgram} ${arguments}`
     // ```
     let written_command_line: String = format!("{written_program} {arguments}");
-    // What: the whole text, built from the two values as this file spells them.
-    // Why: one function builds the text from those values, so nothing keeps a second copy of the lines.
+    // What: keep the earlier service's exact bytes through the cleanup command.
+    // Why: retirement recognizes that historical text at the name without a store word.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return serviceUnitTextFromItsSettings(writtenDirectory, commandLine)
+    // const service = serviceUnitTextFromItsSettings(writtenDirectory, commandLine)
     // ```
-    return Ok(service_unit_text_from_its_settings(
+    let mut service = service_unit_text_from_its_settings(
         written_working_directory.as_deref(),
         &written_command_line,
-    ));
+    );
+    // What: after a successful oneshot, clear only this service's count of starts.
+    // Why: systemd counts successes too. Another install must still run after a burst.
+    // A failure with its marker still present skips this line and retains the manager's limit.
+    // The manager expands %n to this unit's full name, with the store and suffix.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return service + 'ExecStartPost=systemctl --user reset-failed %n\n'
+    // ```
+    service.push_str("ExecStartPost=systemctl --user reset-failed %n\n");
+    return Ok(service);
 }
 
 /// What:
 /// `pub fn service_unit_text_from_its_settings(written_working_directory: Option<&str>, written_command_line: &str)
-/// -> String` builds the one-shot service's whole text from the two values as a file spells them,
+/// -> String` builds the earlier service's text through the end of its cleanup command,
 /// with no `WorkingDirectory=` line when the scope has no folder to start in.
 /// Why:
-/// The writer here and the reader of an earlier release's file need one text and not two,
+/// The writer and reader share the lines that precede the success action,
 /// and both values are taken already written so that a text an older release made with a different escaping reads
 /// back byte for byte
 /// (`None` is the sibling of `Some(&str)` here,
