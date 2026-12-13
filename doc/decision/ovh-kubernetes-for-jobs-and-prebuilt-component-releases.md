@@ -866,6 +866,30 @@ The interval of 1,978.779 seconds at CAD 0.68164 per hour adds an estimated CAD 
 The running estimate is CAD 14.6922 before tax,
 subject to the invoice.
 
+## Check mpm updates on the shared Kubernetes cluster at 2026-12-13T13:36:21+00:00
+
+Codex ran these checks.
+The cost figures are estimates pending the invoice and owner review.
+
+- The BHS5 `c3-32` request at 2026-12-13T12:35:24.513+00:00 covered the installer changes.
+  The selected suite passed 31 tests and skipped 1,348.
+  Clippy checked both the release and test configurations.
+  The pool and node counts reached zero at 2026-12-13T12:47:14.187+00:00.
+- A fresh BHS5 `c3-32` requested at 2026-12-13T13:00:19.314+00:00 kept the same build cache
+  through the release list, concurrent registry and host lookup changes.
+  The selections overlap.
+  The last run passed 141 tests and skipped 1,246.
+  Both Clippy configurations passed.
+  The resulting executable also ran against isolated HTTPS services with and without spare threads.
+- The test namespace was gone at 2026-12-13T13:35:08.104+00:00.
+  OVH accepted pool removal at 2026-12-13T13:35:08.925+00:00.
+  Both counts reached zero at 2026-12-13T13:36:00.017+00:00.
+  A separate inventory at 2026-12-13T13:36:21.779+00:00 confirmed zero pools, nodes and persistent claims.
+  Codex removed the temporary access files for both runs.
+
+At CAD 0.68164 per hour the intervals of 709.674 and 2,140.703 seconds add CAD 0.1344 and CAD 0.4053.
+The running estimate before tax is CAD 15.2319.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
