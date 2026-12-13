@@ -145,9 +145,26 @@ impl TheStagedFolder for LiveTheStagedFolder<'_> {
         let record_name: String = staging_record_name(clone_guid);
         let claim_path: PathBuf = staging_claim_path(self.common_dir, clone_guid);
         let cache_path: PathBuf = self.home.join(".cache");
-        let stands: bool = std::fs::symlink_metadata(cache_path.join(record_name.as_str())).is_ok()
-            || std::fs::symlink_metadata(cache_path.join(folder_name.as_str())).is_ok()
-            || std::fs::symlink_metadata(claim_path.as_path()).is_ok();
+        let mut stands: bool = false;
+        for path in [
+            cache_path.join(record_name).as_path(),
+            cache_path.join(folder_name).as_path(),
+            claim_path.as_path(),
+        ] {
+            match std::fs::symlink_metadata(path) {
+                Ok(_) => stands = true,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => {
+                    return kept(
+                        "staging-lookup",
+                        format!(
+                            "could not check {} ({error}). Its presence is unknown. Check access to the directory and retry the cancellation. Leave any staging files in place",
+                            path.display()
+                        ),
+                    );
+                }
+            }
+        }
         if !stands {
             return StagedSettlement::NoStagedFolder;
         }
