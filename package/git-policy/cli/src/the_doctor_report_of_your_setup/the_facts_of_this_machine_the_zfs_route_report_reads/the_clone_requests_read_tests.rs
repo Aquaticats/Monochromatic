@@ -115,11 +115,11 @@ fn a_clone_that_asks_answers_its_nonce_and_one_that_asks_nothing_answers_none() 
 #[test]
 fn an_unmount_receipt_cannot_answer_a_mount_under_the_same_nonce() {
     let receipts: ReceiptsFolder = the_receipts("opposite-operation");
-    let dataset: DatasetGuid =
+    let guid: DatasetGuid =
         DatasetGuid::parse(&DatasetBuilder::clone().build().guid.to_string())
             .expect("the fixture clone has a canonical GUID");
     let answer: CloneMountReceipt = CloneMountReceipt {
-        dataset,
+        dataset: guid,
         operation: MountOperation::Unmount,
         nonce: RequestNonce::parse(A_NONCE).expect("the fixture request has a nonce"),
         outcome: ReceiptOutcome::Done,
