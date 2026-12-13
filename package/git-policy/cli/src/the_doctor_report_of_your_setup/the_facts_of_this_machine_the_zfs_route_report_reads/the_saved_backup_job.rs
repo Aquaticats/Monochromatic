@@ -2,8 +2,7 @@
 //!  Read the saved Kopia service and its mount check without starting anything.
 //! Why:
 //!  The account's files and mount table are local evidence.
-//!  Drop-ins elsewhere, changes since the manager loaded the job and other accounts
-//!  can give the running service a different view.
+//!  The service may use other files or may have loaded an older version.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -26,14 +25,14 @@ use std::path::Path;
 const SERVICE: &str = ".config/systemd/user/kopia-snapshot-all.service";
 /// The drop-in the operator can inspect with the unit.
 const PRECONDITION: &str = ".config/systemd/user/kopia-snapshot-all.service.d/60-keep-trying.conf";
-/// The account's toolchain exposure, which can differ from the program found on PATH.
+/// The program in the saved service can differ from the one found on PATH.
 const KOPIA: &str = ".local/share/monochromatic-dev/toolchain-global/exposure/kopia";
 
 /// What:
 ///  Recognize one literal command in a service section of a saved file.
 /// Why:
-///  Resets, repeated commands and continuations need the manager's interpretation.
-///  Do not echo any other lines, which can include credentials.
+///  Let the manager interpret continuations and repeated or cleared commands.
+///  Keep credentials out of the report by never echoing file contents.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

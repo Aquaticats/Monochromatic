@@ -62,7 +62,7 @@
 //! - `the_cancel_command_read.rs`:
 //!   the command's word and usage from this build.
 //! - `the_saved_backup_job.rs`:
-//!   the saved Kopia unit, its precondition and the corresponding mount row.
+//!   the saved Kopia unit with its mount check and the corresponding mount row.
 //! - `the_sanoid_coverage_read.rs`:
 //!   the configuration and the dataset that holds the pnpm store.
 //!

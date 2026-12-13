@@ -45,7 +45,7 @@ pub enum BackupJobFacts {
         snapshot: SavedLine,
         /// The command the saved drop-in runs before the snapshot.
         mount_check: SavedLine,
-        /// Whether this process saw an exact row, or nothing when it got no usable rows.
+        /// A missing answer means there were no usable rows to check.
         mount_seen: Option<bool>,
     },
 }
@@ -106,7 +106,7 @@ fn saved_job(facts: &BackupJobFacts) -> String {
     };
 }
 
-/// The operator needs the active service, source policy and a restore to confirm coverage.
+/// Only the operator can confirm policy and restore actual files.
 pub fn check_backup_coverage(facts: &BackupJobFacts) -> CheckOutcome {
     return unknown(format!("{} {VERIFY}", saved_job(facts)));
 }

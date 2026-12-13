@@ -2,7 +2,7 @@
 //!  Controls for the account files and mount rows the backup report reads.
 //! Why:
 //!  A child mount can be visible while the service's precondition fails.
-//!  An unreadable file, a changed job and an unavailable table prove even less.
+//!  Keep a missing file distinct from a changed job or an unreadable file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -88,7 +88,7 @@ fn only_a_unique_plain_service_command_counts() {
 }
 
 /// A known saved job is still only evidence about a file.
-/// No rows, the child mount and the required mount give distinct explanations.
+/// Distinguish the child mount from the required mount and from a missing table.
 #[test]
 fn the_mount_check_uses_the_exact_row_and_keeps_coverage_unknown() {
     let root = tempfile::tempdir().expect("fixture");
