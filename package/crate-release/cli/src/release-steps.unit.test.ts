@@ -306,7 +306,7 @@ await describe({
             /**
              A crate directory that holds each form the manager would otherwise read.
              */
-            const workingDirectory = '/r/${NAME}/$NAME/$$';
+            const workingDirectory = `/r/\${NAME}/$NAME/$$`;
             const args = buildPublishDryRunArguments({
               unitName: 'u',
               workingDirectory,
@@ -317,7 +317,11 @@ await describe({
             expect(args).toContain('--expand-environment=no');
             expect(args.indexOf('--expand-environment=no')).toBeLessThan(args.indexOf(cargoProgram));
             expect(args).toContain(`--working-directory=${workingDirectory}`);
-            expect(args.slice(args.indexOf(cargoProgram))).toEqual([cargoProgram, ...buildPublishDryRunTail()]);
+            /**
+             Arguments from the program name onward must reach cargo unchanged.
+             */
+            const tail = args.slice(args.indexOf(cargoProgram));
+            expect(tail).toEqual([cargoProgram, ...buildPublishDryRunTail()]);
           },
         }),
       ],

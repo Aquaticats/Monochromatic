@@ -6,7 +6,7 @@ import {
 } from 'node:fs/promises';
 import {
   join,
-  resolve,
+  resolve as resolvePath,
 } from 'node:path';
 
 import {
@@ -27,6 +27,7 @@ import {
   detectionOutputFields,
   detectProgramPath,
   dispatchEventName,
+  maximumShaLength,
   publishStateFields,
   pushEventName,
 } from './constants.ts';
@@ -368,7 +369,11 @@ await describe({
           name: 'reads an empty revision and the all-zero revision as no pre-push head, so a first push publishes',
           fn: async () => {
             expect(hasPrePushHead('')).toBe(false);
-            expect(hasPrePushHead('0'.repeat(40))).toBe(false);
+            /**
+             GitHub reports an all-zero object name for a first push.
+             */
+            const firstPush = '0'.repeat(maximumShaLength);
+            expect(hasPrePushHead(firstPush)).toBe(false);
             expect(hasPrePushHead(beforeSha)).toBe(true);
           },
         }),
@@ -455,11 +460,15 @@ await describe({
     it({
       name: 'sends an alpha and a release candidate to the outputs the publish chain reads, and asks the index for neither',
       fn: async () => {
-        for (const [version, goes] of [
+        /**
+         Each case has its own effects and no index lookup.
+         */
+        const cases = [
           [alphaVersion, false],
           [releaseCandidateVersion, true],
           [plainVersion, true],
-        ] as const) {
+        ] as const;
+        await Promise.all(cases.map(async function checkDispatch([version, goes]) {
           /**
            What the effects recorded.
            */
@@ -487,7 +496,7 @@ await describe({
           expect(state.shouldPublish).toBe(true);
           expect(state.goesToCratesIo).toBe(goes);
           expect(effects.questions).toEqual([]);
-        }
+        }));
       },
     }),
   ],
@@ -670,7 +679,7 @@ await describe({
           manifest: manifestOfCrate(crate),
           inputs: {
             eventName: pushEventName,
-            beforeSha: '0'.repeat(40),
+            beforeSha: '0'.repeat(maximumShaLength),
             selectedCrate: '',
           },
           effects,
@@ -682,10 +691,14 @@ await describe({
     it({
       name: 'asks the crates.io index for a pushed plain number and a pushed release candidate of the crate whose chain stays idle',
       fn: async () => {
-        for (const version of [
+        /**
+         Both versions require an independent index lookup.
+         */
+        const versions = [
           plainVersion,
           releaseCandidateVersion,
-        ]) {
+        ];
+        await Promise.all(versions.map(async function checkIndex(version) {
           /**
            What the effects recorded.
            */
@@ -720,7 +733,7 @@ await describe({
               version,
             ],
           ]);
-        }
+        }));
       },
     }),
     it({
@@ -1124,7 +1137,7 @@ async function runProgram({
   readonly cwd: string;
   readonly env: Readonly<Record<string, string>>;
 }): Promise<Finished> {
-  return await new Promise<Finished>(function start(resolveRun, rejectRun) {
+  return await new Promise<Finished>(function start(resolve, reject) {
     /**
      The running program.
      */
@@ -1167,7 +1180,7 @@ async function runProgram({
     const bound = setTimeout(
       function stop() {
         running.kill('SIGKILL');
-        rejectRun(new Error(`${program} did not finish within ${String(programTimeoutMilliseconds)} ms`));
+        reject(new Error(`${program} did not finish within ${String(programTimeoutMilliseconds)} ms`));
       },
       programTimeoutMilliseconds,
     );
@@ -1175,7 +1188,7 @@ async function runProgram({
       'close',
       function finished(status) {
         clearTimeout(bound);
-        resolveRun({
+        resolve({
           status: status ?? 1,
           stdout: Buffer.concat(stdout)
             .toString('utf8'),
@@ -1273,14 +1286,13 @@ async function prepareFixture(fixture: Awaited<ReturnType<typeof createStubFixtu
   readonly beforePushSha?: string;
   readonly selectedCrate?: string;
 }): Promise<void> {
-  for (const [name, version] of options.versions) {
+  await Promise.all([...options.versions].map(async function writeManifest([name, version]) {
     await fixture.write({
       path: manifestOfCrate(name),
       text: manifestText(version),
     });
-  }
-  // The stub `git` answers `show` with every manifest the pre-push commit holds, one after the other; the program reads
-  // one crate at a time, so each answer is the whole commit's view written as this fixture knows it.
+  }));
+  // The stub git answers every show with the whole pre-push tree this fixture knows.
   await fixture.script({
     key: 'git.show',
     stdout: [...(options.atCommitVersions ?? new Map<string, string>()).values()].map(function manifestOfCommit(version) {
@@ -1343,7 +1355,7 @@ async function runProgramIn(fixture: Awaited<ReturnType<typeof createStubFixture
    */
   const finished = await runProgram({
     program: process.execPath,
-    args: [resolve(
+    args: [resolvePath(
       root,
       detectProgramPath
     )],
@@ -1518,7 +1530,7 @@ await describe({
          */
         const run = await runProgram({
           program: process.execPath,
-          args: [resolve(
+          args: [resolvePath(
             root,
             detectProgramPath
           )],
@@ -1617,7 +1629,7 @@ await describe({
          */
         const run = await runProgram({
           program: process.execPath,
-          args: [resolve(
+          args: [resolvePath(
             root,
             detectProgramPath
           )],

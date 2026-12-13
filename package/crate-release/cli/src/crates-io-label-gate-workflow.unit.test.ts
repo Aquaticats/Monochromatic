@@ -429,10 +429,14 @@ await describe({
           name: 'runs the repository\'s own tested program, not a script of the workflow',
           fn: async () => {
             expect(detectScript).toContain(`node ${detectProgramPath}`);
-            expect(existsSync(join(
+            /**
+             The detect job starts the checked-in entry point.
+             */
+            const program = join(
               root,
-              detectProgramPath
-            ))).toBe(true);
+              detectProgramPath,
+            );
+            expect(existsSync(program)).toBe(true);
           },
         }),
         it({
@@ -548,7 +552,7 @@ await describe({
             /**
              The reporting job.
              */
-            const reporter = reporting[0];
+            const [reporter] = reporting;
             expect(needsOf(reporter ?? {
               id: '',
               lines: [],
