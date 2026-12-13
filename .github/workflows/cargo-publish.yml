@@ -940,8 +940,9 @@ jobs:
   # (doc/runbook/publish-crate-first-time.md) and carries no release archives, so binstall
   # compiles it from the registry source (about 9 s measured). From the version that adds
   # [package.metadata.binstall] to the crate's Cargo.toml on, the jobs below also build the
-  # two Linux archives (the crate is Linux only: ioprio_set and /proc) and create one
-  # immutable release per version, shaped like the nested-wayland-session release.
+  # four Linux archives (gnu and static musl on both architectures; the crate is Linux only:
+  # ioprio_set and /proc) and create one immutable release per version, shaped like the
+  # nested-wayland-session release.
 
   ss-publish-crate:
     needs: detect
@@ -1043,14 +1044,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-        # The archive links the glibc of its build host, so the runners are named, not
-        # ubuntu-latest (GitHub moves that label to Ubuntu 26.04 in November 2026, which
-        # would raise the floor of every release archive). The arm64 runner is Ubuntu 24.04
-        # for the same glibc. The nws-build-binary matrix does the same.
+        # The gnu archives link the glibc of their build host, so their runners are named,
+        # not ubuntu-latest (GitHub moves that label to Ubuntu 26.04 in November 2026, which
+        # would raise the floor of every gnu archive). The arm64 runner is Ubuntu 24.04 for
+        # the same glibc. The nws-build-binary matrix does the same.
         - target: x86_64-unknown-linux-gnu
           runner: ubuntu-24.04
         - target: aarch64-unknown-linux-gnu
           runner: ubuntu-24.04-arm
+        # A static musl archive carries no glibc floor, so its runner needs no pin, and each
+        # musl leg builds on the native machine for its own architecture, as forbidden-strings'
+        # musl legs do: ubuntu-latest for x86_64 and the arm64 runner for aarch64.
+        # doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md names why.
+        - target: x86_64-unknown-linux-musl
+          runner: ubuntu-latest
+          needs_musl: true
+        - target: aarch64-unknown-linux-musl
+          runner: ubuntu-24.04-arm
+          needs_musl: true
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
@@ -1063,6 +1074,13 @@ jobs:
         fetch-depth: 1
         # The build only reads the tree; nothing here needs the token in .git/config.
         persist-credentials: false
+
+    # musl-tools supplies musl-gcc, the C compiler a musl leg's C dependencies build through.
+    # A crate with no C dependency builds from rustc alone and ignores it.
+    - name: Install musl tools
+      if: ${{ matrix.needs_musl }}
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install --yes musl-tools
 
     - name: Add rust target
       shell: bash
@@ -1082,6 +1100,34 @@ jobs:
       env:
         TARGET: ${{ matrix.target }}
       run: cargo build --release --locked --target "$TARGET"
+
+    # A static musl binary names no program interpreter and needs no shared library, which is
+    # what lets an Alpine host run the archive without a loader of its own. A dynamically
+    # linked binary would still pass the smoke run below on this Ubuntu runner, so the absence
+    # of both is what the leg reads. readelf exits 0 and says so in words when there is no
+    # dynamic section at all.
+    - name: Check the musl binary is statically linked
+      if: ${{ matrix.needs_musl }}
+      shell: bash
+      env:
+        BIN_PATH: package/search-shadow/cli/target/${{ matrix.target }}/release/search-shadow
+      run: |
+        set -euo pipefail
+        report=$(mktemp -d)
+        file "$BIN_PATH"
+        readelf --program-headers "$BIN_PATH" >"${report}/headers"
+        readelf --dynamic "$BIN_PATH" >"${report}/dynamic"
+        if grep --quiet 'program interpreter' "${report}/headers"
+        then
+          echo "::error::${BIN_PATH} names a program interpreter, so the archive is not static" >&2
+          exit 1
+        fi
+        if grep --quiet NEEDED "${report}/dynamic"
+        then
+          echo "::error::${BIN_PATH} needs a shared library, so the archive is not static" >&2
+          exit 1
+        fi
+        printf '%s names no interpreter and needs no shared library\n' "$BIN_PATH"
 
     # Each runner is native for its target, so the binary can run here. A build that
     # links but cannot start, or that reports another version than Cargo.toml, fails
@@ -1197,10 +1243,11 @@ jobs:
         set -euo pipefail
         crate='monochromatic-search-shadow'
         cd assets
-        for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu; do
+        for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu \
+          x86_64-unknown-linux-musl aarch64-unknown-linux-musl; do
           test -f "${crate}-${VERSION}-${target}.tar.gz"
         done
-        test "$(ls | wc --lines)" -eq 2
+        test "$(ls | wc --lines)" -eq 4
         sha256sum -- *.tar.gz > "${crate}-${VERSION}-sha256sums.txt"
         cat "${crate}-${VERSION}-sha256sums.txt"
 
@@ -1223,16 +1270,17 @@ jobs:
         gh release create "$tag" assets/* \
           --repo "$REPO" \
           --title "search-shadow v${VERSION}" \
-          --notes "monochromatic-search-shadow v${VERSION}. ${crates_io_note}. Linux only (x86_64 and aarch64 gnu). Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
+          --notes "monochromatic-search-shadow v${VERSION}. ${crates_io_note}. Linux only (x86_64 and aarch64, gnu and static musl). Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
           --target "$SHA"
 
   # monochromatic-mpm-shadow: the mpm shadow that deletes stale cached copies of the repository's own crates
   # (doc/decision/mpm-toolchain-adoption.md, section on pruning the repository's own crates). The toolchain
   # installs it with `cargo binstall` through mpm and links it as `mpm`. 0.1.0 is published by hand to
   # bootstrap Trusted Publishing (doc/runbook/publish-crate-first-time.md); a dispatch with dry-run off then
-  # authenticates, skips the existing upload, builds the two Linux archives (the crate is Unix only: it reads
-  # exit signals through the Unix process extension) and creates one immutable release per version, shaped
-  # like the search-shadow release.
+  # authenticates, skips the existing upload, builds the four Linux archives (gnu and static
+  # musl on both architectures; the crate is Unix only: it reads exit signals through the Unix
+  # process extension) and creates one immutable release per version, shaped like the
+  # search-shadow release.
 
   ms-publish-crate:
     needs: detect
@@ -1334,14 +1382,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-        # The archive links the glibc of its build host, so the runners are named, not
-        # ubuntu-latest (GitHub moves that label to Ubuntu 26.04 in November 2026, which
-        # would raise the floor of every release archive). The arm64 runner is Ubuntu 24.04
-        # for the same glibc. The nws-build-binary matrix does the same.
+        # The gnu archives link the glibc of their build host, so their runners are named,
+        # not ubuntu-latest (GitHub moves that label to Ubuntu 26.04 in November 2026, which
+        # would raise the floor of every gnu archive). The arm64 runner is Ubuntu 24.04 for
+        # the same glibc. The nws-build-binary matrix does the same.
         - target: x86_64-unknown-linux-gnu
           runner: ubuntu-24.04
         - target: aarch64-unknown-linux-gnu
           runner: ubuntu-24.04-arm
+        # A static musl archive carries no glibc floor, so its runner needs no pin, and each
+        # musl leg builds on the native machine for its own architecture, as forbidden-strings'
+        # musl legs do: ubuntu-latest for x86_64 and the arm64 runner for aarch64.
+        # doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md names why.
+        - target: x86_64-unknown-linux-musl
+          runner: ubuntu-latest
+          needs_musl: true
+        - target: aarch64-unknown-linux-musl
+          runner: ubuntu-24.04-arm
+          needs_musl: true
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
@@ -1354,6 +1412,13 @@ jobs:
         fetch-depth: 1
         # The build only reads the tree; nothing here needs the token in .git/config.
         persist-credentials: false
+
+    # musl-tools supplies musl-gcc, the C compiler a musl leg's C dependencies build through.
+    # A crate with no C dependency builds from rustc alone and ignores it.
+    - name: Install musl tools
+      if: ${{ matrix.needs_musl }}
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install --yes musl-tools
 
     - name: Add rust target
       shell: bash
@@ -1372,7 +1437,40 @@ jobs:
       working-directory: package/mpm-shadow/cli
       env:
         TARGET: ${{ matrix.target }}
+        # cc-rs and cmake-rs read the target-specific compiler: musl-gcc is what gives the
+        # locked aws-lc-sys (through hyper-rustls) a musl libc, and the gnu legs never read a
+        # musl-only variable. No cross compiler: each musl leg is its target's own machine.
+        CC_x86_64_unknown_linux_musl: musl-gcc
+        CC_aarch64_unknown_linux_musl: musl-gcc
       run: cargo build --release --locked --target "$TARGET"
+
+    # A static musl binary names no program interpreter and needs no shared library, which is
+    # what lets an Alpine host run the archive without a loader of its own. A dynamically
+    # linked binary would still pass the smoke run below on this Ubuntu runner, so the absence
+    # of both is what the leg reads. readelf exits 0 and says so in words when there is no
+    # dynamic section at all.
+    - name: Check the musl binary is statically linked
+      if: ${{ matrix.needs_musl }}
+      shell: bash
+      env:
+        BIN_PATH: package/mpm-shadow/cli/target/${{ matrix.target }}/release/mpm-shadow
+      run: |
+        set -euo pipefail
+        report=$(mktemp -d)
+        file "$BIN_PATH"
+        readelf --program-headers "$BIN_PATH" >"${report}/headers"
+        readelf --dynamic "$BIN_PATH" >"${report}/dynamic"
+        if grep --quiet 'program interpreter' "${report}/headers"
+        then
+          echo "::error::${BIN_PATH} names a program interpreter, so the archive is not static" >&2
+          exit 1
+        fi
+        if grep --quiet NEEDED "${report}/dynamic"
+        then
+          echo "::error::${BIN_PATH} needs a shared library, so the archive is not static" >&2
+          exit 1
+        fi
+        printf '%s names no interpreter and needs no shared library\n' "$BIN_PATH"
 
     # Each runner is native for its target, so the binary can run here. A build that
     # links but cannot start, or that reports another version than Cargo.toml, fails
@@ -1485,10 +1583,11 @@ jobs:
         set -euo pipefail
         crate='monochromatic-mpm-shadow'
         cd assets
-        for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu; do
+        for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu \
+          x86_64-unknown-linux-musl aarch64-unknown-linux-musl; do
           test -f "${crate}-${VERSION}-${target}.tar.gz"
         done
-        test "$(ls | wc --lines)" -eq 2
+        test "$(ls | wc --lines)" -eq 4
         sha256sum -- *.tar.gz > "${crate}-${VERSION}-sha256sums.txt"
         cat "${crate}-${VERSION}-sha256sums.txt"
 
@@ -1511,15 +1610,16 @@ jobs:
         gh release create "$tag" assets/* \
           --repo "$REPO" \
           --title "mpm-shadow v${VERSION}" \
-          --notes "monochromatic-mpm-shadow v${VERSION}. ${crates_io_note}. Linux only (x86_64 and aarch64 gnu). Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
+          --notes "monochromatic-mpm-shadow v${VERSION}. ${crates_io_note}. Linux only (x86_64 and aarch64, gnu and static musl). Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
           --target "$SHA"
 
   # monochromatic-pnpm-shadow: the pnpm shadow that warns about dependency versions that are not catalog: or workspace:*
   # before a command that resolves or changes dependencies, then hands over to the real pnpm
   # (doc/handover/catalog-specifier-policy.md). 0.1.0 is published by hand to bootstrap Trusted Publishing
   # (doc/runbook/publish-crate-first-time.md); a dispatch with dry-run off then authenticates, skips the existing
-  # upload, builds the two Linux archives (the crate is Unix only: it reads exit signals and replaces itself with pnpm
-  # through the Unix process extension) and creates one immutable release per version, shaped like the mpm-shadow release.
+  # upload, builds the four Linux archives (gnu and static musl on both architectures; the crate
+  # is Unix only: it reads exit signals and replaces itself with pnpm through the Unix process
+  # extension) and creates one immutable release per version, shaped like the mpm-shadow release.
 
   ps-publish-crate:
     needs: detect
@@ -1621,14 +1721,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-        # The archive links the glibc of its build host, so the runners are named, not
-        # ubuntu-latest (GitHub moves that label to Ubuntu 26.04 in November 2026, which
-        # would raise the floor of every release archive). The arm64 runner is Ubuntu 24.04
-        # for the same glibc. The nws-build-binary matrix does the same.
+        # The gnu archives link the glibc of their build host, so their runners are named,
+        # not ubuntu-latest (GitHub moves that label to Ubuntu 26.04 in November 2026, which
+        # would raise the floor of every gnu archive). The arm64 runner is Ubuntu 24.04 for
+        # the same glibc. The nws-build-binary matrix does the same.
         - target: x86_64-unknown-linux-gnu
           runner: ubuntu-24.04
         - target: aarch64-unknown-linux-gnu
           runner: ubuntu-24.04-arm
+        # A static musl archive carries no glibc floor, so its runner needs no pin, and each
+        # musl leg builds on the native machine for its own architecture, as forbidden-strings'
+        # musl legs do: ubuntu-latest for x86_64 and the arm64 runner for aarch64.
+        # doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md names why.
+        - target: x86_64-unknown-linux-musl
+          runner: ubuntu-latest
+          needs_musl: true
+        - target: aarch64-unknown-linux-musl
+          runner: ubuntu-24.04-arm
+          needs_musl: true
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
@@ -1641,6 +1751,13 @@ jobs:
         fetch-depth: 1
         # The build only reads the tree; nothing here needs the token in .git/config.
         persist-credentials: false
+
+    # musl-tools supplies musl-gcc, the C compiler a musl leg's C dependencies build through.
+    # A crate with no C dependency builds from rustc alone and ignores it.
+    - name: Install musl tools
+      if: ${{ matrix.needs_musl }}
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install --yes musl-tools
 
     - name: Add rust target
       shell: bash
@@ -1660,6 +1777,34 @@ jobs:
       env:
         TARGET: ${{ matrix.target }}
       run: cargo build --release --locked --target "$TARGET"
+
+    # A static musl binary names no program interpreter and needs no shared library, which is
+    # what lets an Alpine host run the archive without a loader of its own. A dynamically
+    # linked binary would still pass the smoke run below on this Ubuntu runner, so the absence
+    # of both is what the leg reads. readelf exits 0 and says so in words when there is no
+    # dynamic section at all.
+    - name: Check the musl binary is statically linked
+      if: ${{ matrix.needs_musl }}
+      shell: bash
+      env:
+        BIN_PATH: package/pnpm-shadow/cli/target/${{ matrix.target }}/release/pnpm-shadow
+      run: |
+        set -euo pipefail
+        report=$(mktemp -d)
+        file "$BIN_PATH"
+        readelf --program-headers "$BIN_PATH" >"${report}/headers"
+        readelf --dynamic "$BIN_PATH" >"${report}/dynamic"
+        if grep --quiet 'program interpreter' "${report}/headers"
+        then
+          echo "::error::${BIN_PATH} names a program interpreter, so the archive is not static" >&2
+          exit 1
+        fi
+        if grep --quiet NEEDED "${report}/dynamic"
+        then
+          echo "::error::${BIN_PATH} needs a shared library, so the archive is not static" >&2
+          exit 1
+        fi
+        printf '%s names no interpreter and needs no shared library\n' "$BIN_PATH"
 
     # Each runner is native for its target, so the binary can run here. A build that
     # links but cannot start, or that reports another version than Cargo.toml, fails
@@ -1772,10 +1917,11 @@ jobs:
         set -euo pipefail
         crate='monochromatic-pnpm-shadow'
         cd assets
-        for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu; do
+        for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu \
+          x86_64-unknown-linux-musl aarch64-unknown-linux-musl; do
           test -f "${crate}-${VERSION}-${target}.tar.gz"
         done
-        test "$(ls | wc --lines)" -eq 2
+        test "$(ls | wc --lines)" -eq 4
         sha256sum -- *.tar.gz > "${crate}-${VERSION}-sha256sums.txt"
         cat "${crate}-${VERSION}-sha256sums.txt"
 
@@ -1798,7 +1944,7 @@ jobs:
         gh release create "$tag" assets/* \
           --repo "$REPO" \
           --title "pnpm-shadow v${VERSION}" \
-          --notes "monochromatic-pnpm-shadow v${VERSION}. ${crates_io_note}. Linux only (x86_64 and aarch64 gnu). Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
+          --notes "monochromatic-pnpm-shadow v${VERSION}. ${crates_io_note}. Linux only (x86_64 and aarch64, gnu and static musl). Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
           --target "$SHA"
 
   # monochromatic-lint: the repository's Rust, Markdown and MDX linter
@@ -2996,8 +3142,9 @@ jobs:
   # its manifests under the rust-catalog.toml trust policy, then hands over to the real cargo
   # (doc/planning/cargo-shadow-update.md). 0.1.0 is published by hand to bootstrap Trusted Publishing
   # (doc/runbook/publish-crate-first-time.md); a dispatch with dry-run off then authenticates, skips the existing
-  # upload, builds the two Linux archives (the crate is Unix only: it reads exit signals and replaces itself with cargo
-  # through the Unix process extension) and creates one immutable release per version, shaped like the mpm-shadow release.
+  # upload, builds the four Linux archives (gnu and static musl on both architectures; the crate
+  # is Unix only: it reads exit signals and replaces itself with cargo through the Unix process
+  # extension) and creates one immutable release per version, shaped like the mpm-shadow release.
 
   cgs-publish-crate:
     needs: detect
@@ -3099,14 +3246,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-        # The archive links the glibc of its build host, so the runners are named, not
-        # ubuntu-latest (GitHub moves that label to Ubuntu 26.04 in November 2026, which
-        # would raise the floor of every release archive). The arm64 runner is Ubuntu 24.04
-        # for the same glibc. The nws-build-binary matrix does the same.
+        # The gnu archives link the glibc of their build host, so their runners are named,
+        # not ubuntu-latest (GitHub moves that label to Ubuntu 26.04 in November 2026, which
+        # would raise the floor of every gnu archive). The arm64 runner is Ubuntu 24.04 for
+        # the same glibc. The nws-build-binary matrix does the same.
         - target: x86_64-unknown-linux-gnu
           runner: ubuntu-24.04
         - target: aarch64-unknown-linux-gnu
           runner: ubuntu-24.04-arm
+        # A static musl archive carries no glibc floor, so its runner needs no pin, and each
+        # musl leg builds on the native machine for its own architecture, as forbidden-strings'
+        # musl legs do: ubuntu-latest for x86_64 and the arm64 runner for aarch64.
+        # doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md names why.
+        - target: x86_64-unknown-linux-musl
+          runner: ubuntu-latest
+          needs_musl: true
+        - target: aarch64-unknown-linux-musl
+          runner: ubuntu-24.04-arm
+          needs_musl: true
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
@@ -3119,6 +3276,13 @@ jobs:
         fetch-depth: 1
         # The build only reads the tree; nothing here needs the token in .git/config.
         persist-credentials: false
+
+    # musl-tools supplies musl-gcc, the C compiler a musl leg's C dependencies build through.
+    # A crate with no C dependency builds from rustc alone and ignores it.
+    - name: Install musl tools
+      if: ${{ matrix.needs_musl }}
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install --yes musl-tools
 
     - name: Add rust target
       shell: bash
@@ -3137,7 +3301,40 @@ jobs:
       working-directory: package/cargo-shadow/cli
       env:
         TARGET: ${{ matrix.target }}
+        # cc-rs reads the target-specific compiler: musl-gcc is what gives the locked ring's
+        # C and assembly a musl libc, and the gnu legs never read a musl-only variable. No cross
+        # compiler: each musl leg is its target's own machine.
+        CC_x86_64_unknown_linux_musl: musl-gcc
+        CC_aarch64_unknown_linux_musl: musl-gcc
       run: cargo build --release --locked --target "$TARGET"
+
+    # A static musl binary names no program interpreter and needs no shared library, which is
+    # what lets an Alpine host run the archive without a loader of its own. A dynamically
+    # linked binary would still pass the smoke run below on this Ubuntu runner, so the absence
+    # of both is what the leg reads. readelf exits 0 and says so in words when there is no
+    # dynamic section at all.
+    - name: Check the musl binary is statically linked
+      if: ${{ matrix.needs_musl }}
+      shell: bash
+      env:
+        BIN_PATH: package/cargo-shadow/cli/target/${{ matrix.target }}/release/cargo-shadow
+      run: |
+        set -euo pipefail
+        report=$(mktemp -d)
+        file "$BIN_PATH"
+        readelf --program-headers "$BIN_PATH" >"${report}/headers"
+        readelf --dynamic "$BIN_PATH" >"${report}/dynamic"
+        if grep --quiet 'program interpreter' "${report}/headers"
+        then
+          echo "::error::${BIN_PATH} names a program interpreter, so the archive is not static" >&2
+          exit 1
+        fi
+        if grep --quiet NEEDED "${report}/dynamic"
+        then
+          echo "::error::${BIN_PATH} needs a shared library, so the archive is not static" >&2
+          exit 1
+        fi
+        printf '%s names no interpreter and needs no shared library\n' "$BIN_PATH"
 
     # Each runner is native for its target, so the binary can run here. A build that
     # links but cannot start, or that reports another version than Cargo.toml, fails
@@ -3250,10 +3447,11 @@ jobs:
         set -euo pipefail
         crate='monochromatic-cargo-shadow'
         cd assets
-        for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu; do
+        for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu \
+          x86_64-unknown-linux-musl aarch64-unknown-linux-musl; do
           test -f "${crate}-${VERSION}-${target}.tar.gz"
         done
-        test "$(ls | wc --lines)" -eq 2
+        test "$(ls | wc --lines)" -eq 4
         sha256sum -- *.tar.gz > "${crate}-${VERSION}-sha256sums.txt"
         cat "${crate}-${VERSION}-sha256sums.txt"
 
@@ -3276,7 +3474,7 @@ jobs:
         gh release create "$tag" assets/* \
           --repo "$REPO" \
           --title "cargo-shadow v${VERSION}" \
-          --notes "monochromatic-cargo-shadow v${VERSION}. ${crates_io_note}. Linux only (x86_64 and aarch64 gnu). Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
+          --notes "monochromatic-cargo-shadow v${VERSION}. ${crates_io_note}. Linux only (x86_64 and aarch64, gnu and static musl). Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
           --target "$SHA"
 
   # monochromatic-zfs-request-to-openzfs-kernel-device: the typed /dev/zfs requests
