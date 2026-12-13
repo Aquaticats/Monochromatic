@@ -1120,10 +1120,8 @@ the checkout's covered entry answers the underlay entry's own verdict;
 the cancel command's line answers from the command's own usage;
 and Sanoid coverage uses the pool inventory and the configured sections
 with the correction for each confirmed difference.
-The backup coverage check still answers unknown,
-because the arm that reads which paths a configured backup job can see,
-and whether a restore brings the checkout back with its origins still pinned,
-is not built.
+The backup coverage check reports the saved Kopia job and its mount precondition.
+It keeps coverage unknown pending verification of the policy and an isolated restore.
 A person reads all of them from `doctor`,
 on standard error,
 after the filesystem section and its group-drop report,
@@ -11375,6 +11373,34 @@ The [shutdown check](./doc/the-step-19-stop-line-runs-the-pass-in-a-real-shutdow
 Both sweep modes call the propagation step.
 The [guest check](../../../doc/planning/cli-git-zfs-private-propagation-guest-measurements.md)
 records what happened when the checkout mount was replaced.
+
+#### How `doctor` checks the saved Kopia job
+
+With an absolute home directory,
+`the_saved_backup_job` reads the plain file `~/.config/systemd/user/kopia-snapshot-all.service`
+and its drop-in `kopia-snapshot-all.service.d/60-keep-trying.conf`.
+Each read uses the existing small file bound and refuses a final symlink.
+The reader recognizes the workstation's literal `snapshot create --all` command under `[Service]`
+and the drop-in's `/usr/bin/mountpoint --quiet /mnt/pcloud` check.
+It leaves repeated commands and continued lines to the manager.
+Other commands and file contents stay out of the report.
+
+When both lines match,
+the report looks for `/mnt/pcloud` in the same mount rows used for the checkout.
+A row for `/mnt/pcloud/rclone` alone cannot stand in for the parent.
+No usable rows leaves the mount unknown.
+The saved files and the caller's mount table cannot establish what a running job sees.
+The service may have loaded a different version or used another configuration directory.
+
+The line gives the operator the commands to inspect the unit files,
+timer,
+source policy and saved snapshots.
+`doctor` starts none of those commands and never opens a backup repository.
+A manual schedule,
+exclusions or a filesystem boundary can leave the checkout out of a snapshot.
+Verify the saved paths and restore the checkout and its configuration in isolation while the origins remain pinned.
+The [workstation rehearsal](../../../doc/troubleshooting/kopia-skips-the-checkout-and-an-explicit-snapshot-restores-no-files.md)
+records the deliberate exclusion and the restore controls.
 
 #### How `doctor` checks Sanoid coverage
 
