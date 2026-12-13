@@ -5170,6 +5170,40 @@ by their names ones about a folder or a record this account may not read
 So a degraded run whose tests all passed was not reachable on that machine either,
 and the `69` ending rests on the controls above.
 
+### Replay a test archive on another host
+
+A build worker can compile the release tests once,
+even if only the replay host can run the delegated control group checks.
+Use a checkout of the same revision on both machines with the same operating system,
+architecture and compatible runtime libraries.
+Keep the repository's scripts,
+task files,
+`toolchain.lock.json` and sibling shadows in the replay checkout.
+
+Run the archive task on the worker after fetching the locked dependencies.
+It builds offline and writes `target/verification/cargo-shadow-tests.tar.zst` under this package.
+
+```sh
+# package/cargo-shadow/cli/mise.toml on the build worker
+mise run //package/cargo-shadow/cli:test:archive
+```
+
+Transfer the trusted archive to the same package-relative path in the other checkout
+and compare its SHA-256 with the worker's copy.
+The replay task uses the installed `cargo-nextest` and the current package as the workspace root.
+It has no build dependency.
+It runs the selected tests directly and reports nextest's exit status.
+Run it on a host with a working user manager and delegated control groups.
+
+```sh
+# package/cargo-shadow/cli/mise.toml on the replay host
+mise run //package/cargo-shadow/cli:test:replay
+```
+
+See the [path diagnosis][test-archive-paths] for missing source files or a reference to the worker's directories.
+
+[test-archive-paths]: ../../../doc/troubleshooting/cargo-shadow-nextest-archive-refers-to-the-build-machines-files.md
+
 ### Which host each check runs on
 
 - This machine's home dataset records no access time,

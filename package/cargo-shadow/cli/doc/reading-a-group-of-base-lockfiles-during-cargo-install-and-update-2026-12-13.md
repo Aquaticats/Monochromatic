@@ -107,6 +107,33 @@ a NUL in the object and an absent file.
 The worker passed the 26 selected checks including the stalled read,
 mixed answers and registry calls in order.
 Clippy passed for all targets with warnings denied.
-The release-profile suite still needs replay on a host with delegated control groups.
+
+## Replay with delegated control groups at 2026-12-13T15:41:10+00:00
+
+Codex verified the SHA-256 of the worker's release archive from `c663322d79` before replay.
+The archive was 14570999 bytes.
+Its digest was `f01fba09b3f318f5880cf1aee443203e73dbf78e84e1004caff7464f1ab6650e`.
+The first run passed 1,568 default tests and failed the cross-package source comparison.
+It had no sibling source files.
+Adding the missing files then exposed a mismatch in the test source itself.
+After `0a259b2428` the focused comparison passed using the same compiled archive.
+
+Codex compared the union of passing test names to the nextest list.
+All 1,569 default names matched with no missing or extra names.
+This included 1,483 library tests,
+41 shim tests,
+24 lean tests,
+20 tests protecting against recursion and the cross-package comparison.
+The 30 excluded entries comprised helper processes and a manual load measurement.
+They were not counted as passes.
+
+The [path diagnosis][archive-failure] records the original controls,
+Pi's contribution to the test paths and the replay task.
+Clippy with warnings denied covered all targets on the worker.
+The [Dylint dependency][dylint] remains a separate lint issue.
+
+[archive-failure]: ../../../../doc/troubleshooting/cargo-shadow-nextest-archive-refers-to-the-build-machines-files.md
+[dylint]: ../../../../doc/troubleshooting/dylint-linting-call-to-declare-lint-misses-the-trailing-comma.md
+
 This is a working record,
 pending review.
