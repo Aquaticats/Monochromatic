@@ -7,7 +7,8 @@
   "main": "src/launch.ts",
   "module": "dist/final/node/launch.mjs",
   "bin": {
-    "terminal-exec": "dist/final/node/index.mjs"
+    "terminal-exec": "dist/final/node/index.mjs",
+    "xdg-terminal-exec": "dist/final/node/index.mjs"
   },
   "exports": {
     ".": {
