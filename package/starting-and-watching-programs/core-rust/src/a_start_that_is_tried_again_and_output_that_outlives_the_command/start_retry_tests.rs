@@ -137,6 +137,35 @@ fn pauses_double_up_to_the_longest_one() {
     assert_eq!(pauses.last(), Some(&LONGEST_PAUSE));
 }
 
+/// The pauses and the count are exact. Only the retry runs between the two clock reads in its caller.
+/// Return the elapsed milliseconds for the control that also waits on a real timer.
+fn check_refusal_report(
+    text: &str,
+    refusals: u32,
+    waited: Duration,
+    whole_call: Duration,
+) -> u128 {
+    let (_, report) = text
+        .split_once(&format!("refused {refusals} times over "))
+        .expect("the count comes before the measured interval");
+    let (elapsed, pauses) = report
+        .split_once(" ms after the first refusal. Requested pauses totalled ")
+        .expect("the interval and requested pauses have separate labels");
+    assert_eq!(pauses, format!("{} ms", waited.as_millis()));
+    let measured = elapsed.parse::<u128>().expect("elapsed milliseconds");
+    assert!(measured <= whole_call.as_millis(), "{text}");
+    assert_eq!(
+        text,
+        format!(
+            "{}. The start was refused {refusals} times over {measured} ms after the first refusal. \
+             Requested pauses totalled {} ms",
+            refusal(),
+            waited.as_millis()
+        )
+    );
+    return measured;
+}
+
 /// A start refused for longer than the budget fails with the same kind and says how often it was refused.
 #[test]
 fn a_start_refused_past_the_budget_fails_and_counts_the_refusals() {
@@ -163,17 +192,7 @@ fn a_start_refused_past_the_budget_fails_and_counts_the_refusals() {
     // Every pause follows one refusal, and the refused try that finds the budget spent counts too.
     let refusals: u32 = u32::try_from(pauses.len()).expect("pause count") + 1;
     assert_eq!(tries, refusals);
-    let (_, report) = text
-        .split_once(&format!("refused {refusals} times over "))
-        .expect("the count comes before the measured interval");
-    let (elapsed, pauses) = report
-        .split_once(" ms after the first refusal. Requested pauses totalled ")
-        .expect("the interval and requested pauses have separate labels");
-    assert_eq!(pauses, format!("{} ms", waited.as_millis()));
-    assert!(
-        elapsed.parse::<u128>().expect("elapsed milliseconds") <= whole_call.as_millis(),
-        "{text}"
-    );
+    check_refusal_report(&text, refusals, waited, whole_call);
     assert!(
         waited <= START_RETRY_BUDGET,
         "the pauses never pass the budget"
@@ -338,14 +357,22 @@ fn a_pause_between_refused_starts_lets_other_tasks_run() {
 #[test]
 fn the_awaiting_retry_refuses_in_the_same_words_as_the_sleeping_one() {
     let budget: Duration = Duration::from_millis(100);
-    let (sleeping, _, _) = drive(budget, |_| {
+    let before = Instant::now();
+    let (sleeping, pauses, tries) = drive(budget, |_| {
         return Err(refusal());
     });
-    let (awaiting, _, _) = drive_awaiting_beside_a_ticker(budget);
-    assert_eq!(
-        awaiting.expect_err("refused").to_string(),
-        sleeping.expect_err("refused").to_string()
-    );
+    let recording_time = before.elapsed();
+    let before_wait = Instant::now();
+    let (awaiting, _, awaited_tries) = drive_awaiting_beside_a_ticker(budget);
+    let awaiting_time = before_wait.elapsed();
+    assert_eq!(tries, awaited_tries);
+    let requested: Duration = pauses.iter().sum();
+    let recorded = sleeping.expect_err("refused");
+    let awaited = awaiting.expect_err("refused");
+    assert_eq!(recorded.kind(), awaited.kind());
+    check_refusal_report(&recorded.to_string(), tries, requested, recording_time);
+    let measured = check_refusal_report(&awaited.to_string(), tries, requested, awaiting_time);
+    assert!(measured >= requested.as_millis(), "{awaited}");
 }
 
 /// A real command starts through the awaiting call,
