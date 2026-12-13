@@ -55,11 +55,14 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 /// The checks over the facts this gather reads.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::route_checks;
 /// The names the design's layout fixes.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_boot_and_sanoid::THE_RECORDED_GUID;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_mounts_and_staging_folder::mount_row;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::{
     CHECKOUT_DATASET,
     CLONE_DATASET,
     CONTAINER_DATASET,
     LIVE_BOOT,
+    STAGING_PREFIX,
 };
 /// A mount table whose text a control writes,
 /// which is the reader a fixture writes its own table into.
@@ -400,6 +403,44 @@ fn an_unproven_checkout_mount_keeps_underlying_records_out_of_doctor() {
         std::fs::read(&binding).expect("still present"),
         b"covered bytes"
     );
+}
+
+/// A removal moves the clone onto the private bind under the cache.
+/// The clone's permissions and contents describe the mount covering the folder.
+#[test]
+fn a_staged_clone_hides_the_folders_permissions_and_entries() {
+    let fixture = TheFixturesReaders::made("gather-staged-clone");
+    let pool = AScriptedPool::a_healthy_machine();
+    let mounts = fixture.the_table_it_wrote();
+    let cache = fixture.places.the_cache_or_why().expect("the fixture's cache");
+    let name = format!("{STAGING_PREFIX}{THE_RECORDED_GUID}");
+    let stage = cache.join(&name);
+    std::fs::create_dir(&stage).expect("the visible clone root");
+    let content = stage.join("file-from-the-clone");
+    std::fs::write(&content, b"visible").expect("a tracked file");
+    let table = &fixture.places.mount_table;
+    let original = std::fs::read_to_string(table).expect("the mounts under the clone");
+    let bare = gathered(&fixture, &pool, &mounts).expect("an uncovered folder");
+    assert!(the_route_section(&bare).contains("staging-folder: finding:"));
+    let parent = bare.route.mounts.rows.iter().find(|row| row.mount_point == cache)
+        .expect("the cache has its own dataset");
+    let cache_id = u32::try_from(parent.mount_id).expect("a fixture mount id");
+    let bind_id = cache_id + 1;
+    let clone_id = bind_id + 1;
+    let point = stage.to_str().expect("a fixture path");
+    let bind = mount_row(bind_id, cache_id, &format!("/{name}"), point, "zfs", &parent.source, "");
+    let clone = mount_row(clone_id, bind_id, "/", point, "zfs", CLONE_DATASET, "");
+    for rows in [format!("{clone}\n{bind}"), format!("{bind}\n{clone}")] {
+        std::fs::write(table, format!("{original}\n{rows}")).expect("both mount rows");
+        let facts = gathered(&fixture, &pool, &mounts).expect("the clone covering the bind");
+        let report = the_route_section(&facts);
+        let folder = report.lines().find(|line| line.starts_with("zfs: staging-folder:"))
+            .expect("the staging folder verdict");
+        assert!(folder.contains("unknown:") && folder.contains(point), "a covering mount hides the folder: {folder}");
+        assert!(report.contains("staging-bind-propagation: pass:"), "{report}");
+        assert!(!report.contains("bind their own folder"), "{report}");
+    }
+    assert_eq!(std::fs::read(content).expect("still mounted"), b"visible");
 }
 
 /// A damaged file has to reach the report even when no dataset can be named.
