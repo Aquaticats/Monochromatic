@@ -39,8 +39,7 @@ TerminalService=io.unfinished_works.odytty.desktop
 
 There was no terminal-selection error while Konsole was available.
 With only OdyTTY available,
-the same GIO launch failed with
-`g-io-error-quark: Unable to find terminal required for application (0)`.
+GIO returned `g-io-error-quark: Unable to find terminal required for application (0)`.
 Both outcomes follow from the same lookup.
 
 ## Root cause
@@ -311,6 +310,11 @@ It can start a system update.
 The examples use an empty environment,
 a private home and harmless substitutes.
 Inspect each printed directory and remove only that disposable directory after the check.
+
+At `2026-12-13T09:53:49-05:00` Codex ran the Bash examples extracted from the rendered Markdown.
+The tray check found the installed launcher and interpreter.
+The isolated tests reproduced the missing-terminal error and both successful launch paths.
+The KDE test reached both expected stand-ins without running the updater.
 
 ### Check the actual tray's search path
 

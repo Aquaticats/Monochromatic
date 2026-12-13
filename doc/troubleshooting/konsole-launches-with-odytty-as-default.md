@@ -177,8 +177,7 @@ in `/usr/share/applications/io.unfinished_works.odytty.desktop:15,19`.
   `UseUiForUpdate` stays enabled.
   The [terminal branch][shelly] passes `-e` to this executable.
 - The saved PCManFM-Qt setting in `~/.config/pcmanfm-qt/default/settings.conf:91` now names the dispatcher.
-  The `[xdg-terminal-exec]` section in `~/.local/share/libfm-qt/terminals.list:5-8`
-  declares `open_arg=--`,
+  The `[xdg-terminal-exec]` section in `~/.local/share/libfm-qt/terminals.list:5-8` declares `open_arg=--`,
   `noclose_arg=--hold --` and empty `custom_args`.
   Only the files could be checked here because the file manager is currently absent.
 - Lutris `0.5.23-2` reads `system.terminal_app` from `~/.local/share/lutris/system.yml`.
@@ -323,8 +322,7 @@ It requires `/usr/bin/node` (tested with `nodejs 26.15.0-1`) and loads the root-
 `/usr/local/lib/konsole-launches/`.
 The original executable,
 Pacman configuration snapshot,
-checksums and recovery notes are in
-`/var/lib/konsole-launches/`.
+checksums and recovery notes are in `/var/lib/konsole-launches/`.
 The rule applies to all users on this machine.
 
 ```ini
@@ -361,8 +359,7 @@ mise run //package/terminal-exec/cli:lint
 ### Working cases
 
 - With the installed dispatcher,
-  `gio launch /usr/share/applications/arch-update.desktop`
-  selected `odytty -e arch-update`.
+  `gio launch /usr/share/applications/arch-update.desktop` selected `odytty -e arch-update`.
   Changing the disposable KDE default to a different terminal redirected the same desktop entry.
   Use a test terminal for this check.
   The unmodified command on a live desktop starts the updater.
@@ -486,8 +483,7 @@ sha256sum --check .local/state/konsole-launches/installed.sha256
 ```
 
 - To stop the warnings,
-  remove only the corresponding links to `.terminal-launches/terminal-warning.ts`
-  in `~/.local/bin`.
+  remove only the corresponding links to `.terminal-launches/terminal-warning.ts` in `~/.local/bin`.
   Remove `~/.local/share/applications/veracrypt.desktop` if undoing that entry.
   The separate `konsole` link still blocks requests even if the system executable has been restored.
 - To undo the application routing,

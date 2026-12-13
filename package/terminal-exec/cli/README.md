@@ -65,8 +65,7 @@ terminal-exec [options] [--] [command [args...]]
 
 The package exposes a command named `terminal-exec`.
 For a `Terminal=true` desktop entry,
-GLib `2.90.2` looks for the exact name `xdg-terminal-exec`
-in the launching process's `PATH`.
+GLib `2.90.2` looks for the exact name `xdg-terminal-exec` in the launching process's `PATH`.
 The account installation makes the same bundle available under both names.
 Check the tray's environment independently of an interactive shell.
 
