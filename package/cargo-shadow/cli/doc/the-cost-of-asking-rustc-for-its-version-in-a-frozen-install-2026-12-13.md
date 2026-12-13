@@ -74,3 +74,69 @@ Forcing `CARGO_TARGET_DIR` hid a different error when `target-dir = ""`.
 The control with `build-dir = false` still failed.
 A blanket override would change what the frozen check accepts.
 Any reuse must leave explicit directory choices and Cargo's configuration errors intact.
+
+## Comparing the optimized executables at 2026-12-13T16:11:28+00:00
+
+Codex compared `c663322d79` (the grouped reader) with `8847e0cd20` (the same reader with compiler reuse).
+Pi on DeepSeek supplied the configuration check and its tests.
+The test archive from the build worker passed its checksum here and contained the CLI as well as the tests.
+All 50 selected tests from that archive passed under the workstation user manager,
+including the journal case the worker could not start without a session bus.
+The release profile passed Clippy with warnings denied.
+This was a focused replay.
+The earlier whole-suite result belongs to the grouped reader.
+
+### What the command did
+
+Both commands ran `cargo-shadow install --frozen-lockfile` in the same disposable checkout at `dcb453778d`.
+The network was off.
+The sandbox exposed read-only dependency caches,
+hid the workstation's ancestor configuration,
+left `RUSTUP_HOME` unset and used a fresh set of verification records for every command.
+`CI=true` kept the command's network policy the same in each arm.
+This sandbox had no working user bus.
+The systemd warning matched on both sides.
+The user-manager test was a separate replay.
+
+- The executable made 44 Cargo calls and two Git calls with either reader.
+  The number of calls to rustc changed from 132 to one.
+  With `CARGO_CACHE_RUSTC_INFO=0` both made 132.
+- A configured build directory kept its cache.
+  An [invalid setting][invalid] still failed with no verification records.
+  The wrapper now showed Cargo's error once and listed all 44 roots.
+- Every successful run returned the same output and the same 44 verification records byte for byte.
+  Every original lockfile matched its checksum.
+  No private build directory remained after the calls.
+
+### How much changed on a cold checkout
+
+Each of the six orders of the two executables and a repeat of the grouped reader ran once.
+Ratios divide each measurement by the grouped reader in its own order.
+The timed commands ran without tracing.
+
+- The repeat used 1.0060 of elapsed time (0.9364 to 1.0746) and 1.0031 of CPU time (0.9454 to 1.0301).
+- The private directory used 0.8688 of elapsed time (0.8354 to 0.8930)
+  and 0.8530 of CPU time (0.8349 to 0.8758).
+
+### How far reuse goes
+
+Cargo owns its fingerprint.
+For several roots without target directories,
+one frozen install offers Cargo a temporary build directory inside Cargo home.
+Normal returns remove it.
+A killed process can leave an unused directory.
+Each later command creates its own directory,
+so it cannot read that abandoned fingerprint.
+Keeping this exception is a judgment based on the measured reduction and the absence of cross-command reuse.
+There is no persistent compiler answer for the wrapper to invalidate.
+
+The shadow leaves explicit compiler and directory choices alone.
+It also steps aside for any build table,
+configuration include,
+unreadable configuration,
+an existing target directory or a directory it cannot create.
+A changed toolchain or an ineligible root can still cause another compiler probe.
+The result here is specific to this command and these roots.
+
+[invalid]:
+  ../../../../doc/troubleshooting/cargo-shadow-reports-a-configuration-failure-as-stale-lockfiles.md
