@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## Start here for the wrapper and shadows at 2026-12-13T16:50:24+00:00
+## Start here for the wrapper and shadows at 2026-12-13T17:32:48+00:00
 
 Codex checked the installed tools and the source changes with contributions from Pi on DeepSeek.
 This is a working handover.
@@ -37,6 +37,21 @@ Owner review remains open.
   Before the switch inventory other work and push the participating changes.
   The owner chooses when to close sessions for the move and separately chooses any reboot.
   The agent checks for open files and runs the authorized migration in that window.
+  While the mount is active [withdraw the verified drop-in first][cancel-stop] for rollback.
+- Codex exercised the published client with a confined ZFS event daemon in the encrypted guest.
+  The published handler attached a worktree but could not read the mount namespace during removal.
+  The candidate handler at `d2c1063856` also removed the clone and its snapshot.
+  A busy file kept the clone mounted and a retry after closing it succeeded.
+  At `3767de8ef1` the follow-up passed 338 selected checks and Clippy on Kubernetes
+  and five namespace tests on private workstation mounts.
+  Recheck the final handler under confinement before packaging.
+  Keep the daemon disabled on the workstation while cutover is pending.
+  The guest still denied some process reads and two packaged event scripts.
+  Resolve the handler's required access and confirm who starts the daemon at cutover.
+- An ordinary removal left a private empty directory and a root-owned record per clone in the account cache.
+  The released wrapper lacks the [staging claim writer][staging-record].
+  Keep older unproven folders and records.
+  Exercise the decided [cleanup rules][staging-rules] against the guest before carrying them to a release.
 - Keep the [checkout mount check first][owner-answers].
   After a device number change keep refusing older records without [trusted dataset evidence][trusted-dataset].
   The [reboot checks][device-refusal] and [guest restore][checkout-checks] describe the tested conditions.
@@ -91,6 +106,9 @@ Owner review remains open.
   nodes or persistent claims.
   The [Dylint failure][dylint-blocker] is separate from the passing Clippy check.
 
+[cancel-stop]: ../troubleshooting/why-stopping-zfs-worktree-reconciliation-was-canceled.md
+[staging-record]: ../../package/git-policy/cli/doc/release-pass-findings-2026-11-27.md
+[staging-rules]: ../decision/cli-git-zfs-staging-under-cache.md
 [judgment]: ../decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md
 [shadow-archives]: ../decision/static-musl-release-archives-of-the-four-shadow-tools.md
 [grouped-reader]:
