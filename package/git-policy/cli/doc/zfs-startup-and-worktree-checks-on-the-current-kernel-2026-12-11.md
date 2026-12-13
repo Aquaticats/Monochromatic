@@ -848,6 +848,93 @@ Git configuration and the clone's `.git` file matched.
 These are diagnostic checks.
 They did not request a removal or a change to the workstation filesystem.
 
+## Check the released diagnosis and a dirty clone at boot at 2026-12-13T11:27:16+00:00
+
+Codex tested the [published wrapper][doctor-95] and the root handler from the same archive.
+These results await owner review.
+Only the disposable guest restarted.
+The guest's pool used a file on the system disk and a guest key file.
+This does not exercise key delivery on the workstation.
+
+### Verify the published files
+
+- The release rehearsal passed.
+  The first push refused the concurrent account-test change in `93a8e5d012`.
+  The [new release run][bump-95] used that commit and produced signed commit `94556a7fd3`.
+- Both Linux jobs of the [publication run][publish-95] passed their smoke tests.
+  Codex checked the signed commit,
+  release metadata,
+  archive checksums and build attestations for x86-64 and ARM64.
+  The x86-64 executable ran on the host and in the guest.
+- `20c59ee444` pins that Git release.
+  The global install replaced Git and kept 59 tools.
+  The repository install reused 69 tools.
+  A normal commit updated the running service.
+  Its executable matched the release and it answered a status request.
+  The working copy kept its separate `rumdl` edit.
+
+### Distinguish a hidden staging directory from a visible problem
+
+A private mount namespace reproduced the [staging diagnosis][masked-stage] on the released binary.
+A bind from a different directory of the same name and a clone stacked on the expected directory
+each yielded `unknown`.
+A private bind of the directory on itself passed.
+A shared mount and a neighbouring invalid name each produced a finding.
+Moving the clone back restored the passing checks and preserved the mount ID outside the namespace.
+
+The damaged registration fixtures reported ten unknown bindings beside one intact managed clone
+and two ordinary worktrees from the checkout,
+the mounted clone and the worktree with relative links.
+Removing the fixtures left the protected files unchanged.
+
+### Compare the encrypted checkout before running Git
+
+The disposable guest initially had a running ZED without an enablement link and no boot gate.
+The verified handler wrote its files with `zfs-root write-boot-units`.
+Codex enabled the guest's import fixture,
+ZFS services,
+ZED and the gate.
+The service and ZED checks changed from findings to passes.
+
+The guest agent disconnected and reconnected and the boot ID changed.
+The current boot's probe passed and the gate logged one attachment.
+All nine dataset name,
+GUID and mount rows agreed with the saved set.
+The origin and requested state agreed too.
+The checkout's device changed from 58 to 49,
+the clone's from 55 to 54 and the root record store's from 59 to 48.
+The checkout,
+worktree parent,
+slot and tracked file retained their inodes,
+owners and modes.
+The success receipt matched the live mount ID,
+device,
+inode,
+source,
+path,
+dataset ID,
+operation and nonce.
+
+The six existing checksums and ten supplementary checksums all passed before Git ran.
+They covered the edited tracked file,
+both untracked files,
+the root identity records,
+Git links and configuration.
+All four worktree registrations then matched.
+The clone still reported the same edit and the two untracked paths.
+
+A separate read exposed a limit of this run.
+A nonrecursive read-only bind of the parent in a private mount namespace showed the empty underlying
+directory on ext4.
+The directory and its parent belonged to root.
+The directory lacked the immutable flag even though the mounted checkout and clone passed.
+The account could not write the parent.
+This run alone cannot establish the protection required for an account-owned home.
+
+[doctor-95]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.95
+[bump-95]: https://github.com/Aquaticats/Monochromatic/actions/runs/49102467344
+[publish-95]: https://github.com/Aquaticats/Monochromatic/actions/runs/49102584074
+
 [masked-stage]: ../../../../doc/troubleshooting/git-doctor-reads-a-mounted-clone-instead-of-its-staging-folder.md
 [saved-files]: ../../../../doc/troubleshooting/git-status-removes-saved-files-named-like-locks.md
 [doctor-94]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.94
