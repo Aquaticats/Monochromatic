@@ -568,3 +568,97 @@ They do not measure the entire migrated project or establish the cause of a fail
 
 [mirror]: ../../../../doc/troubleshooting/pnpm-offline-verifier-metadata-mirrors.md
 [registry-issue]: https://github.com/Aquaticats/Monochromatic/issues/6681
+
+## Restore a checkout while a clone pins its origin at 2026-12-13T08:00:55+00:00
+
+Codex tested Git wrapper `0.6.1-alpha.90` and Kopia `0.23.1` in an isolated guest without networking.
+This record is unapproved.
+It covers a missing checkout tree and configuration on the original dataset.
+It leaves recovery on a replacement dataset and loss of the pool open.
+
+### Establish a live registration
+
+The installed and guest executables had matching SHA-256 digests.
+The guest ran Git `2.56.1`,
+kernel `7.3.5-1-cachyos` and OpenZFS `2.4.4-1`.
+Codex created a file-backed pool and a disposable encrypted checkout,
+recorded its identity and started the published probe,
+boot reconciliation and ZED.
+As the checkout account,
+Codex ran `git worktree add --quiet --detach .claude/worktrees/attached-for-recovery`.
+The clone mounted at the requested path.
+Git reported the registration locked.
+
+The checkout GUID was `2306018049373780320`.
+The clone GUID was `6368050681624432241` and its origin snapshot GUID was `2728762305730298667`.
+The snapshot's `clones` property named the mounted dataset and `userrefs` was zero.
+The clone itself kept the snapshot in use.
+
+### Check what the job saved
+
+The guest used a private local repository for the account and a second repository accessible only to root.
+No workstation key or backup repository was mounted.
+The account exercised the service's mount check and `kopia snapshot create --all` with a second source as a control.
+
+- With the [workstation exclusions][backup-check] reproduced,
+  the control acquired a new snapshot and restored its changed contents.
+  The checkout kept its previous snapshot ID.
+  An explicit snapshot restored zero entries.
+- With the fixture explicitly included and traversal enabled,
+  48 files and two symlinks restored,
+  including the clone's own edit.
+- With that source included and `--one-file-system=true`,
+  44 files and one symlink restored.
+  The copy held the shared Git administration and excluded the mounted clone.
+  This was the input to the restore test.
+
+Root saved the clone mount configuration and trusted records separately.
+Codex checked the staged copies against the originals before replacing anything.
+All 81 checkout descendants outside the mount,
+the configuration file and four entries under the root store matched.
+Checks covered names,
+types,
+ownership,
+modes,
+file digests and link targets.
+
+### Recover the checkout and check the mount again
+
+Codex edited a tracked file and created another file solely inside the clone after the snapshot.
+The guest kept the mounted dataset,
+`.claude/worktrees`,
+the root identity records and the encryption key in place.
+Codex moved the Git administration,
+working files and mount configuration into a private recovery folder.
+`git rev-parse --verify HEAD` then failed with `fatal: not a git repository`.
+The checkout dataset still named the same clone in its origin snapshot's `clones` property.
+
+Root restored the configuration from its own copy.
+The unprivileged account restored the checkout in place using the snapshot that stopped at the mount.
+The entire comparison passed again.
+Both Git commands resolved `b414858c7a907c10008216fa893c5fb83759b2d5`.
+The Git worktree listing matched byte for byte.
+The clone kept its private edits and registration pointer.
+
+The published `zfs-root shutdown-unmount` withdrew readiness and detached the clone.
+A first test mistakenly expected a completely empty mountpoint.
+The only entry was the saved `.git` file naming the registered worktree,
+as required by [the slot protocol](../SPEC.md).
+The clone-only file was hidden and ZFS reported the clone unmounted.
+Codex checked the pointer,
+reran the probe and invoked `zfs-root boot-reconcile`.
+It attached the clone and reported zero refusals or failures.
+
+The initial comparison included the kernel device number and caught a change from 56 to 55 on the mounted clone.
+The dataset and origin GUIDs,
+folder inodes,
+owners,
+groups and modes matched.
+So did the original root file digests,
+the Git registration and the output of `git status --porcelain=v1 --untracked-files=all` in the clone.
+`git fsck --strict --full --no-progress` passed.
+The shutdown and start were in the same boot.
+This rehearsal did not restore the root identity records over the live store,
+replace any trusted folder or authorize a workstation migration.
+
+[backup-check]: ../../../../doc/troubleshooting/kopia-skips-the-checkout-and-an-explicit-snapshot-restores-no-files.md
