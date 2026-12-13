@@ -40,6 +40,7 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_record::read_record_text;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_record_text::record_from_text;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim::CLAIM_FOLDER;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_identity::StagedFolderIdentity;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim_file::read_claim;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::{
     TEMPORARY_SUFFIX,
@@ -454,7 +455,28 @@ fn the_claim_record(
         }
     };
     return match record_from_text(text.as_str(), guid) {
-        Ok(record) => StagedRecordEvidence::Record(record),
+        Ok(record) => {
+            let live = match StagedFolderIdentity::observed(cache, guid) {
+                Ok(identity) => identity,
+                Err(said) => {
+                    return StagedRecordEvidence::Unreadable {
+                        said,
+                    };
+                }
+            };
+            let changes = live.differences(&record.identity);
+            if !changes.is_empty() {
+                return StagedRecordEvidence::ChangedFolder {
+                    detail: format!(
+                        "The live folder differs in {}. The record says {}. The live folder has {}",
+                        StagedFolderIdentity::field_names(&changes),
+                        record.identity.describe(),
+                        live.describe()
+                    ),
+                };
+            }
+            StagedRecordEvidence::Record(record)
+        }
         Err(refusal) => StagedRecordEvidence::Refused {
             refusal,
         },

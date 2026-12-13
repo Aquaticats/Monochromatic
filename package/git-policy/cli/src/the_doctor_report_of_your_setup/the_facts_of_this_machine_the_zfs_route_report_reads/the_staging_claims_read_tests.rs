@@ -138,6 +138,20 @@ fn write_record(
     .expect("the record");
 }
 
+/// Write the actual identity into the record. A made-up device number can
+/// conceal a refusal or make the report pass with a replacement folder.
+fn standing_record(
+    cache: &Path,
+    boot: &str,
+) -> StagedFolderRecord {
+    let mut record = a_record(boot);
+    let path = cache.join(staging_folder_name(record.guid));
+    std::fs::create_dir_all(&path).expect("a folder beside the record");
+    let folder = std::fs::File::open(&path).expect("the fixture folder");
+    record.identity = StagedFolderIdentity::of(&folder).expect("the live identity");
+    return record;
+}
+
 /// The one claim a fixture wrote,
 /// with the record beside its folder.
 #[test]
@@ -148,7 +162,7 @@ fn a_claim_and_its_record_are_read_and_named_by_the_guid() {
     let cache: PathBuf = places.the_cache_or_why().expect("a fixture names a home");
     let claim: StagingClaim = a_claim();
     write_claim(common.as_path(), &claim);
-    let record: StagedFolderRecord = a_record(LIVE_BOOT);
+    let record = standing_record(&cache, LIVE_BOOT);
     write_record(cache.as_path(), &record);
     let facts: StagingClaimFacts = the_staging_claims(common.as_path(), &places);
     assert!(matches!(&facts.folder.state, PathState::Directory { .. }));
@@ -223,7 +237,7 @@ fn a_record_from_another_boot_is_read_unchanged() {
     let common: PathBuf = the_common(root.as_path());
     let cache: PathBuf = places.the_cache_or_why().expect("a fixture names a home");
     write_claim(common.as_path(), &a_claim());
-    write_record(cache.as_path(), &a_record(ANOTHER_BOOT));
+    write_record(cache.as_path(), &standing_record(&cache, ANOTHER_BOOT));
     let facts: StagingClaimFacts = the_staging_claims(common.as_path(), &places);
     let StagedRecordEvidence::Record(record) = &facts.claims[0].record else {
         panic!("the record was not read: {:?}", facts.claims[0].record);

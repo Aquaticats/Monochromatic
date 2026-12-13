@@ -97,6 +97,18 @@ impl StagedFolderField {
 }
 
 impl StagedFolderIdentity {
+    /// Compare an existing cache entry without following a link or walking into
+    /// a mounted clone. A report needs the same live identity as cleanup.
+    pub(crate) fn observed(
+        cache: &std::fs::File,
+        guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid,
+    ) -> Result<Self, String> {
+        let component = super::staging_folder_name::staging_folder_name(guid);
+        let folder=crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at(cache,std::ffi::OsStr::new(&component))
+            .map_err(|error|return format!("could not inspect {component} without crossing a mount or following a link ({error}). Keep the claim and check the staging mount and cache permissions"))?;
+        return Self::of(&folder).map_err(|error| return error.message());
+    }
+
     /// The identity the folder's own descriptor reports.
     ///
     /// # Errors

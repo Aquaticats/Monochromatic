@@ -123,6 +123,11 @@ pub(crate) enum StagedRecordEvidence {
     Absent,
     /// The record this route reads.
     Record(StagedFolderRecord),
+    /// The record parses, but its saved folder identity no longer matches.
+    ChangedFolder {
+        /// The differing fields and both identities, suitable for a finding.
+        detail: String,
+    },
     /// The file is there and is not one this route reads.
     Refused {
         /// What the reader refused,
@@ -399,6 +404,16 @@ pub(crate) fn check_staging_claims(
                     format!(
                         "the staged-folder record beside {claim_path} stands and is not one this route reads: {}; the claim and its folder are kept and reported",
                         refusal.message()
+                    ),
+                );
+            }
+            StagedRecordEvidence::ChangedFolder {
+                detail,
+            } => {
+                return finding(
+                    "identity",
+                    format!(
+                        "{claim_path} cannot authorize cleanup of {expected_path}. {detail}. Keep the folder, record and claim for administrator inspection"
                     ),
                 );
             }
