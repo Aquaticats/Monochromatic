@@ -2354,7 +2354,10 @@ Readiness still bypasses both admission and accounting.
 
 #### What one pass consumes
 
-The 28 mounted clones produced charges of 48 to 53 milliseconds during the allowance controls.
+The six ordinary 28-clone trials charged 48 to 58 milliseconds per actual pass.
+Four reported 48 to 49 milliseconds,
+one 48 to 50 and one 48 to 58.
+The 53 millisecond value in the initial comparison came from a separate deadline setup.
 Six spent-window trials each admitted 21 passes before holding a repeat.
 Each later add and removal with a pending request was answered.
 The same spent allowance without the exception let both waits reach the deadline.
@@ -2379,7 +2382,7 @@ It saved the isolated event history before clearing that guest's queue and resta
 The original child names,
 GUIDs,
 mounted states,
-28 snapshot count,
+count of 28 snapshots of the checkout dataset,
 receipt identities and handler digest matched after removal.
 
 #### How much time to allow
@@ -2390,11 +2393,11 @@ No candidate interrupts a running pass.
 At the large population every candidate admits the first pass and holds the next ordinary event.
 An event for a genuinely unanswered clone may still pass and add another charge.
 
-- One second admits about 19 to 21 ordinary passes at the observed 28-clone cost.
+- One second admits about 18 to 21 ordinary passes at the observed 28-clone cost.
   It covered the tested bursts and keeps room for closely spaced changes.
 - A quarter second admits about 5 to 6.
   It spends less on duplicate work but holds a new general scan sooner.
-- Five seconds admits about 95 to 105.
+- Five seconds admits about 87 to 105.
   It accommodates longer bursts but repeats the same general work for longer.
 
 I rank one second first because it preserves the tested command behavior with room for unrelated changes.
