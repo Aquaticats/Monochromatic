@@ -289,7 +289,10 @@ async function sendCommit({
         .url}`);
     return 0;
   }
-  if (!isStaleHeadRefusal({ body: result.stdout, expectedHeadOid })) {
+  if (!isStaleHeadRefusal({
+    body: result.stdout,
+    expectedHeadOid,
+  })) {
     print(`PUSH REFUSED: ${created.reason}`);
     print(
       `Nothing was pushed. gh exited ${String(result.status)}${

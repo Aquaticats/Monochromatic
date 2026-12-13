@@ -175,6 +175,7 @@ export function buildCommitRequest({
  The caller asks GitHub for the live head again before comparing the release inputs.
 
  @param body - JSON text printed by `gh api graphql`
+
  @param expectedHeadOid - commit sent as the mutation's precondition
 
  @returns true when GitHub refused the expected head
@@ -204,12 +205,21 @@ export function isStaleHeadRefusal({
     .some(function isStale(message) {
       if (message.includes(staleHeadMessage))
         return true;
+      /**
+       GitHub puts the current object name immediately after these words.
+       */
       const prefix = 'is at ';
-      const actual = message.slice(prefix.length, prefix.length + objectNameLength);
-      return actual !== expectedHeadOid
+      /**
+       Candidate only. Check the complete message before treating this as a stale branch.
+       */
+      const actual = message.slice(
+        prefix.length,
+        prefix.length + objectNameLength,
+      );
+      return (actual !== expectedHeadOid)
         && isObjectName(actual)
         && isObjectName(expectedHeadOid)
-        && message === `${prefix}${actual} but expected ${expectedHeadOid}`;
+        && (message === `${prefix}${actual} but expected ${expectedHeadOid}`);
     });
 }
 
