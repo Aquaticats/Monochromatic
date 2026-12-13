@@ -143,11 +143,13 @@ fn refuses_missing_or_invalid_unit_settings() -> io::Result<()> {
     // Why: All the cases should finish cleanup even when testing an executable that lacks this guard.
     // TypeScript equivalent: `const invalid = [];`
     let mut invalid = Vec::new();
+    // Scale the largest representable integer to exercise multiplication overflow.
+    let overflow = format!("{}T", u64::MAX);
     for (key, value) in [
         ("MemoryMax", ""),
         ("MemoryMax", "0"),
         ("MemoryMax", "infinity"),
-        ("MemoryMax", "18446744073709551615T"),
+        ("MemoryMax", overflow.as_str()),
         ("MemoryMax", "1G\\"),
         ("MemoryMax", "1G; echo injected"),
         ("MemorySwapMax", "-1"),
@@ -222,5 +224,36 @@ fn apply_checks_the_named_user_unit_before_contacting_systemd() -> io::Result<()
     denied(invalid, "MemoryMax");
     denied(traversal, "slice name");
     // Return only after each branch reported its own failure.
+    return Ok(());
+}
+
+/// systemd wrote an unlimited task count and rounded a one-byte swap allowance down to zero
+/// in the disposable manager test.
+/// Neither value may reach a live update.
+#[test]
+fn apply_rejects_unlimited_or_rounded_settings_before_the_manager_call() -> io::Result<()> {
+    // No running service manager is reachable from this fixture.
+    let parent = support::fixture()?;
+    let Some(name) = parent.file_name() else {
+        return Err(io::Error::other("fixture unit missing"));
+    };
+    let mode = std::ffi::OsStr::new("--apply");
+    let path = support::unit_path(&parent)?;
+    let original = fs::read_to_string(&path)?;
+    // One byte is the smallest nonzero quantity and cannot fill a memory page.
+    let unaligned = original.replace("MemorySwapMax=0", "MemorySwapMax=1");
+    fs::write(&path, unaligned)?;
+    let swap = support::invoke_os(&[mode, name], "", &parent)?;
+    // The maximum unsigned value is systemd's numeric spelling of infinity.
+    let unlimited = original.replace(
+        &format!("TasksMax={}", support::LEGACY_TASKS),
+        &format!("TasksMax={}", u64::MAX),
+    );
+    fs::write(&path, unlimited)?;
+    let tasks = support::invoke_os(&[mode, name], "", &parent)?;
+    fs::remove_dir_all(parent)?;
+    denied(swap, "MemorySwapMax");
+    denied(tasks, "TasksMax");
+    // Both failed before reaching the unavailable bus.
     return Ok(());
 }
