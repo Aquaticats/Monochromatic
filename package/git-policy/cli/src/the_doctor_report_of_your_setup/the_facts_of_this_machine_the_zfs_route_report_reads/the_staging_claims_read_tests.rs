@@ -11,8 +11,7 @@
 //!  one record no claim names and one machine whose environment names no home,
 //!  and reads what the report's facts answer for each.
 //!  Every fixture is a folder this run throws away,
-//!  so no control touches a
-//!  repository's own claims or the account's cache.
+//!  so no control touches a repository's own claims or the account's cache.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -136,8 +135,7 @@ fn write_record(
 }
 
 /// Write the actual identity into the record.
-/// A made-up device number can
-/// conceal a refusal or make the report pass with a replacement folder.
+/// A made-up device number can conceal a refusal or make the report pass with a replacement folder.
 fn standing_record(
     cache: &Path,
     boot: &str,

@@ -97,8 +97,7 @@ impl StagedFolderField {
 }
 
 impl StagedFolderIdentity {
-    /// Compare an existing cache entry without following a link or walking into
-    /// a mounted clone.
+    /// Compare an existing cache entry without following a link or walking into a mounted clone.
     /// A report needs the same live identity as cleanup.
     pub(crate) fn observed(
         cache: &std::fs::File,

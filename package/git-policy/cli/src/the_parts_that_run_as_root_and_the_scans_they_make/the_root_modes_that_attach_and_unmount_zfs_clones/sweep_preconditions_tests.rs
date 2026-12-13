@@ -426,8 +426,7 @@ fn a_record_blocked_before_the_attach(not_exercised: &[StepLine]) -> String {
 ///  with the reason word beside it,
 ///  and the sweep never reads `none` as a step.
 /// Why:
-///  A guest's encrypted checkout blocked with two mounted instances of the checkout
-///  dataset,
+///  A guest's encrypted checkout blocked with two mounted instances of the checkout dataset,
 ///  and the sweep said the record named the step `none`,
 ///  which is no step and tells a person nothing.
 ///  An arm that could not run keeps the managed route blocked,
@@ -490,8 +489,7 @@ fn the_step_named_is_the_earliest_the_record_proves() {
 ///  A reason word this build does not read names the step and no cause.
 /// Why:
 ///  The word is the record's,
-///  and guessing which of the probe's look-ups it stood for is how a reader invents a cause
-///  the record never reported.
+///  and guessing which of the probe's look-ups it stood for is how a reader invents a cause the record never reported.
 #[test]
 fn an_unread_reason_word_names_the_step_and_invents_no_cause() {
     let boot: String = boot_identifier().expect("this host's boot identifier reads");

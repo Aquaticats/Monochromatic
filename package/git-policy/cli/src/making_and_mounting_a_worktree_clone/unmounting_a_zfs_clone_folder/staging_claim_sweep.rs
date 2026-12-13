@@ -1,10 +1,13 @@
 //! What:
-//!  At the end of a bound clone's removal, settle the staging claims
-//!  belonging to its repository. A forwarded Git command never calls this.
+//!  At the end of a bound clone's removal,
+//!  settle the staging claims
+//!  belonging to its repository.
+//!  A forwarded Git command never calls this.
 //! Why:
 //!  The removing command can die before it sees the handler's reply.
 //!  Later removals can find that answer without a timer or a walk of the
-//!  account's cache. A single unreadable claim cannot hide the others.
+//!  account's cache.
+//!  A single unreadable claim cannot hide the others.
 //!  See `doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 //!  "What the wrapper removes and when".
 //!
@@ -29,8 +32,10 @@ use std::fs::File;
 use std::io::ErrorKind;
 use std::path::{Path,PathBuf};
 
-/// Resolve the account from the caller, then hold and check the same cache
-/// descriptor throughout the pass. A command's HOME can point elsewhere.
+/// Resolve the account from the caller,
+/// then hold and check the same cache
+/// descriptor throughout the pass.
+/// A command's HOME can point elsewhere.
 fn pinned_cache() -> Result<(PathBuf, File), String> {
     let home = passwd_home_of(rustix::process::geteuid().as_raw())
         .map_err(|error| return error.message())?;
@@ -40,8 +45,10 @@ fn pinned_cache() -> Result<(PathBuf, File), String> {
     return Ok((home.join(".cache"), cache));
 }
 
-/// Only a canonical claim filename selects a dataset. Never use bytes from
-/// the record itself as a path. A failed record still gets its own notice.
+/// Only a canonical claim filename selects a dataset.
+/// Never use bytes from
+/// the record itself as a path.
+/// A failed record still gets its own notice.
 fn report_claims(
     mut names: Vec<OsString>,
     mut settle: impl FnMut(DatasetGuid) -> CleanupOutcome,
@@ -67,7 +74,8 @@ fn report_claims(
 }
 
 /// Skip the cache entirely when this repository has no staging claims.
-/// The live mount check stays inside each attempt, just before its rmdir.
+/// The live mount check stays inside each attempt,
+/// just before its rmdir.
 fn for_this_repository(
     common: &Path,
     requested: DatasetGuid,
@@ -102,7 +110,8 @@ fn for_this_repository(
     }));
 }
 
-/// Append evidence without changing the removal's own outcome. In
+/// Append evidence without changing the removal's own outcome.
+/// In
 /// particular a failed cleanup never asks Git to repeat a finished removal.
 pub(crate) fn report_staging_after_removal(
     common: &Path,

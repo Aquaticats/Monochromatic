@@ -38,13 +38,10 @@ use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
 /// See "The staged-folder record" in `doc/planning/cli-git-zfs-staging-under-cache-design.md`.
 const STAGED_RECORD_MODE: u32 = 0o644;
 
-/// A reboot can leave the handler's temporary name beside an already
-/// settled record.
-/// Only unlink a complete copy proved to be from the same
-/// older boot.
+/// A reboot can leave the handler's temporary name beside an already settled record.
+/// Only unlink a complete copy proved to be from the same older boot.
 /// An unfinished write,
-/// another attempt and an active writer
-/// all keep the evidence.
+/// another attempt and an active writer all keep the evidence.
 /// The caller separately checks the claim and folder.
 pub(super) fn matching_temporary(
     cache: &std::fs::File,
@@ -192,8 +189,7 @@ pub fn read_record_text(
 }
 
 /// A report can describe a record with uncertain provenance.
-/// Deleting
-/// anything on its authority needs the handler's writer and file mode on
+/// Deleting anything on its authority needs the handler's writer and file mode on
 /// the very descriptor whose contents are read,
 /// even in a user-owned cache.
 pub(super) fn read_record_from(
@@ -204,8 +200,7 @@ pub(super) fn read_record_from(
     return read_named_record(cache, OsString::from(staging_record_name(guid)), writer);
 }
 
-/// Both the final and the in-progress record require the same trusted
-/// writer,
+/// Both the final and the in-progress record require the same trusted writer,
 /// file kind,
 /// link count,
 /// permissions and byte limit.

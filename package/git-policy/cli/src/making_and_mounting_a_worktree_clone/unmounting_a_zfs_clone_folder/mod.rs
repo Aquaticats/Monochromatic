@@ -235,10 +235,13 @@ pub mod removing_the_claimed_staging_folder;
 /// Reserve the unmount folder and bind its identity to the request.
 pub(crate) mod staging_claim_preparation;
 
-/// Match a claimed folder with its root record, boot, namespace and unmount answer.
+/// Match a claimed folder with its root record,
+/// boot,
+/// namespace and unmount answer.
 pub(crate) mod staging_release_proof;
 
-/// Settle only the repository's claims, at the end of a bound removal.
+/// Settle only the repository's claims,
+/// at the end of a bound removal.
 pub(crate) mod staging_claim_sweep;
 
 /// A recording implementation of the calls,

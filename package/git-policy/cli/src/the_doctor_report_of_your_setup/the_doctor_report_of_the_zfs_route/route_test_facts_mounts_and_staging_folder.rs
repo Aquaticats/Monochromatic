@@ -8,7 +8,8 @@
 //!  the staging folder's checks read the folder and the binds under it,
 //!  and the claims check reads the claim folder and the cache's record names,
 //!  so every fact is built here at the design's shape,
-//!  and a control adds the one row, the one folder or the one claim it judges.
+//!  and a control adds the one row,
+//!  the one folder or the one claim it judges.
 //!  Never part of the release executable.
 //!
 //! In TS you'd write (pseudocode):

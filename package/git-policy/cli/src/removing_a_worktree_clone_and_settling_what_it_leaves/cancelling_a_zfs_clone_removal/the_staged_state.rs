@@ -14,7 +14,8 @@
 //!  the claim must name this clone and an ended command or this removing command,
 //!  and the folder's identity must match the claim's,
 //!  so this module only decides whether there is any staging evidence.
-//!  A reversal overwrites the unmount receipt with a mount receipt. Preserve the
+//!  A reversal overwrites the unmount receipt with a mount receipt.
+//!  Preserve the
 //!  unmount answer while requesting the new mount and use it only after the
 //!  returned mount and the original claim have both been verified.
 //!
@@ -115,7 +116,8 @@ pub trait TheStagedFolder {
         clone_guid: DatasetGuid,
     ) -> StagedSettlement;
 
-    /// Read the old answer before a new mount can supersede it. A stand-in
+    /// Read the old answer before a new mount can supersede it.
+    /// A stand-in
     /// with no receipt store can leave the proof to its scripted settlement.
     fn before_reversal(
         &self,

@@ -22,8 +22,7 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
 ///  and what the read of the claim and of the record beside its folder answered.
 /// Why:
 ///  The name carries the GUID every other staged form is matched by,
-///  so the claim and its record travel together even where the claim itself
-///  could not be read,
+///  so the claim and its record travel together even where the claim itself could not be read,
 ///  and a claim that was listed and then vanished keeps its own answer rather
 ///  than disappearing from the report.
 ///
@@ -74,10 +73,8 @@ pub(crate) enum ClaimReading {
 /// Why:
 ///  A record this route reads,
 ///  a record it refuses,
-///  no record at all and a record the account's cache itself kept from the read
-///  are four answers,
-///  and only the last two leave the folder's binding unproved without saying
-///  the record is wrong.
+///  no record at all and a record the account's cache itself kept from the read are four answers,
+///  and only the last two leave the folder's binding unproved without saying the record is wrong.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -133,11 +130,9 @@ pub(crate) struct ClaimStranger {
 ///  The record-shaped names under the account's cache,
 ///  and what the listing of the cache proved about them.
 /// Why:
-///  A record no claim names is the one staged form a report can match only
-///  from the cache's own listing,
+///  A record no claim names is the one staged form a report can match only from the cache's own listing,
 ///  and a cache that could not be named,
-///  looked at or listed proves no record
-///  absent,
+///  looked at or listed proves no record absent,
 ///  which is a state the check reports as unknown rather than as a pass.
 ///
 /// In TS you'd write (pseudocode):

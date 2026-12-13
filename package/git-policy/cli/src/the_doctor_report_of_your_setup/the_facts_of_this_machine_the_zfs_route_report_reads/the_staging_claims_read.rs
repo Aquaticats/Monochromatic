@@ -20,8 +20,7 @@
 //!  another boot are kept as facts,
 //!  because an unreadable claim may name a folder whose state is unproven.
 //!  A cache that could not be named,
-//!  looked at or listed leaves the record
-//!  names unproved rather than empty,
+//!  looked at or listed leaves the record names unproved rather than empty,
 //!  so the check answers unknown instead of a pass it did not read.
 //!  The gather hands it the repository's common directory the report already
 //!  knows,

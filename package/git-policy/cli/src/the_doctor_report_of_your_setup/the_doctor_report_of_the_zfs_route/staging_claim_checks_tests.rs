@@ -409,7 +409,8 @@ fn a_claim_matched_to_its_folder_and_record_passes() {
 }
 
 /// A standing claim can be refreshed while the previous handler record
-/// still names this GUID. A doctor pass must not call those a match.
+/// still names this GUID.
+/// A doctor pass must not call those a match.
 #[test]
 fn a_different_attempt_or_identity_is_not_a_matched_staging_record() {
     let mut older = a_record(LIVE_BOOT);

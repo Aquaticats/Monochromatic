@@ -33,8 +33,7 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
 use std::path::PathBuf;
 
 /// Exercise the filesystem boundary with a proved record,
-/// independent of
-/// the real handler's root-only directory.
+/// independent of the real handler's root-only directory.
 /// The receipt controls test proof.
 fn clean_up_staging_folder(request: &CleanupRequest<'_>) -> CleanupOutcome {
     return clean_after_evidence(request, |_claim| return Ok(()));
@@ -436,8 +435,7 @@ fn an_unreadable_owner_keeps_the_staging_claim_and_record() {
 }
 
 /// The handler can replace the record during the mount scan.
-/// A pass
-/// must confirm the record again before it removes any name.
+/// A pass must confirm the record again before it removes any name.
 #[test]
 fn a_lost_record_proof_during_the_scan_keeps_all_names() {
     let fixture = fixture("cleanup-record-replaced");
@@ -462,8 +460,7 @@ fn a_lost_record_proof_during_the_scan_keeps_all_names() {
 }
 
 /// A crash during publication leaves only the preparing name.
-/// A later
-/// request needs the claim to tell whether that private directory is ours.
+/// A later request needs the claim to tell whether that private directory is ours.
 #[test]
 fn a_missing_final_folder_does_not_abandon_a_pending_publication() {
     let fixture = fixture("cleanup-preparing");

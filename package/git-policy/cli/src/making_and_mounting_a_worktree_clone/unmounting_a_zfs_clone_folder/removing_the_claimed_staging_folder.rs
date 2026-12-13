@@ -38,8 +38,7 @@ pub fn clean_up_staging_folder(request: &CleanupRequest<'_>) -> CleanupOutcome {
 }
 
 /// A reversal can replace the answer with a mount receipt.
-/// Use the
-/// unmount answer captured while it was still available.
+/// Use the unmount answer captured while it was still available.
 pub(crate) fn settle_after_request(
     request: &CleanupRequest<'_>,
     previous: Option<&SavedAnswer>,
@@ -50,10 +49,8 @@ pub(crate) fn settle_after_request(
 }
 
 /// Keep the reservation on this claim while proving ownership,
-/// checking
-/// the record and removing the empty folder.
-/// A competing retry will keep
-/// its standing request instead of swapping our evidence underneath us.
+/// checking the record and removing the empty folder.
+/// A competing retry will keep its standing request instead of swapping our evidence underneath us.
 pub(super) fn clean_after_evidence(
     request: &CleanupRequest<'_>,
     prove: impl Fn(&StagingClaim) -> Result<(), String>,

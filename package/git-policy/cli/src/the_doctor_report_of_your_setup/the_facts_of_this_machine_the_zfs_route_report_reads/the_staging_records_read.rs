@@ -179,8 +179,7 @@ fn absent_records(claims: &[StagedClaimEntry]) -> Vec<StagedRecordEvidence> {
 /// Why:
 ///  A temporary record name is a write that stopped before its rename,
 ///  which is evidence beside the claim even though no claim derives it,
-///  and a name that is neither form belongs to no claim and is not this
-///  route's evidence.
+///  and a name that is neither form belongs to no claim and is not this route's evidence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -220,10 +219,8 @@ fn the_cache_names(
 ///  The record beside one claim's folder,
 ///  or what its read answered instead.
 /// Why:
-///  A refusal that says the file could not be read leaves the record's state
-///  unproved,
-///  while a refusal that reads the file and refuses its shape says the record
-///  stands and is not one this route reads;
+///  A refusal that says the file could not be read leaves the record's state unproved,
+///  while a refusal that reads the file and refuses its shape says the record stands and is not one this route reads;
 ///  only the first earns an unknown and only the second a finding.
 ///
 /// In TS you'd write (pseudocode):
