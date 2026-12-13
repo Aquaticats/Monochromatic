@@ -3,6 +3,8 @@
 
 /// Import the user unit reader and the budget it produces for every entry point.
 use crate::budget;
+/// Quote the recovery command just like the hook's membership path.
+use monochromatic_codex_plugin_bash_limit::shell_quote;
 /// What:
 /// `use` imports standard-library modules;
 /// `::` separates module names.
@@ -71,6 +73,18 @@ fn control(
     });
 }
 
+/// Include the installed path because the libexec directory is outside the shell search path.
+fn recovery_command(parent: &Path) -> io::Result<String> {
+    // Resolve the executable only while reporting a mismatch.
+    let executable = std::env::current_exe()?;
+    let Some(path) = executable.to_str() else {
+        return Err(io::Error::other("The hook executable path must be UTF-8 for a recovery command."));
+    };
+    // Encode both words independently so that directory and unit names remain literal arguments.
+    let name = slice_name(parent)?;
+    return Ok(format!("{} --apply {}", shell_quote(path), shell_quote(name)));
+}
+
 /// What:
 /// `&budget::Budget` lends a record of numbers to this check without copying it.
 /// Why:
@@ -95,10 +109,10 @@ fn check_controls(
         if observed.trim() != expected.to_string() {
             // Preserve the expected and observed values when the running slice is stale.
             return Err(io::Error::other(format!(
-                "{} has {file}={:?}, expected {expected}. Check the unit, then run codex-bash-limit --apply {} outside Codex.",
+                "{} has {file}={:?}, expected {expected}. Check the unit, then run {} outside Codex.",
                 parent.display(),
                 observed.trim(),
-                slice_name(parent)?
+                recovery_command(parent)?
             )));
         }
     }
@@ -144,11 +158,11 @@ fn check_controls(
     {
         // Show both fields so the configured percentage can be checked against any kernel period.
         return Err(io::Error::other(format!(
-            "{} has cpu.max={:?}, expected CPUQuota={}%. Check the unit, then run codex-bash-limit --apply {} outside Codex.",
+            "{} has cpu.max={:?}, expected CPUQuota={}%. Check the unit, then run {} outside Codex.",
             parent.display(),
             cpu.trim(),
             budget.cpu_percent,
-            slice_name(parent)?
+            recovery_command(parent)?
         )));
     }
     // What: `Ok(())` returns successful completion without a payload.
