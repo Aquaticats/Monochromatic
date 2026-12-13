@@ -458,12 +458,51 @@ mise run //package/terminal-exec/cli:lint
   Without the rule Pacman replaced the stub.
   With it the shipped binary became `konsole.pacnew` and `konsoleprofile` still updated.
   Both recovery paths returned `392 total files, 0 altered files` in the test roots.
-- All ten package suites reported passing cases,
+- During the initial installation all ten package suites reported passing cases,
   including the KDE selection and caught-error logging tests.
   The type check passed and the linter reported `Found 0 warnings and 0 errors.`
   The separate `preference` check still reported `project-not-found` for the existing `task.ts`.
   After test cleanup changed to `mkdtempDisposable` in `52e03e015b`,
   a fresh package run left an empty test directory and reproduced the installed launcher byte for byte.
+
+### Standalone launcher checks at `2026-12-13T10:36:46-05:00`
+
+The [isolated installation test][standalone] in `244a6e1baf` exposed the missing GIO command.
+The package supplies both names from `f47b5ce95e`.
+Preview requests started a terminal in the control in `50f43924a7`.
+The fix in `d8ad664a0c` stops them before terminal selection.
+On `2d9561a790` the package build,
+all 11 suites and the type check passed.
+Oxlint reported no findings.
+The separate `project-not-found` warning for `task.ts` persisted.
+The installed bundle matched the build and all 24 account manifest checks passed.
+
+Codex traced each installed name separately with only Node and a terminal stand-in on its search path.
+A launch with no arguments opened the selected terminal without a child command.
+With a command,
+an empty argument,
+spaces,
+shell punctuation and child options survived with and without `--` or `-e`.
+Help returned success.
+Preview requests returned status `1`.
+Neither started a terminal.
+Removing the terminal produced `terminal-exec: no terminal emulator found.`
+
+Codex repeated the tray activation with the refreshed account launcher on a private bus under virtual KWin.
+For this test,
+give the disposable account a copy of `~/.local/state/arch-update/tray_icon` and empty files named
+`last_updates_check`,
+`last_updates_check_time`,
+`last_updates_check_packages`,
+`last_updates_check_aur` and `last_updates_check_flatpak` in the same directory.
+Without the icon the tray exited with `Failed to access the icon statefile`.
+An empty time file led to check-time warnings but permitted activation.
+The account copy of `arch-update.desktop` named a harmless marker program by absolute path.
+At `2026-12-13T10:36:07-05:00` the marker ran once with no arguments and recorded `/usr/bin/odytty` as its parent.
+The terminal exited with the child.
+No update ran.
+
+[standalone]: ../../package/terminal-exec/cli/src/standalone-commands.unit.test.ts
 
 ### Failure cases and limits
 
