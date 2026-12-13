@@ -12,12 +12,31 @@ The same message appeared at session start and before each Bash command in the r
 Both shell commands ran.
 The missing hook supplied **no automatic resource limits**.
 
-Codex checked this on Linux at 2026-12-13T09:11:32-05:00.
-This is an unapproved diagnosis and a tested workaround.
-The live configuration was left unchanged during diagnosis.
-The owner decides whether to disable or restore the limiter.
+Codex reproduced this on Linux at 2026-12-13T09:11:32-05:00.
+The owner chose to restore automatic limits.
+This is a non-final record of the repair.
+The cause of the missing files remains unknown.
 
-## Verified workaround
+## Verified repair
+
+Restore the executable and the persistent slice together.
+Follow the [recovery instructions](../../package/codex-plugin/bash-limit/README.md#restore-a-missing-installation)
+in a terminal outside Codex.
+The user configuration already contained both commands and their trust entries.
+
+Codex installed the configured slice at `~/.config/systemd/user/piwork3285273.slice`
+and the helper at `~/.local/libexec/codex-bash-limit`.
+The [budget decision](../decision/codex-shell-worker-limits.md) records the live values.
+The hashes of `~/.codex/hooks.json` and `~/.codex/config.toml` stayed unchanged.
+The running daemon returned five enabled and trusted entries for both the project and the current thread.
+
+For later [budget changes](../../package/codex-plugin/bash-limit/README.md#change-the-budget),
+edit the installed unit and run the helper's `--apply` command outside Codex.
+A changed file can block Codex shell commands until the running limits match.
+
+## Optional workaround without automatic limits
+
+Use this only if intentionally disabling automatic limits.
 
 In `/hooks`,
 open each event and press Space on the matching enabled command to turn it off.
@@ -32,7 +51,7 @@ Check that both entries now show disabled.
 Run a shell command and check its output as well as the absence of the error.
 This is a user setting across workspaces.
 It preserves the hook definitions and trust records.
-It also leaves shells without the old automatic limit.
+It leaves shells without the automatic limit.
 Keep using the per-command scopes in [the command rules](../../AGENTS.md#hazardous-commands).
 
 The equivalent change in `~/.codex/config.toml` puts the following line beside `trusted_hash`
@@ -132,30 +151,33 @@ swap and task limits all read `infinity`.
   so exit 0 establishes launch and exit only.
 - The rebuilt helper accepted disposable control files matching the recorded limits,
   and a rewritten Bash command wrote its PID to the test membership file.
-  Live kernel enforcement remains untested.
+- After the repair at 2026-12-13T09:48:14-05:00,
+  Codex repeated the session start and two calls with the installed helper.
+  Both `workspace-write` and `danger-full-access` runs reported all three limiter calls completed.
+  Each run also traced five successful Node exits.
+  Both commands in each run reported the real `piwork3285273.slice/codex` membership and all four parent controls.
+  A direct command in the original thread joined the same child.
+  The checks measured membership and the configured kernel limits without forcing resource exhaustion.
+- A separate disposable home changed only the configured CPU quota from `2400%` to `2399%`.
+  The running quota stayed at `2400000 100000` in `cpu.max`.
+  The session hook failed with exit 2 and both Bash calls blocked before printing a marker.
+  The diagnostic named the absolute executable and the slice for `--apply`.
 
 ## What does not work
 
 Installing just the binary risks turning a warning into a blocked shell.
-The rebuilt `--hook` returned 2 against the missing slice.
-Pointing it at `agent-work.slice` also returned 2 with the following diagnostic.
+During diagnosis the October helper returned 2 against the missing slice.
+It also refused the separate `agent-work.slice`.
+That version compared the live controls against constants in the executable.
 
-```text
-# codex-bash-limit stderr
-Codex worker limits: Worker control memory.max must be 4294967296; restore the systemd slice configuration.
-```
-
+The [current helper](../../package/codex-plugin/bash-limit/src/limits.rs)
+compares the controls with the [installed unit](../../package/codex-plugin/bash-limit/src/budget.rs).
 `package/codex-plugin/bash-limit/src/protocol.rs:62` checks the parent before issuing a rewrite.
-`src/limits.rs:29` in that package requires specific controls.
 [`pre_tool_use.rs:284`][block] treats exit 2 with a reason as blocking for this synchronous hook.
 
 ```rust
 // package/codex-plugin/bash-limit/src/protocol.rs:62
 crate::limits::verify(parent)?;
-// package/codex-plugin/bash-limit/src/limits.rs:30
-("memory.max", "4294967296"),
-("memory.swap.max", "0"),
-("pids.max", "2048"),
 // codex-rs/hooks/src/events/pre_tool_use.rs:287
 should_block = true;
 ```
