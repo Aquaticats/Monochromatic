@@ -307,7 +307,8 @@ fn a_mount_standing_at_the_checkout_path_is_a_finding_about_the_mount() {
         "{line}"
     );
     assert!(line.contains("another Git repository on ZFS"), "{line}");
-    assert!(line.contains("findmnt --mountpoint"), "{line}");
+    assert!(line.contains("lsattr -d"), "{line}");
+    assert!(!line.contains("findmnt"), "{line}");
     assert!(!line.contains("what the boot does"), "{line}");
 }
 
