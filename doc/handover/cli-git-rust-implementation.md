@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## Start here for the wrapper and shadows at 2026-12-13T23:16:42+00:00
+## Start here for the wrapper and shadows at 2026-12-13T23:29:22+00:00
 
 Codex verified the installed Git and Cargo releases with contributions from Pi on DeepSeek.
 This handover is open for owner review.
@@ -29,7 +29,7 @@ This handover is open for owner review.
 
 The checkout is live at `/home/user/Monochromatic`.
 Do not run the migration again.
-The [cutover record][checkout-page] covers the two worktree trials,
+The [cutover record][checkout-page] covers the three worktree trials,
 space measurements and the rollback procedure.
 The private record is at `~/.local/state/monochromatic-dev/zfs-cutover-20261213T205526Z/`.
 Keep the original checkout in root custody and its separate home snapshot.
@@ -41,11 +41,29 @@ Leave these edits to their owners.
 
 The [event daemon][zed-operator] and the boot gate are enabled.
 The checkout mount is private and the live probe passed.
-Both test mounts and their unmounts returned matching receipts under [enforcing profiles][guest-policy].
+All three mounts and their unmounts returned matching receipts under [enforcing profiles][guest-policy].
 The key helper and Cargo cleanup are running again.
 The Git service answered.
 The [guest switch and rollback][kept-tree] remain the recovery reference.
 For rollback [withdraw the verified drop-in first][cancel-stop] while the mount is active.
+
+### Installed Git release
+
+The [published client and handler][deployed-git] are at `0.6.1-alpha.99`.
+The x86-64 binary and the running commit service matched the attested download.
+The last real worktree removal succeeded on its first attempt with 118 verified same-second LFS images.
+The pool is healthy and the clone parent has no remaining child.
+The slot records for the three completed tests are deliberately retained.
+
+The Git-only lock update is complete at `56e138a98a`.
+Skip its immediate parent `4e5c1bf599` when selecting a checkout for installation.
+An editor refusal left that intermediate commit with the previous digest.
+A fresh worktree used the older committed `rumdl` pin in the shared tool directory.
+After the trial the frozen installer restored the working checkout's version.
+The binary and tool registry matched the pre-migration snapshot.
+The local `rumdl` edit remains uncommitted.
+
+[deployed-git]: ../runbook/zfs-checkout-migration-and-boot-setup.md#published-client-and-handler-verification
 
 ### Remaining workstation checks
 
@@ -59,7 +77,7 @@ For rollback [withdraw the verified drop-in first][cancel-stop] while the mount 
   A mounted checkout hides the immutable directory underneath.
   A missing slot after a successful removal can have a valid root record.
   Keep the record and use a fresh name for the next clone.
-- The released `0.6.1-alpha.98` client refused two clean Git LFS images during removal.
+- The earlier `0.6.1-alpha.98` client refused two clean Git LFS images during removal.
   The change in `ae3f65f693` passed on the second clone with the very same index and mount.
   It keeps the refusal when the original index cannot separate the timestamps or a field differs.
   Check `git -C <worktree-path> status` before retrying an inconclusive removal.
@@ -110,8 +128,9 @@ For rollback [withdraw the verified drop-in first][cancel-stop] while the mount 
 - `toolchain.lock.json` pins Cargo `0.1.5-alpha.49`,
   mpm `0.2.7-alpha.48`,
   pnpm `0.1.3-alpha.10` and search `0.2.3-alpha.12`.
-  The Git and Cargo release rows in `8e4bf6f9cc` match all six archive URLs,
-  checksums and workflow attestations.
+  All four installed shadows reported the expected versions after the checkout switch.
+  The earlier release rows in `8e4bf6f9cc` cover Cargo and the previous Git version.
+  The newer Git pin and archive evidence are recorded above.
   Keep the [archive checks][shadow-archives] on both Linux architectures and both C libraries.
   The independent local `rumdl` change remains outside the commit.
 - Cargo includes the [grouped base reads][grouped-reader],
@@ -122,7 +141,9 @@ For rollback [withdraw the verified drop-in first][cancel-stop] while the mount 
   The [performance decision][judgment] allows an unused private directory after a killed install.
 - No release is running.
   Keep planned changes together under [the release timing rule](../../AGENTS.md#when-to-release).
-  The [OVH worker][compute] was retired after the optimized Git and Cargo checks.
+  The [OVH worker][compute] was retired after the Git removal checks.
+  Nextest passed 146 focused tests and all 312 source checks.
+  The workstation passed six Btrfs tests and four slot tests.
   The [Dylint failure][dylint-blocker] is separate from the passing Clippy check.
 
 [guest-policy]: ../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md

@@ -73,7 +73,7 @@ Do not repeat the migration or roll back the home dataset.
 - The readiness gate and private propagation service are active.
   The startup probe passed and the checkout shares the pool's loaded encryption key.
   The installed scripts matched their guest counterparts before ZED started at 22:16 UTC.
-  Two fresh worktrees mounted through the handler.
+  Three fresh worktrees mounted through the handler across the two installed releases.
   The unmount receipts reported completion.
   The private origins and staging records disappeared after removal.
   A retained root-owned record for a removed slot is expected.
@@ -96,9 +96,10 @@ all registered worktrees and both recovery sources remain.
 
 The two values measure different things.
 Neither is the space freed across the whole pool while the original and snapshots are retained.
-The live clones wrote 809,377,792 and 322,621,440 bytes after dependency repair and trash cleanup.
-Both readings include background work.
-Two observations cannot set a retention budget.
+The first two live clones wrote 809,377,792 and 322,621,440 bytes after dependency repair and trash cleanup.
+The published release trial below wrote 322,162,688 bytes.
+All three readings include background work.
+Three observations cannot set a retention budget.
 
 The first unforced removal under `0.6.1-alpha.98` refused a clean Git LFS path.
 A normal `git status` refreshed the index without changing its staged entries.
@@ -109,6 +110,45 @@ The client built from the changes in `ae3f65f693` removed the same clone without
 The index digest and timestamps were identical at both attempts.
 Both hourly snapshots and every original registration remained.
 The [AppArmor record][event-policy-record] describes the remaining limits on private namespace checks.
+
+### Published client and handler verification
+
+[Release 0.6.1-alpha.99][git-99] includes the fix.
+Codex checked the published checksums,
+GitHub asset digests and build attestations for both GNU Linux archives against commit `65da8e0191`.
+The checkout and global commands,
+the running commit service and the root handler used the same x86-64 executable.
+Its SHA-256 was `33c7e64cb2bfb18951419abcd8ae70d81bb36a3f5e259d25e14b6c3bc8a3a1dc`.
+
+With no clones or outstanding requests,
+Codex installed a root-owned copy beside the handler,
+verified its hash,
+ownership and mode and exchanged the two files atomically.
+The daemon stayed in enforce mode with the same PID and the event link retained its target.
+The old executable stayed available until the live test succeeded.
+A copy remains in the private cutover record.
+
+The released client added a detached worktree and ZED returned a matching mount receipt.
+Of 1,746 image candidates,
+118 had a modification time in the same second as the index.
+Their combined 23,818,094 bytes matched the committed LFS sizes and SHA-256 values.
+The nearest file preceded the index by 13,999,948 nanoseconds.
+The worktree's own package links resolved and its local Oxlint ran.
+The index checksum and times stayed unchanged through the last check.
+The first `git worktree remove` succeeded without force.
+A matching unmount receipt,
+absence of the test dataset and private origin,
+empty staging and all 29 original registrations confirmed removal.
+
+The final report had 31 passes,
+three retained slot records,
+one covered directory and one unknown backup result.
+There were no unresolved requests.
+Each of these findings is explained above or in the [snapshot runbook][sanoid-live].
+Keep the post-boot checks separate from the live test.
+
+[git-99]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.99
+[sanoid-live]: zfs-sanoid-coverage-and-the-space-guard.md#workstation-coverage-on-2026-12-13
 
 ## What this page changes
 

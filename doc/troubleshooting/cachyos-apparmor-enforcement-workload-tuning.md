@@ -5769,7 +5769,7 @@ Owner review is open.
 
 The checkout moved during the owner's window.
 The [cutover record](../runbook/zfs-checkout-migration-and-boot-setup.md#workstation-cutover-on-2026-12-13)
-covers two successful live mount and removal cycles.
+covers three successful live mount and removal cycles.
 Use durable additions for known recurring operations.
 Keep the scope tied to the path and access that the operation needs.
 
