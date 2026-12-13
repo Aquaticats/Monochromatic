@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## Start here for the wrapper and shadows at 2026-12-13T16:31:13+00:00
+## Start here for the wrapper and shadows at 2026-12-13T16:50:24+00:00
 
 Codex checked the installed tools and the source changes with contributions from Pi on DeepSeek.
 This is a working handover.
@@ -30,7 +30,10 @@ Owner review remains open.
   The [workstation check][checkout-page] found the checkout still on shared home storage.
   The dedicated datasets and root handler are absent.
   The installed doctor exits zero here while saying it could answer no route check.
-  Finish proving the empty mount directory and rollback in the guest.
+  The [guest switch and rollback][kept-tree] now preserve both trees.
+  The installed doctor distinguished an empty immutable directory from a cleared flag.
+  The workstation check still saw active processes inside the checkout.
+  Use the updated [switch instructions][checkout-page] from outside the checkout.
   Before the switch inventory other work and push the participating changes.
   The owner chooses when to close sessions for the move and separately chooses any reboot.
   The agent checks for open files and runs the authorized migration in that window.
@@ -108,6 +111,7 @@ Owner review remains open.
 [owner-answers]: ../decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md
 [checkout-policy]: ../troubleshooting/kopia-skips-the-checkout-and-an-explicit-snapshot-restores-no-files.md
 [checkout-page]: ../runbook/zfs-checkout-migration-and-boot-setup.md
+[kept-tree]: ../troubleshooting/git-zfs-migration-leaves-the-original-checkout-writable-while-unmounted.md
 [split-result]: the-split-of-the-git-wrapper-handed-to-another-model-for-three-days.md
 [compute]: ../decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md
 
