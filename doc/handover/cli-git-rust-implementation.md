@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## Start here for the wrapper and shadows at 2026-12-13T20:50:51+00:00
+## Start here for the wrapper and shadows at 2026-12-13T23:16:42+00:00
 
 Codex verified the installed Git and Cargo releases with contributions from Pi on DeepSeek.
 This handover is open for owner review.
@@ -25,61 +25,51 @@ This handover is open for owner review.
 [zed-operator]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
 [snapshot-read]: ../troubleshooting/apparmor-git-cannot-read-the-commit-in-an-hourly-checkout-snapshot.md
 
-### Hand off outside the checkout at 2026-12-13T20:50:51+00:00
+### The workstation switched to ZFS on 2026-12-13
 
-The workstation is prepared for the owner to choose a maintenance window.
-It has not switched datasets.
-The published wrapper and handler passed the guest checks.
-The released `0.6.1-alpha.98` messages predate the recovery advice in `73208a8432`.
-For a stopped removal,
-use `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>` from the original checkout
-after all removal processes have ended.
-Two force flags can stop a shell holding the clone.
-Use no forced removal to prepare this switch.
+The checkout is live at `/home/user/Monochromatic`.
+Do not run the migration again.
+The [cutover record][checkout-page] covers the two worktree trials,
+space measurements and the rollback procedure.
+The private record is at `~/.local/state/monochromatic-dev/zfs-cutover-20261213T205526Z/`.
+Keep the original checkout in root custody and its separate home snapshot.
+The owner authorized removal only of 48 verified nested copies on the new dataset.
+The seven top-level peers and 29 registrations stayed.
+All prior Git changes survived,
+including one unresolved merge.
+Leave these edits to their owners.
 
-The original Codex process itself held the checkout.
-Changing directory in a single command leaves its parent where it was.
-Resume the session with its working root outside the checkout and start every migration command there.
-The user chooses when to close sessions and when the move can begin.
-Read the repository guidance,
-[checkout runbook][checkout-page] and [host setup decision][zed-operator] again before changing the workstation.
-Write the operation log outside both trees.
-If processes still hold the checkout,
-report their names and stop before changing mounts.
-Do not remove or commit unrelated work to obtain an empty status.
-Recheck registrations,
-open files and the snapshot before and after the move.
-Leave the old tree available for rollback.
-A reboot requires a separate owner decision.
+The [event daemon][zed-operator] and the boot gate are enabled.
+The checkout mount is private and the live probe passed.
+Both test mounts and their unmounts returned matching receipts under [enforcing profiles][guest-policy].
+The key helper and Cargo cleanup are running again.
+The Git service answered.
+The [guest switch and rollback][kept-tree] remain the recovery reference.
+For rollback [withdraw the verified drop-in first][cancel-stop] while the mount is active.
 
-### Prepare the workstation switch
+### Remaining workstation checks
 
-- Git and its running commit service match the published `0.6.1-alpha.98` binary.
-  The workstation still uses the shared home dataset.
-  The dedicated datasets and root handler are absent.
-  The installed doctor exits zero and says it could answer no route check.
-  The [guest switch and rollback][kept-tree] preserve both trees.
-  Run the [switch instructions][checkout-page] from outside the checkout.
-  While the mount is active [withdraw the verified drop-in first][cancel-stop] for rollback.
-- Every registered worktree head was reachable from a remote tracking ref.
-  The main checkout and 16 existing linked worktrees had local changes.
-  One has unresolved merge entries.
-  Do not finish those merges or discard edits.
-  The temporary verification and Pi worktrees have been retired.
-  Recheck the remaining registrations and the current remote before the move.
-  The account-level process inventory found 20 holders including Codex,
-  the editor and its language services.
-  Some processes could not be inspected as that account.
-  The owner closes sessions in a window the owner chooses.
-  Confirm no open files using the privileged check in the runbook and verify the copies before switching.
-  The owner separately chooses any reboot.
-- The [guest permission set][guest-policy] is installed permanently.
-  The [private mount test][private-loss] with another account preserved its snapshot,
-  including when its owner disabled inspection.
-  Some namespaces remained unreadable.
-  Recheck the scripts before starting the disabled workstation daemon.
-  The [cutover assignment][zed-operator] gives the agent startup,
-  verification and rollback during that window.
+- The owner chooses whether and when to reboot.
+  On that boot verify the current boot ID,
+  encryption key,
+  mount source,
+  private propagation,
+  probe,
+  gate and ZED.
+  A mounted checkout hides the immutable directory underneath.
+  A missing slot after a successful removal can have a valid root record.
+  Keep the record and use a fresh name for the next clone.
+- The released `0.6.1-alpha.98` client refused two clean Git LFS images during removal.
+  The change in `ae3f65f693` passed on the second clone with the very same index and mount.
+  It keeps the refusal when the original index cannot separate the timestamps or a field differs.
+  Check `git -C <worktree-path> status` before retrying an inconclusive removal.
+  For an interrupted removal,
+  wait for the child processes to finish and inspect the files with
+  `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>` from the original checkout.
+  Two force flags can end eligible processes.
+- The [private mount check][private-loss] can miss confined holders.
+  The service and client check independently.
+  A report of unreadable namespaces requires attention even after a successful unmount.
 - The [staging rules][staging-rules] keep an interrupted removal's claim if the cache device changed.
   In the guest the matching case cleared all four names including the temporary copy.
   The released `cancel-worktree-removal` restored both unmounted clones whose staging evidence had cleared.
@@ -103,12 +93,12 @@ A reboot requires a separate owner decision.
   After the allowance is spent a waiting clone without an answer can still get one.
   Other work stays marked for an eligible event after expiry.
   No timer wakes an idle machine for this.
-- Before relying on a replacement dataset,
-  verify [Sanoid coverage](../runbook/zfs-sanoid-coverage-and-the-space-guard.md).
-  The [Kopia job][checkout-policy] excludes the checkout.
-  [Permanent snapshot reads][snapshot-read] let Git verify both hourly copies and their reference connectivity.
-  Current off-machine coverage remains unverified.
-  Measure storage on the workstation pool once the checkout has its own dataset.
+- [Sanoid](../runbook/zfs-sanoid-coverage-and-the-space-guard.md#workstation-coverage-on-2026-12-13)
+  took two hourly snapshots of each new dataset.
+  The [Kopia policy][checkout-policy] still excludes this checkout.
+  The [permanent snapshot reads][snapshot-read] concern the older home snapshots.
+  No off-machine backup of current changes is confirmed.
+  Use a representative history of snapshots and clone lifetimes before revising retention.
 
 - The [live removal test][wrapper-checks] for issue 6648 is recorded under
   **Remove a merged worktree while the real service is removing it**.
@@ -7504,43 +7494,12 @@ with Clippy 64 s at status 0,
 as `package/git-policy/cli/doc/the-gate-after-the-release-of-0.6.1-alpha.67-2026-12-07.md` reports.
 The newest three gates each ended status 0.
 
-This workstation is not on the route.
-Its path's nearest mount is `/home`,
-whose source is `zpcachyos/ROOT/cos/home`,
-and no mount stands at the checkout path:
-`findmnt --target /home/user/Monochromatic` answered that target and source,
-`findmnt --mountpoint /home/user/Monochromatic` answered nothing,
-`git worktree list --porcelain` counted 53 registrations,
-and `ls -A /home/user/Monochromatic/.claude/worktrees` counted 54 folders,
-all at 2026-12-07T11:28:09-05:00.
-Nothing of the route is installed:
-the two units,
-the checkout record and the root-owned program are each absent,
-at `/etc/systemd/system/reconcile-git-worktree-clone-mounts.service`,
-`/etc/systemd/system/checkout-propagation.service`,
-`/var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json`,
-and `/usr/libexec/monochromatic-git-policy-cli`.
-The runbook `doc/runbook/zfs-checkout-migration-and-boot-setup.md` is unrun:
-nothing it installs stands on this machine.
-The migration runs while no process has the checkout open,
-by `doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
-"The moments everything stops";
-since that record's "Two answers of 2026-12-07",
-the owner chooses the moment and closes every session,
-the agent runs the migration on the owner's word,
-and the host setup's named commands are the agent's with `sudo --non-interactive`,
-each logged with its output and its undo.
-No session runs a ZFS command on this host without the owner's own words.
+The December 7 workstation inventory was superseded by the [December 13 cutover][checkout-page].
+The agent completed the migration and live tests in the window the owner opened.
+The owner still decides the following items.
 
-The owner decides,
-and each of these waits on the owner's word:
-
-- the moment of the migration,
-  and whether and when this machine reboots:
-  the decision record's "The moments everything stops" has the agent tell the owner the moment is ready,
-  the owner choose it,
-  and a reboot stay the owner's to choose,
-  and the owner's answer of 2026-12-07 has the owner close every session;
+- whether and when to reboot the workstation,
+  after a separate check for active sessions and unsaved work,
 - that the release carrying the six pieces is qualified,
   since only the owner declares a release qualified,
   as `doc/planning/cli-git-zfs-step-23-host-kernel-qualification-run.md` says of itself under its title,
@@ -7576,13 +7535,7 @@ the mount and unmount waits,
 where `PROVISIONAL_MOUNT_REQUEST_DEADLINE` is a typed 30,000 ms,
 at `worktree_clone_mount_protocol/mount_request_wait.rs:66`,
 and step 9's unmount has no constant of its own;
-step 22's storage half,
-which runs after the migration,
-as `doc/planning/cli-git-zfs-worktree-implementation-plan.md` records,
-under "Step 22:
-The measurements that size waits and retention",
-and has not run,
-as the survey page records under "Step 22" in its sentence "The storage half has not run.";
+step 22's retention estimate after the first [live storage readings][checkout-page],
 and whether the three forced waits stand,
 which are the session's picks with the owner's veto open,
 at `worktree_clone_forced_removal/forced_arm_numbers.rs:66` and `:89` and `:163` and `:195`,
@@ -7593,16 +7546,10 @@ For each,
 a wait bounded by progress or read from the program that owns it comes before a typed number,
 and a number that stays cites a guest measurement beside it.
 
-The order the rest goes in:
-the alpha that carries the six pieces,
-`monochromatic-git-policy-cli-v0.6.1-alpha.62` or newer,
-installed with the root-owned program and the units;
-then step 22's storage half;
-then the migration on the owner's word with every session stopped,
-and the units and the record after it;
-then a reboot the owner chooses;
-then step 23's qualification and the owner's sentence;
-then a person's add.
+The remaining sequence is the owner's chosen reboot,
+the boot checks and step 23 qualification.
+Only the owner can declare that qualification.
+The live worktree checks record actual mount and removal behavior on the existing boot.
 
 Held behind the route:
 `gh issue list --label 'blockedBy:zfs-route' --state open --json number --jq length` answered 20,

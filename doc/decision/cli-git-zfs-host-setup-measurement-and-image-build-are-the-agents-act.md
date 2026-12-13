@@ -100,6 +100,9 @@ check a real request through the installed handler,
 and restore the previous state if the start or delivery fails.
 The owner still chooses when to close sessions and whether to reboot.
 
-Codex recorded this answer.
-The workstation activation and its verification remain open in the
-[checkout runbook](../runbook/zfs-checkout-migration-and-boot-setup.md).
+The owner started the window on 2026-12-13.
+The agent enabled ZED,
+verified a real mount and unmount and kept the service enabled.
+The [workstation record](../runbook/zfs-checkout-migration-and-boot-setup.md#workstation-cutover-on-2026-12-13)
+covers the two retained recovery sources and the exact scope of the owner's cleanup decision.
+The reboot remains a separate choice.

@@ -1002,6 +1002,31 @@ Actual billing and owner review remain open.
 
 [reboot-work]: ../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md
 
+## Git worktree removal on 2026-12-13
+
+Codex requested one hourly `c3-32` in BHS5 at 22:36:00 UTC.
+The Kubernetes worker offered 15,770 millicores and 30,199,696 KiB of allocatable memory.
+The test pod requested 13 CPUs and 21 GiB.
+It had no service account token and used one disposable build directory.
+A first connection closed while the worker was joining.
+A retry on the same worker succeeded.
+
+The regression reproduced the Git LFS refusal before the change.
+The final Nextest runs passed 146 selected tests and all 312 source checks.
+Clippy passed on all targets.
+The same test executable passed the six Btrfs checks and four slot checks on the workstation.
+Codex verified the transferred executable's digest before running it.
+The [live comparison](../runbook/zfs-checkout-migration-and-boot-setup.md#space-and-removal-checks)
+used a separate client from the same build directory.
+
+The namespace disappeared at 23:05:54 UTC.
+Kubernetes and OVH reported zero nodes,
+pools and persistent claims by 23:07:13 UTC.
+The 1,873 seconds from request to observed retirement add an estimated CAD 0.3546
+at the recorded hourly rate of CAD 0.68164.
+The cumulative estimate is CAD 16.7891 before tax.
+Only the provider invoice establishes the charge.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty

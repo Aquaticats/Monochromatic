@@ -5764,3 +5764,99 @@ The read of the home dataset's key status still returned `available`.
 This does not test a reboot.
 To undo this change remove just that read from the local file and repeat the cache-writing reload.
 Owner review is open.
+
+## Workstation activation and repository tests on 2026-12-13
+
+The checkout moved during the owner's window.
+The [cutover record](../runbook/zfs-checkout-migration-and-boot-setup.md#workstation-cutover-on-2026-12-13)
+covers two successful live mount and removal cycles.
+Use durable additions for known recurring operations.
+Keep the scope tied to the path and access that the operation needs.
+
+### Git and the staged copy
+
+The staging mount was inside a root-owned directory with traversal alone for the checkout account.
+The first comparison as the account failed while Git LFS created a numeric temporary file.
+The following additions to `/etc/apparmor.d/local/git` let the comparison finish.
+
+```apparmor
+owner /mnt/checkout-migration/checkout/{,**} r,
+owner /mnt/checkout-migration/checkout/.git/lfs/tmp/[0-9]* rw,
+```
+
+The encrypted Btrfs tests exposed another repeated case.
+The audit log recorded six denials creating the six fixture repositories' own `.git` directories.
+The permanent rule confines both ends of hard links to the fixture root.
+
+```apparmor
+owner /mnt/encrypted/temp/agent/cli-git-btrfs-fixtures/** rwlk -> /mnt/encrypted/temp/agent/cli-git-btrfs-fixtures/**,
+```
+
+The fixture root belongs to the checkout account and has mode `0700`.
+All six tests passed on the same filesystem after loading the profile.
+The final local file's SHA-256 was `18b69b89afaf26590bedb40b373a57fc6e0e63cf77c827b04f5cf33b87ca840f`.
+
+### Sanoid rehearsals
+
+The following owner rules in `/etc/apparmor.d/local/sanoid` cover the dated migration rehearsals.
+They separate configuration reads from writes to disposable cache and run files.
+The local file's SHA-256 was `8a5ba7845cc78d2736b4b9ca3056caa8fed65365084d2d54428544de453c5812`.
+
+```apparmor
+owner /home/user/temp/agent/zfs-workstation-cutover-????-??-??T??????Z/keep/sanoid-candidate/{sanoid.conf,sanoid.defaults.conf} r,
+owner /home/user/temp/agent/zfs-workstation-cutover-????-??-??T??????Z/keep/sanoid-candidate/cache/{,*} rw,
+owner /home/user/temp/agent/zfs-workstation-cutover-????-??-??T??????Z/keep/sanoid-candidate/run/{,*} rwk,
+```
+
+### ZFS account lookup and event delivery
+
+The first `zfs allow` command returned zero despite an account lookup error.
+The expected account was missing on readback.
+With this addition to `/etc/apparmor.d/local/zfs`,
+the same operation granted the named account the intended permissions.
+
+```apparmor
+  /etc/{nsswitch.conf,passwd} r,
+```
+
+Always inspect `zfs allow "$dataset"` and `zfs allow "$parent"`.
+Compare the local and descendant grants separately.
+The local profile's SHA-256 was `97d27b6e994f392560e78303c86a5dd67c85900abafa99c6018c6570b72e445d`.
+
+The live ZED process attempted four reads of each directory below.
+The following addition to `/etc/apparmor.d/local/zed` gives it directory reads.
+Its updated SHA-256 was `cbc8c66c2b7174cffddd2573c62cfd03f889d66a6ccbca3763d25ed4f183cf61`.
+
+```apparmor
+  @{sys}/module/zfs/{features.pool,properties.pool,properties.vdev,properties.dataset}/ r,
+```
+
+ZED stayed active and enabled with the same PID during the reload.
+The live clients received matching mount and unmount receipts.
+ZED still has no controlling terminal.
+The handler can encounter disconnected paths and confined peers during private mount checks.
+An incomplete scan can miss a mount.
+The workstation grants no general read of other applications' processes to the event scripts.
+
+### Verification and reversal
+
+Codex checked each new rule inside its full profile offline,
+preserved the previous local file and used a checked same-directory exchange.
+Each installed file was `root:root` with mode `0644`.
+For the affected profile only,
+replace `git` with the profile name in this check.
+
+```bash
+# /etc/apparmor.d/git
+name=git
+sudo --non-interactive apparmor_parser --replace --skip-read-cache --write-cache --show-cache "/etc/apparmor.d/$name"
+sudo --non-interactive apparmor_parser --skip-kernel-load --show-cache "/etc/apparmor.d/$name"
+sudo --non-interactive grep --line-regexp "$name (enforce)" /sys/kernel/security/apparmor/profiles
+```
+
+The second parse should report a cache hit.
+The private cutover log records the commands and rollback for each change.
+For a rollback compare the current hash first and preserve any later edits.
+Keep permissions needed by the active handler until delivery has been safely withdrawn.
+Restore the prior local file for the affected profile,
+reload it and verify both the label and the workload.

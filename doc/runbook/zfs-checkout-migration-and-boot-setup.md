@@ -2,7 +2,8 @@
 
 Codex verified the [checkout switch and recovery][covered-checkout] in disposable guests
 at 2026-12-13T16:48:07+00:00 with the published Git `0.6.1-alpha.97`.
-The workstation still needs a maintenance window.
+The workstation switched during the owner's window on 2026-12-13.
+See [the live record](#workstation-cutover-on-2026-12-13) before using the procedure.
 The instructions remain open for review.
 The `migration` step in `package/git-policy/cli/e2e/zfs-step-19-guest.ts` first ran on 2026-11-27.
 
@@ -36,6 +37,78 @@ The design this page follows is `doc/planning/cli-git-zfs-worktree-design-propos
 "One-time move and checkout boot protection" and "Boot and shutdown unit",
 with the owner's answers in `doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`
 and `doc/decision/cli-git-zfs-checkout-propagation-repair.md`.
+
+## Workstation cutover on 2026-12-13
+
+The checkout is live at `/home/user/Monochromatic` on `zpcachyos/ROOT/cos/home/monochromatic-git-checkout`.
+The clone parent is `zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets`.
+The private maintenance record is at `~/.local/state/monochromatic-dev/zfs-cutover-20261213T205526Z/`.
+Its README gives the original directory,
+snapshot,
+recorded identities and verification commands.
+Use those records before any recovery.
+Do not repeat the migration or roll back the home dataset.
+
+### What the checks established
+
+- Before the exchange,
+  two privileged holder checks found no open files.
+  The exclusions applied only to the two unrelated desktop FUSE portals.
+  The copy included ignored data and hard links.
+  The transfer covered 4,425,902 entries in 24 minutes 16 seconds.
+  A separate comparison took 35 minutes 26 seconds and reported an empty difference and error stream.
+  ZFS verifies reads against each dataset's own checksums.
+  The comparison established that the paths and bytes in two independently written trees agreed.
+- At 22:11 UTC the original went into root-only custody.
+  Its recovery snapshot is `zpcachyos/ROOT/cos/home@before-checkout-migration-2026-12-13`.
+  Keep both.
+  The immutable flag was checked on the empty directory before mounting over it.
+  A mounted checkout hides that flag from `doctor`.
+- All 29 Git registrations and 149 administration file digests matched.
+  The 17 worktrees with local changes retained them,
+  including the unresolved merge.
+  Connectivity checks passed.
+  The tracked,
+  untracked and ignored status inventories matched after the switch and again after cleanup.
+- The readiness gate and private propagation service are active.
+  The startup probe passed and the checkout shares the pool's loaded encryption key.
+  The installed scripts matched their guest counterparts before ZED started at 22:16 UTC.
+  Two fresh worktrees mounted through the handler.
+  The unmount receipts reported completion.
+  The private origins and staging records disappeared after removal.
+  A retained root-owned record for a removed slot is expected.
+  Never delete it to clear a diagnostic.
+- The owner still chooses the first reboot.
+  Follow [the post-boot checks](#after-the-boot) on that boot.
+  The live checks above cover activation on the existing boot.
+
+### Space and removal checks
+
+After verification the owner requested removal of exactly 48 duplicate nested directories in 13 linked worktrees.
+The comparison covered 1,169,250 regular files by SHA-256,
+owner and mode.
+The 448 differing link texts pointed at the same package locations.
+All seven top-level peers,
+all registered worktrees and both recovery sources remain.
+
+- The apparent size measured by `du` fell from 312,867,099,686 to 178,022,533,925 bytes.
+- ZFS `referenced` fell from 243,999,559,680 to 136,501,092,352 bytes after settlement.
+
+The two values measure different things.
+Neither is the space freed across the whole pool while the original and snapshots are retained.
+The live clones wrote 809,377,792 and 322,621,440 bytes after dependency repair and trash cleanup.
+Both readings include background work.
+Two observations cannot set a retention budget.
+
+The first unforced removal under `0.6.1-alpha.98` refused a clean Git LFS path.
+A normal `git status` refreshed the index without changing its staged entries.
+A second removal succeeded.
+The next clone had 179 image candidates written in the index's own second.
+The installed client again refused an LFS image.
+The client built from the changes in `ae3f65f693` removed the same clone without force or an intervening index refresh.
+The index digest and timestamps were identical at both attempts.
+Both hourly snapshots and every original registration remained.
+The [AppArmor record][event-policy-record] describes the remaining limits on private namespace checks.
 
 ## What this page changes
 
@@ -194,14 +267,15 @@ The [host setup decision][who] records the division of work.
     cd -- "$HOME"
     set -euo pipefail
     checkout="$HOME/Monochromatic"
-    stage=/mnt/checkout-migration
+    stage_guard=/mnt/checkout-migration
+    stage="$stage_guard/checkout"
     home_dataset=zpcachyos/ROOT/cos/home
     dataset="$home_dataset/monochromatic-git-checkout"
     test -d "$checkout"
     test ! -L "$checkout"
     test "$(findmnt --noheadings --output SOURCE --target "$checkout")" = "$home_dataset"
-    test ! -e "$stage"
-    test ! -L "$stage"
+    test ! -e "$stage_guard"
+    test ! -L "$stage_guard"
     sudo --non-interactive --validate
     status=0
     holders=$(sudo --non-interactive lsof +D "$checkout" 2>&1) || status=$?
@@ -217,6 +291,11 @@ The [host setup decision][who] records the division of work.
     including an unreadable path or a failed privilege check.
     Exit 1 can mean an empty selection or an error.
     Never rely on the exit code alone.
+    On the workstation `lsof` could not inspect two desktop FUSE portals.
+    After checking their mountpoints were external to the checkout,
+    the run used `-nP -e /run/user/1000/gvfs -e /run/user/1000/doc` before `+D`.
+    Verify the exclusions again before reuse.
+    Test the command against a known holder and repeat the empty check immediately before the exchange.
     If the paths differ from this installation,
     reconcile them with the saved checkout record before proceeding.
 
@@ -292,11 +371,18 @@ The [host setup decision][who] records the division of work.
 
 Create the checkout dataset once at the unused staging path.
 Keep `canmount=noauto` until the empty directory is protected.
+Keep the staging mount inside a directory owned by root.
+Give the checkout account traversal alone on that directory so Git can verify the copy.
 The explicit mount supplies the destination for the copy.
 The unmounted container supplies `mountpoint=legacy` to its clones.
 
 ```bash
 # doc/runbook/zfs-checkout-migration-and-boot-setup.md
+test "$(stat --format='%u:%g:%a' /mnt)" = 0:0:755
+sudo --non-interactive mkdir --mode=0700 -- "$stage_guard"
+sudo --non-interactive setfacl --modify="u:$(id --user):--x" "$stage_guard"
+sudo --non-interactive getfacl --numeric --absolute-names "$stage_guard"
+sudo --non-interactive mkdir --mode=0700 -- "$stage"
 sudo --non-interactive zfs create -o canmount=noauto -o mountpoint="$stage" -o snapdir=disabled "$dataset"
 sudo --non-interactive zfs mount "$dataset"
 test "$(findmnt --noheadings --output SOURCE --mountpoint "$stage")" = "$dataset"
@@ -356,7 +442,7 @@ An extra file on the copy must appear in the report and must be investigated.
 ```bash
 # doc/runbook/zfs-checkout-migration-and-boot-setup.md
 changes=$(sudo --non-interactive rsync "${copy_options[@]}" --dry-run --checksum \
-  --itemize-changes --delete "$checkout/" "$stage/")
+  --modify-window=-1 --itemize-changes --delete "$checkout/" "$stage/")
 printf '%s\n' "$changes"
 test -z "$changes"
 /usr/bin/git --no-optional-locks -C "$stage" fsck --no-progress --connectivity-only
@@ -520,6 +606,9 @@ For a completed switch with the new dataset still mounted,
 detach the nested mounts first.
 Keep the copy for recovery.
 The staging path must be unused and empty if it exists.
+The workstation retired both empty staging directories after recording their identities and access lists.
+Recreate the two empty directories with the access checks from **Create the two datasets** if necessary.
+Skip the dataset creation commands during recovery.
 Check that `recovery` and the saved paths still name the run's root-only directory on the home dataset.
 If the shell closed,
 restore the path variables from the maintenance record,
@@ -751,6 +840,12 @@ Two files carry the route's names for a person and for root:
   It writes `/var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json`.
   It refuses before the path's dataset exists,
   so it runs after the switch at the checkout path.
+  Verify the recorded identity and the mode as root and check readability as the checkout account.
+  A restrictive process umask left the live record at `0600`.
+  After checking the contents and root ownership,
+  Codex set that record to `0644` and verified its digest again.
+  A successful `zfs allow` exit also needs a readback of the actual account and scope of every grant.
+  See [the local rules](../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md#workstation-activation-and-repository-tests-on-2026-12-13).
 
 ### Prepare the worktrees folder before the gate runs
 
@@ -1171,10 +1266,9 @@ and `findmnt` confirmed that private clone at the requested slot.
 The workstation remained disabled and inactive.
 At 2026-12-13T19:58:53+00:00 Codex verified the installed scripts against the guest and loaded
 [the permanent local profile][event-policy-record].
-The workstation still reported disabled and inactive.
-Compare the local file digest and the scripts with that record at cutover.
-Check the live daemon label and delivery before relying on this route.
-The owner still chooses the maintenance window and any reboot.
+The workstation was still disabled and inactive at that check.
+The later [workstation cutover](#workstation-cutover-on-2026-12-13) verified delivery with ZED enabled.
+Review the installed scripts and current local rules again after an update.
 
 [event-policy-record]: ../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md#permanent-rules-for-the-installed-event-scripts-at-2026-12-13t1958530000
 
@@ -1216,7 +1310,7 @@ The [registry check][offline-clone] shows how to distinguish them and how to rec
 The [empty directory and rollback test][covered-checkout] at 2026-12-13T16:53:19+00:00
 used a separate account on an encrypted home dataset.
 Its checks replace the old test that ran Git in the exposed original directory.
-On the workstation the owner still chooses a maintenance window and any reboot.
+The workstation has completed the switch and awaits the owner's first reboot.
 
 Codex repeated the migration and rollback on 2026-12-11T20:23:48-05:00.
 The migrated checkout passed the pool,
@@ -1316,12 +1410,7 @@ What the boot arms showed:
   Read `journalctl --boot --unit=zfs-zed.service` for ZED's starts and stops.
   A decision can lack a service field.
   Compare the dataset and time of the change to the handler's report.
-- This page has not been run on this machine:
-  the owner chooses the moment,
-  and the migration,
-  the property changes,
-  the flag and the units wait on that moment,
-  then the agent runs them,
-  by the answers the Status section cites.
+- See [the workstation record](#workstation-cutover-on-2026-12-13) for the live deployment.
+  Preserve both recovery sources and recheck the boot evidence when the owner next reboots.
 
 [event-checks]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md

@@ -13,9 +13,9 @@ effect,
 marks every exclusion for the other snapshotting tools,
 and reports what the space guard can actually prune.
 
-Codex checked the shared home dataset and a disposable restore.
-The future datasets and their coverage remain unverified.
-This procedure is incomplete and unapproved.
+Codex verified the shared home dataset and a disposable restore.
+The [workstation result](#workstation-coverage-on-2026-12-13) covers the two new datasets.
+The procedure remains open for owner review.
 
 This page is the agent's act on the owner's authorisation,
 logged,
@@ -378,11 +378,28 @@ The published root service mounted that same clone again after shutdown.
 The guest kept its trusted records and its existing checkout dataset.
 
 The evidence is unapproved.
-Check new dataset coverage separately after migration.
+The workstation check below covers dataset snapshots separately.
 No current off-machine copy was created or established by this test.
 
 [checkout-policy]: ../troubleshooting/kopia-skips-the-checkout-and-an-explicit-snapshot-restores-no-files.md
 [held-origin]: ../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md
+
+## Workstation coverage on 2026-12-13
+
+The [checkout cutover](zfs-checkout-migration-and-boot-setup.md#workstation-cutover-on-2026-12-13)
+installed the recursive home policy and preserved the prior file at `/etc/sanoid/.before-checkout-cutover-20261213`.
+Only `zpcachyos/ROOT/cos/varcache` needed a new `com.sun:auto-snapshot=false` property.
+Seven other exclusions already had the value locally or by inheritance.
+The timer remained enabled and active.
+
+After removal of the approved nested duplicates,
+a forced cache refresh and read-only snapshot preview named exactly the checkout and clone parent.
+The snapshot-only pass made `autosnap_2026-12-13_22:25:41_hourly` on both.
+A later timer pass supplied `autosnap_2026-12-13_23:00:03_hourly` on each.
+Both checkout snapshots survived the next test clone's removal.
+The recovery original and the separate pre-migration snapshot remain available.
+The Kopia exclusion still applies.
+There is no confirmed remote backup of current checkout edits.
 
 ## What this page does not cover
 
