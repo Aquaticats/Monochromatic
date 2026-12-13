@@ -30,7 +30,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     SweepsFolder,
 };
 use std::io::Write;
-use std::os::unix::fs::OpenOptionsExt;
+use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::PathBuf;
 
 /// What:
@@ -114,6 +114,15 @@ pub fn write_the_mark(folder: &SweepsFolder) -> Result<(), String> {
             ));
         }
     };
+    // A service can inherit a restrictive creation mask. Change only the inode this
+    // writer just created, even if the taker has already removed its name.
+    file.set_permissions(std::fs::Permissions::from_mode(PASS_MARK_MODE))
+        .map_err(|error| {
+            return format!(
+                "the mark {} was created but could not be made readable with mode {PASS_MARK_MODE:04o} ({error})",
+                path.display()
+            );
+        })?;
     // Presence is the meaning, so a body that did not reach the file is reported and the mark stands.
     file.write_all(format!("{PASS_MARK_TEXT}\n").as_bytes())
         .map_err(|error| {
