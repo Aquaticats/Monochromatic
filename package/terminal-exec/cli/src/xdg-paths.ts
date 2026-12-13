@@ -79,7 +79,9 @@ export function stripTrailingSlashes(dir: string,): string {
  ```
  */
 export function userConfigDirectory(): string {
-  /** Only an absolute override is a valid XDG base directory. */
+  /**
+   Only an absolute override is a valid XDG base directory.
+   */
   const configured = process.env
     .XDG_CONFIG_HOME;
   if ((configured !== undefined) && isAbsolute(configured,))
