@@ -1,0 +1,146 @@
+# What dash and the user manager did with the same stale lockfile
+
+At 2026-12-13T06:53:08+00:00 Codex ran the [matched check][capture] for issue 6875.
+This report is unapproved.
+The same stale lockfile exposes the shell error and isolates the change that fixed it.
+The cause of the original Ubuntu test failures is still unknown.
+
+## What the old record can establish
+
+The [original report][original] quotes the shadow's warning about a possible lock error.
+The warning describes what Cargo does **if** it needs to change a lockfile.
+The red invocation in issue 6875 actually ended with `duplicate key` and used a different fixture from the green one.
+The copied control output cannot stand in for the missing capture.
+The merge message for `d3b3e0d611` describes an install step that failed.
+It does not quote Cargo's last error.
+The diff against its first parent lists two Rust files,
+`src/scope_start_mark.rs` and `src/scope_start_mark_tests.rs`,
+the README and two reports.
+The message's count of three source files is incorrect.
+
+## How to reproduce the matched check
+
+- Compare `fdd5066663` with `d3b3e0d611`.
+  An OVHcloud Kubernetes worker ran `mise run //package/cargo-shadow/cli:build:debug` with
+  `CARGO_PROFILE_DEV_DEBUG=0` for both.
+  They declared `0.1.5-alpha.30` in their manifests.
+  These are builds from those commits.
+  Neither was downloaded as an alpha.30 release.
+  The shadow's own `Cargo.lock` had SHA-256
+  `12cd087944bf06e835db878dfffc0f68b0a9b366ae2211f97b4508879d69abcb` in both.
+- On the rented Ubuntu 26.04 guest,
+  `/bin/sh` resolved to `/usr/bin/dash` from `0.5.12-12ubuntu3`.
+  The kernel was `7.0.0-28-generic` and systemd was `259.5-0ubuntu3`.
+  Put each binary on `PATH` as `cargo` ahead of the same Rust `nightly-2026-12-11` installation.
+- In a disposable Git repository create an edition 2024 library called `dash-control`,
+  version `0.1.0`, with no dependencies and an empty `[workspace]` in `package/sample/fixture/Cargo.toml`.
+  Generate `Cargo.lock` with real Cargo offline.
+  Commit the manifest, lockfile and library source.
+  Change only the manifest version to `0.1.1`.
+  Supply the repository's `rust-catalog.toml` from the fixed tree.
+- Restore this same starting tree at the same path before each invocation.
+  Run `cargo check --offline --manifest-path package/sample/fixture/Cargo.toml`.
+  The [capture][capture] keeps the command, binary identity, input hashes, output, exit status and diff for each.
+  The Git configuration warning is common to the runs.
+  The starting commit was identical. Only the successful runs reached lockfile comparison.
+
+## What changed under dash
+
+The parent asked the shell to redirect to descriptor 200.
+The shell printed `sh: 1: Syntax error: Bad fd number`.
+The install failed, the shadow added `--locked` and Cargo exited 101.
+Its last line names `package/sample/fixture/Cargo.lock` and ends with
+`because --locked was passed to prevent this`.
+The raw capture preserves the complete absolute path.
+The stale lockfile stayed intact.
+
+The change to descriptor 9 let the same command finish with exit 0.
+Only the version in the lockfile changed, to `0.1.1`.
+The published `0.1.5-alpha.46`, with the [subsequent descriptor choice][free], produced the same bytes.
+A separate direct check with real Cargo and `--offline --locked` on the stale input exited 101.
+
+## Which process reads the deadline
+
+The worker's nonprivileged pod had a read-only control group mount and no user manager.
+Codex replayed its checksummed nextest archive under the guest's user manager,
+then under the original report's `259.5-0ubuntu3.4` in a rootless Ubuntu container.
+Both ran all eight selected mark tests, filtering out 1,369 others.
+The dash control ran in both.
+Neither run reproduced the two reported test failures.
+
+Both managers accepted a scope with `RuntimeMaxSec=30s`.
+On the patch release a separate scope limited to 500 ms ended `sleep 10` with status 143.
+The user manager reported `Scope reached runtime time limit`.
+A bogus assignment produced `Unknown assignment: BogusProp=1` from `systemd-run`.
+Sending the bogus property over the bus instead produced
+`Call failed: Cannot set property BogusProp, or unknown property.`
+
+The Ubuntu source for `259.5-0ubuntu3.4` explains the distinction.
+`src/shared/bus-unit-util.c:2641` maps the scope assignment to `RuntimeMaxUSec`.
+Line 2904 reports an unknown assignment in the launcher.
+`src/core/dbus-scope.c:79` accepts the bus property.
+`src/core/dbus-unit.c:2688` reports an unknown property at the manager.
+`man/systemd.scope.xml:117` documents the scope setting.
+
+The test `a_command_that_prints_the_launchers_words_runs_once` deliberately runs a command that prints
+`Unknown assignment: RuntimeMaxSec=30s`.
+In `a_start_whose_mark_cannot_be_read_runs_once_and_says_so`,
+a stand-in launcher emits
+`Failed to start transient scope unit: Cannot set property RuntimeMaxUSec, or unknown property.`
+and keeps the pipe open.
+Both lines appear even when both tests pass.
+There is no preserved trace identifying who emitted the old lines.
+
+## Where the released program supplies settings
+
+- For a bounded command,
+  `src/bounded_run_start.rs` calls the launcher in `src/control_group.rs`.
+  It sets the slice, requests delegation, forwards available limits from `src/inherited_limits.rs`,
+  and adds the command deadline with its cleanup allowance.
+  The Ubuntu edition of `systemd.resource-control(5)` dates `Slice=` to 208,
+  `CPUQuota=` to 213, `Delegate=` to 218, `TasksMax=` to 227, `IOWeight=` to 230 and `MemoryMax=` to 231.
+  `systemd.scope(5)` dates the scope's `RuntimeMaxSec=` to 244.
+  Both tested versions accepted these settings together.
+  The manager reported `app.slice`, delegation, one CPU second per second, weight 5, 512 MiB and 76 tasks.
+- The `0.1.5-alpha.46` trace on the patch release showed four real calls with `RuntimeMaxSec=1810s`.
+  These were a locked workspace update, an unlocked update and two locked metadata reads.
+  Each trace ended in the user's separate Cargo check.
+- For cleanup, `src/lean_command.rs` installs the service rendered by `src/lean_service_units.rs`.
+  `systemd.service(5)` dates **service** `RuntimeMaxSec=` to 229.
+  `systemd.unit(5)` dates `StartLimitIntervalSec=` to 229 and lists
+  `Description=`, `Documentation=` and `WantedBy=` from 201.
+  The resource settings have the same dates as for the scope.
+  Both tested managers loaded the generated unit after `cargo-shadow lean service-install --no-enable`.
+  It stayed disabled and inactive, with the start limit off, runtime 5 h 30 min, quota 200%,
+  memory 4 GiB, 512 tasks and I/O weight 5.
+  These versions also accepted `Type=simple`, the working directory, environment and executable,
+  `Restart=always`, a one minute restart delay, `Nice=15` and `IOSchedulingClass=idle`.
+  Their manuals give no first version for this last group.
+  The checks leave kernel enforcement and untested versions open.
+
+## What a real refusal looks like
+
+A second launcher, Ubuntu's `systemd-run` from `237-3ubuntu10`,
+talked to the same `259.5-0ubuntu3.4` user manager.
+A delegated scope with `/bin/true` exited 0 without the deadline.
+Adding only `RuntimeMaxSec=30s` gave `Unknown assignment: RuntimeMaxSec=30s` and exit 1.
+This is [the launcher's form of refusal][refusal].
+No pre-244 manager ran here.
+
+The released shadow met the same refusal during the offline check.
+It made one launcher attempt, named the missing containment and printed
+`Unknown assignment: RuntimeMaxSec=1810s`.
+Its warning ended with
+``a recovery of this run waits for `cargo-shadow acknowledge` ``.
+It used a process group for the remaining work, updated the lock once and exited 0.
+A process that leaves that group can escape cleanup.
+
+In the two tests that intentionally supply these words,
+the same release's warning text can wrongly say `this host refused it`.
+The tests in `2327f4f6f4` require the message to distinguish the command's own line,
+a line of uncertain origin and a confirmed refusal before launch.
+
+[capture]: cargo-check-before-and-after-the-dash-fix-on-ubuntu-2026-12-13.json
+[original]: the-scope-starts-mark-and-the-descriptor-a-posix-shell-can-name-2026-12-01.md
+[free]: the-mark-takes-a-descriptor-the-process-does-not-hold-2026-12-02.md
+[refusal]: the-words-a-refused-scope-deadline-is-answered-with-2026-12-01.md
