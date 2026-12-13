@@ -415,6 +415,11 @@ fn every_child_takes_its_turn_and_a_refusal_does_not_stop_the_run() {
     assert!(summary.contains("1 refused"), "{summary}");
     assert!(summary.contains("reached the end"), "{summary}");
     assert!(
+        summary.contains(&format!("of the {} children of", run.children))
+            && !summary.contains("total unknown"),
+        "a complete listing has a known total: {summary}"
+    );
+    assert!(
         run.report().contains(MALFORMED),
         "the refused child's own line is in the report: {}",
         run.report()
@@ -469,6 +474,10 @@ fn a_listing_that_stopped_says_where_and_keeps_what_it_attached() {
     );
     let summary: String = run.summary();
     assert!(summary.contains("The listing stopped"), "{summary}");
+    assert!(
+        summary.contains("listed children") && summary.contains("total unknown"),
+        "an interrupted listing cannot supply the parent's total: {summary}"
+    );
     assert!(
         summary.contains("EIO"),
         "the stop names what the read answered: {summary}"
