@@ -2341,6 +2341,80 @@ This design fixes what the measurement must produce:
     M8),
     because no bound on passes bounds recovery.
 
+### Pass allowance and window choices at 2026-12-13T01:14:48+00:00
+
+Codex measured the merged admission logic at `6e231ad6f2` in an encrypted OpenZFS 2.4.4-1 guest.
+The threshold and duration remain open.
+The repository's [command and event trials][sweep-trials] describe the controls.
+They also distinguish the 30 second maximum gap between Git retries from this rule about root work.
+The deadline failures with a spent budget and the exception removed support keeping the exception.
+Readiness still bypasses both admission and accounting.
+
+[sweep-trials]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
+
+#### What one pass consumes
+
+The 28 mounted clones produced charges of 48 to 53 milliseconds during the allowance controls.
+Six spent-window trials each admitted 21 passes before holding a repeat.
+Each later add and removal with a pending request was answered.
+The same spent allowance without the exception let both waits reach the deadline.
+The receipt read alone stayed inside the variation of identical controls.
+
+Codex then added 4,069 empty private test datasets to the same parent.
+The 4,097 immediate children exceed the source limit by one.
+ZED was stopped during this population so that the private handler measurements each had one known trigger.
+All seven passes reached 4,096 entries,
+including 27 mounted clones and 4,069 refusals for a missing clone origin.
+Every summary reported the listing stop.
+A control with 4,097 valid clones could do different work.
+The six unbudgeted passes were interleaved with out-of-scope events in three rounds.
+The median pass to drop ratio was 3,194.3,
+with a range from 2,685.9 to 3,873.2.
+Same-binary controls ranged from 0.8444 to 1.3132.
+A one second allowance charged the whole 7,102 millisecond pass.
+The next trigger returned 2 and left the charge unchanged.
+
+The harness checked the temporary children against its creation list before removing them individually.
+It saved the isolated event history before clearing that guest's queue and restarting ZED.
+The original child names,
+GUIDs,
+mounted states,
+28 snapshot count,
+receipt identities and handler digest matched after removal.
+
+#### How much time to allow
+
+These projections divide each candidate by the observed charges,
+rounding up because admission checks the spent amount before the pass.
+No candidate interrupts a running pass.
+At the large population every candidate admits the first pass and holds the next ordinary event.
+An event for a genuinely unanswered clone may still pass and add another charge.
+
+- One second admits about 19 to 21 ordinary passes at the observed 28-clone cost.
+  It covered the tested bursts and keeps room for closely spaced changes.
+- A quarter second admits about 5 to 6.
+  It spends less on duplicate work but holds a new general scan sooner.
+- Five seconds admits about 95 to 105.
+  It accommodates longer bursts but repeats the same general work for longer.
+
+I rank one second first because it preserves the tested command behavior with room for unrelated changes.
+I rank a quarter second ahead of five seconds because an unanswered clone already has a direct route through the limit.
+
+#### How long to keep a spent window
+
+At the same allowance,
+30 seconds permits twice as many fresh windows as a minute.
+Five minutes permits a fifth as many.
+The window starts at the first charge and its expiry starts no timer.
+The next eligible trigger does the work.
+The maximum wait for another unrestricted opportunity depends on the next trigger.
+
+I rank one minute first because it limits repeat passes at the large population
+while giving a new parent-wide event a fresh allowance within a minute of the first charge.
+I rank 30 seconds ahead of five minutes because new parent-wide work can resume sooner,
+at the cost of more repeated passes.
+A five minute window keeps more of that work waiting after the first expensive pass.
+
 ### Where this design stands on the threat model
 
 The project's sentence is "We have to assume my machine isn't compromised.
