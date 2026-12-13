@@ -198,6 +198,8 @@ fn the_sentences_say_nothing_was_attached_or_changed() {
         UnderlayVerdict::Unproven(UnprovenReason::AttributesNotReported),
     ] {
         let message: String = verdict.message(&facts);
+        assert!(message.contains(". The reading was"), "{message}");
+        assert!(!message.contains(".. The reading was"), "{message}");
         assert!(
             message.contains("Nothing was attached or changed"),
             "each answer says nothing happened: {message}"

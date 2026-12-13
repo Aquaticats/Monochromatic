@@ -306,6 +306,9 @@ fn a_mount_standing_at_the_checkout_path_is_a_finding_about_the_mount() {
         line.contains("verify the entry while the checkout is unmounted"),
         "{line}"
     );
+    assert!(line.contains("another Git repository on ZFS"), "{line}");
+    assert!(line.contains("findmnt --mountpoint"), "{line}");
+    assert!(!line.contains("what the boot does"), "{line}");
 }
 
 /// What:
@@ -336,6 +339,8 @@ fn an_entry_whose_flag_is_clear_is_a_finding_about_the_immutable_attribute() {
         line.contains("does not carry the immutable attribute"),
         "{line}"
     );
+    assert!(line.contains("verify again after"), "{line}");
+    assert!(!line.contains("the check runs after"), "{line}");
 }
 
 /// What:
@@ -379,6 +384,8 @@ fn an_entry_another_account_owns_is_a_finding_about_the_owner() {
         line.contains(format!("requires user {account}").as_str()),
         "the line names the account the folder above the checkout is on: {line}"
     );
+    assert!(line.contains("migration backup"), "{line}");
+    assert!(!line.contains("chown "), "{line}");
 }
 
 /// What:
