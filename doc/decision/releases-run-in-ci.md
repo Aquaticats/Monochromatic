@@ -85,7 +85,14 @@ Nothing is compiled on the developer machine.
   `rustup` installs the toolchain,
   and the lockfile refresh that used a mise task is `cargo update --workspace` in a directory.
 - Only `workflow_dispatch` starts it.
-  One `concurrency` group serializes releases without cancelling a running one.
+  Every real release shares the `crate-release` concurrency group.
+  Two real releases could otherwise try to advance `main` from the same parent.
+  A dry run pushes nothing and waits only for other dry runs of its own crate,
+  in `crate-release-rehearsal-{crate}`.
+  The release workflow and the separate `cargo-publish` workflow use disjoint group names.
+  Each group sets `queue: max` and `cancel-in-progress: false` to preserve pending and running work.
+  The [cancellation record](../troubleshooting/simultaneous-cargo-publish-rehearsals-cancelled-before-any-job-starts.md)
+  describes the lost dispatch that the default queue allowed.
   The token has no permission by default;
   the `release` job holds `contents: write` and the `publish` job holds `actions: write`.
   A run on a ref other than `main` fails at its first step.
