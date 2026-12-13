@@ -61,7 +61,7 @@ export function execvp({ command, }: { readonly command: readonly string[]; },):
    */
   const args = command.slice(1,);
 
-  l.debug(`exec: ${executable} ${args.join(' ',)}`,);
+  l.debug(`exec: ${executable}`,);
 
   /**
    Owned spawn options isolated from command provenance.

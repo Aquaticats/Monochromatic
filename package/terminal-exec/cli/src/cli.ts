@@ -32,11 +32,9 @@ const l = tagged({
  Arguments before `--` or `-e` are xdg-terminal-exec options;
  arguments after are the command to execute in the terminal.
  
- @param argv - Raw process arguments (excluding `bun` and script path).
+ @param argv - Raw process arguments (excluding Node and script path).
  
  @returns Parsed user options.
- 
- @mutates argv - `JSON.stringify` may invoke array accessors or proxy traps.
  
  @example
  ```ts
@@ -83,21 +81,21 @@ export function parseArgs({ argv, }: { argv: readonly string[]; },): UserOptions
 
     if (arg.startsWith('--app-id=',)) {
       appId = arg.slice('--app-id='.length,);
-      l.debug(`app-id='${appId}'`,);
+      l.debug('app ID supplied',);
       i++;
       continue;
     }
 
     if (arg.startsWith('--title=',)) {
       title = arg.slice('--title='.length,);
-      l.debug(`title='${title}'`,);
+      l.debug('title supplied',);
       i++;
       continue;
     }
 
     if (arg.startsWith('--dir=',)) {
       dir = arg.slice('--dir='.length,);
-      l.debug(`dir='${dir}'`,);
+      l.debug('working directory supplied',);
       i++;
       continue;
     }
@@ -110,7 +108,7 @@ export function parseArgs({ argv, }: { argv: readonly string[]; },): UserOptions
     }
 
     if (arg.startsWith('-',)) {
-      l.debug(`ignoring unknown option '${arg}'`,);
+      l.debug('ignoring unknown option',);
       i++;
       continue;
     }
@@ -118,7 +116,7 @@ export function parseArgs({ argv, }: { argv: readonly string[]; },): UserOptions
     /**
      First non-option argument starts the command.
      */
-    l.debug(`found non-option '${arg}', treating as command start`,);
+    l.debug('treating the first positional argument as the command',);
     break;
   }
 
@@ -127,11 +125,7 @@ export function parseArgs({ argv, }: { argv: readonly string[]; },): UserOptions
    */
   const command = argv.slice(i,);
 
-  l.debug(
-    `parsed: appId='${appId}', title='${title}', dir='${dir}', hold=${
-      String(hold,)
-    }, command=${JSON.stringify(command,)}`,
-  );
+  l.debug(`command token count: ${String(command.length,)}`,);
   /**
    Bound to a local before return so the helper-shape allowlist accepts the function-root `let` declarations above.
    */

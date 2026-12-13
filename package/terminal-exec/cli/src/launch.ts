@@ -124,7 +124,7 @@ export async function launchTerminal({
    */
   const [executable, ...args] = argv;
 
-  l.info(`launching: ${String(executable,)} ${args.join(' ',)}`,);
+  l.debug(`launching: ${String(executable,)}`,);
 
   /**
    Detached child reference; the Node event helper rejects if spawn fails.

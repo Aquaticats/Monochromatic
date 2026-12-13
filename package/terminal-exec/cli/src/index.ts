@@ -53,7 +53,7 @@ if (terminal === NO_TERMINAL) {
   );
 }
 
-l.info(`resolved terminal: ${terminal.entryId}`,);
+l.debug(`resolved terminal: ${terminal.entryId}`,);
 
 /**
  Final command array built from resolved terminal and user options.
@@ -72,7 +72,7 @@ if ((options.dir
   > 0) && (terminal.dirArg
     .length
     === 0)) {
-  l.info(`terminal has no TerminalArgDir, cd to '${options.dir}'`,);
+  l.debug('terminal has no TerminalArgDir, changing directory before launch',);
   process.chdir(options.dir,);
 }
 
