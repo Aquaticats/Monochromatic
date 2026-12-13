@@ -250,11 +250,6 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "unit-name",
     ),
     (
-        "the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/blocked_removal_checks.rs",
-        1,
-        "a-folder-the-layout-rule-closes",
-    ),
-    (
         "the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/boot_setup_checks.rs",
         2,
         "a-folder-the-layout-rule-closes",

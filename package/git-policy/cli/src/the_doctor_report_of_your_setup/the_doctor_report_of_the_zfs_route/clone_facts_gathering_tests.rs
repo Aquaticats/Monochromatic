@@ -582,7 +582,7 @@ fn the_callers_session_is_read_from_the_holder_tasks() {
     reads.scan = Ok(scan);
     reads.session = Vec::from([A_HOLDERS_TASK]);
     // A holder alone is the plan's own line, so a plan stands here for the
-    // blocked line to judge the session it spares.
+    // blocked line to identify a holder in the same session.
     reads.plan = PlanFileReading::Unreadable {
         path: PathBuf::from("/repo/.git/cli-git-clone-plans/4821193048571903102"),
         reason: String::from("the control wrote a file where a plan is filed"),
@@ -600,7 +600,10 @@ fn the_callers_session_is_read_from_the_holder_tasks() {
     else {
         panic!("a holder blocks the removal: {blocked:?}");
     };
-    assert!(detail.contains("own session"), "{detail}");
+    assert!(
+        detail.contains(format!("belong to this session ({A_HOLDERS_TASK})").as_str()),
+        "{detail}"
+    );
 }
 
 /// What:
