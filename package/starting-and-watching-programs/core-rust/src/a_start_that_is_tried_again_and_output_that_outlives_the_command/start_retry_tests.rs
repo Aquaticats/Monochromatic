@@ -140,9 +140,12 @@ fn pauses_double_up_to_the_longest_one() {
 /// A start refused for longer than the budget fails with the same kind and says how often it was refused.
 #[test]
 fn a_start_refused_past_the_budget_fails_and_counts_the_refusals() {
+    // This pause recorder never sleeps. Its sum measures only what the retry asked it to do.
+    let before = std::time::Instant::now();
     let (result, pauses, tries) = drive(START_RETRY_BUDGET, |_| {
         return Err(refusal());
     });
+    let whole_call = before.elapsed();
     let error: Error = result.expect_err("the budget ran out");
     assert_eq!(error.kind(), ErrorKind::WouldBlock);
     let text: String = error.to_string();
@@ -160,8 +163,15 @@ fn a_start_refused_past_the_budget_fails_and_counts_the_refusals() {
     // Every pause follows one refusal, and the refused try that finds the budget spent counts too.
     let refusals: u32 = u32::try_from(pauses.len()).expect("pause count") + 1;
     assert_eq!(tries, refusals);
+    let (_, report) = text
+        .split_once(&format!("refused {refusals} times over "))
+        .expect("the count comes before the measured interval");
+    let (elapsed, pauses) = report
+        .split_once(" ms after the first refusal. Requested pauses totalled ")
+        .expect("the interval and requested pauses have separate labels");
+    assert_eq!(pauses, format!("{} ms", waited.as_millis()));
     assert!(
-        text.contains(format!("refused {refusals} times over {} ms", waited.as_millis()).as_str()),
+        elapsed.parse::<u128>().expect("elapsed milliseconds") <= whole_call.as_millis(),
         "{text}"
     );
     assert!(
