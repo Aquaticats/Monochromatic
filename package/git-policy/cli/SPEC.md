@@ -1087,9 +1087,16 @@ or unknown with the reason it could not read the proof;
 the facts themselves are a wiring run's to gather once from the live system.
 The gather of everything true of the machine and not of one clone is built in `src/extra_working_folders_for_one_project/printing_the_zfs_route_section_from_one_gather_of_facts/, src/the_doctor_report_of_your_setup/the_facts_of_this_machine_the_zfs_route_report_reads/`:
 each read takes a path the gather names or one seam a control scripts,
-a read the machine refuses answers the checks it feeds unknown with that read's own words,
-and each managed clone's removal facts are a later round's,
-so the gathered value holds no clone and the report prints no clone's line.
+and a read the machine refuses answers the checks it feeds unknown with that read's own words.
+The gather includes the clones' requests and receipts.
+The separate facts about a removal needed to check its holders still have no live gather here.
+The unresolved requests check applies `standing_of` to the local intent and the receipt under the dataset GUID.
+That comparison checks the dataset,
+nonce,
+operation and live boot.
+A stale receipt names the disagreement.
+A matching answer can record a refusal.
+The report leaves the command's exit status alone.
 `doctor` calls that gather once per run and answers every check from that one value,
 so no check reads a fact twice and no line can judge a state another line already read.
 The library target publishes that entry,
