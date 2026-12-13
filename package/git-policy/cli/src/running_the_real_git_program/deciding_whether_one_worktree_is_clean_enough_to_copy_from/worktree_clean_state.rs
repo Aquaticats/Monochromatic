@@ -306,6 +306,8 @@ pub(crate) struct State {
     pub(crate) bytes: Vec<u8>,
     /// The whole seconds of the index file's modification time.
     pub(crate) index_seconds: u32,
+    /// The nanoseconds of the original index timestamp used during removal.
+    pub(crate) index_nanos: u32,
     /// The hash length of the repository in bytes.
     hash_length: usize,
     /// The object format.
@@ -357,7 +359,7 @@ impl State {
 /// What:
 ///  The index of one worktree as its own file holds it:
 ///  its bytes,
-///  the whole seconds of its modification time,
+///  its modification time including nanoseconds,
 ///  the hash length of the repository,
 ///  its object format,
 ///  and its entries with the stat fields they recorded.
@@ -372,13 +374,15 @@ impl State {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheIndexOfAWorktree = { bytes: Uint8Array; indexSeconds: number; hashLength: number; format: ObjectFormat; entries: IndexEntry[]; stats: StatEntry[] };
+/// type TheIndexOfAWorktree = { bytes: Uint8Array; indexSeconds: number; indexNanos: number; hashLength: number; format: ObjectFormat; entries: IndexEntry[]; stats: StatEntry[] };
 /// ```
 pub(crate) struct TheIndexOfAWorktree {
     /// The bytes of the index file.
     pub(crate) bytes: Vec<u8>,
     /// The whole seconds of the index file's modification time.
     pub(crate) index_seconds: u32,
+    /// The nanoseconds of the original index timestamp used during removal.
+    pub(crate) index_nanos: u32,
     /// The hash length of the repository in bytes.
     pub(crate) hash_length: usize,
     /// The object format.
@@ -418,7 +422,9 @@ pub(crate) fn read_the_index(
     let index_path = git_dir.join("index");
     let mut index_file: std::fs::File =
         std::fs::File::open(index_path.as_path()).map_err(index_unreadable)?;
-    let index_seconds: u32 = index_file.metadata().map_err(index_unreadable)?.mtime() as u32;
+    let metadata: std::fs::Metadata = index_file.metadata().map_err(index_unreadable)?;
+    let index_seconds: u32 = metadata.mtime() as u32;
+    let index_nanos: u32 = metadata.mtime_nsec() as u32;
     let mut bytes: Vec<u8> = Vec::new();
     std::io::Read::read_to_end(&mut index_file, &mut bytes).map_err(index_unreadable)?;
     let entries: Vec<IndexEntry> = or_unreadable(
@@ -432,6 +438,7 @@ pub(crate) fn read_the_index(
     return Ok(TheIndexOfAWorktree {
         bytes,
         index_seconds,
+        index_nanos,
         hash_length,
         format,
         entries,
@@ -493,6 +500,7 @@ pub(crate) fn read_state(
     let index: TheIndexOfAWorktree = read_the_index(git_dir, common_dir)?;
     let bytes: Vec<u8> = index.bytes;
     let index_seconds: u32 = index.index_seconds;
+    let index_nanos: u32 = index.index_nanos;
     let hash_length: usize = index.hash_length;
     let format: ObjectFormat = index.format;
     let entries: Vec<IndexEntry> = index.entries;
@@ -526,6 +534,7 @@ pub(crate) fn read_state(
     return Ok(State {
         bytes,
         index_seconds,
+        index_nanos,
         hash_length,
         format,
         entries,

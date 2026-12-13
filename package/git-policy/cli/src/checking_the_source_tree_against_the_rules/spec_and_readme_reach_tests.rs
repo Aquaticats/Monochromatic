@@ -56,7 +56,7 @@ const REACH_PASSAGES: &[ReachPassage] = &[
     ReachPassage {
         topic: "the cancel command",
         in_spec: "#### The cancel command\n",
-        in_readme: "and this release's management grammar admits it:",
+        in_readme: "run `git monochromatic-git-policy-cli cancel-worktree-removal -- topic`.",
     },
     ReachPassage {
         topic: "the settling command",

@@ -312,6 +312,7 @@ fn the_tracked_proof<const BY_CONTENT: bool>(
         (places.root, places.git_dir, places.common_dir),
         state,
         BY_CONTENT.then_some(environment),
+        Some(state.index_nanos),
     );
     if let Some(refusal) = proved {
         return Err(refusal);
@@ -500,8 +501,8 @@ fn the_proof_where_the_store_is_reftable(
     ) {
         return Err(refusal);
     }
-    // Every tracked file is judged by its content whatever its stat data says: the commit this index belongs to
-    // cannot be read here, so the bytes of the file are the only thing that says whether it is the blob its entry names.
+    // Check the files against this index just as for a plain HEAD. Only Git can compare
+    // the index with the commit in the reftable store, so that comparison follows the walk.
     if let Some(refusal) = tree_differs_from_index_by_content(
         &ContentTarget {
             root: places.root,
@@ -512,7 +513,7 @@ fn the_proof_where_the_store_is_reftable(
         },
         index.stats.as_slice(),
         index.entries.as_slice(),
-        index.index_seconds,
+        (index.index_seconds, Some(index.index_nanos)),
     ) {
         return Err(refusal);
     }

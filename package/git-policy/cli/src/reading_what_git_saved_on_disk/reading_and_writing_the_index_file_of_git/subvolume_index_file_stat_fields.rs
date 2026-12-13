@@ -125,3 +125,92 @@ pub(crate) fn matches_stored_exactly(
         && now.mtime_nanos == stored.mtime_nanos
         && matches_stored(now, stored);
 }
+
+/// What:
+///  The kernel's coarse clock resolution in nanoseconds,
+///  which is the tick a ZFS write's change and modification times come from.
+/// Why:
+///  Capture and removal require at least one tick between each file timestamp and the index.
+///  When the clock resolution is unavailable,
+///  both require a content check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const tick = clockGetres(CLOCK_REALTIME_COARSE) ?? Number.POSITIVE_INFINITY;
+/// ```
+pub(crate) fn coarse_tick_nanos() -> Option<u64> {
+    let mut resolution: libc::timespec = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // SAFETY: `clock_getres` writes the resolution into the pointer it is given, which is this stack value.
+    let answered: libc::c_int =
+        unsafe { libc::clock_getres(libc::CLOCK_REALTIME_COARSE, &mut resolution) };
+    if answered != 0 {
+        return None;
+    }
+    let nanos: u64 = u64::try_from(resolution.tv_sec)
+        .unwrap_or(u64::MAX)
+        .saturating_mul(1_000_000_000)
+        .saturating_add(u64::try_from(resolution.tv_nsec).unwrap_or(u64::MAX));
+    return Some(nanos.max(1));
+}
+
+/// What:
+///  Whether one entry is in the racy set:
+///  its recorded modification time or change time is not at least one tick older
+///  than the index's own modification time.
+/// Why:
+///  A write in the file's own tick leaves both recorded times equal,
+///  so only a comparison of the bytes can detect the edit.
+///  An unreadable tick makes every entry racy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const racy = (stored, indexMtime, tick) => Math.max(stored.mtime, stored.ctime) + tick > indexMtime;
+/// ```
+pub(crate) fn is_racy(
+    stored: &StoredStat,
+    index_mtime: (i64, u32),
+    tick: Option<u64>,
+) -> bool {
+    let Some(known) = tick else { return true };
+    let index_nanos: i128 = i128::from(index_mtime.0) * 1_000_000_000 + i128::from(index_mtime.1);
+    let newest: i128 = [
+        (stored.mtime_seconds, stored.mtime_nanos),
+        (stored.ctime_seconds, stored.ctime_nanos),
+    ]
+    .into_iter()
+    .map(|(seconds, nanos)| return i128::from(seconds) * 1_000_000_000 + i128::from(nanos))
+    .max()
+    .unwrap_or(0);
+    return newest + i128::from(known) > index_nanos;
+}
+
+/// What:
+///  Whether both file times precede the index by a full tick in the same modification second.
+/// Why:
+///  A removal can settle a coarse refusal with the timestamp from the open index.
+///  Type and mode have already passed.
+///  An omitted fraction or changed field requires a content check.
+///  An index written exactly on the second cannot follow a file within that second.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const older = exactFields && sameSecond && Math.max(ctime, mtime) + tick <= indexTime;
+/// ```
+pub(crate) fn proven_earlier_in_the_same_second(
+    now: &StatFields,
+    stored: &StoredStat,
+    index_time: (u32, Option<u32>),
+    tick: Option<u64>,
+) -> bool {
+    let (seconds, Some(nanos)) = index_time else {
+        return false;
+    };
+    return stored.mtime_seconds == seconds
+        && stored.mtime_nanos != 0
+        && stored.ctime_nanos != 0
+        && matches_stored_exactly(now, stored)
+        && !is_racy(stored, (i64::from(seconds), nanos), tick);
+}

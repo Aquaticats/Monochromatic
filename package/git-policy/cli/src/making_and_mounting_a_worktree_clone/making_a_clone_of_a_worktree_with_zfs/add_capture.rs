@@ -42,8 +42,7 @@
 //! ```
 
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_file_at;
-use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_stat_fields::matches_stored_exactly;
-use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::StoredStat;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_stat_fields::{coarse_tick_nanos, is_racy, matches_stored_exactly};
 use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::stored_stats;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::bytes_as_hexadecimal;
@@ -366,70 +365,6 @@ pub fn capture_the_source(input: &CaptureInput<'_>) -> Result<Capture, CaptureRe
         entries: captured,
         digests,
     });
-}
-
-/// What:
-///  The kernel's coarse clock resolution in nanoseconds,
-///  which is the tick a ZFS write's change and modification times come from.
-/// Why:
-///  C4's set is the entries whose recorded time is not at least one tick older
-///  than the index's own modification time,
-///  and an answer this process cannot
-///  read treats every entry as racy,
-///  which is the safe direction.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const tick = clockGetres(CLOCK_REALTIME_COARSE) ?? Number.POSITIVE_INFINITY;
-/// ```
-fn coarse_tick_nanos() -> Option<u64> {
-    let mut resolution: libc::timespec = libc::timespec {
-        tv_sec: 0,
-        tv_nsec: 0,
-    };
-    // SAFETY: `clock_getres` writes the resolution into the pointer it is given, which is this stack value.
-    let answered: libc::c_int =
-        unsafe { libc::clock_getres(libc::CLOCK_REALTIME_COARSE, &mut resolution) };
-    if answered != 0 {
-        return None;
-    }
-    let nanos: u64 = u64::try_from(resolution.tv_sec)
-        .unwrap_or(u64::MAX)
-        .saturating_mul(1_000_000_000)
-        .saturating_add(u64::try_from(resolution.tv_nsec).unwrap_or(u64::MAX));
-    return Some(nanos.max(1));
-}
-
-/// What:
-///  Whether one entry is in the racy set:
-///  its recorded modification time or change time is not at least one tick older
-///  than the index's own modification time.
-/// Why:
-///  A write in the file's own tick leaves both recorded times equal,
-///  so only the
-///  digest of its bytes can refuse it.
-///  An unreadable tick makes every entry racy rather than none.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const racy = (stored, indexMtime, tick) => Math.max(stored.mtime, stored.ctime) + tick > indexMtime;
-/// ```
-fn is_racy(
-    stored: &StoredStat,
-    index_mtime: (i64, u32),
-    tick: Option<u64>,
-) -> bool {
-    let Some(known) = tick else { return true };
-    let index_nanos: i128 = i128::from(index_mtime.0) * 1_000_000_000 + i128::from(index_mtime.1);
-    let newest: i128 = [
-        (stored.mtime_seconds, stored.mtime_nanos),
-        (stored.ctime_seconds, stored.ctime_nanos),
-    ]
-    .into_iter()
-    .map(|(seconds, nanos)| return i128::from(seconds) * 1_000_000_000 + i128::from(nanos))
-    .max()
-    .unwrap_or(0);
-    return newest + i128::from(known) > index_nanos;
 }
 
 /// What:

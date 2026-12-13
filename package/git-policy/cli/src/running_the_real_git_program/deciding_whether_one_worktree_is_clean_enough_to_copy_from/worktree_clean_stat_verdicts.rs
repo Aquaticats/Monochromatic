@@ -49,7 +49,7 @@ pub const ASSUME_VALID: u16 = 0x8000;
 /// type CleanRefusalKind = { kind: 'operation-in-progress'; name: string } | { kind: 'unreadable' } | { kind: 'unmerged' }
 ///   | { kind: 'intent-to-add' } | { kind: 'skip-worktree' } | { kind: 'assume-unchanged' } | { kind: 'submodule' }
 ///   | { kind: 'submodule-repository' } | { kind: 'not-plain' } | { kind: 'staged-change' }
-///   | { kind: 'file-changed' } | { kind: 'stat-stale' } | { kind: 'racy' } | { kind: 'untracked' };
+///   | { kind: 'file-changed' } | { kind: 'content-unproven' } | { kind: 'stat-stale' } | { kind: 'racy' } | { kind: 'untracked' };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CleanRefusalKind {
@@ -98,6 +98,8 @@ pub enum CleanRefusalKind {
     /// changed its type or executable bit,
     /// or differs in content.
     FileChanged,
+    /// The file needs a content check and the reader cannot establish what Git would store.
+    ContentUnproven,
     /// A tracked file's size,
     /// times or inode differ from its entry,
     /// so it probably changed.
@@ -117,7 +119,12 @@ impl CleanRefusalKind {
     pub fn restorable(self) -> bool {
         return matches!(
             self,
-            Self::StagedChange | Self::FileChanged | Self::StatStale | Self::Racy | Self::Untracked
+            Self::StagedChange
+                | Self::FileChanged
+                | Self::ContentUnproven
+                | Self::StatStale
+                | Self::Racy
+                | Self::Untracked
         );
     }
 }
@@ -403,7 +410,7 @@ pub fn metadata_differs_from_entry(
 /// What:
 ///  A refusal that a tracked file differs from the index in content.
 /// Why:
-///   The content check reports its reason as a file that changed.
+///  Only a known difference warrants advice about edits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

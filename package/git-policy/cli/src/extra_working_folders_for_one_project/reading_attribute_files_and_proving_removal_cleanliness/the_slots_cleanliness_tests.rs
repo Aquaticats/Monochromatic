@@ -236,3 +236,157 @@ fn a_worktree_with_changes_is_not_clean() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A slot whose LFS path predates the index within one second is clean.
+///  An equal timestamp and a replacement with the same size and mtime still need proof.
+/// Why:
+///  The live clone's image was written at nanosecond 883200 and its index at 230882559.
+///  Comparing only seconds sent this file to the raw content check,
+///  which cannot compare a filtered path.
+///  Set both times explicitly so the result never depends on when the runner starts.
+///  The attribute alone exercises the refusal without starting an external filter.
+#[test]
+fn a_fresh_filtered_file_older_than_its_index_is_clean_until_edited() {
+    let (root, worktree, registration) = a_repository_and_its_worktree("cleanliness-filtered");
+    let common: PathBuf = root.join("repo/.git");
+    let image: PathBuf = worktree.join("picture.png");
+    let index: PathBuf = registration.join("index");
+    let instant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("the system clock is after the epoch");
+    let second = instant.as_secs() + 60;
+    let written = std::time::UNIX_EPOCH + std::time::Duration::new(second, 883_200);
+    let indexed = std::time::UNIX_EPOCH + std::time::Duration::new(second, 230_882_559);
+    std::fs::write(
+        worktree.join(".gitattributes"),
+        b"*.png filter=lfs diff=lfs merge=lfs -text\n",
+    )
+    .expect("the slot names the LFS filter");
+    std::fs::write(&image, b"original").expect("the file writes");
+    std::fs::File::open(&image)
+        .expect("the image opens")
+        .set_modified(written)
+        .expect("the image receives the observed time");
+    git(&worktree, &["add", ".gitattributes", "picture.png"]);
+    git(
+        &worktree,
+        &["commit", "--quiet", "-m", "record the filtered path"],
+    );
+    let held = std::fs::File::open(&index).expect("the registration index opens");
+    held.set_modified(indexed)
+        .expect("the index follows the file");
+    let context = git_context();
+    let reading = TheLiveCleanliness {
+        context: &context,
+    };
+    let places = the_places(&worktree, &registration, &common);
+    reading
+        .the_slot_is_clean(&places)
+        .expect("an exactly matching file older than the index is clean");
+    held.set_modified(written).expect("the two times coincide");
+    let refused = reading
+        .the_slot_is_clean(&places)
+        .expect_err("an equal timestamp cannot vouch for a filtered file");
+    assert!(refused.reason.contains("filter=lfs"), "{refused}");
+    let message = crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence(
+        "worktree",
+        &refused,
+    );
+    assert!(message.contains("git -C worktree status"), "{message}");
+    assert!(!message.contains("modified or untracked"), "{message}");
+    assert!(!message.contains("discard"), "{message}");
+    held.set_modified(indexed)
+        .expect("the original index time returns");
+    let replacement: PathBuf = worktree.join("replacement");
+    std::fs::write(&replacement, b"modified").expect("a same-size edit");
+    std::fs::File::open(&replacement)
+        .expect("the replacement opens")
+        .set_modified(written)
+        .expect("the replacement has the original mtime");
+    std::fs::rename(&replacement, &image).expect("the replacement occupies the same path");
+    let changed = reading
+        .the_slot_is_clean(&places)
+        .expect_err("timestamp order cannot overrule a replacement");
+    assert!(changed.reason.contains("picture.png"), "{changed}");
+    assert_eq!(
+        std::fs::read(&image).expect("the edit remains"),
+        b"modified"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The original index and the live checkout must agree on every field,
+///  including the change time of a same-size edit that restored the modification time.
+/// Why:
+///  A replacement changes its inode.
+///  An in-place write can change only ctime.
+///  Compare fixed records so the test does not have to win a race with the clock.
+#[test]
+fn only_an_exact_record_outside_the_indexes_clock_tick_can_settle_the_second() {
+    use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_stat_fields::proven_earlier_in_the_same_second;
+    use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::{StatFields,StoredStat};
+    let stored = StoredStat {
+        ctime_seconds: 10,
+        ctime_nanos: 2_000_000,
+        mtime_seconds: 10,
+        mtime_nanos: 1_000_000,
+        ino: 37,
+        uid: 1000,
+        gid: 1000,
+        size: 8,
+    };
+    let now = StatFields {
+        ctime_seconds: stored.ctime_seconds,
+        ctime_nanos: stored.ctime_nanos,
+        mtime_seconds: stored.mtime_seconds,
+        mtime_nanos: stored.mtime_nanos,
+        dev: 2,
+        ino: stored.ino,
+        uid: stored.uid,
+        gid: stored.gid,
+        size: stored.size,
+    };
+    let tick = Some(1_000_000);
+    let enough = (10, Some(3_000_000));
+    assert!(proven_earlier_in_the_same_second(
+        &now, &stored, enough, tick
+    ));
+    for fraction in [None, Some(0), Some(1_000_000), Some(2_999_999)] {
+        assert!(!proven_earlier_in_the_same_second(
+            &now,
+            &stored,
+            (10, fraction),
+            tick
+        ));
+    }
+    assert!(!proven_earlier_in_the_same_second(
+        &now, &stored, enough, None
+    ));
+    let edited = StatFields {
+        ctime_nanos: 2_000_001,
+        ..now
+    };
+    assert!(!proven_earlier_in_the_same_second(
+        &edited, &stored, enough, tick
+    ));
+    let smudged = StoredStat {
+        size: 0,
+        ..stored
+    };
+    assert!(!proven_earlier_in_the_same_second(
+        &now, &smudged, enough, tick
+    ));
+    let coarse = StoredStat {
+        mtime_nanos: 0,
+        ..stored
+    };
+    let rounded = StatFields {
+        mtime_nanos: 0,
+        ..now
+    };
+    assert!(!proven_earlier_in_the_same_second(
+        &rounded, &coarse, enough, tick
+    ));
+}

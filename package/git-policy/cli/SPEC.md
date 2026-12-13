@@ -4748,15 +4748,21 @@ because Git's own removal is the route that would delete through a mount point.
 which the
 registration's own proof still uses.
 
-The proof of cleanliness a removal makes is the stat proof every removal makes,
-and a refusal beside a volume is proven again by the files themselves:
-`check_clean_for_a_removal_by_content` settles by reading a file every entry its stat data cannot vouch for
-(the state a worktree is in the moment it was added,
-where a whole-second modification time is not older than the index's and Git's own racy rule says the stat
-data proves nothing either way)
-and makes the untracked scan the ordinary proof makes,
-so a tree refused only because its stat fields prove nothing yet is proven clean and removed around the volume,
-and a tree that proof cannot settle is refused while nothing of it is deleted.
+A removal beside a volume checks the files again when the first comparison is inconclusive.
+`check_clean_for_a_removal_by_content` uses the time and bytes from the same open index.
+A modification in the index's own second can pass when the type and executable bit agree,
+every stored field matches exactly,
+the recorded change and modification times both include nonzero nanoseconds,
+and each precedes the index by at least one tick of `CLOCK_REALTIME_COARSE`.
+The check shares the tick calculation with ZFS source capture.
+A missing resolution leaves the comparison to the content reader.
+Copies and restores keep their existing timestamp checks.
+
+The reader compares a file's bytes with its blob when it can prove that comparison is valid.
+A possible conversion such as `filter=lfs` can prevent that proof.
+The removal reports an inconclusive comparison separately from a known edit,
+suggests checking the worktree with `git status` and leaves the files in place.
+The ordinary untracked scan still runs after the tracked files pass.
 That face reads through the four states of the passage "Which states a removal passes without a force"
 as the slot's own proof does,
 because it is the same proof

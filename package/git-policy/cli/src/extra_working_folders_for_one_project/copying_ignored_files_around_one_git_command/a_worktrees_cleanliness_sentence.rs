@@ -166,6 +166,14 @@ fn what_the_proof_found(
             ),
             String::from("commit or discard the changes and run the removal again"),
         ),
+        CleanRefusalKind::ContentUnproven => (
+            format!(
+                "the removal could not verify the content of a tracked file in the worktree at the slot `{slot}` ({reason})"
+            ),
+            format!(
+                "check `git -C {quoted_slot} status` to refresh the index, review any changes and retry removal only when the worktree is clean"
+            ),
+        ),
         CleanRefusalKind::StatStale => (
             format!(
                 "the worktree at the slot `{slot}` holds a file whose recorded size, times or inode no longer match it ({reason}), so the proof cannot tell an edit from a stale record"

@@ -362,13 +362,15 @@ fn judge_with(
         parents: &[],
         name: std::ffi::OsStr::new("README.md"),
     };
-    return judge.agrees_seamed(
-        &place,
-        &subject.entry,
-        subject.id.as_slice(),
-        subject.index_seconds,
-        seams,
-    );
+    return judge
+        .agrees_seamed(
+            &place,
+            &subject.entry,
+            subject.id.as_slice(),
+            subject.index_seconds,
+            seams,
+        )
+        .map_err(|refusal| return refusal.reason);
 }
 
 /// The file is one file from the look at its state to the end of the read:

@@ -214,7 +214,9 @@ pub(crate) fn check_tracked(
     let read_index_and_tree_outcome = read_state(git_dir, common_dir);
     end_step(read_index_and_tree_entered);
     let state: State = read_index_and_tree_outcome?;
-    if let Some(refusal) = the_tracked_proof_of((root, git_dir, common_dir), &state, environment) {
+    if let Some(refusal) =
+        the_tracked_proof_of((root, git_dir, common_dir), &state, environment, None)
+    {
         return Err(refusal);
     }
     let bytes: Vec<u8> = state.bytes.clone();
@@ -232,13 +234,16 @@ pub(crate) fn check_tracked(
 ///  because a staged change is the state a person ends before they look at a file,
 ///  and then every tracked file,
 ///  by its stat data or,
-///  given an `environment`,
+///  given the conversion environment,
 ///  by its content where the stat data proves nothing.
+///  A removal has the original index time down to nanoseconds.
+///  A proof for a copy keeps the whole-second bound its later checks use.
 ///
 pub(crate) fn the_tracked_proof_of(
     (root, git_dir, common_dir): (&Path, &Path, &Path),
     state: &State,
     environment: Option<&ConversionEnvironment>,
+    original_index_nanos: Option<u32>,
 ) -> Option<CleanRefusal> {
     let index_against_tree_entered: bool = begin_step("indexAgainstTree");
     let index_against_tree_outcome =
@@ -265,7 +270,7 @@ pub(crate) fn the_tracked_proof_of(
             },
             state.stats.as_slice(),
             state.entries.as_slice(),
-            state.index_seconds,
+            (state.index_seconds, original_index_nanos),
         ),
     };
 }

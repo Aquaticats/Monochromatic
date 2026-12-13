@@ -412,7 +412,7 @@ fn a_merge_in_progress_is_named_as_a_merge() {
 ///  so no removal answers with either kind any more.
 #[test]
 fn every_kind_is_named_by_its_own_words() {
-    let named: [(&str, CleanRefusalKind, &str); 18] = [
+    let named: [(&str, CleanRefusalKind, &str); 19] = [
         (
             "a held index lock",
             CleanRefusalKind::OperationInProgress("index.lock"),
@@ -485,6 +485,11 @@ fn every_kind_is_named_by_its_own_words() {
             MODIFIED_OR_UNTRACKED,
         ),
         (
+            "a file whose content could not be checked",
+            CleanRefusalKind::ContentUnproven,
+            "could not verify the content",
+        ),
+        (
             "a stale record",
             CleanRefusalKind::StatStale,
             "no longer match it",
@@ -536,7 +541,7 @@ fn every_command_the_cleanliness_sentence_prints_names_the_slot_as_one_word() {
         every_value,
         the_words,
     };
-    let states: [(CleanRefusalKind, &str); 14] = [
+    let states: [(CleanRefusalKind, &str); 15] = [
         (CleanRefusalKind::Unreadable, "a read that refused"),
         (CleanRefusalKind::Unmerged, "a conflict"),
         (CleanRefusalKind::IntentToAdd, "an intent-to-add entry"),
@@ -550,6 +555,7 @@ fn every_command_the_cleanliness_sentence_prints_names_the_slot_as_one_word() {
         (CleanRefusalKind::NotPlain, "an entry a reset cannot undo"),
         (CleanRefusalKind::StagedChange, "a staged change"),
         (CleanRefusalKind::FileChanged, "modified files"),
+        (CleanRefusalKind::ContentUnproven, "unproven content"),
         (CleanRefusalKind::StatStale, "a stale record"),
         (CleanRefusalKind::Racy, "a file as new as the index"),
         (CleanRefusalKind::Untracked, "an untracked file"),

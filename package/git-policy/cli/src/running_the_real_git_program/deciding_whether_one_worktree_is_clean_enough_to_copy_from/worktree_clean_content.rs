@@ -50,8 +50,11 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
     FixedSources,
 };
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::{
+    CleanRefusal,
+    CleanRefusalKind,
     StatEntry,
     StatVerdict,
+    file_changed,
     metadata_verdict,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::subject_failure;
@@ -447,7 +450,7 @@ impl<'a> ContentJudge<'a> {
         entry: &StatEntry,
         id: &[u8],
         index_seconds: u32,
-    ) -> Result<(), String> {
+    ) -> Result<(), CleanRefusal> {
         return self.agrees_seamed(
             place,
             entry,
@@ -469,12 +472,17 @@ impl<'a> ContentJudge<'a> {
         id: &[u8],
         index_seconds: u32,
         seams: &mut ReadSeams<'_>,
-    ) -> Result<(), String> {
+    ) -> Result<(), CleanRefusal> {
+        // A filter can make a clean file differ from the stored bytes. Keep uncertainty
+        // distinct from a confirmed edit all the way to the removal message.
+        let unproven =
+            |why: String| return CleanRefusal::new(CleanRefusalKind::ContentUnproven, why);
         let shown: String = String::from_utf8_lossy(entry.path.as_slice()).into_owned();
-        if let Some((token, label)) =
-            self.converting_attribute(entry.path.as_slice(), place.parents)?
+        if let Some((token, label)) = self
+            .converting_attribute(entry.path.as_slice(), place.parents)
+            .map_err(unproven)?
         {
-            return Err(if token == "a quoted line" {
+            return Err(unproven(if token == "a quoted line" {
                 format!(
                     "{shown} cannot be compared by content: {label} has a quoted line, whose pattern and attributes are not modelled, so what it sets cannot be ruled out"
                 )
@@ -482,18 +490,19 @@ impl<'a> ContentJudge<'a> {
                 format!(
                     "{shown} cannot be compared by content: the attribute {token} from {label} may change its bytes on the way into the index"
                 )
-            });
+            }));
         }
-        let data: Vec<u8> = Self::read_stable(place, entry, index_seconds, shown.as_str(), seams)?;
+        let data: Vec<u8> = Self::read_stable(place, entry, index_seconds, shown.as_str(), seams)
+            .map_err(unproven)?;
         if blob_name(data.as_slice(), self.format) != id {
-            return Err(format!(
+            return Err(file_changed(format!(
                 "{shown} differs from the committed content (its recorded size and times could not vouch for it, so its content was compared)"
-            ));
+            )));
         }
         if data.contains(&b'\r') {
-            return Err(format!(
+            return Err(unproven(format!(
                 "{shown} cannot be compared by content: it contains a carriage return, so a line-ending conversion may change its bytes on the way into the index"
-            ));
+            )));
         }
         return Ok(());
     }

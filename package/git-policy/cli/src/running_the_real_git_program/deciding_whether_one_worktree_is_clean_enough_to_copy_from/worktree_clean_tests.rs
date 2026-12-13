@@ -560,6 +560,7 @@ fn only_ordinary_changes_are_restorable() {
     let restorable = [
         CleanRefusalKind::StagedChange,
         CleanRefusalKind::FileChanged,
+        CleanRefusalKind::ContentUnproven,
         CleanRefusalKind::StatStale,
         CleanRefusalKind::Racy,
         CleanRefusalKind::Untracked,

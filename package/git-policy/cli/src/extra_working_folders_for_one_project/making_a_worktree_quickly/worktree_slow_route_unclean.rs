@@ -145,6 +145,7 @@ pub(crate) fn explain_unclean(
         }
         CleanRefusalKind::StagedChange
         | CleanRefusalKind::FileChanged
+        | CleanRefusalKind::ContentUnproven
         | CleanRefusalKind::StatStale
         | CleanRefusalKind::Racy
         | CleanRefusalKind::Untracked => {}

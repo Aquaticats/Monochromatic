@@ -584,7 +584,7 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
     ),
     (
         "extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/a_worktrees_cleanliness_sentence.rs",
-        18,
+        19,
         "an-option-or-its-value",
     ),
 ];

@@ -2893,9 +2893,18 @@ and where it differs from that record:
   the deferred-origin checks and the holder scans,
   the settle and the removal's own records.
 
-No force reads the files at the slot before anything is written,
-through this crate's own cleanliness proof,
-because Git runs its own proof only while the count is zero and this route answers before Git does.
+Without force the wrapper checks for local changes before it writes anything.
+For a newly created worktree,
+a file and its index can have timestamps in the same second.
+The wrapper can use the original index timestamp when all recorded file details still match
+and both file times precede the index by at least one clock tick.
+
+If the wrapper cannot verify a file because a filter such as Git LFS may change its bytes,
+run `git -C <slot> status` in the original checkout with the worktree path in place of `<slot>`.
+Review any changes before retrying removal.
+A clean status can refresh the index without changing what is staged.
+The wrapper leaves the worktree in place if it still cannot verify the file.
+
 The sentence a person reads is chosen by the kind the proof answered,
 so a worktree with nothing modified in it is never told it holds modified or untracked files,
 and each kind names what a person ends it with:

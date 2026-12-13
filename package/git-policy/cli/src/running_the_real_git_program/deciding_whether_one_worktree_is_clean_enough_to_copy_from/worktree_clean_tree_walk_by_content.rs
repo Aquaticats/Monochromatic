@@ -28,7 +28,9 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_stat_fields::{
+    coarse_tick_nanos,
     fields_of,
+    proven_earlier_in_the_same_second,
     matches_stored_exactly,
 };
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::StatFields;
@@ -86,15 +88,15 @@ pub struct ContentTarget<'a> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function treeDiffersFromIndexByContent(target: ContentTarget, entries: StatEntry[], indexed: IndexEntry[], indexSeconds: number): CleanRefusal | undefined;
+/// function treeDiffersFromIndexByContent(target: ContentTarget, entries: StatEntry[], indexed: IndexEntry[], indexTime: [number, number | undefined]): CleanRefusal | undefined;
 /// ```
 pub fn tree_differs_from_index_by_content(
     target: &ContentTarget<'_>,
     entries: &[StatEntry],
     indexed: &[IndexEntry],
-    index_seconds: u32,
+    index_time: (u32, Option<u32>),
 ) -> Option<CleanRefusal> {
-    return match tree_fields_by_content(target, entries, indexed, index_seconds) {
+    return match tree_fields_at_index_time(target, entries, indexed, index_time) {
         Ok(_fields) => None,
         Err(refusal) => Some(refusal),
     };
@@ -126,6 +128,28 @@ pub fn tree_fields_by_content(
     indexed: &[IndexEntry],
     index_seconds: u32,
 ) -> Result<Vec<StatFields>, CleanRefusal> {
+    return tree_fields_at_index_time(target, entries, indexed, (index_seconds, None));
+}
+
+/// What:
+///  The content walk with the modification time of the held index.
+/// Why:
+///  A fresh worktree can have its last file and index written in one second.
+///  Only the original index can place the file before it within that second.
+///  A copied index or a clock whose resolution is unavailable keeps the wider bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fields = treeFieldsAtIndexTime(target, entries, indexed, [seconds, nanos]);
+/// ```
+fn tree_fields_at_index_time(
+    target: &ContentTarget<'_>,
+    entries: &[StatEntry],
+    indexed: &[IndexEntry],
+    index_time: (u32, Option<u32>),
+) -> Result<Vec<StatFields>, CleanRefusal> {
+    let (index_seconds, index_nanos) = index_time;
+    let tick: Option<u64> = index_nanos.and_then(|_| return coarse_tick_nanos());
     if entries.len() != indexed.len() {
         return Err(CleanRefusal::unreadable(String::from(
             "the index entries and their stat data are not the same files",
@@ -182,23 +206,22 @@ pub fn tree_fields_by_content(
                 "{shown} is missing from the worktree"
             )));
         };
+        let now: StatFields = fields_of(&metadata);
         match metadata_verdict(entry, &metadata, index_seconds) {
             StatVerdict::Agrees => {}
             StatVerdict::Differs(refusal) => return Err(refusal),
+            StatVerdict::Unproven(_)
+                if proven_earlier_in_the_same_second(&now, &entry.stored, index_time, tick) => {}
             StatVerdict::Unproven(_reason) => {
                 let place: Place<'_> = Place {
                     directory,
                     parents,
                     name: name.as_os_str(),
                 };
-                if let Err(reason) =
-                    judge.agrees(&place, entry, committed.id.as_slice(), index_seconds)
-                {
-                    return Err(file_changed(reason));
-                }
+                judge.agrees(&place, entry, committed.id.as_slice(), index_seconds)?;
             }
         }
-        fields.push(fields_of(&metadata));
+        fields.push(now);
     }
     return Ok(fields);
 }
