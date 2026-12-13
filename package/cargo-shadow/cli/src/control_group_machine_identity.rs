@@ -69,7 +69,8 @@ impl JournalMachine {
     /// The tests change a leading digit to model a different boot or machine.
     pub(crate) fn start() -> Self {
         let original = Identity {
-            boot: BOOT_ID_GROUPS.iter()
+            boot: BOOT_ID_GROUPS
+                .iter()
                 .map(|size| return "b".repeat(*size))
                 .collect::<Vec<_>>()
                 .join("-"),
@@ -77,11 +78,17 @@ impl JournalMachine {
         };
         assert!(original.is_well_formed());
         let previous = IDENTITY_OVERRIDE.replace(Some(Ok(original.clone())));
-        return Self { original, previous };
+        return Self {
+            original,
+            previous,
+        };
     }
 
     /// `None` means the machine that wrote the journal is still on the same boot.
-    pub(crate) fn read_as(&self, identity: Option<Result<Identity, String>>) {
+    pub(crate) fn read_as(
+        &self,
+        identity: Option<Result<Identity, String>>,
+    ) {
         let reading = identity.unwrap_or_else(|| return Ok(self.original.clone()));
         IDENTITY_OVERRIDE.set(Some(reading));
     }
