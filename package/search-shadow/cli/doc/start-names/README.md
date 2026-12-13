@@ -82,6 +82,30 @@ Changing just the expected command or just the expected file in the generated pr
 produced exit 1 in each of the four controls.
 No test container remained.
 
+## Check the process names on the installed shadows at 2026-12-13T11:15:48+00:00
+
+Codex repeated the process checks for issue 6798.
+These results await owner review.
+
+- The installed versions were `cargo-shadow 0.1.5-alpha.47`,
+  `mpm-shadow 0.2.7-alpha.46`,
+  `pnpm-shadow 0.1.3-alpha.9` and `search-shadow 0.2.3-alpha.11`.
+  The seven files used to check the identity of the running program matched across the four source trees.
+- For each shadow the test started a waiting copy of `cat` under the command's name.
+  It used the published binary and then the worktree link.
+  Exact name lookup during each wait found the child as `cargo`,
+  `mpm`,
+  `pnpm` or `rg`.
+  Each of the eight children returned the probe text and exited successfully.
+- The control started the same tools through unnamed descriptors.
+  All four showed `3` as the process name.
+  The exact lookup missed each one while the executable still had its expected name.
+
+A separate check of the command search path exposed a way to miss the shadow altogether.
+See [how an inherited path displaced the project tools][project-path].
+
+[project-path]: ../../../../../doc/troubleshooting/mise-inherits-a-launcher-path-ahead-of-the-worktree-shadows.md
+
 ## The probes, so a reader can take the readings again
 
 The three C files in `probes/` build with `gcc -O1 -o <name> <file>.c`;
