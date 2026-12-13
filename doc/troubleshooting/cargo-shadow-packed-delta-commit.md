@@ -93,9 +93,59 @@ These controls used a disposable runtime without a user manager.
 They exercised object reading and caching only.
 Codex's checks remain unapproved.
 
+## A direct offset delta at 2026-12-13T19:35:00+00:00
+
+The release at `0.1.5-alpha.48` asked Git to verify the packed upstream during a real wrapper test.
+At `c946409251` Pi on DeepSeek implemented the case where one offset leads to a complete commit in that pack.
+The reader inflates both streams within the existing size bound,
+applies the instructions and checks the result against the object name.
+At `086504d7ce` Codex also checked distances and the remaining byte budget before copying.
+The oversized distance control had returned a wrapped value at `33d37f7d03`.
+
+The proof in `package/cargo-shadow/cli/src/git_objects/one_offset_delta_commit.rs:397` includes both checks.
+
+```rust
+// package/cargo-shadow/cli/src/git_objects/one_offset_delta_commit.rs
+if !looks_like_commit(&body) || crate::git_sha1::object_name("commit", &body) != *name {
+    return Err(delta_delegation(PACK_TYPE_OFS_DELTA, offset));
+}
+```
+
+Codex copied the pack and index containing `e8020f6619` into a disposable repository.
+`git cat-file --batch-check` identified its base as `7b82abc7b8` and that base had no delta of its own.
+The fixture used a catalog,
+a local package with no dependencies and its own lockfile.
+Without the catalog the shadow passed through to Cargo without testing the reader.
+With the catalog and an empty shadow cache on every run,
+`strace` counted the successful Git starts for `cargo metadata --offline --format-version 1`.
+
+- The release started Git four times in all three controls.
+  The commands were `var`,
+  `cat-file --batch-check`,
+  `show` and `ls-tree`.
+- The candidate built at `3242f11d42` started Git three times in both runs.
+  It omitted the batch type query and the delta warning.
+  Both binaries selected the same upstream,
+  wrote identical metadata and left the manifest,
+  catalog and lockfile unchanged.
+
+The release controls ran on either side of the candidate runs.
+This checks the number of processes for that pack.
+It establishes no elapsed time gain.
+An indirect base,
+a base named by object ID and an incomplete proof still go to Git.
+The optimized test archive at `8e06d43e36` passed all 1,593 selected tests on the workstation.
+The default selection excluded 30.
+Owner review remains open.
+
+```console
+# package/cargo-shadow/cli/mise.toml
+mise run //package/cargo-shadow/cli:test:debug -- one_offset_delta_commit a_packed_delta_names a_commit_stored_as_one_offset_delta
+```
+
 ## Verified workarounds
 
-Keep Git's own batch check.
+Keep Git available for cases the reader cannot prove.
 At `f0f9720873`,
 `src/git_objects/packed_commit.rs:193` identifies the on-disk encoding before decoding a complete commit.
 
