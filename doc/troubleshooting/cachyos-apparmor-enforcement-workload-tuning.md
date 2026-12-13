@@ -5191,5 +5191,10 @@ Git initialized the same directory, committed the manifest, source and lockfile,
 `strace` on `git hash-object -w -- rust-catalog.toml` showed `link` returning zero in the object store.
 No capability grant was needed.
 The names belong to this fixture alone.
-Restore the original include after the check, verifying the test copy against the live include first.
+At 2026-12-13T07:03:09+00:00 Codex compared the live include with the saved test file by checksum and byte for byte,
+restored the original root-owned `0644` file,
+and reloaded the Git profile with the parser cache refreshed.
+The original SHA-256 was `51c9edc93620207b2d820fd153a51b0135705b6519ae961e7aeba5c43a9dedee` before and after.
+The kernel listed `git (enforce)`.
+Both `git --version` and `git status --short --branch` succeeded through the installed wrapper.
 The journal and container metadata reader rules remain.

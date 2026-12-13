@@ -639,6 +639,32 @@ This account awaits owner review.
 The 509.856 second interval at CAD 0.68164 per hour gives an upper estimate of CAD 0.0965.
 The running estimate is CAD 12.5354 before tax.
 
+## Cargo under Ubuntu's shell and user manager at 2026-12-13T06:58:04+00:00
+
+Codex recorded these checks for [Cargo's scope start tests][worker-cargo-dash].
+The cost is an estimate before tax, pending the bill.
+
+- At 2026-12-13T06:44:12.954+00:00 OVH accepted the `c3-32` request in BHS5.
+  The Kubernetes worker built the parent and fixed programs,
+  ran the direct controls and packaged the same tests for reuse with a real user manager.
+  The pod had a read-only control group mount and no user manager.
+- The job succeeded.
+  At 2026-12-13T06:52:52.810+00:00 the namespace was absent with no application workload left on the node.
+  OVH accepted deletion at 2026-12-13T06:52:53.493+00:00.
+  By 2026-12-13T06:53:44.980+00:00 the cluster was ready with zero pools and zero nodes.
+  Codex removed the generated job credentials.
+- The rented-machine control required a writable control group and a real user manager.
+  `mvm` requested an Ubuntu 26.04 `d2-4` in BHS5 at 2026-12-13T06:49:40.040+00:00.
+  It ran the worker's artifacts and the published program on the same fixture.
+  The project listing confirmed deletion by 2026-12-13T06:58:04.945+00:00.
+  A local rootless container supplied the separate check of the historical systemd patch release.
+
+The worker's 572.026 seconds at CAD 0.68164 per hour add about CAD 0.1083.
+Counting an entire hour of the guest with its address and local storage adds CAD 0.03732.
+The running estimate is CAD 12.6810 before tax.
+
+[worker-cargo-dash]: ../../package/cargo-shadow/cli/doc/cargo-check-before-and-after-the-dash-fix-on-ubuntu-2026-12-13.json
+
 [worker-mpm-burst]: ../troubleshooting/mpm-shadow-successful-installs-stop-the-cleanup-watcher.md
 
 ## Proposed agent guidance
