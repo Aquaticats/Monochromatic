@@ -93,6 +93,13 @@ Nothing is compiled on the developer machine.
   Each group sets `queue: max` and `cancel-in-progress: false` to preserve pending and running work.
   The [cancellation record](../troubleshooting/simultaneous-cargo-publish-rehearsals-cancelled-before-any-job-starts.md)
   describes the lost dispatch that the default queue allowed.
+  Codex checked the independent groups on 2026-12-13T13:31:54+00:00.
+  The release jobs in mpm run `49115833528` and pnpm run `49115833568` started in the same second.
+  Both succeeded, at 13:32:56 and 13:32:54 UTC respectively.
+  Each skipped publication.
+  This checks overlap between different crates.
+  It does not exercise cancellation within a single group.
+  Owner review remains open.
   The token has no permission by default;
   the `release` job holds `contents: write` and the `publish` job holds `actions: write`.
   A run on a ref other than `main` fails at its first step.
