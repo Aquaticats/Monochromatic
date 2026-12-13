@@ -1,7 +1,6 @@
 //! What:
 //!  At the end of a bound clone's removal,
-//!  settle the staging claims
-//!  belonging to its repository.
+//!  settle the staging claims belonging to its repository.
 //!  A forwarded Git command never calls this.
 //! Why:
 //!  The removing command can die before it sees the handler's reply.
@@ -33,8 +32,7 @@ use std::io::ErrorKind;
 use std::path::{Path,PathBuf};
 
 /// Resolve the account from the caller,
-/// then hold and check the same cache
-/// descriptor throughout the pass.
+/// then hold and check the same cache descriptor throughout the pass.
 /// A command's HOME can point elsewhere.
 fn pinned_cache() -> Result<(PathBuf, File), String> {
     let home = passwd_home_of(rustix::process::geteuid().as_raw())
@@ -46,8 +44,7 @@ fn pinned_cache() -> Result<(PathBuf, File), String> {
 }
 
 /// Only a canonical claim filename selects a dataset.
-/// Never use bytes from
-/// the record itself as a path.
+/// Never use bytes from the record itself as a path.
 /// A failed record still gets its own notice.
 fn report_claims(
     mut names: Vec<OsString>,
@@ -111,8 +108,7 @@ fn for_this_repository(
 }
 
 /// Append evidence without changing the removal's own outcome.
-/// In
-/// particular a failed cleanup never asks Git to repeat a finished removal.
+/// In particular a failed cleanup never asks Git to repeat a finished removal.
 pub(crate) fn report_staging_after_removal(
     common: &Path,
     requested: DatasetGuid,
