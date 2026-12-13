@@ -914,9 +914,16 @@ fn a_dead_holder_only_clears_the_reference_lock_beside_a_saved_pair() {
     let sidecar_bytes = std::fs::read(&sidecar).expect("a saved file named like a PID file");
     let (after, _) = after_running(&fixture, &repo, &["status", "--short"], &reference);
     assert_eq!(after.code, Some(0), "{}", after.said);
-    assert!(!after.lock_stands, "the reference lock stood: {}", after.said);
+    assert!(
+        !after.lock_stands,
+        "the reference lock stood: {}",
+        after.said
+    );
     assert!(!pid_file_of(&repo.join(".git").join(&reference)).exists());
-    assert_eq!(std::fs::read(&copy).expect("keep the saved copy"), copy_bytes);
+    assert_eq!(
+        std::fs::read(&copy).expect("keep the saved copy"),
+        copy_bytes
+    );
     assert_eq!(
         std::fs::read(&sidecar).expect("keep the saved PID file"),
         sidecar_bytes
