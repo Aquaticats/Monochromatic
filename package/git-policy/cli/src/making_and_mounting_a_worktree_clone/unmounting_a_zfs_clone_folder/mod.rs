@@ -236,6 +236,9 @@ pub mod staging_cleanup;
 /// Reserve the unmount folder and bind its identity to the request.
 pub(crate) mod staging_claim_preparation;
 
+/// Match a claimed folder with its root record, boot, namespace and unmount answer.
+pub(crate) mod staging_release_proof;
+
 /// A recording implementation of the calls,
 /// never in the release build.
 #[cfg(test)]
