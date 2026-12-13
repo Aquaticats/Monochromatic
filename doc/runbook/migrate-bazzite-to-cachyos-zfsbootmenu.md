@@ -4000,16 +4000,19 @@ selected.
     fuzzel,
     and swaync directories under the explicit migration steps rather than bulk-copying `.config`.
 
-1.  If restoring Plasma with OdyTTY and Cachy-Update, check terminal selection in the graphical account.
+1.  If restoring Plasma with OdyTTY and Cachy-Update,
+    check terminal selection in the graphical account.
     The old Bazzite image supplied `/usr/bin/xdg-terminal-exec`.
     Restoring home files alone cannot restore that system command.
     The old AppImage ID `odytty.desktop` differs from the packaged `io.unfinished_works.odytty.desktop`.
 
     Follow [the tray check][tray-path] and expect paths to the dispatcher,
     its interpreter and OdyTTY.
-    If the dispatcher is missing, restore the [KDE-aware launcher][setup] before testing.
+    If the dispatcher is missing,
+    restore the [KDE-aware launcher][setup] before testing.
 
-1.  For that Plasma setup, run [the isolated desktop launch][probe].
+1.  For that Plasma setup,
+    run [the isolated desktop launch][probe].
     Expect the test child to change from `odytty -e arch-update` to `konsole -e arch-update`
     when only the disposable KDE setting changes.
     Both terminal names and the updater are stand-ins.

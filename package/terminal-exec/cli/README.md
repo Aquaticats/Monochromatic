@@ -11,14 +11,16 @@ On Windows,
 
 ## Motivation
 
-On Plasma, choosing a default terminal in **System Settings** sets `TerminalService` in `kdeglobals`.
+On Plasma,
+choosing a default terminal in **System Settings** sets `TerminalService` in `kdeglobals`.
 The reference `xdg-terminal-exec` script checks desktop-specific and generic XDG lists,
 then scans terminal desktop entries.
 A distribution can supply its own list.
 The script can select a different terminal from the one Plasma shows.
 
 This launcher checks KDE when the XDG lists contain no explicit terminal IDs.
-It reads user configuration under `$HOME/.config` when `XDG_CONFIG_HOME` is unset, empty or relative.
+It reads user configuration under `$HOME/.config` when `XDG_CONFIG_HOME` is unset,
+empty or relative.
 Leave explicit IDs out if the launcher should follow future Plasma changes.
 
 On Windows,
@@ -30,7 +32,8 @@ On Windows,
 
 1. Explicit entries from `xdg-terminals.list` config files (desktop-specific variants checked first)
 2. KDE `TerminalService` from `$XDG_CONFIG_HOME/kdeglobals`,
-    normally `$HOME/.config/kdeglobals`, when no explicit entries exist
+    normally `$HOME/.config/kdeglobals`,
+    when no explicit entries exist
 3. All `TerminalEmulator`-category desktop entries as fallback
 
 ### Windows
@@ -61,7 +64,8 @@ terminal-exec [options] [--] [command [args...]]
 ### GIO desktop launches on Linux
 
 The package exposes a command named `terminal-exec`.
-For a `Terminal=true` desktop entry, GLib `2.90.2` looks for the exact name `xdg-terminal-exec`
+For a `Terminal=true` desktop entry,
+GLib `2.90.2` looks for the exact name `xdg-terminal-exec`
 in the launching process's `PATH`.
 The account installation makes the same bundle available under both names.
 Check the tray's environment independently of an interactive shell.

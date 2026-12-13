@@ -317,9 +317,12 @@ and what those links point at decides which code answers a call:
 ### Desktop terminal selection
 
 - [GLib opens Konsole for `Terminal=true` despite the Plasma default](glib-terminal-true-ignores-kde-default.md)
-  traces the tray's search path, the Bazzite to CachyOS migration and a safe test of the selected terminal.
+  traces the tray's search path,
+  the Bazzite to CachyOS migration and a safe test of the selected terminal.
 - [Identify and block Konsole launches](konsole-launches-with-odytty-as-default.md)
-  explains the sanitized log, startup warnings, per-application changes and Pacman recovery.
+  explains the sanitized log,
+  startup warnings,
+  per-application changes and Pacman recovery.
 
 ### [Bash and CLI](bash.md)
 

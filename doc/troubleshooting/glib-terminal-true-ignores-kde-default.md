@@ -4,7 +4,8 @@
 It looked for an executable named `xdg-terminal-exec` across the caller's entire `PATH`.
 Bazzite supplied that command under `/usr/bin`.
 The CachyOS installation lacked it.
-GIO then tried specific terminal names, found `konsole` and launched it.
+GIO then tried specific terminal names,
+found `konsole` and launched it.
 The dispatcher never ran.
 
 - [Why GIO searched past the home directory](#did-it-search-every-directory)
@@ -12,10 +13,12 @@ The dispatcher never ran.
 - [Safe reproduction without running the updater](#reproduce-the-lookup-without-an-updater)
 - [How to check that changing KDE changes the terminal](#verify-both-the-lookup-and-the-selected-terminal)
 
-Codex checked the installed software, snapshots and isolated reproductions through `2026-12-13T09:48:32-05:00`.
+Codex checked the installed software,
+snapshots and isolated reproductions through `2026-12-13T09:48:32-05:00`.
 Owner review remains open.
 See [the Konsole incident](konsole-launches-with-odytty-as-default.md) for the warning log,
-application overrides, system stub and recovery.
+application overrides,
+system stub and recovery.
 
 ## Symptom
 
@@ -35,7 +38,8 @@ TerminalService=io.unfinished_works.odytty.desktop
 ```
 
 There was no terminal-selection error while Konsole was available.
-With only OdyTTY available, the same GIO launch failed with
+With only OdyTTY available,
+the same GIO launch failed with
 `g-io-error-quark: Unable to find terminal required for application (0)`.
 Both outcomes follow from the same lookup.
 
@@ -73,7 +77,8 @@ if (info->terminal && !prepend_terminal_to_vector (&argc, &argv,
 
 ### Did it search every directory?
 
-Yes. GIO searches **one executable name across all directories** before moving to the next name.
+Yes.
+GIO searches **one executable name across all directories** before moving to the next name.
 The [ordered candidates][names] include the external dispatcher and a fixed set of terminals.
 Neither `odytty` nor the repository command `terminal-exec` appears in the list.
 
@@ -135,7 +140,8 @@ for (int j = 0; j < *argc; j++)
 
 A dispatcher in the last directory therefore beats a Konsole executable in the first.
 GIO passes `arch-update` directly to `xdg-terminal-exec`.
-When it picks Konsole itself, it supplies `-e`.
+When it picks Konsole itself,
+it supplies `-e`.
 The search ends before the selected program runs.
 An executable dispatcher that later exits unsuccessfully does not cause GIO to try Konsole.
 
@@ -160,7 +166,8 @@ DEPRECATED: This key is deprecated and ignored.
 The default terminal and how to invoke it is handled in GIO.
 ```
 
-The fallback in this GLib version never reads `kdeglobals`, `xdg-terminals.list` or `TERMINAL`.
+The fallback in this GLib version never reads `kdeglobals`,
+`xdg-terminals.list` or `TERMINAL`.
 An external command can read terminal preferences once GIO has found and started it.
 
 ### Why was the dispatcher missing?
@@ -181,10 +188,16 @@ The archive is now under `/mnt/encrypted/old-nvme-live-files-2026-11-28`.
 - In each deployment the installed database `usr/share/rpm/rpmdb.sqlite` and the base image database
   `usr/lib/sysimage/rpm-ostree-base-db/rpmdb.sqlite` identify `xdg-terminal-exec-0.14.3-1.fc45.noarch`
   as the owner.
-  Codex read the databases in immutable, read-only mode, checked the empty write-ahead logs,
-  joined `Basenames`, `Name` and `Packages`, and matched the RPM file index, full path and SHA-256 in all four headers.
+  Codex read the databases in immutable,
+  read-only mode,
+  checked the empty write-ahead logs,
+  joined `Basenames`,
+  `Name` and `Packages`,
+  and matched the RPM file index,
+  full path and SHA-256 in all four headers.
   Both executable files had digest `4b488b4ea9c3cefe1c1f7fde5915d87c934678b044d90c828eeddddb3afbf350`.
-- The archived home contained `~/.local/bin/git`. Both terminal launcher names were absent under `~/.local/bin`.
+- The archived home contained `~/.local/bin/git`.
+  Both terminal launcher names were absent under `~/.local/bin`.
   It contained `~/.config/xdg-terminals.list` with `odytty.desktop` and a matching entry under
   `~/.local/share/applications/` pointing to `~/AppImages/odytty.appimage`.
   The KDE service name matched that ID.
@@ -207,7 +220,8 @@ The old `odytty.desktop` is absent.
 and no `xdg-terminal-exec`.
 The `glib2` file list includes `gio` and `gsettings` but no dispatcher.
 Neither `glib2` nor `odytty` declares the dispatcher as a dependency.
-`pacman --sync --info xdg-terminal-exec` identified a separate package in `extra`, version `0.14.4-1`.
+`pacman --sync --info xdg-terminal-exec` identified a separate package in `extra`,
+version `0.14.4-1`.
 The local database had no such package and the retained log had no matching transaction.
 Logs alone cannot establish that no copy ever existed.
 The OdyTTY request itself lacks a corresponding installation line in this log.
@@ -229,14 +243,19 @@ Even adding it would leave the name mismatch.
 The [migration runbook][migration] called for selective configuration restoration,
 but the procedure at the time had no check for this system command.
 The evidence identifies a missing dependency across the migration.
-It cannot establish which restore steps ran, or that anyone deleted a file.
+It cannot establish which restore steps ran,
+or that anyone deleted a file.
 
 #### What was visible to the tray?
 
-The still-running `/usr/lib/arch-update/arch-update-tray` process, PID `6389`,
+The still-running `/usr/lib/arch-update/arch-update-tray` process,
+PID `6389`,
 started at `2026-12-09T12:04:50-05:00`.
-The initial `PATH` from `/proc/6389/environ` contained 15 entries, 13 distinct.
-The order, with the home directory abbreviated, was as follows.
+The initial `PATH` from `/proc/6389/environ` contained 15 entries,
+13 distinct.
+The order,
+with the home directory abbreviated,
+was as follows.
 
 ```text
 # /proc/6389/environ, PATH only, one directory per line
@@ -267,10 +286,13 @@ The times here include the local offset.
   There was no desktop-specific or generic terminal list under the account's XDG search directories.
 - Root at `2026-12-12T19:00:03-05:00` and `2026-12-13T09:00:00-05:00`
   was checked read-only in a private mount namespace.
-  In the eight system directories, the first match was `/usr/bin/konsole`.
+  In the eight system directories,
+  the first match was `/usr/bin/konsole`.
   `/usr/bin/odytty` was also present.
   The original Konsole matched the saved pre-stub executable.
-  The tray, GIO library, updater desktop file and OdyTTY entry matched their installed counterparts.
+  The tray,
+  GIO library,
+  updater desktop file and OdyTTY entry matched their installed counterparts.
 - The account links for `terminal-exec` and `xdg-terminal-exec` were created at `2026-12-13T09:00:43-05:00`,
   43 seconds after the later pair of snapshots.
   Both point to `.terminal-launches/index.mjs` under `~/.local/bin`.
@@ -286,14 +308,16 @@ The checks use GLib tag `2.90.2` and Cachy-Update `4.5.1-1`.
 They isolate the terminal choice from the behavior of any real terminal.
 **Do not run the real updater entry in a normal session as a probe.**
 It can start a system update.
-The examples use an empty environment, a private home and harmless substitutes.
+The examples use an empty environment,
+a private home and harmless substitutes.
 Inspect each printed directory and remove only that disposable directory after the check.
 
 ### Check the actual tray's search path
 
 A shell can have different startup files and a different `PATH`.
 On this host the tray's Linux process name is truncated to `arch-update-tra`.
-In Bash, check the executable path before reading the process's initial environment.
+In Bash,
+check the executable path before reading the process's initial environment.
 The filter emits only the value of `PATH` to the shell.
 
 ```bash
@@ -308,7 +332,8 @@ fi
 At `2026-12-13T09:49:55-05:00` this returned `~/.local/bin/xdg-terminal-exec`,
 `/usr/bin/node` and `/usr/bin/odytty` as absolute paths.
 Check each line.
-With zero or multiple matching processes, identify the intended tray PID before interpreting an empty result.
+With zero or multiple matching processes,
+identify the intended tray PID before interpreting an empty result.
 This check complements the controlled launch and cannot detect a later in-process environment change.
 
 ### Reproduce the lookup without an updater
@@ -351,25 +376,36 @@ printf 'Probe directory %s\n' "$probe"
 ### Replay the updater's search
 
 Codex repeated the real `arch-update.desktop` launch in a disposable home
-with a harmless updater and a copy of the tray's directory order, including both duplicate entries.
+with a harmless updater and a copy of the tray's directory order,
+including both duplicate entries.
 `strace` recorded the executable checks and child processes.
 
-- With no dispatcher, GIO made 15 unsuccessful `access(..., X_OK)` checks for `xdg-terminal-exec`.
-  It then made 15 each for `kgx`, `gnome-terminal`, `mate-terminal`, `xfce4-terminal` and `tilix`.
+- With no dispatcher,
+  GIO made 15 unsuccessful `access(..., X_OK)` checks for `xdg-terminal-exec`.
+  It then made 15 each for `kgx`,
+  `gnome-terminal`,
+  `mate-terminal`,
+  `xfce4-terminal` and `tilix`.
   It selected `konsole -e arch-update` even with OdyTTY and `terminal-exec` in the first directory.
-- A dispatcher in the final directory won even with a dangling symlink, a non-executable file
+- A dispatcher in the final directory won even with a dangling symlink,
+  a non-executable file
   or a directory of the same name in the first directory.
   Each case ran `xdg-terminal-exec arch-update`.
-- With a dispatcher linked to `/usr/bin/false`, `gio launch` returned success for starting the child.
+- With a dispatcher linked to `/usr/bin/false`,
+  `gio launch` returned success for starting the child.
   The trace showed that child exiting unsuccessfully and no Konsole retry.
   Check the child command as well as the exit status of `gio`.
-- With only the unrecognized terminal names, GIO exhausted its list and failed.
+- With only the unrecognized terminal names,
+  GIO exhausted its list and failed.
   No terminal executed.
 
 A separate `GioUnix.DesktopAppInfo.launch` test used an in-memory GSettings backend.
-Codex set `exec='odytty'` and `exec-arg='--sentinel'`, read them back in the same process
+Codex set `exec='odytty'` and `exec-arg='--sentinel'`,
+read them back in the same process
 and then repeated the launch with `TERMINAL=odytty`.
-Without the dispatcher all three cases, including the original defaults, gave `konsole -e arch-update`.
+Without the dispatcher all three cases,
+including the original defaults,
+gave `konsole -e arch-update`.
 Adding the dispatcher gave `xdg-terminal-exec arch-update`.
 
 ### Determine what the old command would have done
@@ -391,7 +427,10 @@ done
 for xte__entry_id in ${XTE__ENTRY_IDS}${XTE__LF}//fallback_start//${XTE__LF}$XTE__FALLBACK_ENTRY_IDS; do
 ```
 
-The tests used private Bubblewrap namespaces, no network, a fresh home, `XDG_CURRENT_DESKTOP=KDE`,
+The tests used private Bubblewrap namespaces,
+no network,
+a fresh home,
+`XDG_CURRENT_DESKTOP=KDE`,
 `XTE_CACHE_ENABLED=false` and the installed system desktop entries.
 Each executable saw its distribution's terminal lists.
 The AppImage control added the archived entry and a harmless executable at the old `TryExec` path.
@@ -399,7 +438,8 @@ Only the reference programs received `--print-id --print-cmd -- arch-update`.
 They printed their choices without starting a terminal.
 
 - The old user list with its matching AppImage entry chose `odytty.desktop` in both tests.
-- On the current desktop entries, the Bazzite system list selected Konsole when the user list was absent
+- On the current desktop entries,
+  the Bazzite system list selected Konsole when the user list was absent
   or still named the missing `odytty.desktop`.
   Using only the archived executable without Bazzite's system lists selected OdyTTY here.
   Testing the script alone would miss that difference.
@@ -450,7 +490,8 @@ The corrected command reads `$HOME/.config/kdeglobals` when `XDG_CONFIG_HOME` is
 The test requires the current repository dispatcher under the account's `xdg-terminal-exec` name,
 `/usr/bin/node` and the CachyOS desktop entries.
 It exercises the real desktop file with an isolated `PATH`.
-The updater, OdyTTY and Konsole names all point to `/usr/bin/true`.
+The updater,
+OdyTTY and Konsole names all point to `/usr/bin/true`.
 The test changes only the disposable KDE preference.
 
 ```bash
@@ -489,8 +530,10 @@ It cannot prove a different desktop process inherited the correct search path.
 
 - Changing Plasma's default again cannot add a missing executable to GIO's search.
 - Editing the deprecated GNOME keys or exporting `TERMINAL` left the trace unchanged.
-- Exposing only `terminal-exec`, installing only OdyTTY or removing Konsole cannot teach GIO a new name.
-  Another recognized terminal can win, or the launch can fail entirely.
+- Exposing only `terminal-exec`,
+  installing only OdyTTY or removing Konsole cannot teach GIO a new name.
+  Another recognized terminal can win,
+  or the launch can fail entirely.
 - Copying the AppImage-era list cannot restore its missing desktop entry.
   A stale explicit list can also take precedence over the repository launcher's KDE lookup.
 - **The reference script's print flags can start a real command with this launcher.**
@@ -514,7 +557,8 @@ It cannot prove a different desktop process inherited the correct search path.
 ## Version boundary
 
 The installed release and upstream development differ.
-After the `2.90.2` tag, GLib merged XDG Intents support in `!4797`.
+After the `2.90.2` tag,
+GLib merged XDG Intents support in `!4797`.
 The development code checked on `2026-12-13T09:44:27-05:00` names a [terminal interface][interface],
 [looks up its default handler][intent] and [checks the session bus and handler before spawning][newer].
 
@@ -543,16 +587,21 @@ Whether a future installed stack will route this request to OdyTTY is untested.
 **Nothing to add.**
 Codex checked GNOME's issue and merge request records via the public GitLab APIs.
 The issue pages returned HTTP `406` in the verification browser.
-The tracker IDs identify those records. The source links use the matching GNOME GitHub mirror.
-No issue, comment or patch was submitted.
+The tracker IDs identify those records.
+The source links use the matching GNOME GitHub mirror.
+No issue,
+comment or patch was submitted.
 
-1.  **Responsibility.** The silent built-in fallback belongs to GLib.
+1.  **Responsibility.**
+    The silent built-in fallback belongs to GLib.
     The missing external program is an installation gap.
     The installed GIO selected the dispatcher as soon as it was available.
-2.  **Feasibility.** GLib already changed this selection mechanism.
+2.  **Feasibility.**
+    GLib already changed this selection mechanism.
     Merge request `!2839` landed at `2022-10-26T17:03:25Z`.
     Its support for an external dispatcher is in the installed source and the running library.
-3.  **Supported use.** The [terminal launch test][test] covers the dispatcher and its argument convention.
+3.  **Supported use.**
+    The [terminal launch test][test] covers the dispatcher and its argument convention.
 
     ```c
     // gio/tests/desktop-app-info.c:1746-1747,1754-1755
@@ -562,20 +611,29 @@ No issue, comment or patch was submitted.
       return "-e";
     ```
 
-4.  **Contribution policy.** The [reporting instructions][reports] direct bugs to GNOME.
+4.  **Contribution policy.**
+    The [reporting instructions][reports] direct bugs to GNOME.
     The [contributing guide][contribute] welcomes reports and tests.
     The checked tree had no issue or merge request templates.
-    Searches for AI-assisted submissions found proposed policy `!5545`, still open at the check.
-    It discourages pasted model output. It was not an adopted rule in the checked contributing guide.
-5.  **Disposition.** The GitHub mirror has issues disabled.
+    Searches for AI-assisted submissions found proposed policy `!5545`,
+    still open at the check.
+    It discourages pasted model output.
+    It was not an adopted rule in the checked contributing guide.
+5.  **Disposition.**
+    The GitHub mirror has issues disabled.
     GNOME closed preferred-terminal issue `#338` at `2022-10-27T18:54:50Z`.
     Note `1583827` cites the dispatcher support due in stable GLib `2.76.0`.
-    Related reports include `#1984`, `#2158`, `#2293` and `#2484`.
-    In `!4503` note `2355346` and `#3749` note `2509987`, maintainers declined more hardcoded terminal names.
+    Related reports include `#1984`,
+    `#2158`,
+    `#2293` and `#2484`.
+    In `!4503` note `2355346` and `#3749` note `2509987`,
+    maintainers declined more hardcoded terminal names.
     Note `1076172` on `#338` explains the reason.
     A separate dispatcher can change independently while the specification evolves.
-6.  **Applicability.** The deployed implementation already contains the change for `#338`.
-    The installation and controlled launches exercise that implementation, including negative cases.
+6.  **Applicability.**
+    The deployed implementation already contains the change for `#338`.
+    The installation and controlled launches exercise that implementation,
+    including negative cases.
     Another GLib patch would not restore an absent program.
     No upstream prototype was made.
 

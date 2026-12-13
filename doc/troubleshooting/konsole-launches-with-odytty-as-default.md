@@ -1,16 +1,21 @@
 # Cachy-Update 4.5.1 opens Konsole with OdyTTY selected in Plasma
 
-Codex traced the launch, installed the diagnostics and ran the checks on CachyOS with Plasma `6.8.4-1.1`.
+Codex traced the launch,
+installed the diagnostics and ran the checks on CachyOS with Plasma `6.8.4-1.1`.
 Owner review of the behavior and any new launch records remains open.
 
 ## Read a warning
 
 `application-start` means the named program has a code path that can select Konsole.
-The warning appears on each startup through the shadow, including a start that never uses that feature.
+The warning appears on each startup through the shadow,
+including a start that never uses that feature.
 `konsole-blocked` means a process actually requested Konsole.
 Both `~/.local/bin/konsole` and `/usr/bin/konsole` report the request and exit with status `1`.
 Neither executes the command supplied to Konsole.
-Look for `desktopFile` first, then the sanitized `args`, `callers`, `cwd` and `cgroup`.
+Look for `desktopFile` first,
+then the sanitized `args`,
+`callers`,
+`cwd` and `cgroup`.
 
 ```sh
 # ~/.local/state/konsole-launches/launches.jsonl on this account
@@ -21,28 +26,34 @@ The directory is private (`0700`) and the append-only diagnostic writes use a re
 A missing or non-absolute `XDG_STATE_HOME` selects `~/.local/state`.
 Privileged calls use the system account's home and ignore inherited state and home directories.
 A missing parent may already have exited.
-The log records executable paths and process names. It omits parent arguments and environment dumps.
+The log records executable paths and process names.
+It omits parent arguments and environment dumps.
 The desktop file is a clue from the launch environment and can be inherited.
 Confirm the command and caller before attributing a launch.
 
 ### Argument handling
 
-The owner requires redaction before any logging, including private writes.
+The owner requires redaction before any logging,
+including private writes.
 [The shared sanitizer](konsole-launches-with-odytty-as-default/sanitize-arguments.ts) checks each argument separately.
 Codex chose `3.5` bits per Unicode character.
 The logarithm to base two of the number of distinct characters bounds the Shannon entropy of every substring.
 `arch-update` has ten distinct characters and stays legible.
-At twelve distinct characters, the entire argument becomes `[redacted]`.
+At twelve distinct characters,
+the entire argument becomes `[redacted]`.
 This also covers a random segment buried in repetitive padding.
 
 The rule can hide ordinary paths.
-It also masks undecodable input and common secret options, including the values of `--password`, `--pim` and `--token`.
+It also masks undecodable input and common secret options,
+including the values of `--password`,
+`--pim` and `--token`.
 An unlabelled low-entropy value can remain readable.
 Keep the log private.
 The warning on standard error and the desktop notification carry no argument values.
 The normal terminal dispatcher omits command arguments from its own logs.
 Only the actual application receives its original arguments.
-Shell history, independent operating system audit records and third-party logging are outside this diagnostic.
+Shell history,
+independent operating system audit records and third-party logging are outside this diagnostic.
 
 ## Symptom
 
@@ -96,10 +107,14 @@ OdyTTY was installed but absent from the list.
 ### Does GLib need configuration?
 
 The GLib package and the KDE selection checked out.
-The account now supplies `~/.local/bin/xdg-terminal-exec`, which reads the selected terminal.
-The tray can use that dispatcher, so it needs no startup warning.
+The account now supplies `~/.local/bin/xdg-terminal-exec`,
+which reads the selected terminal.
+The tray can use that dispatcher,
+so it needs no startup warning.
 See [the GLib investigation](glib-terminal-true-ignores-kde-default.md) for the source,
-snapshot evidence, ignored GNOME keys, distribution defaults and safe reproduction.
+snapshot evidence,
+ignored GNOME keys,
+distribution defaults and safe reproduction.
 
 ### Why installing the old repository launcher alone would fail
 
@@ -163,7 +178,8 @@ in `/usr/share/applications/io.unfinished_works.odytty.desktop:15,19`.
   The [terminal branch][shelly] passes `-e` to this executable.
 - The saved PCManFM-Qt setting in `~/.config/pcmanfm-qt/default/settings.conf:91` now names the dispatcher.
   The `[xdg-terminal-exec]` section in `~/.local/share/libfm-qt/terminals.list:5-8`
-  declares `open_arg=--`, `noclose_arg=--hold --` and empty `custom_args`.
+  declares `open_arg=--`,
+  `noclose_arg=--hold --` and empty `custom_args`.
   Only the files could be checked here because the file manager is currently absent.
 - Lutris `0.5.23-2` reads `system.terminal_app` from `~/.local/share/lutris/system.yml`.
   It now names `xdg-terminal-exec` and leaves the option to run games in a terminal off.
@@ -212,7 +228,8 @@ for term in gnome-terminal konsole Terminal xterm; do
 ```
 
 Dolphin `26.12.0-1.1` uses the [service menu installer][dolphin] on specific script paths.
-The helper gets the warning, so opening Dolphin alone does not trigger one.
+The helper gets the warning,
+so opening Dolphin alone does not trigger one.
 
 ```ini
 # /usr/share/knsrcfiles/servicemenu.knsrc:7-8
@@ -286,7 +303,8 @@ def get_terminal():
 ### References that do not justify a startup warning
 
 - Steam `1.0.0.87-3` ships a terminal list in `/usr/lib/steam/bin_steamdeps.py:429-435`.
-  The installed `/usr/lib/steam/steam:303-306` checks an adjacent executable named `steamdeps`, which is absent.
+  The installed `/usr/lib/steam/steam:303-306` checks an adjacent executable named `steamdeps`,
+  which is absent.
   The separate `/usr/bin/steamdeps` resolves to `/usr/bin/true`.
 - Unsloth `0.1.920.beta-1` has a fixed list in `/usr/lib/Unsloth/install.sh:1961-1965`.
   It belongs to a generated `launch-studio.sh` used without a terminal.
@@ -303,7 +321,9 @@ The installed [system entry point](konsole-launches-with-odytty-as-default/syste
 is a root-owned regular file at `/usr/bin/konsole`.
 It requires `/usr/bin/node` (tested with `nodejs 26.15.0-1`) and loads the root-owned copies in
 `/usr/local/lib/konsole-launches/`.
-The original executable, Pacman configuration snapshot, checksums and recovery notes are in
+The original executable,
+Pacman configuration snapshot,
+checksums and recovery notes are in
 `/var/lib/konsole-launches/`.
 The rule applies to all users on this machine.
 
@@ -314,8 +334,10 @@ The rule applies to all users on this machine.
 NoUpgrade = usr/bin/konsole
 ```
 
-Pacman can still upgrade the package, shared libraries and embedded terminal.
-On upgrade, leave `/usr/bin/konsole.pacnew` in place while tracing.
+Pacman can still upgrade the package,
+shared libraries and embedded terminal.
+On upgrade,
+leave `/usr/bin/konsole.pacnew` in place while tracing.
 Keep the rule when merging a replacement `pacman.conf`.
 The [temporary AppArmor preview permission](cachyos-apparmor-enforcement-workload-tuning.md)
 was removed after comparing the parsed settings.
@@ -338,7 +360,8 @@ mise run //package/terminal-exec/cli:lint
 
 ### Working cases
 
-- With the installed dispatcher, `gio launch /usr/share/applications/arch-update.desktop`
+- With the installed dispatcher,
+  `gio launch /usr/share/applications/arch-update.desktop`
   selected `odytty -e arch-update`.
   Changing the disposable KDE default to a different terminal redirected the same desktop entry.
   Use a test terminal for this check.
@@ -349,19 +372,24 @@ mise run //package/terminal-exec/cli:lint
   No system update ran.
 - A private notification collector received all 18 expected calls.
   Each Konsole path and each application shadow was invoked twice.
-  The other cases used an unusable state path, a non-private log, a symlink or closed stderr.
+  The other cases used an unusable state path,
+  a non-private log,
+  a symlink or closed stderr.
   A stand-in behind each application wrapper received the original arguments,
-  including spaces, quotes and empty values.
+  including spaces,
+  quotes and empty values.
   The blocked command never created its marker.
   Version or help invocations through copies of the desktop entries also reached all four graphical applications.
 - The argument and record checks passed.
   Bypassing sanitization in a test copy caused the serialized-record test to fail.
   Removing `O_NOFOLLOW` caused the symlink check to fail.
   An isolated process with user ID zero ignored the untrusted home and state overrides.
-- In a private KDE session, `kstart --application org.kde.konsole` reached the OdyTTY probe without a blocked request.
+- In a private KDE session,
+  `kstart --application org.kde.konsole` reached the OdyTTY probe without a blocked request.
   A Winetricks version check through `kstart` reached the real program and produced both warnings and a log entry.
   An absolute `/usr/bin/konsole` launch through `kstart` was blocked and the high-entropy argument was redacted.
-- Double Commander, Kate and Shelly command templates were exercised with a terminal probe.
+- Double Commander,
+  Kate and Shelly command templates were exercised with a terminal probe.
   Qt found the account service menu first.
   A filename containing spaces and shell punctuation reached the probe as one argument after `--hold -e`.
   The installed Lutris configuration reader returned `xdg-terminal-exec`.
@@ -370,7 +398,8 @@ mise run //package/terminal-exec/cli:lint
   Without the rule Pacman replaced the stub.
   With it the shipped binary became `konsole.pacnew` and `konsoleprofile` still updated.
   Both recovery paths returned `392 total files, 0 altered files` in the test roots.
-- All ten package suites reported passing cases, including the KDE selection and caught-error logging tests.
+- All ten package suites reported passing cases,
+  including the KDE selection and caught-error logging tests.
   The type check passed and the linter reported `Found 0 warnings and 0 errors.`
   The separate `preference` check still reported `project-not-found` for the existing `task.ts`.
   After test cleanup changed to `mkdtempDisposable` in `52e03e015b`,
@@ -378,27 +407,33 @@ mise run //package/terminal-exec/cli:lint
 
 ### Failure cases and limits
 
-- Without the dispatcher on the test `PATH`, GIO chose the system stub.
+- Without the dispatcher on the test `PATH`,
+  GIO chose the system stub.
   The private record included `/usr/share/applications/arch-update.desktop` and `["-e","arch-update"]`.
   `gio launch` itself returned success while the stub blocked the child.
-  Inspect the record and child, since the launcher's exit status alone cannot establish success.
+  Inspect the record and child,
+  since the launcher's exit status alone cannot establish success.
 - Bubblewrap's no-new-privileges setting prevented the GIO launcher from making its usual profile transition.
   Audit event `325178` reported `info="no new privs"`.
   Ordinary launches of copies with help or version options exercised the installed wrappers successfully.
   No GIO profile change was needed.
 - `pacman --query --check --check konsole` now reports `392 total files, 1 altered file`.
-  For `/usr/bin/konsole`, the expected diagnostics are `Modification time mismatch`,
+  For `/usr/bin/konsole`,
+  the expected diagnostics are `Modification time mismatch`,
   `Size mismatch` and `SHA256 checksum mismatch`.
   Check any other differences separately.
 - A shell or service that calls an application by absolute path can bypass that application's startup warning.
   An absolute request for `/usr/bin/konsole` still reaches the system stub.
   Programs that find Konsole and expect it to work may stop that particular operation.
-  Embedded terminal components, including Dolphin's terminal panel, are outside executable interception.
+  Embedded terminal components,
+  including Dolphin's terminal panel,
+  are outside executable interception.
   A separate container or sandbox can supply its own binaries.
 - An already running program can cache old settings.
   Reopen the affected program if it still uses a previous value.
   A session without a functioning desktop notification service can only receive stderr and the private record.
-  If the state directory or file is unsafe, stderr and the notification report the failed write.
+  If the state directory or file is unsafe,
+  stderr and the notification report the failed write.
 
 ### Changes and removal condition
 
@@ -411,16 +446,19 @@ Use `git log -- doc/troubleshooting/konsole-launches-with-odytty-as-default` for
 Retire an application warning when its affected action can use the configured terminal and a probe verifies it.
 Remove the blocking stub when the owner has reviewed the remaining launches.
 There is no automatic expiry.
-The account overrides can mask future vendor changes, so compare them with package entries on upgrades.
+The account overrides can mask future vendor changes,
+so compare them with package entries on upgrades.
 
 ### Upstream filing decision
 
 No upstream issue was filed.
 The observed tray path uses a supported dispatcher and can be corrected locally.
 The default-directory bug and the command disclosure belonged to this repository.
-For other programs, the source establishes specific fixed choices.
+For other programs,
+the source establishes specific fixed choices.
 It does not establish that their maintainers promise KDE default integration,
-that a generic replacement would preserve each operation, or that maintainers want a patch.
+that a generic replacement would preserve each operation,
+or that maintainers want a patch.
 An upstream fix and acceptance remain unverified.
 The evidence does not warrant a vendor prototype.
 
@@ -431,9 +469,11 @@ For system recovery follow the
 at `/var/lib/konsole-launches/restore.txt`.
 Use the binary matching the installed package's `mtree` digest.
 The saved original can become incompatible after a library upgrade.
-Remove just the diagnostic comment and rule, preserving unrelated Pacman changes.
+Remove just the diagnostic comment and rule,
+preserving unrelated Pacman changes.
 
-For the account, work from the home directory.
+For the account,
+work from the home directory.
 Inspect `~/.local/state/konsole-launches/installed.sha256` and check for edits before removing or restoring files.
 The private `before/` tree under the same directory mirrors the paths of the original settings.
 Merge any newer edits instead of replacing them with older copies.
@@ -445,18 +485,22 @@ cd -- "$HOME"
 sha256sum --check .local/state/konsole-launches/installed.sha256
 ```
 
-- To stop the warnings, remove only the corresponding links to `.terminal-launches/terminal-warning.ts`
-  in `~/.local/bin`. Remove `~/.local/share/applications/veracrypt.desktop` if undoing that entry.
+- To stop the warnings,
+  remove only the corresponding links to `.terminal-launches/terminal-warning.ts`
+  in `~/.local/bin`.
+  Remove `~/.local/share/applications/veracrypt.desktop` if undoing that entry.
   The separate `konsole` link still blocks requests even if the system executable has been restored.
-- To undo the application routing, restore the settings in `before/`.
-  Remove the added Lutris setting and the user desktop copies in `applications`, `kglobalaccel`
-  and `kio/servicemenus` listed in the manifest if unchanged.
+- To undo the application routing,
+  restore the settings in `before/`.
+  Remove the added Lutris setting and the user desktop copies in `applications`,
+  `kglobalaccel` and `kio/servicemenus` listed in the manifest if unchanged.
   Run `update-desktop-database "$HOME/.local/share/applications"` and `kbuildsycoca6 --noincremental`.
 - Remove the `terminal-exec` and `xdg-terminal-exec` links only after changing their consumers.
   The hidden bundle can be removed once no links reference it.
   Removing the dispatcher can bring back the original GIO fallback.
   Keep it to retain default-terminal routing after the diagnostic ends.
-- For every removed launcher, remove its resolved filename from `/etc/apparmor.d/local/kstart`.
+- For every removed launcher,
+  remove its resolved filename from `/etc/apparmor.d/local/kstart`.
   Follow the [AppArmor recovery steps](cachyos-apparmor-enforcement-workload-tuning.md) to reload the profile.
 
 [shelly]: https://github.com/Seafoam-Labs/Shelly-ALPM/blob/58e2ded572bd0db1774578d287e6232313527679/Shelly.Notifications.Zig/src/services/app_runner.zig?plain=1#L141-L178
