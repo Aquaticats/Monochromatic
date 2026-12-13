@@ -1035,6 +1035,89 @@ and the one exercised in the guest.
 
 [masked-stage]: ../../../../doc/troubleshooting/git-doctor-reads-a-mounted-clone-instead-of-its-staging-folder.md
 [saved-files]: ../../../../doc/troubleshooting/git-status-removes-saved-files-named-like-locks.md
+
+## Restore or retain staging evidence at 2026-12-13T19:53:38+00:00
+
+Codex tested the regular-user CLI and the root handler in the same disposable guest.
+The code was built on the workstation and copied after checking SHA-256.
+The guest booted CachyOS `7.3.5-1` with OpenZFS `2.4.4-1`,
+the checkout and cache on separate encrypted datasets and AppArmor enforcing.
+The [profile record][event-scope] lists exactly which scripts and rules the test exercised.
+The workstation remained on its shared home dataset.
+This is an unapproved verification record.
+
+### Stop an unmount before its answer
+
+Codex stopped event delivery inside the guest,
+started an ordinary `git worktree remove` and waited for the same nonce in the repository claim and
+the dataset's `unmount` intent.
+Codex ended that test process and restarted delivery.
+The handler produced `operation unmount` and `outcome done`.
+The directory was empty.
+The matching root record and the dead command's claim remained.
+`git monochromatic-git-policy-cli doctor` described them without changing their checksums.
+For the temporary-name control,
+Codex placed a root-owned `0644` copy at the handler's temporary name beside the published record.
+The interruption itself did not create that copy.
+
+### Compare the same and changed devices
+
+The first claim recorded device 52,
+inode 258 and birth time `1797188007.797000000`.
+After reboot only the device changed to 51.
+The pin still named the correct source and root inode 34.
+Another removal created and cleared a new staging folder successfully.
+The first claim,
+folder and records stayed in place.
+That is the [changed-device case][stage-decision] for staging.
+The separate decision about verified slot reattachment does not authorize deletion of this directory.
+
+After a second interruption the cache kept device 51 through the next boot.
+The same sweep retained the changed-device case and removed the matching folder,
+record and claim.
+The build at `3953dc68ac` left the temporary name behind and reported a pass for the changed device.
+Both regression controls failed at `0251c9f7eb`.
+At `8b6267ea2b` the doctor printed both devices and the matching inode,
+owner,
+mode and birth time.
+All three file digests still matched.
+After another real guest reboot,
+a new removal cleared all four matching names including the duplicate temporary file.
+The changed-device evidence still matched its original checksums.
+A different or unreadable temporary file retains the claim for inspection.
+
+### Cancel with a live holder
+
+An open file forced the handler to report `bind-gone=true`.
+The original file was still open in the restored clone.
+No staging folder,
+record or claim remained.
+The command refused with exit 1.
+A new removal after closing the file returned zero and cleared the clone,
+origin snapshot,
+slot,
+Git registration and staging evidence.
+A different-account private namespace kept the original snapshot and mount through a later parent event.
+The deliberate retry succeeded once that process exited.
+
+### Read a blocked probe
+
+Two mounted checkouts produced `verdict blocked`,
+`verdict-step none` and a first skipped step of `checkout-root` with reason `several-mounted-checkouts`.
+The sweep had named the step `none` even with this evidence.
+Pi on DeepSeek implemented the reason lookup.
+With the reorganized client and handler at `a648c8b075`,
+the probe itself exited zero and the boot reconciliation returned 2.
+Its report identified the step and the reason.
+Unmounting only the unused fixture restored a passing probe and readiness.
+The original slot remained mounted.
+The doctor,
+busy-file refusal and retry also passed on this build.
+The selected suite passed all 1,017 checks.
+The separate Dylint registration failure leaves the closure check open.
+
+[event-scope]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
+[stage-decision]: ../../../../doc/decision/cli-git-zfs-staging-under-cache.md
 [doctor-94]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.94
 [doctor-93]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.93
 [bump-93]: https://github.com/Aquaticats/Monochromatic/actions/runs/49095004634
