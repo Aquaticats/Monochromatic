@@ -5360,3 +5360,27 @@ Setting the ordinary shell removed those extra requests without adding any permi
 The saved copy is `/etc/apparmor.d/local/lsb-release.before-cargo-start-link-2026-12-13`.
 To reverse the change, remove the added rule and reload `/etc/apparmor.d/lsb-release`.
 Owner review remains open.
+
+## Previewing Pacman’s Konsole rule at 2026-12-13T09:08:04-05:00
+
+Codex compared the effective Pacman settings for the
+[Konsole diagnostic](konsole-launches-with-odytty-as-default.md).
+`pacman-conf --config` reported `could not be read: Permission denied`.
+In `/var/log/audit/audit.log`,
+events `320109` and `320211` recorded the `pacman-conf` profile denying an open for read on `pacman.after`.
+The previously absent `local/pacman-conf` temporarily contained only this rule.
+
+```apparmor
+# /etc/apparmor.d/local/pacman-conf
+owner @{HOME}/temp/agent/konsole-launch-trace-2026-12-13/pacman.{before,after} r,
+```
+
+The dry parse with `--skip-kernel-load --skip-cache` emitted `Failed to create cache: pacman-conf`.
+Both reloads used `apparmor_parser --replace --skip-read-cache --write-cache --show-cache /etc/apparmor.d/pacman-conf`
+and reported `Wrote cache`.
+The parsed baseline matched the installed configuration.
+The only effective addition was `NoUpgrade = usr/bin/konsole`.
+Codex removed the temporary include, reloaded and verified enforce mode.
+The installed configuration still parsed and event `324010` confirmed the preview read was denied again.
+No persistent exception remains.
+Owner review is open.
