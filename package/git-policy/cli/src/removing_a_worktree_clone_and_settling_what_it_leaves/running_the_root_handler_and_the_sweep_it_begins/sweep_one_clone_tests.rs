@@ -2506,8 +2506,11 @@ fn attached_once(
         },
         asked: Cell::new(0),
     };
-    let first: CloneOutcome =
-        sweep_one_clone(&context(fixture, &reader, &attach, receipts, claims), CLONE, None);
+    let first: CloneOutcome = sweep_one_clone(
+        &context(fixture, &reader, &attach, receipts, claims),
+        CLONE,
+        None,
+    );
     assert!(
         matches!(
             first,
