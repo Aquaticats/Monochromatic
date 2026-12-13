@@ -590,7 +590,8 @@ The running estimate is CAD 12.2690 before tax.
 The provider's invoice determines the charge.
 
 [worker-key]: ../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
-[worker-git-tests]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
+[worker-git-tests]:
+  ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
 
 ## Proposed agent guidance
 

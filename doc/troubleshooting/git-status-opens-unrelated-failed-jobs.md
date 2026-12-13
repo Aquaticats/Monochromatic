@@ -124,6 +124,23 @@ No live failed record was moved or rewritten.
   Both command streams matched the underlying Git command.
   The fixture checked every record's name and content digest after the calls.
 
+### Published executable comparison at 2026-12-13T04:10:52+00:00
+
+Codex checked [Git `0.6.1-alpha.88`][git88] against the published `.87` on the same generated workload.
+This verification awaits owner review.
+
+- The `.88` trace had 86 opens and metadata reads for 43 names,
+  all for subvolume deletion.
+  The `.87` trace had 1,479 opens and metadata reads for 1,436 names.
+  Both checks used `git status --short --untracked-files=no`.
+- Across nine interleaved groups the median elapsed time ratio for `.88` to `.87` was 0.169 (0.160 to 0.205).
+  The controls repeating the same release gave 1.023 (0.978 to 1.061) for `.87`
+  and 1.020 (0.878 to 1.329) for `.88`.
+  The release comparison includes all the changes between the executables.
+  Only the trace locates the reduction in failed job reads.
+
+[git88]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.88
+
 ## Verified workarounds
 
 The wrapper repair is the tested remedy.
