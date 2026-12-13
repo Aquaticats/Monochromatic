@@ -386,3 +386,8 @@ fn note(
     file.write_all(record_line(kind, i64::from(pid), identity.as_str()).as_bytes())?;
     return Ok(());
 }
+
+/// The record writer under its own names and with linked folders or files.
+#[cfg(test)]
+#[path = "lock_holder_record_writing_tests.rs"]
+mod tests;
