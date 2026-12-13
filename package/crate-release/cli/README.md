@@ -751,7 +751,13 @@ and neither is a path package outside the repository.
 A path package at the repository root is refused,
 because its directory is every file.
 
-When a send is refused with GitHub's words for a stale expected head,
+A stale head can be reported as `Expected branch to point to`
+or as [a refusal naming both commit IDs](../../../doc/troubleshooting/github-rejects-a-signed-release-push-with-both-commit-ids.md).
+For `is at <actual> but expected <expected>`,
+both IDs must be full and distinct,
+and the expected ID must match the one this send used.
+Neither ID replaces a fresh read of the branch.
+After recognizing either refusal,
 the command
 
 1.  reads the new head of the branch with `gh api repos/<repo>/git/ref/heads/<branch>`;
