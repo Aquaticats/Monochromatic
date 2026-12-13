@@ -1,0 +1,142 @@
+# Git wrapper 0.6.1-alpha.86 repeats cleanup when the first holder records must stay
+
+Codex recorded the failure on 2026-12-13T02:30:02+00:00.
+This is an unapproved investigation of issue 6923.
+The owner decides release qualification.
+All Rust excerpts use the path relative to
+`package/git-policy/cli/src/waiting_your_turn_to_change_git_files/`
+`clearing_the_locks_left_by_processes_that_have_ended/`.
+
+## Symptom
+
+`git status --short --untracked-files=no` succeeds without a warning.
+In a directory full of holder records,
+every call can leave another file under `.git/cli-git-lock-holders`.
+On the ZFS checkout Codex counted 2,442,033 regular files there at 2026-12-13T02:26:05+00:00.
+Two inspections found the same first 512 names.
+Every record in that group named another machine.
+The boot IDs also differed.
+The difference in machine identity prevents a local process lookup from proving that the holder ended.
+
+The first report measured a full listing on an older release.
+On `.86`,
+a system call trace of `status` showed two directory reads for holder records,
+one directory open,
+one record creation and 512 record reads.
+No record was removed.
+Neither `git --version` nor `git rev-parse HEAD` listed this folder.
+None of the commands listed `.git/rr-cache`.
+An explicit directory scan registered a read for each directory in the same trace check.
+
+## Root cause
+
+At `5a2e8395b0`,
+`abandoned_locks.rs:317` and `:348` shared a single reading between the lock check and cleanup.
+
+```rust
+// abandoned_locks.rs
+let records: RecordedHolders = RecordedHolders::read(common_dir.as_path());
+// The lock checks ran here.
+records.sweep(standing_lock_pids(outcome.standing.as_slice()).as_slice());
+```
+
+`lock_holder_record_reads.rs:136` and `:142` began every reading at the first entry.
+
+```rust
+// lock_holder_record_reads.rs
+let Ok(entries) = std::fs::read_dir(folder.as_path()) else {
+    return Vec::new();
+};
+// The first bounded group of names.
+for entry in entries.flatten().take(MOST_ENTRIES_READ) {
+```
+
+The skip at `lock_holder_record_reads.rs:294` to `:296` protects records the pass cannot discard.
+
+```rust
+// lock_holder_record_reads.rs
+if pids_in_use.contains(pid)
+    || holder_state(Some(&(*pid, identity.clone()))) != HolderState::Gone
+{
+```
+
+The [original reading estimate][estimate] assumed that removing finished records would expose later names.
+That assumption fails when the first group must stay.
+Cleanup can then miss an ended local process indefinitely.
+The measured count does not tell us how many records can be removed or how they got there.
+
+## Verification
+
+Run from the repository root with the control introduced at `faff47d9f5`.
+
+```sh
+# package/git-policy/cli/mise.toml
+mise run //package/git-policy/cli:native:test:host -- \
+  the_pass_after_a_full_reading_of_retained_records_reaches_a_finished_holder
+```
+
+The original implementation failed with `the retained records must not hide the finished holder`.
+The same test passed at `16024d92ff`.
+The control uses the current process to keep the first group alive and reaps a real helper for the last record.
+
+For the released executable Codex also used separate disposable repositories.
+A successful `status` supplied a record.
+After confirming every PID in it had gone,
+Codex made copies with fresh names until each directory held 1,025.
+One fixture kept the original identities.
+In the other,
+Codex changed only the machine field in the first 516 files in directory order,
+then checked that order again.
+Each observation counted only the original names still present and checked the retained set separately.
+
+- With all original records local,
+  `.86` left 514 after the first call,
+  four after the next and none after the third.
+- With the different machine first,
+  six calls on `.86` kept every one of the 516 protected records and all 509 ended local records.
+  The total grew from 1,025 to 1,031 including new files.
+
+At 2026-12-13T02:27:25+00:00,
+seven interleaved sets on the checkout compared the installed launcher,
+the release executable and two calls to system Git with optional locks disabled.
+There were 29 worktrees and 4,200 refs.
+For `status --short --untracked-files=no` the two system calls had a median ratio of 0.997
+(range 0.844 to 1.074).
+The launcher's ratio to the pair mean was 4.137 (4.045 to 10.926).
+The release executable's was 4.038 (3.987 to 4.277).
+That comparison includes the entire command.
+It does not attribute all the difference to holder records.
+
+## Verified workarounds
+
+The source repair at `16024d92ff` keeps one bounded reading.
+In `abandoned_locks.rs:317` to `:321` only a pass with no Git lock to judge can resume cleanup.
+
+```rust
+// abandoned_locks.rs
+let records: RecordedHolders = if candidates.is_empty() {
+    RecordedHolders::for_cleanup_only(common_dir.as_path())
+} else {
+    RecordedHolders::read(common_dir.as_path())
+};
+```
+
+The hint belongs to the open directory.
+A stale position can repeat work or leave a record for a later pass.
+A file system that refuses the attribute may keep revisiting the beginning.
+The [package specification][spec] describes the protection for locks and the limits on progress.
+
+## What does not work
+
+Retrying `status` without a way past the retained names reproduced the same result six times.
+Counting every file as removable overstates cleanup.
+Never delete the directory or treat another machine's PID as a dead local writer.
+
+## Upstream filing artifact
+
+Nothing to add upstream.
+Issue 6923 tracks this repository's wrapper.
+The failure depends on its choice of which records to read.
+
+[estimate]: ../../package/git-policy/cli/doc/the-record-folder-one-pass-lists-a-bounded-window-and-later-passes-walk-the-rest-2026-12-06.md
+[spec]: ../../package/git-policy/cli/SPEC.md
