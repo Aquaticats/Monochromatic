@@ -2248,18 +2248,20 @@ The measurements use disposable builds inside the OpenZFS 2.4.4-1 guest.
   The next repeat held.
   The build without any budget ran and consumed the mark.
 - Across 588 interleaved held events for the same clone,
-  the seven rounds gave a median ratio of 1.0077 for reading the request and receipt versus omitting the exception,
-  with a range from 0.9993 to 1.0429.
-  Identical builds ranged from 0.9274 to 1.0570.
+  each even-sized sample used the mean of the middle observations.
+  The seven rounds gave a median ratio of 1.0094 for reading the request and receipt versus omitting the exception,
+  with a range from 0.9917 to 1.0315.
+  Identical builds ranged from 0.9503 to 1.0490.
   These runs did not distinguish the added read from ordinary variation.
 - Another 240 invocations compared held,
   filtered and full passes in five interleaved rounds.
-  Identical controls ranged from 0.9360 to 1.0675.
-  A held event with the exception took a median 0.5701 of a full invocation,
-  ranging from 0.5587 to 0.5774.
-  A full invocation cost 63.8595 times the same binary dropping an out-of-scope event,
-  ranging from 61.1016 to 64.1091.
-  The held event still pays for the compatibility gate.
+  Identical controls ranged from 0.9448 to 1.0320.
+  A held event with the exception took a median 0.5711 of a full invocation,
+  ranging from 0.5641 to 0.5850.
+  A full invocation cost 63.0259 times the same binary dropping an out-of-scope event,
+  ranging from 61.2424 to 63.6328.
+  A held event still runs the compatibility gate.
+  The comparison did not isolate its share of elapsed time.
   No timing arm changed the saved charge.
 
 The guest still needs the wait comparison with real adds and removals.
