@@ -178,9 +178,13 @@ pub fn sweep(context: &SweepContext<'_>) -> SweepRun {
     let mut reached: Vec<CloneOutcome> = Vec::new();
     // Each clone takes its turn as the listing gives it, so a listing that stops later costs the clones already reached
     // nothing: their mounts stand and the run says where it stopped.
-    let listing: Listing = each_child(context.reader, context.parent_dataset, &mut |name, _identity| {
-        return reached.push(sweep_one_clone(context, name));
-    });
+    let listing: Listing = each_child(
+        context.reader,
+        context.parent_dataset,
+        &mut |name, identity| {
+            return reached.push(sweep_one_clone(context, name, identity));
+        },
+    );
     return SweepRun {
         parent_dataset: String::from(context.parent_dataset),
         children: listing.seen,

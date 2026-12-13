@@ -569,6 +569,7 @@ fn a_clone_asking_for_its_mount_is_attached_and_files_a_done_receipt() {
     let outcome: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &attach, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(outcome, CloneOutcome::Attached { slot: ref held, mount_id: 41, .. } if held == "one"),
@@ -653,6 +654,7 @@ fn a_clone_with_no_intent_is_left_alone() {
     let outcome: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &attach, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(outcome, CloneOutcome::NothingAsked { ref why, .. } if why.contains("no local mount intent")),
@@ -699,6 +701,7 @@ fn an_inherited_intent_authorizes_nothing() {
     let outcome: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &attach, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(outcome, CloneOutcome::NothingAsked { ref why, .. } if why.contains(PARENT)),
@@ -741,6 +744,7 @@ fn a_malformed_intent_is_refused_before_any_filesystem_operation() {
     let outcome: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &attach, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(outcome, CloneOutcome::Refused { ref step, .. } if step == "intent"),
@@ -794,6 +798,7 @@ fn a_clone_the_checks_refuse_is_not_walked() {
     let outcome: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &attach, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(outcome, CloneOutcome::Refused { ref step, .. } if step == "setuid"),
@@ -832,6 +837,7 @@ fn a_slot_another_sweep_holds_is_left_to_it() {
     let outcome: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &attach, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(outcome, CloneOutcome::Held { ref slot, .. } if slot == "one"),
@@ -870,6 +876,7 @@ fn an_unmount_waits_for_the_slots_claim() {
     let outcome: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &attach, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(outcome, CloneOutcome::Held { ref slot, .. } if slot == "one"),
@@ -910,6 +917,7 @@ fn an_unmount_request_is_answered_by_the_step_that_builds_it() {
     let outcome: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &attach, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(outcome, CloneOutcome::Refused { ref step, .. } if step == "slot-identity"),
@@ -951,6 +959,7 @@ fn a_mount_the_rollback_handled_files_the_step_that_decided_it() {
     let outcome: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &rolled, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(outcome, CloneOutcome::Failed { ref step, .. } if step == "post-check"),
@@ -972,6 +981,7 @@ fn a_mount_the_rollback_handled_files_the_step_that_decided_it() {
     let again: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &retained, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(again, CloneOutcome::Failed { ref step, .. } if step == "rollback"),
@@ -1019,6 +1029,7 @@ fn an_attach_that_refused_files_no_receipt() {
     let outcome: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &attach, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(outcome, CloneOutcome::Refused { ref step, .. } if step == "move-mount"),
@@ -1086,6 +1097,7 @@ fn an_existing_slot_record_is_never_refreshed() {
     let outcome: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &attach, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(outcome, CloneOutcome::Refused { .. }),
@@ -1142,6 +1154,7 @@ fn a_standing_mount_of_this_clone_is_attached_and_keeps_its_done_receipt() {
     let attached: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &first, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(
@@ -1172,6 +1185,7 @@ fn a_standing_mount_of_this_clone_is_attached_and_keeps_its_done_receipt() {
     let again: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &second, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(again, CloneOutcome::Attached { mount_id: 41, ref slot, .. } if slot == "one"),
@@ -1228,6 +1242,7 @@ fn a_standing_mount_whose_done_receipt_is_unchanged_writes_nothing() {
     let first: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &attach, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(
@@ -1252,6 +1267,7 @@ fn a_standing_mount_whose_done_receipt_is_unchanged_writes_nothing() {
     let second: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &attach, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(
@@ -1366,6 +1382,7 @@ fn a_changed_intent_is_read_again_after_the_claim_is_released() {
             standing: &fixture.standing,
         },
         CLONE,
+        None,
     );
     assert!(
         matches!(outcome, CloneOutcome::Refused { ref step, .. } if step == "slot-identity"),
@@ -1479,6 +1496,7 @@ fn a_standing_mount_is_read_again_after_the_claim_is_released() {
             standing: &fixture.standing,
         },
         CLONE,
+        None,
     );
     assert!(
         matches!(outcome, CloneOutcome::Refused { ref step, .. } if step == "slot-identity"),
@@ -1586,6 +1604,7 @@ fn a_retained_mount_is_kept_when_the_intent_changes_after_the_attach() {
             standing: &fixture.standing,
         },
         CLONE,
+        None,
     );
     assert!(
         matches!(outcome, CloneOutcome::Failed { ref step, .. } if step == "rollback"),
@@ -1627,6 +1646,7 @@ fn an_unavailable_key_keeps_the_done_receipt_of_a_standing_mount() {
     let attached: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &attach, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(
@@ -1654,6 +1674,7 @@ fn an_unavailable_key_keeps_the_done_receipt_of_a_standing_mount() {
     let refused: CloneOutcome = sweep_one_clone(
         &context(&fixture, &refused_reader, &attach, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(refused, CloneOutcome::Refused { ref step, .. } if step == "key-unavailable"),
@@ -1838,6 +1859,7 @@ fn a_request_that_arrives_while_the_claim_is_held_is_read_after_the_release() {
             standing: &fixture.standing,
         },
         CLONE,
+        None,
     );
     assert!(
         matches!(outcome, CloneOutcome::Refused { ref step, .. } if step == "user-cache"),
@@ -1904,6 +1926,7 @@ fn an_unloaded_key_files_a_refused_receipt_naming_it() {
     let outcome: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &attach, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(outcome, CloneOutcome::Refused { ref step, .. } if step == "key-unavailable"),
@@ -1956,6 +1979,7 @@ fn a_slot_without_this_checkouts_git_pointer_is_refused_before_the_attach() {
     let outcome: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &attach, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(outcome, CloneOutcome::Refused { ref step, .. } if step == IDENTITY_RECORD_STEP),
@@ -2009,6 +2033,7 @@ fn the_first_attach_is_claimed_once_and_records_the_mount() {
     let outcome: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &attach, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(outcome, CloneOutcome::Attached { .. }),
@@ -2054,6 +2079,7 @@ fn the_first_attach_is_claimed_once_and_records_the_mount() {
     let _again: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &second, &receipts, &claims),
         CLONE,
+        None,
     );
     assert_eq!(
         fixture.first_attach.recorded(),
@@ -2397,6 +2423,7 @@ fn a_second_turn_says_the_next_trigger_reads_the_intent_again() {
             standing: &fixture.standing,
         },
         CLONE,
+        None,
     );
     let said: String = outcome.line();
     assert!(
@@ -2480,7 +2507,7 @@ fn attached_once(
         asked: Cell::new(0),
     };
     let first: CloneOutcome =
-        sweep_one_clone(&context(fixture, &reader, &attach, receipts, claims), CLONE);
+        sweep_one_clone(&context(fixture, &reader, &attach, receipts, claims), CLONE, None);
     assert!(
         matches!(
             first,
@@ -2525,6 +2552,7 @@ fn a_standing_mount_answers_a_new_nonce_with_a_new_receipt() {
     let again: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &second, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(
@@ -2579,6 +2607,7 @@ fn an_attach_step_that_finds_the_clone_at_its_slot_files_a_done_receipt() {
     let outcome: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &attach, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(
@@ -2662,6 +2691,7 @@ fn a_receipt_replaced_by_a_refused_one_is_filed_again() {
     let again: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &second, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(
@@ -2717,6 +2747,7 @@ fn a_receipt_naming_another_mount_is_filed_again() {
     let again: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &second, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(
@@ -2766,6 +2797,7 @@ fn a_truncated_receipt_is_filed_again() {
     let again: CloneOutcome = sweep_one_clone(
         &context(&fixture, &reader, &second, &receipts, &claims),
         CLONE,
+        None,
     );
     assert!(
         matches!(
@@ -2831,6 +2863,7 @@ fn a_refused_reread_under_the_claim_is_read_again_after_the_release() {
             standing: &fixture.standing,
         },
         CLONE,
+        None,
     );
     assert!(
         matches!(outcome, CloneOutcome::Refused { ref step, .. } if step == "slot-identity"),
@@ -2903,6 +2936,7 @@ fn an_identity_record_refusal_is_read_again_after_the_release() {
             standing: &fixture.standing,
         },
         CLONE,
+        None,
     );
     assert!(
         matches!(outcome, CloneOutcome::Refused { ref step, .. } if step == "slot-identity"),

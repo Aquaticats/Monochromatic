@@ -56,8 +56,10 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const outcome = sweepOneClone(context, 'zpcachyos/…/clones/one');
+//! const outcome = sweepOneClone(context, listed.name, listed.identity);
 //! ```
+
+use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_answer::answer_the_attach;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_clone_check::{
@@ -105,7 +107,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_turn_context_and_outcome::SweepContext;
 
 /// What:
-///  Read one clone,
+///  Use the listing's first observation of this clone, or read it if only a name was supplied,
 ///  verify it,
 ///  and answer what its intent asked for.
 /// Why:
@@ -118,13 +120,14 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const outcome = sweepOneClone(context, name);
+/// const outcome = sweepOneClone(context, name, listedIdentity);
 /// ```
 pub fn sweep_one_clone(
     context: &SweepContext<'_>,
     name: &str,
+    listed_identity: Option<DatasetIdentity>,
 ) -> CloneOutcome {
-    return sweep_one_clone_once(context, name, true);
+    return sweep_one_clone_once(context, name, listed_identity, true);
 }
 
 /// The turn itself,
@@ -132,14 +135,18 @@ pub fn sweep_one_clone(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const outcome = sweepOneCloneOnce(context, name, mayReadAgain);
+/// const outcome = sweepOneCloneOnce(context, name, listedIdentity, mayReadAgain);
 /// ```
 fn sweep_one_clone_once(
     context: &SweepContext<'_>,
     name: &str,
+    listed_identity: Option<DatasetIdentity>,
     may_read_again: bool,
 ) -> CloneOutcome {
-    let facts: CloneObjectFacts = match context.reader.identity(name) {
+    // Listing a child already obtained its statistics and properties. Only this first
+    // observation can use them. The claim checks and any second turn read the pool anew.
+    let observation = listed_identity.map_or_else(|| return context.reader.identity(name), Ok);
+    let facts: CloneObjectFacts = match observation {
         Ok(identity) => facts_of(name, &identity),
         Err(reason) => {
             warn(
@@ -347,7 +354,7 @@ fn turn_again_after_the_release(
         return answered;
     }
     debug(TAG, format!("the intent of `{name}` changed while the slot was claimed, so the sweep turns once more").as_str());
-    let second: CloneOutcome = sweep_one_clone_once(context, name, false);
+    let second: CloneOutcome = sweep_one_clone_once(context, name, None, false);
     if matches!(answered, CloneOutcome::Failed { .. }) {
         return answered;
     }
