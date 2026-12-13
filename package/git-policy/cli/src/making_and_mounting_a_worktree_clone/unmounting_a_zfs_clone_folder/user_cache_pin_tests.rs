@@ -20,6 +20,7 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_record::{
     PIN_KIND,
     PIN_VERSION,
+    PinRefusal,
     UserCachePin,
     pin_from_text,
     read_pin,
@@ -132,12 +133,46 @@ fn a_pin_of_another_inode_is_refused() {
     ));
 }
 
-/// The account's passwd home is absolute and exists for this run's own account.
+/// A container may give its process a numeric user id without a passwd entry.
+/// Compare this run's own lookup with the system database even when HOME is set.
 #[test]
 fn the_passwd_home_is_the_accounts() {
     // SAFETY: `getuid` reads this process's own real UID and touches no memory of ours.
     let uid: u32 = unsafe { libc::getuid() };
-    let home: PathBuf = passwd_home_of(uid).expect("this run's own account has a passwd home");
-    assert!(home.is_absolute());
-    assert!(home.exists());
+    let entry = std::process::Command::new("getent")
+        .args(["passwd", &uid.to_string()])
+        .output()
+        .expect("ask the system account database about the test process");
+    // getent returns this status when a supplied key was absent.
+    const NO_SUCH_KEY: i32 = 2;
+    if entry.status.code() == Some(NO_SUCH_KEY) {
+        assert!(entry.stdout.is_empty(), "{entry:?}");
+        assert_missing_home(uid);
+        return;
+    }
+    assert!(entry.status.success(), "{entry:?}");
+    let row = String::from_utf8_lossy(&entry.stdout);
+    let (before_shell, _) = row.trim_end().rsplit_once(':').expect("the shell field");
+    let (_, directory) = before_shell.rsplit_once(':').expect("the home field");
+    let home = passwd_home_of(uid).expect("the process has an account");
+    assert_eq!(home, PathBuf::from(directory));
+}
+
+/// A missing passwd mapping must refuse even when the process has a home.
+fn assert_missing_home(uid: u32) {
+    assert!(matches!(
+        passwd_home_of(uid),
+        Err(PinRefusal::Home { uid: rejected, said })
+            if rejected == uid && said.contains("no passwd entry")
+    ));
+}
+
+/// Exercise both outcomes on hosts with a named account and on numeric-only workers.
+#[test]
+fn the_root_account_has_a_home_and_the_reserved_user_id_has_none() {
+    const ROOT: libc::uid_t = 0;
+    let root_home = passwd_home_of(ROOT).expect("the root account is in the password database");
+    assert!(root_home.is_absolute());
+    // The all-ones uid is reserved for leaving the owner unchanged.
+    assert_missing_home(libc::uid_t::MAX);
 }
