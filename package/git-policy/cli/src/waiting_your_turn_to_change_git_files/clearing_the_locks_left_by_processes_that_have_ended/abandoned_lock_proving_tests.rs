@@ -378,6 +378,37 @@ fn a_pass_that_read_a_finished_holder_cannot_remove_a_record_in_a_replacement_fo
 }
 
 /// What:
+///  A record replaced in the same directory between reading and cleanup must stay.
+/// Why:
+///  Pinning only the parent folder cannot distinguish two owners of the same name in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const seen = readHolders(); renameOver(record); sweep(seen); expect(record.read()).toEqual(replacement);
+/// ```
+#[test]
+fn the_name_of_a_finished_holder_cannot_authorize_removing_its_replacement_in_the_same_folder() {
+    use super::lock_holder_record_reads::RecordedHolders;
+    let root: PathBuf = a_git_directory("new-owner-of-a-record-name");
+    let folder: PathBuf = folder_of(root.as_path());
+    let (pid, ended) = dead_holder();
+    let record: PathBuf = folder.join("record");
+    std::fs::write(&record, record_text(&[("child", pid, ended)])).expect("an ended holder");
+    let seen: RecordedHolders = RecordedHolders::for_cleanup_only(root.as_path());
+    assert!(seen.proved_gone(pid).is_some());
+    let another: PathBuf = folder.join("replacement");
+    let contents = b"new owner of the record name";
+    std::fs::write(&another, contents).expect("write the replacement");
+    std::fs::rename(&another, &record).expect("replace the record under the same name");
+    seen.sweep(&[]);
+    assert_eq!(
+        std::fs::read(record).expect("keep the new record"),
+        contents
+    );
+    remove(root.as_path());
+}
+
+/// What:
 ///  A symbolic link in place of the record folder cannot supply evidence or select files for cleanup.
 /// Why:
 ///  A pass in one repository has no authority over another repository's records.
