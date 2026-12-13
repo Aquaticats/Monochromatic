@@ -8,7 +8,13 @@
 //! expect(charge(old, boundary, cost, period).spent).toBe(cost);
 //! ```
 
-use super::{Duration, MILLISECOND, Window, charge, maximum_line_bytes};
+use super::{
+    Duration,
+    MILLISECOND,
+    Window,
+    charge,
+    maximum_line_bytes,
+};
 
 /// One second lets the fixture check both sides without sleeping.
 const PERIOD: Duration = Duration::from_secs(1);
@@ -17,7 +23,12 @@ const PERIOD: Duration = Duration::from_secs(1);
 fn the_charge_stays_in_the_first_window_until_its_exact_end() {
     let first: Window = charge(None, MILLISECOND, MILLISECOND, PERIOD);
     let boundary: Duration = first.opened + PERIOD;
-    let again: Window = charge(Some(first.clone()), boundary - MILLISECOND, MILLISECOND, PERIOD);
+    let again: Window = charge(
+        Some(first.clone()),
+        boundary - MILLISECOND,
+        MILLISECOND,
+        PERIOD,
+    );
     assert_eq!(again.opened, first.opened);
     assert_eq!(again.stamp, first.stamp);
     assert_eq!(again.spent, first.spent + MILLISECOND);
@@ -45,7 +56,10 @@ fn boot_seconds_round_trip_and_short_passes_cannot_escape_the_charge() {
     let pass: Window = charge(None, PERIOD + MILLISECOND + tick, tick, PERIOD);
     assert_eq!(pass.opened, PERIOD + MILLISECOND);
     assert_eq!(pass.spent, MILLISECOND);
-    assert_eq!(Window::read(&pass.line(), pass.opened).as_ref(), Some(&pass));
+    assert_eq!(
+        Window::read(&pass.line(), pass.opened).as_ref(),
+        Some(&pass)
+    );
     let largest: Window = charge(None, Duration::MAX, Duration::MAX, PERIOD);
     assert_eq!(largest.line().len() as u64, maximum_line_bytes());
     assert_eq!(Window::read(&largest.line(), Duration::MAX), Some(largest));

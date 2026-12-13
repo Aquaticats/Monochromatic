@@ -62,7 +62,9 @@ impl Window {
         now: Duration,
         period: Duration,
     ) -> bool {
-        return now.checked_sub(self.opened).is_some_and(|age| return age < period);
+        return now
+            .checked_sub(self.opened)
+            .is_some_and(|age| return age < period);
     }
 
     /// Require a whole line and an offset on the stamp.
@@ -138,10 +140,15 @@ pub(super) fn charge(
 ) -> Window {
     let mut window: Window = previous
         .filter(|old| return old.open_at(ended, period))
-        .unwrap_or_else(|| return Window {
-            opened: Duration::new(ended.as_secs(), ended.subsec_millis() * MILLISECOND.subsec_nanos()),
-            spent: Duration::ZERO,
-            stamp: now_iso(),
+        .unwrap_or_else(|| {
+            return Window {
+                opened: Duration::new(
+                    ended.as_secs(),
+                    ended.subsec_millis() * MILLISECOND.subsec_nanos(),
+                ),
+                spent: Duration::ZERO,
+                stamp: now_iso(),
+            };
         });
     let milliseconds: u128 = elapsed.as_nanos().div_ceil(MILLISECOND.as_nanos());
     let spent: u128 = window.spent.as_millis().saturating_add(milliseconds);
