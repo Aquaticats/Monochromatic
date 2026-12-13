@@ -77,7 +77,10 @@ struct CompilerCache {
 impl CompilerCache {
     /// Existing build trees may already have a warm cache.
     /// Check the settings per root because neighboring projects can name different directories.
-    fn directory_for(&self, root: &Path) -> Option<&Path> {
+    fn directory_for(
+        &self,
+        root: &Path,
+    ) -> Option<&Path> {
         if !root.is_absolute()
             || root.join("target").try_exists().unwrap_or(true)
             || !uses_default_build_folders(root, &self.home)

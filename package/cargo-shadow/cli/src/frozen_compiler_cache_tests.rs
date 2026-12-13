@@ -115,10 +115,15 @@ fn a_directory_is_private_reused_and_removed_independently_for_each_install() {
     let sandbox = scratch();
     let first = with_home(sandbox.path());
     let other = with_home(sandbox.path());
-    let directory = first.private_directory().expect("first install").to_path_buf();
+    let directory = first
+        .private_directory()
+        .expect("first install")
+        .to_path_buf();
     let neighbor = other.private_directory().expect("concurrent install");
     assert_ne!(directory, neighbor);
-    let permissions = fs::metadata(&directory).expect("directory metadata").permissions();
+    let permissions = fs::metadata(&directory)
+        .expect("directory metadata")
+        .permissions();
     let group_and_other = 0o077;
     assert_eq!(permissions.mode() & group_and_other, 0);
     let fingerprint = directory.join(".rustc_info.json");

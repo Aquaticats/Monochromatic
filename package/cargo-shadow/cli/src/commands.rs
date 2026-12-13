@@ -535,7 +535,7 @@ pub fn run_command(command: Command) -> i32 {
                 now: now_millis(),
                 // Borrow `&document.settings`: lends the value without copying or giving it away.
                 settings: &document.settings,
-                // Borrow `&runner`: lends the value without copying or giving it away.
+                // Borrow the runner so its temporary directory lasts through every check.
                 runner: &install_cargo,
                 // Borrow `&registry`: lends the value without copying or giving it away.
                 registry: &registry,

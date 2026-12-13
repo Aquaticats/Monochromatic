@@ -401,7 +401,7 @@ pub fn stale_roots(request: &InstallRequest) -> Result<Vec<String>, InstallError
 /// can give the same diagnostic in every workspace. No extra Cargo process is needed.
 /// The pair is like a TypeScript tuple of the paths and a message for the first path.
 pub(crate) fn check_lockfiles(
-    request: &InstallRequest,
+    request: &InstallRequest
 ) -> Result<(Vec<String>, String), InstallError> {
     // What:     `let mut x` declares a variable that can be reassigned or changed; plain `let x` is a constant binding (TS `const`).
     // Why:      `stale` collects the crate roots found stale, one at a time, in the loop that follows.
