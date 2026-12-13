@@ -1,7 +1,6 @@
 # Automatic resource limits for Codex shell commands
 
-Status:
- accepted by the user's implementation request on 2026-10-13.
+The owner requested automatic shell limits on 2026-10-13.
 
 ## Purpose
 
@@ -28,8 +27,7 @@ Child processes inherit their shell's membership.
 
 The installed user systemd slice must persist across reboots.
 The hook starts that slice if absent and verifies its limits before permitting a command.
-The exact installed hook definition receives Codex's normal persisted trust entry;
-global hook-trust bypass is unnecessary.
+Codex trusts the exact installed hook definition through its normal persisted trust entry.
 
 ## Configurable limits selected at 2026-12-13T09:20:41-05:00
 
@@ -50,6 +48,42 @@ The host had less memory available than the selected ceiling at the measurement 
 The installed unit is the editable budget.
 The helper must check the running controls against it without a rebuild.
 
+## Installation checked at 2026-12-13T09:48:40-05:00
+
+Codex restored both files without changing the trusted hook declarations.
+The [package guide](../../package/codex-plugin/bash-limit/README.md) covers installation and editing.
+The installed `~/.config/systemd/user/piwork3285273.slice` matched the shipped file.
+The installed `~/.local/libexec/codex-bash-limit` matched the release build.
+The helper uses the installed file as its only source for the budget.
+It rereads the file before each Bash call and verifies the live parent controls directly.
+
+The active parent exposed `memory.max=25769803776`,
+`memory.swap.max=0`,
+`cpu.max=2400000 100000` and `pids.max=4096`.
+A shell in the original thread and commands in both disposable Codex sandbox modes
+joined `piwork3285273.slice/codex`.
+The [incident report](../troubleshooting/codex-hook-exit-127-missing-bash-limit.md) records the contrasting failures.
+
+The initial installation triggered two user service manager reloads.
+The user journal recorded them at 2026-12-13T09:17:26-05:00 and 2026-12-13T09:29:08-05:00.
+The second came from `systemctl --user edit --full --stdin`.
+Both finished.
+The activation times of `plasma-workspace.target` and `plasma-kwin_wayland.service` still dated to December 9.
+A [previous desktop interruption](../troubleshooting/plasma-session-ended-after-service-manager-timeouts.md)
+makes a manager-wide reload undesirable.
+The new manual `--apply` operation uses runtime properties scoped to this initialized slice.
+Neither hook invokes that operation.
+
+Codex ran the release build,
+all 18 regular nextest cases,
+the separate 40-command host test and Clippy with warnings denied.
+All passed.
+The [Dylint compiler failure](../troubleshooting/dylint-linting-call-to-declare-lint-misses-the-trailing-comma.md)
+prevented the separate `rust/avoidable-closure` check from running.
+This verification record is non-final.
+That check and owner review remain open.
+No host reboot or load test was performed.
+
 ## Historical evidence from October 2026
 
 On 2026-10-15 the user increased task capacity to 2048 after concurrent verification and a browser preview
@@ -58,16 +92,16 @@ Commit `561ac46f20` updates the hook's exact check and disposable fixtures.
 The installed helper,
 persistent slice definition,
 runtime parent,
-and existing `codex` child use 2048 tasks.
+and existing `codex` child then used 2048 tasks.
 Memory,
 swap,
-and CPU limits are unchanged.
-The package's native test task passes five tests with the opt-in host test skipped;
-Clippy passes with warnings denied.
-Subsequent real shell calls pass through the installed hook and read both live task limits as 2048.
+and CPU limits stayed unchanged.
+The package's native test task passed five tests with the opt-in host test skipped.
+Clippy passed with warnings denied.
+Subsequent real shell calls passed through the installed hook and read both live task limits as 2048.
 These checks do not repeat the historical overhead benchmark.
 
-The installed CLI is `codex-cli 0.162.1`.
+The installed CLI was `codex-cli 0.162.1`.
 Its source maps `exec_command` to the native Bash hook,
 then changes only the command string when consuming `updatedInput`.
 The [official hooks documentation](https://learn.chatgpt.com/docs/hooks)
@@ -119,8 +153,8 @@ The existing turn retained its old sandbox snapshot:
 a default sandboxed probe stopped with status 70 and `Read-only file system` before running its payload.
 The updated thread settings preserve workspace-write restrictions and add only the child cgroup directory.
 The native API documents these settings as applying to subsequent turns.
-The user offered to restart this session;
-the restart checkpoint requires a default sandboxed membership probe before further builds.
+The restart checkpoint called for a default sandboxed membership probe before further builds.
+The December verification exercised workspace-write with only the child cgroup added as a writable root.
 
 ## Package and test ownership
 
