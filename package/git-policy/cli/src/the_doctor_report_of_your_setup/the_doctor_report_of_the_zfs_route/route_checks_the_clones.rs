@@ -132,8 +132,9 @@ pub(super) struct CloneReportFacts<'a> {
 }
 
 impl CloneReportFacts<'_> {
-    /// Only the binding can identify the registration, the add that wrote the
-    /// lock, the origin and the clone GUID used to look up a plan or holders.
+    /// The binding identifies the registration,
+    /// the add that wrote the lock,
+    /// the origin and the clone GUID used to look up a plan or holders.
     /// An unreadable record must not look like a readable add before those steps.
     fn depending_on_the_record<Facts>(
         &self,
