@@ -115,7 +115,10 @@ const LINKED_WORKTREES_FOLDER: &str = "worktrees";
 
 /// Match a data path with either name of this program's folder.
 /// Both can exist at once. Looking at the spelling avoids opening either folder.
-fn is_data_path(relative: &Path, current: &str) -> bool {
+fn is_data_path(
+    relative: &Path,
+    current: &str,
+) -> bool {
     let path = Path::new(current);
     if relative == path {
         return true;
@@ -279,7 +282,9 @@ pub fn walked(roots: &[PathBuf]) -> Walked {
                     // A branch or tag may contain any of these folder names.
                     if !in_refs
                         && (SKIPPED_FOLDERS.contains(&name.to_string_lossy().as_ref())
-                            || child.strip_prefix(root).is_ok_and(is_copy_storage_or_job_queue)
+                            || child
+                                .strip_prefix(root)
+                                .is_ok_and(is_copy_storage_or_job_queue)
                             || (depth == 0 && name == DISPLACED_DIRECTORY))
                     {
                         continue;

@@ -496,7 +496,9 @@ fn saved_files_and_linked_worktree_jobs_are_not_git_locks() {
         PathBuf::from(WORKTREE_COPY_RECORD_FOLDER.earlier),
     ];
     for stored in [SAVED_DIRECTORY, WORK_DIRECTORY] {
-        let tail = Path::new(stored).strip_prefix(DATA_FOLDER.current).expect("a data folder");
+        let tail = Path::new(stored)
+            .strip_prefix(DATA_FOLDER.current)
+            .expect("a data folder");
         for name in [DATA_FOLDER.current, DATA_FOLDER.earlier] {
             let relative = Path::new(name).join(tail);
             if stored == WORK_DIRECTORY {
@@ -519,6 +521,9 @@ fn saved_files_and_linked_worktree_jobs_are_not_git_locks() {
     let found = walked(std::slice::from_ref(&git));
     assert!(found.complete);
     expected.sort();
-    assert_eq!(found.locks, expected, "only private copies and queues are outside the lock walk");
+    assert_eq!(
+        found.locks, expected,
+        "only private copies and queues are outside the lock walk"
+    );
     remove(root.as_path());
 }
