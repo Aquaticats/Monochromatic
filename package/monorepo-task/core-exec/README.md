@@ -11,6 +11,49 @@ the runner of the lock's `mpm-shadow`,
 and the daily update of every lock,
 which checks every package before and after it and opens a fix-forward issue for each package it breaks.
 
+## Fetching locked Rust dependencies together
+
+`mise run fetch:rust-dependencies` overlaps up to four directories on the same Cargo home.
+Every directory still gets one `cargo fetch --locked`.
+An explicit directory list replaces discovery.
+With no list the task finds every tracked `Cargo.lock`.
+Only `--host-only` adds `--target host-tuple`.
+The lint task needs the default because it inspects dependencies of other targets too.
+
+A busy package cache can still make Cargo wait.
+The task keeps Cargo's own cache locking and does not copy the cache or start a new download for a retry.
+A process that cannot start counts as a failed directory.
+The remaining directories still run.
+The final error names all failed directories in input order,
+even when they finished in a different order.
+
+### Measurements at 2026-12-13T13:33:33+00:00
+
+Codex checked the old task at `f14d60ab5f` and the task merged in `34cabe73ab`.
+Both ran against the same disposable copy of the Cargo, mpm, pnpm and search shadow sources and path dependencies.
+Both used the same warm Cargo home with the network disabled.
+A separate system call trace confirmed that both tasks passed the target and lock flags to Cargo
+and used the same package cache lock.
+Every measured call checked that the four lockfiles kept their original digests.
+
+The elapsed time ratios include `mise` startup and the installed Cargo wrapper.
+Six interleaved comparisons for each mode used each ordering of the original task,
+a repeat of the original task and the changed task.
+
+- For all targets the changed task took a median 0.747 times the original time
+  (0.713 to 0.761).
+  Repeating the original took 0.990 times the original (0.962 to 1.009).
+- For the host only the changed task took a median 0.716 times the original time
+  (0.704 to 0.728).
+  Repeating the original took 1.002 times the original (0.912 to 1.030).
+
+The initial measurement isolated the Cargo fetches from the task runner.
+With four fetches at once and a shared cache the median ratios across seven comparisons were
+0.519 for all targets (0.425 to 0.551)
+and 0.437 for the host only (0.424 to 0.462).
+This was the widest overlap measured on those four packages.
+Neither measurement predicts a cold download or an update of the entire repository.
+
 ## Orchestration regression tests
 
 `src/build-and-test.unit.test.ts` verifies the generated root `buildAndTest` task
