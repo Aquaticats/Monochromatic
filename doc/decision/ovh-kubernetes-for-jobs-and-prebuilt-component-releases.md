@@ -617,6 +617,30 @@ The provider's invoice determines the charge.
 
 [worker-git-outcomes]: ../troubleshooting/git-recommends-reinstalling-after-a-refused-start-or-lost-wait.md
 
+## Test cleanup after repeated successful installs at 2026-12-13T05:45:41+00:00
+
+Codex checked the following on the free BHS5 cluster.
+This account awaits owner review.
+
+- OVH accepted a `c3-32` worker request at 2026-12-13T05:37:11.576+00:00.
+  The worker reported `15770m` CPU and `30199696Ki` memory allocatable.
+  Its pod ran the `mpm-shadow` debug suite on `365237095f`.
+  Across 22 binaries 1,618 tests passed and nine were skipped.
+  Both Clippy configurations passed on that same worker.
+- A rootless local container provided the [real user service manager][worker-mpm-burst].
+  The command and its tests ran against disposable checkouts.
+  No virtual machine was requested.
+- The job exited zero.
+  By 2026-12-13T05:44:56.137+00:00 the namespace was absent and the worker had no other application workloads.
+  OVH accepted deletion at 2026-12-13T05:44:56.863+00:00.
+  At 2026-12-13T05:45:41.432+00:00 the cluster was ready with zero nodes and zero pools.
+  Codex removed the temporary credentials and pool records and checked that the private directory was empty.
+
+The 509.856 second interval at CAD 0.68164 per hour gives an upper estimate of CAD 0.0965.
+The running estimate is CAD 12.5354 before tax.
+
+[worker-mpm-burst]: ../troubleshooting/mpm-shadow-successful-installs-stop-the-cleanup-watcher.md
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
