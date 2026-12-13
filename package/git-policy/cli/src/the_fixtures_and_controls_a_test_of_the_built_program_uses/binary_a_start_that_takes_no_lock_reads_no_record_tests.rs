@@ -1335,6 +1335,44 @@ fn one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_sm
 }
 
 /// What:
+///  Count the same record through its absolute name and a name relative to an open folder.
+/// Why:
+///  The holder reader now opens records at the verified folder descriptor.
+///  A trace losing those calls reported no reads and could overlook a repeated read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(repeatedReads(trace, folder)).toEqual([['holder', 2]]);
+/// ```
+#[test]
+fn relative_and_absolute_record_names_share_the_read_and_write_counters() {
+    // The open of "." is the folder itself. The last call shares its name prefix but opens a sibling.
+    let trace: &str = concat!(
+        "1 openat(3</repo/.git/holders>, \".\", O_RDONLY|O_DIRECTORY) = 4</repo/.git/holders>\n",
+        "1 openat(3</repo/.git/holders>, \"holder\", O_RDONLY|O_NOFOLLOW) = 4</repo/.git/holders/holder>\n",
+        "1 openat(AT_FDCWD, \"/repo/.git/holders/holder\", O_RDONLY) = 4</repo/.git/holders/holder>\n",
+        "1 openat2(3</repo/.git/holders>, \"holder\", {flags=O_WRONLY|O_CREAT}, 24) = 4</repo/.git/holders/holder>\n",
+        "1 openat(AT_FDCWD</repo/.git/holders>, \"holder\", O_WRONLY) = 4</repo/.git/holders/holder>\n",
+        "1 openat(AT_FDCWD, \"/repo/.git/holders-copy/other\", O_RDONLY) = 4</repo/.git/holders-copy/other>\n",
+    );
+    // Compare the totals and the names so a folder or sibling cannot stand in for a missing record.
+    let folder: &Path = Path::new("/repo/.git/holders");
+    let counts: Counts = counted(trace, folder, Path::new("/repo/.git"));
+    let repeated: [(String, usize); 1] = [("holder".to_owned(), 2)];
+    assert_eq!(counts.folder_opens, 1);
+    assert_eq!(counts.record_reads, 2);
+    assert_eq!(counts.record_writes, 2);
+    assert_eq!(
+        names_opened_more_than_once(trace, folder, Opens::Read),
+        repeated
+    );
+    assert_eq!(
+        names_opened_more_than_once(trace, folder, Opens::Written),
+        repeated
+    );
+}
+
+/// What:
 ///  The median and the two ends of a list of measured times.
 /// Why:
 ///  One timing on this host is noise:
