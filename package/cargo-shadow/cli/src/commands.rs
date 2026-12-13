@@ -520,6 +520,8 @@ pub fn run_command(command: Command) -> i32 {
                 &document,
                 is_continuous_integration(&std::env::var("CI").unwrap_or_default()),
             );
+            let install_cargo =
+                crate::frozen_compiler_cache::install_runner(runner, frozen, crate_dirs.len());
             let outcome = install_rust_lockfiles(&InstallRequest {
                 // Borrow `&root`: lends the value without copying or giving it away.
                 root: &root,
@@ -534,7 +536,7 @@ pub fn run_command(command: Command) -> i32 {
                 // Borrow `&document.settings`: lends the value without copying or giving it away.
                 settings: &document.settings,
                 // Borrow `&runner`: lends the value without copying or giving it away.
-                runner: &runner,
+                runner: &install_cargo,
                 // Borrow `&registry`: lends the value without copying or giving it away.
                 registry: &registry,
                 lock_base: reader.as_deref(),

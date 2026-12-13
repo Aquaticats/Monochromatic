@@ -59,6 +59,12 @@ pub mod csv;
 /// Runs the real cargo for the install and update steps.
 pub mod cargo_run;
 
+/// Check the user's directory choices before sharing Cargo's compiler probe.
+mod lock_check_build_settings;
+
+/// One compiler cache for the cold roots of a frozen install.
+mod frozen_compiler_cache;
+
 /// Finds the crate roots that carry a lockfile,
 /// and snapshots and restores them.
 pub mod crates;
