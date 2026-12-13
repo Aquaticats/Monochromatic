@@ -52,6 +52,8 @@ use super::model::{
 };
 /// Imports the check that a version is one plain directory name.
 use super::segment::check_version;
+/// Imports the prefix selections of this update.
+use super::update_github::ReleaseLists;
 
 /// What a resolver found:
 /// the version to lock and the artifact rows (empty for tools installed by name and version).
@@ -232,12 +234,23 @@ pub fn by_name(version: &str) -> Resolution {
 /// ```ts
 /// export function resolveTool(ctx: Context, declaration: Declaration, current?: LockedTool): Resolution
 /// ```
+#[cfg(test)]
 pub fn resolve_tool(
     ctx: &Context,
     declaration: &Declaration,
     current: Option<&LockedTool>,
 ) -> Result<Resolution, ResolveError> {
-    let resolution: Resolution = resolve_origin(ctx, declaration, current)?;
+    return resolve_tool_for_update(ctx, declaration, current, &mut ReleaseLists::default());
+}
+
+/// Validates the version from every origin, including a shared GitHub release, before it can name a directory.
+pub(in crate::toolchain) fn resolve_tool_for_update(
+    ctx: &Context,
+    declaration: &Declaration,
+    current: Option<&LockedTool>,
+    lists: &mut ReleaseLists,
+) -> Result<Resolution, ResolveError> {
+    let resolution: Resolution = resolve_origin(ctx, declaration, current, lists)?;
     // The version becomes the name of the install directory, and a release tag may hold separators (`release/1.2`).
     if let Err(message) = check_version(&resolution.version) {
         return Err(ResolveError::Failed(format!(
@@ -254,6 +267,7 @@ fn resolve_origin(
     ctx: &Context,
     declaration: &Declaration,
     current: Option<&LockedTool>,
+    lists: &mut ReleaseLists,
 ) -> Result<Resolution, ResolveError> {
     if declaration.request.is_exact()
         && let Some(locked) = current
@@ -265,7 +279,7 @@ fn resolve_origin(
     let wanted: Option<&str> = if range == "latest" { None } else { Some(range) };
     match declaration.request.origin() {
         Origin::Github(repo) => {
-            return super::update_github::resolve_github(ctx, declaration, &repo, wanted);
+            return super::update_github::resolve_github_for_update(ctx, declaration, &repo, wanted, lists);
         }
         Origin::Npm(name) => return super::update_registry::resolve_npm(ctx, &name, wanted),
         Origin::Cargo(name) => return super::update_registry::resolve_crate(ctx, &name, wanted),

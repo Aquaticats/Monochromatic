@@ -111,9 +111,9 @@ pub(super) fn a_page_of_the_release_list(
         "https://api.github.com/repos/{repo}/releases?per_page={RELEASES_PER_PAGE}&page={page}"
     );
     let list: Value = get_json(ctx, &url, &api_headers(ctx))?;
-    return match list.as_array() {
-        Some(releases) => Ok(releases.clone()),
-        None => Err(ResolveError::Failed(format!(
+    return match list {
+        Value::Array(releases) => Ok(releases),
+        _ => Err(ResolveError::Failed(format!(
             "{url}: the answer is not a list of releases"
         ))),
     };

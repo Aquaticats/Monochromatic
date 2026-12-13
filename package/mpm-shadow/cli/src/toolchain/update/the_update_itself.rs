@@ -72,6 +72,8 @@ use super::super::scope::{
 };
 /// Imports `sync_tools` from `super::super::sync`.
 use super::super::sync::sync_tools;
+/// Imports the release list searches scoped to this first pass.
+use super::super::update_github::ReleaseLists;
 /// Imports what this file uses from `super::super::update_resolve`.
 use super::super::update_resolve::keep;
 /// Imports the refusal for a plan entry the selected names leave out.
@@ -159,6 +161,12 @@ pub fn update_loaded(
         host,
         tools: &old_tools,
     };
+    let selected = loaded
+        .plan
+        .tools
+        .iter()
+        .filter(|tool| return !is_left_out(only, &tool.id));
+    let mut lists = ReleaseLists::for_tools(selected);
     let mut results: Vec<Resolved> = Vec::new();
     for declaration in &loaded.plan.tools {
         let current: Option<&LockedTool> = find_tool(&old_tools, &declaration.id);
@@ -172,9 +180,10 @@ pub fn update_loaded(
                     resolution: Some(keep(locked)),
                 });
             }
-            _ => results.push(resolve_one(&context, declaration, current)),
+            _ => results.push(resolve_one(&context, declaration, current, &mut lists)),
         }
     }
+    drop(lists);
     let mut synced: Vec<String> = Vec::new();
     if !check {
         retry_after_sync(&context, &loaded.plan.tools, &mut results, &mut synced);
@@ -410,7 +419,9 @@ fn retry_after_sync(
             _ => String::new(),
         };
         let current: Option<&LockedTool> = find_tool(context.tools, &plan[index].id);
-        let mut second: Resolved = resolve_one(context, &plan[index], current);
+        // A retry after sync must see a release published since the preceding attempt.
+        let mut second: Resolved =
+            resolve_one(context, &plan[index], current, &mut ReleaseLists::default());
         if let OutcomeKind::Failed {
             reason,
         } = &second.outcome.kind

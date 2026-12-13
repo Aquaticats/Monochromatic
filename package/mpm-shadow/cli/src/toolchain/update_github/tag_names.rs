@@ -1,8 +1,7 @@
 //! What:
 //! Which tag answers a request:
 //! the range as written and with a `v` in front,
-//! the same two after the `tagPrefix` of the program a plan entry names,
-//! and the prefix search that takes the highest version among a repository's releases.
+//! the same two after the `tagPrefix` of the program a plan entry names.
 //! Why:
 //! One repository can tag the releases of several programs,
 //! and the release list is ordered by creation rather than by version,
@@ -12,7 +11,6 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function versionAfterPrefix(tag: string, prefix: string): string | undefined
-//! function latestReleaseWithPrefix(ctx: Context, repo: string, prefix: string): Release
 //! function releaseOfRange(ctx: Context, repo: string, range: string): Release
 //! function releaseOfPrefixedRange(ctx: Context, repo: string, prefix: string, range: string): Release
 //! ```
@@ -22,90 +20,12 @@ use serde_json::Value;
 
 /// Imports the bundle of seams every resolver receives.
 use super::super::context::Context;
-/// Imports the shared resolver helpers.
-use super::super::update_resolve::{
-    ResolveError,
-    text_at,
-};
-/// Imports the release list the searches read,
-/// the release of one tag,
-/// and the rule that skips a draft or a prerelease.
-use super::releases::{
-    RELEASE_SEARCH_PAGES,
-    RELEASES_PER_PAGE,
-    a_draft_or_a_prerelease,
-    a_page_of_the_release_list,
-    release_by_tag,
-};
-/// Imports the version comparison and the whole-version test.
-use crate::version::{
-    compare_versions,
-    is_whole_version,
-};
-
-/// What:
-/// The highest version among the releases that are neither a draft nor a prerelease and whose tag is `prefix`
-/// followed by a version (see `version_after_prefix`).
-/// Why:
-/// One repository can tag the releases of several programs.
-/// The list is ordered by creation,
-/// not by version,
-/// so a backport release made after a newer line can sit first;
-/// the search therefore reads every page (until a short page or the cap) and keeps the highest version,
-/// the earlier one in the list when two are equal.
-/// A repository whose last 1000 releases hold none is an error that names the prefix and says the search stopped at
-/// its cap when it did.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function latestReleaseWithPrefix(ctx: Context, repo: string, prefix: string): Release
-/// ```
-pub(super) fn latest_release_with_prefix(
-    ctx: &Context,
-    repo: &str,
-    prefix: &str,
-) -> Result<Value, ResolveError> {
-    let mut best: Option<(String, Value)> = None;
-    let mut stopped_at_cap: bool = false;
-    for page in 1..=RELEASE_SEARCH_PAGES {
-        let releases: Vec<Value> = a_page_of_the_release_list(ctx, repo, page)?;
-        for release in &releases {
-            if a_draft_or_a_prerelease(release) {
-                continue;
-            }
-            let Some(tag) = text_at(release, &["tag_name"]) else {
-                continue;
-            };
-            let Some(version) = version_after_prefix(tag, prefix) else {
-                continue;
-            };
-            let is_higher: bool = match &best {
-                Some((kept, _)) => compare_versions(version, kept).is_gt(),
-                None => true,
-            };
-            if is_higher {
-                best = Some((version.to_string(), release.clone()));
-            }
-        }
-        if releases.len() < RELEASES_PER_PAGE {
-            break;
-        }
-        stopped_at_cap = page == RELEASE_SEARCH_PAGES;
-    }
-    if let Some((_, release)) = best {
-        return Ok(release);
-    }
-    let mut message: String = format!(
-        "github.com/{repo} has no release (neither draft nor prerelease) whose tag starts with {prefix:?} and continues with a version"
-    );
-    if stopped_at_cap {
-        message.push_str(&format!(
-            "; the search stopped at its cap of {RELEASE_SEARCH_PAGES} pages ({} releases), so older releases were not looked at",
-            RELEASE_SEARCH_PAGES as usize * RELEASES_PER_PAGE
-        ));
-    }
-    return Err(ResolveError::Failed(message));
-}
+/// Imports the error returned by the GitHub API.
+use super::super::update_resolve::ResolveError;
+/// Imports the release of one tag.
+use super::releases::release_by_tag;
+/// Imports the whole-version test.
+use crate::version::is_whole_version;
 
 /// What:
 /// The version in `tag` after `prefix`,

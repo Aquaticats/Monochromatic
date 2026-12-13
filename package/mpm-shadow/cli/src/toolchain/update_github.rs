@@ -13,7 +13,8 @@
 //! The release and tag lookups are one file each,
 //! named for what each holds:
 //! the release objects asked for at api.github.com (`releases`),
-//! the tags a request names (`tag_names`)
+//! the tags a request names (`tag_names`),
+//! the selected prefixes that share one list walk (`the_release_lists_for_one_update`)
 //! and the fallback for a release published before its binaries (`the_newest_older_release_with_assets`).
 //! This file holds the resolver itself and the `asset` pattern it honours.
 //!
@@ -24,6 +25,7 @@
 //! export function globMatches(pattern: string, name: string): boolean
 //! export * from './update_github/releases.ts';
 //! export * from './update_github/tag_names.ts';
+//! export * from './update_github/the_release_lists_for_one_update.ts';
 //! export * from './update_github/the_newest_older_release_with_assets.ts';
 //! ```
 /// Imports `Value` from `serde_json`.
@@ -55,6 +57,8 @@ mod releases;
 mod tag_names;
 /// The fallback for a newest release that carries no file.
 mod the_newest_older_release_with_assets;
+/// The shared list walks of a single first pass.
+mod the_release_lists_for_one_update;
 
 /// Imports the asset list reader,
 /// which fails on an answer whose list could not be read.
@@ -81,7 +85,6 @@ pub use self::releases::{
 };
 /// Imports the tag rules this file chooses between.
 use self::tag_names::{
-    latest_release_with_prefix,
     release_of_prefixed_range,
     release_of_range,
     version_after_prefix,
@@ -91,6 +94,8 @@ use self::the_newest_older_release_with_assets::{
     newest_older_release_with_assets,
     warning_about_the_fallback,
 };
+/// Shares the selection only with the update that owns the lookups.
+pub(in crate::toolchain) use self::the_release_lists_for_one_update::ReleaseLists;
 
 /// What:
 /// Whether `name` matches `pattern`,
@@ -146,14 +151,26 @@ pub fn glob_matches(
 /// ```ts
 /// export function resolveGithub(ctx: Context, declaration: Declaration, repo: string, wanted?: string): Resolution
 /// ```
+#[cfg(test)]
 pub fn resolve_github(
     ctx: &Context,
     declaration: &Declaration,
     repo: &str,
     wanted: Option<&str>,
 ) -> Result<Resolution, ResolveError> {
+    return resolve_github_for_update(ctx, declaration, repo, wanted, &mut ReleaseLists::default());
+}
+
+/// Writes the warnings for this tool in plan order even when its release came from a shared page.
+pub(in crate::toolchain) fn resolve_github_for_update(
+    ctx: &Context,
+    declaration: &Declaration,
+    repo: &str,
+    wanted: Option<&str>,
+    lists: &mut ReleaseLists,
+) -> Result<Resolution, ResolveError> {
     let (resolution, warnings): (Resolution, Vec<String>) =
-        resolve_github_with_its_warnings(ctx, declaration, repo, wanted)?;
+        resolution_and_warnings(ctx, declaration, repo, wanted, lists)?;
     // What: every warning the resolution owes a person, through the crate's notice writer.
     // Why: a fallback answers with a version older than the newest release, and a run that does that silently would stop
     //  moving for good once a publisher renames its assets; the writer drops a refused write rather than ending a run
@@ -181,11 +198,23 @@ pub fn resolve_github(
 /// ```ts
 /// export function resolveGithubWithItsWarnings(ctx, declaration, repo, wanted): { resolution: Resolution; warnings: string[] }
 /// ```
+#[cfg(test)]
 pub(in crate::toolchain) fn resolve_github_with_its_warnings(
     ctx: &Context,
     declaration: &Declaration,
     repo: &str,
     wanted: Option<&str>,
+) -> Result<(Resolution, Vec<String>), ResolveError> {
+    return resolution_and_warnings(ctx, declaration, repo, wanted, &mut ReleaseLists::default());
+}
+
+/// Checks the repository before any shared lookup. Only a latest request with a prefix reads the shared list.
+fn resolution_and_warnings(
+    ctx: &Context,
+    declaration: &Declaration,
+    repo: &str,
+    wanted: Option<&str>,
+    lists: &mut ReleaseLists,
 ) -> Result<(Resolution, Vec<String>), ResolveError> {
     if repo.split('/').count() != 2 || repo.contains(char::is_whitespace) || repo.contains("..") {
         return Err(ResolveError::Failed(format!(
@@ -195,7 +224,7 @@ pub(in crate::toolchain) fn resolve_github_with_its_warnings(
     let tag_prefix: Option<&str> = declaration.options.tag_prefix.as_deref();
     let mut release: Value = match (tag_prefix, wanted) {
         (Some(start), Some(range)) => release_of_prefixed_range(ctx, repo, start, range)?,
-        (Some(start), None) => latest_release_with_prefix(ctx, repo, start)?,
+        (Some(start), None) => lists.latest(ctx, repo, start)?,
         (None, Some(range)) => release_of_range(ctx, repo, range)?,
         (None, None) => latest_release(ctx, repo)?,
     };

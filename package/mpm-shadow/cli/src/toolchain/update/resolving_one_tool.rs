@@ -31,12 +31,13 @@ use super::super::model::{
     LockedTool,
     Route,
 };
-/// Imports what a resolution answers with,
-/// and the resolution itself.
+/// Imports the searches shared by first-pass lookups.
+use super::super::update_github::ReleaseLists;
+/// Imports the resolver and the two answers it can return.
 use super::super::update_resolve::{
     Resolution,
     ResolveError,
-    resolve_tool,
+    resolve_tool_for_update,
 };
 
 /// Imports one line of the report,
@@ -72,9 +73,10 @@ pub(super) fn resolve_one(
     ctx: &Context,
     declaration: &Declaration,
     current: Option<&LockedTool>,
+    lists: &mut ReleaseLists,
 ) -> Resolved {
     let id: String = declaration.id.clone();
-    match resolve_tool(ctx, declaration, current) {
+    match resolve_tool_for_update(ctx, declaration, current, lists) {
         Ok(resolution) => {
             let kind: OutcomeKind = match current {
                 None => OutcomeKind::Added {
