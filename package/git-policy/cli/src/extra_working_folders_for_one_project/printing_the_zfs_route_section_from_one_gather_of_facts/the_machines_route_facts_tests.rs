@@ -158,7 +158,7 @@ fn a_machine_at_the_design_s_state_answers_every_fact_and_no_unknown() {
     assert_eq!(facts.route.live_boot, LIVE_BOOT);
     assert_eq!(facts.route.requests.len(), 1);
     assert_eq!(facts.route.requests[0].clone, CLONE_DATASET);
-    assert_eq!(facts.route.requests[0].intent_nonce, None);
+    assert_eq!(facts.route.requests[0].intent, None);
     assert_eq!(facts.route.delegation.checkout_dataset, CHECKOUT_DATASET);
     assert_eq!(facts.route.delegation.container_dataset, CONTAINER_DATASET);
     let reports: Vec<CheckReport> = route_checks(&facts.route);

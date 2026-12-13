@@ -22,7 +22,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const requests = theRequestFacts({ datasets, receipts, unread }); // [{ clone, intentNonce, receiptNonce, receiptBoot }]
+//! const requests = theRequestFacts({ datasets, receipts, unread }); // [{ clone, dataset, intent, receipt }]
 //! ```
 
 /// The unknown a read that failed answers.
@@ -45,12 +45,11 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 /// The folder the handler files its receipts in,
 /// and the GUID a receipt is filed under.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
+    CloneMountReceipt,
     DatasetGuid,
-    ReceiptsFolder,
-};
-/// The property a clone asks through and the three answers its read gives.
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     IntentReading,
+    MountIntent,
+    ReceiptsFolder,
     read_intent,
 };
 
@@ -71,10 +70,7 @@ const THE_CHECK_OF_THE_REQUESTS: Check = Check::UnresolvedRequests;
 ///  Every clone's request and the receipt that answers it,
 ///  where either is there.
 /// Why:
-///  The check compares the nonce a clone asks under against the nonce the
-///  newest receipt answers,
-///  and a receipt of another boot answers nothing here,
-///  so the boot the receipt was filed in travels with it.
+///  Keep the intent's operation with its nonce and the complete receipt.
 ///  A property or a receipt this run could not read leaves the check unable to
 ///  say whether the clone was answered,
 ///  so it answers unknown naming the clone rather than reporting the clone as
@@ -97,11 +93,11 @@ pub(crate) fn the_request_facts(
         let Reading::Read(facts) = &dataset.reading else {
             continue;
         };
-        let intent_nonce: Option<String> = match read_intent(
+        let intent: Option<MountIntent> = match read_intent(
             Some(&facts.properties),
             facts.name.as_str(),
         ) {
-            IntentReading::Request(intent) => Some(String::from(intent.nonce.as_str())),
+            IntentReading::Request(intent) => Some(intent),
             IntentReading::Absent
             | IntentReading::Inherited {
                 ..
@@ -119,47 +115,35 @@ pub(crate) fn the_request_facts(
                 None
             }
         };
-        let answered: Option<(String, String)> =
-            receipt_of(receipts, facts.guid, unread, facts.name.as_str());
+        let Some(guid) = receipt_name(facts.guid, unread, facts.name.as_str()) else {
+            continue;
+        };
         requests.push(RequestFacts {
             clone: String::from(facts.name.as_str()),
-            intent_nonce,
-            receipt_nonce: answered.as_ref().map(|pair| return pair.0.clone()),
-            receipt_boot: answered.map(|pair| return pair.1),
+            dataset: guid,
+            intent,
+            receipt: receipt_of(receipts, guid, unread, facts.name.as_str()),
         });
     }
     return requests;
 }
 
 /// What:
-///  The newest receipt filed for one clone's GUID,
-///  as the nonce it answers and the boot it was filed in.
+///  The receipt name for the GUID read from the kernel.
 /// Why:
-///  The check compares exactly those two values against a clone's request,
-///  so the receipt's other fields are read by no line of the report.
-///  A receipt that could not be read makes the answer unproved,
-///  and the clone is named so two clones' failures are told apart.
+///  The reader and writer have to agree on one canonical file name for each clone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const answered = receiptOf(receipts, guid, unread, name); // ['0123…', 'a0b1…'] | undefined
+/// const guid = receiptName(numberFromKernel, unread, name);
 /// ```
-fn receipt_of(
-    receipts: &ReceiptsFolder,
+fn receipt_name(
     the_guid: u64,
     unread: &mut Vec<CheckReport>,
     clone: &str,
-) -> Option<(String, String)> {
-    // What:     `DatasetGuid::parse` reads the kernel's number back as the canonical GUID a receipt is filed
-    //           under, and a number the grammar refuses is no name this folder holds.
-    // Why:      The receipt's file name is that GUID's own text, so the two must be built the same way.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const held = DatasetGuid.parse(String(guid));
-    // ```
-    let held: DatasetGuid = match DatasetGuid::parse(the_guid.to_string().as_str()) {
-        Ok(named) => named,
+) -> Option<DatasetGuid> {
+    return match DatasetGuid::parse(the_guid.to_string().as_str()) {
+        Ok(named) => Some(named),
         Err(refusal) => {
             unread.push(the_unknown_of(
                 THE_CHECK_OF_THE_REQUESTS,
@@ -168,12 +152,28 @@ fn receipt_of(
                 )
                 .as_str(),
             ));
-            return None;
+            None
         }
     };
+}
+
+/// What:
+///  The latest receipt in the handler's results folder for this clone.
+/// Why:
+///  A failed read leaves the request unproved, so name the clone in the check's unknown result.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const receipt = receiptOf(receipts, guid, unread, name);
+/// ```
+fn receipt_of(
+    receipts: &ReceiptsFolder,
+    held: DatasetGuid,
+    unread: &mut Vec<CheckReport>,
+    clone: &str,
+) -> Option<CloneMountReceipt> {
     return match receipts.read(held) {
-        Ok(Some(receipt)) => Some((String::from(receipt.nonce.as_str()), receipt.boot)),
-        Ok(None) => None,
+        Ok(answer) => answer,
         Err(refusal) => {
             unread.push(the_unknown_of(
                 THE_CHECK_OF_THE_REQUESTS,

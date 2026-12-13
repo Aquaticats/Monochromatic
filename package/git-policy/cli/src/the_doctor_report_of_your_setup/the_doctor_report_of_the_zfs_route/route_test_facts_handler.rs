@@ -18,6 +18,7 @@
 //! const handler = { installation: healthyInstallation(), configuration: healthyConfiguration(), folders: healthyFolders(), wiring: healthyWiring() };
 //! ```
 
+use super::route_test_facts_datasets::DatasetBuilder;
 use super::route_test_facts_names::{
     CLONE_DATASET,
     LIVE_BOOT,
@@ -39,7 +40,15 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_readiness::ReadinessFacts;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_unresolved_requests::RequestFacts;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_zed_wiring::HandlerWiringFacts;
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadyState;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
+    CloneMountReceipt,
+    DatasetGuid,
+    MountIntent,
+    MountOperation,
+    ReadyState,
+    ReceiptOutcome,
+    RequestNonce,
+};
 
 /// The handler's two installed halves at the build's own paths.
 pub(crate) fn healthy_installation() -> HandlerInstallationFacts {
@@ -99,10 +108,28 @@ pub(crate) fn healthy_readiness() -> ReadinessFacts {
 
 /// One clone's request answered by a receipt of this boot.
 pub(crate) fn healthy_request() -> RequestFacts {
+    let dataset: DatasetGuid = DatasetGuid::parse(&DatasetBuilder::clone().build().guid.to_string())
+        .expect("the healthy fixture clone has a canonical GUID");
+    let nonce: RequestNonce = RequestNonce::parse("0123456789abcdef0123456789abcdef")
+        .expect("the healthy request has a complete nonce");
+    let operation: MountOperation = MountOperation::Unmount;
     return RequestFacts {
         clone: String::from(CLONE_DATASET),
-        intent_nonce: Some(String::from("0123456789abcdef0123456789abcdef")),
-        receipt_nonce: Some(String::from("0123456789abcdef0123456789abcdef")),
-        receipt_boot: Some(String::from(LIVE_BOOT)),
+        dataset,
+        intent: Some(MountIntent {
+            operation,
+            nonce: nonce.clone(),
+        }),
+        receipt: Some(CloneMountReceipt {
+            dataset,
+            operation,
+            nonce,
+            outcome: ReceiptOutcome::Done,
+            mount: None,
+            failed_step: None,
+            errno: None,
+            boot: String::from(LIVE_BOOT),
+            time: String::from("2026-12-13T00:08:43.486Z"),
+        }),
     };
 }

@@ -76,8 +76,8 @@ const A_NONCE: &str = "0123456789abcdef0123456789abcdef";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(requests[0].intentNonce).toBe(A_NONCE);
-/// expect(requests[1].intentNonce).toBeUndefined();
+/// expect(requests[0].intent?.nonce).toBe(A_NONCE);
+/// expect(requests[1].intent).toBeUndefined();
 /// ```
 #[test]
 fn a_clone_that_asks_answers_its_nonce_and_one_that_asks_nothing_answers_none() {
@@ -87,14 +87,15 @@ fn a_clone_that_asks_answers_its_nonce_and_one_that_asks_nothing_answers_none() 
     let requests: Vec<RequestFacts> = the_request_facts(asking.as_slice(), &receipts, &mut unread);
     assert_eq!(requests.len(), 1);
     assert_eq!(requests[0].clone, CLONE_DATASET);
-    assert_eq!(requests[0].intent_nonce.as_deref(), Some(A_NONCE));
-    assert_eq!(requests[0].receipt_nonce, None);
-    assert_eq!(requests[0].receipt_boot, None);
+    let intent = requests[0].intent.as_ref().expect("the local request");
+    assert_eq!(intent.nonce.as_str(), A_NONCE);
+    assert_eq!(intent.operation, MountOperation::Mount);
+    assert_eq!(requests[0].receipt, None);
     assert!(unread.is_empty(), "{unread:?}");
     let quiet: Vec<DatasetFacts> = vec![a_clone_without_a_property()];
     let quiet_requests: Vec<RequestFacts> =
         the_request_facts(quiet.as_slice(), &receipts, &mut unread);
-    assert_eq!(quiet_requests[0].intent_nonce, None);
+    assert_eq!(quiet_requests[0].intent, None);
     assert!(unread.is_empty(), "{unread:?}");
 }
 
@@ -142,6 +143,8 @@ fn an_unmount_receipt_cannot_answer_a_mount_under_the_same_nonce() {
     };
     assert!(detail.contains(CLONE_DATASET), "{detail}");
     assert!(detail.contains(A_NONCE), "{detail}");
+    assert!(detail.contains("`mount`"), "{detail}");
+    assert!(detail.contains("`unmount`"), "{detail}");
 }
 
 /// What:
@@ -161,7 +164,7 @@ fn a_property_the_grammar_refuses_answers_an_unknown() {
     let mut unread: Vec<CheckReport> = Vec::new();
     let refused: Vec<DatasetFacts> = vec![a_clone("words this grammar refuses")];
     let requests: Vec<RequestFacts> = the_request_facts(refused.as_slice(), &receipts, &mut unread);
-    assert_eq!(requests[0].intent_nonce, None);
+    assert_eq!(requests[0].intent, None);
     assert_eq!(
         unread
             .iter()

@@ -64,7 +64,10 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     path_facts,
     root_file,
 };
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadyState;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
+    ReadyState,
+    RequestNonce,
+};
 
 /// A file owned by another account.
 fn owned_by(
@@ -545,12 +548,9 @@ fn an_answered_request_passes() {
 /// A request with no receipt is a finding naming the clone.
 #[test]
 fn a_request_with_no_receipt_is_a_finding() {
-    let facts: RequestFacts = RequestFacts {
-        clone: String::from("pool/one"),
-        intent_nonce: Some(String::from("0123456789abcdef0123456789abcdef")),
-        receipt_nonce: None,
-        receipt_boot: None,
-    };
+    let mut facts: RequestFacts = healthy_request();
+    facts.receipt = None;
+    let clone: String = facts.clone.clone();
     let super::CheckOutcome::Finding {
         field,
         detail,
@@ -559,18 +559,15 @@ fn a_request_with_no_receipt_is_a_finding() {
         panic!("a request with no receipt is a finding");
     };
     assert_eq!(field, "request");
-    assert!(detail.contains("pool/one"), "{detail}");
+    assert!(detail.contains(&clone), "{detail}");
 }
 
 /// A receipt that answers another nonce does not answer this request.
 #[test]
 fn a_receipt_for_another_nonce_does_not_answer() {
-    let facts: RequestFacts = RequestFacts {
-        clone: String::from("pool/one"),
-        intent_nonce: Some(String::from("0123456789abcdef0123456789abcdef")),
-        receipt_nonce: Some(String::from("fedcba9876543210fedcba9876543210")),
-        receipt_boot: Some(String::from(LIVE_BOOT)),
-    };
+    let mut facts: RequestFacts = healthy_request();
+    facts.receipt.as_mut().expect("the matching receipt").nonce =
+        RequestNonce::parse("fedcba9876543210fedcba9876543210").expect("a different nonce");
     assert!(matches!(
         check_unresolved_requests(&[facts], LIVE_BOOT),
         super::CheckOutcome::Finding { .. }
@@ -581,7 +578,7 @@ fn a_receipt_for_another_nonce_does_not_answer() {
 #[test]
 fn a_receipt_from_another_boot_does_not_answer() {
     let mut facts: RequestFacts = healthy_request();
-    facts.receipt_boot = Some(String::from("another-boot"));
+    facts.receipt.as_mut().expect("the matching receipt").boot = String::from("another-boot");
     assert!(matches!(
         check_unresolved_requests(&[facts], LIVE_BOOT),
         super::CheckOutcome::Finding { .. }
@@ -591,12 +588,8 @@ fn a_receipt_from_another_boot_does_not_answer() {
 /// A clone asking for no work is not a request.
 #[test]
 fn a_clone_asking_for_nothing_is_not_a_request() {
-    let facts: RequestFacts = RequestFacts {
-        clone: String::from("pool/one"),
-        intent_nonce: None,
-        receipt_nonce: None,
-        receipt_boot: None,
-    };
+    let mut facts: RequestFacts = healthy_request();
+    facts.intent = None;
     let outcome: super::CheckOutcome = check_unresolved_requests(&[facts], LIVE_BOOT);
     let super::CheckOutcome::Pass {
         detail,

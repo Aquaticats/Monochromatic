@@ -1212,29 +1212,22 @@ fn request_facts() -> Vec<RequestFacts> {
             continue;
         }
         let held: DatasetIdentity = identity(name.as_str());
-        let intent_nonce: Option<String> = match read_intent(Some(&held.properties), name.as_str())
-        {
-            IntentReading::Request(intent) => Some(String::from(intent.nonce.as_str())),
+        let intent = match read_intent(Some(&held.properties), name.as_str()) {
+            IntentReading::Request(intent) => Some(intent),
             IntentReading::Absent
             | IntentReading::Inherited {
                 ..
             }
             | IntentReading::Refused(_) => None,
         };
-        let receipt = ReceiptsFolder::live()
-            .read(
-                DatasetGuid::parse(held.stats.dds_guid.to_string().as_str())
-                    .expect("the clone's GUID"),
-            )
-            .ok()
-            .flatten();
+        let dataset: DatasetGuid = DatasetGuid::parse(held.stats.dds_guid.to_string().as_str())
+            .expect("the clone's GUID");
+        let receipt = ReceiptsFolder::live().read(dataset).ok().flatten();
         requests.push(RequestFacts {
             clone: name,
-            intent_nonce,
-            receipt_nonce: receipt
-                .as_ref()
-                .map(|answered| return String::from(answered.nonce.as_str())),
-            receipt_boot: receipt.map(|answered| return answered.boot),
+            dataset,
+            intent,
+            receipt,
         });
     }
     return requests;
