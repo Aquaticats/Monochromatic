@@ -3034,3 +3034,46 @@ The control divides one system run by the other.
 [git75]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.75
 [git74]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.74
 [directory-start]: ../../../../doc/troubleshooting/git-doctor-cannot-leave-an-inaccessible-starting-directory.md
+
+## Install the Git and Cargo milestones at 2026-12-13T20:32:32+00:00
+
+Codex checked the releases and the running programs.
+Owner review and workstation cutover remain open.
+
+- Git `0.6.1-alpha.98` used version run `49156143181`,
+  signed commit `f598882e52` and publish run `49156277447`.
+  Cargo `0.1.5-alpha.49` used `49156181909`,
+  `4b1c3ec8a8` and `49156402992` respectively.
+  Both release tags start with the crate name followed by `-v`.
+  The GNU Git downloads and the GNU and musl Cargo downloads covered x86-64 and ARM64.
+  The checksum file for each release and each digest GitHub returned matched the downloads.
+  Codex verified each attestation against the publishing workflow,
+  source commit and archive hash.
+- `mise run toolchain:update -- cargo:monochromatic-git-policy-cli cargo:monochromatic-cargo-shadow`
+  generated the two release rows separately on a clean checkout and on the workstation.
+  All six URLs and hashes matched the published files.
+  The lock in `8e4bf6f9cc` matched the clean file byte for byte.
+  The working checkout kept the unrelated `rumdl 0.4.2` change.
+  Its frozen install reported three installations,
+  66 unchanged and zero failures.
+  The global lock changed only Git and the frozen global install reused all 60 entries.
+- The running commit server at PID `2080646` and the installed Git matched the x86-64 release.
+  Its SHA-256 was `64f2e910d7cf10d3f19349a588d1e9c9b6a1bbf0f701b7cade13bf81a2fd192a`.
+  The service answered `git monochromatic-git-policy-cli service status`.
+  Git dispatched to `/usr/bin/git`.
+  Its root command and the guest hook both ran the released version.
+  The [guest checks](zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md)
+  cover interruption and recovery.
+  The workstation doctor still found no configured route.
+- The installed Cargo matched the x86-64 GNU release.
+  Its SHA-256 was `1732e171eae2ca1cc9e18cd0cbe2e9ab9e63deafb5cb43b08142135115dc9e8c`.
+  The [packed commit fixture](../../../../doc/troubleshooting/cargo-shadow-packed-delta-commit.md)
+  produced identical metadata and working inputs.
+  The trace had three Git starts instead of four.
+  It omitted `cat-file --batch-check` and kept the same base for `show` and `ls-tree`.
+  This counts processes on one fixture.
+  There is no elapsed time claim.
+- The installed pnpm and mpm wrappers dispatched to the real tools.
+  The search wrapper ran `rg` on `AGENTS.md` and found the release timing rule.
+  [Alpine verification](../../../../doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md)
+  covered the four published shadow launchers and a repeated frozen installation.

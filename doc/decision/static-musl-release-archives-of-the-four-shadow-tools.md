@@ -189,6 +189,27 @@ The gnu archives and their named runners keep their glibc floor.
 `forbidden-strings` and `monochromatic-lint` keep their musl legs as they are.
 Every other crate's jobs and the publication and attestation of `.crate` files are untouched.
 
+## Install the published Cargo update at 2026-12-13T20:32:32+00:00
+
+Codex checked Cargo `0.1.5-alpha.49`,
+mpm `0.2.7-alpha.48`,
+pnpm `0.1.3-alpha.10` and search `0.2.3-alpha.12`.
+Owner review remains open.
+All four Cargo jobs in run `49156402992` built and ran the binary on its own architecture.
+The musl ELF headers named x86-64 and AArch64 respectively.
+Neither executable had a dynamic interpreter or a shared library dependency.
+The GNU downloads had interpreters.
+
+An isolated x86-64 Alpine container used the published mpm installer.
+A local HTTPS fixture served the published archives with the network disabled outside the container.
+The generated lock selected the correct CPU,
+C library and SHA-256 for all 16 downloads it described.
+Only the four x86-64 musl archives were requested.
+Each installed program matched the bytes inside its archive and every launcher printed the correct version.
+The second frozen install left the lock intact and made no network request.
+The ARM64 jobs verified execution and packaging.
+The full offline installer check ran only on x86-64.
+
 ## Why the music player's Alpine choice does not apply
 
 [The Alpine choice for the desktop music player][music-player-alpine] was accepted 2026-10-14.
