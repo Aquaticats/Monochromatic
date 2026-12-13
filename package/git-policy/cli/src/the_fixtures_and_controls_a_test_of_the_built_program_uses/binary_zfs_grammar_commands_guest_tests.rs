@@ -407,6 +407,8 @@ impl git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::prov
     fn make_the_folder(
         &self,
         _clone_guid: DatasetGuid,
+        _common_dir: &std::path::Path,
+        _nonce: &str,
     ) -> Result<
         (),
         git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop,

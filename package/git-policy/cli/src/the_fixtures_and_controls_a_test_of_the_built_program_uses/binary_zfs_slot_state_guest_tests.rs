@@ -585,10 +585,10 @@ impl ASceneToMake<'_> {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const folder = liveRemovalStagingFolder.makeTheFolder(cloneGuid);
+        // liveRemovalStagingFolder.makeTheFolder(cloneGuid, common, nonce);
         // ```
         LiveRemovalStagingFolder
-            .make_the_folder(clone_guid)
+            .make_the_folder(clone_guid, &common, self.nonce)
             .expect("the wrapper makes the staging folder this scene's unmount binds");
         let attached = sweep();
         assert_eq!(

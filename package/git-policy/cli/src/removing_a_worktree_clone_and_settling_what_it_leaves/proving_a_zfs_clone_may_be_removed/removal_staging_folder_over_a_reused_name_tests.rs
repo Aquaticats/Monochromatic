@@ -110,6 +110,8 @@ impl RemovalStagingFolder for AStagingFolderThatRecordsItsName {
     fn make_the_folder(
         &self,
         clone_guid: DatasetGuid,
+        _common_dir: &std::path::Path,
+        _nonce: &str,
     ) -> Result<(), RemovalStop> {
         self.asked.borrow_mut().push(clone_guid);
         let _made: bool = create_the_staging_folder(self.home.as_path(), &self.pin, clone_guid)

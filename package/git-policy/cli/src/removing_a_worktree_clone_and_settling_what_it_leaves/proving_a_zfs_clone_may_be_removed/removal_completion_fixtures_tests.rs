@@ -580,6 +580,8 @@ impl RemovalStagingFolder for AStagingFolderAControlAnswers {
     fn make_the_folder(
         &self,
         _clone_guid: DatasetGuid,
+        _common_dir: &std::path::Path,
+        _nonce: &str,
     ) -> Result<(), RemovalStop> {
         self.asked.set(self.asked.get() + 1);
         // What: `Ok(())` is the success variant of `Result`, saying this step owes nothing further.

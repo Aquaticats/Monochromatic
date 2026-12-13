@@ -66,9 +66,10 @@
 //!   its propagation change.
 //! - `staging_claim.rs`:
 //!   The staging claim one repository keeps for each folder the wrapper made,
-//!   its own place beside the.
+//!   outside the queue for ignored file copies.
 //! - `staging_claim_text.rs`
 //! - `staging_claim_file.rs`
+//! - `staging_claim_preparation.rs` holds a private claim before an unmount intent is sent.
 //! - `unmount_checks.rs`:
 //!   The identity comparisons the unmount makes before any move:
 //!   the reopened slot's mount id,
@@ -231,6 +232,9 @@ mod mounts_that_keep_the_staging_folder;
 
 /// The wrapper's rmdir-only cleanup and the folder's creation.
 pub mod staging_cleanup;
+
+/// Reserve the unmount folder and bind its identity to the request.
+pub(crate) mod staging_claim_preparation;
 
 /// A recording implementation of the calls,
 /// never in the release build.

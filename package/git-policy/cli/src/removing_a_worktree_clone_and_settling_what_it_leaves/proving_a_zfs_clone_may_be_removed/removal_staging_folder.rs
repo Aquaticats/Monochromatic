@@ -10,11 +10,9 @@
 //!  "Decision";
 //!  `SPEC.md`,
 //!  "the wrapper creates the folder with mode `0700` only after the `user-cache` pin check").
-//!  `making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup::create_the_staging_folder` is the
-//!  function the staging module holds for that duty,
-//!  and no release code called it,
-//!  so every removal of a real clone asked the handler to bind a folder nothing had made,
-//!  and stopped there (cause B of issue 6669).
+//!  The GUID and nonce identify the new request in the repository's claim.
+//!  A standing folder without a claim can still be examined by the handler,
+//!  but the wrapper cannot claim an older client's work after the fact.
 //!  The seam exists because the folder's place and the pin are this account's:
 //!  a control on a person's machine answers it with a fixture cache and a pin it
 //!  builds from this machine's own mount facts,
@@ -22,12 +20,14 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! theStagingFolder.makeTheFolder(cloneGuid); // before the unmount is requested
+//! theStagingFolder.makeTheFolder(cloneGuid, commonDir, nonce); // before the unmount is requested
 //! ```
 
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
-use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup::create_the_staging_folder;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim_preparation::prepare_claim;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin::check_live_pin;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::open_cache;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::passwd_home_of;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_record::USER_CACHE_PIN_PATH;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_record::{
@@ -59,7 +59,7 @@ const USER_CACHE_PIN_STEP: &str = "user-cache-pin";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface RemovalStagingFolder { makeTheFolder(cloneGuid: DatasetGuid): void }
+/// interface RemovalStagingFolder { makeTheFolder(cloneGuid: DatasetGuid, commonDir: Path, nonce: string): void }
 /// ```
 pub trait RemovalStagingFolder {
     /// Make the folder this clone's unmount binds,
@@ -74,6 +74,8 @@ pub trait RemovalStagingFolder {
     fn make_the_folder(
         &self,
         clone_guid: DatasetGuid,
+        common_dir: &Path,
+        nonce: &str,
     ) -> Result<(), RemovalStop>;
 }
 
@@ -89,7 +91,7 @@ pub trait RemovalStagingFolder {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const folder = createTheStagingFolder(passwdHomeOf(geteuid()), readPin(PIN_PATH), cloneGuid);
+/// prepareClaim({ commonDir, cache: checkedCache, cloneGuid, nonce });
 /// ```
 pub struct LiveRemovalStagingFolder;
 
@@ -97,6 +99,8 @@ impl RemovalStagingFolder for LiveRemovalStagingFolder {
     fn make_the_folder(
         &self,
         clone_guid: DatasetGuid,
+        common_dir: &Path,
+        nonce: &str,
     ) -> Result<(), RemovalStop> {
         // SAFETY: `geteuid` has no preconditions and reads this process's own identity.
         let uid: u32 = unsafe { libc::geteuid() };
@@ -106,25 +110,12 @@ impl RemovalStagingFolder for LiveRemovalStagingFolder {
         let pin: UserCachePin = read_pin(Path::new(USER_CACHE_PIN_PATH)).map_err(|refusal| {
             return a_staging_refusal(USER_CACHE_PIN_STEP, refusal.message());
         })?;
-        // What: the staging module's own creation, whose answer is whether it made
-        //  the folder; a folder that already stands is the same state this step owes.
-        // Why: the design makes no second folder for one clone, so the answer is
-        //  read and dropped rather than refused.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const made = createTheStagingFolder(home, pin, cloneGuid);
-        // ```
-        let _made: bool = create_the_staging_folder(home.as_path(), &pin, clone_guid)
-            .map_err(|said| return a_staging_refusal(STAGING_FOLDER_STEP, said))?;
-        // What: `Ok(())` is the success variant of `Result`, saying this step owes nothing further.
-        // Why: the folder stands, so the order goes on to write the intent and ask for the unmount.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return;
-        // ```
-        return Ok(());
+        let cache = open_cache(&home)
+            .map_err(|refusal| return a_staging_refusal(USER_CACHE_PIN_STEP, refusal.message()))?;
+        check_live_pin(&cache, &pin)
+            .map_err(|refusal| return a_staging_refusal(USER_CACHE_PIN_STEP, refusal.message()))?;
+        return prepare_claim(common_dir, &cache, clone_guid, nonce)
+            .map_err(|said| return a_staging_refusal(STAGING_FOLDER_STEP, said));
     }
 }
 

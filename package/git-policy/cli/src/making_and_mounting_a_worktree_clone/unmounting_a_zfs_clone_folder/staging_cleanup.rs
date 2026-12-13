@@ -362,7 +362,7 @@ fn release_the_claim(
 /// ```ts
 /// if (owned && empty && mode === (wanted | setgid)) await held.chmod(wanted);
 /// ```
-fn clear_inherited_group_bit(
+pub(super) fn clear_inherited_group_bit(
     cache: &std::fs::File,
     name: &std::ffi::OsStr,
     wanted: u32,

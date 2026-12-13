@@ -99,6 +99,8 @@ impl RemovalStagingFolder for AStagingFolderOfAFixtureCache {
     fn make_the_folder(
         &self,
         clone_guid: DatasetGuid,
+        _common_dir: &std::path::Path,
+        _nonce: &str,
     ) -> Result<(), RemovalStop> {
         self.asked.set(self.asked.get() + 1);
         let _made: bool = create_the_staging_folder(self.home.as_path(), &self.pin, clone_guid)

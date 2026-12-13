@@ -296,8 +296,10 @@ fn the_steps_of_the_unmount(
     // ```
     let clone_guid: DatasetGuid = prepared.proven.identities.clone.guid;
     // The handler's unmount turn opens this folder before anything else, so the wrapper makes it before it asks.
-    request.staging.make_the_folder(clone_guid)?;
     let intent: RemovalIntent = RemovalIntent::fresh()?;
+    request
+        .staging
+        .make_the_folder(clone_guid, request.common_dir, intent.nonce.as_str())?;
     // What: the clone-local values this removal's intent is written with, which a forced removal's arm names.
     // Why:  the intent and the caller's value and the force word travel as one property list,
     //  so no call lands the intent without them and one request carries all three under one nonce.
@@ -439,8 +441,10 @@ fn the_steps_of_a_resumed_plan(
 ) -> Result<(DestructionPlan, PathBuf), RemovalStop> {
     let prepared: &PreparedRemoval = request.prepared;
     let clone_guid: DatasetGuid = prepared.proven.identities.clone.guid;
-    request.staging.make_the_folder(clone_guid)?;
     let intent: RemovalIntent = RemovalIntent::fresh()?;
+    request
+        .staging
+        .make_the_folder(clone_guid, request.common_dir, intent.nonce.as_str())?;
     // What: the clone-local values the second intent is written with, under this run's own nonce.
     // Why:  a resumed removal rewrites the plan under its own request, so its values carry that request's nonce and no other's.
     //
