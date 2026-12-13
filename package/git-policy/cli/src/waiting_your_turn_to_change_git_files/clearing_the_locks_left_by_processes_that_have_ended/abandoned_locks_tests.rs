@@ -446,7 +446,7 @@ fn a_saved_cargo_lock_is_not_a_git_lock_but_a_ref_lock_under_the_same_folder_nam
 /// ```
 #[test]
 fn git_storage_names_in_branches_still_have_reference_locks() {
-    use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WORK_DIRECTORY;
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::WORK_DIRECTORY;
     let root = fixture("git-locks-below-storage-names");
     let git = repository(root.as_path(), "repo").join(".git");
     let mut expected = Vec::new();

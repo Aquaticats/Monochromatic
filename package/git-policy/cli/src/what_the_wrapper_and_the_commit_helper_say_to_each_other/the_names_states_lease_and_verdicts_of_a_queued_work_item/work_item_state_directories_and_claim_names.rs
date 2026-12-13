@@ -29,6 +29,10 @@ use std::path::{
     PathBuf,
 };
 use std::time::SystemTime;
+
+/// Directory under the worktree's own Git directory (`WorkItem::git_dir`) that holds the state directories.
+pub const WORK_DIRECTORY: &str = "monochromatic-git-policy-cli/work";
+
 /// The state directories,
 /// in the order an item moves through them.
 pub const PENDING: &str = "pending";

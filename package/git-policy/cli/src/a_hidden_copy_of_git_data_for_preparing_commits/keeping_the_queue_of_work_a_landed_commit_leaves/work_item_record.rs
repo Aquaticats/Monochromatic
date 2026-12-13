@@ -22,6 +22,7 @@
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::path_for_reading;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::WORK_DIRECTORY;
 use serde_json::{
     Map,
     Value,
@@ -33,9 +34,6 @@ use std::path::{
 
 /// The record format version.
 pub const VERSION: u64 = 1;
-
-/// Directory under the worktree's own Git directory (`WorkItem::git_dir`) that holds the state directories.
-pub const WORK_DIRECTORY: &str = "monochromatic-git-policy-cli/work";
 
 /// The work directory of a repository.
 pub fn work_directory(git_dir: &Path) -> PathBuf {

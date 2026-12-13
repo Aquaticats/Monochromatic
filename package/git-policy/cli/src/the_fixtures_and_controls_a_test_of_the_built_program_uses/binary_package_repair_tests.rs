@@ -731,7 +731,7 @@ fn the_add_writes_the_record_it_hands_over_before_it_returns() {
     let record: PathBuf = fake_pnpm(&fixture, 0);
     let work: PathBuf = repo
         .join(".git")
-        .join(git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WORK_DIRECTORY);
+        .join(git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::WORK_DIRECTORY);
     add_without_waiting_for_the_after_commit_work(&fixture, repo.as_path(), &[], "one", "../one");
     let one: PathBuf = fixture.root.join("one");
     // No wait of any kind stands between the add's answer and this reading.
@@ -787,7 +787,7 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
     let common: PathBuf = fixture.root.join("repo/.git");
     std::fs::create_dir_all(common.as_path()).expect("the repository's Git directory");
     let one: PathBuf = fixture.root.join("one");
-    let work: PathBuf = common.join(git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WORK_DIRECTORY);
+    let work: PathBuf = common.join(git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::WORK_DIRECTORY);
     let entry: git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkEntry =
         git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkEntry {
             root: one.clone(),
