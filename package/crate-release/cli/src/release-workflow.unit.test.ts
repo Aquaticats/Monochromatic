@@ -103,35 +103,29 @@ function namesDependency({ line, name }: { line: string; name: string }): boolea
  @returns true when such a block exists
  */
 function lockNamesCrateAsPath({ text, name }: { text: string; name: string }): boolean {
-  /**
-   Whether the block being read is a `[[package]]` one.
-   */
-  let inPackage = false;
-  /**
-   Whether that block names the crate.
-   */
-  let namesTheCrate = false;
-  /**
-   Whether that block carries a source, which makes it a copy from somewhere else.
-   */
-  let hasSource = false;
-  for (const body of splitManifest(text).bodies) {
-    if (body.startsWith('[')) {
-      if (inPackage && namesTheCrate && !hasSource)
-        return true;
-      inPackage = body.trim() === '[[package]]';
-      namesTheCrate = false;
-      hasSource = false;
+  const { bodies } = splitManifest(text);
+  for (const [header, body] of bodies.entries()) {
+    if (body.trim() !== '[[package]]')
       continue;
+    // Inspect disjoint package blocks. A source anywhere in a block excludes it,
+    // even when Cargo puts that field after the matching name.
+    let namesTheCrate = false;
+    let hasSource = false;
+    for (let index = header + 1; index < bodies.length; index++) {
+      const field = bodies[index];
+      if ((field === undefined) || field.startsWith('['))
+        break;
+      if (field.startsWith('source = ')) {
+        hasSource = true;
+        break;
+      }
+      if (field === `name = "${name}"`)
+        namesTheCrate = true;
     }
-    if (!inPackage)
-      continue;
-    if (body === `name = "${name}"`)
-      namesTheCrate = true;
-    else if (body.startsWith('source = '))
-      hasSource = true;
+    if (namesTheCrate && (!hasSource))
+      return true;
   }
-  return inPackage && namesTheCrate && !hasSource;
+  return false;
 }
 
 /**
