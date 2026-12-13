@@ -198,6 +198,11 @@ fn lockfile_path_for_git(crate_dir: &str) -> String {
     return format!("{crate_dir}/{LOCKFILE_NAME}");
 }
 
+/// Preserve the single reader's final newline and treatment of non-UTF-8 bytes.
+fn lockfile_text(bytes: &[u8]) -> LockBaseRead {
+    return LockBaseRead::Text(format!("{}\n", String::from_utf8_lossy(bytes)));
+}
+
 /// What:
 /// `pub(crate) fn crate_root_spelled_for_a_person(crate_dir: &str) -> &str` is how one crate root is named in a line a person reads:
 /// `.` when the crate root is the catalog root,
@@ -377,7 +382,7 @@ pub(crate) fn git_lock_reader_within(
         return match output_within(&mut command, None, &bound) {
             Ok(shown) if shown.status.success() => {
                 // `LockBaseRead::Text(...)`: the variant that carries the lockfile's own text.
-                LockBaseRead::Text(format!("{}\n", String::from_utf8_lossy(&shown.stdout)))
+                lockfile_text(&shown.stdout)
             }
             Ok(shown) => {
                 // Typed binding: `what_the_read_did: String`.
