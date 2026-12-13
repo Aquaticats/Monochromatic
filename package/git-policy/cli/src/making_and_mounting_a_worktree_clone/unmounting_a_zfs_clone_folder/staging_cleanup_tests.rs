@@ -538,3 +538,28 @@ fn a_claim_renewed_during_the_mount_check_stays_with_its_folder() {
         Some(renewed)
     );
 }
+
+/// A pending record can be an unrelated file left by another attempt.
+/// Neither an empty folder nor a stale final record makes it ours.
+#[test]
+fn an_unproved_temporary_record_cannot_be_orphaned_by_cleanup() {
+    let fixture = fixture("cleanup-unproved-temporary");
+    let pending = fixture
+        .cache_path
+        .join(super::staging_temporary_name(guid()));
+    let content = b"the handler has not finished writing";
+    std::fs::write(&pending, content).expect("the unproved temporary record");
+    let no_mounts = || return Ok(Vec::new());
+    let outcome = clean_up_staging_folder(&request(&fixture, &no_mounts));
+    assert!(
+        matches!(outcome,CleanupOutcome::Kept{ref step,..} if step=="temporary-record"),
+        "{outcome:?}"
+    );
+    assert_eq!(
+        std::fs::read(&pending).expect("no unlink of the pending file"),
+        content
+    );
+    assert!(fixture.claim_path.is_file());
+    assert!(fixture.folder.is_dir());
+    assert!(fixture.record.is_file());
+}

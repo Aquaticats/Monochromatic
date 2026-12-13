@@ -804,4 +804,45 @@ fn the_staging_claims_row_reads_the_repository_s_claim_and_changes_nothing() {
             .is_none(),
         "the gather wrote an entry into the staged folder"
     );
+
+    // A reboot can renumber the live mount while leaving the folder and
+    // both records unchanged. Simulate the old number in both saved copies.
+    let mut previous = identity;
+    previous.device = identity.device.wrapping_add(1);
+    let previous_claim = StagingClaim {
+        identity: previous,
+        ..claim
+    };
+    let previous_record = StagedFolderRecord {
+        identity: previous,
+        ..record
+    };
+    std::fs::write(&claim_path, previous_claim.encode())
+        .expect("the claim from before the device change");
+    std::fs::write(&record_path, previous_record.encode())
+        .expect("the corresponding handler record");
+    let refreshed = gathered(&fixture, &pool, &mounts)
+        .expect("the same checkout after the mount number changes");
+    let answer = route_checks(&refreshed.route)
+        .into_iter()
+        .find(|report| return report.check == Check::StagingClaims)
+        .expect("the report still names the staging claim");
+    let detail = answer.line();
+    assert!(!answer.passed(), "{detail}");
+    for value in [
+        "device",
+        &identity.device.to_string(),
+        &previous.device.to_string(),
+        "keep",
+    ] {
+        assert!(detail.to_lowercase().contains(value), "{detail}");
+    }
+    assert_eq!(
+        std::fs::read(&record_path).expect("the record remains"),
+        previous_record.encode().as_bytes()
+    );
+    assert_eq!(
+        std::fs::read(&claim_path).expect("the claim remains"),
+        previous_claim.encode().as_bytes()
+    );
 }
