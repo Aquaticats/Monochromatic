@@ -270,9 +270,14 @@ const steps: readonly MigrationStep[] = [
       '  apt-get --option Acquire::Retries=2 --yes install jq lsof rsync > /root/step19-migration-packages.log 2>&1',
       'fi',
       // The page's step 1: a holder is a session to end first, so a holder stops the page rather than being forced.
-      'if lsof +D /home/zfs-step19-migration/Monochromatic > /dev/null 2>&1; then echo "a process holds the checkout"; exit 1; fi',
+      // lsof also exits 1 with a warning for an unreadable path. Only a silent 1 means no matches.
+      'status=0',
+      `holders=$(lsof +D "${migrationCheckout}" 2>&1) || status=$?`,
+      String.raw`printf '%s\n' "$holders"`,
+      'test "$status" = 1',
+      'test -z "$holders"',
       'echo "STEP19-MIGRATION no-holder"',
-      'git -C /home/zfs-step19-migration/Monochromatic worktree list --porcelain',
+      `git -C ${migrationCheckout} worktree list --porcelain`,
       // The page's inventory of the mounts under the checkout, required to find the fixture's nested dataset itself.
       ...requireTheNestedMountInventory(),
       `zfs list -H -o name,mountpoint,used,avail -r ${migrationHomeDataset}`,
