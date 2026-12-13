@@ -146,8 +146,7 @@ use super::the_sentence_after_the_refusal::print_after_a_refusal;
 ///  a command ssh does not carry,
 ///  a remote Git cannot name,
 ///  or a URL this wrapper cannot word all keep today's behaviour.
-///  An `Err` says Git could not be started,
-///  which each caller reports in its own words.
+///  An `Err` distinguishes failure to start Git from losing its result after it started.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -282,8 +281,8 @@ pub fn relay_when_ssh_carries(
     // const command = gitCommand(git, argv, overlay, owner);
     // ```
     let git_to_run: std::process::Command = git_command(real_git, arguments, overlay, owner);
-    // What: `Err(io::Error)` is the failure variant: the operating system refused the start, which the caller reports.
-    // Why:   A refused start is an engine failure and not a Git answer.
+    // What: Keep the point of failure when setting up the relay.
+    // Why:  Git may already be running by the time the wrapper connects to its error stream.
     //
     // In TS you'd write (pseudocode):
     // ```ts

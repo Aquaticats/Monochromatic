@@ -194,20 +194,91 @@ impl GitRunFailure {
                  It may still be running or may have finished. Check the process and any affected files, \
                  refs or remote before repeating the command."
             ),
-            Self::BeforeStart(error) if error.kind() == std::io::ErrorKind::WouldBlock => format!(
-                "cannot start {git}: {error}. The system temporarily refused the start. \
-                 A user, service or container task limit may have been reached. \
-                 Wait for other work to finish or check the user process limit (`ulimit -u`), \
-                 the service's `TasksMax` or the container's process limit before trying again. \
-                 In this attempt no Git command ran."
-            ),
             Self::BeforeStart(error) => format!(
-                "cannot start {git}: {error}. Check that the file exists and is executable with `ls -l {}`. \
-                 If Git moved or was upgraded, repair the path or reinstall Git or the wrapper. \
-                 In this attempt no Git command ran.",
-                monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(real_git.as_os_str().as_encoded_bytes())
+                "cannot start {git}: {error}. {} In this attempt no Git command ran.",
+                Self::start_advice(real_git, error)
             ),
         };
+    }
+
+    /// What:
+    /// Name a check that fits the operating system's reason for refusing the start.
+    /// Why:
+    /// Repairing the Git installation cannot release files, tasks or memory.
+    /// Preserve the actual error in the caller even when this platform has no specific advice.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const advice = startAdvice({ git, error });
+    /// ```
+    fn start_advice(
+        real_git: &Path,
+        error: &std::io::Error,
+    ) -> String {
+        use std::io::ErrorKind;
+        let advice = match error.kind() {
+            ErrorKind::WouldBlock => {
+                "The system temporarily refused the start. \
+                A user, service or container task limit may have been reached. \
+                Wait for other work to finish or check the user process limit (`ulimit -u`), \
+                the service's `TasksMax` or the container's process limit before trying again."
+            }
+            ErrorKind::PermissionDenied => {
+                "Check execute permission on Git and access to its parent folders. \
+                Check the mount options and any security policy that restricts this command."
+            }
+            ErrorKind::OutOfMemory => {
+                "Check available memory and the memory limits for this service or container. \
+                Wait for other work to release memory before trying again."
+            }
+            ErrorKind::ExecutableFileBusy => {
+                "A process may still be writing the executable. \
+                Wait for it to finish before trying again."
+            }
+            #[cfg(unix)]
+            _ if error.raw_os_error() == Some(libc::EMFILE) => {
+                "Close unused files or check the open file limit \
+                for this process (`ulimit -n` in the launching shell) or its service."
+            }
+            #[cfg(unix)]
+            _ if error.raw_os_error() == Some(libc::ENFILE) => {
+                "Check the system-wide open file limit \
+                and which processes hold files open. Retry when files have been closed."
+            }
+            #[cfg(unix)]
+            _ if error.raw_os_error() == Some(libc::E2BIG) => {
+                "Reduce the size of the arguments or environment. \
+                For a command that accepts it, use `--pathspec-from-file` for a long list of paths."
+            }
+            _ if error.kind() == ErrorKind::NotFound || Self::invalid_executable_format(error) => {
+                return format!(
+                    "Check that the file exists and is executable with `ls -l {}`. \
+                     If Git moved or was upgraded, repair the path or reinstall Git or the wrapper.",
+                    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(real_git.as_os_str().as_encoded_bytes())
+                );
+            }
+            _ => "Check the system error and correct its cause before trying again.",
+        };
+        return String::from(advice);
+    }
+
+    /// What:
+    /// Recognize an executable that this system cannot load.
+    /// Why:
+    /// An unrecognized file format has no dedicated portable error kind.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const incompatible = error.code === 'ENOEXEC';
+    /// ```
+    fn invalid_executable_format(error: &std::io::Error) -> bool {
+        #[cfg(unix)]
+        return error.raw_os_error() == Some(libc::ENOEXEC);
+        #[cfg(not(unix))]
+        {
+            let _ = error;
+            return false;
+        }
     }
 
     /// What:
@@ -603,9 +674,8 @@ pub fn end_as_git_ended(signal: i32) -> i32 {
 }
 
 /// What:
-///  Become real Git;
-///  returns only when Git could not be started.
-///       The failure describes what the system refused and whether Git had already started.
+///  Become real Git. On Unix only a refused start can return.
+///  On systems where the wrapper waits for Git, a failure can also describe a lost result.
 ///       `#[cfg(unix)]` and `#[cfg(not(unix))]` each compile one of the two inner blocks.
 /// Why:
 ///   On Unix this process is replaced by Git,
