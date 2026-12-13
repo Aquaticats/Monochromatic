@@ -112,27 +112,35 @@ fn a_foreign_shape_is_refused() {
 /// The write leaves one whole record and no temporary name.
 #[test]
 fn the_write_leaves_one_whole_record() {
-    let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join("staging-record-write");
-    std::fs::create_dir_all(root.as_path()).expect("the fixture folder is made");
-    let cache: std::fs::File =
-        std::fs::File::open(root.as_path()).expect("the fixture folder opens");
-    write_record(&cache, &record()).expect("the record is written");
-    let text: String = read_record_text(&cache, guid())
-        .expect("the record is read")
-        .expect("the record is there");
-    assert_eq!(record_from_text(text.as_str(), guid()), Ok(record()));
-    let temporary: std::path::PathBuf = root
-        .join(crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_temporary_name(guid()));
-    assert!(
-        !temporary.exists(),
-        "the temporary name is gone after the rename"
-    );
-    let written: std::path::PathBuf =
-        root.join(crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_record_name(guid()));
-    assert_eq!(
-        written.metadata().expect("the record exists").mode() & 0o777,
-        0o644
+    // Reproduce a service with a private creation mask in its own process.
+    // The route promises a readable record even when creation stripped the group and other read bits.
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::umask_child_test_support::run_the_body_under_umask(
+        module_path!(),
+        "the_write_leaves_one_whole_record",
+        0o077,
+        || {
+            let root: std::path::PathBuf =
+                crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("staging-record-write");
+            let cache: std::fs::File =
+                std::fs::File::open(root.as_path()).expect("the fixture folder opens");
+            write_record(&cache, &record()).expect("the record is written");
+            let text: String = read_record_text(&cache, guid())
+                .expect("the record is read")
+                .expect("the record is there");
+            assert_eq!(record_from_text(text.as_str(), guid()), Ok(record()));
+            let temporary: std::path::PathBuf = root
+                .join(crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_temporary_name(guid()));
+            assert!(
+                !temporary.exists(),
+                "the temporary name is gone after the rename"
+            );
+            let written: std::path::PathBuf =
+                root.join(crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_record_name(guid()));
+            assert_eq!(
+                written.metadata().expect("the record exists").mode() & 0o777,
+                0o644
+            );
+        },
     );
 }
 

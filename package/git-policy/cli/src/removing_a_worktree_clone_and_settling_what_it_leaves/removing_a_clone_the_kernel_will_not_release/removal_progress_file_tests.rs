@@ -675,26 +675,35 @@ fn the_last_words_counter_is_taken_after_the_heartbeat_is_joined() {
 
 #[test]
 fn the_first_stage_and_its_counter_are_published_before_anything_is_read() {
-    let folder: std::path::PathBuf = fixture("removal_progress_first");
-    let file: ProgressFile = a_file(folder);
-    let writing = file
-        .begin()
-        .expect("the fixture folder is the designed one");
-    let first: ProgressReading = file
-        .read()
-        .expect("the file is there as soon as the act began");
-    assert_eq!(first.stage, Stage::Preflight);
-    assert_eq!(first.nonce, a_nonce().as_str());
-    assert!(
-        first.counter >= 1,
-        "the first publish carries a counter, and it read {}",
-        first.counter
+    // Reproduce a service with a private creation mask in its own process.
+    // The route promises a readable record even when creation stripped the group and other read bits.
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::umask_child_test_support::run_the_body_under_umask(
+        module_path!(),
+        "the_first_stage_and_its_counter_are_published_before_anything_is_read",
+        0o077,
+        || {
+            let folder: std::path::PathBuf = fixture("removal_progress_first");
+            let file: ProgressFile = a_file(folder);
+            let writing = file
+                .begin()
+                .expect("the fixture folder is the designed one");
+            let first: ProgressReading = file
+                .read()
+                .expect("the file is there as soon as the act began");
+            assert_eq!(first.stage, Stage::Preflight);
+            assert_eq!(first.nonce, a_nonce().as_str());
+            assert!(
+                first.counter >= 1,
+                "the first publish carries a counter, and it read {}",
+                first.counter
+            );
+            assert_eq!(
+                file.entry_name(),
+                format!("{}{}", a_dataset().file_name(), ".removal-progress")
+            );
+            writing.finish().expect("the last stage is published");
+        },
     );
-    assert_eq!(
-        file.entry_name(),
-        format!("{}{}", a_dataset().file_name(), ".removal-progress")
-    );
-    writing.finish().expect("the last stage is published");
 }
 
 #[test]
