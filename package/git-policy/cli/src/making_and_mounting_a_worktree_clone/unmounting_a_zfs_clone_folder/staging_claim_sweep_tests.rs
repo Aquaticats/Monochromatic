@@ -74,6 +74,15 @@ fn only_canonical_claims_reach_settlement_and_kept_claims_do_not_stop_it() {
     });
     assert_eq!(seen, [first, second, last]);
     assert_eq!(lines.len(), count);
+    for notice in lines
+        .iter()
+        .filter(|line| return line.contains("unrecognized staging entry"))
+    {
+        assert!(
+            notice.contains("`git monochromatic-git-policy-cli doctor`"),
+            "{notice}"
+        );
+    }
     assert!(
         lines
             .iter()

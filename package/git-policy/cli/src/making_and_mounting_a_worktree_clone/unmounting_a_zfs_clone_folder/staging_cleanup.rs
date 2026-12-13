@@ -197,7 +197,7 @@ fn clean_after_evidence(
             return kept(
                 "claim",
                 String::from(
-                    "no staging claim stands for this clone. Keep the folder and inspect its origin with git doctor",
+                    "no staging claim stands for this clone. Keep the folder and inspect its origin with `git monochromatic-git-policy-cli doctor`",
                 ),
             );
         }
@@ -404,7 +404,7 @@ fn release_the_claim(
                 return kept(
                     step,
                     format!(
-                        "{remaining} still stands after the staging folder was absent. Keep the claim and inspect this removal with git doctor"
+                        "{remaining} still stands after the staging folder was absent. Keep the claim and inspect this removal with `git monochromatic-git-policy-cli doctor`"
                     ),
                 );
             }

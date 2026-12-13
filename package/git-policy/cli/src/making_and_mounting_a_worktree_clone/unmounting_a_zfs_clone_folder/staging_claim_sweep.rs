@@ -52,7 +52,7 @@ fn report_claims(
             .to_str()
             .and_then(|text| return guid_of_claim_name(text).ok())
         else {
-            notices.push(format!("Git kept the unrecognized staging entry {name:?}. Inspect it with git doctor before changing it"));
+            notices.push(format!("Git kept the unrecognized staging entry {name:?}. Inspect it with `git monochromatic-git-policy-cli doctor` before changing it"));
             continue;
         };
         let folder = staging_folder_name(guid);
@@ -111,7 +111,7 @@ pub(crate) fn report_staging_after_removal(
     let notices = match for_this_repository(common, requested) {
         Ok(notices) => notices,
         Err(reason) => vec![format!(
-            "Git left the staging claims under {} in place. {reason}. Check access and run git doctor before the next removal",
+            "Git left the staging claims under {} in place. {reason}. Check access and run `git monochromatic-git-policy-cli doctor` before the next removal",
             common.join(CLAIM_FOLDER).display()
         )],
     };
