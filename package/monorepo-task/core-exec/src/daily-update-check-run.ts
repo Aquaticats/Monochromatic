@@ -214,6 +214,8 @@ export async function runPool({
 /**
  Runs every check in two pools, one per kind, side by side.
 
+ @param prepareRust - populate the cache after the update while TypeScript checks start
+
  @param effects - the outside world
 
  @param checks - the checks
@@ -230,6 +232,7 @@ export async function runPool({
  ```
  */
 export async function runChecks({
+  prepareRust,
   effects,
   checks,
   deadlineAt,
@@ -239,13 +242,16 @@ export async function runChecks({
   readonly checks: readonly PackageCheck[];
   readonly deadlineAt: number;
   readonly log: (line: string,) => void;
+  readonly prepareRust?: () => Promise<void>;
 },): Promise<readonly CheckResult[]> {
   // The kinds have their own pools and do not depend on each other, so they run side by side.
   /**
    Results per kind.
    */
-  const perKind = await Promise.all(CHECK_KINDS.map(function runKind(kind,) {
-    return runPool({
+  const perKind = await Promise.all(CHECK_KINDS.map(async function runKind(kind,) {
+    if ((kind === 'rust') && (prepareRust !== undefined))
+      await prepareRust();
+    return await runPool({
       effects,
       checks: checks.filter(function isKind(check,) {
         return check.kind === kind;

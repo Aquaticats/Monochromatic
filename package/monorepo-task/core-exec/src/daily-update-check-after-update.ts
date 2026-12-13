@@ -10,6 +10,7 @@ import { compareChecks, } from './daily-update-check-comparison.ts';
 import { readExternal, } from './daily-update-check-before-update.ts';
 import { oneIssuePerMarker, } from './daily-update-check-pending-issues.ts';
 import { runChecks, } from './daily-update-check-run.ts';
+import { fetchChangedCargoLocks, } from './daily-update-fetch-changed-cargo-locks.ts';
 import { publishIssues, } from './daily-update-issue-publish.ts';
 import { renderIssue, } from './daily-update-issue-text.ts';
 import {
@@ -414,6 +415,14 @@ export async function checkAfterUpdate({
     after: await runChecks({
       effects: checkEffects,
       checks: before.checks,
+      prepareRust: function prepareRust() {
+        return fetchChangedCargoLocks({
+          checks: before.checks,
+          reports,
+          effects,
+          problems,
+        },);
+      },
       deadlineAt: checkEffects.now() + CHECK_PASS_DEADLINE_MS,
       log: effects.log,
     },),

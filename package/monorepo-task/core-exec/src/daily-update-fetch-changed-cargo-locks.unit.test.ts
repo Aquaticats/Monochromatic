@@ -172,7 +172,7 @@ await describe({
         expect(world.commits.flatMap(commit => commit.paths,),).toContain(`${fuzz}/Cargo.lock`,);
         const after = world.checksRun.filter(check => check.pass === 'after',);
         const before = world.checksRun.filter(check => check.pass === 'before',);
-        expect(after.map(check => check.key,).sort(),).toEqual(before.map(check => check.key,).sort(),);
+        expect(after.map(check => check.key,).toSorted(),).toEqual(before.map(check => check.key,).toSorted(),);
         const notice = world.notifications.map(note => note.body,).join('\n',);
         expect(notice,).toContain('fetch:rust-dependencies',);
         expect(notice,).toContain(fuzz,);
