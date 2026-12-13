@@ -110,6 +110,51 @@ so retrying is always safe.
   (`--inject=clone3:error=EAGAIN:when=N..N+K`),
   which must now succeed for bursts shorter than the budget.
 
+## Measure the published process start budgets at 2026-12-13T04:55:53+00:00
+
+Codex checked [issue 6597][refused-starts].
+The budget choice and the findings await owner review.
+The Git value arrived in `4cde4e16e3` and moved into
+`package/starting-and-watching-programs/core-rust` in `b5e650de3c`.
+The mpm copy arrived in `c57a652469`.
+The [mpm measurements][mpm-bounds] leave the five second process budget open.
+The busy file branch has its own terms.
+
+The [refused forks on this machine][refused-forks] show a real task limit and a spent budget.
+The counter `pids.events` counts refusals.
+It cannot date a refusal or tell when a later start would have succeeded.
+At 2026-12-13T04:51:31+00:00 the user service recorded 1,547 events including its descendants
+and zero in its own `pids.events.local`.
+No duration of a natural shortage follows from either reading.
+
+Codex used private home and runtime folders and the pinned GNU x86-64 Git `.89` and mpm `.45` executables.
+The `git --version` arm started system Git.
+The `mpm --version` arm targeted a no-op executable in the fixture.
+`strace` returned `EAGAIN` from selected `clone3` calls without filling the host.
+A successful child executed exactly once,
+including after the refusals.
+An exhausted start executed no child.
+Git also tried to start a thread after its first refusal.
+The trace distinguished the thread by `CLONE_THREAD` from each child with `CLONE_VFORK`.
+
+Both programs request only whole pauses.
+From 10 ms they double up to 500 ms,
+so the 5 s ceiling allows 4,630 ms in requested pauses.
+The next whole pause would bring the sum to 5,130 ms.
+After 14 refused child starts both programs succeeded on attempt 15.
+After 15 refusals Git returned 2 and mpm returned 126.
+The sum excludes scheduling and work between starts.
+It is not a measurement of how long a real shortage lasts.
+
+The proposed choice is to keep this ceiling for both tools
+and revisit it using the first natural refusal with usable timing and limit evidence.
+Keeping the same ceiling indefinitely would leave the next real incident out of the decision.
+Leaving the question open would keep the same behavior without a recorded reason for the ceiling.
+
+[refused-starts]: https://github.com/Aquaticats/Monochromatic/issues/6597
+[mpm-bounds]: ../../package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md
+[refused-forks]: ../troubleshooting/run-wrapper-pids-max-refuses-fork-and-threads.md
+
 ## Candidate replacements, with the exactness condition for each
 
 Measured process lifetimes of one commit (strace):
