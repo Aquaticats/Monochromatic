@@ -42,6 +42,7 @@
     "scope": "jsonc-edit/core-rust",
     "pinFiles": [
       "package/catalog-specifier/core-rust/Cargo.toml",
+      "package/dependent-version-bump-check/core-rust/Cargo.toml",
       "package/file-enforcer/core-rust/Cargo.toml",
       "package/git-policy/cli/Cargo.toml",
       "package/git-policy/cli.fuzz/Cargo.toml",
@@ -53,6 +54,7 @@
     "checkBins": [],
     "lockDirs": [
       "package/catalog-specifier/core-rust",
+      "package/dependent-version-bump-check/core-rust",
       "package/file-enforcer/cli",
       "package/file-enforcer/core-rust",
       "package/git-policy/cli",
