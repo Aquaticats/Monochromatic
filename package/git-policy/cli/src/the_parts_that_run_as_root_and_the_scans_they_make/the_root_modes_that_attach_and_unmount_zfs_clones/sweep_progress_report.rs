@@ -17,7 +17,9 @@ use super::pass_budget_file::{NAME, read_window};
 use super::pass_budget_record::Window;
 use super::sweeps_folder::{PASS_MARK_NAME, RUN_CLAIM_PREFIX, SWEEPS_FOLDER_MODE, SweepsFolder};
 use crate::converting_the_main_checkout::single_owner_claim_files::{CLAIM_FILE_MODE, generations, read_record};
-use crate::converting_the_main_checkout::single_owner_claim_liveness::live_owner;
+use crate::converting_the_main_checkout::single_owner_claim_liveness::{OwnerEvidence, owner_evidence};
+use crate::converting_the_main_checkout::subvolume_error::MigrateError;
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::ForeignRefusal;
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds;
 use std::ffi::OsStr;
 use std::fs::Metadata;
@@ -87,7 +89,7 @@ fn claim_line(folder: &SweepsFolder) -> String {
     };
     let file = folder.run_claim_file(generation);
     let status = claim_status(&file, folder.owner).unwrap_or_else(|reason| {
-        return format!("The owner is unknown ({reason}).");
+        return format!("The owner is unknown ({reason}). Leave the claim in place. Have an administrator check the record and the sweep service before retrying.");
     });
     return format!(
         "    Newest run claim {}.{generation}. {status}",
@@ -114,12 +116,38 @@ fn claim_status(
         ));
     }
     let record = read_record(file)
-        .map_err(|error| return error.to_string())?
+        .map_err(|error| match error {
+            MigrateError::Journal(_) => {
+                format!("{} has an unrecognized claim format", file.display())
+            }
+            other => other.to_string(),
+        })?
         .ok_or_else(|| return String::from("the record disappeared during the read"))?;
-    return match live_owner(&record, file) {
-        Ok(Some(pid)) => Ok(format!("Process {pid} holds this claim.")),
-        Ok(None) => Ok(String::from("No live owner holds this claim.")),
-        Err(error) => Err(error.to_string()),
+    return match owner_evidence(&record, file) {
+        OwnerEvidence::Observed(pid) => Ok(format!("Process {pid} holds this claim.")),
+        OwnerEvidence::Free => Ok(String::from("No live owner holds this claim.")),
+        OwnerEvidence::ByAge(pid) => Ok(format!(
+            "The sweep honors the claim by age. Process {pid} is recorded in another PID namespace. This check cannot tell if it is running."
+        )),
+        OwnerEvidence::LocalUnknown(pid, error) => Err(format!(
+            "could not verify process {pid} for {} ({error})",
+            file.display()
+        )),
+        OwnerEvidence::ForeignUnknown(pid, refused) => {
+            let reason = match refused.because {
+                ForeignRefusal::TimeAhead => String::from("the file time is ahead of this clock"),
+                ForeignRefusal::PastThePatience(age) => {
+                    format!("the age of {} seconds exceeds the hold", age.as_secs())
+                }
+                ForeignRefusal::TimeUnreadable(error) => {
+                    format!("the file time is unreadable ({error})")
+                }
+            };
+            return Err(format!(
+                "{} names process {pid} in another PID namespace and {reason}",
+                file.display()
+            ));
+        }
     };
 }
 

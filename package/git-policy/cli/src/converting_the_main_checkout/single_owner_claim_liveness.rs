@@ -35,6 +35,7 @@ use crate::converting_the_main_checkout::single_owner_claim_record::ClaimRecord;
 ///  and the standing of an owner of another one.
 use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::{
     ForeignStanding,
+    RefusedForeignRecord,
     current_pid_namespace,
     foreign_owner_standing,
 };
@@ -50,14 +51,34 @@ use crate::converting_the_main_checkout::subvolume_error::MigrateError;
 /// The path of the claim file a refusal names.
 use std::path::Path;
 
-/// The process id of the owner a record names when that process is alive,
-/// nothing when the claim is released or its owner is
-///  gone,
-/// and an error when that cannot be decided.
-pub(crate) fn live_owner(
+/// What:
+///  Evidence for the newest owner of one numbered claim.
+/// Why:
+///  The writer honors a recent claim from another PID namespace by age.
+///  A report must distinguish that hold from observing a live process here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OwnerEvidence = 'free' | { observed: number } | { byAge: number } | { uncertain: number, reason: Error };
+/// ```
+pub(crate) enum OwnerEvidence {
+    /// The record is released or its owner has finished.
+    Free,
+    /// The local process and its recorded birth agree.
+    Observed(i64),
+    /// The claim is recent enough to honor in another PID namespace.
+    ByAge(i64),
+    /// The age cannot establish a hold in another PID namespace.
+    ForeignUnknown(i64, RefusedForeignRecord),
+    /// The operating system could not establish the local identity.
+    LocalUnknown(i64, ProcessIdentityError),
+}
+
+/// Judge one record once. The caller chooses the advice for its own operation.
+pub(crate) fn owner_evidence(
     record: &ClaimRecord,
     path: &Path,
-) -> Result<Option<i64>, MigrateError> {
+) -> OwnerEvidence {
     let ClaimRecord::Owned {
         pid,
         birth,
@@ -65,23 +86,37 @@ pub(crate) fn live_owner(
         forced_act_since: _the_act_the_owner_is_making,
     } = record
     else {
-        return Ok(None);
+        return OwnerEvidence::Free;
     };
     match foreign_owner_standing(namespace.as_deref(), path) {
-        Some(ForeignStanding::Standing) => return Ok(Some(*pid)),
-        // The claim of another namespace that its owner removed is a finished owner's: nothing is held, so nothing is taken
-        //  from a live owner either (cross-vendor review of 2026-11-09, finding 3).
-        Some(ForeignStanding::Finished) => return Ok(None),
-        // Owner, 2026-11-04, "Refuse and name it (Recommended)": an old claim of another namespace is neither taken nor trusted.
+        Some(ForeignStanding::Standing) => return OwnerEvidence::ByAge(*pid),
+        // An owner in another namespace that removed its record has finished.
+        Some(ForeignStanding::Finished) => return OwnerEvidence::Free,
+        // An old claim in another namespace is neither taken nor trusted.
         Some(ForeignStanding::Refused(refused)) => {
-            return Err(MigrateError::Journal(refused.describe(*pid)));
+            return OwnerEvidence::ForeignUnknown(*pid, refused);
         }
         None => {}
     }
     return match process_birth_identity(*pid) {
-        Ok(Some(current)) => Ok((&current == birth).then_some(*pid)),
-        Ok(None) => Ok(None),
-        Err(error) => Err(MigrateError::Journal(format!(
+        Ok(Some(current)) if current == *birth => OwnerEvidence::Observed(*pid),
+        Ok(_) => OwnerEvidence::Free,
+        Err(error) => OwnerEvidence::LocalUnknown(*pid, error),
+    };
+}
+
+/// A writer keeps both a verified local owner and a recent owner from another namespace.
+pub(crate) fn live_owner(
+    record: &ClaimRecord,
+    path: &Path,
+) -> Result<Option<i64>, MigrateError> {
+    return match owner_evidence(record, path) {
+        OwnerEvidence::Free => Ok(None),
+        OwnerEvidence::Observed(pid) | OwnerEvidence::ByAge(pid) => Ok(Some(pid)),
+        OwnerEvidence::ForeignUnknown(pid, refused) => {
+            Err(MigrateError::Journal(refused.describe(pid)))
+        }
+        OwnerEvidence::LocalUnknown(pid, error) => Err(MigrateError::Journal(format!(
             "{} names process {pid}, and whether it still runs cannot be decided ({error}); nothing was changed. If it does not, remove the file and run the command again",
             path.display()
         ))),
