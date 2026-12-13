@@ -359,6 +359,31 @@ A recursive guard could prune a child's history.
 A guard moved to the checkout itself could prune the very snapshots the list says it cannot reach.
 A different prefix could select snapshots outside Sanoid's rotation.
 
+## Recheck the backup sources at 2026-12-13T08:00:55+00:00
+
+Codex used the installed Kopia executable and the repository's configured client identity.
+The [live policy and isolated controls][checkout-policy] confirm the deliberate checkout exclusion.
+The service's `--all` skips a manual-only source.
+A direct request still honors the wildcard that excludes every entry.
+The earlier off-machine sample therefore establishes no protection for current edits.
+Keep the exclusion in place.
+
+An isolated Kopia repository restored all 38,835 working paths selected by the saved Git tree
+in the home snapshot from 2026-12-13T07:00:00+00:00.
+Every byte and link target matched the saved source.
+This test omitted Git administration and untracked files.
+The [encrypted guest test][held-origin] checked a separate fixture's registration,
+working tree and root configuration while its clone pinned the origin.
+The published root service mounted that same clone again after shutdown.
+The guest kept its trusted records and its existing checkout dataset.
+
+The evidence is unapproved.
+Check new dataset coverage separately after migration.
+No current off-machine copy was created or established by this test.
+
+[checkout-policy]: ../troubleshooting/kopia-skips-the-checkout-and-an-explicit-snapshot-restores-no-files.md
+[held-origin]: ../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md
+
 ## What this page does not cover
 
 - The retention template's own body.

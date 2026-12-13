@@ -17,19 +17,20 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## ZFS checkout readiness at 2026-12-13T07:37:14+00:00
+## ZFS checkout readiness at 2026-12-13T08:00:55+00:00
 
 Codex checked the merged wrapper and shadows in disposable environments.
 The [integration record][wrapper-checks] distinguishes the failed whole run from the passing focused checks.
 The [guest record][checkout-checks] lists the live checks and the limits of the rollback rehearsal.
 
 - Keep the [mount check first][owner-answers].
-  Verify backup and Sanoid coverage and live event delivery before relying on them.
-  The [snapshot check](../runbook/zfs-sanoid-coverage-and-the-space-guard.md) records the current guard settings.
-  All 38,781 tracked paths restored from the home snapshot matched.
-  Two files restored from the independent copy also matched their historical Git blobs.
-  Its latest checkout snapshot was from November 9.
-  Current off-machine protection and coverage of a future child dataset remain unverified.
+  Verify Sanoid coverage for a new checkout dataset before relying on it.
+  The [snapshot check](../runbook/zfs-sanoid-coverage-and-the-space-guard.md) restored 38,835 saved working paths.
+  The [account's Kopia job][checkout-policy] intentionally excludes the checkout.
+  Its latest saved checkout was from November 9.
+  The [guest rehearsal][checkout-checks] restored the checkout and configuration with the origin still pinned.
+  Current off-machine protection and coverage of a replacement dataset remain unverified.
+  The published doctor's backup line still reports unknown.
 - Codex checked the published wrapper and handler on an encrypted guest with live ZED.
   See the [integration record][wrapper-checks] for the overlapping claims,
   restart during removal and separate ordering tests.
@@ -71,6 +72,7 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
 [wrapper-checks]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
 [checkout-checks]: ../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md
 [owner-answers]: ../decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md
+[checkout-policy]: ../troubleshooting/kopia-skips-the-checkout-and-an-explicit-snapshot-restores-no-files.md
 [checkout-page]: ../runbook/zfs-checkout-migration-and-boot-setup.md
 [split-result]: the-split-of-the-git-wrapper-handed-to-another-model-for-three-days.md
 [compute]: ../decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md

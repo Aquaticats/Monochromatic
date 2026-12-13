@@ -754,9 +754,9 @@ taken by the recursive pass was refused with `filesystem has children` and a lis
 
 ## 5. Git and walkers
 
-**No conflict for the read-only walkers;
-a real conflict for `git clean`,
-and an unmeasured backup job.**
+The read-only walkers passed the checks in this section.
+`git clean` conflicts with nested worktrees.
+The account's backup policy excludes the checkout.
 
 ### Git's own view
 
@@ -872,41 +872,25 @@ and it should state that `rg` with
 
 ### The account's backup job
 
-Found on this machine,
-not run:
-the user units `kopia-snapshot-all.service` and `kopia-snapshot-all.timer`
-(`~/.config/systemd/user/`),
-`ExecStart=.../kopia snapshot create --all`,
-hourly.
-Its `ExecStart` path
-`/home/user/.local/share/monochromatic-dev/toolchain-global/exposure/kopia` does not exist here,
-and the service is
-inactive,
-so the job cannot run on this machine as configured.
-The repository is excluded from kopia by a policy
-recorded for another host:
-`kopia policy set user@bazzite:/home/user/Monochromatic --manual '--add-ignore=*'`
-(`doc/handover/questions-for-the-owner.md:934` to `:936`;
-that section left for
-`doc/handover/cli-git-rust-implementation.md`,
-entry "Answers about this machine and the owner's accounts",
-on 2026-11-19),
-and this machine's host name is `<host name>`,
-so whether this host carries the same policy is not shown by anything I read.
-The repository's `.kopiaignore` lists
-`node_modules`,
-`dist` and file suffixes,
-not `.claude`.
+During the original investigation,
+the Kopia executable in the user unit was missing and the recorded hostname differed from the workstation name.
+The exclusion command in the historical record named `user@bazzite:/home/user/Monochromatic`.
+The [November decision][exclude-checkout] excludes this checkout.
 
-What the design needs:
-a `doctor` line that says whether a backup job can see the checkout at all,
-because if one
-does and it does not stop at filesystem boundaries,
-a mounted clone is backed up twice:
-once as the clone's own
-snapshot target and once as a path inside the checkout.
-The probing of kopia's boundary behaviour is left undone,
-and listing it here is not a finding that it is broken.
+At 2026-12-13T07:45:54+00:00 Codex verified the installed executable and read the [effective policy][kopia-check].
+The repository client's configured identity matches the checkout records.
+The timer was disabled.
+The service would skip the checkout in `snapshot create --all` even with its mount available.
+An explicit request still excluded every file.
+
+A doctor report needs separate evidence for source selection and traversal.
+With this checkout included only in a private fixture,
+the default traversal reached a mounted clone.
+Restricting traversal to the source filesystem excluded that clone.
+A clone separately targeted by a job that also walks the whole checkout could be saved twice.
+
+[exclude-checkout]: ../decision/owner-answers-of-2026-11-05-to-2026-11-14-machine-housekeeping-and-tooling.md
+[kopia-check]: ../troubleshooting/kopia-skips-the-checkout-and-an-explicit-snapshot-restores-no-files.md
 
 ## 6. Removal
 
@@ -1226,12 +1210,9 @@ and that is listed as unshown.
   The probe shows the path route fails `EBUSY` and the
   descriptor move works when private;
   the combination was not built.
-- **kopia's boundary behaviour.**
-  The job is configured for another host and its binary path is absent here,
-  so it was read,
-  not run,
-  and the item 5 backup paragraph is a requirement on `doctor`,
-  not a finding.
+- The [Kopia traversal check][kopia-check] used a separate repository and disposable guest.
+  It establishes the behavior of those settings with a mounted clone.
+  It did not run a production backup.
 - **The exact sanoid version the project uses.**
   The guest had 2.2.0,
   the project measured 2.3.0;

@@ -89,9 +89,14 @@ Keep any unproven older record in place.
 A matching name and inode alone cannot establish which dataset holds the folder.
 Check [snapshot coverage](zfs-sanoid-coverage-and-the-space-guard.md) before and after the move.
 The workstation's current home snapshots cannot cover a new child dataset without the configuration change.
-The tracked file restore at 2026-12-12T20:08:54+00:00 passed on the shared home dataset.
-The sampled off-machine copy was older.
-Neither replaces the pre-migration snapshot or verifies coverage of the future checkout dataset.
+The [recovery checks](zfs-sanoid-coverage-and-the-space-guard.md) restored the saved tracked files.
+The [configured Kopia job][checkout-exclusion] intentionally excludes this checkout.
+Its older off-machine copy cannot recover later edits.
+Keep that exclusion and verify the pre-migration snapshot separately.
+The guest restore kept the same checkout dataset and its trusted worktree directories.
+It does not verify a replacement dataset or establish a current off-machine copy.
+
+[checkout-exclusion]: ../troubleshooting/kopia-skips-the-checkout-and-an-explicit-snapshot-restores-no-files.md
 Verify that the probe passes,
 the gate reports a successful sweep and the expected clones are actually mounted.
 

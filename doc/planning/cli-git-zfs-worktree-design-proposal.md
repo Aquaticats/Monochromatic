@@ -2778,9 +2778,9 @@ repair registrations or change configuration.
 - Report whether the configured backup job can see the checkout and whether filesystem boundaries are known to
   be enforced.
   A walker that crosses into a clone may protect the same contents again under the checkout path.
-  `kopia-snapshot-all.service` was inactive with a missing executable here;
-  another host's recorded ignore
-  policy is not evidence for this one.
+  The original service check found no executable.
+  The [workstation recheck][kopia-coverage] established the effective client identity and policy.
+  Another host's configuration alone cannot establish the local policy.
   Report unknown coverage as unknown until tested,
   not as a backup failure
   ([nested-clone research][nested],
@@ -4963,8 +4963,10 @@ Tests that close remaining evidence gaps are grouped in
   [Walks and Git clean](#walks-and-git-clean) stops at boundaries and records the
   corrected clean fixture;
   [What doctor checks and prints](#what-doctor-checks-and-prints) reports backup coverage.
-  Kopia boundary behavior is a test,
-  not a result.
+  The [Kopia traversal trials][kopia-coverage] covered an isolated mounted clone in both modes.
+
+[kopia-coverage]: ../troubleshooting/kopia-skips-the-checkout-and-an-explicit-snapshot-restores-no-files.md
+
 - Item 6,
   removal:
   [Removal and recovery](#removal-and-recovery) defines order,
