@@ -24,6 +24,10 @@ config_roots = [
 ]
 
 [settings]
+# Keep the search, mpm, pnpm, Cargo and Git links in .config/mise/conf.d/20-env.toml first.
+# An editor can prepend its own rg or ~/.local/bin after activation, bypassing those links in child processes.
+activate_aggressive = true
+
 # Disable unused magical behavior
 env_shell_expand = false
 
