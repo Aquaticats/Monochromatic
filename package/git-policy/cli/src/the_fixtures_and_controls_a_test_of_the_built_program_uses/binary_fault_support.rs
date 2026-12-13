@@ -234,13 +234,14 @@ pub(super) const COMMIT_ARGUMENTS: &[&str] = &["commit", "--quiet", "--message=x
 /// How many calls of `syscall` an uninjected explicit-path commit makes in the traced process,
 /// or,
 /// following forks,
-/// Run one explicit-path commit with the fault injected and `environment` added to the wrapper's own,
+/// Run the supplied arguments with the fault injected and `environment` added to the wrapper's own,
 /// for a control
 ///  that sets a bound shorter than the fault's delay.
 pub(super) fn run_injected_with_environment(
     fixture: &Fixture,
     repo: &Path,
     label: &str,
+    arguments: &[&str],
     fault: &Injection,
     environment: &[(&str, &str)],
 ) -> Ran {
@@ -248,7 +249,7 @@ pub(super) fn run_injected_with_environment(
     let mut command: Command = traced(
         fixture,
         repo,
-        COMMIT_ARGUMENTS,
+        arguments,
         fault.syscall,
         Some(fault),
         fault.follow_forks,

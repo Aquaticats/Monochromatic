@@ -24,6 +24,7 @@ use super::commit::{
     run_commit,
 };
 use super::fault::{
+    COMMIT_ARGUMENTS,
     Effect,
     Injection,
     Ran,
@@ -40,8 +41,91 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the
     ChildClass,
     class_of,
 };
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use std::ffi::OsString;
 use std::path::PathBuf;
+
+/// What:
+/// Run the version query with the selected operation refused in the wrapper.
+/// Why:
+/// The real Git writes its version before the wrapper can report the result.
+/// A failed wait must preserve that evidence and a refused start must not invent it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const result = await inject({ command: ['git', '--version'], operation, error });
+/// ```
+fn version_with_a_refusal(
+    fixture: &Fixture,
+    operation: &'static str,
+    error: &'static str,
+) -> Ran {
+    let fault: Injection = Injection {
+        syscall: operation,
+        effect: Effect::Fail(error),
+        when: When::FromNth(1),
+        follow_forks: false,
+    };
+    let ran: Ran = run_injected_with_environment(
+        fixture,
+        fixture.root.as_path(),
+        error,
+        &["--version"],
+        &fault,
+        &[],
+    );
+    assert!(
+        ran.injected(),
+        "the wrapper never met {error} at {operation}: {} {}",
+        ran.trace,
+        ran.text()
+    );
+    assert_eq!(ran.code(), ENGINE_FAILURE_EXIT_CODE, "{}", ran.text());
+    return ran;
+}
+
+/// A real refusal to create a process says why the program never ran.
+#[test]
+fn a_version_start_refused_for_lack_of_processes_names_the_limit() {
+    let label: &str = "version-start-refused";
+    if !strace_available_or_acknowledged(label) {
+        return;
+    }
+    let fixture: Fixture = fixture(label);
+    let ran: Ran = version_with_a_refusal(&fixture, "clone,clone3", "EAGAIN");
+    let stderr = String::from_utf8_lossy(ran.output.stderr.as_slice());
+    assert!(ran.output.stdout.is_empty(), "{}", ran.text());
+    assert!(
+        stderr.contains("cannot start")
+            && stderr.contains("the start was refused")
+            && stderr.contains("TasksMax")
+            && stderr.contains("no Git command ran")
+            && !stderr.contains("reinstall"),
+        "{stderr}"
+    );
+}
+
+/// A wait can fail after Git has started and written its answer.
+#[test]
+fn a_version_wait_failure_keeps_the_output_and_never_denies_the_start() {
+    let label: &str = "version-wait-failed";
+    if !strace_available_or_acknowledged(label) {
+        return;
+    }
+    let fixture: Fixture = fixture(label);
+    let ran: Ran = version_with_a_refusal(&fixture, "wait4,waitid", "ECHILD");
+    let stdout = String::from_utf8_lossy(ran.output.stdout.as_slice());
+    let stderr = String::from_utf8_lossy(ran.output.stderr.as_slice());
+    assert!(stdout.starts_with("git version "), "{}", ran.text());
+    assert!(
+        stderr.contains("started")
+            && stderr.contains("exit status")
+            && !stderr.contains("cannot start")
+            && !stderr.contains("no Git command ran")
+            && !stderr.contains("reinstall"),
+        "{stderr}"
+    );
+}
 
 /// The bound the control sets,
 /// in seconds:
@@ -71,6 +155,7 @@ fn bounded_commit(
         fixture,
         repo,
         label,
+        COMMIT_ARGUMENTS,
         &fault,
         &[
             (CHILD_WAIT_VARIABLE, bound.as_str()),
