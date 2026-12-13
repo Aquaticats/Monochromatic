@@ -443,8 +443,23 @@ It cannot recover changes written to a separate dataset after the switch.
 If the switch changed root-owned files or units,
 restore their recorded state before detaching the checkout.
 Undo only changes verified against this run's log.
-Account for the propagation service and its mount drop-in as well as the boot service.
-Reload the manager and compare both dependencies with the saved answers.
+While the checkout is mounted,
+its mount unit can [restart the propagation service and cancel a stop of reconciliation][canceled-stop].
+Check the generated `10-upholds-propagation.conf` against the saved plan.
+If this switch installed the file,
+preserve it outside the unit search path and reload the manager before stopping either worktree service.
+Check `Upholds=` on the checkout mount and `UpheldBy=` on `checkout-propagation.service`.
+If the dependency remains,
+locate the other source before proceeding.
+Stop the propagation service first and reconciliation second if this switch started them.
+Check their actual states.
+Preserve the prior state of the event daemon and any service another dataset uses.
+Restore previous unit files,
+reload the manager and compare the dependencies with the saved answers.
+When reinstalling,
+restore the verified mount dependency before relying on automatic reconciliation.
+
+[canceled-stop]: ../troubleshooting/why-stopping-zfs-worktree-reconciliation-was-canceled.md
 
 ```sh
 # doc/runbook/zfs-checkout-migration-and-boot-setup.md
