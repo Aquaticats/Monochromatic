@@ -17,67 +17,56 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## Start here for the wrapper and shadows at 2026-12-13T18:31:56+00:00
+## Start here for the wrapper and shadows at 2026-12-13T20:20:22+00:00
 
-Codex checked the installed tools and the source changes with contributions from Pi on DeepSeek.
-This is a working handover.
-Owner review remains open.
+Codex verified the installed Git and Cargo releases with contributions from Pi on DeepSeek.
+This handover is open for owner review.
 
 [zed-operator]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
+[snapshot-read]: ../troubleshooting/apparmor-git-cannot-read-the-commit-in-an-hourly-checkout-snapshot.md
 
-### Keep checkout recovery separate from deployment
+### Prepare the workstation switch
 
-- Git on the workstation and its commit service are at `0.6.1-alpha.97`.
-  The [published checks][wrapper-checks] include the service handoff and the encrypted guest.
-  The [workstation check][checkout-page] found the checkout still on shared home storage.
+- Git and its running commit service match the published `0.6.1-alpha.98` binary.
+  The workstation still uses the shared home dataset.
   The dedicated datasets and root handler are absent.
-  The installed doctor exits zero here while saying it could answer no route check.
-  The [guest switch and rollback][kept-tree] now preserve both trees.
-  The installed doctor distinguished an empty immutable directory from a cleared flag.
-  The workstation check still saw active processes inside the checkout.
-  Use the updated [switch instructions][checkout-page] from outside the checkout.
-  Before the switch inventory other work and push the participating changes.
-  The owner chooses when to close sessions for the move and separately chooses any reboot.
-  The agent checks for open files and runs the authorized migration in that window.
+  The installed doctor exits zero and says it could answer no route check.
+  The [guest switch and rollback][kept-tree] preserve both trees.
+  Run the [switch instructions][checkout-page] from outside the checkout.
   While the mount is active [withdraw the verified drop-in first][cancel-stop] for rollback.
-- Git `3953dc68ac` is a source candidate.
-  The workstation still runs the published release.
-  Codex checked that the guest client and root handler both matched the same binary.
-  With AppArmor enforcing,
-  a real add and removal cleared the clone,
-  origin snapshot,
-  registration,
-  staged mount,
-  cache folder,
-  root record and [staging claim][staging-record].
-  Another interrupted request kept its claim and folder because the handler had written no record.
-  Pi on DeepSeek wired the read-only report into the doctor in `394e21c37e`.
-  Codex added a check for a mismatched request or folder.
-  The combined run passed 1,018 selected tests including the source checks.
-  In the guest `git monochromatic-git-policy-cli doctor` named the missing record and exited zero.
-  It and `git status` left the claim contents and folder identities unchanged.
-  Plain `git doctor` was forwarded to Git and failed.
-  The repair prompts now give the full command in `75e8d15644`.
-  Rerun the staging report checks on that wording change.
-- The real retry cleared the interrupted removal and every staging name.
-  A separate private holder stopped removal and kept the original mount and snapshot after another event.
-  Codex checked the [guest permission set][guest-policy] and destroyed the disposable guest.
-  At 2026-12-13T18:31:51+00:00 `mvm list` reported no guests.
-  Pi finished and its changes reached `main`.
-  No new OVH worker was started.
-  Resume with [settlement after cancellation and reboot][staging-rules] in a fresh disposable guest.
-  Keep older folders without a trusted claim in place.
-  Run the combined package checks before the next release milestone.
-  The [mount namespace fix][namespace-read] alone passed 338 checks and Clippy on Kubernetes
-  and five private namespace tests on the workstation.
-- A [private mount][private-loss] belonging to another account escaped a guest scan and a test snapshot was lost.
-  With `ptrace (read) peer=unconfined` and `capability sys_ptrace` the guest kept the snapshot,
-  including when the process had disabled inspection by its own account.
-  The [request reversal][reverse-request] also kept the worktree mounted through a later unrelated event.
-  Verify the final permission set against private holders and the installed scripts.
-  Leave the workstation daemon disabled until the owner chooses cutover.
+- Every registered worktree head was reachable from a remote tracking ref.
+  The main checkout and 16 existing linked worktrees had local changes.
+  One has unresolved merge entries.
+  Do not finish those merges or discard edits.
+  The temporary lock verification tree holds only a generated lock change already in `8e4bf6f9cc`.
+  Retire it after the comparison.
+  Recheck the remaining registrations and the current remote before the move.
+  The account-level process inventory found 20 holders including Codex,
+  the editor and its language services.
+  Some processes could not be inspected as that account.
+  The owner closes sessions in a window the owner chooses.
+  Confirm no open files using the privileged check in the runbook and verify the copies before switching.
+  The owner separately chooses any reboot.
+- The [guest permission set][guest-policy] is installed permanently.
+  The [private mount test][private-loss] with another account preserved its snapshot,
+  including when its owner disabled inspection.
+  Some namespaces remained unreadable.
+  Recheck the scripts before starting the disabled workstation daemon.
   The [cutover assignment][zed-operator] gives the agent startup,
   verification and rollback during that window.
+- The [staging rules][staging-rules] keep an interrupted removal's claim if the cache device changed.
+  In the guest the matching case cleared all four names including the temporary copy.
+  The released `cancel-worktree-removal` restored both unmounted clones whose staging evidence had cleared.
+  Removal then succeeded without force.
+  On the changed device the mount returned but the cancellation reported an identity mismatch.
+  The folder and its evidence stayed intact.
+  Correct the recovery text in the removal refusal,
+  cancellation and doctor.
+  Verify those commands in the current disposable guest before retiring it.
+  Keep older folders without a trusted claim in place.
+  See the [guest controls][checkout-checks],
+  [claim handling][staging-record],
+  [namespace reading][namespace-read] and [request reversal][reverse-request].
 - Keep the [checkout mount check first][owner-answers].
   After a device number change keep refusing older records without [trusted dataset evidence][trusted-dataset].
   The [reboot checks][device-refusal] and [guest restore][checkout-checks] describe the tested conditions.
@@ -93,7 +82,7 @@ Owner review remains open.
 - Before relying on a replacement dataset,
   verify [Sanoid coverage](../runbook/zfs-sanoid-coverage-and-the-space-guard.md).
   The [Kopia job][checkout-policy] excludes the checkout.
-  The latest checked local snapshot matched its Git tree.
+  [Permanent snapshot reads][snapshot-read] let Git verify both hourly copies and their reference connectivity.
   Current off-machine coverage remains unverified.
   Measure storage on the workstation pool once the checkout has its own dataset.
 
@@ -102,34 +91,24 @@ Owner review remains open.
   Keep the service race separate from a fresh request with no matching folder or registration.
   The cause of the original report remains unknown.
 
-### Carry the shadow changes to the next milestone
+### Check the installed shadows
 
-- The pins in `toolchain.lock.json` are Cargo `0.1.5-alpha.48`,
+- `toolchain.lock.json` pins Cargo `0.1.5-alpha.49`,
   mpm `0.2.7-alpha.48`,
   pnpm `0.1.3-alpha.10` and search `0.2.3-alpha.12`.
-  Install the [published archives][shadow-archives].
-  Keep the native install and dispatch checks on both Linux architectures and both C libraries.
-- The [grouped base reads][grouped-reader] and portable Cargo test paths are in source.
-  The installed Cargo release predates them.
-  Codex matched all 1,569 default test names to passing results using one release archive.
-  One required a focused rerun with the shared test synchronized across the four packages.
-  The 30 default exclusions include child helpers and a manual measurement.
-  Keep a matching checkout including the sibling shadows for replay on a host with delegated control groups.
-- The [compiler cache check][compiler-cache] is now in source for explicit frozen installs.
-  At `8847e0cd20` the release archive passed 50 selected tests under the workstation user manager.
-  Across 44 cold roots with default settings,
-  rustc starts fell from 132 to one.
-  Elapsed time was 0.8688 of the grouped reader (0.8354 to 0.8930).
-  The repeat was 1.0060 (0.9364 to 1.0746).
-  The configured warm workstation showed no measurable gain.
-  Keep the project settings and the [failed-check diagnostic][frozen-error].
-  A forced override concealed a real configuration error.
-  Under the [performance decision][judgment] Codex accepted a private folder left behind by a killed process.
-  No later install uses it.
-- No release is running for this batch.
-  Keep the source changes together under [the release timing rule](../../AGENTS.md#when-to-release).
-  At 2026-12-13T16:11:29+00:00 the [OVH cluster][compute] had no worker pools,
-  nodes or persistent claims.
+  The Git and Cargo release rows in `8e4bf6f9cc` match all six archive URLs,
+  checksums and workflow attestations.
+  Keep the [archive checks][shadow-archives] on both Linux architectures and both C libraries.
+  The independent local `rumdl` change remains outside the commit.
+- Cargo includes the [grouped base reads][grouped-reader],
+  [compiler cache check][compiler-cache] and
+  [packed commit check](../troubleshooting/cargo-shadow-packed-delta-commit.md).
+  The optimized suite passed 1,593 selected checks with 30 default exclusions.
+  Keep the configured compiler and the [failed-check diagnostic][frozen-error].
+  The [performance decision][judgment] allows an unused private directory after a killed install.
+- No release is running.
+  Keep planned changes together under [the release timing rule](../../AGENTS.md#when-to-release).
+  The [OVH worker][compute] was retired after the optimized Git and Cargo checks.
   The [Dylint failure][dylint-blocker] is separate from the passing Clippy check.
 
 [guest-policy]: ../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
