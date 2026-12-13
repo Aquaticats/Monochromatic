@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## ZFS checkout readiness at 2026-12-13T01:24:13+00:00
+## ZFS checkout readiness at 2026-12-13T01:57:22+00:00
 
 Codex checked the merged wrapper and shadows in disposable environments.
 The [integration record][wrapper-checks] distinguishes the failed whole run from the passing focused checks.
@@ -38,9 +38,9 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
   The [pass time trials][pass-cost] covered ordinary commands and a listing larger than the sweep limit.
   The allowance and window went to the owner separately.
   Ordinary builds have no limit pending those choices.
-  Verify the new doctor details as root and as the account,
-  check the bounded enumeration summary and unreadable staging diagnostic,
-  then release and verify the installations.
+  Codex verified the bounded listing and the cancellation and ownership reports in the encrypted guest.
+  Both the account and root left the inspected records intact.
+  Verify the remaining checks and the published binaries on the workstation and in the guest.
 - The installed workstation wrapper and commit service run `0.6.1-alpha.85`.
   The [integration record][wrapper-checks] covers both unattended boots and removal recovery.
   The [cold startup](../troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md) check

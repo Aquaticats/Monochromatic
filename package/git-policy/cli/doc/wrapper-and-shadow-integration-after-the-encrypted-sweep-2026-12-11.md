@@ -2420,6 +2420,35 @@ The busy staged unmount passed there too in the 94 selected cancellation and fil
 At `d8c6406f00` the pod passed 945 selected tests and both Clippy configurations.
 These checks leave release qualification open.
 
+## Check the first cancellation lookup at 2026-12-13T01:56:28+00:00
+
+The earlier cleanup check in `b091620e44` could only run after cancellation had established a removal.
+An earlier proof treated every failed staging lookup as absence.
+With an active mount and no plan,
+the released command told the caller there was no removal even when the cache was inaccessible.
+
+Codex ran the command as the checkout account in a private mount namespace over the encrypted guest.
+With the cache absent,
+both versions refused the untouched slot with exit 2.
+When a file blocked the cache lookup,
+the published version gave the same answer.
+The candidate returned exit 1 and named the account record and the error.
+The receipt,
+requested state,
+slot names and the account file stayed intact.
+
+The control in `5f063d6eba` reproduced the status mismatch before `173b6f4a3d`.
+It also proves a recorded unmount still identifies the removal when this lookup cannot.
+The host passed the 89 selected checks.
+The pointer split initially changed the public path of `cancel_refusal::of_pointer`.
+The published names check caught it.
+Commit `e2d4b715d3` moved the messages and preserved the function at the published path.
+All 78 selected cancellation and public name checks passed.
+The 14 focused checks after `9aba78c027` and the Rust formatting check passed.
+The [Dylint driver][dylint-gap] still could not run the closure rule.
+
+[dylint-gap]: ../../../../doc/troubleshooting/dylint-linting-call-to-declare-lint-misses-the-trailing-comma.md
+
 [git85]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.85
 [keyring84]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [git84]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.84
