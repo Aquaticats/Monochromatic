@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Service
+X-KDE-ServiceTypes=KonqPopupMenu/Plugin
+MimeType=application/x-executable;
+Actions=runInKonsole;
+X-KDE-AuthorizeAction=shell_access
+
+[Desktop Action runInKonsole]
+Name=Run in Default Terminal
+Comment=Run this executable and keep the terminal open
+Icon=utilities-terminal
+TryExec=xdg-terminal-exec
+Exec=xdg-terminal-exec --hold -- %f
