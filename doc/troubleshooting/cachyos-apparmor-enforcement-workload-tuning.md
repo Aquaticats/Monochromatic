@@ -5220,7 +5220,10 @@ The host retains no exception for this disposable checkout.
 
 Codex kept this rule permanent for repeatable restore checks on the workstation.
 The hourly object rule alone let Git read packs but the same saved checkout's `HEAD` failed.
-Audit events `194273`, `194347`, `194348`, `194408` and `194488` identified the missing reads.
+Audit events `194273`,
+`194347`,
+`194348`,
+`194408` and `194488` identified the missing reads.
 The saved symbolic reference names `refs/heads/main`.
 
 ```apparmor
@@ -5236,9 +5239,12 @@ A directory read on `refs/` lists names.
 It adds no access to read the contents of other loose branch files.
 The packed file and repository configuration can contain other ref names and remote URLs.
 These rules grant only the owner's Git process read access for this checkout under hourly snapshots.
-They add no write, hook execution, or credential file permission.
+They add no write,
+hook execution,
+or credential file permission.
 
-Codex checked and reloaded the profile and its cache, confirmed `git (enforce)`
+Codex checked and reloaded the profile and its cache,
+confirmed `git (enforce)`
 and compared the complete saved tree listing against the live object store at that same commit.
 All 38,835 paths matched and the repeated listing produced no further Git denial on that path.
 See the [failure, commands and rollback](./apparmor-git-cannot-read-the-commit-in-an-hourly-checkout-snapshot.md).

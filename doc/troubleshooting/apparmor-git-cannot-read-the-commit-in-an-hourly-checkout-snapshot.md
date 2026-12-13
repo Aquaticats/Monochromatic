@@ -21,7 +21,9 @@ Granting individual reads exposed further failures.
 The previous local AppArmor include let Git read saved object files.
 Git also checked repository metadata to interpret the saved `HEAD`.
 The workstation's `/var/log/audit/audit.log` recorded `profile="git"` and `apparmor="DENIED"`
-on `HEAD`, `config`, `packed-refs` and the `refs/` directory.
+on `HEAD`,
+`config`,
+`packed-refs` and the `refs/` directory.
 The saved `HEAD` contained `ref: refs/heads/main`.
 The [workload log](./cachyos-apparmor-enforcement-workload-tuning.md) records the audit event numbers.
 
@@ -32,9 +34,10 @@ Run the comparison from the live checkout with the snapshot path adjusted to a r
 ```bash
 # Monochromatic, saved checkout from the hourly home snapshot
 saved="/home/.zfs/snapshot/autosnap_2026-12-13_07:00:00_hourly/$(id --user --name)/Monochromatic"
-saved_commit="$(git -C "$saved" rev-parse --verify HEAD)"
-git -C "$saved" ls-tree --full-tree --long -r -z HEAD |
-  cmp - <(git ls-tree --full-tree --long -r -z "$saved_commit")
+set -o pipefail
+saved_commit="$(git -C "$saved" rev-parse --verify HEAD)" &&
+  git -C "$saved" ls-tree --full-tree --long -r -z HEAD |
+    cmp - <(git ls-tree --full-tree --long -r -z "$saved_commit")
 ```
 
 Check the status of both Git commands and inspect fresh audit events for that path.
@@ -68,7 +71,8 @@ sudo --non-interactive rg --fixed-strings 'git (enforce)' /sys/kernel/security/a
 
 The rule intentionally covers future hourly copies of this checkout on `main`.
 Saved configuration may contain remote URLs and packed refs may describe other branches.
-There is no grant here for writing, executing a hook or reading every loose ref.
+There is no grant here for writing,
+executing a hook or reading every loose ref.
 Remove only these lines and reload to undo the change.
 The include remained `root:root` mode `0644`.
 
