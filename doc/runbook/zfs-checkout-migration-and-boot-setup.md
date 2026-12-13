@@ -1109,8 +1109,7 @@ Keep the daemon in its original state until the checks in the guest and on the i
     Keep another consumer's daemon running if it was already running.
 2.  With the hook in place and the route ready,
     start from the recorded disabled,
-    inactive state with
-    `sudo systemctl enable --now zfs-zed.service`.
+    inactive state with `sudo systemctl enable --now zfs-zed.service`.
     Check enablement,
     activity,
     the running process's AppArmor label and the journal.

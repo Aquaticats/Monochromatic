@@ -21,7 +21,7 @@ The last `systemctl stop` reported the following.
 Job for reconcile-git-worktree-clone-mounts.service canceled.
 ```
 
-After the refusal `systemctl list-jobs` printed `No jobs running.`
+After the refusal `systemctl list-jobs` reported an empty list with `No jobs running.`.
 The event daemon was inactive.
 Both worktree services were `active (exited)`.
 An empty job list does not prove either service is down.
