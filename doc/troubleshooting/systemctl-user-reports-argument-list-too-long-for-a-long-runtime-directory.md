@@ -16,7 +16,7 @@ Failed to connect to user scope bus via local transport: Argument list too long
 The private socket must fit in the pathname space of a Unix socket when spelled from the test's
 `XDG_RUNTIME_DIR`.
 The build suffix is part of the path even when the final entry is a link to a shorter name.
-[The user-manager connection in systemd 262.2](https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/shared/bus-util.c#L273-L286)
+[The user-manager connection in systemd 262.2][private-socket]
 uses that variable to build the following address.
 
 ```c
@@ -26,7 +26,7 @@ ee = bus_address_escape(e);
 bus->address = strjoin("unix:path=", ee, "/systemd/private");
 ```
 
-[The Unix address parser](https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/libsystemd/sd-bus/sd-bus.c#L787-L800)
+[The Unix address parser][socket-address]
 reserves a byte for termination.
 Its `E2BIG` is the source of the argument-list wording.
 
@@ -35,6 +35,11 @@ Its `E2BIG` is the source of the argument-list wording.
 if (l >= sizeof(b->sockaddr.un.sun_path)) /* We insist on NUL termination */
         return -E2BIG;
 ```
+
+[private-socket]:
+  https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/shared/bus-util.c#L273-L286
+[socket-address]:
+  https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/libsystemd/sd-bus/sd-bus.c#L787-L800
 
 ## Verification
 

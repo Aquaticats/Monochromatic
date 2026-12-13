@@ -77,5 +77,6 @@ This is a working diagnosis by Codex,
 pending owner review.
 
 [replay]: ../../package/cargo-shadow/cli/README.md#replay-a-test-archive-on-another-host
-[result]: ../../package/cargo-shadow/cli/doc/reading-a-group-of-base-lockfiles-during-cargo-install-and-update-2026-12-13.md
+[result]:
+  ../../package/cargo-shadow/cli/doc/reading-a-group-of-base-lockfiles-during-cargo-install-and-update-2026-12-13.md
 [socket]: systemctl-user-reports-argument-list-too-long-for-a-long-runtime-directory.md

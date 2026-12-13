@@ -73,8 +73,10 @@ Owner review remains open.
 
 [judgment]: ../decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md
 [shadow-archives]: ../decision/static-musl-release-archives-of-the-four-shadow-tools.md
-[grouped-reader]: ../../package/cargo-shadow/cli/doc/reading-a-group-of-base-lockfiles-during-cargo-install-and-update-2026-12-13.md
-[compiler-cache]: ../../package/cargo-shadow/cli/doc/the-cost-of-asking-rustc-for-its-version-in-a-frozen-install-2026-12-13.md
+[grouped-reader]:
+  ../../package/cargo-shadow/cli/doc/reading-a-group-of-base-lockfiles-during-cargo-install-and-update-2026-12-13.md
+[compiler-cache]:
+  ../../package/cargo-shadow/cli/doc/the-cost-of-asking-rustc-for-its-version-in-a-frozen-install-2026-12-13.md
 [dylint-blocker]: ../troubleshooting/dylint-linting-call-to-declare-lint-misses-the-trailing-comma.md
 [lost-retry]: ../decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md
 [private-loss]: ../troubleshooting/git-zfs-removal-deletes-snapshots-while-a-private-copy-is-mounted.md
@@ -82,7 +84,8 @@ Owner review remains open.
 [trusted-dataset]: ../decision/cli-git-zfs-slot-identity-store-format.md
 [device-refusal]: ../troubleshooting/git-zfs-worktree-mount-refused-after-the-device-number-changes.md
 [pass-cost]: ../planning/cli-git-zfs-lost-last-event-triggers-design.md
-[wrapper-checks]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
+[wrapper-checks]:
+  ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
 [checkout-checks]: ../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md
 [owner-answers]: ../decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md
 [checkout-policy]: ../troubleshooting/kopia-skips-the-checkout-and-an-explicit-snapshot-restores-no-files.md

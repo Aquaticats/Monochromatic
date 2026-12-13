@@ -931,7 +931,8 @@ The estimate for 2,330.499 seconds at CAD 0.68164 per hour is CAD 0.4413.
 The running estimate before tax is CAD 15.8898.
 Actual billing and owner review remain open.
 
-[cargo-replay]: ../../package/cargo-shadow/cli/doc/reading-a-group-of-base-lockfiles-during-cargo-install-and-update-2026-12-13.md
+[cargo-replay]:
+  ../../package/cargo-shadow/cli/doc/reading-a-group-of-base-lockfiles-during-cargo-install-and-update-2026-12-13.md
 
 ## Proposed agent guidance
 

@@ -24,7 +24,8 @@ Forcing a directory could also make a bad setting pass.
 The [configuration controls][compiler-cost] distinguish the two effects.
 Testing a way to keep the configured directory takes priority over rejecting reuse outright.
 
-[compiler-cost]: ../../package/cargo-shadow/cli/doc/the-cost-of-asking-rustc-for-its-version-in-a-frozen-install-2026-12-13.md
+[compiler-cost]:
+  ../../package/cargo-shadow/cli/doc/the-cost-of-asking-rustc-for-its-version-in-a-frozen-install-2026-12-13.md
 
 ## Release timing at 2026-12-13T14:25:15+00:00
 
