@@ -52,8 +52,7 @@ thread_local! {
 }
 
 /// The machine on which a recovery test wrote its journal.
-/// Tests that model a reboot need a stable pair of identifiers even in a pod
-/// with no `/etc/machine-id`.
+/// Simulate a reboot even when the pod has no `/etc/machine-id`.
 /// The file reader has separate tests with real files.
 #[cfg(test)]
 pub(crate) struct JournalMachine {
