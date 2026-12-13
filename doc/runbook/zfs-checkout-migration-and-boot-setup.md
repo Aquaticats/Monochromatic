@@ -1138,7 +1138,14 @@ The published client created `zed-restored-delivery`,
 the handler reported mount 314,
 and `findmnt` confirmed that private clone at the requested slot.
 The workstation remained disabled and inactive.
-This rehearsal leaves review and the workstation check open.
+At 2026-12-13T19:58:53+00:00 Codex verified the installed scripts against the guest and loaded
+[the permanent local profile][event-policy-record].
+The workstation still reported disabled and inactive.
+Compare the local file digest and the scripts with that record at cutover.
+Check the live daemon label and delivery before relying on this route.
+The owner still chooses the maintenance window and any reboot.
+
+[event-policy-record]: ../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md#permanent-rules-for-the-installed-event-scripts-at-2026-12-13t1958530000
 
 ## After the boot
 

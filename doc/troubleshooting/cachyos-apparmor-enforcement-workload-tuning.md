@@ -76,6 +76,98 @@ The path comment identifies the recording and is outside that checksum.
 
 [guest-private-copy]: git-zfs-removal-deletes-snapshots-while-a-private-copy-is-mounted.md
 
+## Permanent rules for the installed event scripts at 2026-12-13T19:58:53+00:00
+
+Codex compared the workstation's 13 executable event scripts,
+`zed-functions.sh` and `zed.rc` with those of the encrypted guest.
+All 15 matched in resolved path,
+owner,
+group,
+mode and SHA-256.
+The scripts were root-owned with mode `0755`.
+The helper and configuration were root-owned with mode `0644`.
+Mail targets the local `root` account.
+Enclosure LEDs are on,
+`history_event` is excluded from syslog,
+and there was no setting to start a scrub after resilver or power off an enclosure slot.
+This checks the installed files.
+No mail,
+disk fault,
+LED or power control was triggered on the workstation.
+
+The helper lives at `/etc/zfs/zed.d/zed-functions.sh`.
+The installed profile already reads that directory.
+Codex removed the unused guest line `/usr/lib/zfs/zed.d/zed-functions.sh r,`.
+With the reduced rules in enforce mode,
+a real guest add and removal cleared all the expected names.
+A separate process under user ID 65534 kept a private copy mounted.
+The service found it despite eight other incomplete namespace reads.
+The unrelated parent event left mount 304 and snapshot GUID `3952202195080467201` intact.
+Only an explicit removal after the process exited destroyed the clone.
+The [other-boot controls][guest-worktree-checks] document the identity check.
+
+The [profile decision][zed-profile-choice] places the rules in the local addition inherited by ZED scripts.
+The guest needed `dac_override` for the root record and `sys_ptrace` for the other account.
+The read permission names only unconfined peers.
+This does not guarantee observation of every private namespace.
+The packaged scripts' attempts to open `/dev/tty` and the handler's disconnected path lookups remain denied.
+This change grants no terminal access and adds no general permission for the other packaged scripts.
+
+The workstation had no local `zed` file.
+The unmodified profile's SHA-256 was
+`e89fc6316dba64f5ba6e3c67f46c9338538a8644cc544f09001b52a972b5c363`.
+After checking the service was inactive and disabled,
+Codex parsed the full profile offline with the tested addition.
+At 2026-12-13T19:57:59+00:00 Codex installed that addition without replacing an existing file.
+The source file in the commands is the verified guest recording with the unused helper line removed.
+The installation commands produced no output.
+
+```bash
+# /etc/apparmor.d/local/zed
+sudo --non-interactive install --mode=0644 --owner=root --group=root \
+    "$keep/zed-profile-tested-paths" /etc/apparmor.d/local/.zed-guest-tested-20261213
+sudo --non-interactive mv --update=none-fail --no-target-directory \
+    /etc/apparmor.d/local/.zed-guest-tested-20261213 /etc/apparmor.d/local/zed
+sudo --non-interactive apparmor_parser --replace --skip-cache /etc/apparmor.d/zed
+```
+
+`apparmor_parser` printed `Failed to create cache: zed` on the pass with cache use disabled.
+Codex reloaded the same profile from source and verified its stored cache separately.
+
+```bash
+# /etc/apparmor.d/zed
+sudo --non-interactive apparmor_parser --replace --skip-read-cache --write-cache --show-cache /etc/apparmor.d/zed
+sudo --non-interactive apparmor_parser --skip-kernel-load --show-cache /etc/apparmor.d/zed
+sudo --non-interactive grep --line-regexp 'zed (enforce)' /sys/kernel/security/apparmor/profiles
+systemctl show --property=ActiveState,UnitFileState,SubState zfs-zed.service
+```
+
+The parser wrote `/etc/apparmor/earlypolicy/201bfc12.0/zed` and then printed `Cache hit` for that file.
+The profile list reported `zed (enforce)`.
+The local file read `root:root 644` with SHA-256
+`0fea0561e4389c9e5629894be95d6e7e342d0f7270039aac084bdb34e4f7f618`.
+The manager reported `ActiveState=inactive`,
+`SubState=dead` and `UnitFileState=disabled`.
+
+To restore the absent file while the service is still inactive,
+verify the owner and digest against this record.
+If they differ,
+preserve the later edit.
+For the recorded file alone use these commands.
+
+```bash
+# /etc/apparmor.d/local/zed
+sudo --non-interactive rm -- /etc/apparmor.d/local/zed
+sudo --non-interactive apparmor_parser --replace --skip-read-cache --write-cache --show-cache /etc/apparmor.d/zed
+```
+
+Workstation delivery and owner review remain open.
+Do the [live delivery check][live-cutover] in the chosen window.
+
+[zed-profile-choice]: ../decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md
+[guest-worktree-checks]: ../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md
+[live-cutover]: ../runbook/zfs-checkout-migration-and-boot-setup.md#start-event-delivery-in-the-chosen-window
+
 ## Status
 
 Current-boot repairs are measured.
