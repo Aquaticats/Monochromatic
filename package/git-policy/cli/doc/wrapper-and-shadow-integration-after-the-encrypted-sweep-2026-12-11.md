@@ -2144,6 +2144,60 @@ The fixture removed that directory with `rmdir`.
 The test also covers a link to a file and a regular file whose name has no dataset number.
 No staging claim writer or automatic deletion was added.
 
+## The published retry and its recovery messages at 2026-12-13T00:12:39+00:00
+
+Codex verified [Git 0.6.1-alpha.85][git85] at `4890b67321` and its lock entry at `9db47926b2`.
+The release rehearsal was GitHub Actions run `49042790400`,
+the release commit ran under `49042922608`
+and the publication under `49043036552`.
+Native Git and the wrapper verified the signature with a disposable public keyring.
+Both Linux archives passed SHA-256 verification and the GitHub provenance check
+against that commit and `cargo-publish.yml`.
+The packaged README matched the released tree.
+The published binaries passed the workflow smoke tests on x86-64 and ARM64.
+Only the x86-64 binary was exercised here.
+
+The checkout and global installations reused the archive.
+The installed executable matched the extracted bytes.
+Both the checkout and the account launchers reported the new version over Git `2.56.1`.
+A detached checkout reproduced the exact committed lock.
+The isolated checkout was removed after comparing its generated file to the pin.
+
+In the encrypted guest with OpenZFS `2.4.4-1` and the installed `0.6.1-alpha.84` root handler,
+Codex discarded the queued history events for an add and again for its removal.
+The release recovered both while each caller waited,
+with a receipt matching the requested dataset,
+operation and nonce.
+On an older commit server an unanswered retry remained available.
+With the new server a later Git command retired the superseded request without a sweep.
+The control clone retained mount ID `289`.
+
+For a separate pair of operations ZED stayed stopped until each caller had exited with status 1.
+Each reported its own unconfirmed operation,
+the pending request and the opportunity to retry through the commit server.
+`doctor` found one request without an answer.
+After dropping the original events and resuming ZED,
+ordinary `git rev-parse --is-inside-work-tree` calls triggered the missing work.
+
+- After the late mount,
+  the add had left the clone in phase `cloned`.
+  Repeating the same add reached `filled` with its original nonce,
+  linked the checkout's common Git directory and left no tracked changes.
+- After the late unmount,
+  cancellation restored the mount.
+  It reported exit 1 because the missing staging claim could not justify cleanup.
+  Repeating cancellation left the mount,
+  request and receipt unchanged.
+  Normal removal took only the intended clone and origin snapshot.
+
+The closing check found matching current-boot receipts for all 28 surviving clones
+and 156 empty staging folders at mode `0700`.
+`doctor` also reported 156 retained root identities for missing slots
+and 28 covered by mounts.
+The root records stay in place so a new folder cannot inherit a recorded identity.
+This check does not certify the workstation's backup or boot configuration.
+
+[git85]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.85
 [keyring84]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [git84]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.84
 [git83]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.83
