@@ -473,6 +473,36 @@ The running estimate is CAD 10.4862 before tax,
 provider rounding or transfers.
 The exact retirement instant and invoice remain unknown.
 
+## Compare duplicate and unanswered events at 2026-12-13T01:07:06+00:00
+
+Codex used one hourly `c3-32` in the existing free BHS5 cluster.
+The request began at 2026-12-13T00:22:41.413+00:00.
+The worker started at 2026-12-13T00:27:03+00:00.
+One pod reused the Git dependencies for optimized controls,
+both Clippy modes and focused tests.
+It also built the four shadows for both Linux musl targets in a separate directory,
+preserving the C and Rust build caches between targets and packages.
+
+- The Git comparison copies matched their worker digests on transfer to the existing private OpenZFS guest.
+  Both Clippy modes passed,
+  along with 357 selected library checks and four binary checks.
+- The broader library filter ran 2,226 tests.
+  Of those,
+  2,154 passed in the pod.
+  All 72 failures passed by name with the required host facilities,
+  71 on ZFS with user namespaces available and the cross-device case on Btrfs.
+  The pod's completion signal records a clean worker shutdown.
+  It does not establish that every test passed inside Kubernetes.
+- The worker was stopped after the result and binary transfers.
+  Codex verified the namespace identity and absence of other workloads,
+  removed the test namespace and pool,
+  and discarded the temporary access material.
+  The control plane reported zero pools and zero nodes at 2026-12-13T01:07:06.228+00:00.
+
+The 2,664.815 second interval at CAD 0.68164 per hour gives an upper estimate of CAD 0.5046.
+The running estimate is CAD 10.9907 before tax.
+The provider's invoice determines the charge.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
