@@ -126,12 +126,12 @@ There is no preserved trace identifying who emitted the old lines.
 - The `0.1.5-alpha.46` trace on the patch release showed four real calls with `RuntimeMaxSec=1810s`.
   These were a locked workspace update,
   an unlocked update and two locked metadata reads.
-  Each trace ended in the user's separate Cargo check.
+  The user's final Cargo check ran separately.
 - For cleanup,
   `src/lean_command.rs` installs the service rendered by `src/lean_service_units.rs`.
   `systemd.service(5)` dates **service** `RuntimeMaxSec=` to 229.
-  `systemd.unit(5)` dates `StartLimitIntervalSec=` to 229 and lists
-  `Description=`,
+  `systemd.unit(5)` dates `StartLimitIntervalSec=` to 229.
+  It lists `Description=`,
   `Documentation=` and `WantedBy=` from 201.
   The resource settings have the same dates as for the scope.
   Both tested managers loaded the generated unit after `cargo-shadow lean service-install --no-enable`.
