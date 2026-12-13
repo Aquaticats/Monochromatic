@@ -433,3 +433,43 @@ fn a_saved_cargo_lock_is_not_a_git_lock_but_a_ref_lock_under_the_same_folder_nam
     assert_eq!(walked(roots).locks, vec![reference]);
     remove(root.as_path());
 }
+
+/// What:
+///  A branch may contain a folder named like Git or wrapper storage.
+/// Why:
+///  Real Git accepts those branch names. Skipping folders by spelling alone misses their actual ref locks.
+///  The queue can also hold records whose names end in `.lock`, but they are not Git locks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(walked([gitDir]).locks).toEqual([gitDir + '/refs/heads/logs/topic.lock']);
+/// ```
+#[test]
+fn git_storage_names_in_branches_still_have_reference_locks() {
+    use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WORK_DIRECTORY;
+    let root = fixture("git-locks-below-storage-names");
+    let git = repository(root.as_path(), "repo").join(".git");
+    let mut expected = Vec::new();
+    for storage in super::SKIPPED_FOLDERS
+        .iter()
+        .copied()
+        .chain([WORK_DIRECTORY])
+    {
+        let private = git.join(storage);
+        let branch = git.join("refs/heads").join(storage);
+        for folder in [&private, &branch] {
+            std::fs::create_dir_all(folder).expect("a folder with a reserved spelling");
+            std::fs::write(folder.join("topic.lock"), b"").expect("a name a lock may take");
+        }
+        expected.push(branch.join("topic.lock"));
+    }
+    let mut found = walked(std::slice::from_ref(&git));
+    assert!(found.complete);
+    found.locks.sort();
+    expected.sort();
+    assert_eq!(
+        found.locks, expected,
+        "only the files under refs are Git locks"
+    );
+    remove(root.as_path());
+}
