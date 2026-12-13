@@ -36,8 +36,7 @@ Another interleaving gave 0.992 to 1.020 for a repeat,
 0.922 to 0.968 at width four and 0.886 to 0.973 at width eight.
 All commands succeeded and the lockfiles retained their hashes.
 In both orders of the latter comparison,
-43 of 44 commands at each concurrent width wrote
-`Blocking waiting for file lock on package cache`.
+43 of 44 commands at each concurrent width wrote `Blocking waiting for file lock on package cache`.
 Neither serial arm did.
 Keep Cargo writes in their existing order.
 This offline exercise did not include downloads or the recovery of a partial mutation.
@@ -53,8 +52,7 @@ Across five rotated orders the median elapsed ratio to serial `git show` was
 
 I then rotated the serial run,
 another serial run,
-eight workers and
-one `git cat-file --batch --buffer -Z` over the same files.
+eight workers and one `git cat-file --batch --buffer -Z` over the same files.
 Across the four orders,
 the second serial run took 1.034 (1.002 to 1.051) of the reference time,
 eight workers took 0.174 (0.163 to 0.201) and one batch took 0.037 (0.034 to 0.038).
