@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## Start here for the wrapper and shadows at 2026-12-13T18:29:34+00:00
+## Start here for the wrapper and shadows at 2026-12-13T18:31:56+00:00
 
 Codex checked the installed tools and the source changes with contributions from Pi on DeepSeek.
 This is a working handover.
@@ -57,9 +57,15 @@ Owner review remains open.
   In the guest `git monochromatic-git-policy-cli doctor` named the missing record and exited zero.
   It and `git status` left the claim contents and folder identities unchanged.
   Plain `git doctor` was forwarded to Git and failed.
-  Correct the new repair prompts to show the full command.
-- Retry the interrupted removal in the disposable guest.
-  Check [settlement after cancellation and reboot][staging-rules] with the combined build.
+  The repair prompts now give the full command in `75e8d15644`.
+  Rerun the staging report checks on that wording change.
+- The real retry cleared the interrupted removal and every staging name.
+  A separate private holder stopped removal and kept the original mount and snapshot after another event.
+  Codex checked the [guest permission set][guest-policy] and destroyed the disposable guest.
+  At 2026-12-13T18:31:51+00:00 `mvm list` reported no guests.
+  Pi finished and its changes reached `main`.
+  No new OVH worker was started.
+  Resume with [settlement after cancellation and reboot][staging-rules] in a fresh disposable guest.
   Keep older folders without a trusted claim in place.
   Run the combined package checks before the next release milestone.
   The [mount namespace fix][namespace-read] alone passed 338 checks and Clippy on Kubernetes
@@ -126,6 +132,7 @@ Owner review remains open.
   nodes or persistent claims.
   The [Dylint failure][dylint-blocker] is separate from the passing Clippy check.
 
+[guest-policy]: ../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [namespace-read]: ../troubleshooting/apparmor-refuses-the-mount-namespace-of-a-zfs-removal.md
 [reverse-request]: ../troubleshooting/a-refused-zfs-removal-unmounts-the-worktree-on-a-later-event.md
 [cancel-stop]: ../troubleshooting/why-stopping-zfs-worktree-reconciliation-was-canceled.md

@@ -1,5 +1,81 @@
 # AppArmor 4.1.8 default enforcement breaks local snapshot, updater, browser, password-store, development, and container paths
 
+## Confined ZFS worktree events in the guest at 2026-12-13T18:31:47+00:00
+
+Codex tested this local addition with the workstation's packaged `zed` profile in a disposable encrypted guest.
+This is a record of that guest,
+unapproved for host deployment.
+The workstation daemon remained inactive.
+The paths and account in the recording belonged to the guest.
+Check them against the actual installation before reuse.
+
+With no local addition,
+`zfs-zed.service` could be active while AppArmor reported `operation="exec"` and `profile="zed"`
+against `history_event-mount_git_worktree_clone_datasets`.
+Allowing a read of another process's mount information alone still missed a private copy under another account.
+That attempt [lost a test snapshot][guest-private-copy].
+The extra capability and the peer read rule together let the scan see the other account in the guest.
+Inherited permissions apply to the other event scripts as well.
+Review that scope before loading any host change.
+
+In the same guest,
+Git `3953dc68ac` removed a test clone and cleared its claim,
+then retried another clone whose first request had left no root record.
+Both removals returned zero.
+A separate holder in mount namespace `4026532382` stopped removal of `zed-keep-attempt`.
+The scan also reported eight incomplete namespace reads.
+After a subsequent parent event the original mount ID `315`,
+snapshot GUID `11193692000336015449` and claim all remained.
+This tests one visible holder.
+It leaves other confined holders and incomplete scans open.
+The two packaged scripts still attempted to open `/dev/tty`.
+The guest had no controlling terminal and the test granted no terminal permission.
+
+The checked guest file had SHA-256
+`b2affd7e148e0737df75e17540e6d201ea237d00f1291de08efb21fe98e2f449`.
+The path comment identifies the recording and is outside that checksum.
+
+```apparmor
+# /etc/apparmor.d/local/zed
+  /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets rix,
+  @{sys}/kernel/btf/{vmlinux,zfs} r,
+  @{sys}/module/zfs/notes/.note.gnu.build-id r,
+  @{sys}/module/zfs/{srcversion,version} r,
+  /etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc r,
+  @{PROC}/sys/kernel/{osrelease,random/boot_id} r,
+  owner @{PROC}/@{pid}/{stat,mountinfo,fdinfo/@{int}} r,
+  owner @{run}/git-worktree-clone-mount-propagation/{,*} rw,
+  owner @{run}/git-worktree-clone-mount-readiness/result r,
+  owner @{run}/git-worktree-clone-mount-probe/{,*} rw,
+  owner /var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json r,
+  owner @{run}/git-worktree-clone-mount-{sweeps,slot-claims}/{,*} rwl,
+  /home/user/Monochromatic/{,.claude/,.claude/worktrees/,.claude/worktrees/[a-z0-9]*/} r,
+  owner /var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities/ r,
+  owner /var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities/{.parent,.[0-9a-f]*,[a-z0-9]*} rwl,
+  owner @{run}/git-worktree-clone-mount-results/{,*} rw,
+  /home/user/Monochromatic/.claude/worktrees/[a-z0-9]*/.git r,
+  /home/user/Monochromatic/.git/worktrees/*/gitdir r,
+  mount options=(rw,move) -> /home/user/Monochromatic/.claude/worktrees/[a-z0-9]*/,
+  /etc/{nsswitch.conf,passwd} r,
+  /home/user/{,.cache/} r,
+  owner /var/lib/monochromatic-git-policy-cli/user-cache-pin r,
+  capability dac_read_search,
+  /home/user/.cache/monochromatic-git-policy-cli-staging-[0-9]*/ r,
+  @{PROC}/ r,
+  @{PROC}/@{pid}/task/{,@{pid}/mountinfo,@{pid}/ns/mnt} r,
+  ptrace (read) peer=unconfined,
+  capability sys_ptrace,
+  /home/user/.cache/monochromatic-git-policy-cli-staging-[0-9]*.json{,.tmp} rw,
+  capability dac_override,
+  mount options=(rw,bind) /home/user/.cache/monochromatic-git-policy-cli-staging-[0-9]*/ -> /home/user/.cache/monochromatic-git-policy-cli-staging-[0-9]*/,
+  mount options=(rw,move) /home/user/Monochromatic/.claude/worktrees/[a-z0-9]*/ -> /home/user/.cache/monochromatic-git-policy-cli-staging-[0-9]*/,
+  umount fstype=zfs /home/user/.cache/monochromatic-git-policy-cli-staging-[0-9]*/,
+  /usr/lib/zfs/zed.d/{all-syslog,history_event-zfs-list-cacher}.sh rix,
+  /usr/lib/zfs/zed.d/zed-functions.sh r,
+```
+
+[guest-private-copy]: git-zfs-removal-deletes-snapshots-while-a-private-copy-is-mounted.md
+
 ## Status
 
 Current-boot repairs are measured.
