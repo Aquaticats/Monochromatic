@@ -416,7 +416,7 @@ impl CancelRefusal {
                 step,
                 said,
             } => format!(
-                "The cancellation check found the clone at its slot with a mount request in effect. The staging cleanup could not finish ({step}: {said}). This error leaves the mount in place. It does not prove that every removal record is gone. Keep the staging folder and any records or claims. Check the mount with `findmnt` and read `zfs: staging-claims:` and `zfs: staging-folder:` in `git monochromatic-git-policy-cli doctor`. If a claim is missing or the folder identity differs, repeating cancellation cannot establish that the folder is safe to remove."
+                "The cancellation check found the clone at its slot with a mount request in effect. The staging cleanup could not finish ({step}: {said}). This error leaves the mount in place. It does not prove that every removal record is gone. Keep the staging folder and any records or claims. One way forward is to check the mount with `findmnt` and read `zfs: staging-claims:` and `zfs: staging-folder:` in `git monochromatic-git-policy-cli doctor`. If a claim is missing or the folder identity differs, repeating cancellation cannot establish that the folder is safe to remove."
             ),
             CancelRefusal::TheMountStateIsNotTheAnswers {
                 said,
