@@ -65,6 +65,30 @@ The replacement owns that diagnostic once it has taken over the process.
 This control changed the result of a system call in a fixture.
 It left the system Git executable intact.
 
+## Released commands at 2026-12-13T05:29:43+00:00
+
+Codex repeated 16 checks on the installed x86-64 `0.6.1-alpha.90` with a disposable home.
+The results still await owner review.
+Both `git --version` and `git version` returned zero with unmodified system calls.
+A lost child result (`ECHILD`) and a missing program (`ENOENT` in either route)
+selected distinct messages and returned 2.
+Both repeated start refusals (`EAGAIN`) counted 15 refusals and 4,630 ms of requested pauses.
+The displayed elapsed readings were 4,634 ms for the child route and 4,635 ms for direct execution.
+The control added the requested pauses in the trace independently of the reported elapsed value.
+
+For `EMFILE`,
+`ENFILE`,
+`ENOMEM`,
+`E2BIG`,
+`ETXTBSY`,
+`EACCES` and `EIO`,
+the direct command selected its corresponding advice and returned 2.
+With `ENOEXEC`,
+the child route reported the format error and returned 2.
+Direct execution reached the shell,
+which returned 126.
+The tests changed system call results in the traced disposable processes only.
+
 ## Verified workarounds
 
 For a refused process start,

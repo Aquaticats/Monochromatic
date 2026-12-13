@@ -2735,6 +2735,32 @@ The evidence for a real reboot is the `.86` run.
   and none across datasets with the same or different keys.
   This does not estimate savings on the workstation.
 
+## Check the released process diagnostics at 2026-12-13T05:31:39+00:00
+
+Codex verified [Git `0.6.1-alpha.90`][git90] and the running commit server.
+This is an unapproved record of the checked paths.
+The rehearsal was `49070622912`,
+the release run was `49070994069` and the signed commit was `8b87c7cc67`.
+The GNU/Linux jobs in `49071110416` ran the command on x86-64 and ARM64.
+Each archive matched the checksum list and its verified GitHub attestation named the expected digest,
+source commit and publishing workflow.
+
+The frozen global install put one tool in place and found 59 unchanged.
+The repository reused the same tool and found all 69 unchanged.
+Both the global executable and the running server's `/proc/3669048/exe` matched the extracted x86-64 binary byte for byte.
+The global command and both repository entry points reported Git `2.56.1` and the new wrapper,
+then returned the main checkout path.
+The generated lock at `0f323ef8ab` passed the digest check on all 69 rows in the clean checkout.
+The main checkout retained its separate uncommitted `rumdl` change.
+The release verification worktree was removed after comparing its files with the main checkout.
+
+The [installed command checks][git90-results] cover a failed start,
+a lost result and the shell fallback.
+They leave the retry budget unchanged.
+
+[git90]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.90
+[git90-results]: ../../../../doc/troubleshooting/git-recommends-reinstalling-after-a-refused-start-or-lost-wait.md
+
 ## Restore the directory dependency check at 2026-12-13T04:46:21+00:00
 
 The abandoned lock scan needed the name of the job directory.
