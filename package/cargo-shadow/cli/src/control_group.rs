@@ -93,7 +93,7 @@ pub(crate) use crate::control_group_route_discovery::{
 
 /// The test-only items of the same module.
 #[cfg(test)]
-pub(crate) use crate::control_group_machine_identity::use_identity_for_test;
+pub(crate) use crate::control_group_machine_identity::JournalMachine;
 /// The boot and machine identity that a journal record of a mount view is checked against (split out of the control group module).
 pub(crate) use crate::control_group_machine_identity::{
     Identity,

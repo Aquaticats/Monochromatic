@@ -51,22 +51,47 @@ thread_local! {
     static IDENTITY_OVERRIDE: std::cell::RefCell<Option<Result<Identity, String>>> = const { std::cell::RefCell::new(None) };
 }
 
-/// What:
-/// `pub(crate) fn use_identity_for_test(identity: Option<Result<Identity, String>>)` makes this thread read `identity` as its own.
-/// Why:
-/// A recovery after a reboot,
-/// on another machine,
-/// or with an unreadable identity is made without rebooting.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function useIdentityForTest(identity?: Identity | Error): void
-/// ```
+/// The machine on which a recovery test wrote its journal.
+/// Tests that model a reboot need a stable pair of identifiers even in a pod
+/// with no `/etc/machine-id`.
+/// The file reader has separate tests with real files.
 #[cfg(test)]
-pub(crate) fn use_identity_for_test(identity: Option<Result<Identity, String>>) {
-    IDENTITY_OVERRIDE.with(|slot| {
-        *slot.borrow_mut() = identity;
-    });
+pub(crate) struct JournalMachine {
+    /// A suspended machine returns to the same boot and machine.
+    original: Identity,
+    /// Restore this thread's previous reading even if the test unwinds.
+    previous: Option<Result<Identity, String>>,
+}
+
+#[cfg(test)]
+impl JournalMachine {
+    /// Build nonzero hexadecimal fields from the reader's grammar.
+    /// The tests change a leading digit to model a different boot or machine.
+    pub(crate) fn start() -> Self {
+        let original = Identity {
+            boot: BOOT_ID_GROUPS.iter()
+                .map(|size| return "b".repeat(*size))
+                .collect::<Vec<_>>()
+                .join("-"),
+            machine: "c".repeat(MACHINE_ID_GROUPS[0]),
+        };
+        assert!(original.is_well_formed());
+        let previous = IDENTITY_OVERRIDE.replace(Some(Ok(original.clone())));
+        return Self { original, previous };
+    }
+
+    /// `None` means the machine that wrote the journal is still on the same boot.
+    pub(crate) fn read_as(&self, identity: Option<Result<Identity, String>>) {
+        let reading = identity.unwrap_or_else(|| return Ok(self.original.clone()));
+        IDENTITY_OVERRIDE.set(Some(reading));
+    }
+}
+
+#[cfg(test)]
+impl Drop for JournalMachine {
+    fn drop(&mut self) {
+        IDENTITY_OVERRIDE.set(self.previous.take());
+    }
 }
 
 /// What:

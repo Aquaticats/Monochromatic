@@ -34,6 +34,7 @@ use crate::acknowledge::acknowledge;
 use crate::contain_counterexample_tests::wait_for_file;
 use crate::control_group::{
     Identity,
+    JournalMachine,
     RouteSettings,
     current_identity,
     detect_route,
@@ -220,6 +221,7 @@ fn a_wait_that_fails_is_not_a_reap() {
 /// which clears it.
 #[test]
 fn a_view_header_that_is_not_mount_and_inode_gives_no_identity() {
+    let _machine = JournalMachine::start();
     let root = repository();
     let group = live_group();
     let journal: PathBuf = journal_with_records(root.path(), &format!("pgroup {}\n", group.id()));

@@ -47,12 +47,12 @@ use crate::control_group::{
     ControlGroup,
     GroupUnavailable,
     Identity,
+    JournalMachine,
     Route,
     RouteSettings,
     View,
     current_identity,
     detect_route,
-    use_identity_for_test,
 };
 use crate::crates::LockSnapshot;
 use crate::failpoints::{
@@ -839,6 +839,7 @@ fn with_first_digit_changed(id: &str) -> String {
 /// with every other check still running.
 #[test]
 fn a_reboot_of_the_same_machine_discharges_the_liveness_of_a_weaker_path_journal() {
+    let machine = JournalMachine::start();
     let root = repository();
     let journal: PathBuf =
         journal_with_records(root.path(), "pgroup starting\npgroup 2147483646\n");
@@ -847,10 +848,10 @@ fn a_reboot_of_the_same_machine_discharges_the_liveness_of_a_weaker_path_journal
         "without a reboot the journal blocks"
     );
 
-    use_identity_for_test(Some(Ok(after_a_reboot())));
+    machine.read_as(Some(Ok(after_a_reboot())));
     let note: Option<String> = survivor_note(&journal);
     let messages: Vec<String> = recover(root.path(), &refusing);
-    use_identity_for_test(None);
+    machine.read_as(None);
 
     assert_eq!(
         note, None,
@@ -873,6 +874,7 @@ fn a_reboot_of_the_same_machine_discharges_the_liveness_of_a_weaker_path_journal
 /// (a suspend and resume keeps the boot id) all keep the refusal.
 #[test]
 fn another_machine_an_unreadable_identity_no_record_or_the_same_boot_keeps_the_refusal() {
+    let machine = JournalMachine::start();
     let root = repository();
     let journal: PathBuf =
         journal_with_records(root.path(), "pgroup starting\npgroup 2147483646\n");
@@ -892,18 +894,18 @@ fn another_machine_an_unreadable_identity_no_record_or_the_same_boot_keeps_the_r
         ("the same boot (suspend and resume)", None),
     ];
     for (label, identity) in cases {
-        use_identity_for_test(identity);
+        machine.read_as(identity);
         let note: Option<String> = survivor_note(&journal);
-        use_identity_for_test(None);
+        machine.read_as(None);
         assert!(note.is_some(), "{label}: the refusal was dropped");
     }
 
     let recorded: String = fs::read_to_string(journal.join("view")).expect("the view record");
     let without_identity: String = recorded.lines().next().expect("a view line").to_string() + "\n";
     fs::write(journal.join("view"), without_identity).expect("lose the identity");
-    use_identity_for_test(Some(Ok(after_a_reboot())));
+    machine.read_as(Some(Ok(after_a_reboot())));
     let no_record: Option<String> = survivor_note(&journal);
-    use_identity_for_test(None);
+    machine.read_as(None);
     assert!(
         no_record.is_some(),
         "a journal without a recorded identity was cleared by a reboot"
@@ -927,6 +929,7 @@ fn another_machine_an_unreadable_identity_no_record_or_the_same_boot_keeps_the_r
 /// so the refusals above are the identity's.
 #[test]
 fn a_boot_identity_that_is_not_a_reboot_keeps_recovery_and_admission_refused() {
+    let machine = JournalMachine::start();
     use std::os::unix::process::CommandExt;
     let now: Identity = current_identity().expect("an identity");
     let other: Identity = after_a_reboot();
@@ -981,10 +984,10 @@ fn a_boot_identity_that_is_not_a_reboot_keeps_recovery_and_admission_refused() {
             let first: &str = recorded.lines().next().expect("a view line");
             fs::write(journal.join("view"), format!("{first}\n{lines}")).expect("rewrite the view");
         }
-        use_identity_for_test(identity);
+        machine.read_as(identity);
         let report = crate::journal_recover::recover_report(root.path(), &refusing);
         let admitted = begin(root.path(), &[snapshot("second")], false);
-        use_identity_for_test(None);
+        machine.read_as(None);
 
         assert!(
             !report.mandatory_failure,
@@ -1028,10 +1031,10 @@ fn a_boot_identity_that_is_not_a_reboot_keeps_recovery_and_admission_refused() {
         journal_with_records(root.path(), &format!("pgroup {}\n", control_group.id()));
     let _ = control_group.kill();
     let _ = control_group.wait();
-    use_identity_for_test(Some(Ok(other)));
+    machine.read_as(Some(Ok(other)));
     let note: Option<String> = survivor_note(&journal);
     let settled: Vec<String> = recover(root.path(), &refusing);
-    use_identity_for_test(None);
+    machine.read_as(None);
     assert_eq!(
         note, None,
         "the control: a well-formed record of another boot did not clear the group"
@@ -1050,13 +1053,14 @@ fn a_boot_identity_that_is_not_a_reboot_keeps_recovery_and_admission_refused() {
 /// and a recorded scope that has a member after a reboot is a contradiction that blocks.
 #[test]
 fn the_boot_discharge_keeps_every_other_check_and_a_scope_with_a_member() {
+    let machine = JournalMachine::start();
     let root = repository();
     let journal: PathBuf =
         journal_with_records(root.path(), "pgroup starting\npgroup 2147483646\n");
     fs::remove_file(journal.join("0.lock")).expect("lose a snapshot");
-    use_identity_for_test(Some(Ok(after_a_reboot())));
+    machine.read_as(Some(Ok(after_a_reboot())));
     let messages: Vec<String> = recover(root.path(), &refusing);
-    use_identity_for_test(None);
+    machine.read_as(None);
     assert_eq!(
         live_lock(root.path()),
         "unchecked output of the killed run",
@@ -1068,10 +1072,10 @@ fn the_boot_discharge_keeps_every_other_check_and_a_scope_with_a_member() {
     let first: PathBuf = plant(other.path(), &[snapshot("original")], &[]);
     let _second = plant(other.path(), &[snapshot("original")], &[]);
     fs::write(first.join("groups"), "pgroup starting\npgroup 2147483646\n").expect("record");
-    use_identity_for_test(Some(Ok(after_a_reboot())));
+    machine.read_as(Some(Ok(after_a_reboot())));
     arm(Point::ListingEntryNotFound);
     let listing: Vec<String> = recover(other.path(), &refusing);
-    use_identity_for_test(None);
+    machine.read_as(None);
     assert_eq!(
         live_lock(other.path()),
         "unchecked output of the killed run",
@@ -1103,7 +1107,7 @@ fn the_boot_discharge_keeps_every_other_check_and_a_scope_with_a_member() {
             })
             .unwrap_or(false);
     });
-    use_identity_for_test(Some(Ok(after_a_reboot())));
+    machine.read_as(Some(Ok(after_a_reboot())));
     let note: Option<String> = survivor_note(&scoped);
     // The real recovery and admission give the same refusal inside the same identity override (fifth certification pass): the member
     // after a reboot is a contradiction, so nothing is restored, the journal stays and no transaction is admitted.
@@ -1111,7 +1115,7 @@ fn the_boot_discharge_keeps_every_other_check_and_a_scope_with_a_member() {
     let admitted = begin(contradiction.path(), &[snapshot("second")], false);
     let kept: bool = scoped.exists();
     let lock_after: String = live_lock(contradiction.path());
-    use_identity_for_test(None);
+    machine.read_as(None);
     let _ = member.kill();
     let _ = planned.stop(Duration::from_secs(10));
     let _ = member.wait();

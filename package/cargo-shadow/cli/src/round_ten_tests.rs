@@ -41,12 +41,12 @@ use crate::cgroup_test_support::{
 use crate::control_group::{
     ControlGroup,
     Identity,
+    JournalMachine,
     Route,
     RouteSettings,
     current_identity,
     detect_route,
     read_current_identity,
-    use_identity_for_test,
     view_of,
 };
 use crate::crates::LockSnapshot;
@@ -352,6 +352,7 @@ fn set_identity_lines(
 /// which does clear it (so the probe can move).
 #[test]
 fn a_malformed_recorded_identity_is_not_a_reboot() {
+    let _machine = JournalMachine::start();
     let root = repository();
     let group = live_group();
     let journal: PathBuf = journal_with_records(root.path(), &format!("pgroup {}\n", group.id()));
@@ -433,6 +434,7 @@ fn a_malformed_recorded_identity_is_not_a_reboot() {
 /// a current identity that is not well formed disables the shortcut instead of showing a reboot.
 #[test]
 fn a_malformed_current_identity_is_not_a_reboot() {
+    let machine = JournalMachine::start();
     let root = repository();
     let group = live_group();
     let journal: PathBuf = journal_with_records(root.path(), &format!("pgroup {}\n", group.id()));
@@ -454,9 +456,9 @@ fn a_malformed_current_identity_is_not_a_reboot() {
         ),
     ];
     for (label, identity) in cases {
-        use_identity_for_test(Some(Ok(identity)));
+        machine.read_as(Some(Ok(identity)));
         let note: Option<String> = survivor_note(&journal);
-        use_identity_for_test(None);
+        machine.read_as(None);
         assert!(
             note.is_some_and(|text| {
                 return text.contains("still running");
@@ -892,11 +894,12 @@ fn a_bind_mount_over_the_directory_of_a_recorded_scope_is_refused_in_the_same_cg
 /// so the probe can move).
 #[test]
 fn a_reboot_still_publishes_the_completion_marker_of_the_recovery_or_keeps_the_journal() {
+    let machine = JournalMachine::start();
     for fault in [Point::CompletionRename] {
         let root = repository();
         let journal: PathBuf =
             journal_with_records(root.path(), "pgroup starting\npgroup 2147483646\n");
-        use_identity_for_test(Some(Ok(after_a_reboot())));
+        machine.read_as(Some(Ok(after_a_reboot())));
         arm(fault);
         let failed: Vec<String> = recover(root.path(), &refusing);
         let reached: bool = !crate::failpoints::fires(fault);
@@ -904,7 +907,7 @@ fn a_reboot_still_publishes_the_completion_marker_of_the_recovery_or_keeps_the_j
             && !journal.to_string_lossy().ends_with(".done")
             && crate::journal_support::journal_dirs(root.path()).len() == 1;
         let again: Vec<String> = recover(root.path(), &refusing);
-        use_identity_for_test(None);
+        machine.read_as(None);
 
         assert!(
             reached,
