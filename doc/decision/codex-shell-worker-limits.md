@@ -18,18 +18,8 @@ Codex's native Bash `PreToolUse` hook adds a cgroup membership write before the 
 The command cannot continue when attachment fails.
 The hook retains native sandbox and approval handling.
 
-The shared `piwork3285273.slice` has these aggregate limits:
-
-- Memory:
-  4 GiB.
-- Swap:
-  zero.
-- CPU quota:
-  200%,
-  with explicit user authorization to increase only this limit if needed.
-- Tasks:
-  2048,
-  increased from 256 at the user's request on 2026-10-15.
+The shared `piwork3285273.slice` limits all commands that stay inside it together.
+A command moved to a separate scope under `agent-work.slice` draws on that scope's own budget.
 
 Only the slice's `codex` child is writable inside the sandbox.
 The parent budget remains read-only.
@@ -41,7 +31,26 @@ The hook starts that slice if absent and verifies its limits before permitting a
 The exact installed hook definition receives Codex's normal persisted trust entry;
 global hook-trust bypass is unnecessary.
 
-## Evidence
+## Configurable limits selected at 2026-12-13T09:20:41-05:00
+
+The owner chose to restore the helper together with its slice after
+[Codex reported exit 127](../troubleshooting/codex-hook-exit-127-missing-bash-limit.md).
+The initial restoration used the October budget.
+The owner requested configurable limits and then selected these defaults for both the live slice
+and the [shipped unit](../../package/codex-plugin/bash-limit/systemd/piwork3285273.slice).
+
+- `MemoryMax=24G` allows overlapping builds.
+- `MemorySwapMax=0` keeps this slice out of swap.
+- `CPUQuota=2400%` permits 24 CPUs of time across the slice.
+- `TasksMax=4096` counts processes and threads together.
+
+The [capacity comparison](../planning/codex-shell-worker-budget.md) records the alternatives and host readings.
+These are ceilings.
+The host had less memory available than the selected ceiling at the measurement time.
+The installed unit is the editable budget.
+The helper must check the running controls against it without a rebuild.
+
+## Historical evidence from October 2026
 
 On 2026-10-15 the user increased task capacity to 2048 after concurrent verification and a browser preview
 exhausted the former 256-task limit.

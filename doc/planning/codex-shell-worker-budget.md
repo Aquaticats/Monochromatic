@@ -1,9 +1,16 @@
 # Sizing the shared Codex shell budget
 
+## Selection at 2026-12-13T09:20:41-05:00
+
+The owner chose the 24 GiB and 2400% alternatives with 4,096 tasks and zero swap.
+The [decision record](../decision/codex-shell-worker-limits.md) holds the selected defaults.
+Codex recorded the comparison here.
+This is a non-final estimate of demand and the proposed smaller defaults are superseded.
+
 ## Proposal at 2026-12-13T09:19:07-05:00
 
 Codex measured the machine and restored the [selected limits](../decision/codex-shell-worker-limits.md).
-This proposal is unapproved.
+These were the candidates before the selection.
 The four settings are independent.
 They apply to all shells that remain in the slice together.
 A separate `systemd-run --user --scope --slice=agent-work.slice` command has its own budget.
