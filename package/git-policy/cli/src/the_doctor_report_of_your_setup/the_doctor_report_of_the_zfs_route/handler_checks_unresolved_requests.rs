@@ -47,11 +47,11 @@ pub struct RequestFacts {
     /// The clone's dataset name.
     pub clone: String,
     /// The dataset identity read from the clone itself.
-    pub dataset: DatasetGuid,
+    pub(crate) dataset: DatasetGuid,
     /// The local intent when the clone asks for work.
-    pub intent: Option<MountIntent>,
+    pub(crate) intent: Option<MountIntent>,
     /// The latest receipt read under that identity.
-    pub receipt: Option<CloneMountReceipt>,
+    pub(crate) receipt: Option<CloneMountReceipt>,
 }
 
 /// What:
