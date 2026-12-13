@@ -299,6 +299,59 @@ def get_terminal():
             terminal_cmd = cmd +" -e "
 ```
 
+### A separate terminal choice inside CachyOS Hello
+
+CachyOS Hello `0.28.2-1` has its own [command runner][hello-command] and [terminal helper][hello-helper].
+This path is separate from the Cachy-Update tray.
+It can request Konsole even with a working `xdg-terminal-exec`.
+
+```rust
+// src/gui.rs:48-49
+let exit_status = subprocess::Exec::cmd("/usr/share/cachyos-hello/scripts/terminal-helper")
+    .args(args.as_slice())
+```
+
+```bash
+# /usr/share/cachyos-hello/scripts/terminal-helper:48,57,66-72,85-87,91-92 (excerpts)
+terminal=""
+    ["konsole"]="konsole -e $cmd"
+declare -a term_order=(
+    "alacritty"
+    "rio"
+    "ghostty"
+    "kitty"
+    "wezterm"
+    "konsole"
+# ...
+if [ -z "$terminal" ] || ! command -v "$terminal" &>/dev/null; then
+    for entry in "${term_order[@]}"; do
+        if command -v "$entry" >/dev/null 2>&1; then
+            terminal="$entry"
+            break
+```
+
+The installed helper matched the upstream source byte for byte.
+Its comment gives `TERMINAL` first priority.
+The code starts with an empty `terminal` and consults its own ordered list.
+At `2026-12-13T10:15:41-05:00` Codex exercised the helper in disposable homes with `TERMINAL=odytty`.
+OdyTTY,
+`xdg-terminal-exec` and Konsole were all available as harmless stand-ins.
+The helper executed Konsole.
+Adding an Alacritty stand-in changed the result to Alacritty.
+No privileged command ran.
+
+`/var/log/pacman.log:1024,3364` records the installation and subsequent removal of Alacritty.
+Of the helper's listed names,
+the tray's search path resolved only `konsole` at this check.
+The Konsole stub covers that request.
+The executable in `/usr/share/applications/cachyos-hello.desktop:7` is the absolute `/usr/bin/cachyos-hello`.
+There is no separate startup warning for Hello at this check.
+A launcher in the account's search path alone would miss that desktop entry.
+The account's autostart entry has `Hidden=true`.
+
+[hello-command]: https://github.com/CachyOS/CachyOS-Welcome/blob/c8f5ba4d09c5f0e3dff5b4bdca5ba197c554c7c0/src/gui.rs?plain=1#L40-L53
+[hello-helper]: https://github.com/CachyOS/CachyOS-Welcome/blob/c8f5ba4d09c5f0e3dff5b4bdca5ba197c554c7c0/src/scripts/terminal-helper?plain=1#L48-L104
+
 ### References that do not justify a startup warning
 
 - Steam `1.0.0.87-3` ships a terminal list in `/usr/lib/steam/bin_steamdeps.py:429-435`.

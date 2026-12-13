@@ -19,7 +19,7 @@ The installed launcher follows KDE when the XDG lists contain no explicit IDs.
 - [How to check that changing KDE changes the terminal](#verify-both-the-lookup-and-the-selected-terminal)
 
 Codex checked the installed software,
-snapshots and isolated reproductions through `2026-12-13T10:01:31-05:00`.
+snapshots and isolated reproductions through `2026-12-13T10:17:58-05:00`.
 Owner review remains open.
 See [the Konsole incident](konsole-launches-with-odytty-as-default.md) for the warning log,
 application overrides,
@@ -258,8 +258,8 @@ The stock combination can launch the updater without a separate dispatcher.
 That explains why the omission can go unnoticed.
 It does not establish the distribution maintainers' intent.
 
-The installer command in `/var/log/pacman.log:558` at `2026-11-16T20:32:22-05:00` explicitly requested
-`cachy-update`,
+At `2026-11-16T20:32:22-05:00`,
+the installer command in `/var/log/pacman.log:558` explicitly requested `cachy-update`,
 `cachyos-kde-settings`,
 `konsole` and `plasma-desktop`.
 The 43 names from `ark` through `xsettingsd` match the [historical KDE group][old-kde] in order.

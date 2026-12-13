@@ -6,7 +6,7 @@ including after a future change.
 The account already provides the command GIO needs.
 A second implementation would give different callers different rules for choosing a terminal.
 
-Codex checked the account and the package in disposable homes at `2026-12-13T10:15:16-05:00`.
+Codex checked the account and tested the package in disposable homes through `2026-12-13T10:17:58-05:00`.
 This is an unapproved recommendation.
 No package was installed and no preference was changed.
 
@@ -37,6 +37,10 @@ including symlinks.
 An account override used the bare name.
 This check says nothing about other users,
 binary programs or sandboxes.
+
+[CachyOS Hello][hello] is a separate case.
+Its helper tried its own terminal names even with both OdyTTY and the dispatcher on the search path.
+Installing the package would leave that choice in place.
 
 ## Which launcher follows Plasma?
 
@@ -83,6 +87,7 @@ The [CachyOS package history][history] explains why the command was missing afte
 
 [arch]: https://archlinux.org/packages/extra/any/xdg-terminal-exec/#:~:text=Proposal%20for%20XDG%20Default%20Terminal%20Execution%20Specification
 [account]: ../../package/terminal-exec/cli/README.md#gio-desktop-launches-on-linux
+[hello]: ../troubleshooting/konsole-launches-with-odytty-as-default.md#a-separate-terminal-choice-inside-cachyos-hello
 [readme]: https://github.com/CachyOS/cachy-update/blob/e9a6386e4971f0a85a17dac3ec021190439f23d8/README.md?plain=1#L223-L229
 [probe]: ../troubleshooting/glib-terminal-true-ignores-kde-default.md#verify-both-the-lookup-and-the-selected-terminal
 [history]: ../troubleshooting/glib-terminal-true-ignores-kde-default.md#why-this-plasma-installation-omitted-the-package
