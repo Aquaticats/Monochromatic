@@ -268,18 +268,23 @@ pub fn draw(
             "{DRAWN_PREFIX}{}",
             random_uuid().unwrap_or_default()
         ));
+        // Refresh the fallback before the name becomes visible to the sweep. A member can be older than the lease.
+        renew(member.as_path());
         // One `rename` is the whole of the draw: a second draw of the same member fails, and nothing reads a half-drawn tree.
         if std::fs::rename(member.as_path(), drawn.as_path()).is_err() {
             continue;
         }
-        // The tree's age starts here: the member's own age says nothing about when it was drawn, and the sweep reads it next.
-        renew(drawn.as_path());
+        // The offer can sit in the service before the client starts its own renewal.
+        // Give the sweep the same boot and elapsed time evidence throughout that handoff.
+        mark_a_held_tree(drawn.as_path());
         match refusal(template, drawn.as_path()) {
             Ok(None) => return Ok(Some(drawn)),
             Ok(Some(reason)) => note_refusal(drawn.as_path(), reason.as_str()),
             Err(error) => note_refusal(drawn.as_path(), error.to_string().as_str()),
         }
-        let _removed: std::io::Result<()> = remove_tree(drawn.as_path());
+        if remove_tree(drawn.as_path()).is_ok() {
+            remove_a_renewal_reading(renewed_record_of(drawn.as_path()).as_path());
+        }
     }
     return Ok(None);
 }

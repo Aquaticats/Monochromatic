@@ -2,6 +2,8 @@
 //!  The reading of the clocks a renewal of a drawn shadow tree writes beside the tree,
 //!  and the rule that judges a tree by it.
 //! Why:
+//!  The service writes the first reading as it draws the tree.
+//!  That reading covers the offer until a command takes it or the unused offer expires.
 //!  A tree is held while the command that took it lives,
 //!  and the command renews it every `SCRATCH_REFRESH_EVERY`
 //!  (`service_scratch_renewal.rs`):

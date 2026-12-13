@@ -137,6 +137,28 @@ fn age(
 }
 
 /// What:
+///  Places the last mark of a drawn tree in the past on both paths the sweep can read.
+/// Why:
+///  The elapsed clock cannot be set back past the beginning of this boot.
+///  A wall reading without a boot identity gives the fixture an age even on a newly started machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// age(tree, back); writeReading(tree, wallReadingBefore(back));
+/// ```
+fn last_mark_ago(
+    tree: &Path,
+    back: Duration,
+) {
+    assert!(renewed_at(tree).is_some(), "the draw left no reading");
+    age(tree, back);
+    a_reading_of(
+        tree,
+        &ClaimTime::from_parts("", Duration::ZERO, wall_reading_before(back)),
+    );
+}
+
+/// What:
 ///  A draw hands out a tree that is what a creation makes,
 ///  takes it out of the pool,
 ///  and answers the claim's own question with nothing to refuse.
@@ -303,7 +325,7 @@ fn a_tree_nothing_renewed_is_swept_and_a_fresh_one_is_left() {
     assert!(!abandoned.exists(), "and it is not there");
     assert!(held.exists(), "the tree a command is holding stays");
     // The last tree of a worktree takes its folder with it, so a worktree that is gone leaves nothing behind.
-    age(
+    last_mark_ago(
         held.as_path(),
         nothing_holds_after() + Duration::from_secs(60),
     );
@@ -667,7 +689,7 @@ fn a_drawn_tree_nobody_took_is_removed_once_its_bound_has_passed() {
         "the draw marked the tree as drawn now"
     );
     // Nobody takes it, and the bound passes with it standing there.
-    age(
+    last_mark_ago(
         drawn.as_path(),
         nothing_holds_after() + Duration::from_secs(1),
     );
