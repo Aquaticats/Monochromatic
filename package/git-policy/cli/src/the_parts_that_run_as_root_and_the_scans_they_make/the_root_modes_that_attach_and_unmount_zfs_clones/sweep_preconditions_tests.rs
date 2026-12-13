@@ -844,7 +844,7 @@ fn a_record_of_another_kernel_or_module_is_stale() {
         .expect("the record pins the running machine");
 
     let another_kernel: ProbeFingerprint = ProbeFingerprint {
-        kernel_release: String::from("0.0.0-other"),
+        kernel_release: format!("{}-other", live.kernel_release),
         ..live.clone()
     };
     let stale: ProbeRefusal = probe_fingerprint_standing(record.as_str(), &another_kernel, path)
@@ -860,13 +860,18 @@ fn a_record_of_another_kernel_or_module_is_stale() {
         "{stale:?}"
     );
     assert!(
-        stale.message().contains("0.0.0-other"),
+        stale.message().contains(&another_kernel.kernel_release),
         "the refusal names the record's kernel: {}",
         stale.message()
     );
 
     let another_module: ProbeFingerprint = ProbeFingerprint {
-        module_version: Some(String::from("2.4.5-1")),
+        // This control once used the actual loaded version as its
+        // alternative. Derive each difference from the live fingerprint.
+        module_version: Some(format!(
+            "{}-other",
+            live.module_version.as_deref().unwrap_or_default()
+        )),
         ..live.clone()
     };
     let module_stale: ProbeRefusal =
@@ -884,7 +889,10 @@ fn a_record_of_another_kernel_or_module_is_stale() {
     );
 
     let another_srcversion: ProbeFingerprint = ProbeFingerprint {
-        module_srcversion: Some(String::from("FFFFFFFF")),
+        module_srcversion: Some(format!(
+            "{}F",
+            live.module_srcversion.as_deref().unwrap_or_default()
+        )),
         ..live.clone()
     };
     let srcversion_stale: ProbeRefusal =
@@ -902,7 +910,10 @@ fn a_record_of_another_kernel_or_module_is_stale() {
     );
 
     let another_build: ProbeFingerprint = ProbeFingerprint {
-        module_build_id: Some(String::from("ffffffff")),
+        module_build_id: Some(format!(
+            "{}ff",
+            live.module_build_id.as_deref().unwrap_or_default()
+        )),
         ..live.clone()
     };
     let build_stale: ProbeRefusal =
