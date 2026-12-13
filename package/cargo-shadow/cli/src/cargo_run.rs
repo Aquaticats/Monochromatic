@@ -183,8 +183,10 @@ impl CargoRunner for RealCargo {
     }
 }
 
+/// Launch the chosen Cargo executable for one workspace check.
 impl RealCargo {
-    /// Set a directory only on this child. Other invocations inherit the user's environment.
+    /// Set a directory only on this child.
+    /// Other invocations inherit the user's environment.
     /// Cargo itself owns any compiler fingerprint in that directory.
     pub(crate) fn run_with_build_directory(
         &self,

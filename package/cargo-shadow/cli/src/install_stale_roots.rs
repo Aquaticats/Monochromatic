@@ -392,13 +392,14 @@ pub(crate) fn sources_of(snapshots: &[LockSnapshot]) -> Vec<String> {
 }
 
 /// The roots Cargo could not verify with a locked update.
-/// A check can also fail before it reaches the lockfile, for example on invalid configuration.
+/// Invalid configuration can fail a check before Cargo reaches the lockfile.
 pub fn stale_roots(request: &InstallRequest) -> Result<Vec<String>, InstallError> {
     return Ok(check_lockfiles(request)?.0);
 }
 
-/// Keep every failed root, but only the first Cargo reply. A single bad configuration
-/// can give the same diagnostic in every workspace. No extra Cargo process is needed.
+/// Collect every failed root and the first Cargo reply.
+/// One configuration error can give the same diagnostic in every workspace.
+/// The check already has that message when it fails.
 /// The pair is like a TypeScript tuple of the paths and a message for the first path.
 pub(crate) fn check_lockfiles(
     request: &InstallRequest
