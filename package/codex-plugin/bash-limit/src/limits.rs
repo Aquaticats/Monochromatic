@@ -1,4 +1,5 @@
-//! Verify the parent cgroup, initialize its child and apply explicit budget updates.
+//! Verify the parent cgroup,
+//! initialize its child and apply explicit budget updates.
 
 /// Import the user unit reader and the budget it produces for every entry point.
 use crate::budget;
