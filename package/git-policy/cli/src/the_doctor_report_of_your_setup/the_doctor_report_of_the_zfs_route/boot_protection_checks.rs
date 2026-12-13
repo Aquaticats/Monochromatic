@@ -61,9 +61,9 @@ const FIELD_OWNER: &str = "owner";
 ///  or the reason no read could be made,
 ///  and the account the route requires the entry to belong to.
 /// Why:
-///  the read is what the boot itself compares before it attaches anything,
-///  so the report answers from the same value rather than from a second
-///  reading of the path that could disagree with it.
+///  the startup sweep reaches this path after the checkout mounts.
+///  Its mounted reading cannot establish the hidden flag.
+///  Use the same verdict on the visible directory during unmounted setup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

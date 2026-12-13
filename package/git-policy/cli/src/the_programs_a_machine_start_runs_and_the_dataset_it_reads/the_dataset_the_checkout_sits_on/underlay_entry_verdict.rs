@@ -69,16 +69,16 @@ impl UnprotectedReason {
                 "the checkout path is not a directory, so the underlay entry the protection covers does not exist. Nothing was attached or changed. Ways forward: confirm the path with `stat --format='%F'`; a path that is a file or a link needs the migration's own rollback, not a flag.",
             ),
             UnprotectedReason::MountedOver => String::from(
-                "the checkout path is a mount of its own, so this read saw the dataset and not the underlay entry the flag protects. Nothing was attached or changed. Ways forward: verify the entry while the checkout is unmounted, which is what the boot does before it attaches anything; `findmnt --target <checkout path>` says whether it is mounted now.",
+                "the checkout path is a mount of its own. The reported attributes belong to the visible filesystem. They cannot show whether the directory underneath it has the immutable flag. A successful boot does not prove that flag. Nothing was attached or changed. Ways forward: verify the entry while the checkout is unmounted during maintenance. Run `git monochromatic-git-policy-cli doctor` from another Git repository on ZFS or set `checkout` to the absolute checkout path and inspect the directory with `lsattr -d \"$checkout\"`. Look for `i` in its attributes.",
             ),
             UnprotectedReason::ImmutableClear => String::from(
-                "the checkout's covered entry does not carry the immutable attribute, so the account can rename or remove the path while it is unmounted. Nothing was attached or changed. Ways forward: re-run the setup's protection step (`chattr +i <checkout path>` as root on the home dataset) and verify again; a rollback to a snapshot taken before the flag loses it, which is why the check runs after every reimport and rollback.",
+                "the checkout's covered entry does not carry the immutable attribute. An account with write access to the parent may be able to replace it while the checkout is unmounted. Nothing was attached or changed. Ways forward: verify the empty directory and its owner against the migration backup before setting the flag as root on the unmounted entry. Follow the protection step in `doc/runbook/zfs-checkout-migration-and-boot-setup.md` and verify again after each reimport, restore or rollback. A snapshot taken before setup can lack the flag.",
             ),
             UnprotectedReason::Owner {
                 found,
                 wanted,
             } => format!(
-                "the checkout's covered entry is owned by user {found}, and the route requires user {wanted}. Nothing was attached or changed. Ways forward: restore the entry's owner from the backup the migration kept (`chown {wanted}: {wanted} <checkout path>` as root on the home dataset) and verify again; do not chown a clone's slot."
+                "the checkout's covered entry is owned by user {found}, and the route requires user {wanted}. Nothing was attached or changed. Ways forward: while the checkout is unmounted, compare the directory and its parent with the migration backup. Have the administrator restore the recorded ownership on the verified entry and check the immutable flag again before mounting. Leave the clone's slot unchanged."
             ),
         };
     }
@@ -164,10 +164,10 @@ impl UnderlayVerdict {
                 "the checkout's covered entry is protected: it is the unmounted underlay entry on its parent's device and carries the immutable attribute ({read})."
             ),
             UnderlayVerdict::Unprotected(reason) => {
-                format!("{}. The reading was: {read}.", reason.message())
+                format!("{} The reading was: {read}.", reason.message())
             }
             UnderlayVerdict::Unproven(reason) => {
-                format!("{}. The reading was: {read}.", reason.message())
+                format!("{} The reading was: {read}.", reason.message())
             }
         };
     }
