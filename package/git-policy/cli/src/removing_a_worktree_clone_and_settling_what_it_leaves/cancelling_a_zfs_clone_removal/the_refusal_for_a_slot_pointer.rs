@@ -1,47 +1,31 @@
 //! What:
-//!  Translate a slot's Git pointer error into the cancellation command's refusal.
+//!  Explain why a slot's Git pointer stopped cancellation.
 //! Why:
 //!  A pointer for another registration calls for a different command.
-//!  A damaged pointer stops this command in the requested slot.
+//!  A damaged pointer calls for a repair of the same slot.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const refusal = ofPointer(slot, pointerError);
+//! const text = otherRegistration(slot, pointsAt, thisRepository);
 //! ```
 
-use super::cancel_refusal::CancelRefusal;
-use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_git_pointer::GitPointerRefusal;
-
-/// What:
-///  The pointer refusal as this command's,
-///  with the slot it named.
-/// Why:
-///  The reader's own arms carry the details a person needs,
-///  and this command's exit code follows the design's split:
-///  another registration is the caller's mistake,
-///  and a damaged pointer is the operation failing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const refusal = ofPointer(slot, pointerRefusal);
-/// ```
-pub(super) fn of_pointer(
+/// Name both registrations so the caller can choose the right checkout.
+pub(super) fn other_registration(
     slot: &str,
-    refusal: &GitPointerRefusal,
-) -> CancelRefusal {
-    return match refusal {
-        GitPointerRefusal::AnotherRegistration {
-            points_at,
-            wanted,
-            ..
-        } => CancelRefusal::ASlotOfAnotherRepository {
-            slot: String::from(slot),
-            points_at: points_at.display().to_string(),
-            this_repository: wanted.display().to_string(),
-        },
-        other => CancelRefusal::ThePointerIsNotOneGitdirLine {
-            slot: String::from(slot),
-            said: other.message(),
-        },
-    };
+    points_at: &str,
+    this_repository: &str,
+) -> String {
+    return format!(
+        "the slot `{slot}` belongs to another checkout: its `.git` pointer names `{points_at}`, and this repository's slot is registered at `{this_repository}`. Nothing was changed. Ways forward: run the command inside the repository that owns the slot, or name a slot of this repository."
+    );
+}
+
+/// Keep the pointer reader's explanation with the slot that needs attention.
+pub(super) fn damaged(
+    slot: &str,
+    said: &str,
+) -> String {
+    return format!(
+        "the removal of the slot `{slot}` cannot be reversed: its `.git` pointer could not be read ({said}). Nothing was mounted and nothing was changed. Ways forward: an administrator restores the slot's pointer, or repairs the registration the slot names; a damaged pointer is never treated as a removal's."
+    );
 }

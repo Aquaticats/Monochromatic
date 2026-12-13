@@ -30,12 +30,12 @@
 //! - `cancel_arguments.rs`:
 //!   the command's grammar and every caller mistake.
 //!
+//! - `the_refusal_for_a_slot_pointer.rs`:
+//!   the distinction between a different registration and a damaged pointer.
+//!
 //! - `cancel_refusal.rs`:
 //!   every state that prevents the command,
 //!   with its exit code and the sentence a person reads.
-//!
-//! - `the_refusal_for_a_slot_pointer.rs`:
-//!   the distinction between a different registration and a damaged pointer.
 //!
 //! - `the_removal_claim.rs`:
 //!   the per-clone removal claim,
@@ -103,12 +103,12 @@
 /// and every caller mistake it refuses.
 pub mod cancel_arguments;
 
+/// What an unreadable or unrelated Git pointer means during cancellation.
+mod the_refusal_for_a_slot_pointer;
+
 /// Every state that prevents the command,
 /// with its exit code and its sentence.
 pub mod cancel_refusal;
-
-/// What an unreadable or unrelated Git pointer means during cancellation.
-mod the_refusal_for_a_slot_pointer;
 
 /// The per-clone removal claim one account takes for the whole removal.
 pub mod the_removal_claim;

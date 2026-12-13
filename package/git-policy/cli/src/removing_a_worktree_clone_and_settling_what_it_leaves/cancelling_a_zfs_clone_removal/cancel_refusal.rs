@@ -22,6 +22,8 @@
 //! console.error(refusal.message()); process.exit(refusal.exitCode());
 //! ```
 
+use super::the_refusal_for_a_slot_pointer;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_git_pointer::GitPointerRefusal;
 use std::path::PathBuf;
 
 /// The exit code of a caller's mistake.
@@ -280,15 +282,13 @@ impl CancelRefusal {
                 slot,
                 points_at,
                 this_repository,
-            } => format!(
-                "the slot `{slot}` belongs to another checkout: its `.git` pointer names `{points_at}`, and this repository's slot is registered at `{this_repository}`. Nothing was changed. Ways forward: run the command inside the repository that owns the slot, or name a slot of this repository."
-            ),
+            } => {
+                the_refusal_for_a_slot_pointer::other_registration(slot, points_at, this_repository)
+            }
             CancelRefusal::ThePointerIsNotOneGitdirLine {
                 slot,
                 said,
-            } => format!(
-                "the removal of the slot `{slot}` cannot be reversed: its `.git` pointer could not be read ({said}). Nothing was mounted and nothing was changed. Ways forward: an administrator restores the slot's pointer, or repairs the registration the slot names; a damaged pointer is never treated as a removal's."
-            ),
+            } => the_refusal_for_a_slot_pointer::damaged(slot, said),
             CancelRefusal::NoBinding {
                 slot,
                 reason,
@@ -425,6 +425,40 @@ impl CancelRefusal {
             ),
         };
     }
+}
+
+/// What:
+///  The pointer refusal as this command's,
+///  with the slot it named.
+/// Why:
+///  The reader's own arms carry the details a person needs,
+///  and this command's exit code follows the design's split:
+///  another registration is the caller's mistake,
+///  and a damaged pointer is the operation failing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusal = ofPointer(slot, pointerRefusal);
+/// ```
+pub fn of_pointer(
+    slot: &str,
+    refusal: &GitPointerRefusal,
+) -> CancelRefusal {
+    return match refusal {
+        GitPointerRefusal::AnotherRegistration {
+            points_at,
+            wanted,
+            ..
+        } => CancelRefusal::ASlotOfAnotherRepository {
+            slot: String::from(slot),
+            points_at: points_at.display().to_string(),
+            this_repository: wanted.display().to_string(),
+        },
+        other => CancelRefusal::ThePointerIsNotOneGitdirLine {
+            slot: String::from(slot),
+            said: other.message(),
+        },
+    };
 }
 
 /// Controls stay out of the release executable.
