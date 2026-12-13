@@ -2,8 +2,8 @@
 
 ## Symptom
 
-GitHub Actions run `49092326033` reached the signed push of `0.6.1-alpha.92`
-at `2026-12-13T09:24:31Z`.
+At `2026-12-13T09:24:31Z`,
+GitHub Actions run `49092326033` reached the signed push of `0.6.1-alpha.92`.
 The `Push the bump to main as a signed commit` step printed
 
 ```text
@@ -24,8 +24,8 @@ At `d13487abb6`,
 export const staleHeadMessage = 'Expected branch to point to';
 ```
 
-The only test of each GraphQL error in
-`package/crate-release/cli/src/commit-request.ts:189` to `191` was
+In `package/crate-release/cli/src/commit-request.ts:189` to `191`,
+the tool looked for that phrase in each GraphQL error.
 
 ```ts
 // package/crate-release/cli/src/commit-request.ts
