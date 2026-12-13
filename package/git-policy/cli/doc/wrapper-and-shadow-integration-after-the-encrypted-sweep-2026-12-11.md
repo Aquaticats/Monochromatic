@@ -22,8 +22,34 @@ The charged time ratio was 0.617 (0.615 to 0.640) against 1.003 (0.990 to 1.027)
 Both listed children with 4,097 calls and the separate statistics calls fell from 4,101 to five.
 The result digest matched the candidate comparison across all 4,096 reached entries.
 The mount ID and the external records stayed unchanged.
-This was a manual event in a disposable guest.
-It did not change the workstation's root handler or mount policy.
+
+### Compare the parent at and below the listing limit
+
+Codex moved two unmounted test children under a third in sequence,
+checking dataset IDs before and after each move.
+With 4,096 direct children both releases reported the exact total.
+Each made 4,097 listing calls.
+With 4,095 children both reported that exact total in 4,096 calls.
+In those cases the separate statistics calls fell from 4,101 and 4,100 respectively to five.
+The action and reason for every child agreed between the releases.
+One worktree remained attached and all siblings without a clone origin were refused.
+An empty timing series broke the counts-only script after the first comparison.
+The repaired check repeated that comparison and verified the unchanged records and mount ID in both cases.
+
+With 4,097 children and the allowance already spent,
+`.97` held a parent event,
+answered an unanswered clone with a done receipt and held the duplicate request.
+An expired record let the next parent event through.
+That event completed and spent the new allowance.
+The doctor report distinguished the spent and expired states.
+These were manual events in a disposable guest.
+They did not change the workstation's root handler or mount policy.
+
+On the workstation the installed program answered `git --version` as `.97`.
+The service socket still belonged to `.96` after installation.
+The next commit through the wrapper replaced that service.
+Codex matched the executable of the process listening on the socket to the archive with SHA-256.
+The service answered `git monochromatic-git-policy-cli service status`.
 Owner review remains open.
 
 [git-observation]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.97
