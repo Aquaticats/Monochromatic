@@ -42,10 +42,10 @@ use std::path::Path;
 
 /// The clients a run that must not reach the network gets.
 mod a_client_that_never_reaches_the_network;
-/// System lookups with a bounded queue and fallible worker startup.
-mod resolving_hosts_when_threads_are_scarce;
 /// The redirect rules and the one request that follows them.
 mod one_request_and_its_redirects;
+/// System lookups with a bounded queue and fallible worker startup.
+mod resolving_hosts_when_threads_are_scarce;
 /// The two bounded reads of the real client:
 /// the GET that collects a body,
 /// and the download that hashes the file it writes.

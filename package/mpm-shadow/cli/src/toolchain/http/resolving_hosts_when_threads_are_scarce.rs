@@ -132,7 +132,10 @@ impl SystemResolver {
         match started {
             Ok(_worker) => *workers += 1,
             Err(error) if *workers == 0 => {
-                return Err(io::Error::new(error.kind(), format!("cannot start a host lookup thread: {error}")));
+                return Err(io::Error::new(
+                    error.kind(),
+                    format!("cannot start a host lookup thread: {error}"),
+                ));
             }
             Err(_fewer_workers) => {
                 // An existing worker drains this same queue. Never enqueue a lookup twice.
@@ -142,12 +145,17 @@ impl SystemResolver {
     }
 
     /// Puts a single lookup on the queue without blocking the runtime that enforces the deadline.
-    fn submit(&self, lookup: Lookup) -> io::Result<()> {
+    fn submit(
+        &self,
+        lookup: Lookup,
+    ) -> io::Result<()> {
         self.ensure_worker()?;
         self.pending.fetch_add(1, Ordering::Relaxed);
         if let Err(reason) = self.sender.try_send(lookup) {
             self.pending.fetch_sub(1, Ordering::Relaxed);
-            return Err(io::Error::other(format!("cannot queue the host lookup: {reason}")));
+            return Err(io::Error::other(format!(
+                "cannot queue the host lookup: {reason}"
+            )));
         }
         return Ok(());
     }
@@ -173,12 +181,17 @@ impl tower_service::Service<Name> for SystemResolver {
         name: Name,
     ) -> Self::Future {
         let (answer, reply) = oneshot::channel();
-        let submitted = self.submit(Lookup { name, answer });
+        let submitted = self.submit(Lookup {
+            name,
+            answer,
+        });
         return Box::pin(async move {
             submitted?;
             return match reply.await {
                 Ok(result) => result,
-                Err(error) => Err(io::Error::other(format!("host lookup ended without an answer: {error}"))),
+                Err(error) => Err(io::Error::other(format!(
+                    "host lookup ended without an answer: {error}"
+                ))),
             };
         });
     }
