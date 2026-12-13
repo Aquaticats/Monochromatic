@@ -2508,6 +2508,57 @@ The root command without `HOME` reported the account staging check as unknown.
 This run establishes live behavior only.
 It does not establish an unattended boot of this release or readiness to move the workstation checkout.
 
+## Reboot the published handler with encrypted worktrees at 2026-12-13T02:20:35+00:00
+
+Codex checked the [published release][git86] again in the disposable CachyOS guest.
+This account is unapproved.
+Only the guest restarted.
+Its kernel was `7.3.5-1-cachyos` and the OpenZFS module reported `2.4.4-1`.
+The guest imported its own file-backed pool by GUID and loaded the checkout and cache keys from guest storage.
+That deliberately avoids an operator at boot.
+It does not test the workstation's key supply or backup job.
+
+The installed helper wrote the boot units.
+Codex enabled the import fixture, ZFS targets, ZED and the gate.
+The gate passed `systemd-analyze verify`.
+The offline check of the propagation service could not see the checkout mount unit.
+The running manager had learned it from `/proc/self/mountinfo` and showed the expected `Upholds` dependency.
+The service was active.
+The guest had no manual page viewer, so the checks of the distribution's ZFS services used `--man=no`.
+
+After the guest agent reconnected, the boot ID had changed.
+The probe passed and the service finished without an interactive command.
+Before starting Git, Codex compared the 37 ZFS name, GUID and mounted rows,
+the 28 snapshot names and GUIDs and the 29 requested-state rows against the saved lists.
+They matched.
+The service logged 15 attachments and 13 slots held by another handler.
+Every one of the 28 clones was mounted with its key available.
+For each clone the receipt matched the live dataset GUID, nonce, operation, source,
+canonical path, mount ID, device and inode.
+The receipts reported success.
+All 29 Git registrations matched the saved list and all 28 clones had clean status.
+The original 206 root identity files passed their saved checksums.
+
+The checkout device changed from 55 to 50, the watched clone's from 58 to 67 and the cache's from 60 to 48.
+The folder inodes, owners and modes matched the saved values.
+The cache record still said 60.
+The [cache decision][cache-identity-boot] checks the source and root inode and records the device for information.
+The published client added and removed a fresh clone as the account through live ZED.
+Registrations went from 29 to 30 and back to 29 and the newest claims from `run.1` to `run.3` and `run.5`.
+The watched mount and receipt stayed in place.
+The 28 receipt comparisons passed again.
+A missing newline in the test command joined a timestamp argument to the final comparison.
+Codex ran the remaining read-only comparisons separately and verified the cache and checkout records,
+registrations and pool inventory without repeating either mutation.
+
+The account's `doctor` passed readiness, service wiring, ZED wiring, propagation and the staging check.
+It reported 179 empty staging folders and 179 retained records for absent slots.
+It could not inspect the covered directories of the 28 mounted clones or the checkout underlay.
+The backup and Sanoid checks were unknown.
+Keep the separate [retention question][retention] and the workstation checks open.
+
+[cache-identity-boot]: ../../../../doc/decision/cli-git-zfs-staging-under-cache.md
+
 [git86]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.86
 [git86-rehearsal]: https://github.com/Aquaticats/Monochromatic/actions/runs/49053486486
 [git86-release]: https://github.com/Aquaticats/Monochromatic/actions/runs/49054081498
