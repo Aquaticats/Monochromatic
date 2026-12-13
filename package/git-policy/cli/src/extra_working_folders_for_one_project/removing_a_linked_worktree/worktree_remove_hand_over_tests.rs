@@ -2076,6 +2076,42 @@ fn a_record_named_by_another_computation_still_removes_its_worktree() {
 }
 
 /// What:
+///  A failed record filed under another kind's name cannot send a worktree removal back to the service.
+/// Why:
+///  The reader once opened every kind and accepted the removal inside it.
+///  The service publishes each item at its own id, which always starts with the kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// write(failedReview, removal.encode());
+/// expect(requeueRemovalsAnEarlierReleaseRefused(common)).toEqual([]);
+/// ```
+#[test]
+fn a_failed_review_name_cannot_requeue_a_removal() {
+    let linked: Linked = a_repository_with_a_linked_worktree("a-review-is-not-a-removal");
+    let removal: WorkItem = worktree_removal_item(
+        linked.common.as_path(),
+        linked.worktree.as_path(),
+        linked.common.join("worktrees/topic").as_path(),
+    );
+    let review: WorkItem = WorkItem {
+        kind: WorkKind::Review,
+        ..removal.clone()
+    };
+    let failed = work_of(linked.common.as_path()).join("failed");
+    put_a_record(linked.common.as_path(), "failed", &removal);
+    let saved = failed.join(review.id());
+    std::fs::rename(failed.join(removal.id()), &saved).expect("a review name over removal bytes");
+    let before = std::fs::read(&saved).expect("the failed job");
+    let said = requeue_removals_an_earlier_release_refused(linked.common.as_path());
+    assert!(said.is_empty(), "a review name queued a removal: {said:?}");
+    assert_eq!(std::fs::read(&saved).expect("the review stayed"), before);
+    assert!(!pending_record_path(linked.common.as_path(), &removal).exists());
+    assert!(!pending_record_path(linked.common.as_path(), &review).exists());
+    remove(linked.root.as_path());
+}
+
+/// What:
 ///  A whole-worktree removal that a commit service of an earlier release refused is queued once more,
 ///  said on the command,
 ///  and never queued a third time.
