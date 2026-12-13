@@ -4,7 +4,7 @@
 //!  the snapshots a removal already destroyed,
 //!  the objects that still stand,
 //!  the namespaces whose holders stop it,
-//!  the caller's own session among the processes a removal spares,
+//!  the processes from this session among those holders,
 //!  and whether anything here may end those holders.
 //! Why:
 //!  The design asks the report to show all of this for a blocked removal,
@@ -14,32 +14,13 @@
 //!  "What doctor checks and prints";
 //!  plan step 18,
 //!  "What it builds").
-//!  Three facts decide the words:
-//!  a holder the scan saw blocks the removal,
-//!  a scan that could not read every task proves no absence,
-//!  and the forced arm's holder-ending has no measurement yet,
-//!  so nothing here offers it until that flag is set.
-//!  A removal without `--force` cancels itself,
-//!  which the project decided,
-//!  and the caller and its session are never ended:
-//!  where the caller's own
-//!  session holds the clone the removal refuses instead
-//!  (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`).
-//!  The kept `cancel-worktree-removal <slot>` command is the way back to the
-//!  files,
-//!  this release's management grammar admits it with the mark that ends its
-//!  options,
-//!  and a removal run again while a holder stands cancels itself,
-//!  so this line names the way back before it names any destruction,
-//!  prints the slot through the crate's one quoter,
-//!  and says nothing is destroyed until the holders let go.
-//!  The command is guarded:
-//!  it proves the slot, the clone and the removal's records agree under the
-//!  clone's removal claim,
-//!  restores no destroyed snapshot,
-//!  ends no holder,
-//!  and refuses where it cannot prove one of them,
-//!  so this line promises the way back and never that a run of it succeeds.
+//!  An incomplete scan cannot establish absence.
+//!  When a holder is visible, explain the difference between passing
+//!  a cleanliness check and stopping a process. A session match does
+//!  not establish protection. Two forces can reach the caller's own
+//!  shell if it holds the clone. See the amendment in
+//!  `doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`.
+//!  Show cancellation before destruction for both kinds of refusal.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -98,48 +79,13 @@ pub struct BlockedRemovalFacts {
     pub the_forced_arm_is_measured: bool,
 }
 
-/// What:
-///  The way back from a removal that stopped before it finished,
-///  as one sentence:
-///  the cancel command with its slot,
-///  what the command proves and asks for,
-///  what it cannot bring back,
-///  and every way it can refuse.
-/// Why:
-///  A person who reads either state this check reports needs their files back
-///  before anything destroys them,
-///  and the command is the way back:
-///  it proves the slot, the clone and the removal's records agree under the
-///  clone's removal claim,
-///  asks the handler for one `mount` request that puts the clone back at its
-///  slot,
-///  restores no destroyed snapshot,
-///  and refuses rather than attaching over a record it cannot prove.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const wayBack = theCancelWayBack('topic'); // "The way back to the files is `… cancel-worktree-removal -- topic` …"
-/// ```
+/// Offer inspection before deletion. The guard checks the clone and its records,
+/// and a name beginning with a dash still needs to be read as the slot.
 fn the_cancel_way_back(slot: &str) -> String {
-    // What: the slot as one word a shell reads back, after the mark that ends this command's own options.
-    // Why:  a slot holding `$`, a quote or a backslash reaches the command as the one name it is, and a name that begins
-    //       with a dash reaches it as a slot rather than as an option.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const operandSlot = operandAfterTheEndOfOptions(Buffer.from(slot, 'utf8'));
-    // ```
     let operand_slot: String =
         monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(slot.as_bytes());
-    // What: the sentence both states print, with the quoted operand in the command it names and the rest written here.
-    // Why:  one way back written in one place is what keeps the two lines from telling a person different stories.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `The way back to the files is \`git monochromatic-git-policy-cli cancel-worktree-removal ${operandSlot}\`, run in the original checkout …`;
-    // ```
     return format!(
-        "The way back to the files is `git monochromatic-git-policy-cli cancel-worktree-removal {operand_slot}`, run in the original checkout with the slot's name alone: it checks that the slot, the clone and the removal's records agree under the clone's removal claim, reports every snapshot recorded as destroyed and restores none of them, and, where the mount still needs reversing, asks the handler for one `mount` request under a fresh nonce that puts the clone back at its slot, so the folder can be read again. It destroys nothing, forces no unmount and ends no holder, and it refuses instead of attaching where it cannot prove the clone, where the clone's head is gone or where a destroy outcome cannot be attributed, which leaves every record as it stands; a staging folder or record it then cannot clean up still exits 1 after the clone is back. Run it only after a forced removal's child has ended, because that child holds the slot's removal claim until it does."
+        "To inspect your files, wait for the removal and its child processes to exit. In the original checkout run `git monochromatic-git-policy-cli cancel-worktree-removal {operand_slot}`. It checks the records before requesting a mount and refuses if it cannot verify the clone or account for a deletion. It ends no holder. It reports destroyed snapshots and restores none of them. Cleanup can fail with exit 1 even after the mount returns."
     );
 }
 
@@ -171,19 +117,12 @@ pub fn check_blocked_removal(facts: &BlockedRemovalFacts) -> CheckOutcome {
                 "no destruction plan stands for `{clone}` and no unmount intent does, so no removal is pending for it and nothing is blocked"
             )),
             Some(nonce) => {
-                // What: the way back both states print, built from this clone's slot.
-                // Why:  the state a killed removal leaves is one a person gets their folder back from, and the removal that
-                //       destroys is the last thing this line names.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const wayBack = theCancelWayBack(facts.slot);
-                // ```
+                // An unmount can finish after its caller exits. Give the way back before describing deletion.
                 let way_back: String = the_cancel_way_back(facts.slot.as_str());
                 return finding(
                     "intent",
                     format!(
-                        "the clone `{clone}` carries an `unmount` intent under nonce `{nonce}` and no destruction plan was written for it, which is the state a removal killed between its intent and its first write leaves, or one whose unmount the handler has not answered. Nothing about the pool changed by itself and no snapshot is proved destroyed, though the request stays on the clone and a later trigger may still act on it. {way_back} {THE_REMOVALS_WORDS}."
+                        "the clone `{clone}` still has an unmount request (`{nonce}`), but no destruction plan was written. A later event can still unmount the clone. This request alone proves no snapshot loss. {way_back} {THE_REMOVALS_WORDS}."
                     ),
                 );
             }
@@ -253,10 +192,10 @@ pub fn check_blocked_removal(facts: &BlockedRemovalFacts) -> CheckOutcome {
         })
         .collect();
     let caller: String = if facts.in_the_callers_session.is_empty() {
-        String::from("No holder belongs to the caller's own session.")
+        String::from("None of the identified holders belongs to this session.")
     } else {
         format!(
-            "{} holder(s) belong to the caller's own session ({}), and a removal never ends the caller or its session even with `--force`, so it refuses here instead: leave the folder and run the command again from outside it.",
+            "{} holder(s) belong to this session ({}). Save your work, close open files and leave the folder before trying removal again.",
             facts.in_the_callers_session.len(),
             facts
                 .in_the_callers_session
@@ -266,27 +205,17 @@ pub fn check_blocked_removal(facts: &BlockedRemovalFacts) -> CheckOutcome {
                 .join(", ")
         )
     };
-    let force: String = if facts.the_forced_arm_is_measured {
-        String::from(
-            "Without `--force` the removal cancels itself and puts the clone back at its slot, so nothing is destroyed until the holders let go; with it, every holder other than the caller and its session is ended, which is the measured arm.",
-        )
+    let force = if facts.the_forced_arm_is_measured {
+        "One `--force` does not stop processes, but it can discard unchecked changes. Using `--force --force` can stop processes holding the clone, including your shell. Unsaved work can be lost."
     } else {
-        String::from(
-            "Without `--force` the removal cancels itself and puts the clone back at its slot, so nothing is destroyed until the holders let go. The arm that ends the holders with `--force` has no measurement yet, so nothing here offers it and the holders have to let go for the removal to go on.",
-        )
+        "A required wait has no measurement yet in this build. Close the processes holding the clone before trying removal again."
     };
-    // What: the way back this clone's slot is reached by, named before the arm that ends holders.
-    // Why:  a person gets the folder back first and reads it, and only then decides about a removal that destroys.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const cancel = theCancelWayBack(facts.slot);
-    // ```
+    // Put the command that recovers files before either destructive option.
     let cancel: String = the_cancel_way_back(facts.slot.as_str());
     return finding(
         "removal",
         format!(
-            "the removal of `{clone}` at the slot `{}` is blocked by a holder: {} namespace(s) hold it: {}. {intent} {loss}. {standing}. {caller} {cancel} {force}",
+            "the removal of `{clone}` at the slot `{}` is blocked by a holder: {} namespace(s) hold it: {}. {intent} {loss}. {standing}. {caller} {cancel} Without `--force` the removal cancels itself when a holder blocks it. A successful cancellation puts the clone back at its slot. {force}",
             facts.slot,
             facts.holders.holders.len(),
             blocked_by.join("; ")
