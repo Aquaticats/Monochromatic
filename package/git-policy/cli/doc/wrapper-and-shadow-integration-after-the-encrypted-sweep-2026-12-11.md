@@ -2638,6 +2638,66 @@ It does not establish which process checked the missing path in the historical f
 
 [removal-race]: https://github.com/Aquaticats/Monochromatic/issues/6648
 
+## Check the lock record release at 2026-12-13T03:20:39+00:00
+
+Codex checked [Git `0.6.1-alpha.87`][git87].
+The release and the findings await owner review.
+The encrypted reboot evidence applies to `.86`.
+
+- [The rehearsal][rehearse87] passed at `97b1d9102c`.
+  [The release][dispatch87] produced `765b87553e`.
+  Only the Git and fuzz manifests and locks changed.
+  System Git and the wrapper both verified the release key signature.
+  GitHub reported `valid`.
+- [The publisher][publish87] passed the native GNU x86-64 and ARM64 smoke tests.
+  Both archives matched their digests,
+  checksums and expected file lists.
+  GitHub CLI verified both provenance statements against the source commit and publishing workflow.
+  The signed subjects identified the downloaded archives by name and SHA-256.
+- The generated lock in a clean worktree matched the committed lock at `9c35d2f50f`.
+  The workstation kept the unrelated `rumdl` edit.
+  The global install changed one tool and reused 59.
+  The repository install changed one tool and reused 68.
+  Both `current` paths selected the same executable in the global store.
+  The repository did not need a second version directory.
+  Both files reached via the links and the running commit service at PID 3225500
+  matched the extracted x86-64 binary byte for byte.
+  All three public paths returned `.87` and the main checkout.
+  Codex removed the verification worktree after checking its changes,
+  ignored files and users.
+- The [lock tests][recordwalk87] passed with sets of ended and foreign records in ZFS and Btrfs fixtures.
+  A linked holder directory received no writes.
+  Each ordinary directory received one.
+  A separate test reproduced a remaining obstacle on the workstation.
+  A saved `Cargo.lock` can make cleanup read the first group over and over.
+
+### Measure the installed command
+
+The 2026-12-13T03:16:01+00:00 run used 29 worktrees,
+4,200 refs and the same `HEAD` throughout.
+Codex rotated two system Git invocations,
+the extracted release as installed and its launcher through each group.
+It compared outputs and exit codes with `GIT_OPTIONAL_LOCKS=0`.
+The ratios compare the launcher to the mean of the paired system runs.
+The control divides one system run by the other.
+
+- `--version` measured 2.461 times native (2.167 to 2.650).
+  The control measured 0.855 (0.711 to 1.235).
+- `rev-parse HEAD` measured 1.877 times native (1.526 to 1.983).
+  The control measured 0.966 (0.867 to 1.184).
+- `rev-list --count origin/main..origin/main` measured 1.735 times native (1.386 to 1.965).
+  The control measured 1.026 (0.869 to 1.343).
+- `status --short --untracked-files=no` measured 4.038 times native (3.586 to 4.533).
+  The control measured 0.980 (0.779 to 1.188).
+  A separate system call trace found reads of both holder records and failed review records.
+  The trace counts alone cannot attribute the time to either group.
+
+[git87]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.87
+[rehearse87]: https://github.com/Aquaticats/Monochromatic/actions/runs/49059330284
+[dispatch87]: https://github.com/Aquaticats/Monochromatic/actions/runs/49059564062
+[publish87]: https://github.com/Aquaticats/Monochromatic/actions/runs/49059707389
+[recordwalk87]: ../../../../doc/troubleshooting/git-lock-record-cleanup-stays-on-the-same-files.md
+
 [git86]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.86
 [git86-rehearsal]: https://github.com/Aquaticats/Monochromatic/actions/runs/49053486486
 [git86-release]: https://github.com/Aquaticats/Monochromatic/actions/runs/49054081498

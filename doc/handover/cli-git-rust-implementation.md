@@ -43,8 +43,9 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
   The [published handler and client][wrapper-checks] restored all 28 encrypted mounts on a guest reboot.
   The checkout and cache device numbers changed.
   A live add and removal passed with the existing records.
-- The installed workstation wrapper and commit service run `0.6.1-alpha.86`.
-  The [integration record][wrapper-checks] covers both unattended boots and removal recovery.
+- The workstation wrapper and commit service run `0.6.1-alpha.87`.
+  The [integration record][wrapper-checks] separates its lock tests from the encrypted reboot on `.86`.
+  Check the case where saved Cargo files keep the lock walk on its first group.
   The [cold startup](../troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md) check
   passed three encrypted guest boots with the revised probe.
   The previous build passed its interleaved controls too after two unattended failures.

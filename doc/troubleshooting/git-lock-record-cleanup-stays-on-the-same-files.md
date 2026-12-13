@@ -141,6 +141,32 @@ Git kept the lock until the fixture removed the foreign record.
 This measures reach and retention on this file system.
 It sets no pass count for another directory.
 
+### Check the installed release at 2026-12-13T03:14:41+00:00
+
+Codex repeated the disposable tests with `0.6.1-alpha.87` through the workstation launcher.
+Both ZFS and Btrfs retained all 516 foreign records byte for byte.
+The number of ended local records still present was 509,
+two and zero on ZFS and 509,
+one and zero on Btrfs over successive calls.
+With local records alone,
+both fixtures also cleared all original names by the third call.
+
+### A saved Cargo lock at 2026-12-13T03:20:39+00:00
+
+The same executable reached no saved directory position on the main checkout.
+A trace of the disposable positive control showed `fgetxattr` and `lseek`.
+The main checkout had no `user.monochromatic.lock-holder-offset` before or after the trace.
+A replay of the bounded directory walk found 12 candidates,
+all named `Cargo.lock` under `monochromatic-git-policy-cli-displaced-locks`.
+Skipping only that top-level backup folder left no candidate in that reading.
+
+A separate ZFS fixture added one saved Cargo file to the retained group test.
+The fixture checked the saved bytes after six calls.
+All 509 ended local records remained.
+An actual reference lock with the same leaf and directory names below `refs/heads`
+also kept the pass on its first reading.
+A fix must continue checking the latter.
+
 ## What does not work
 
 Retrying `status` without a way past the retained names reproduced the same result six times.
