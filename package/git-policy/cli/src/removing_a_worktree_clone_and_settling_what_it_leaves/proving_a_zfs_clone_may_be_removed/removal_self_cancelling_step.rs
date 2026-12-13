@@ -31,6 +31,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     TheStoppedRemoval,
     is_the_handlers_rollback,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord;
 use std::path::Path;
 
 /// What:
@@ -96,15 +97,15 @@ pub(crate) fn cancelled_at(the: &TheStopTheRemovalTakes<'_>) -> Option<RemovalSt
 }
 
 /// What:
-///  The stop a removal ends in at its own unmount step:
-///  its cancellation where the handler rolled a busy unmount back,
-///  and the step's own refusal everywhere else.
+///  Keep the handler's report and reverse the unmount when another namespace
+///  still has the clone before staging or a busy unmount was rolled back.
 /// Why:
-///  A rollback is the one unmount answer that puts the clone at its slot again,
-///  so it is the design's second stop point and not a refused step
+///  A refused unmount remains actionable after the command exits. A later
+///  history event can detach the clone as soon as its private holder exits.
+///  The ordinary preflight refusal and the rollback both leave the clone at
+///  its slot and require a fresh mount request
 ///  (`doc/planning/cli-git-zfs-cancelled-or-interrupted-removal-and-cancel-command-design.md`,
-///  "The stop points",
-///  point 6).
+///  "The stop points", points 5 and 6).
 ///  The plan is not named here because the unmount request runs before the
 ///  plan's first write,
 ///  and an adopted plan a rollback meets is left for the next removal to read.
@@ -116,7 +117,7 @@ pub(crate) fn cancelled_at(the: &TheStopTheRemovalTakes<'_>) -> Option<RemovalSt
 pub(crate) fn at_the_unmount(
     entry: &RemovalEntry<'_>,
     cancelling: Option<&dyn TheRemovalCancelling>,
-    _force: RemovalForce,
+    force: RemovalForce,
     stop: RemovalStop,
 ) -> RemovalStop {
     // What: the acts the step already carried, and the step's own stop under them.
@@ -144,26 +145,38 @@ pub(crate) fn at_the_unmount(
     };
     let RemovalStop::UnmountFailed {
         step,
-        ..
+        said,
     } = inner
     else {
         return stop;
     };
-    if !is_the_handlers_rollback(step.as_str()) {
+    let point = if is_the_handlers_rollback(step.as_str()) {
+        TheStopPoint::InStaging
+    } else if !force.is_given() && step == RefusalWord::HolderHeld.word() {
+        TheStopPoint::AtTheRootScan
+    } else {
         return stop;
-    }
+    };
     let the: TheStopTheRemovalTakes<'_> = TheStopTheRemovalTakes {
         cancelling,
         common_dir: entry.common_dir,
         slot: entry.slot,
         plan: None,
         holders: &[],
-        stop: TheStopPoint::InStaging,
+        stop: point,
     };
-    return match cancelled_at(&the) {
-        Some(stopped) => the_stop_carrying_the_lines(stopped, carried.as_slice()),
-        None => stop,
+    let Some(outcome) = cancelled_at(&the) else {
+        return stop;
     };
+    let reported = if point == TheStopPoint::AtTheRootScan {
+        RemovalStop::TheRootScanStoppedADelete {
+            report: said.clone(),
+            cancellation: Some(Box::new(outcome)),
+        }
+    } else {
+        outcome
+    };
+    return the_stop_carrying_the_lines(reported, carried.as_slice());
 }
 
 /// Controls stay out of the release executable.
