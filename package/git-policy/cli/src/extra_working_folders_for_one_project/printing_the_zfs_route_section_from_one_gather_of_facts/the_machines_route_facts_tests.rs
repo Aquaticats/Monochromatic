@@ -24,9 +24,13 @@ use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_ro
 use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::one_fixtures_places_and_readers::{
     AStatedEntry,
     TheFixturesReaders,
+    THE_SLOT,
     a_table_naming_no_checkout_dataset,
     the_underlays_own,
 };
+/// Real Git and wrapper file names in a disposable checkout.
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::common_directory_in;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{binding_name, home_folder};
 /// The section `doctor` prints from one gather,
 /// which a control builds from the fixture's own gather.
 use super::super::the_route_section;
@@ -298,32 +302,68 @@ fn a_layout_the_gather_cannot_name_answers_the_refusal() {
     );
 }
 
-/// What:
-///  The gather leaves the clone group empty,
-///  and the report therefore answers no clone's line from it.
-/// Why:
-///  Each managed clone's removal facts are the sibling round's,
-///  so a value that filled the group with placeholders would print lines
-///  nobody read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// expect(gathered.route.clones).toEqual([]);
-/// ```
+/// An account's slot identity can outlive a clone.
+/// A complete pair of Git pointers without a binding or clone mount is an ordinary worktree.
 #[test]
-fn the_gather_leaves_the_clone_group_to_the_sibling_round() {
-    let fixture: TheFixturesReaders = TheFixturesReaders::made("gather-clone-group");
-    let pool: AScriptedPool = AScriptedPool::a_healthy_machine();
-    let mounts: ScriptedMountTable = fixture.the_table_it_wrote();
-    let facts: MachineRouteFacts = gathered(&fixture, &pool, &mounts).expect("the machine's facts");
+fn the_live_report_recognizes_an_ordinary_registration_without_a_clone() {
+    let fixture = TheFixturesReaders::made("gather-ordinary");
+    let common = common_directory_in(&fixture.checkout);
+    let slot = fixture.worktrees().join(THE_SLOT);
+    let registration = common.join("worktrees").join("ordinary");
+    std::fs::create_dir_all(&registration).expect("the registration");
+    let pointer = slot.join(".git");
+    std::fs::write(registration.join("gitdir"), format!("{}\n", pointer.display())).expect("the reverse pointer");
+    std::fs::write(&pointer, format!("gitdir: {}\n", registration.display())).expect("the forward pointer");
+    let pool = AScriptedPool::a_healthy_machine();
+    let mounts = fixture.the_table_it_wrote();
+    let facts = gathered(&fixture, &pool, &mounts).expect("the machine's facts");
     assert!(facts.route.clones.is_empty());
-    let reports: Vec<CheckReport> = route_checks(&facts.route);
-    assert!(
-        !reports
-            .iter()
-            .any(|report| return report.check == Check::CloneState),
-        "no clone's line is answered"
-    );
+    let section = the_route_section(&facts);
+    assert!(section.contains(&format!("ordinary Git worktree `{THE_SLOT}`")), "{section}");
+    assert!(!section.contains("zfs: clone-state:"), "{section}");
+    std::fs::write(&pointer, "gitdir: elsewhere\n").expect("change only the worktree pointer");
+    let changed = the_route_section(&gathered(&fixture, &pool, &mounts).expect("the changed facts"));
+    assert!(!changed.contains("ordinary Git worktree"), "{changed}");
+    assert!(changed.contains("registration without a binding"), "{changed}");
+}
+
+/// A failed listing does not prove an empty list and must not hide unrelated checks.
+#[test]
+fn the_live_report_distinguishes_an_unreadable_binding_folder_from_no_bindings() {
+    let fixture = TheFixturesReaders::made("gather-unreadable-home");
+    let common = common_directory_in(&fixture.checkout);
+    let home = home_folder(&common);
+    let pool = AScriptedPool::a_healthy_machine();
+    let mounts = fixture.the_table_it_wrote();
+    let before = the_route_section(&gathered(&fixture, &pool, &mounts).expect("the empty reading"));
+    assert!(before.contains("no managed worktree bindings"), "{before}");
+    std::fs::create_dir_all(home.parent().expect("the binding parent")).expect("the parent");
+    std::fs::write(&home, "not a folder").expect("an unreadable listing");
+    let after = the_route_section(&gathered(&fixture, &pool, &mounts).expect("the remaining checks"));
+    assert!(after.contains("clone records: unknown:"), "{after}");
+    assert!(after.contains(home.to_string_lossy().as_ref()), "{after}");
+    assert!(!after.contains("no managed worktree bindings"), "{after}");
+    assert!(after.contains("zfs: backup-coverage:"), "{after}");
+}
+
+/// A damaged file has to reach the report even when no dataset can be named.
+#[test]
+fn the_live_report_identifies_a_damaged_binding_by_its_slot() {
+    let fixture = TheFixturesReaders::made("gather-broken-binding");
+    let common = common_directory_in(&fixture.checkout);
+    let home = home_folder(&common);
+    std::fs::create_dir_all(&home).expect("the binding folder");
+    let binding = home.join(binding_name(THE_SLOT));
+    let bytes = b"a partial write";
+    std::fs::write(&binding, bytes).expect("the partial record");
+    let pool = AScriptedPool::a_healthy_machine();
+    let mounts = fixture.the_table_it_wrote();
+    let facts = gathered(&fixture, &pool, &mounts).expect("the remaining checks");
+    let section = the_route_section(&facts);
+    assert!(section.contains("zfs: binding-record: unknown:"), "{section}");
+    assert!(section.contains(&binding_name(THE_SLOT)), "{section}");
+    assert!(!section.contains("no managed worktree bindings"), "{section}");
+    assert_eq!(std::fs::read(&binding).expect("the original bytes"), bytes);
 }
 
 /// What:
