@@ -111,7 +111,8 @@ The [compiler probe controls][controls] describe the isolation and process count
 
 Correct the setting or remove the faulty override when the default location is acceptable.
 A dedicated build directory puts the compiler cache there and requires write access.
-For a disposable checkout, replace the failing entry with the absolute path of a writable folder.
+For a disposable checkout,
+replace the failing entry with the absolute path of a writable folder.
 Supply the actual path in place of the example.
 
 ```toml

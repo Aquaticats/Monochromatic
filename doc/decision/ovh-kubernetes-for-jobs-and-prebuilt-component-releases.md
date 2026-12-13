@@ -944,8 +944,8 @@ The job succeeded and the test namespace was gone before pool deletion.
 OVH showed zero nodes and pools at 2026-12-13T16:11:18.382+00:00.
 The separate inventory at 2026-12-13T16:11:29.564+00:00 also found zero persistent claims.
 Codex removed the temporary access files.
-The 954.670 second interval from request to observed retirement adds an estimated CAD 0.1808
-at CAD 0.68164 per hour.
+From request to observed retirement 954.670 seconds elapsed.
+At CAD 0.68164 per hour the estimated cost is CAD 0.1808.
 The running estimate before tax is CAD 16.0706.
 Actual billing remains unverified.
 

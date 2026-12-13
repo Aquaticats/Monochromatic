@@ -115,8 +115,7 @@ Ratios divide each measurement by the grouped reader in its own order.
 The timed commands ran without tracing.
 
 - The repeat used 1.0060 of elapsed time (0.9364 to 1.0746) and 1.0031 of CPU time (0.9454 to 1.0301).
-- The private directory used 0.8688 of elapsed time (0.8354 to 0.8930)
-  and 0.8530 of CPU time (0.8349 to 0.8758).
+- The private directory used 0.8688 of elapsed time (0.8354 to 0.8930) and 0.8530 of CPU time (0.8349 to 0.8758).
 
 ### How far reuse goes
 

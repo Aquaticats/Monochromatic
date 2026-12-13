@@ -74,7 +74,8 @@ Owner review remains open.
   No later install uses it.
 - No release is running for this batch.
   Keep the source changes together under [the release timing rule](../../AGENTS.md#when-to-release).
-  At 2026-12-13T16:11:29+00:00 the [OVH cluster][compute] had no worker pools, nodes or persistent claims.
+  At 2026-12-13T16:11:29+00:00 the [OVH cluster][compute] had no worker pools,
+  nodes or persistent claims.
   The [Dylint failure][dylint-blocker] is separate from the passing Clippy check.
 
 [judgment]: ../decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md

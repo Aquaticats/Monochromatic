@@ -200,7 +200,8 @@ The install step:
   Killing the process can leave that directory behind.
   Workspaces with an existing `target` directory,
   a `[build]` table or a configuration include keep their usual settings.
-  Explicit compiler, cache and directory choices also take precedence.
+  Explicit compiler,
+  cache and directory choices also take precedence.
   When the shadow cannot confirm the configuration or create its directory,
   Cargo chooses its own directory as usual.
 - When the step fails for an operational reason (no network,
