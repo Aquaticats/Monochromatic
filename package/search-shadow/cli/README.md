@@ -1279,6 +1279,25 @@ including 71 unchanged links.
 Eight worktrees had no search link directory and gained none.
 The installer still updates only its own checkout.
 
+### Compare two published versions at 2026-12-13T02:06:56+00:00
+
+Codex checked the x86-64 Linux releases in a disposable installation with a separate home.
+The older archive matched GitHub's digest and build attestation.
+The newer archive matched the repository lock and its executable matched the installed one.
+This check awaits owner review.
+
+With only `/usr/bin` on `PATH`,
+`0.2.3-alpha.10` linked seven names.
+Adding the directory with the installed `tokei` made eight.
+Codex changed `current` to `0.2.3-alpha.11` and moved the older version out of the installation.
+All eight existing links resolved to the new program without another `link` run.
+Both `rg --version` and `tokei --version` named the new shadow,
+and `rg --fixed-strings needle sample` printed just the matching line.
+
+A separate `rg` link that named the old version folder fell through to bare ripgrep 16.0.0.
+The new release repaired that link,
+named both paths and restored the version line that identifies the shadow.
+
 ### Install from the repository plan
 
 In this repository it is installed by `mpm-shadow` from the toolchain plan
