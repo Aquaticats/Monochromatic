@@ -510,26 +510,124 @@ fn check_delta_base(
     );
 }
 
-/// Both ways of referring to the base of a delta must explain the fallback in the command's log.
+/// What:
+///  Confirm a commit Git stored as one `OFS_DELTA` over a complete commit of the same pack,
+///  and require that the pack alone answers it.
+/// Why:
+///  Git writes a commit's delta over another commit of the same type,
+///  and both entries are in the pack the reader has already opened.
+///  Refusing it starts a Git process the pack makes unnecessary,
+///  and the owner's rule asks the reader not to:
+///  "Invoke real git as rarely as possible."
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkOffsetDeltaBase() {
+///   const deltas = gitObjects.filter(o => o.type === 'commit' && o.deltaBase);
+///   const whole = new Set(gitObjects.filter(o => !o.deltaBase).map(o => o.name));
+///   const delta = deltas.find(d => whole.has(d.deltaBase));
+///   expect(confirmCommit(delta.name)).toBeUndefined();
+/// }
+/// ```
+fn check_offset_delta_base() {
+    use crate::git_objects::confirm_commit;
+
+    let fixture = fixture("topic");
+    let run = |args: &[&str]| return git(fixture.root.path(), &fixture.work, args);
+    // The same shared body as `check_delta_base`, so Git has bytes worth deltifying.
+    let manifest = crate::test_scratch::crate_folder().join("Cargo.toml");
+    let message = manifest
+        .to_str()
+        .expect("the Git fixture takes UTF-8 arguments");
+    let commit = ["commit", "--quiet", "--allow-empty", "--file", message];
+    run(&commit);
+    run(&commit);
+    run(&[
+        "-c",
+        "repack.useDeltaBaseOffset=true",
+        "repack",
+        "-a",
+        "-d",
+        "-f",
+        "--quiet",
+    ]);
+    let objects = run(&[
+        "cat-file",
+        "--batch-all-objects",
+        "--batch-check=%(objecttype) %(objectname) %(deltabase)",
+    ]);
+    // Every commit of the pack with the base Git stored it against, or all zeros when it is stored whole.
+    let bases: Vec<(&str, &str)> = objects
+        .lines()
+        .filter_map(|line| return line.strip_prefix("commit "))
+        .filter_map(|fields| return fields.split_once(' '))
+        .collect();
+    let whole = |name: &str| {
+        return bases.iter().any(|(other, base)| {
+            return *other == name && base.bytes().all(|byte| return byte == b'0');
+        });
+    };
+    // The narrow shape this control is about: an offset delta whose base is a complete commit.
+    let (name, packed_base) = bases
+        .iter()
+        .find(|(_name, base)| return base.bytes().any(|byte| return byte != b'0') && whole(base))
+        .expect("Git must store a commit as one offset delta over a complete commit");
+    assert_eq!(run(&["cat-file", "-t", name]), "commit");
+    let common = fixture.work.join(".git");
+    assert!(common.join("objects/pack").is_dir());
+    assert!(git_peels(&fixture, packed_base));
+    // The pack holds the base whole and the delta it applies to it, so the reader has every byte of the proof.
+    assert_eq!(
+        confirm_commit(&common, name),
+        Ok(()),
+        "the pack alone confirms the commit stored as an offset delta"
+    );
+    run(&["branch", "base", name]);
+    write_config(&fixture, TOPIC_TRACKS_BASE);
+    let selected = resolve_trust_base_with(&fixture.work, false, None, &controlled(&fixture));
+    assert_eq!(selected.commit, Ok(name.to_string()));
+    assert_eq!(
+        selected.git_starts, 0,
+        "the pack alone answers the whole choice"
+    );
+}
+
+/// A commit stored as one offset delta over a complete commit is confirmed without Git,
+/// and the command says nothing about delegating it.
+#[test]
+fn a_commit_stored_as_one_offset_delta_is_confirmed_without_git() {
+    if is_the_child() {
+        check_offset_delta_base();
+        return;
+    }
+    let heard = the_same_test_in_a_child(Duration::from_secs(180), &[]);
+    assert!(
+        !heard.contains("stored as a delta"),
+        "the pack alone answered, so no line may say Git must reconstruct the object: {heard}"
+    );
+    assert!(
+        !heard.contains("so git is asked"),
+        "the pack alone answered, so no line may say Git is asked: {heard}"
+    );
+}
+
+/// A base named by the delta itself is still Git's to reconstruct and must explain the fallback in the log.
 #[test]
 fn a_packed_delta_names_the_commit_and_why_git_must_check_it() {
     if is_the_child() {
-        check_delta_base("repack.useDeltaBaseOffset=true", "OFS_DELTA");
         check_delta_base("repack.useDeltaBaseOffset=false", "REF_DELTA");
         return;
     }
     let heard = the_same_test_in_a_child(Duration::from_secs(180), &[]);
-    for kind in ["OFS_DELTA", "REF_DELTA"] {
-        assert!(
-            heard.lines().any(|line| {
-                return line.contains(WARNING_LEAD)
-                    && line.contains(kind)
-                    && line.contains("stored as a delta")
-                    && line.contains(".pack");
-            }),
-            "{heard}"
-        );
-    }
+    assert!(
+        heard.lines().any(|line| {
+            return line.contains(WARNING_LEAD)
+                && line.contains("REF_DELTA")
+                && line.contains("stored as a delta")
+                && line.contains(".pack");
+        }),
+        "{heard}"
+    );
 }
 
 /// Review finding (3a 4):

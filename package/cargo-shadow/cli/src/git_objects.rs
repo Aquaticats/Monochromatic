@@ -11,7 +11,8 @@
 //! and everything it cannot see (alternates,
 //! grafts,
 //! replace references,
-//! deltified or tag objects,
+//! tag objects,
+//! a delta other than a single offset delta over a complete commit of the same pack,
 //! a missing object)
 //! is an error that leaves the answer to Git.
 //!
@@ -63,6 +64,12 @@ use flate2::{
     Status,
 };
 
+/// What a Git delta means,
+/// and the bytes it rebuilds from its base.
+mod applying_a_git_delta;
+/// The one delta shape this reader confirms for itself:
+/// a commit stored as a single offset delta over a complete commit of the same pack.
+mod one_offset_delta_commit;
 /// The reader of a version 2 pack index:
 /// its fan-out table and the offset of one object's entry.
 mod pack_index;
@@ -534,8 +541,9 @@ fn replace_refs_in_use(common_dir: &Path) -> Result<bool, String> {
 
 /// What:
 /// `pub fn confirm_commit(common_dir: &Path, object: &str) -> Result<(), String>` succeeds only when the object is seen to be a
-/// commit stored whole,
-/// in the repository's own object files,
+/// commit in the repository's own object files:
+/// stored whole,
+/// or stored as one offset delta over a complete commit of the same pack,
 /// with no alternates,
 /// grafts or replace references.
 /// Why:

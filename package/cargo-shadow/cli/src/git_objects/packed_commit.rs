@@ -17,6 +17,12 @@
 // ```ts
 // import { Name } from './module.ts';
 // ```
+/// The readers of one pack entry the offset delta follows:
+/// the distance to its base and the two entries' complete streams.
+use super::one_offset_delta_commit::{
+    delta_delegation,
+    offset_delta_is_commit,
+};
 /// The constants and the readers of the object reader that the packed check uses.
 use super::{
     MAX_COMMIT_BYTES,
@@ -70,13 +76,42 @@ use std::path::{
     PathBuf,
 };
 
-/// A reader of a file from a fixed offset,
-/// for the inflater.
+/// What:
+/// `At` reads a pack file from a fixed offset and moves that offset as it goes,
+/// so the inflater reads one entry's stream without moving the file's own position.
+/// Why:
+/// A pack entry's bytes are found by an offset,
+/// and the entry after it starts where its stream ended.
 pub(crate) struct At<'a> {
     /// The pack file.
     file: &'a File,
     /// The offset of the next byte.
     offset: u64,
+}
+
+/// The constructor of the type above.
+impl<'a> At<'a> {
+    /// What:
+    /// `fn starting_at(file: &'a File, offset: u64) -> At<'a>` builds a reader whose first byte is at `offset`.
+    /// Why:
+    /// The offset delta follows reads a base entry the pack index does not name,
+    /// so it builds the reader itself instead of reusing the one this file builds for the named object.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const startingAt = (file: number, offset: number): At => ({ file, offset });
+    /// ```
+    pub(crate) fn starting_at(
+        file: &'a File,
+        offset: u64,
+    ) -> At<'a> {
+        // What: `At { file, offset }` constructs the struct, filling both fields with the values it is given.
+        // Why: The inflater then reads this pack from that offset.
+        return At {
+            file,
+            offset,
+        };
+    }
 }
 
 /// The methods of the type above.
@@ -169,16 +204,20 @@ pub(crate) fn check_pack_opens(
 /// What:
 /// `packed_entry_is_commit` confirms a whole commit entry,
 /// a complete zlib stream of exactly the declared size,
-/// and a body Git's commit parser accepts.
+/// and a body Git's commit parser accepts,
+/// and it confirms a commit stored as one offset delta over a complete commit of the same pack
+/// by reading that base and rebuilding the object.
 /// Why:
 /// Review finding (4a 2):
 /// one type byte does not show the entry is readable.
-/// A delta only identifies a way to build an object.
-/// Ask Git for the final type and contents before deciding whether to use it.
+/// A delta only identifies a way to build an object,
+/// so an object is used only after the same three checks pass on the rebuilt bytes.
+/// Every delta this reader does not rebuild exactly (a base named by object,
+/// a base that is itself a delta) keeps the refusal that asks Git.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function packedEntryIsCommit(pack: number, offset: number): boolean  // throws when the entry cannot be read
+/// function packedEntryIsCommit(pack: number, offset: number, name: Uint8Array): boolean  // throws when the entry cannot be read
 /// ```
 pub(crate) fn packed_entry_is_commit(
     pack: &File,
@@ -190,16 +229,13 @@ pub(crate) fn packed_entry_is_commit(
     let kind: u8 = (byte >> 4) & 0x7;
     match kind {
         PACK_TYPE_COMMIT => {}
-        PACK_TYPE_OFS_DELTA | PACK_TYPE_REF_DELTA => {
-            let encoding = if kind == PACK_TYPE_OFS_DELTA {
-                "OFS_DELTA"
-            } else {
-                "REF_DELTA"
-            };
-            return Err(format!(
-                "the entry at byte offset {offset} is stored as a delta ({encoding}). \
-                 Git must reconstruct the object to check whether it is a commit"
-            ));
+        PACK_TYPE_OFS_DELTA => {
+            // The one delta shape this reader proves for itself: its base is an earlier entry of this same pack.
+            return offset_delta_is_commit(pack, offset, name);
+        }
+        PACK_TYPE_REF_DELTA => {
+            // A base named by object may live in another pack or as a loose object, so Git follows it.
+            return Err(delta_delegation(PACK_TYPE_REF_DELTA, offset));
         }
         _ => return Ok(false),
     }

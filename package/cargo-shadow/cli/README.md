@@ -323,25 +323,39 @@ inspected with `lstat`),
 an empty `commondir`,
 a Git that cannot report its system configuration,
 a symbolic reference where a commit is expected,
-an object that is not seen to be a commit stored whole and accepted by Git's commit parser (a tag,
+an object that is not seen to be a whole commit accepted by Git's commit parser,
+rebuilt from the pack when Git stored it as one offset delta over a complete commit of the same pack
+(a tag,
 a malformed `parent` line,
 a zlib stream without its end,
 a pack that disagrees with its index,
 a non-regular file,
 a missing object,
-a deltified commit),
+a delta whose base is named by object or is itself a delta),
 `objects/info/alternates`,
 `info/grafts` or a `refs/replace/` reference,
 a legacy `remotes/` or `branches/` remote file,
 and a short name that a tag or branch shadows (`origin/main`),
 or that also resolves through `refs/remotes/<name>/HEAD`.
-When a Git pack stores the object as differences from another object,
+A commit Git stored as differences from another object,
+and stored as one offset delta whose base is a complete commit of the same pack,
+is confirmed from the pack alone:
+the base's whole stream and the delta's whole stream are inflated within the reader's size bound,
+the delta is applied,
+and the result must be a whole commit Git's parser accepts whose SHA-1 is the name the index lists.
+That case starts no Git process to answer the object's type.
+Every other delta leaves the answer to Git:
+a base named by object (`REF_DELTA`),
+a base that is itself a delta,
+a stream that does not end or holds fewer bytes than its header declares,
+a result above the reader's size bound,
+and a rebuilt body that is not a well-formed commit of that name.
+When the answer is left to Git,
 the warning names the object,
 the pack file,
-the byte offset and the delta type.
-Git can follow either a base offset (`OFS_DELTA`) or a base object name (`REF_DELTA`).
+the byte offset and the delta type,
+and the batch result decides whether to use the commit.
 A [delta warning](../../../doc/troubleshooting/cargo-shadow-packed-delta-commit.md) by itself calls for no repair.
-The batch result decides whether to use the commit.
 
 The system configuration is the file the Git that will answer reports (`git var GIT_CONFIG_SYSTEM`):
 that one question is a Git start,
