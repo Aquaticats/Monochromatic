@@ -2,8 +2,7 @@
 
 ## Verify the published first observation change at 2026-12-13T14:34:40+00:00
 
-Codex checked the signed release commit `7c4c933686` and
-[the GitHub release of 0.6.1-alpha.97][git-observation].
+Codex checked the signed release commit `7c4c933686` and [the GitHub release of 0.6.1-alpha.97][git-observation].
 The release workflow started before the project adopted [the release timing rule][when-release].
 A successful `gpc-publish-crate` job can skip publication.
 The release log confirmed that this alpha skipped crates.io.
