@@ -2578,7 +2578,19 @@ Each removal returned its own successful unmount receipt and retired its dataset
 The checkout and the watched clone remained with the watched mount and receipt unchanged.
 One origin snapshot remained.
 The account now reported 206 empty staging folders.
-Keep the separate [retention question][retention] and the workstation checks open.
+[Issue 6678][retention] closed after documenting this retention.
+The new observations agree with that rule.
+Keep each empty folder unless a claim establishes who made it.
+
+At 2026-12-13T02:24:12+00:00 Codex checked the remaining clone.
+Its detached commit was an ancestor of the checkout tip and it held no changed or ignored files.
+The same client removed it and left the checkout alone with no clone snapshots or requests.
+The account reported 207 empty staging folders.
+The gate withdrew readiness and stopped successfully.
+The pool exported with no remaining ZFS mounts.
+Codex retained the measurements and verified the guest was gone from the machine list,
+libvirt and disk at 2026-12-13T02:25:21+00:00.
+The workstation checks remain open.
 
 [cache-identity-boot]: ../../../../doc/decision/cli-git-zfs-staging-under-cache.md
 
