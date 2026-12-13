@@ -303,6 +303,20 @@ def get_terminal():
             terminal_cmd = cmd +" -e "
 ```
 
+### References that do not justify a startup warning
+
+- Steam `1.0.0.87-3` ships a terminal list in `/usr/lib/steam/bin_steamdeps.py:429-435`.
+  The installed `/usr/lib/steam/steam:303-306` checks an adjacent executable named `steamdeps`, which is absent.
+  The separate `/usr/bin/steamdeps` resolves to `/usr/bin/true`.
+- Unsloth `0.1.920.beta-1` has a fixed list in `/usr/lib/Unsloth/install.sh:1961-1965`.
+  It belongs to a generated `launch-studio.sh` used without a terminal.
+  The installer skips shortcut creation in Tauri mode at `install.sh:8660-8662`.
+  The generated launchers were absent from both the default and Studio data directories.
+  The installed desktop entry and the account's `unsloth-studio-handler.desktop` use `unsloth-studio` directly.
+- KDE's `ktelnetservice6` reads `TerminalApplication` in `src/schemehandlers/telnet/ktelnetservice.cpp:33`.
+  The account sets that value to `odytty`.
+  The Kate build plugin loads the embedded terminal in `addons/katebuild-plugin/AppOutput.cpp:77-78`.
+
 ### Keep the system stub across upgrades
 
 The installed [system entry point](konsole-launches-with-odytty-as-default/system-konsole.ts)
