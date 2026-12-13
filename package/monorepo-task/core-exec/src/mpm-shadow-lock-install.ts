@@ -3,8 +3,8 @@
 
  The layout is the one `mpm-shadow` keeps for an archive-route tool that this repository publishes
  (`archive_staging.rs`, `published_archive.rs`): one folder per version, `<toolchain root>/mpm-shadow/<version>/`, holding the
- unpacked archive and the completion marker written last, and a `current` link in `<toolchain root>/mpm-shadow/` that names the
- newest finished version. A copy fetched here is therefore the copy `mpm-shadow install` would have put there: there is one
+ unpacked archive, a stable `mpm-shadow` entry and the completion marker written last.
+ A `current` link in `<toolchain root>/mpm-shadow/` names the newest finished version. A copy fetched here is therefore the copy `mpm-shadow install` would have put there: there is one
  place for it, and one rule that removes the older ones ("No older repo-maintained tools should ever exist when newer is
  present"), which this module applies as well. Imports only `node:` modules, so it runs from source on a checkout without
  `node_modules`.
@@ -17,9 +17,13 @@ import {
   mkdir,
   rename,
   rm,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  join,
+  relative,
+} from 'node:path';
 
 import {
   extractArchive,
@@ -235,6 +239,24 @@ export async function installLockedArchive(
       `the archive ${row.url} unpacked to a program that ${
         answer.usable ? `prints version ${answer.version}` : `does not run (${answer.reason})`
       }, but toolchain.lock.json names ${version}; nothing was installed`,
+    );
+  }
+  /**
+   Other toolchain roots can link to `current/mpm-shadow` through this store.
+   Match the Rust installer's `link_stable_programs` before a reader can see the marker.
+   A relative target survives the move from staging into the version folder.
+   */
+  const entry = join(
+    staging,
+    TOOL_DIRECTORY_NAME,
+  );
+  if (unpacked !== entry) {
+    await symlink(
+      relative(
+        staging,
+        unpacked,
+      ),
+      entry,
     );
   }
   await writeFile(
