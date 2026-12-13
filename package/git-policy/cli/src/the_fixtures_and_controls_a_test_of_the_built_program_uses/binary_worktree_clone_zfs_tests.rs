@@ -716,7 +716,7 @@ fn a_different_key_cross_dataset_pair_does_not_qualify() {
 }
 
 /// With the kernel's block cloning off,
-/// the clone rung ends and Git's checkout makes the worktree,
+/// the wrapper rules cloning out before trying it and Git checks out the worktree,
 /// which the pool shows by writing new bytes and counting no cloned block.
 #[test]
 fn a_dataset_without_block_cloning_ends_in_gits_checkout_not_a_byte_copy() {
@@ -755,8 +755,10 @@ fn a_dataset_without_block_cloning_ends_in_gits_checkout_not_a_byte_copy() {
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
     let stderr: String = stderr_of(&created);
     assert!(
-        stderr.contains("the clone rung ended"),
-        "the clone rung tried and ended:\n{stderr}"
+        stderr.contains("pool has ZFS block cloning off")
+            && stderr.contains("Git checks the worktree out")
+            && !stderr.contains("the clone rung ended"),
+        "the pool setting rules out clones before the attempt and Git checks out the worktree:\n{stderr}"
     );
     assert!(
         !stderr.contains("clones served"),
