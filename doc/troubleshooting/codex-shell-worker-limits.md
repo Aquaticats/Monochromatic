@@ -1,5 +1,8 @@
 # Codex Bash hook resource limits
 
+For `hook exited with code 127`,
+check the [missing limiter diagnosis](codex-hook-exit-127-missing-bash-limit.md) before installing the binary.
+
 ## Scope and environment
 
 Observed on Linux with cgroup v2,
