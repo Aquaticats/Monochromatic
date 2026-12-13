@@ -33,7 +33,8 @@ pub fn verify(parent: &Path) -> io::Result<()> {
     return check_controls(parent, &expected);
 }
 
-/// The trusted hook passes a cgroup path. Only its final component names the user unit.
+/// The trusted hook passes a cgroup path.
+/// Only its final component names the user unit.
 fn slice_name(parent: &Path) -> io::Result<&str> {
     // What: `Some` carries a present name. Its sibling `None` takes the error path.
     // Why: Joining an absolute path would replace the user's configuration directory.
@@ -69,9 +70,12 @@ fn control(
     });
 }
 
-/// What: `&budget::Budget` lends a record of numbers to this check without copying it.
-/// Why: A stale assignment can leave any one control out of sync after an edit.
-/// TypeScript equivalent: `function checkControls(parent: string, budget: Budget): void { ... }`
+/// What:
+/// `&budget::Budget` lends a record of numbers to this check without copying it.
+/// Why:
+/// A stale assignment can leave any one control out of sync after an edit.
+/// TypeScript equivalent:
+/// `function checkControls(parent: string, budget: Budget): void { ... }`
 fn check_controls(
     parent: &Path,
     budget: &budget::Budget,

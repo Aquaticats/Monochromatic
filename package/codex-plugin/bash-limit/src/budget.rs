@@ -2,9 +2,13 @@
 //! The supported subset is documented in the package README.
 //! The kernel checks in `limits.rs` also catch stale units and conflicting overrides.
 
-/// What: `use` brings standard-library names into scope. `::` separates modules.
-/// Why: One local file read avoids a service-manager call on every shell command.
-/// TypeScript equivalent: `import { readFileSync } from 'node:fs';`
+/// What:
+/// `use` brings standard-library names into scope.
+/// `::` separates modules.
+/// Why:
+/// One local file read avoids a service-manager call on every shell command.
+/// TypeScript equivalent:
+/// `import { readFileSync } from 'node:fs';`
 use std::{
     collections::BTreeMap,
     env,
@@ -13,16 +17,23 @@ use std::{
     path::PathBuf,
 };
 
-/// What: `pub(crate) struct` makes one record type visible inside this executable.
-/// Why: Both hooks compare the same kind of settings with the running kernel.
-/// TypeScript equivalent: `type Budget = { memory: bigint; swap: bigint; cpuPercent: bigint; tasks: bigint };`
+/// What:
+/// `pub(crate) struct` makes one record type visible inside this executable.
+/// Why:
+/// Both hooks compare the same kind of settings with the running kernel.
+/// TypeScript equivalent:
+/// `type Budget = { memory: bigint; swap: bigint; cpuPercent: bigint; tasks: bigint };`
 pub(crate) struct Budget {
-    /// What: `u64` holds wider unsigned integers than `u32`.
+    /// What:
+    /// `u64` holds wider unsigned integers than `u32`.
     /// Its width stays fixed on hosts where `usize` follows pointer width.
-    /// Why: The memory ceiling counts bytes and can exceed the range of a 32-bit value.
-    /// TypeScript equivalent: `memory: bigint;`
+    /// Why:
+    /// The memory ceiling counts bytes and can exceed the range of a 32-bit value.
+    /// TypeScript equivalent:
+    /// `memory: bigint;`
     pub(crate) memory: u64,
-    /// Swap in bytes, including zero to disable it.
+    /// Swap in bytes,
+    /// including zero to disable it.
     pub(crate) swap: u64,
     /// CPU time as a whole percentage of a single CPU.
     pub(crate) cpu_percent: u64,
@@ -30,10 +41,14 @@ pub(crate) struct Budget {
     pub(crate) tasks: u64,
 }
 
-/// What: `fn` declares a function. `Result` holds a successful owned `PathBuf` or an I/O error.
+/// What:
+/// `fn` declares a function.
+/// `Result` holds a successful owned `PathBuf` or an I/O error.
 /// A borrowed `&Path` would require a path owned elsewhere.
-/// Why: Follow the user's systemd search path and never read a budget relative to a project directory.
-/// TypeScript equivalent: `function configurationDirectory(): string { /* may throw */ }`
+/// Why:
+/// Follow the user's systemd search path and never read a budget relative to a project directory.
+/// TypeScript equivalent:
+/// `function configurationDirectory(): string { /* may throw */ }`
 fn configuration_directory() -> io::Result<PathBuf> {
     // What: `Some` extracts a present environment value. `None` means it was unset.
     // Why: Native file names can contain bytes that cannot be decoded as UTF-8.
@@ -63,9 +78,14 @@ fn configuration_directory() -> io::Result<PathBuf> {
     ));
 }
 
-/// What: `&str` borrows text for the call, where `String` would own a separate copy.
-/// Why: Validate a whole unsigned decimal field without accepting signs, expressions or an unbounded value.
-/// TypeScript equivalent: `function decimal(key: string, text: string): bigint { /* may throw */ }`
+/// What:
+/// `&str` borrows text for the call,
+/// where `String` would own a separate copy.
+/// Why:
+/// Validate a whole unsigned decimal field without accepting signs,
+/// expressions or an unbounded value.
+/// TypeScript equivalent:
+/// `function decimal(key: string, text: string): bigint { /* may throw */ }`
 fn decimal(
     key: &str,
     text: &str,
@@ -138,9 +158,13 @@ fn value_in_control_units(
     return decimal(key, raw);
 }
 
-/// What: A borrowed `BTreeMap` looks up the numbers by directive name, like a TypeScript Map.
-/// Why: An omitted directive must fail even if an old limit happens to remain active.
-/// TypeScript equivalent: `function required(settings: Map<string, bigint>, key: string): bigint { ... }`
+/// What:
+/// A borrowed `BTreeMap` looks up the numbers by directive name,
+/// like a TypeScript Map.
+/// Why:
+/// An omitted directive must fail even if an old limit happens to remain active.
+/// TypeScript equivalent:
+/// `function required(settings: Map<string, bigint>, key: string): bigint { ... }`
 fn required(
     settings: &BTreeMap<&str, u64>,
     key: &str,
@@ -204,7 +228,8 @@ fn parse(unit: &str) -> io::Result<Budget> {
     });
 }
 
-/// Read the installed unit on every invocation, reporting its full path on any failure.
+/// Read the installed unit on every invocation,
+/// reporting its full path on any failure.
 pub(crate) fn read(name: &str) -> io::Result<Budget> {
     // Join the trusted final path component under the absolute configuration directory.
     let path = configuration_directory()?.join("systemd/user").join(name);

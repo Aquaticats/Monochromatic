@@ -1,10 +1,15 @@
 //! The same native executable must accept a changed user unit and refuse a stale or invalid one.
 
-/// What: `mod` includes the fixture module and `use` imports standard-library names.
-/// Why: Exercise both real hook entry points in a private home.
-/// TypeScript equivalent: `import * as support from './support';`
+/// What:
+/// `mod` includes the fixture module and `use` imports standard-library names.
+/// Why:
+/// Exercise both real hook entry points in a private home.
+/// TypeScript equivalent:
+/// `import * as support from './support';`
 mod support;
-/// File operations, the error result type, borrowed paths and captured process output.
+/// File operations,
+/// the error result type,
+/// borrowed paths and captured process output.
 use std::{
     fs,
     io,
@@ -12,10 +17,14 @@ use std::{
     process::Output,
 };
 
-/// What: `fn` defines a function. `&Path` borrows a file name rather than owning a `PathBuf`.
+/// What:
+/// `fn` defines a function.
+/// `&Path` borrows a file name rather than owning a `PathBuf`.
 /// `Result` carries either a pair of process outputs or a setup error.
-/// Why: Initialization and authorization must consult the same policy.
-/// TypeScript equivalent: `function runBoth(parent: string): [Output, Output] { /* may throw */ }`
+/// Why:
+/// Initialization and authorization must consult the same policy.
+/// TypeScript equivalent:
+/// `function runBoth(parent: string): [Output, Output] { /* may throw */ }`
 fn run_both(parent: &Path) -> io::Result<[Output; 2]> {
     // What: `let Some` gets the path text if present. Its sibling `None` takes the else branch.
     // Why: Losing bytes in the path could test an unintended unit.
@@ -36,8 +45,10 @@ fn run_both(parent: &Path) -> io::Result<[Output; 2]> {
     return Ok([init, hook]);
 }
 
-/// What: `&str` borrows text rather than owning a `String`.
-/// Why: Each failure must identify the bad input and preserve Codex's blocking status.
+/// What:
+/// `&str` borrows text rather than owning a `String`.
+/// Why:
+/// Each failure must identify the bad input and preserve Codex's blocking status.
 fn denied(
     output: Output,
     cause: &str,
@@ -52,9 +63,13 @@ fn denied(
     assert!(diagnostic.contains(cause), "{cause} missing from {diagnostic}");
 }
 
-/// What: `#[test]` registers a native test with nextest. `Result<()>` reports setup errors without success data.
-/// Why: An operator should be able to change every limit without replacing the executable.
-/// TypeScript equivalent: `test('one executable follows a changed budget', () => { ... });`
+/// What:
+/// `#[test]` registers a native test with nextest.
+/// `Result<()>` reports setup errors without success data.
+/// Why:
+/// An operator should be able to change every limit without replacing the executable.
+/// TypeScript equivalent:
+/// `test('one executable follows a changed budget', () => { ... });`
 #[test]
 fn both_modes_follow_a_reconfigured_slice() -> io::Result<()> {
     // Build the old configuration first, then change every field in the same home.
@@ -82,7 +97,8 @@ fn both_modes_follow_a_reconfigured_slice() -> io::Result<()> {
     return Ok(());
 }
 
-/// A finite but different CPU quota must block, and the same ratio with a different period must work.
+/// A finite but different CPU quota must block,
+/// and the same ratio with a different period must work.
 #[test]
 fn checks_cpu_share_independently_of_period() -> io::Result<()> {
     // Use a shorter period than the original, preserving its exact ratio.
@@ -110,7 +126,8 @@ fn checks_cpu_share_independently_of_period() -> io::Result<()> {
     return Ok(());
 }
 
-/// Missing, malformed and ambiguous settings cannot silently fall back to the legacy values.
+/// Missing,
+/// malformed and ambiguous settings cannot silently fall back to the legacy values.
 #[test]
 fn refuses_missing_or_invalid_unit_settings() -> io::Result<()> {
     // Keep the controls valid so only the unit can account for refusal.
