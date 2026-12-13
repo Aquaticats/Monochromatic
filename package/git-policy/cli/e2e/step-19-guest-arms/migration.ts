@@ -157,6 +157,84 @@ function requireLoadedCheckout(checkout: string,): readonly string[] {
 }
 
 /**
+ The path the layout mounts the nested dataset at, inside the checkout, where the page's inventory must find it.
+ */
+const theNestedMountPath: string = `${migrationCheckout}/package/vm-builder-output`;
+
+/**
+ The whole mount table the inventory reads, saved rather than piped because the guest's `sh` has no `pipefail`: a
+ `findmnt` that failed in the page's pipeline would leave `jq` reading nothing and exiting zero.
+ */
+const theMountTablePath: string = '/root/step19-migration-mount-table.json';
+
+/**
+ The file the page's own selection is written to, which the readings below compare against.
+ */
+const theNestedMountsPath: string = '/root/step19-migration-nested-mounts.json';
+
+/**
+ The page's selection as the `jq` program its own line carries, so the readings below cannot disagree with the page.
+ */
+const selectTheCheckoutsMounts: string =
+  '[.filesystems[] | select(.target == $root or (.target | startswith($root + "/")))]';
+
+/**
+ The line this step prints for its inventory, which the driver requires: a step that took no inventory is a failed run.
+ */
+const theNestedMountMarker: string = `STEP19-MIGRATION nested-mount=${migrationNested} at=${theNestedMountPath} type=zfs`;
+
+/**
+ What:
+  The page's inventory of the checkout's nested mounts, taken for the fixture's own nested dataset: the page's corrected
+  selection must answer precisely that dataset's row, and nothing once the dataset is detached.
+ Why:
+  this step's first read asked `findmnt --submounts <checkout>`, which prints no row and exits one when the path is not
+  itself a mount, and the checkout is a folder on the home dataset until the page's own switch, so that read could not
+  name the nested dataset it was asked for and the step that ignored its status reported an inventory it never took.
+  The corrected page filters the whole mount table by path instead
+  (`doc/runbook/zfs-checkout-migration-and-boot-setup.md`, "Record what is there", read at 2026-12-13T16:24:45+00:00),
+  which is the read the design's inventory of nested mounts and required free space, and its "Preserve nested mounts
+  separately", come from (`doc/planning/cli-git-zfs-worktree-design-proposal.md`, "One-time move and checkout boot
+  protection"), and the dataset under the checkout is the one the decision puts under a control of its own
+  (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`, "V4 and V9, nested datasets under the
+  checkout").
+  The layout detaches the nested dataset so the copy never crosses into it, so this step mounts it for the reading,
+  requires its row, and detaches it again, which is the state the copy and its own status comparison need.
+  `jq`, the tool the page's corrected line reads the table with, is installed by this step's own packages line.
+
+ @returns commands that mount the nested dataset, require the corrected selection to answer precisely its row, and
+ answer nothing for the same selection once the dataset is detached
+
+ @example
+ ```ts
+ ...requireTheNestedMountInventory(),
+ ```
+ */
+function requireTheNestedMountInventory(): readonly string[] {
+  return [
+    // The layout detaches the nested dataset before the page's steps so the copy never crosses it, and the page's
+    // inventory is taken with the mounts a machine holds: this mounts it for the reading alone, and detaches it below.
+    `zfs mount ${migrationNested}`,
+    // The page's corrected read of what is there: the whole mount table, which `--submounts` never reached at a path
+    // that is not a mount itself.
+    `findmnt --list --json --output TARGET,SOURCE,FSTYPE > ${theMountTablePath}`,
+    `jq --arg root ${migrationCheckout} '${selectTheCheckoutsMounts}' ${theMountTablePath} > ${theNestedMountsPath}`,
+    `cat ${theNestedMountsPath}`,
+    // Precisely the nested dataset's own row: one mount, at the layout's path, of this fixture's dataset, on ZFS.
+    `jq --exit-status --arg target ${theNestedMountPath} --arg source ${migrationNested} 'length == 1 and .[0].target == $target and .[0].source == $source and .[0].fstype == "zfs"' ${theNestedMountsPath}`,
+    // One character past the nested mount is no mount at all, so a selection that matched more than the path it was
+    // given fails here instead of answering every row the table holds.
+    `jq --exit-status --arg root ${theNestedMountPath}x '[.[] | select(.target == $root or (.target | startswith($root + "/")))] | length == 0' ${theNestedMountsPath}`,
+    `zfs unmount ${migrationNested}`,
+    // The same selection over the table read again with the dataset detached answers nothing: the reading is shown able
+    // to tell a nested mount from none, and the copy finds the tree as the layout left it.
+    `findmnt --list --json --output TARGET,SOURCE,FSTYPE > ${theMountTablePath}`,
+    `jq --exit-status --arg root ${migrationCheckout} '${selectTheCheckoutsMounts} | length == 0' ${theMountTablePath}`,
+    `echo "${theNestedMountMarker}"`,
+  ];
+}
+
+/**
  The environment every step starts with.
  */
 const shellHeader: readonly string[] = [
@@ -183,15 +261,21 @@ const steps: readonly MigrationStep[] = [
     commands: [
       ...requireLoadedCheckout(checkoutPath,),
       ...saveBootPlan,
-      'apt-get --option Acquire::Retries=2 --yes install lsof rsync > /root/step19-migration-packages.log 2>&1',
+      'apt-get --option Acquire::Retries=2 --yes install jq lsof rsync > /root/step19-migration-packages.log 2>&1',
       // The page's step 1: a holder is a session to end first, so a holder stops the page rather than being forced.
       'if lsof +D /home/zfs-step19-migration/Monochromatic > /dev/null 2>&1; then echo "a process holds the checkout"; exit 1; fi',
       'echo "STEP19-MIGRATION no-holder"',
       'git -C /home/zfs-step19-migration/Monochromatic worktree list --porcelain',
-      // `findmnt` exits one when the path holds no submount, which is an answer the page asks for and not a failure.
-      'findmnt --list --output TARGET,SOURCE,FSTYPE --submounts /home/zfs-step19-migration/Monochromatic || true',
+      // The page's inventory of the mounts under the checkout, required to find the fixture's nested dataset itself.
+      ...requireTheNestedMountInventory(),
       `zfs list -H -o name,mountpoint,used,avail -r ${migrationHomeDataset}`,
-      'du --one-file-system --summarize --block-size=1 /home/zfs-step19-migration/Monochromatic',
+      // The page's size estimate: `--apparent-size` counts the bytes the copy reads, where allocation alone answered a
+      // sparse file's 512 bytes for a 1 MiB file (`doc/runbook/zfs-checkout-migration-and-boot-setup.md`, "Estimate how
+      // much data the copy needs to read").
+      `du --one-file-system --summarize --apparent-size --block-size=1 ${migrationCheckout}`,
+    ],
+    markers: [
+      theNestedMountMarker,
     ],
   },
   {
