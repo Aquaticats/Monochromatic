@@ -69,13 +69,16 @@ pub fn current_platform_id() -> String {
 
 /// What:
 /// The rustc target the lock's platform id names,
-/// for the ids whose build a person can make from a checkout,
+/// for the four ids,
 /// or `None`.
 /// Why:
-/// The refusal of a platform with no artifact row names the build that gives this repository's own tools one
-/// (`cargo build --release --target <target>`),
+/// A build made from a checkout is made for the target a platform id names,
 /// and a target spelled from the id by string surgery would be a second naming rule that drifts from the
 /// workflow's own matrix.
+/// No sentence this tool prints names such a build today:
+/// the refusal of a platform with no artifact row sends a `musl` reader to a release whose build job lists the target
+/// (`src/toolchain/install_support/the_artifact_row_of_this_host.rs`),
+/// so this table answers a caller that makes a build itself.
 /// Only the ids this repository builds a program for are here:
 /// a target is a claim about a toolchain,
 /// not a spelling of an id.
@@ -86,8 +89,8 @@ pub fn current_platform_id() -> String {
 /// ```
 pub fn the_rust_target_of(platform: &str) -> Option<&'static str> {
     // What: `match` on the id answers the triple the workflow's matrix names for it.
-    // Why: the four ids and their triples are the workflow's own pair, and one table keeps the printed command and the
-    //  matrix from naming different CPUs.
+    // Why: the four ids and their triples are the workflow's own pair, and one table keeps a build and the matrix from
+    //  naming different CPUs.
     //
     // In TS you'd write (pseudocode):
     // ```ts

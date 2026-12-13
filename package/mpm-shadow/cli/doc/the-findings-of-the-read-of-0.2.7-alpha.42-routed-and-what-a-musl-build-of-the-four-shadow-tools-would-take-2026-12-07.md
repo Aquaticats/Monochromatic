@@ -540,3 +540,51 @@ and neither was named by this task.
   `python3 -I -c 'import json;l=json.load(open("toolchain.lock.json"));t=l["tools"];w=[k for k,v in t.items() if v.get("artifacts")];print(len(w), len([k for k in w if not t[k].get("declaration",t[k]).get("os")]), len(t))'`
   answered `41 34 69`.
   Brief 2 tells the round to confirm the number before it writes it.
+
+## The user-facing correction after the release choice, 2026-12-13
+
+Added at 2026-12-13T07:22:56-05:00.
+Unapproved and non-final:
+the round that wrote it did the work and checked it;
+the owner declares completion.
+
+The release work the section "Release candidates on both Linux architectures at 2026-12-13T00:55:14+00:00"
+describes is still open,
+and no release of the four shadow tools carried a `musl` archive when this section was written.
+What has changed is the advice a reader meets,
+and this is the record of it.
+
+- The four READMEs' "The C library the Linux archive needs" sections said no archive of those tools runs on a
+  `musl` machine because no build job of them names a `musl` target.
+  They now state the two GNU archives' glibc 2.39 floor,
+  the two `musl` platforms a release is to carry static archives for,
+  and the condition that decides a release:
+  a `musl` archive exists only where that release's build job listed the platform's `musl` target,
+  so a release published before its job did carries the GNU archives alone.
+- `the_no_row_refusal` printed a build from a checkout for a `-musl` platform of one of this repository's tools,
+  and the sentence around it said no release of one carries a `musl` archive.
+  It now prints the release condition instead,
+  says that a pin to an older release gives the platform no row,
+  and says why a build in a checkout settles nothing:
+  `install` reads only this tool's version directory.
+  `doc/what-a-platform-with-no-artifact-row-is-told-2026-12-07.md`,
+  section "What the `musl` arm says after the release choice of 2026-12-13",
+  records the arm sentence by sentence.
+- The controls that carry this are
+  `package/mpm-shadow/cli/tests/the_four_shadow_readmes_state_the_c_library_their_linux_archive_needs.rs`
+  and `the_own_tool_on_musl_is_told_its_row_comes_from_a_release_that_lists_one`
+  in `src/toolchain/install_support/the_steps_the_refusal_prints_tests.rs`.
+  The control that failed when a shadow build matrix gained a `musl` target went with the claim it guarded.
+- No target selection,
+  release workflow,
+  version,
+  lock row or build metadata changed with this correction.
+  The `cargo-binstall` comments in `package/mpm-shadow/cli/Cargo.toml` and
+  `package/search-shadow/cli/Cargo.toml` still say releases carry Linux archives for two targets.
+  Those are install metadata and the release round owns them,
+  and this correction named them rather than editing them.
+- The question this choice answers is still open in
+  `doc/handover/questions-for-the-owner.md`,
+  as the bullet "Whether the four shadow tools ship `musl` builds."
+  That file is outside this crate and no round of this correction edited it;
+  the release choice above is the answer it waits for.

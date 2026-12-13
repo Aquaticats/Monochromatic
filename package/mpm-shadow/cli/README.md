@@ -43,13 +43,22 @@ and shadows `mpm` ([Meta Package Manager](https://mpm.run)).
 
 ## The C library the Linux archive needs
 
-The Linux archive of this tool is built on the Ubuntu 24.04 runner of its release job,
-so it is linked against glibc 2.39 and starts on a host with glibc 2.39 or newer,
-and no archive of it runs on a `musl` machine,
-because no build job of it names a `musl` target
+The two GNU Linux archives of this tool (`linux-x64` and `linux-arm64`)
+are built on the Ubuntu 24.04 runners of its release job,
+so they are linked against glibc 2.39 and start on a host with glibc 2.39 or newer
 (`doc/decision/container-base-distro.md`,
 section "Shipped release binaries keep their glibc floor",
 which records `ldd --version` in `docker.io/library/ubuntu:24.04` printing glibc 2.39).
+
+The project decided on 2026-12-13 that releases of this tool also carry static `musl` archives,
+for `linux-x64-musl` and `linux-arm64-musl`,
+beside those GNU archives.
+That release work and its verification are open,
+so a release carries a `musl` archive only where its build job listed that platform's `musl` target:
+a release published before its job did carries the GNU archives alone,
+and none of its archives starts on a `musl` machine
+(`package/mpm-shadow/cli/doc/the-findings-of-the-read-of-0.2.7-alpha.42-routed-and-what-a-musl-build-of-the-four-shadow-tools-would-take-2026-12-07.md`,
+section "Release candidates on both Linux architectures at 2026-12-13T00:55:14+00:00").
 
 ## Design rule: pnpm answers first
 
@@ -591,13 +600,19 @@ or a Java major line such as `21`).
   so it cannot give a platform a name the release does not carry.
   On a platform the lock never records,
   no name a pattern matches gives that platform a row at all.
-- A tool this repository publishes gets one more line.
+- A tool this repository publishes gets one more fact rather than another step.
   Its crates are never compiled from a `cargo:` request,
-  so the step is `cargo build --release --target <target>` for the platform's target in the crate's own folder,
-  and a release of it carries a `musl` archive only where a build job of
-  `.github/workflows/cargo-publish.yml` lists a `musl` target.
-  That build gives the machine the program and does not end the refusal by itself:
-  the entry stays refused until it is edited or deleted.
+  and a release of it carries a `musl` archive only where its build job in
+  `.github/workflows/cargo-publish.yml` listed that platform's `musl` target.
+  The project decided on 2026-12-13 that releases of the four shadow tools carry static `musl` archives
+  for both CPUs,
+  and that release work and its verification are open,
+  so a release published before its job listed the target carries the GNU archives alone:
+  pinning that version gives a `musl` platform no row,
+  while a release that lists the target is the one the version step above installs from.
+  A build from a checkout is no remedy for a missing row:
+  `install` reads only the tool's version directory,
+  so a program built elsewhere leaves the entry refused.
 - The version is the tag without its `v` or `name-v` prefix.
 - `options.tagPrefix` picks one program's releases in a repository that tags several
   (this repository tags `monochromatic-mpm-shadow-v0.2.0`,

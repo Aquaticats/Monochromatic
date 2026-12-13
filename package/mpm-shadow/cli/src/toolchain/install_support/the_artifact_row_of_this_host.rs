@@ -29,9 +29,6 @@ use super::super::cargo_installs::is_repository_published;
 /// Imports `ToolchainError` from the toolchain error module,
 /// the failure a lock with no row for this machine answers with.
 use super::super::error::ToolchainError;
-/// Imports the rustc target a platform id names,
-/// which is the target the build from a checkout is given.
-use super::super::layout::the_rust_target_of;
 /// Imports the route a plan row names,
 /// which decides whether its install reads an artifact row at all.
 use super::super::model::Route;
@@ -262,7 +259,7 @@ fn the_family_the_lock_records() -> &'static str {
 /// the tool and the platform,
 /// the platforms a lock records and the rule that left this row out,
 /// why no other machine and no asset glob settles it,
-/// and the plan edits and the build that do.
+/// and the plan edits that do.
 /// Why:
 /// A person whose platform has no row needs the state named before the steps mean anything,
 /// and each step has to be one a control carries out on a fixture plan and lock;
@@ -280,7 +277,7 @@ fn the_family_the_lock_records() -> &'static str {
 ///   parts.push(`... never from the host the resolution runs on ...`);
 ///   parts.push(`options.asset ... can let a GPU build's name through ... cannot give this platform a name ...`);
 ///   if (LINUX_PLATFORMS.includes(platform)) parts.push(`- update alone ... or name a version ...`);
-///   if (ownTool && isMusl(platform)) parts.push(`- cargo build --release --target ...`);
+///   if (ownTool && isMusl(platform)) parts.push(`- a musl archive comes from a release job that lists the target ...`);
 ///   parts.push(`- set the request and the route together ... or delete the entry ...`);
 ///   parts.push(`- ... needs cargo and cargo-binstall on PATH ... pnpm, uv or go row ...`);
 ///   parts.push(`- a program placed elsewhere ... a new entry beside it ...`);
@@ -447,26 +444,22 @@ fn the_no_row_refusal(
              reads the plan, then run `{update}` and then `{install}`."
         ));
     }
-    if is_recorded
-        && is_musl(platform)
-        && is_repository_published(tool)
-        && the_rust_target_of(platform).is_some()
-    {
-        // What: the build from a checkout, with the target that platform needs and the binary it writes.
-        // Why: a `cargo:` request for one of this repository's crates is run with compiling switched off, and the four
-        //  shadow tools' build jobs list no `musl` target, so no release of one carries a `musl` archive and a checkout
-        //  is the only step that gives a `musl` machine one of those programs.
+    if is_recorded && is_musl(platform) && is_repository_published(tool) {
+        // What: where a `musl` row of one of this repository's tools comes from, for a platform the lock records and
+        //  holds no row for.
+        // Why: a `cargo:` request for one of these crates is run with compiling switched off, and the project decided on
+        //  2026-12-13 that releases of the four shadow tools carry static `musl` archives beside the GNU ones, with the
+        //  release work still open. So a release names one only where its build job listed the target, an older release
+        //  names none, and the version step above is the step that gives the row once a release lists it. A build from a
+        //  checkout is not offered: `install` reads only this tool's version directory, so a program built in a
+        //  checkout's `target` folder leaves the entry refused.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (target !== undefined) parts.push(`... cargo build --release --target ${target} ...`);
+        // parts.push(`- A release carries a \`musl\` archive only where its build job in ${workflow} listed the target ...`);
         // ```
-        let target: &str = the_rust_target_of(platform).expect("the arm above asked for a target");
-        let first_bin: &str = tool.declaration.bins.first().map_or("", String::as_str);
         // What: the file whose build jobs decide whether a release of this repository carries a `musl` archive.
-        // Why: a person who needs that to change has to know which matrix decides it, and a person on a tool whose job
-        //  gains the target has to know the version step becomes the one that works; the path is the repository's own.
-
+        // Why: a person on a pinned release has to know which matrix decides that, and the path is the repository's own.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -474,13 +467,12 @@ fn the_no_row_refusal(
         // ```
         let workflow: &str = ".github/workflows/cargo-publish.yml";
         lines.push(format!(
-            "- Build it from a checkout of this repository: a `cargo:` request for one of this repository's crates \
-             never compiles, so the program comes from a build. Run `cargo build --release --target {target}` in the \
-             crate's own folder of a checkout, which writes `target/{target}/release/{first_bin}`. A release carries a \
-             `musl` archive only where one of this repository's build jobs in {workflow} lists a `musl` target: where \
-             no job does, this build is how the machine gets the program and the version step above is not, and where \
-             one does, that version step is. The entry stays refused until it is edited or deleted, so this build \
-             gives the machine the program and does not end the refusal by itself."
+            "- This repository's shadow tools are never compiled from a `cargo:` request, and a release of this tool \
+             carries a `musl` archive only where its build job in {workflow} listed that platform's `musl` target: a \
+             release published before its job did carries the GNU archives alone, so pinning that version gives \
+             {platform} no row, while a release that lists the target is the one the version step above installs from. \
+             A build from a checkout leaves this entry refused, because `install` reads only this tool's version \
+             directory."
         ));
     }
     // What: the plan edits that do end this entry's refusal, the fields each one sets, and what a registry request
