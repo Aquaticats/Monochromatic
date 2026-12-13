@@ -160,7 +160,6 @@ pub(super) fn first_pass(
         .iter()
         .filter(|tool| return !is_left_out(only, &tool.id));
     let mut lists = ReleaseLists::for_tools(selected);
-    let client = ctx.http.for_parallel_lookups();
     let mut slots: Vec<Option<Resolved>> = plan.iter().map(|_| return None).collect();
     let mut groups: BTreeMap<Registry, Vec<(String, Lookup)>> = BTreeMap::new();
     let mut ordinary: Vec<Lookup> = Vec::new();
@@ -183,13 +182,14 @@ pub(super) fn first_pass(
             locked,
             slot,
         };
-        if client.is_none() || matching_pin(tool, locked).is_some() {
+        if matching_pin(tool, locked).is_some() {
             ordinary.push(job);
             continue;
         }
         let (registry, name) = match tool.request.origin() {
             Origin::Npm(name) => (Registry::Npm, name),
-            Origin::Cargo(name) => (Registry::Crates, name),
+            // An exact crate is locked as written, even when it was absent from the lock.
+            Origin::Cargo(name) if tool.request.range == "latest" => (Registry::Crates, name),
             Origin::Pipx(name) => (Registry::PyPi, name),
             _ => {
                 ordinary.push(job);
@@ -198,21 +198,26 @@ pub(super) fn first_pass(
         };
         groups.entry(registry).or_default().push((name, job));
     }
+    // Asking the HTTP client to share its runtime can reserve a DNS thread.
+    // Never reserve one for local pins or for a pass that has no reads to overlap.
     let has_ordinary = !ordinary.is_empty();
-    let on_caller = || {
-        for job in ordinary {
-            *job.slot = Some(resolve_one(ctx, job.tool, job.locked, &mut lists));
-        }
-    };
-    match client {
-        Some(http) => run_groups(http, groups, on_caller, has_ordinary),
-        None => on_caller(),
+    if !groups.is_empty()
+        && (groups.len() > 1 || has_ordinary)
+        && let Some(http) = ctx.http.for_parallel_lookups()
+    {
+        let on_caller = || {
+            for job in ordinary {
+                *job.slot = Some(resolve_one(ctx, job.tool, job.locked, &mut lists));
+            }
+        };
+        run_groups(http, groups, on_caller, has_ordinary);
     }
     let mut results: Vec<Resolved> = Vec::with_capacity(plan.len());
     for (tool, slot) in plan.iter().zip(slots) {
         match slot {
             Some(answer) => results.push(answer),
-            // A refused spawn never ran the worker. No completed or failed request is repeated.
+            // Serial clients and refused starts both leave their slots untouched.
+            // No completed or failed request is repeated.
             None => results.push(resolve_one(
                 ctx,
                 tool,
