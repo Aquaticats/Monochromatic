@@ -35,8 +35,7 @@ pub mod git_retry_schedule_for_lock_files;
 #[path = "lock_metadata_arm.rs"]
 pub(crate) mod lock_metadata_arm;
 
-/// The next bounded listing when only process records are being cleaned up.
-#[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+/// Bounded names on one open directory and a saved position only for cleanup.
 mod next_holder_records_for_cleanup;
 
 /// What the wrapper's records of the processes it started say about a lock's holder.

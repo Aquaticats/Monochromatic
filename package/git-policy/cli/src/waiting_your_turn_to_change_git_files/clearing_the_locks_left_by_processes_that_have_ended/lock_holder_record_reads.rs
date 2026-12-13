@@ -26,11 +26,15 @@
 //! const identity = recordedIdentity(commonDir, pid); const gone = provenGone(commonDir, pid); sweep(commonDir, pidsInUse);
 //! ```
 
-/// Reading a small file without following a link and without waiting on a pipe.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
-    SMALL_FILE_LIMIT,
-    read_plain_file,
+use super::next_holder_records_for_cleanup::{Reading, listed_records};
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::{
+    entries_of_one_open_folder::{open_folder, open_entry_for_reading, read_entry_bytes},
+    publishing_entries_in_one_open_folder::remove_entry,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT;
+use rustix::fs::{statat, AtFlags, FileType};
+use std::fs::File;
+use std::ffi::OsString;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
     HolderState,
     holder_state,
@@ -43,11 +47,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
 };
 /// The one judgement of a holder the commit service's marker also uses.
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
-/// `Path` and `PathBuf` are borrowed and owned filesystem paths.
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::Path;
 
 /// How many entries of the record folder one reading lists,
 /// which is also the most records one pass reads and the most one pass can sweep.
@@ -108,28 +108,14 @@ fn holders_of(text: &str) -> Vec<(i64, String)> {
     return holders;
 }
 
-/// What:
-///  The regular names in the first bounded listing,
-///  in file system order.
-/// Why:
-///  Lock decisions always start at the beginning.
-///  In issue 6923 each lock-taking command made thousands of calls to list the whole folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const first = list(folder).take(limit).filter(isFile);
-/// ```
-fn first_names(folder: &Path) -> Vec<std::ffi::OsString> {
-    let Ok(entries) = std::fs::read_dir(folder) else {
-        return Vec::new();
-    };
-    let mut names: Vec<std::ffi::OsString> = Vec::new();
-    for entry in entries.take(MOST_ENTRIES_READ).flatten() {
-        if entry.file_type().is_ok_and(|kind| return kind.is_file()) {
-            names.push(entry.file_name());
-        }
-    }
-    return names;
+/// One record in a specific open directory.
+struct HolderRecord {
+    /// A single name from that directory's own listing.
+    name: OsString,
+    /// The file number at listing time distinguishes a replacement already at this name.
+    inode: u64,
+    /// A writer with no parseable line never enters the removal set.
+    holders: Vec<(i64, String)>,
 }
 
 /// What:
@@ -145,16 +131,17 @@ fn first_names(folder: &Path) -> Vec<std::ffi::OsString> {
 /// const records = names.sort().flatMap(readPlainHolderRecord);
 /// ```
 fn records_of(
-    folder: &Path,
-    mut names: Vec<std::ffi::OsString>,
-) -> Vec<(PathBuf, Vec<(i64, String)>)> {
+    folder: &File,
+    mut names: Vec<(OsString, u64)>,
+) -> Vec<HolderRecord> {
     names.sort();
-    let mut records: Vec<(PathBuf, Vec<(i64, String)>)> = Vec::new();
-    for name in names {
-        let path: PathBuf = folder.join(name);
-        // A record is read as a plain file: a pipe planted at its name would hold the reader, and the bound above says what one
-        //  read may take.
-        let Ok(bytes) = read_plain_file(path.as_path(), RECORD_LIMIT) else {
+    let mut records: Vec<HolderRecord> = Vec::new();
+    for (name, inode) in names {
+        // This read stays under the same directory and never waits for a pipe or follows a link.
+        let Ok(mut file) = open_entry_for_reading(folder, &name) else {
+            continue;
+        };
+        let Ok(bytes) = read_entry_bytes(&mut file, RECORD_LIMIT) else {
             continue;
         };
         let text: std::borrow::Cow<'_, str> = String::from_utf8_lossy(bytes.as_slice());
@@ -165,7 +152,11 @@ fn records_of(
         //  explainable holder, so a record kept here with nobody in it would be unlinked: the record of a holder that
         //  still runs would go, and the proof of that holder's lock could never come back. So the reading leaves it out.
         if !holders.is_empty() {
-            records.push((path, holders));
+            records.push(HolderRecord {
+                name,
+                inode,
+                holders,
+            });
         }
     }
     return records;
@@ -187,7 +178,7 @@ fn records_of(
 ///  The folder is read once per pass even when it does not exist,
 ///  which is the one failed lookup a repository that holds no lock pays.
 ///  The read takes a window of the folder's names and not the whole folder,
-///  and the sweep is what moves the window on,
+///  and only a pass without a lock to judge resumes cleanup at its saved position,
 ///  because a pass that walked the whole folder cost a command whatever the folder held (issue 6923).
 ///
 /// In TS you'd write (pseudocode):
@@ -195,15 +186,42 @@ fn records_of(
 /// const records = RecordedHolders.read(commonDir); records.identitiesOf(42); records.provedGone(42);
 /// ```
 pub(crate) struct RecordedHolders {
-    /// Every record one reading listed that names a holder,
-    ///  with the holders it names,
-    ///  in file-name order,
-    ///  and a record that names nobody is left out,
-    ///  because a writer has one between its create and its first line.
-    records: Vec<(PathBuf, Vec<(i64, String)>)>,
+    /// Hold this descriptor through cleanup so a rename cannot redirect a later removal.
+    folder: Option<File>,
+    /// Records with at least one holder in file-name order.
+    records: Vec<HolderRecord>,
 }
 
 impl RecordedHolders {
+    /// What:
+    ///  A bounded reading anchored to the directory used for every later file operation.
+    /// Why:
+    ///  A link to another directory supplies no evidence.
+    ///  A failed open cannot fall back to reading an unverified path.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const folder = openFolderNoFollow(path); return {folder, records: readFrom(folder, purpose)};
+    /// ```
+    fn in_folder(
+        common_dir: &Path,
+        purpose: Reading,
+    ) -> Self {
+        let path = folder_of(common_dir);
+        let Ok(folder) = open_folder(path.as_path()) else {
+            return Self {
+                folder: None,
+                records: Vec::new(),
+            };
+        };
+        let names = listed_records(&folder, MOST_ENTRIES_READ, purpose).unwrap_or_default();
+        let records = records_of(&folder, names);
+        return Self {
+            folder: Some(folder),
+            records,
+        };
+    }
+
     /// What:
     ///  The first reading of `common_dir` for a lock decision.
     /// Why:
@@ -215,10 +233,7 @@ impl RecordedHolders {
     /// RecordedHolders.read(commonDir); // { records: [...] }
     /// ```
     pub(crate) fn read(common_dir: &Path) -> Self {
-        let folder: PathBuf = folder_of(common_dir);
-        return Self {
-            records: records_of(folder.as_path(), first_names(folder.as_path())),
-        };
+        return Self::in_folder(common_dir, Reading::LockProof);
     }
 
     /// What:
@@ -233,19 +248,7 @@ impl RecordedHolders {
     /// const records = RecordedHolders.forCleanupOnly(commonDir);
     /// ```
     pub(crate) fn for_cleanup_only(common_dir: &Path) -> Self {
-        #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
-        {
-            let folder: PathBuf = folder_of(common_dir);
-            if let Some(names) = super::next_holder_records_for_cleanup::next_names(
-                folder.as_path(),
-                MOST_ENTRIES_READ,
-            ) {
-                return Self {
-                    records: records_of(folder.as_path(), names),
-                };
-            }
-        }
-        return Self::read(common_dir);
+        return Self::in_folder(common_dir, Reading::Cleanup);
     }
 
     /// What:
@@ -266,8 +269,8 @@ impl RecordedHolders {
         pid: i64,
     ) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
-        for (_, holders) in &self.records {
-            for (holder, identity) in holders {
+        for record in &self.records {
+            for (holder, identity) in &record.holders {
                 if *holder == pid && !found.contains(identity) {
                     found.push(identity.clone());
                 }
@@ -315,9 +318,12 @@ impl RecordedHolders {
         &self,
         pids_in_use: &[i64],
     ) {
-        for (path, holders) in &self.records {
+        let Some(folder) = self.folder.as_ref() else {
+            return;
+        };
+        for record in &self.records {
             let mut explainable: bool = false;
-            for (pid, identity) in holders {
+            for (pid, identity) in &record.holders {
                 if pids_in_use.contains(pid)
                     || holder_state(Some(&(*pid, identity.clone()))) != HolderState::Gone
                 {
@@ -328,7 +334,16 @@ impl RecordedHolders {
             if explainable {
                 continue;
             }
-            let _removed = std::fs::remove_file(path.as_path());
+            // The file may have been replaced since the reading. Retain any uncertain or changed name.
+            // A process could still replace the same name between this check and unlinkat.
+            let Ok(current) = statat(folder, &record.name, AtFlags::SYMLINK_NOFOLLOW) else {
+                continue;
+            };
+            if current.st_ino == record.inode
+                && FileType::from_raw_mode(current.st_mode) == FileType::RegularFile
+            {
+                let _removed = remove_entry(folder, &record.name);
+            }
         }
     }
 }

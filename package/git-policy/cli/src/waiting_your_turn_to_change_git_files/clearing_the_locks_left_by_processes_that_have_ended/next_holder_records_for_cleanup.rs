@@ -1,5 +1,5 @@
 //! What:
-//!  The next bounded listing of the wrapper's process records when there is no Git lock to judge.
+//!  One bounded listing of holder records in the folder a pass has already opened.
 //! Why:
 //!  On the checkout of issue 6923 the first reading held only records from another machine.
 //!  None could be removed,
@@ -9,29 +9,31 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const names = nextNames(folder, limit) ?? firstNames(folder, limit);
+//! const records = readGroup(openFolder, limit, forCleanup);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
 use rustix::fs::{
     AtFlags,
     Dir,
     DirEntry,
     FileType,
+    statat,
+};
+#[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+use rustix::fs::{
     XattrFlags,
     fgetxattr,
     fremovexattr,
     fsetxattr,
-    statat,
 };
 use std::ffi::OsString;
 use std::fs::File;
 use std::os::unix::ffi::OsStringExt;
-use std::path::Path;
 
 /// A hint on the open record directory itself,
 /// so replacing the directory starts a fresh scan.
 /// The value is the kernel's opaque position as a little-endian signed integer.
+#[cfg(all(target_os = "linux", target_pointer_width = "64"))]
 const NEXT_ENTRY: &str = "user.monochromatic.lock-holder-offset";
 
 /// What:
@@ -45,6 +47,7 @@ const NEXT_ENTRY: &str = "user.monochromatic.lock-holder-offset";
 /// ```ts
 /// const resumed = position > 0 && seek(folder, position);
 /// ```
+#[cfg(all(target_os = "linux", target_pointer_width = "64"))]
 fn resume(
     folder: &File,
     entries: &mut Dir,
@@ -85,36 +88,47 @@ fn is_regular(
     }
 }
 
+/// Which use of a listing permits a nonzero starting position.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(super) enum Reading {
+    /// All records used to judge a lock come from the first bounded group.
+    LockProof,
+    /// With no lock to judge a pass may start at the saved position.
+    Cleanup,
+}
+
 /// What:
-///  At most `limit` directory entries,
-///  with the next cleanup starting after the last one seen.
+///  Regular names and their inode numbers in a bounded listing of the open record directory.
 /// Why:
-///  One attribute write replaces the hint without a shared lock or a temporary file.
-///  A competing pass can repeat a window.
-///  A crash after publication can skip one until wraparound.
-///  Neither case changes which holders must be proved gone.
+///  The directory handle keeps the reading and removal together if the folder moves.
+///  An inode check can also recognize a name already reused inside that folder.
+///  Only a cleanup reading may move the position.
+///  Competing passes can repeat work.
+///  A crash can leave a group until the next traversal.
 ///  Unsupported attributes leave the first reading available.
-///  A short resumed listing ends the cycle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const entries = listAfterSavedPosition(folder, limit);
-/// savePosition(folder, entries.length === limit ? entries.at(-1).next : undefined);
-/// return entries.filter(isRegular).map(nameOf);
+/// const entries = listFrom(openFolder, forCleanup ? savedPosition : start, limit);
+/// if (forCleanup) savePosition(entries.length === limit ? entries.at(-1).next : undefined);
 /// ```
-pub(super) fn next_names(
-    path: &Path,
+pub(super) fn listed_records(
+    folder: &File,
     limit: usize,
-) -> Option<Vec<OsString>> {
-    let folder: File = open_folder(path).ok()?;
-    let mut entries: Dir = Dir::read_from(&folder).ok()?;
-    let resumed: bool = resume(&folder, &mut entries);
-    let mut names: Vec<OsString> = Vec::new();
+    purpose: Reading,
+) -> Option<Vec<(OsString, u64)>> {
+    let mut entries: Dir = Dir::read_from(folder).ok()?;
+    #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+    let resumed: bool = purpose == Reading::Cleanup && resume(folder, &mut entries);
+    #[cfg(not(all(target_os = "linux", target_pointer_width = "64")))]
+    let _always_the_first_group = purpose;
+    let mut names: Vec<(OsString, u64)> = Vec::new();
     let mut remaining: usize = limit;
     while remaining != 0 {
         let Some(Ok(entry)) = entries.read() else {
+            #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
             if resumed {
-                let _cleared = fremovexattr(&folder, NEXT_ENTRY);
+                let _cleared = fremovexattr(folder, NEXT_ENTRY);
             }
             break;
         };
@@ -123,12 +137,13 @@ pub(super) fn next_names(
             continue;
         }
         remaining -= 1;
-        if is_regular(&folder, &entry) {
-            names.push(OsString::from_vec(bytes.to_vec()));
+        if is_regular(folder, &entry) {
+            names.push((OsString::from_vec(bytes.to_vec()), entry.ino()));
         }
-        if remaining == 0 {
+        #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+        if remaining == 0 && purpose == Reading::Cleanup {
             let _saved = fsetxattr(
-                &folder,
+                folder,
                 NEXT_ENTRY,
                 &entry.offset().to_le_bytes(),
                 XattrFlags::empty(),
@@ -138,7 +153,32 @@ pub(super) fn next_names(
     return Some(names);
 }
 
+/// What:
+///  The cleanup listing in directory order for its controls.
+/// Why:
+///  The controls advance a position on one open and check it from another.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const names = readGroup(open(path), limit, cleanup).map(entry => entry.name);
+/// ```
+#[cfg(all(test, target_os = "linux", target_pointer_width = "64"))]
+pub(super) fn next_names(
+    path: &std::path::Path,
+    limit: usize,
+) -> Option<Vec<OsString>> {
+    use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
+    let folder = open_folder(path).ok()?;
+    let names = listed_records(&folder, limit, Reading::Cleanup)?;
+    return Some(
+        names
+            .into_iter()
+            .map(|(name, _inode)| return name)
+            .collect(),
+    );
+}
+
 /// The positions from interrupted or concurrent cleanup and the names the listing must skip.
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux", target_pointer_width = "64"))]
 #[path = "next_holder_records_for_cleanup_tests.rs"]
 mod tests;

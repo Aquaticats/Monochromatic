@@ -8,7 +8,8 @@
 //! expect(remainingAfterTheLastRecord).toEqual([]);
 //! ```
 
-use super::{NEXT_ENTRY, XattrFlags, fgetxattr, fsetxattr, next_names, open_folder};
+use super::{NEXT_ENTRY, XattrFlags, fgetxattr, fsetxattr, next_names};
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::ffi::OsString;
