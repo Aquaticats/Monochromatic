@@ -158,6 +158,30 @@ Removing only the close on the disposable worker made the dash test fail.
 The listing showed `3 -> pipe:[189489453]` and `4 -> /proc/1114/fd`.
 The worker restored the source and checked it against Git.
 
+## Which library tests actually ran at 2026-12-13T07:22:09+00:00
+
+Codex matched nextest names for the restored source at `dba039fa15`.
+The debug build and release Clippy passed on the worker.
+The library suite selected 1,476 tests and skipped 30.
+Across the following runs every selected name has a passing result.
+
+- In Kubernetes 1,283 passed and 193 failed.
+  The pod had no delegated scope.
+  Its image also lacked dash, strace and a machine identity.
+- Under the Ubuntu user manager, 163 of 171 scope tests passed.
+  The eight others included five needing a C compiler.
+- The workstation passed those eight tests and the other 22 failures from the pod.
+  A disposable home, a private runtime directory and the real user manager supplied the required facilities.
+  The Ubuntu and workstation runs consumed the same archive,
+  SHA-256 `7101c59e0b752941ddf5eeb34c574945c78e572e73a009bae1c327c5624a0dc7`.
+
+Two passing names also printed `cargo-shadow tests: not run` in the pod.
+Ubuntu exercised the real dash control in the 15-test run.
+The other control in `src/lean_proc_scan_tests.rs` deliberately withholds every usable directory.
+Its `should_panic` assertion checks that exact message.
+This count covers the selected library tests only.
+It excludes the 30 skipped entries and separate integration binaries.
+
 [capture]: cargo-check-before-and-after-the-dash-fix-on-ubuntu-2026-12-13.json
 [original]: the-scope-starts-mark-and-the-descriptor-a-posix-shell-can-name-2026-12-01.md
 [free]: the-mark-takes-a-descriptor-the-process-does-not-hold-2026-12-02.md
