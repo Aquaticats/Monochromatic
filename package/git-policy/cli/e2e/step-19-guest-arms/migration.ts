@@ -376,7 +376,7 @@ const steps: readonly MigrationStep[] = [
       `rm --force ${checkoutRecord}`,
       `${installedProgram} monochromatic-git-policy-cli zfs-root record-checkout --checkout ${migrationCheckout}`,
       `cat ${checkoutRecord}`,
-      `zfs set canmount=noauto ${migrationNested}`,
+      `test "$(zfs get -H -o value canmount ${migrationNested})" = noauto`,
       `zfs get -H -o property,value canmount,mountpoint ${migrationNested}`,
       'echo "STEP19-MIGRATION root-files=written"',
     ],
@@ -616,7 +616,10 @@ export async function layOutTheDisposableHome({
       `git -C ${migrationCheckout} add tracked.txt`,
       `git -C ${migrationCheckout} -c user.name=step19 -c user.email=step19@example.invalid commit --quiet -m 'the tree the migration moves'`,
       `git -C ${migrationCheckout} worktree add --quiet --detach .claude/worktrees/linked`,
-      `zfs create -o mountpoint=${migrationCheckout}/package/vm-builder-output ${migrationNested}`,
+      // Reloading the boot plan can start zfs-mount.service between layout and inventory.
+      // Only an explicit mount should bring this fixture back after the initial unmount.
+      `zfs create -o canmount=noauto -o mountpoint=${theNestedMountPath} ${migrationNested}`,
+      `zfs mount ${migrationNested}`,
       `printf 'the nested dataset answers\\n' > ${migrationCheckout}/package/vm-builder-output/cli-output.txt`,
       // The nested dataset is unmounted before the page's steps, because the copy must not cross into it and the page's
       // own V4 answer mounts it again by a unit ordered after the gate.

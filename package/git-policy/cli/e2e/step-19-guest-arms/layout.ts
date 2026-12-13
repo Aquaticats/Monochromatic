@@ -166,7 +166,10 @@ export async function guestLayout({
     `sync ${fixtureRoot}/pool.img ${fixtureRoot}/checkout-key`,
     // The cachefile is the one the release's own `zfs-import-cache.service` reads, so a boot imports this pool without a
     // person naming it.
-    `zpool create -o cachefile=${poolCacheFile} -O mountpoint=none ${pool} ${fixtureRoot}/pool.img`,
+    // The cached image can expose /etc/zfs at the recipe's installation prefix.
+    // The same inode named by two cache paths was left empty during pool creation.
+    `cache_path=$(readlink --canonicalize ${poolCacheFile})`,
+    `zpool create -o cachefile="$cache_path" -O mountpoint=none ${pool} ${fixtureRoot}/pool.img`,
     `zfs create -o mountpoint=none ${pool}/ROOT`,
     `zfs create -o mountpoint=none ${pool}/ROOT/home`,
     // The checkout dataset carries the project's own `snapdir` value (2026-11-23) and the key of the encrypted pool's
