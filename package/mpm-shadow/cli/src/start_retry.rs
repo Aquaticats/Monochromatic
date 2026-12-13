@@ -77,15 +77,9 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// How long refused starts may pause in total,
 /// for the cause that is a host at its process or its task limit.
 /// Why:
-/// Neither a measurement nor an owner decision stands beside this figure:
-/// no run here measured how long an honest start stays refused for lack of processes,
-/// because producing that state means putting this host at its limit,
-/// and a run may not add that load,
-/// and no owner answer names five seconds.
-/// It is the budget the released tool shipped,
-/// kept unchanged while the busy file's cause was given terms of its own from the owner's answer of 2026-11-30,
-/// and what does stand beside it is the owner's rule that nothing waits without end:
-/// a budget is what keeps a refusal from becoming a wait with no end at all.
+/// On 2026-12-13 the project chose to keep five seconds for Git and mpm.
+/// Reassess when a real refusal supplies timing and limit evidence.
+/// See `doc/decision/five-seconds-for-a-process-start-refused-by-the-system.md`.
 /// What it gives up:
 /// a start refused by a host that stays at its limit for longer than this is explained at once,
 /// and the message cannot tell that host from one that would have answered a moment later.

@@ -41,6 +41,10 @@ use std::time::{
 
 /// How long a refused start may wait in total,
 /// summed over its pauses.
+///
+/// On 2026-12-13 the project chose to keep five seconds for Git and mpm.
+/// Reassess when a real refusal supplies timing and limit evidence.
+/// See `doc/decision/five-seconds-for-a-process-start-refused-by-the-system.md`.
 pub const START_RETRY_BUDGET: Duration = Duration::from_secs(5);
 
 /// The first pause after a refusal.
