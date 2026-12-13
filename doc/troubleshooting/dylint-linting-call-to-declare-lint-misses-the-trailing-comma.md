@@ -39,6 +39,31 @@ mise run //package/git-policy/cli:native:clippy:test-only-switches
   The other rules still identified line breaks in changed Rust comments,
   and Codex checked those edits again.
 
+## A second compiler change at 2026-12-13T06:10:27+00:00
+
+Codex ran the package build on `nightly-2026-12-11` and reproduced the error at `lib.rs:322:69`.
+The compiler now points to `rustc_lint_defs/src/lib.rs:722:74` for the missing comma.
+The check remains incomplete and unapproved.
+
+Commits `206ae28a86` and `38b37c6261` tried a local change to the plugin.
+Separating registration from declaration exposed `error[E0614]` at the two calls in
+`package/linter/monochromatic-lint-closure/src/placement.rs` on lines 193 and 195.
+`Ty::kind()` returns the function identifier by value on this nightly.
+Dropping the dereferences let the experimental build finish.
+The formatter still flagged the declaration.
+The unit tests passed, and Codex stopped the compiler driver build during the UI test.
+That test exited with an error and supplied no verdict on the rule.
+
+The [choice to wait for Dylint][wait]
+rules out shipping that local patch.
+Commit `61188628d8` restored the plugin.
+Codex compared its directory with `1599d8dafd`, removed the experimental debug libraries
+and their dependency file after checking their hashes, then ran the package build again.
+It exited 101 on the macro and left the debug libraries absent.
+When upstream fixes registration, check both call sites and run the UI test against that build.
+
+[wait]: ../planning/monochromatic-lint-who-provides-the-dylint-driver-and-what-a-skipped-rule-returns.md
+
 ## Limits and upstream status
 
 The [toolchain decision](../decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md)
