@@ -92,7 +92,9 @@ Stop if its previous state or the ownership of any changed file is unknown.
     A fresh installation must restore the generated dependency before relying on automatic reconciliation.
 
 The guest's verified withdrawal left the checkout mounted and `Upholds=` empty.
-Both services reached `inactive`, `dead`, `success`.
+Both services reached `inactive`,
+`dead`,
+`success`.
 The first attempt alone included a job listing.
 A stop on its own leaves the continuous dependency intact.
 Disabling the propagation service does not withdraw that dependency.
