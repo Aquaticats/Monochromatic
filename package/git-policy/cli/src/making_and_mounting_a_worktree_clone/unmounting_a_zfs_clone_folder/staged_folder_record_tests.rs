@@ -16,6 +16,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_error::StagedFolderRefusal;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_identity::StagedFolderIdentity;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_record::{
+    read_record_from,
     read_record_text,
     write_record,
 };
@@ -53,6 +54,31 @@ fn record() -> StagedFolderRecord {
 }
 
 /// The whole record survives its own encoding.
+#[test]
+fn cleanup_checks_the_writer_mode_and_link_count_on_the_open_record() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("trusted-staging-record");
+    let cache = std::fs::File::open(&root).expect("open the cache");
+    let path = root.join(super::staging_record_name(guid()));
+    let uid = rustix::process::geteuid().as_raw();
+    let read = || return read_record_from(&cache, guid(), Some(uid));
+    assert_eq!(read(), Ok(None));
+    write_record(&cache, &record()).expect("write the record");
+    assert_eq!(read(), Ok(Some(record().encode())));
+    assert!(read_record_from(&cache, guid(), Some(uid.wrapping_add(1))).is_err());
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o666))
+        .expect("open permissions");
+    assert!(read().is_err());
+    write_record(&cache, &record()).expect("replace the record");
+    assert_eq!(read(), Ok(Some(record().encode())));
+    std::fs::hard_link(&path, root.join("another-name")).expect("link the record");
+    assert!(read().is_err());
+    assert_eq!(
+        read_record_text(&cache, guid()),
+        Ok(Some(record().encode()))
+    );
+}
+
 #[test]
 fn one_record_survives_its_encoding() {
     let written: StagedFolderRecord = record();

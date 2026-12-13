@@ -32,7 +32,7 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_record_text::StagedFolderRecord;
 use std::ffi::OsString;
 use std::io::Write;
-use std::os::unix::fs::PermissionsExt as _;
+use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
 
 /// The record under the account's cache must remain readable after the root handler exits.
 /// See "The staged-folder record" in `doc/planning/cli-git-zfs-staging-under-cache-design.md`.
@@ -141,6 +141,17 @@ pub fn read_record_text(
     cache: &std::fs::File,
     guid: DatasetGuid,
 ) -> Result<Option<String>, StagedFolderRefusal> {
+    return read_record_from(cache, guid, None);
+}
+
+/// A report can describe a record with uncertain provenance. Deleting
+/// anything on its authority needs the handler's writer and file mode on
+/// the very descriptor whose contents are read, even in a user-owned cache.
+pub(super) fn read_record_from(
+    cache: &std::fs::File,
+    guid: DatasetGuid,
+    writer: Option<u32>,
+) -> Result<Option<String>, StagedFolderRefusal> {
     let name: OsString = OsString::from(staging_record_name(guid));
     let file: std::fs::File =
         match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_file_at(cache, name.as_os_str()) {
@@ -159,6 +170,22 @@ pub fn read_record_text(
             reason: error.to_string(),
         };
     })?;
+    if let Some(uid) = writer
+        && (!facts.is_file()
+            || facts.uid() != uid
+            || facts.nlink() != 1
+            || facts.mode() & 0o7777 != STAGED_RECORD_MODE)
+    {
+        return Err(StagedFolderRefusal::Unreadable {
+            path: name.to_string_lossy().to_string(),
+            reason: format!(
+                "cleanup needs a single plain file from user ID {uid} with mode {STAGED_RECORD_MODE:04o}. Found owner {}, mode {:04o} and {} links",
+                facts.uid(),
+                facts.mode() & 0o7777,
+                facts.nlink()
+            ),
+        });
+    }
     if facts.len() > MAXIMUM_RECORD_BYTES {
         return Err(StagedFolderRefusal::TooLarge {
             bytes: facts.len(),
