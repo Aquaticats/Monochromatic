@@ -371,18 +371,13 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "system",
     ),
     (
-        "removing_a_worktree_clone_and_settling_what_it_leaves/cancelling_a_zfs_clone_removal/the_staged_state.rs",
-        1,
-        "system",
-    ),
-    (
         "removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/unmount_request.rs",
         1,
         "system",
     ),
     (
         "making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/staging_calls.rs",
-        3,
+        1,
         "system",
     ),
     (
