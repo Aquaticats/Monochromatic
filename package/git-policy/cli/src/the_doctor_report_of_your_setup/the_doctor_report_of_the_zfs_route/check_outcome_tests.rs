@@ -61,7 +61,7 @@ fn an_unknown_line_carries_the_reason() {
 /// so one report line names one check.
 #[test]
 fn every_check_name_is_unique() {
-    let checks: [Check; 43] = [
+    let checks: [Check; 44] = [
         Check::Device,
         Check::Abi,
         Check::Pool,
@@ -89,6 +89,7 @@ fn every_check_name_is_unique() {
         Check::UnresolvedRequests,
         Check::StagingFolder,
         Check::StagingBindPropagation,
+        Check::StagingClaims,
         Check::CloneState,
         Check::Registration,
         Check::ManagedLock,

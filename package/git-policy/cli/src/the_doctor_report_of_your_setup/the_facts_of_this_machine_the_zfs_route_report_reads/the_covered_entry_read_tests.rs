@@ -123,8 +123,10 @@ fn the_gathered(
     // What:     the reads the gather takes: the fixture's places and readers beside the scripted pool and the stated
     //           entry.
     // Why:      One value states every seam, so no read of these controls reaches this machine's pool, store or mounts.
+    let common: PathBuf = fixture.common();
     let reads: TheMachinesReads<'_> = TheMachinesReads {
         places: &fixture.places,
+        common: common.as_path(),
         pool,
         mounts,
         entry,

@@ -93,7 +93,10 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 };
 /// One borrowed path,
 /// which a planned file's own name is compared through.
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The prefix every line of the route's section carries with its check's name,
 /// so a control finds the one line it judges.
@@ -218,8 +221,10 @@ fn the_service_unit_line(
     let entry: AStatedEntry = AStatedEntry::stating(the_underlays_own(this_account()));
     // What:     the reads the gather takes: the fixture's places and readers beside the scripted pool.
     // Why:      One value states every seam, so no read of this control reaches this machine's pool, store or mounts.
+    let common: PathBuf = fixture.common();
     let reads: TheMachinesReads<'_> = TheMachinesReads {
         places: &fixture.places,
+        common: common.as_path(),
         pool,
         mounts: &mounts,
         entry: &entry,

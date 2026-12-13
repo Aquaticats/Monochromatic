@@ -93,6 +93,8 @@ pub enum Check {
     StagingFolder,
     /// The staging bind's propagation.
     StagingBindPropagation,
+    /// The repository's staging claims and the staged forms no claim describes.
+    StagingClaims,
     /// What one managed slot is:
     /// the clone mounted at it,
     /// unmounted from it,
@@ -169,6 +171,7 @@ impl Check {
             Check::UnresolvedRequests => "unresolved-requests",
             Check::StagingFolder => "staging-folder",
             Check::StagingBindPropagation => "staging-bind-propagation",
+            Check::StagingClaims => "staging-claims",
             Check::CloneState => "clone-state",
             Check::Registration => "registration",
             Check::ManagedLock => "managed-lock",

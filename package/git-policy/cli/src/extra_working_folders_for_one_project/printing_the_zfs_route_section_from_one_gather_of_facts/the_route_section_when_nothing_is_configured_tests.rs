@@ -83,7 +83,10 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::CloneObjectFacts;
 /// A borrowed path,
 /// which the fixture's own root is handed in as.
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  The one word this control writes where the fixture's own folder stands,
@@ -153,6 +156,7 @@ const THE_SECTION: &str = concat!(
     "zfs: unresolved-requests: pass: 0 clone request(s) are each answered by a receipt of this boot\n",
     "zfs: staging-folder: pass: no staging folder stands under <the fixture>/home/.cache\n",
     "zfs: staging-bind-propagation: pass: no staging bind is live\n",
+    "zfs: staging-claims: pass: no staging claim stands under <the fixture>/checkout/.git/monochromatic-git-policy-cli-worktree-copy/staging\n",
     "zfs: cancel-command: pass: the cancel command is built: `usage: git monochromatic-git-policy-cli cancel-worktree-removal <slot>`. `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` proves the slot, the clone and the removal's records under the clone's removal claim, settles what the removal's destruction plan already destroyed, and asks the handler for one `mount` request that puts the clone back at its slot; it destroys nothing, forces no unmount, ends no holder, and refuses where the clone's head is gone or a destroy outcome is unknown\n",
     "zfs: boot-protection: finding: immutable: the checkout's covered entry does not carry the immutable attribute. An account with write access to the parent may be able to replace it while the checkout is unmounted. Nothing was attached or changed. Ways forward: during maintenance, set `checkout` to the absolute checkout path. With the checkout unmounted and the parent secured against changes, verify the empty directory and its owner against the migration backup. As root, run `chattr +i \"$checkout\"` on the verified entry. Follow the protection step in `doc/runbook/zfs-checkout-migration-and-boot-setup.md` and verify again after each reimport, restore or rollback. A snapshot taken before setup can lack the flag. The reading was: device 2049 inode 42 owner <fixture account> mode 040755 immutable false attributes-reported true same-device-as-parent true.\n",
     "zfs: service-unit: finding: installed-file: /etc/systemd/system/reconcile-git-worktree-clone-mounts.service is not installed, so nothing runs there at boot; the correction is the file this build's plan writes there, which a setup run installs from the same plan, and this check writes nothing; /etc/systemd/system/reconcile-git-worktree-clone-mounts.service.d/zz-checkout-stop-failure-mode.conf is not installed, so nothing runs there at boot; the correction is the file this build's plan writes there, which a setup run installs from the same plan, and this check writes nothing; /etc/systemd/system/zfs-mount.service.d/reconcile-git-worktree-clone-mounts-after-checkout.conf is not installed, so nothing runs there at boot; the correction is the file this build's plan writes there, which a setup run installs from the same plan, and this check writes nothing; /etc/systemd/system/checkout-propagation.service is not installed, so nothing runs there at boot; the correction is the file this build's plan writes there, which a setup run installs from the same plan, and this check writes nothing; /etc/systemd/system/<the fixture>-checkout.mount.d/10-upholds-propagation.conf is not installed, so nothing runs there at boot; the correction is the file this build's plan writes there, which a setup run installs from the same plan, and this check writes nothing\n",
@@ -251,8 +255,10 @@ fn the_gather_of_a_machine_nothing_configures(
     // const entry = AStatedEntry.stating(theUnderlaysOwn(thisAccount()));
     // ```
     let entry: AStatedEntry = AStatedEntry::stating(the_underlays_own(this_account()));
+    let common: PathBuf = fixture.common();
     let reads: TheMachinesReads<'_> = TheMachinesReads {
         places: &fixture.places,
+        common: common.as_path(),
         pool: &pool,
         mounts: &mounts,
         entry: &entry,
@@ -364,8 +370,10 @@ fn a_layout_the_gather_cannot_name_is_one_line_naming_the_file_and_the_cause() {
     // const entry = AStatedEntry.stating(theUnderlaysOwn(thisAccount()));
     // ```
     let entry: AStatedEntry = AStatedEntry::stating(the_underlays_own(this_account()));
+    let common: PathBuf = fixture.common();
     let reads: TheMachinesReads<'_> = TheMachinesReads {
         places: &fixture.places,
+        common: common.as_path(),
         pool: &pool,
         mounts: &mounts,
         entry: &entry,

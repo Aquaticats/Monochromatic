@@ -12,7 +12,9 @@
 //!  this boot,
 //!  each clone's request and receipt,
 //!  the staging folder,
-//!  and the staging binds.
+//!  the staging binds,
+//!  and the repository's staging claims with the record beside each claim's
+//!  folder.
 //!  Each managed slot supplies the same binding,
 //!  registration and removal checks
 //!  as the report's single-clone controls.
@@ -37,10 +39,14 @@
 //!  the two staging forms a killed writer left are plan step 18's removal and a
 //!  later round's call,
 //!  and this report only names them.
+//!  The repository's common Git directory is the caller's,
+//!  which `doctor` already read from Git,
+//!  so the claims beside the copy journal are read at the place the repository
+//!  names and no path here is guessed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const gathered = the_machines_route_facts({ places, pool, mounts, store, readiness, receipts }); // { route, unread } | { why }
+//! const gathered = the_machines_route_facts({ places, common, pool, mounts, store, readiness, receipts }); // { route, unread } | { why }
 //! const report = routeChecks(gathered.route);
 //! ```
 
@@ -110,6 +116,8 @@ use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_ro
 use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_route_places::TheRoutePlaces;
 /// The staging folders under the account's cache.
 use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_staging_folders_read::the_staging_facts;
+/// The repository's staging claims and the record beside each claim's folder.
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_staging_claims_read::the_staging_claims;
 /// The store,
 /// the parent identity and each slot's identity.
 use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_store_and_the_identities::{
@@ -140,6 +148,9 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 /// The staging binds the caller's rows hold,
 /// read from the cache's own name.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::staging_folder_checks::staging_binds;
+/// The repository's staging claims,
+/// which the report's claim check answers from.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::staging_claim_checks::StagingClaimFacts;
 /// The store folder the route reads under root control,
 /// and the refusal of one that could not be opened.
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
@@ -227,6 +238,7 @@ pub struct MachineFactsRefusal {
 /// What:
 ///  Everything one gather reads through:
 ///  where the paths are,
+///  the repository's common Git directory,
 ///  the kernel's answers,
 ///  the table the layout's datasets are found in,
 ///  the kernel's read of the checkout's covered entry,
@@ -240,6 +252,10 @@ pub struct MachineFactsRefusal {
 ///  control replaces:
 ///  a fixture's folder,
 ///  a scripted pool and a table a control wrote in place of this machine's.
+///  The common directory is the caller's because `doctor` reads it from Git
+///  once,
+///  and the claims are the one staged form that hangs under the repository
+///  rather than under the account's cache.
 ///  The layout's reader is one of those parts:
 ///  a file that names no dataset is read against it,
 ///  and a control that removes the file must not read this machine's mounts.
@@ -251,6 +267,9 @@ pub struct MachineFactsRefusal {
 pub(crate) struct TheMachinesReads<'a> {
     /// The places every path of this gather is named by.
     pub places: &'a TheRoutePlaces,
+    /// The repository's common Git directory,
+    /// where the staging claims beside the copy journal live.
+    pub common: &'a Path,
     /// The kernel's answers,
     /// which a control scripts.
     pub pool: &'a dyn TheMachinesPool,
@@ -314,6 +333,11 @@ pub(crate) fn the_machines_route_facts(
     let account: u32 = this_account();
     let staging: crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::staging_folder_checks::StagingFolderFacts =
         the_staging_facts(places, account, &mounts.rows);
+    // What:     the repository's staging claims, read from the common directory the caller holds, and the record
+    //           beside each claim's folder under the account's cache.
+    // Why:      A claim is what proves a removal made a staged folder, and the report prints what it finds without
+    //           settling or removing one.
+    let staging_claims: StagingClaimFacts = the_staging_claims(reads.common, places);
     let delegation = the_delegation_facts(&layout, pool, &mut unread);
     // What:     the pool walk shared by the boot plan and Sanoid.
     // Why:      Both checks need the same dataset list, and a truncated walk proves neither.
@@ -366,6 +390,7 @@ pub(crate) fn the_machines_route_facts(
             live_boot,
             requests,
             staging,
+            staging_claims,
             staging_binds,
             clones: worktrees.clones,
             boot_protection,
@@ -477,9 +502,11 @@ fn the_binds(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const gathered = gatherTheMachineRouteFacts();
+/// const gathered = gatherTheMachineRouteFacts(common);
 /// ```
-pub fn gather_the_machine_route_facts() -> Result<MachineRouteFacts, MachineFactsRefusal> {
+pub fn gather_the_machine_route_facts(
+    common: &Path
+) -> Result<MachineRouteFacts, MachineFactsRefusal> {
     let places: TheRoutePlaces = TheRoutePlaces::live();
     let pool: TheLivePool = TheLivePool::at(&places);
     // What:     `mounts` is the release's reader of this process's own mount table, `LiveMountedDatasets`, a unit
@@ -517,6 +544,7 @@ pub fn gather_the_machine_route_facts() -> Result<MachineRouteFacts, MachineFact
     let held: Result<&SlotIdentityStore, &StoreRefusal> = store.as_ref();
     return the_machines_route_facts(TheMachinesReads {
         places: &places,
+        common,
         pool: &pool,
         mounts: &mounts,
         entry: &entry,

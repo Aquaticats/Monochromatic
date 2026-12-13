@@ -14,6 +14,8 @@
 //!  ZED and service wiring,
 //!  the latest readiness and unresolved requests,
 //!  the staging folder and its bind's propagation,
+//!  the repository's staging claims against the staged folders and records
+//!  their names derive,
 //!  the holders of a clone,
 //!  the boot setup plan step 19 installs and the checkout's covered entry,
 //!  the cancel command step 17 built,
@@ -173,6 +175,11 @@
 //! - `staging_folder_checks.rs`:
 //!   the staging folder under the account's cache and the propagation of its
 //!   live bind.
+//!
+//! - `staging_claim_checks.rs`:
+//!   the repository's staging claims against the staged folders and records
+//!   their names derive,
+//!   and the staged forms no claim describes.
 //!
 //! - `holder_checks.rs`:
 //!   the namespaces that hold a clone,
@@ -395,6 +402,9 @@ pub mod handler_checks;
 
 /// The staging folder and its live bind's propagation.
 pub mod staging_folder_checks;
+
+/// The repository's staging claims and the staged forms no claim describes.
+pub mod staging_claim_checks;
 
 /// The namespaces that hold a clone.
 pub mod holder_checks;

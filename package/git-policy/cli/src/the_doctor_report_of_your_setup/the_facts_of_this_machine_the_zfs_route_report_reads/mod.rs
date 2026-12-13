@@ -59,6 +59,9 @@
 //!   each clone's request and the receipt that answers it.
 //! - `the_staging_folders_read.rs`:
 //!   the staging folders under the account's cache.
+//! - `the_staging_claims_read.rs`:
+//!   the repository's staging claims and the staged-folder record beside each
+//!   claim's folder.
 //! - `the_cancel_command_read.rs`:
 //!   the command's word and usage from this build.
 //! - `the_saved_backup_job.rs`:
@@ -131,6 +134,9 @@ pub(crate) mod the_route_places;
 
 /// The staging folders under the account's cache.
 pub(crate) mod the_staging_folders_read;
+
+/// The repository's staging claims and the record beside each one's folder.
+pub(crate) mod the_staging_claims_read;
 
 /// The store,
 /// the parent identity and each slot's identity.
