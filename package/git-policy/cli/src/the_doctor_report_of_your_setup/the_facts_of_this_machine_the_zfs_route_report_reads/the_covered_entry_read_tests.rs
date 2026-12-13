@@ -386,7 +386,12 @@ fn an_entry_another_account_owns_is_a_finding_about_the_owner() {
         "the line names the account the folder above the checkout is on: {line}"
     );
     assert!(line.contains("migration backup"), "{line}");
-    assert!(!line.contains("chown "), "{line}");
+    assert!(
+        line.contains(&format!("chown --no-dereference {account} \"$checkout\"")),
+        "{line}"
+    );
+    assert!(line.contains("preserve the group"), "{line}");
+    assert!(!line.contains(&format!("{account}: {account}")), "{line}");
 }
 
 /// What:
