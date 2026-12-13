@@ -292,7 +292,7 @@ fn a_covered_folder_does_not_hide_a_visible_fault() {
     facts.folders.push(folder(STAGING_PREFIX, ACCOUNT, STAGING_FOLDER_MODE, false, true));
     assert!(matches!(
         check_staging_folder(&facts),
-        super::CheckOutcome::Finding { field: "name", .. }
+        super::CheckOutcome::Finding { field, .. } if field == "name"
     ));
 }
 
