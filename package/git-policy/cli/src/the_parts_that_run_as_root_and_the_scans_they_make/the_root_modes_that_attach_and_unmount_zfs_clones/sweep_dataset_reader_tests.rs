@@ -105,7 +105,7 @@ fn every_child_is_listed_in_the_kernels_order() {
         &format!("{PARENT}/three"),
     ]);
     let mut children: Vec<String> = Vec::new();
-    let listing: Listing = each_child(&reader, PARENT, &mut |name| {
+    let listing: Listing = each_child(&reader, PARENT, &mut |name, _identity| {
         return children.push(String::from(name));
     });
     assert!(listing.refusal.is_none(), "the listing ends: {listing:?}");
@@ -125,7 +125,7 @@ fn every_child_is_listed_in_the_kernels_order() {
 #[test]
 fn a_parent_with_no_children_lists_nothing() {
     let mut children: Vec<String> = Vec::new();
-    let listing: Listing = each_child(&reader_of(&[]), PARENT, &mut |name| {
+    let listing: Listing = each_child(&reader_of(&[]), PARENT, &mut |name, _identity| {
         return children.push(String::from(name));
     });
     assert!(listing.refusal.is_none(), "{listing:?}");
@@ -143,7 +143,7 @@ fn a_step_that_refused_is_reported_with_its_cursor() {
         generated: None,
     };
     let mut children: Vec<String> = Vec::new();
-    let listing: Listing = each_child(&reader, PARENT, &mut |name| {
+    let listing: Listing = each_child(&reader, PARENT, &mut |name, _identity| {
         return children.push(String::from(name));
     });
     let Some(refusal) = listing.refusal else {
@@ -188,7 +188,7 @@ fn a_parent_longer_than_the_bound_is_refused() {
         generated: Some(MAXIMUM_CHILDREN + 1),
     };
     let mut seen: usize = 0;
-    let listing: Listing = each_child(&endless, PARENT, &mut |_name| return seen += 1);
+    let listing: Listing = each_child(&endless, PARENT, &mut |_name, _identity| return seen += 1);
     let Some(refusal) = listing.refusal else {
         panic!("a listing that never ends is bounded: {listing:?}")
     };
@@ -217,7 +217,7 @@ fn a_listing_at_the_bound_ends() {
         generated: Some(MAXIMUM_CHILDREN),
     };
     let mut seen: usize = 0;
-    let listing: Listing = each_child(&reader, PARENT, &mut |_name| return seen += 1);
+    let listing: Listing = each_child(&reader, PARENT, &mut |_name, _identity| return seen += 1);
     assert!(
         listing.refusal.is_none(),
         "a parent at the bound is listed whole: {listing:?}"

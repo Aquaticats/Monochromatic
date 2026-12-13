@@ -240,7 +240,7 @@ impl TheMachinesPool for TheLivePool {
             );
         })?;
         let mut listed: Vec<String> = Vec::new();
-        let listing: Listing = each_child(&reader, container, &mut |child| {
+        let listing: Listing = each_child(&reader, container, &mut |child, _identity| {
             listed.push(String::from(child));
         });
         if let Some(refusal) = listing.refusal {

@@ -357,12 +357,12 @@ pub struct Listing {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const listing = eachChild(reader, parent, (name) => turn(name));
+/// const listing = eachChild(reader, parent, (name, identity) => turn(name, identity));
 /// ```
 pub fn each_child(
     reader: &dyn DatasetReader,
     parent: &str,
-    visit: &mut impl FnMut(&str),
+    visit: &mut impl FnMut(&str, Option<DatasetIdentity>),
 ) -> Listing {
     let mut cursor: u64 = 0;
     let mut seen: usize = 0;
@@ -398,7 +398,7 @@ pub fn each_child(
             };
         }
         seen += 1;
-        visit(child.name.as_str());
+        visit(child.name.as_str(), child.identity);
         cursor = child.cursor;
     }
 }

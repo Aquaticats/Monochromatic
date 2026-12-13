@@ -198,6 +198,7 @@ impl DatasetReader for ScriptedPool {
             return ListedChild {
                 name: name.clone(),
                 cursor: cursor + 1,
+                identity: None,
             };
         }));
     }
