@@ -2,8 +2,7 @@
 
 ## Decision at 2026-12-13T11:56:47+00:00
 
-The owner chose to keep the five-second ceiling for Git and mpm when the system
-refuses a new process with `EAGAIN`.
+The owner kept the five-second ceiling for Git and mpm when a process start returns `EAGAIN`.
 Reassess it when a real refusal supplies timing and limit evidence.
 This leaves the pause schedule unchanged.
 The ceiling bounds the sum of requested pauses.
