@@ -21,7 +21,7 @@ use super::prove_the_slot_is_a_removals;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_refusal::CancelRefusal;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_refusal::{CancelRefusal, THE_OPERATION_FAILED};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_stand_ins::{
     NeverRead,
     a_pool_carrying,
@@ -220,6 +220,31 @@ fn a_requested_removal_proves_its_records_and_names_the_clone() {
         checkout.join(WORKTREES_FOLDER).join(SLOT),
         repository.slot_path,
         "the slot the proof reads is the fixture's own"
+    );
+}
+
+#[test]
+fn an_unreadable_staging_lookup_cannot_rule_out_a_removal() {
+    let (repository, checkout) = a_repository_with_its_pointer("proof-blocked-cache");
+    let home = fixture("proof-home-blocked-cache");
+    let cache = home.join(".cache");
+    let marker = b"leave the account file intact";
+    std::fs::write(&cache, marker).expect("an account file in the way");
+    let pending_mount = a_pool_carrying(&repository, MountOperation::Mount);
+    let proof = a_proof(&repository, &home, &checkout, &pending_mount, SLOT);
+    let refusal =
+        prove_the_slot_is_a_removals(&proof).expect_err("the staging record could still be there");
+    let said = refusal.message();
+    assert_eq!(refusal.exit_code(), THE_OPERATION_FAILED, "{said}");
+    assert!(said.contains(cache.to_string_lossy().as_ref()), "{said}");
+    assert!(said.contains(SLOT), "{said}");
+    assert!(!said.contains("no staged-folder record"), "{said}");
+    let pending_unmount = a_pool_carrying(&repository, MountOperation::Unmount);
+    let proof = a_proof(&repository, &home, &checkout, &pending_unmount, SLOT);
+    prove_the_slot_is_a_removals(&proof).expect("the unmount proves a removal on its own");
+    assert_eq!(
+        std::fs::read(&cache).expect("the account file stays"),
+        marker
     );
 }
 
