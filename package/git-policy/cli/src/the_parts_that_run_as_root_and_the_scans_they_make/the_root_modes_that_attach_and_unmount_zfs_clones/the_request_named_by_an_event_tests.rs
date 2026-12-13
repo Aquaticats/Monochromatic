@@ -28,7 +28,9 @@ const PARENT: &str = "pool/clones";
 const CLONE: &str = "pool/clones/slot";
 /// The fixture's one assigned identifier and the boot in which the command is waiting.
 const GUID: u64 = 431;
-const BOOT: &str = "the-live-boot";
+const BOOT: &str = "0f3a5c7e-1b2d-4f60-8a9b-0c1d2e3f4a5b";
+/// Another valid fixture boot with a different last digit.
+const OTHER_BOOT: &str = "0f3a5c7e-1b2d-4f60-8a9b-0c1d2e3f4a5c";
 
 /// A reader that cannot list siblings or read another dataset.
 struct OneClone {
@@ -155,7 +157,7 @@ fn a_local_request_runs_until_an_answer_matches_including_a_refusal() {
         .expect("answer the opposite operation");
     assert_eq!(pending(), Ok(true));
     answer.operation = MountOperation::Mount;
-    answer.boot = String::from("another-boot");
+    answer.boot = String::from(OTHER_BOOT);
     receipts.publish(&answer).expect("answer in another boot");
     assert_eq!(pending(), Ok(true));
     answer.boot = String::from(BOOT);
