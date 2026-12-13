@@ -248,7 +248,8 @@ fn a_command_a_check_holds_prints_as_that_check_worded_it() {
     );
 }
 
-/// An empty listing is a conclusion. Suppress it for failed reads and for gathered clones.
+/// An empty listing is a conclusion.
+/// Suppress it for failed reads and for gathered clones.
 #[test]
 fn no_binding_requires_an_empty_listing_and_no_contradictory_observation() {
     let mut gathered: MachineRouteFacts = the_gathers_own_shape();

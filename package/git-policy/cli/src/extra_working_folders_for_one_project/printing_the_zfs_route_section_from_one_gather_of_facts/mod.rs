@@ -30,7 +30,8 @@
 //! ```
 /// The account's effective delegation.
 mod the_delegation_read;
-/// Account-owned record names, without interpreting their contents.
+/// Account-owned record names,
+/// without interpreting their contents.
 mod the_names_in_the_clone_record_folder;
 /// Per-clone checks and ordinary Git registrations.
 mod the_managed_worktrees_read;

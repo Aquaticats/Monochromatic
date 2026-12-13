@@ -29,7 +29,8 @@ use std::path::{
 /// An incomplete listing cannot rule out a binding for an ordinary registration.
 #[derive(Default)]
 pub(super) struct SlotNames {
-    /// The per-clone checks run in slot order, once per name.
+    /// The per-clone checks run in slot order,
+    /// once per name.
     pub(super) bindings: BTreeSet<String>,
     /// A remaining inventory or a claim can be evidence of interrupted work.
     pub(super) other_records: BTreeSet<String>,
@@ -47,7 +48,8 @@ impl SlotNames {
     }
 }
 
-/// Distinguish a missing directory from a link, a file or an unreadable directory.
+/// Distinguish a missing directory from a link,
+/// a file or an unreadable directory.
 /// Reuse the open descriptor for the listing so a replacement cannot redirect that read.
 pub(super) fn entries(
     checkout: &Path,
@@ -76,7 +78,8 @@ pub(super) fn entries(
     return Err(format!("no folder under {checkout:?} names {path:?}"));
 }
 
-/// Split at the final generation only. A slot may itself contain the claim separator.
+/// Split at the final generation only.
+/// A slot may itself contain the claim separator.
 fn claimed_slot(name: &str) -> Option<&str> {
     let (prefix, _) = name.rsplit_once(CLAIM_PREFIX_SEPARATOR)?;
     let slot = prefix.strip_suffix(CLAIM_WORD)?.strip_suffix(CLAIM_PREFIX_SEPARATOR)?;
@@ -108,7 +111,8 @@ fn read_name(slots: &mut SlotNames, home: &Path, name: &str) {
     }
 }
 
-/// One list per checkout, with no pool open for an empty list.
+/// One list per checkout,
+/// with no pool open for an empty list.
 pub(super) fn names_in(checkout: &Path, common: &Path) -> SlotNames {
     let mut slots = SlotNames::default();
     let home = home_folder(common);

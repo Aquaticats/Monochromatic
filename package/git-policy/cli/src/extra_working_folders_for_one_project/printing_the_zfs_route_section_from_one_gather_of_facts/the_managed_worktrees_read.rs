@@ -1,6 +1,7 @@
 //! Which worktrees can `doctor` describe on this invocation?
 //!
-//! The repository's bindings name clones, even if the mount or registration was lost.
+//! The repository's bindings name clones,
+//! even if the mount or registration was lost.
 //! A direct child's registration can instead describe a worktree Git made on its own.
 //! Verify that case in both directions against the same checkout and mount table.
 //! All reads run as the calling account and never take a lock or start a helper.
@@ -34,14 +35,17 @@ use std::path::{
 
 /// The check inputs and the observations that cannot be attributed to a clone.
 pub(super) struct WorktreesRead {
-    /// Each binding earns a read, even if a damaged file yields unknowns.
+    /// Each binding earns a read,
+    /// even if a damaged file yields unknowns.
     pub(super) clones: Vec<CloneFacts>,
-    /// A missing binding, a read failure or an ordinary registration.
+    /// A missing binding,
+    /// a read failure or an ordinary registration.
     pub(super) notes: Vec<String>,
 }
 
 /// Do not canonicalize a destination taken from a registration and follow it out of the checkout.
-/// Resolve a relative reverse pointer against the registration, the way Git wrote it.
+/// Resolve a relative reverse pointer against the registration,
+/// the way Git wrote it.
 fn target_of(registration: &Path) -> Result<PathBuf, String> {
     open_folder(registration).map_err(|error| {
         return format!("could not open Git registration {registration:?} ({error})");
@@ -54,7 +58,8 @@ fn target_of(registration: &Path) -> Result<PathBuf, String> {
 }
 
 /// A registration's directory name need not be the slot name.
-/// Ignore complete registrations elsewhere, including siblings of the managed parent.
+/// Ignore complete registrations elsewhere,
+/// including siblings of the managed parent.
 fn registration_without_a_binding(
     common: &Path,
     parent: &Path,

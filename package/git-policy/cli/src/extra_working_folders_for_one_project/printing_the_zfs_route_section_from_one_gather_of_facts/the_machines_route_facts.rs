@@ -13,7 +13,8 @@
 //!  each clone's request and receipt,
 //!  the staging folder,
 //!  and the staging binds.
-//!  Each managed slot supplies the same binding, registration and removal checks
+//!  Each managed slot supplies the same binding,
+//!  registration and removal checks
 //!  as the report's single-clone controls.
 //! Why:
 //!  `route_checks` takes one `RouteFacts` value and answers every check from
@@ -199,7 +200,8 @@ pub struct MachineRouteFacts {
     pub unread: Vec<CheckReport>,
     /// Sweep observations never change a check's verdict.
     pub(crate) sweep_progress: Vec<String>,
-    /// Observations about the listing, including registrations without bindings.
+    /// Observations about the listing,
+    /// including registrations without bindings.
     pub(crate) clone_listing: Vec<String>,
 }
 
