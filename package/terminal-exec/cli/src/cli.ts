@@ -34,7 +34,7 @@ const l = tagged({
  
  @param argv - Raw process arguments (excluding Node and script path).
  
- @returns Parsed user options.
+ @returns launch options or a request that must never execute a terminal
  
  @example
  ```ts
@@ -42,7 +42,9 @@ const l = tagged({
  // { title: 'My Shell', command: ['bash', '-l'], appId: '', dir: '', hold: false }
  ```
  */
-export function parseArgs({ argv, }: { readonly argv: readonly string[]; },): UserOptions {
+export function parseArgs(
+  { argv, }: { readonly argv: readonly string[]; },
+): UserOptions | 'help' | 'unsupported-preview' {
   /**
    Option accumulator mutated by the parse loop below; let because reassigned conditionally.
    */
@@ -78,6 +80,13 @@ export function parseArgs({ argv, }: { readonly argv: readonly string[]; },): Us
       i++;
       break;
     }
+
+    // These modes of the reference script never launch the supplied command.
+    // Keep them behind the same option boundary as the other launcher arguments.
+    if ((arg === '--help') || (arg === '-h'))
+      return 'help';
+    if ((arg === '--test') || arg.startsWith('--print-',))
+      return 'unsupported-preview';
 
     if (arg.startsWith('--app-id=',)) {
       appId = arg.slice('--app-id='.length,);

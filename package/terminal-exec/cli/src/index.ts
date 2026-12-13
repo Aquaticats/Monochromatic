@@ -10,7 +10,7 @@
  @example
  ```sh
  terminal-exec bash -l
- terminal-exec --title="My Shell" --dir=/tmp; bash
+ terminal-exec --title="My Shell" --dir=. -- bash
  ```
  
  @module
@@ -33,47 +33,71 @@ import { NO_TERMINAL, } from './validate.ts';
  */
 const l = tagged({ tag: 'terminal-exec', },);
 
-/**
- Parsed CLI options from process arguments.
- */
-const options = parseArgs({ argv: process.argv
-  .slice(2,), },);
-/**
- Resolved terminal emulator entry, or NO_TERMINAL if none found.
- */
-const terminal = await resolveTerminal();
-
-if (terminal === NO_TERMINAL) {
-  console.error('terminal-exec: no terminal emulator found',);
-  throw new Error(
-    process.platform
-      === 'win32'
-      ? 'No terminal emulator found.'
-      : 'No terminal emulator found. Install a terminal emulator or configure one in ~/.config/xdg-terminals.list',
-  );
-}
-
-l.debug(`resolved terminal: ${terminal.entryId}`,);
+//region Both names can handle a request without any external dispatcher
 
 /**
- Final command array built from resolved terminal and user options.
- */
-const command = buildCommand({
-  terminal,
-  options,
-},);
+ Handle requests for information before any desktop lookup or command execution.
 
-/**
- If `--dir` was provided but the terminal has no dir argument support,
- change the working directory before exec.
+ @throws when the configured desktop has no usable terminal
  */
-if ((options.dir
-  .length
-  > 0) && (terminal.dirArg
+async function main(): Promise<void> {
+  const options = parseArgs({ argv: process.argv.slice(2,), },);
+  if (options === 'help') {
+    console.log([
+      'Usage: terminal-exec [options] [-- | -e] [command [arguments...]]',
+      'Also available as xdg-terminal-exec. On Linux, reads XDG preferences, then KDE, then installed terminals.',
+      'Options: --app-id=ID --title=TITLE --dir=DIRECTORY --hold -h --help',
+      'This launcher does not support the reference script’s preview options.',
+    ].join('\n',),);
+    return;
+  }
+  if (options === 'unsupported-preview') {
+    console.error(
+      'terminal-exec: preview options (--print-* or --test) are unsupported. No command ran. '
+      + 'Use -- before the command to pass those options to it.',
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  const logger = tagged({ tag: main.name, l, },);
+  const terminal = await resolveTerminal();
+
+  if (terminal === NO_TERMINAL) {
+    throw new Error(
+      process.platform
+        === 'win32'
+        ? 'terminal-exec: no terminal emulator found.'
+        : 'terminal-exec: no terminal emulator found. Install a terminal emulator or configure one in ~/.config/xdg-terminals.list',
+    );
+  }
+
+  logger.debug(`resolved terminal: ${terminal.entryId}`,);
+
+  /**
+   Final command array built from resolved terminal and user options.
+   */
+  const command = buildCommand({
+    terminal,
+    options,
+  },);
+
+  /**
+   If `--dir` was provided but the terminal has no dir argument support,
+   change the working directory before exec.
+   */
+  if ((options.dir
     .length
-    === 0)) {
-  l.debug('terminal has no TerminalArgDir, changing directory before launch',);
-  process.chdir(options.dir,);
+    > 0) && (terminal.dirArg
+      .length
+      === 0)) {
+    logger.debug('terminal has no TerminalArgDir, changing directory before launch',);
+    process.chdir(options.dir,);
+  }
+
+  execvp({ command, },);
 }
 
-execvp({ command, },);
+await main();
+
+//endregion Both names can handle a request without any external dispatcher
