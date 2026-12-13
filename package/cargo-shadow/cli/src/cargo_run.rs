@@ -179,6 +179,19 @@ impl CargoRunner for RealCargo {
         cwd: &Path,
         args: &[String],
     ) -> Result<CargoOutcome, String> {
+        return self.run_with_build_directory(cwd, args, None);
+    }
+}
+
+impl RealCargo {
+    /// Set a directory only on this child. Other invocations inherit the user's environment.
+    /// Cargo itself owns any compiler fingerprint in that directory.
+    pub(crate) fn run_with_build_directory(
+        &self,
+        cwd: &Path,
+        args: &[String],
+        directory: Option<&Path>,
+    ) -> Result<CargoOutcome, String> {
         // What:     `crate::shadow_identity::vet` is the one check every shadow crate opens the chosen program and
         //           judges it by (`src/shadow_identity/vetted_program.rs`).
         // Why:      A file the check refuses is a start that did not happen, and the two states it answers need two
@@ -233,6 +246,9 @@ impl CargoRunner for RealCargo {
             skipped: vec![chosen],
         };
         command.env(GUARD_VARIABLE, format_guard(&guard));
+        if let Some(path) = directory {
+            command.env(crate::lean_keyed_folder::BUILD_DIR_VARIABLE, path);
+        }
         // The marker every shadow leaves for the program it starts (`shadow_identity.rs`): the candidate check and the guard
         // above recognize a shadow by its file or by its record, and what they cannot see (a script that runs a shadow, a
         // launcher with no record) decides on it at its first instruction: a name that matches the marker stops the run.
