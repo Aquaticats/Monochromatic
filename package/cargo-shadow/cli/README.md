@@ -667,7 +667,7 @@ which `rust-catalog.toml` carries with pnpm's name (default false):
   else `HEAD`),
   so the lockfile changes that are not pushed yet are the ones checked.
   For several roots still to check, the reader asks Git for their base lockfiles together.
-  It uses [one bounded Git process](./doc/reading-a-group-of-base-lockfiles-during-cargo-install-and-update-2026-12-13.md)
+  It uses one [Git process](./doc/reading-a-group-of-base-lockfiles-during-cargo-install-and-update-2026-12-13.md)
   and matches the answers to the roots in order.
   A lone root, an unsupported batch command, a malformed reply or a missing object
   goes through the individual read.

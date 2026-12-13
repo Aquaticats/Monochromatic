@@ -471,7 +471,9 @@ fn check_delta_base(
     let run = |args: &[&str]| return git(fixture.root.path(), &fixture.work, args);
     // Use a real text file as the shared commit body so even these empty commits have shared bytes.
     let manifest = crate::test_scratch::crate_folder().join("Cargo.toml");
-    let message = manifest.to_str().expect("the Git fixture takes UTF-8 arguments");
+    let message = manifest
+        .to_str()
+        .expect("the Git fixture takes UTF-8 arguments");
     let commit = ["commit", "--quiet", "--allow-empty", "--file", message];
     run(&commit);
     run(&commit);
