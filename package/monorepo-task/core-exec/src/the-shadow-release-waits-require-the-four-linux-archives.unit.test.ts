@@ -84,7 +84,9 @@ function basicStringAt({ lines, at, }: {
   readonly lines: readonly string[];
   readonly at: number;
 },): string {
-  const first = lines[at].slice('run = '.length,);
+  const line = lines[at];
+  if (line === undefined) throw new Error(`line ${String(at + 1)} is past the end of the file`,);
+  const first = line.slice('run = '.length,);
   if (first.startsWith('"""',)) {
     const parts: string[] = [];
     let rest = first.slice(3,);
@@ -94,8 +96,9 @@ function basicStringAt({ lines, at, }: {
       parts.push(closes ? rest.slice(0, -3,) : rest,);
       if (closes) break;
       index += 1;
-      if (index >= lines.length) throw new Error(`the multiline string at line ${String(at + 1)} never closes`,);
-      rest = lines[index];
+      const next = lines[index];
+      if (next === undefined) throw new Error(`the multiline string at line ${String(at + 1)} never closes`,);
+      rest = next;
     }
     let text = '';
     for (const [position, part,] of parts.entries()) {
@@ -107,7 +110,7 @@ function basicStringAt({ lines, at, }: {
     return text.trim();
   }
   if ((first.length >= 2) && first.endsWith('"',)) return first.slice(1, -1,);
-  throw new Error(`line ${String(at + 1)} does not start a TOML basic string: ${lines[at]}`,);
+  throw new Error(`line ${String(at + 1)} does not start a TOML basic string: ${line}`,);
 }
 
 /**
@@ -159,9 +162,11 @@ function waitRunWords(text: string,): readonly string[] {
   const headerAt = lines.indexOf(WAIT_TASK_HEADER,);
   if (headerAt === (-1)) return [];
   for (let at = headerAt + 1; at < lines.length; at += 1) {
+    const line = lines[at];
+    if (line === undefined) return [];
     // A line at the file's own left margin opens the next table, which ends this task's.
-    if (lines[at].startsWith('[',)) return [];
-    if (lines[at].startsWith('run = "',)) return wordsOf(basicStringAt({ lines, at, },),);
+    if (line.startsWith('[',)) return [];
+    if (line.startsWith('run = "',)) return wordsOf(basicStringAt({ lines, at, },),);
   }
   return [];
 }
