@@ -24,6 +24,7 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_a
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::backup_coverage_checks::check_backup_coverage;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::CheckOutcome;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_mounts_and_staging_folder::mount_row;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix;
 use std::fs;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::symlink;
@@ -32,14 +33,14 @@ use std::path::Path;
 /// Never look up a relative account under the folder Git was called from.
 #[test]
 fn a_missing_or_relative_home_cannot_name_the_service() {
-    let root = tempfile::tempdir().expect("fixture");
-    let mut places = TheRoutePlaces::under(root.path());
+    let root = fixture_with_prefix("doctor", "backup_home");
+    let mut places = TheRoutePlaces::under(root.as_path());
     for home in [None, Some("relative".into())] {
         places.home = home;
         assert_eq!(the_saved_backup_job(&places, &[]), BackupJobFacts::NoHome);
     }
     places.home = Some(
-        root.path()
+        root
             .join(std::ffi::OsStr::from_bytes(b"account-\xff")),
     );
     assert!(matches!(
@@ -55,9 +56,9 @@ fn a_missing_or_relative_home_cannot_name_the_service() {
 /// The text of a different command must never reach the report.
 #[test]
 fn only_a_unique_plain_service_command_counts() {
-    let root = tempfile::tempdir().expect("fixture");
-    let file = root.path().join("example.service");
-    let read = || saved_line(&file, "ExecStart", "/account/kopia snapshot create --all");
+    let root = fixture_with_prefix("doctor", "backup_file");
+    let file = root.join("example.service");
+    let read = || return saved_line(&file, "ExecStart", "/account/kopia snapshot create --all");
     assert_eq!(read(), SavedLine::Missing);
     let command = "ExecStart=/account/kopia snapshot create --all";
     for contents in [
@@ -75,7 +76,7 @@ fn only_a_unique_plain_service_command_counts() {
     }
     fs::write(&file, [u8::MAX]).expect("non-text file");
     assert_eq!(read(), SavedLine::Unreadable);
-    let target = root.path().join("original");
+    let target = root.join("original");
     fs::write(
         &file,
         format!("[Unit]\n\n[Service]\n# saved job\n{command}\n"),
@@ -91,8 +92,8 @@ fn only_a_unique_plain_service_command_counts() {
 /// Distinguish the child mount from the required mount and from a missing table.
 #[test]
 fn the_mount_check_uses_the_exact_row_and_keeps_coverage_unknown() {
-    let root = tempfile::tempdir().expect("fixture");
-    let places = TheRoutePlaces::under(root.path());
+    let root = fixture_with_prefix("doctor", "backup_mount");
+    let places = TheRoutePlaces::under(root.as_path());
     let home: &Path = places.home.as_deref().expect("fixture home");
     let drop_in = home.join(PRECONDITION);
     fs::create_dir_all(drop_in.parent().expect("drop-in folder")).expect("make folder");
@@ -104,7 +105,7 @@ fn the_mount_check_uses_the_exact_row_and_keeps_coverage_unknown() {
     fs::write(home.join(SERVICE), &service).expect("service");
     let check = format!("[Service]\nExecStartPre=/usr/bin/mountpoint --quiet {MOUNT_PATH}\n");
     fs::write(&drop_in, &check).expect("mount check");
-    let line = |path| mount_row(1, 0, "/", path, "tmpfs", "fixture", "");
+    let line = |path| return mount_row(1, 0, "/", path, "tmpfs", "fixture", "");
     for (table, mount_seen, detail) in [
         (String::new(), None, "No mount rows"),
         (line("/"), Some(false), "no mount row"),
