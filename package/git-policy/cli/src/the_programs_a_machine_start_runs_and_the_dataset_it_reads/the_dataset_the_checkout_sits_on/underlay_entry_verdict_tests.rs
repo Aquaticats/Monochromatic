@@ -145,9 +145,9 @@ fn another_account_s_owner_is_reported_after_the_flag() {
         })
     );
     assert!(
-        verdict
-            .message(&facts)
-            .contains(&format!("chown --no-dereference {WANTED_OWNER} \"$checkout\"")),
+        verdict.message(&facts).contains(&format!(
+            "chown --no-dereference {WANTED_OWNER} \"$checkout\""
+        )),
         "the repair names the owner to restore: {}",
         verdict.message(&facts)
     );
