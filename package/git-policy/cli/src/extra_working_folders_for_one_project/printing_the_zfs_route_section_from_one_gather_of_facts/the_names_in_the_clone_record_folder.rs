@@ -53,7 +53,10 @@ pub(super) struct SlotNames {
 
 impl SlotNames {
     /// Include the exact path without letting file names supply an extra line.
-    pub(super) fn unknown(&mut self, why: String) {
+    pub(super) fn unknown(
+        &mut self,
+        why: String,
+    ) {
         self.incomplete = true;
         self.notes.push(format!("clone records: unknown: {why}"));
     }
@@ -83,7 +86,11 @@ pub(super) fn entries(
                 }
             }
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-            Err(error) => return Err(format!("could not open {here:?} to list {path:?} ({error})")),
+            Err(error) => {
+                return Err(format!(
+                    "could not open {here:?} to list {path:?} ({error})"
+                ));
+            }
         }
     }
     return Err(format!("no folder under {checkout:?} names {path:?}"));
@@ -93,13 +100,19 @@ pub(super) fn entries(
 /// A slot may itself contain the claim separator.
 fn claimed_slot(name: &str) -> Option<(&str, u64)> {
     let (prefix, _) = name.rsplit_once(CLAIM_PREFIX_SEPARATOR)?;
-    let slot = prefix.strip_suffix(CLAIM_WORD)?.strip_suffix(CLAIM_PREFIX_SEPARATOR)?;
+    let slot = prefix
+        .strip_suffix(CLAIM_WORD)?
+        .strip_suffix(CLAIM_PREFIX_SEPARATOR)?;
     let generation = claim_generation_of(name, slot)?;
     return Some((slot, generation));
 }
 
 /// Preserve unrecognized entries without ever treating their text as a path to read.
-fn read_name(slots: &mut SlotNames, home: &Path, name: &str) {
+fn read_name(
+    slots: &mut SlotNames,
+    home: &Path,
+    name: &str,
+) {
     if is_known_staging_name(name) {
         return;
     }
@@ -131,7 +144,10 @@ fn read_name(slots: &mut SlotNames, home: &Path, name: &str) {
 
 /// Reuse the claim owner's identity check without listing the whole folder once per claim.
 /// Released files count as claims but never identify a process.
-fn report_owners(slots: &mut SlotNames, home: &Path) {
+fn report_owners(
+    slots: &mut SlotNames,
+    home: &Path,
+) {
     if slots.claims != 0 || slots.records != 0 {
         slots.notes.push(format!(
             "clone records in {home:?}: claims={}, records={}",
@@ -142,7 +158,9 @@ fn report_owners(slots: &mut SlotNames, home: &Path) {
         let prefix = claim_prefix(&slot);
         match live_owner_at_generation(home, &prefix, generation) {
             Ok(Some(owner)) => {
-                slots.notes.push(format!("slot `{slot}` is claimed by process {}", owner.pid));
+                slots
+                    .notes
+                    .push(format!("slot `{slot}` is claimed by process {}", owner.pid));
                 slots.other_records.insert(slot);
             }
             Ok(None) => {}
@@ -155,7 +173,10 @@ fn report_owners(slots: &mut SlotNames, home: &Path) {
 
 /// One list per checkout,
 /// with no pool open for an empty list.
-pub(super) fn names_in(checkout: &Path, common: &Path) -> SlotNames {
+pub(super) fn names_in(
+    checkout: &Path,
+    common: &Path,
+) -> SlotNames {
     let mut slots = SlotNames::default();
     let home = home_folder(common);
     match entries(checkout, &home) {

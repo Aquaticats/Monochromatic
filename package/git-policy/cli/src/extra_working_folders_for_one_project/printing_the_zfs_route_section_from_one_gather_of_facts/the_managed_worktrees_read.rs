@@ -57,8 +57,12 @@ fn target_of(registration: &Path) -> Result<PathBuf, String> {
     })?;
     return match the_gitdir_a_registration_names(registration) {
         ARegistrationsGitdir::Named(named) => Ok(the_lexical_path(&named)),
-        ARegistrationsGitdir::NoFile => Err(format!("no gitdir in Git registration {registration:?}")),
-        ARegistrationsGitdir::Unreadable { why } => Err(format!("Git registration {registration:?} ({why:?})")),
+        ARegistrationsGitdir::NoFile => {
+            Err(format!("no gitdir in Git registration {registration:?}"))
+        }
+        ARegistrationsGitdir::Unreadable {
+            why,
+        } => Err(format!("Git registration {registration:?} ({why:?})")),
     };
 }
 
@@ -80,21 +84,27 @@ fn registration_without_a_binding(
         }
     };
     let Some(worktree) = pointer.parent() else {
-        slots.unknown(format!("Git registration {registration:?} names {pointer:?}"));
+        slots.unknown(format!(
+            "Git registration {registration:?} names {pointer:?}"
+        ));
         return;
     };
     if worktree.parent() != Some(parent) {
         return;
     }
     let Some(slot) = worktree.file_name().and_then(|name| return name.to_str()) else {
-        slots.unknown(format!("Git registration {registration:?} names {pointer:?}"));
+        slots.unknown(format!(
+            "Git registration {registration:?} names {pointer:?}"
+        ));
         return;
     };
     if slots.bindings.contains(slot) {
         return;
     }
     if slot_name_refusal(slot).is_some() || pointer != worktree.join(".git") {
-        slots.unknown(format!("Git registration {registration:?} names {pointer:?}"));
+        slots.unknown(format!(
+            "Git registration {registration:?} names {pointer:?}"
+        ));
         return;
     }
     if !slots.incomplete
@@ -126,12 +136,15 @@ fn inspect_unbound(
             "clone records: unknown: an inventory or claim stands for `{slot}` without a binding"
         ));
     }
-    let mounted: BTreeSet<&Path> = rows.iter()
+    let mounted: BTreeSet<&Path> = rows
+        .iter()
         .map(|row| return row.mount_point.as_path())
         .filter(|path| return path.parent() == Some(parent))
         .collect();
     for path in &mounted {
-        let bound = path.file_name().and_then(|name| return name.to_str())
+        let bound = path
+            .file_name()
+            .and_then(|name| return name.to_str())
             .is_some_and(|slot| return slots.bindings.contains(slot));
         if !bound {
             slots.notes.push(format!(
@@ -162,7 +175,11 @@ pub(super) fn the_worktrees_read(
     let rows = mounts.rows.as_slice();
     // A second row can cover the expected dataset even if the dataset itself is present.
     if !matches!(check_checkout_mount(mounts), CheckOutcome::Pass { .. })
-        || rows.iter().filter(|row| return row.mount_point == checkout).count() != 1
+        || rows
+            .iter()
+            .filter(|row| return row.mount_point == checkout)
+            .count()
+            != 1
     {
         return WorktreesRead {
             clones: Vec::new(),

@@ -313,8 +313,11 @@ fn the_live_report_recognizes_an_ordinary_registration_without_a_clone() {
     std::fs::create_dir_all(&registration).expect("the registration");
     let pointer = slot.join(".git");
     std::fs::write(registration.join("commondir"), "../..\n").expect("the common directory");
-    std::fs::write(registration.join("gitdir"), format!("{}\n", pointer.display()))
-        .expect("the reverse pointer");
+    std::fs::write(
+        registration.join("gitdir"),
+        format!("{}\n", pointer.display()),
+    )
+    .expect("the reverse pointer");
     std::fs::write(&pointer, format!("gitdir: {}\n", registration.display()))
         .expect("the forward pointer");
     let pool = AScriptedPool::a_healthy_machine();
@@ -322,7 +325,10 @@ fn the_live_report_recognizes_an_ordinary_registration_without_a_clone() {
     let facts = gathered(&fixture, &pool, &mounts).expect("the machine's facts");
     assert!(facts.route.clones.is_empty());
     let section = the_route_section(&facts);
-    assert!(section.contains(&format!("ordinary Git worktree `{THE_SLOT}`")), "{section}");
+    assert!(
+        section.contains(&format!("ordinary Git worktree `{THE_SLOT}`")),
+        "{section}"
+    );
     assert!(!section.contains("zfs: clone-state:"), "{section}");
     // Git's --relative-paths anchors each pointer at the folder that holds it.
     std::fs::write(
@@ -333,11 +339,18 @@ fn the_live_report_recognizes_an_ordinary_registration_without_a_clone() {
     std::fs::write(&pointer, "gitdir: ../../../.git/worktrees/ordinary\n")
         .expect("a relative forward pointer");
     let relative = the_route_section(&gathered(&fixture, &pool, &mounts).expect("relative paths"));
-    assert!(relative.contains(&format!("ordinary Git worktree `{THE_SLOT}`")), "{relative}");
+    assert!(
+        relative.contains(&format!("ordinary Git worktree `{THE_SLOT}`")),
+        "{relative}"
+    );
     std::fs::write(&pointer, "gitdir: elsewhere\n").expect("change only the worktree pointer");
-    let changed = the_route_section(&gathered(&fixture, &pool, &mounts).expect("the changed facts"));
+    let changed =
+        the_route_section(&gathered(&fixture, &pool, &mounts).expect("the changed facts"));
     assert!(!changed.contains("ordinary Git worktree"), "{changed}");
-    assert!(changed.contains("registration without a binding"), "{changed}");
+    assert!(
+        changed.contains("registration without a binding"),
+        "{changed}"
+    );
 }
 
 /// A failed listing does not prove an empty list and must not hide unrelated checks.
@@ -352,7 +365,8 @@ fn the_live_report_distinguishes_an_unreadable_binding_folder_from_no_bindings()
     assert!(before.contains("no managed worktree bindings"), "{before}");
     std::fs::create_dir_all(home.parent().expect("the binding parent")).expect("the parent");
     std::fs::write(&home, "not a folder").expect("an unreadable listing");
-    let after = the_route_section(&gathered(&fixture, &pool, &mounts).expect("the remaining checks"));
+    let after =
+        the_route_section(&gathered(&fixture, &pool, &mounts).expect("the remaining checks"));
     assert!(after.contains("clone records: unknown:"), "{after}");
     assert!(after.contains(home.to_string_lossy().as_ref()), "{after}");
     assert!(!after.contains("no managed worktree bindings"), "{after}");
@@ -382,7 +396,10 @@ fn an_unproven_checkout_mount_keeps_underlying_records_out_of_doctor() {
     let mounted = gathered(&fixture, &pool, &mounts).expect("the visible layout");
     assert_eq!(mounted.route.clones.len(), 1);
     assert!(the_route_section(&mounted).contains(&binding_name(THE_SLOT)));
-    assert_eq!(std::fs::read(&binding).expect("still present"), b"covered bytes");
+    assert_eq!(
+        std::fs::read(&binding).expect("still present"),
+        b"covered bytes"
+    );
 }
 
 /// A damaged file has to reach the report even when no dataset can be named.
@@ -414,13 +431,18 @@ fn the_live_report_identifies_a_damaged_binding_by_its_slot() {
         Check::Holders,
     ] {
         let prefix = format!("zfs: {}: unknown:", check.name());
-        let row = section.lines().find(|line| return line.starts_with(&prefix));
+        let row = section
+            .lines()
+            .find(|line| return line.starts_with(&prefix));
         assert!(
             row.is_some_and(|line| return line.contains(&binding_name(THE_SLOT))),
             "{prefix} must name the unreadable file in {section}"
         );
     }
-    assert!(!section.contains("no managed worktree bindings"), "{section}");
+    assert!(
+        !section.contains("no managed worktree bindings"),
+        "{section}"
+    );
     assert_eq!(std::fs::read(&binding).expect("the original bytes"), bytes);
 }
 

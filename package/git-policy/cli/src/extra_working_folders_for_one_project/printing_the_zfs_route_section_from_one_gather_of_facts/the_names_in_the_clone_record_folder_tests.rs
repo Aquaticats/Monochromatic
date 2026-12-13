@@ -26,12 +26,17 @@ fn the_count_includes_a_released_claim_but_its_pid_disappears() {
     let home = home_folder(&common);
     std::fs::create_dir_all(&home).expect("a disposable record folder");
     let slot = "nested.claim.7";
-    let files = [binding_name(slot), origin_inventory_name(slot), clone_inventory_name(slot)];
+    let files = [
+        binding_name(slot),
+        origin_inventory_name(slot),
+        clone_inventory_name(slot),
+    ];
     for file in &files {
         std::fs::write(home.join(file), []).expect("a listing needs only the name");
     }
     let prefix = claim_prefix(slot);
-    let ClaimOutcome::Held(mut held) = take_claim(&home, &prefix).expect("take a real claim") else {
+    let ClaimOutcome::Held(mut held) = take_claim(&home, &prefix).expect("take a real claim")
+    else {
         panic!("no other process owns this slot");
     };
     let before = names_in(&fixture.checkout, &common);

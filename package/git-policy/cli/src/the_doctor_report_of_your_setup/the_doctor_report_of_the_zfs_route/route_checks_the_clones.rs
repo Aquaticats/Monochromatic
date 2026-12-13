@@ -212,11 +212,7 @@ pub(super) fn clone_reports(clones: &[CloneReportFacts<'_>]) -> Vec<CheckReport>
             clone.blocked,
             check_blocked_removal,
         ));
-        reports.push(clone.depending_on_the_record(
-            Check::Holders,
-            clone.holders,
-            check_holders,
-        ));
+        reports.push(clone.depending_on_the_record(Check::Holders, clone.holders, check_holders));
     }
     return reports;
 }

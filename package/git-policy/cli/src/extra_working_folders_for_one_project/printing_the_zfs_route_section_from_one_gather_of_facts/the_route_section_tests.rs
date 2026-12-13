@@ -258,12 +258,18 @@ fn no_binding_requires_an_empty_listing_and_no_contradictory_observation() {
     gathered.clone_listing.push(String::from(unknown));
     let partial = the_route_section(&gathered);
     assert!(partial.contains(unknown), "{partial}");
-    assert!(!partial.contains("no managed worktree bindings"), "{partial}");
+    assert!(
+        !partial.contains("no managed worktree bindings"),
+        "{partial}"
+    );
     gathered.route.clones = vec![healthy_clone()];
     let section = the_route_section(&gathered);
     assert!(section.contains(unknown), "{section}");
     assert!(section.contains("zfs: clone-state: "), "{section}");
-    assert!(!section.contains("no managed worktree bindings"), "{section}");
+    assert!(
+        !section.contains("no managed worktree bindings"),
+        "{section}"
+    );
 }
 
 /// What:
