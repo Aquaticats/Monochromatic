@@ -322,6 +322,7 @@ fn a_tree_nothing_renewed_is_swept_and_a_fresh_one_is_left() {
 
 /// What:
 ///  A tree the service hands a commit is not swept for the age it carried out of the pool,
+///  stays through a forward wall clock step before the client takes it,
 ///  and the commit that was handed it builds in it and writes its ref store there.
 /// Why:
 ///  A pool member stands in the pool until a commit takes one,
@@ -374,6 +375,16 @@ fn a_tree_handed_to_a_commit_is_not_swept_for_the_age_it_carried_out_of_the_pool
     assert!(
         !nothing_holds(handed.as_path(), SystemTime::now()),
         "the bound counts from the moment the tree is somebody's, not from the member it was drawn from"
+    );
+    // The service has already offered the tree. The client has not taken it or started its renewals.
+    // A concurrent sweep sees a wall clock beyond a whole lease even though this boot barely advanced.
+    let resumed = SystemTime::now()
+        + nothing_holds_after()
+        + crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
+    let swept_after_resume = sweep_drawn(template.common_dir.as_path(), resumed);
+    assert!(
+        swept_after_resume.is_empty(),
+        "a wall clock step took the offered tree before the commit could use it: {swept_after_resume:?}"
     );
     let socket: PathBuf = a_stand_in_a_drawn_tree("handed-then-swept", handed.as_path());
     let scratch: PathBuf = root.join("scratch");
