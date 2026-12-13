@@ -23,7 +23,7 @@
 //!  the logs,
 //!  Git's rerere cache,
 //!  which keeps the images of a conflict's recorded resolution,
-//!  this repository's own folder of records,
+//!  this repository's own folder of records and its queue of work,
 //!  and the common Git directory's copies of displaced Cargo locks.
 //!  The pass runs from the wrapper's own process before the command reaches Git,
 //!  and from the commit service before its landing waits for an index lock,
@@ -97,7 +97,10 @@ const MOST_ENTRIES: usize = 8192;
 /// `postimage` and `thisimage` of a conflict and never a lock,
 /// and the wrapper's own folder of records,
 /// which holds the records of the processes started here and no lock.
-const SKIPPED_FOLDERS: &[&str] = &["objects", "logs", "rr-cache", "cli-git-lock-holders"];
+const SKIPPED_FOLDERS: &[&str] = &["objects", "logs", "rr-cache", crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::HOLDER_FOLDER];
+
+/// Jobs belong to the wrapper. No file in the work queue is a Git lock.
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WORK_DIRECTORY;
 
 /// The package repair keeps copies directly under the common Git directory.
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::DISPLACED_DIRECTORY;
@@ -193,7 +196,7 @@ pub struct Walked {
 ///  one whose entries ran past the entry bound,
 ///  and one that could not be read are three ways to miss a lock,
 ///  and each leaves `complete` false.
-///  The folders of `SKIPPED_FOLDERS` hold no lock of the worktree's state,
+///  Outside `refs`, the storage folders of `SKIPPED_FOLDERS` hold no lock of the worktree's state,
 ///  and a walk that descends into them pays for what a start costs.
 ///  The rerere cache holds one folder per recorded conflict,
 ///  and the wrapper's record folder holds a record per process a command started,
@@ -212,8 +215,9 @@ pub fn walked(roots: &[PathBuf]) -> Walked {
     let mut complete: bool = true;
     let mut seen: usize = 0;
     for root in roots {
-        let mut pending: Vec<(PathBuf, usize)> = vec![(root.clone(), 0)];
-        while let Some((directory, depth)) = pending.pop() {
+        let jobs = root.join(WORK_DIRECTORY);
+        let mut pending = vec![(root.clone(), 0_usize, false)];
+        while let Some((directory, depth, in_refs)) = pending.pop() {
             let Ok(entries) = std::fs::read_dir(directory.as_path()) else {
                 // A directory this account may not read may hold a lock.
                 complete = false;
@@ -230,17 +234,18 @@ pub fn walked(roots: &[PathBuf]) -> Walked {
                     continue;
                 };
                 if kind.is_dir() {
-                    // Only the root of a Git directory holds the package repair backups.
-                    // A branch folder with the same spelling still contains Git locks.
                     let name = entry.file_name();
-                    if depth == 0 && name == DISPLACED_DIRECTORY {
-                        continue;
-                    }
-                    if SKIPPED_FOLDERS.contains(&name.to_string_lossy().as_ref()) {
+                    let child = entry.path();
+                    // A branch or tag may contain any of these folder names.
+                    if !in_refs
+                        && (SKIPPED_FOLDERS.contains(&name.to_string_lossy().as_ref())
+                            || child == jobs
+                            || (depth == 0 && name == DISPLACED_DIRECTORY))
+                    {
                         continue;
                     }
                     if depth < MOST_DEPTH {
-                        pending.push((entry.path(), depth + 1));
+                        pending.push((child, depth + 1, in_refs || name == "refs"));
                     } else {
                         // Deeper than this walk goes: what it holds is a lock no sweep may call litter.
                         complete = false;
