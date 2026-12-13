@@ -1027,4 +1027,4 @@ EC1:
 Unrelated change blocks your edit:
  say so and ask.
 
-### Git commit guidelines
+### When to release

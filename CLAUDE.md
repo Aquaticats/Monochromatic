@@ -2107,6 +2107,14 @@ EC1:
 Unrelated change blocks your edit:
  say so and ask.
 
+### When to release
+
+RQB:
+ Batch planned changes to conserve GitHub Actions compute.
+Release only at a milestone,
+ for a critical fix,
+ or when no further changes are planned for the component.
+
 ### Git commit guidelines
 
 GCE:
