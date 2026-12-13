@@ -94,6 +94,38 @@ fn the_words(
     return expected;
 }
 
+/// A stopped removal can be reversed without handing the shell part of the slot as a command.
+#[test]
+fn the_unmounted_slot_can_be_inspected_before_any_forced_removal() {
+    for value in awkward_values() {
+        let slot: &str = std::str::from_utf8(value.as_slice()).unwrap_or("a slot that is no text");
+        let line: String = an_unmounted_clones_sentence(slot);
+        let cancel = "git monochromatic-git-policy-cli cancel-worktree-removal";
+        let command = command_of(line.as_str(), cancel);
+        expect_words(
+            command.as_str(),
+            the_words(
+                &[
+                    b"git",
+                    b"monochromatic-git-policy-cli",
+                    b"cancel-worktree-removal",
+                    b"--",
+                ],
+                slot.as_bytes(),
+            )
+            .as_slice(),
+        )
+        .unwrap_or_else(|error| {
+            panic!("the cancellation for {value:?}: {error}");
+        });
+        assert!(line.contains("original checkout"), "{line}");
+        assert!(
+            line.find(cancel) < line.find("git worktree remove --force"),
+            "{line}"
+        );
+    }
+}
+
 /// The forced removal a bound slot's refusal prints names the slot after the mark,
 /// for every awkward value and for the three words a program reads as an option.
 #[test]

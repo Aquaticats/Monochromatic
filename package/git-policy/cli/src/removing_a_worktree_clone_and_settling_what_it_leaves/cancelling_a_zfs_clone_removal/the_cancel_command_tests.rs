@@ -242,7 +242,12 @@ fn a_reversal_reports_the_destroyed_set_and_the_mount_it_observed() {
     );
     assert!(text.contains("do not come back"), "{text}");
     assert!(text.contains("mounted at its slot"), "{text}");
-    assert!(text.contains("doctor"), "{text}");
+    assert!(
+        text.contains("git monochromatic-git-policy-cli doctor"),
+        "{text}"
+    );
+    assert!(text.contains("zfs: removal-plan:"), "{text}");
+    assert!(!text.contains("does not print them yet"), "{text}");
     let taken: Vec<String> = steps(&order);
     assert_eq!(
         taken.first().map(|step| return step.clone()),

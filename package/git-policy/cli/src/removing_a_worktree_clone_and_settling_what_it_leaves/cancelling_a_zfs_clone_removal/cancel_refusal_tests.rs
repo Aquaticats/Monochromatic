@@ -161,6 +161,21 @@ fn every_arm_says_what_it_found_and_the_way_forward() {
     }
 }
 
+/// Reattachment can succeed even when the old cache device prevents cleanup.
+#[test]
+fn a_retained_claim_does_not_mean_the_release_made_no_claim() {
+    let reason = "the folder differs from the claim's identity in the device";
+    let refusal = CancelRefusal::TheStagedStateIsKept {
+        step: String::from("identity"),
+        said: String::from(reason),
+    };
+    let message = refusal.message();
+    assert!(message.contains(reason), "{message}");
+    assert!(message.contains("leaves the mount in place"), "{message}");
+    assert!(message.contains("zfs: staging-claims:"), "{message}");
+    assert!(!message.contains("creates no such claim"), "{message}");
+}
+
 #[test]
 fn keeping_the_staging_folder_does_not_undo_the_confirmed_mount() {
     let reason = "the staging claim folder does not exist";
