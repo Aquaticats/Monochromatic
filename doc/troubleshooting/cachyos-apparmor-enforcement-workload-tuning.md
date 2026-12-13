@@ -5249,3 +5249,38 @@ and compared the complete saved tree listing against the live object store at th
 All 38,835 paths matched and the repeated listing produced no further Git denial on that path.
 See the [failure, commands and rollback](./apparmor-git-cannot-read-the-commit-in-an-hourly-checkout-snapshot.md).
 This record is unapproved and a cold boot remains untested.
+
+## Inspect a retired VM builder directory at 2026-12-13T09:27:56+00:00
+
+Codex found Git denial `195508` in `/var/log/audit/audit.log`.
+An ignored file dry run with `git clean --dry-run -d -X` reproduced it as `196177` and `196234`.
+Git printed `Would remove package/vm-builder/cli/output/` even when AppArmor refused to list it.
+That output alone did not establish that the folder was empty.
+
+The directory belonged to root and had mode `0755`.
+The temporary entry in `/etc/apparmor.d/local/git` was the following.
+
+```text
+# /etc/apparmor.d/local/git
+/home/user/Monochromatic/package/vm-builder/cli/output/ r,
+```
+
+This allowed listing only the directory.
+It added no file read or write.
+The repeated dry run under enforcement added no event for the path.
+The [builder documentation](../../package/vm-builder/cli/README.md) identifies the old location.
+The live mount was the home dataset,
+the directory contained no entry,
+and the cache already held the image and both records.
+Codex checked the same device and inode again and used `rmdir` on that empty directory only.
+The cached files kept their inodes,
+sizes and modification times.
+
+Codex removed the temporary line,
+restored the exact prior profile bytes and reloaded the parser cache.
+Git stayed in enforce mode.
+A dry run against the removed name then warned that it no longer existed.
+The parent directory dry run produced four other entries,
+no warning and no new denial on the old path.
+The permanent snapshot rules remain.
+This record is unapproved and a cold boot remains untested.
