@@ -38,6 +38,14 @@ including both operations under the same nonce.
 Codex then checked the worker build at `6c93b8ad41` by digest in the guest.
 The same private view now produced a finding that named both operations.
 The original 28 requests passed again after restoring the mount view.
+In a separate mount namespace at 2026-12-13T00:33:33+00:00,
+Codex also removed a private copy of one receipt,
+substituted a foreign boot,
+replaced success with a well formed refusal and limited another copy to its owner.
+Absence and the foreign boot each left one unanswered.
+The refusal answered its request.
+A file the account could not read made the result unknown.
+All 28 ordinary receipts passed again and the mounted checkout kept its original receipt.
 The mixed versions and full waits are in the [integration record][checks].
 
 ## Verified workarounds

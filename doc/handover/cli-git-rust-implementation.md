@@ -36,6 +36,10 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
   Waiting adds and removals and a later command recovered a lost event in the guest.
   The published client followed the [retry intervals][lost-retry] through the 30-second ceiling.
   The sweep budget remains open.
+  Codex is measuring the [pass time budget][pass-cost] with the same cloned checkout.
+  Check the duration charge under the claim,
+  the hold on idle work and the exception for the event's own unanswered request.
+  Keep ordinary builds without a limit until the threshold and window are chosen.
 - The installed workstation wrapper and commit service run `0.6.1-alpha.85`.
   The [integration record][wrapper-checks] covers both unattended boots and removal recovery.
   The [cold startup](../troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md) check
@@ -56,6 +60,7 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
 [snapshot-loss]: ../troubleshooting/git-zfs-removal-reports-snapshot-loss-before-any-delete.md
 [trusted-dataset]: ../decision/cli-git-zfs-slot-identity-store-format.md
 [device-refusal]: ../troubleshooting/git-zfs-worktree-mount-refused-after-the-device-number-changes.md
+[pass-cost]: ../planning/cli-git-zfs-lost-last-event-triggers-design.md
 [wrapper-checks]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
 [checkout-checks]: ../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md
 [owner-answers]: ../decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md
