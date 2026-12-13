@@ -41,7 +41,7 @@ const TERMINAL_ENTRY = [
   '[Desktop Entry]',
   'Type=Application',
   'Categories=TerminalEmulator;',
-  'Exec=node --print JSON.stringify(process.argv.slice(1)) --',
+  'Exec=node --print "JSON.stringify(process.argv.slice(1))" --',
   '',
 ].join('\n',);
 
@@ -119,15 +119,30 @@ await describe({
         },
       },);
     },),
+    ...['--print-id', '--print-cmd=:', '--print-path', '--print-content', '--test',].map(function preview(option,) {
+      return it({
+        name: `a ${option} preview request never starts a terminal or discloses child arguments`,
+        skip: process.platform === 'win32',
+        fn: async () => {
+          const args = [option, '--', ...CHILD,];
+          const result = await launch({ command: GIO_COMMAND, args, },);
+          expect(result.stdout,).toBe('',);
+          expect(result.stderr,).toContain('preview',);
+          expect(result.stderr,).not.toContain(CHILD[0],);
+          expect(result.status,).toBe(1,);
+        },
+      },);
+    },),
     it({
-      name: 'a request to preview a command through the GIO name never starts the terminal',
+      name: 'shows help without running the supplied command',
       skip: process.platform === 'win32',
       fn: async () => {
-        const result = await launch({ command: GIO_COMMAND, args: ['--print-id', '--print-cmd', '--', ...CHILD,], },);
-        expect(result.stdout,).toBe('',);
-        expect(result.stderr,).toContain('preview',);
-        expect(result.stderr,).not.toContain(CHILD[0],);
-        expect(result.status,).toBe(1,);
+        const args = ['--help', '--', ...CHILD,];
+        const result = await launch({ command: GIO_COMMAND, args, },);
+        expect(result.status,).toBe(0,);
+        expect(result.stdout,).toContain(DIRECT_COMMAND,);
+        expect(result.stdout,).not.toContain(CHILD[0],);
+        expect(result.stderr,).toBe('',);
       },
     },),
   ],
