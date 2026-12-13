@@ -128,10 +128,11 @@ fn check_controls(
             "Worker cpu.max must contain a finite positive quota and period.",
         ));
     }
+    /// A fully occupied CPU at systemd's percentage scale.
+    const FULL_CPU_PERCENT: u128 = 100;
     // What: `u128::from` widens an unsigned 64-bit integer to 128 bits before multiplying.
     // Why: Exact cross multiplication avoids overflow and rounding even with a different kernel period.
     // TypeScript equivalent: `if (BigInt(quota) * 100n !== BigInt(period) * percent) throw mismatch;`
-    const FULL_CPU_PERCENT: u128 = 100;
     if u128::from(quota_value) * FULL_CPU_PERCENT
         != u128::from(period_value) * u128::from(budget.cpu_percent)
     {

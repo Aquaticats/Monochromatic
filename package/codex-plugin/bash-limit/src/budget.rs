@@ -17,7 +17,8 @@ use std::{
 /// Why: Both hooks compare the same kind of settings with the running kernel.
 /// TypeScript equivalent: `type Budget = { memory: bigint; swap: bigint; cpuPercent: bigint; tasks: bigint };`
 pub(crate) struct Budget {
-    /// What: `u64` holds unsigned integer values wider than `u32`, independent of pointer width like `usize`.
+    /// What: `u64` holds wider unsigned integers than `u32`.
+    /// Its width stays fixed on hosts where `usize` follows pointer width.
     /// Why: The memory ceiling counts bytes and can exceed the range of a 32-bit value.
     /// TypeScript equivalent: `memory: bigint;`
     pub(crate) memory: u64,
@@ -109,10 +110,13 @@ fn value_in_control_units(
     if key == "TasksMax" {
         return decimal(key, raw);
     }
-    // The binary factors come from systemd.resource-control(5), MemoryMax and MemorySwapMax.
+    /// Bytes per KiB for the K suffix in `systemd.resource-control(5)`.
     const KIB: u64 = 1024;
+    /// Bytes per MiB for the M suffix.
     const MIB: u64 = KIB * KIB;
+    /// Bytes per GiB for the G suffix.
     const GIB: u64 = MIB * KIB;
+    /// Bytes per TiB for the T suffix.
     const TIB: u64 = GIB * KIB;
     for (suffix, scale) in [('K', KIB), ('M', MIB), ('G', GIB), ('T', TIB)] {
         // A missing suffix leaves the original text available to the next case.
@@ -152,7 +156,9 @@ fn required(
     return Ok(value);
 }
 
-/// Read only the four budget directives in a [Slice] section, once each, in any order.
+/// Read the budget directives in a `[Slice]` section,
+/// once each,
+/// in any order.
 fn parse(unit: &str) -> io::Result<Budget> {
     // Keep at most one entry per recognized setting. Unknown systemd options stay with systemd.
     let mut settings = BTreeMap::new();

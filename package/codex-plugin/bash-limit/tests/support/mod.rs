@@ -170,9 +170,11 @@ pub fn write_budget(
     cpus: u64,
     tasks: u64,
 ) -> io::Result<()> {
-    // Systemd's G and M suffixes count binary units.
+    /// Binary step from one systemd size suffix to the next.
     const KIB: u64 = 1024;
+    /// Bytes per MiB for the fixture's swap input.
     const MIB: u64 = KIB * KIB;
+    /// Bytes per GiB for the fixture's memory input.
     const GIB: u64 = MIB * KIB;
     // What: `format!` fills braces with data, returning an owned String rather than a borrowed &str.
     // Why: The fixture and the kernel output must vary together.
