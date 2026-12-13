@@ -2,8 +2,10 @@
 //!  The next bounded listing of the wrapper's process records when there is no Git lock to judge.
 //! Why:
 //!  On the checkout of issue 6923 the first reading held only records from another machine.
-//!  None could be removed, so reopening at the beginning never reached the local records behind them.
-//!  A directory position can guide cleanup. It cannot select evidence for clearing a lock.
+//!  None could be removed,
+//!  so reopening at the beginning never reached the local records behind them.
+//!  A directory position can guide cleanup.
+//!  It cannot select evidence for clearing a lock.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -27,14 +29,16 @@ use std::fs::File;
 use std::os::unix::ffi::OsStringExt;
 use std::path::Path;
 
-/// A hint on the open record directory itself, so replacing the directory starts a fresh scan.
+/// A hint on the open record directory itself,
+/// so replacing the directory starts a fresh scan.
 /// The value is the kernel's opaque position as a little-endian signed integer.
 const NEXT_ENTRY: &str = "user.monochromatic.lock-holder-offset";
 
 /// What:
 ///  Start the listing where another cleanup stopped if the file system accepts that position.
 /// Why:
-///  A stale or damaged hint must not fail a Git command. Directory positions are opaque,
+///  A stale or damaged hint must not fail a Git command.
+///  Directory positions are opaque,
 ///  so no arithmetic estimates a name from a position.
 ///
 /// In TS you'd write (pseudocode):
@@ -54,9 +58,11 @@ fn resume(
 }
 
 /// What:
-///  Whether this entry names a regular file, including when the listing omitted the type.
+///  Whether this entry names a regular file,
+///  including when the listing omitted the type.
 /// Why:
-///  A directory can hold unrelated entries. The record reader still opens the name without
+///  A directory can hold unrelated entries.
+///  The record reader still opens the name without
 ///  following a link or waiting on a pipe after this first check.
 ///
 /// In TS you'd write (pseudocode):
@@ -81,12 +87,15 @@ fn is_regular(
 }
 
 /// What:
-///  At most `limit` directory entries, with the next cleanup starting after the last one seen.
+///  At most `limit` directory entries,
+///  with the next cleanup starting after the last one seen.
 /// Why:
 ///  One attribute write replaces the hint without a shared lock or a temporary file.
-///  A competing pass can repeat a window. A crash after publication can skip one until wraparound.
+///  A competing pass can repeat a window.
+///  A crash after publication can skip one until wraparound.
 ///  Neither case changes which holders must be proved gone.
-///  Unsupported attributes leave the first reading available. A short resumed listing ends the cycle.
+///  Unsupported attributes leave the first reading available.
+///  A short resumed listing ends the cycle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -108,9 +108,11 @@ fn holders_of(text: &str) -> Vec<(i64, String)> {
 }
 
 /// What:
-///  The regular names in the first bounded listing, in file system order.
+///  The regular names in the first bounded listing,
+///  in file system order.
 /// Why:
-///  Lock decisions always start at the beginning. Reading an entire folder to sort it
+///  Lock decisions always start at the beginning.
+///  Reading an entire folder to sort it
 ///  cost each lock-taking command thousands of directory calls in issue 6923.
 ///
 /// In TS you'd write (pseudocode):
@@ -131,7 +133,9 @@ fn first_names(folder: &Path) -> Vec<std::ffi::OsString> {
 }
 
 /// What:
-///  Each holder named by the given entries, with the file that names it, in file-name order.
+///  Each holder named by the given entries,
+///  with the file that names it,
+///  in file-name order.
 /// Why:
 ///  The initial listing and a later cleanup window use the same parser and the same holder checks.
 ///  A file still being written does not supply a holder and stays in place.
@@ -221,7 +225,8 @@ impl RecordedHolders {
     ///  A bounded reading for a pass that found no Git lock to judge.
     /// Why:
     ///  The saved position can move cleanup beyond a full page of retained records.
-    ///  It must never decide what a lock proof sees, even if another process writes it.
+    ///  It must never decide what a lock proof sees,
+    ///  even if another process writes it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
