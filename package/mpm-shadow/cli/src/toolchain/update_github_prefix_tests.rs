@@ -27,7 +27,7 @@ fn prefixed(rig: &mut Rig) -> Declaration {
 /// One release object of the list:
 /// its tag,
 /// its flags and one Linux asset.
-fn listed(
+pub(super) fn listed(
     tag: &str,
     draft: bool,
     prerelease: bool,
@@ -324,14 +324,14 @@ fn the_plan_accepts_a_tag_prefix_and_refuses_one_that_is_not_the_start_of_a_tag(
 }
 
 /// The URL of one page of the release list.
-fn page_url(page: u32) -> String {
+pub(super) fn page_url(page: u32) -> String {
     return format!(
         "https://api.github.com/repos/o/r/releases?per_page={RELEASES_PER_PAGE}&page={page}"
     );
 }
 
 /// A full page of releases of another program.
-fn full_page_of_other_releases() -> String {
+pub(super) fn full_page_of_other_releases() -> String {
     let entries: Vec<String> = (0..RELEASES_PER_PAGE)
         .map(|number| return listed(&format!("other-v1.0.{number}"), false, false))
         .collect();
