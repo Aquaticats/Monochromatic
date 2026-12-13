@@ -390,3 +390,46 @@ fn a_lock_no_worktree_explains_is_named() {
         "a lock outside the Git directories is named rather than hidden"
     );
 }
+
+/// What:
+///  The first copy of a displaced Cargo lock and a real Git lock can both end in `Cargo.lock`.
+/// Why:
+///  A backup mistaken for a live Git lock restarts every reading of process records at the same names.
+///  A reference under the same folder name still needs the normal lock checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(walked([gitDirWithBackupAndRefLock]).locks).toEqual([refLock]);
+/// ```
+#[test]
+fn a_saved_cargo_lock_is_not_a_git_lock_but_a_ref_lock_under_the_same_folder_name_is() {
+    use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::{
+        DISPLACED_DIRECTORY, LOCK_FILE, copies_directory,
+    };
+
+    let root: PathBuf = fixture("git-lock-and-saved-cargo-lock");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let git_dir: PathBuf = repo.join(".git");
+    let lock: PathBuf = repo.join(LOCK_FILE);
+    let copies: PathBuf = copies_directory(
+        git_dir.as_path(),
+        crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(lock.as_path()).as_str(),
+    );
+    std::fs::create_dir_all(&copies).expect("folder for the displaced lock");
+    std::fs::write(copies.join(LOCK_FILE), b"saved bytes").expect("first saved copy");
+    let roots: &[PathBuf] = std::slice::from_ref(&git_dir);
+    let backups: Walked = walked(roots);
+    assert!(backups.complete);
+    assert!(
+        backups.locks.is_empty(),
+        "a saved file blocked cleanup: {:?}",
+        backups.locks
+    );
+
+    let references = git_dir.join("refs/heads").join(DISPLACED_DIRECTORY);
+    std::fs::create_dir_all(&references).expect("the branch folder");
+    let reference = references.join(LOCK_FILE);
+    std::fs::write(&reference, b"").expect("the Git lock for the Cargo branch");
+    assert_eq!(walked(roots).locks, vec![reference]);
+    remove(root.as_path());
+}
