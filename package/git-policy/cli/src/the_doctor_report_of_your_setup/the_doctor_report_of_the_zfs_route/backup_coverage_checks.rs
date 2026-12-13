@@ -62,11 +62,19 @@ fn checked_mount(
     return match mount_check {
         SavedLine::Missing => String::from("No saved 60-keep-trying.conf mount check."),
         SavedLine::Unreadable => String::from("Could not read 60-keep-trying.conf as plain text."),
-        SavedLine::Unrecognized => String::from("The mount check in 60-keep-trying.conf is unrecognized."),
+        SavedLine::Unrecognized => {
+            String::from("The mount check in 60-keep-trying.conf is unrecognized.")
+        }
         SavedLine::Present => match mount_seen {
-            Some(true) => format!("This process sees a mount at {MOUNT_PATH}, the path checked in 60-keep-trying.conf."),
-            Some(false) => format!("This process sees no mount row for {MOUNT_PATH}, the path checked in 60-keep-trying.conf. A mount at {MOUNT_PATH}/rclone alone does not satisfy that check."),
-            None => format!("No mount rows are available to compare with the {MOUNT_PATH} check in 60-keep-trying.conf."),
+            Some(true) => format!(
+                "This process sees a mount at {MOUNT_PATH}, the path checked in 60-keep-trying.conf."
+            ),
+            Some(false) => format!(
+                "This process sees no mount row for {MOUNT_PATH}, the path checked in 60-keep-trying.conf. A mount at {MOUNT_PATH}/rclone alone does not satisfy that check."
+            ),
+            None => format!(
+                "No mount rows are available to compare with the {MOUNT_PATH} check in 60-keep-trying.conf."
+            ),
         },
     };
 }
@@ -82,9 +90,15 @@ fn saved_job(facts: &BackupJobFacts) -> String {
         return String::from("No absolute home directory to check the saved Kopia job.");
     };
     return match snapshot {
-        SavedLine::Missing => String::from("No saved kopia-snapshot-all.service in ~/.config/systemd/user."),
-        SavedLine::Unreadable => String::from("Could not read ~/.config/systemd/user/kopia-snapshot-all.service as plain text."),
-        SavedLine::Unrecognized => String::from("The saved ~/.config/systemd/user/kopia-snapshot-all.service has an unfamiliar command."),
+        SavedLine::Missing => {
+            String::from("No saved kopia-snapshot-all.service in ~/.config/systemd/user.")
+        }
+        SavedLine::Unreadable => String::from(
+            "Could not read ~/.config/systemd/user/kopia-snapshot-all.service as plain text.",
+        ),
+        SavedLine::Unrecognized => String::from(
+            "The saved ~/.config/systemd/user/kopia-snapshot-all.service has an unfamiliar command.",
+        ),
         SavedLine::Present => format!(
             "The saved Kopia job names `snapshot create --all`. {}",
             checked_mount(*mount_check, *mount_seen)

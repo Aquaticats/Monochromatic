@@ -38,7 +38,10 @@ fn a_missing_or_relative_home_cannot_name_the_service() {
         places.home = home;
         assert_eq!(the_saved_backup_job(&places, &[]), BackupJobFacts::NoHome);
     }
-    places.home = Some(root.path().join(std::ffi::OsStr::from_bytes(b"account-\xff")));
+    places.home = Some(
+        root.path()
+            .join(std::ffi::OsStr::from_bytes(b"account-\xff")),
+    );
     assert!(matches!(
         the_saved_backup_job(&places, &[]),
         BackupJobFacts::AccountFiles {
@@ -73,7 +76,11 @@ fn only_a_unique_plain_service_command_counts() {
     fs::write(&file, [u8::MAX]).expect("non-text file");
     assert_eq!(read(), SavedLine::Unreadable);
     let target = root.path().join("original");
-    fs::write(&file, format!("[Unit]\n\n[Service]\n# saved job\n{command}\n")).expect("write service");
+    fs::write(
+        &file,
+        format!("[Unit]\n\n[Service]\n# saved job\n{command}\n"),
+    )
+    .expect("write service");
     assert_eq!(read(), SavedLine::Present);
     fs::rename(&file, &target).expect("move service");
     symlink(&target, &file).expect("link to service");
@@ -90,7 +97,10 @@ fn the_mount_check_uses_the_exact_row_and_keeps_coverage_unknown() {
     let drop_in = home.join(PRECONDITION);
     fs::create_dir_all(drop_in.parent().expect("drop-in folder")).expect("make folder");
     let program = home.join(KOPIA);
-    let service = format!("[Service]\nExecStart={} snapshot create --all\n", program.display());
+    let service = format!(
+        "[Service]\nExecStart={} snapshot create --all\n",
+        program.display()
+    );
     fs::write(home.join(SERVICE), &service).expect("service");
     let check = format!("[Service]\nExecStartPre=/usr/bin/mountpoint --quiet {MOUNT_PATH}\n");
     fs::write(&drop_in, &check).expect("mount check");
@@ -98,22 +108,35 @@ fn the_mount_check_uses_the_exact_row_and_keeps_coverage_unknown() {
     for (table, mount_seen, detail) in [
         (String::new(), None, "No mount rows"),
         (line("/"), Some(false), "no mount row"),
-        (line(&format!("{MOUNT_PATH}/rclone")), Some(false), "alone does not satisfy"),
+        (
+            line(&format!("{MOUNT_PATH}/rclone")),
+            Some(false),
+            "alone does not satisfy",
+        ),
         (line(MOUNT_PATH), Some(true), "sees a mount at"),
     ] {
         let rows = parse_mount_table(table.as_bytes());
         let facts = the_saved_backup_job(&places, &rows);
-        assert_eq!(facts, BackupJobFacts::AccountFiles {
-            snapshot: SavedLine::Present,
-            mount_check: SavedLine::Present,
-            mount_seen,
-        });
-        let CheckOutcome::Unknown { reason } = check_backup_coverage(&facts) else {
+        assert_eq!(
+            facts,
+            BackupJobFacts::AccountFiles {
+                snapshot: SavedLine::Present,
+                mount_check: SavedLine::Present,
+                mount_seen,
+            }
+        );
+        let CheckOutcome::Unknown {
+            reason,
+        } = check_backup_coverage(&facts)
+        else {
             panic!("saved files do not prove a restore");
         };
         assert!(reason.contains(detail), "{reason}");
         assert!(reason.contains(MOUNT_PATH), "{reason}");
     }
-    assert_eq!(fs::read_to_string(home.join(SERVICE)).expect("service"), service);
+    assert_eq!(
+        fs::read_to_string(home.join(SERVICE)).expect("service"),
+        service
+    );
     assert_eq!(fs::read_to_string(drop_in).expect("check"), check);
 }

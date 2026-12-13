@@ -104,7 +104,10 @@ pub(crate) fn the_saved_backup_job(
     let mount_seen: Option<bool> = if rows.is_empty() {
         None
     } else {
-        Some(rows.iter().any(|row| row.mount_point == Path::new(MOUNT_PATH)))
+        Some(
+            rows.iter()
+                .any(|row| row.mount_point == Path::new(MOUNT_PATH)),
+        )
     };
     return BackupJobFacts::AccountFiles {
         snapshot,

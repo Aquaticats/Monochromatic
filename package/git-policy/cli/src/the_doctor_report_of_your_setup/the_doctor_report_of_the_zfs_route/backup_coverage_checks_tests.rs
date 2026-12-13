@@ -53,7 +53,10 @@ fn the_reason_names_the_job_and_the_remaining_evidence() {
 /// so a person finds it where the step says it stands.
 #[test]
 fn the_line_reports_under_the_backup_coverage_name() {
-    let report: CheckReport = CheckReport::new(Check::BackupCoverage, check_backup_coverage(&BackupJobFacts::NoHome));
+    let report: CheckReport = CheckReport::new(
+        Check::BackupCoverage,
+        check_backup_coverage(&BackupJobFacts::NoHome),
+    );
     assert!(
         report.line().starts_with("zfs: backup-coverage: unknown: "),
         "{}",
@@ -74,7 +77,10 @@ fn each_unknown_names_the_file_and_the_failed_check() {
             mount_check: SavedLine::Present,
             mount_seen: Some(true),
         };
-        let CheckOutcome::Unknown { reason } = check_backup_coverage(&facts) else {
+        let CheckOutcome::Unknown {
+            reason,
+        } = check_backup_coverage(&facts)
+        else {
             panic!("no evidence of a restore");
         };
         assert!(reason.contains(detail), "{reason}");
@@ -90,7 +96,10 @@ fn each_unknown_names_the_file_and_the_failed_check() {
             mount_check: line,
             mount_seen: Some(false),
         };
-        let CheckOutcome::Unknown { reason } = check_backup_coverage(&facts) else {
+        let CheckOutcome::Unknown {
+            reason,
+        } = check_backup_coverage(&facts)
+        else {
             panic!("no evidence of a restore");
         };
         assert!(reason.contains(detail), "{reason}");
