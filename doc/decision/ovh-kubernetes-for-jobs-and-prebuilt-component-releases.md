@@ -929,6 +929,28 @@ The inventory at 2026-12-13T15:33:04.812+00:00 also showed zero persistent claim
 Codex removed the temporary cluster access files.
 The estimate for 2,330.499 seconds at CAD 0.68164 per hour is CAD 0.4413.
 The running estimate before tax is CAD 15.8898.
+
+## Frozen lock checks and compiler probes at 2026-12-13T16:11:29+00:00
+
+Codex requested one `c3-32` in BHS5 at 2026-12-13T15:55:23.712+00:00.
+The regression failed at the expected diagnostic on the old code.
+The same node built the fix,
+checked Clippy in the release profile and packed the binaries at `8847e0cd20`.
+The transferred archive matched its SHA-256.
+The [workstation replay][frozen-probes] exercised the real user manager using those binaries.
+It included a test that the pod could not start without a session bus.
+
+The job succeeded and the test namespace was gone before pool deletion.
+OVH showed zero nodes and pools at 2026-12-13T16:11:18.382+00:00.
+The separate inventory at 2026-12-13T16:11:29.564+00:00 also found zero persistent claims.
+Codex removed the temporary access files.
+The 954.670 second interval from request to observed retirement adds an estimated CAD 0.1808
+at CAD 0.68164 per hour.
+The running estimate before tax is CAD 16.0706.
+Actual billing remains unverified.
+
+[frozen-probes]:
+  ../../package/cargo-shadow/cli/doc/the-cost-of-asking-rustc-for-its-version-in-a-frozen-install-2026-12-13.md
 Actual billing and owner review remain open.
 
 [cargo-replay]:
