@@ -31,8 +31,7 @@ The release choice remains open.
 This updates the build uncertainty in the December 7 findings.
 
 - `cargo-shadow` 0.1.5-alpha.46 and `mpm-shadow` 0.2.7-alpha.45 both linked the C dependency.
-  [The isolated C probe][musl-probe]
-  records the two failures and the passing cross-build environment.
+  [The isolated C probe][musl-probe] records the two failures and the passing cross-build environment.
 - `pnpm-shadow` 0.1.3-alpha.9 and `search-shadow` 0.2.3-alpha.11 passed the same checks.
   The four locked release builds on each of `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl`
   left the input lockfiles unchanged.
