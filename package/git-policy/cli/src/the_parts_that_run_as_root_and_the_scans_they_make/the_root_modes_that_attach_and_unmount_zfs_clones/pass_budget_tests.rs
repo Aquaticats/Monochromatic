@@ -18,6 +18,7 @@ use super::super::pass_mark::{
     write_the_mark,
 };
 use super::{
+    ACTIVE_LIMIT,
     Duration,
     PassBudget,
     PassLimit,
@@ -60,6 +61,33 @@ fn idle_budget() -> PassBudget<'static> {
         unanswered: &|| return Ok(false),
         now: &|| return Ok(COST),
     };
+}
+
+/// Exercise the configured limit on the same clock as the stored first charge.
+/// The project chose one second per minute on 2026-12-13.
+#[test]
+fn the_shipping_limit_holds_general_events_until_the_first_charge_is_a_minute_old() {
+    let folder = spent("active-sweep-allowance");
+    let time = Cell::new(COST);
+    let budget = PassBudget {
+        limit: ACTIVE_LIMIT.expect("general events must share the sweep allowance"),
+        now: &|| return Ok(time.get()),
+        ..idle_budget()
+    };
+    let allowance = Duration::from_secs(1);
+    let period = Duration::from_mins(1);
+    let finish = || {
+        time.set(time.get() + allowance - COST);
+        return Ok(String::from(REPORT));
+    };
+    let first = run_for_event(&folder, Some(&budget), finish).expect("use the remaining time");
+    assert!(first.contains(REPORT));
+    time.set(period);
+    let held = run_for_event(&folder, Some(&budget), finish).expect_err("the window is still open");
+    assert!(held.contains("held: the pass budget is spent"), "{held}");
+    time.set(COST + period);
+    let next = run_for_event(&folder, Some(&budget), finish).expect("the window has ended");
+    assert!(next.contains(REPORT));
 }
 
 #[test]

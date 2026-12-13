@@ -149,7 +149,7 @@ const THE_SECTION: &str = concat!(
     "    No run claim is recorded.\n",
     "    another-pass-is-due is absent.\n",
     "    No pass-budget window is recorded.\n",
-    "    The pass time limit is inactive in this build pending the allowance and window decision.\n",
+    "    This build allows 1000 ms of completed sweep time per 60 s window. An unanswered request can still run. A running pass finishes.\n",
     "zfs: unresolved-requests: pass: 0 clone request(s) are each answered by a receipt of this boot\n",
     "zfs: staging-folder: pass: no staging folder stands under <the fixture>/home/.cache\n",
     "zfs: staging-bind-propagation: pass: no staging bind is live\n",
