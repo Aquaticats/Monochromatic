@@ -159,7 +159,210 @@ return join(
 - [x] Record direct Konsole requests without executing their commands.
 - [x] Warn at startup of programs with fixed terminal choices.
 - [x] Check both installed paths and the single-file Pacman rule.
-- [ ] Document application coverage and recovery.
+- [x] Document application coverage and recovery.
+
+## Verified workarounds
+
+### Follow the selected terminal
+
+`~/.local/bin/terminal-exec` and `~/.local/bin/xdg-terminal-exec` point to the same built command.
+The session and the tray already search this directory before `/usr/bin`.
+The installed bundle and its resolver live in `~/.local/bin/.terminal-launches/`.
+They can run without a checkout.
+OdyTTY `0.17.5-1` declares `X-TerminalArgExec=-e` and `X-TerminalArgHold=--hold`
+in `/usr/share/applications/io.unfinished_works.odytty.desktop:15,19`.
+
+- Double Commander `1.2.11-1` now uses `xdg-terminal-exec` for `RunInTerminalStayOpenCmd`,
+  `RunInTerminalCloseCmd` and `JustRunTerminal` in `~/.config/doublecmd/doublecmd.xml:177-181`.
+  Its existing shell commands and pause behavior are unchanged.
+- Kate `26.12.0-1.1` uses `executable=xdg-terminal-exec` in
+  `~/.config/kate/externaltools/Run%20Shell%20Script.ini:6`.
+  This leaves the tool's existing shell quoting and script execution behavior in place.
+- Shelly `3.4.3-1` has `TerminalForUpdate` set to `xdg-terminal-exec` in `~/.config/shelly/settings.json:55`.
+  `UseUiForUpdate` stays enabled.
+  The [terminal branch][shelly] passes `-e` to this executable.
+- The saved PCManFM-Qt setting in `~/.config/pcmanfm-qt/default/settings.conf:91` now names the dispatcher.
+  The `[xdg-terminal-exec]` section in `~/.local/share/libfm-qt/terminals.list:5-8`
+  declares `open_arg=--`, `noclose_arg=--hold --` and empty `custom_args`.
+  Only the files could be checked here because the file manager is currently absent.
+- Lutris `0.5.23-2` reads `system.terminal_app` from `~/.local/share/lutris/system.yml`.
+  It now names `xdg-terminal-exec` and leaves the option to run games in a terminal off.
+  The installer has a separate lookup.
+- The [Dolphin action](konsole-launches-with-odytty-as-default/konsolerun.desktop) in
+  `~/.local/share/kio/servicemenus/` preserves the existing `runInKonsole` key.
+  [KIO][kio] finds unique desktop filenames across its search directories.
+  The executable user copy takes precedence and uses `xdg-terminal-exec --hold -- %f`.
+- The [legacy application entry](konsole-launches-with-odytty-as-default/org.kde.konsole.desktop) in
+  `~/.local/share/applications/` also serves `~/.local/share/kglobalaccel/org.kde.konsole.desktop` via a symlink.
+  It is hidden from the menu and lacks the `TerminalEmulator` category to avoid selecting itself.
+  Existing references and both desktop actions open the default terminal.
+  The former `NewTab` action cannot guarantee a tab in an existing window.
+  The disabled Konsole shortcut stays disabled.
+
+```zig
+// Shelly.Notifications.Zig/src/services/app_runner.zig:149,178 (excerpts)
+config.TerminalForUpdate,
+&.{ "setsid", terminal, "-e", "bash", "-c", bash_cmd };
+```
+
+```cpp
+// src/widgets/kfileitemactions.cpp:945-946 (excerpts)
+QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, QStringLiteral("kio/servicemenus"),
+QStringList fromDisk = KFileUtils::findAllUniqueFiles(paths, QStringList(QStringLiteral("*.desktop")));
+```
+
+### Warn when the program starts
+
+The [warning entry point](konsole-launches-with-odytty-as-default/terminal-warning.ts) serves these command names
+in `~/.local/bin`.
+Each invocation warns on stderr and sends a desktop notification via `notify-send`.
+The wrapper then uses `process.execve` to start the corresponding file in `/usr/bin`.
+A broken log or unavailable notification service does not prevent an application start.
+No wrapper edits vendor code or attempts to run a shell command copied from a warning.
+
+Winetricks `20260125-2` checks a [fixed order][wine] for the graphical shell and Wine Command Prompt.
+
+```sh
+# src/winetricks:19563
+for term in gnome-terminal konsole Terminal xterm; do
+```
+
+Dolphin `26.12.0-1.1` uses the [service menu installer][dolphin] on specific script paths.
+The helper gets the warning, so opening Dolphin alone does not trigger one.
+
+```ini
+# /usr/share/knsrcfiles/servicemenu.knsrc:7-8
+InstallationCommand=servicemenuinstaller install %f
+UninstallCommand=servicemenuinstaller uninstall %f
+```
+
+```cpp
+// src/settings/contextmenu/servicemenuinstaller/servicemenuinstaller.cpp:222-223,231 (excerpts)
+const static bool konsoleAvailable = !QStandardPaths::findExecutable("konsole").isEmpty();
+if (konsoleAvailable && execution == ScriptExecution::Konsole) {
+    process.start("konsole",
+```
+
+VeraCrypt `1.26.31-1.1` includes Konsole in its [filesystem check][vera].
+Its [executable search][veraPath] can bypass a user shadow.
+The owner chose coverage of `/usr/bin/konsole` for this case and explicit absolute calls.
+The account copy of `veracrypt.desktop` also changes `Exec=/usr/bin/veracrypt %f` to `Exec=veracrypt %f`
+so a menu launch reaches the startup warning.
+
+```cpp
+// src/Core/Unix/CoreUnix.cpp:189-191
+{"xterm", xterm_args, NULL},
+{"gnome-terminal", gnome_args, gnome_deps},
+{"konsole", konsole_args, NULL},
+
+// src/Platform/Unix/Process.cpp:363
+const char* defaultDirs[] = {"/usr/local/sbin", "/usr/local/bin", "/usr/sbin", "/usr/bin", "/sbin", "/bin"};
+```
+
+Lutris [installer commands][lutris] request the [first installed terminal][lutrisFunction]
+from a [separate list][lutrisList] that includes Konsole.
+
+```python
+# lutris/installer/commands.py:184-185
+if terminal:
+    terminal = linux.get_default_terminal()
+
+# lutris/util/linux.py:46-49
+"TERMINALS": [
+    "xterm",
+    "gnome-terminal",
+    "konsole",
+
+# lutris/util/linux.py:629-631
+terms = get_terminal_apps()
+if terms:
+    return terms[0]
+```
+
+HP Device Manager ships with HPLIP `2:3.26.10-2.1`.
+The executable `hp-toolbox` points at the installed Python source.
+Its diagnostics and upgrade actions use a common terminal list.
+
+```python
+# /usr/share/hplip/toolbox.py:270
+ui = import_module(ui_package + ".devmgr5")
+
+# /usr/share/hplip/ui5/devmgr5.py:1849,2204
+terminal_cmd = utils.get_terminal()
+
+# /usr/share/hplip/base/utils.py:2008-2013
+def get_terminal():
+    terminal_list=['gnome-terminal', 'konsole','x-terminal-emulator', 'xterm', 'gtkterm']
+    terminal_cmd = None
+    for cmd in terminal_list:
+        if which(cmd):
+            terminal_cmd = cmd +" -e "
+```
+
+### Keep the system stub across upgrades
+
+The installed [system entry point](konsole-launches-with-odytty-as-default/system-konsole.ts)
+is a root-owned regular file at `/usr/bin/konsole`.
+It requires `/usr/bin/node` (tested with `nodejs 26.15.0-1`) and loads the root-owned copies in
+`/usr/local/lib/konsole-launches/`.
+The original executable, Pacman configuration snapshot, checksums and recovery notes are in
+`/var/lib/konsole-launches/`.
+The rule applies to all users on this machine.
+
+```ini
+# /etc/pacman.conf:9-11
+[options]
+# Keep the diagnostic stub. See /var/lib/konsole-launches/restore.txt before replacing it.
+NoUpgrade = usr/bin/konsole
+```
+
+Pacman can still upgrade the package, shared libraries and embedded terminal.
+On upgrade, leave `/usr/bin/konsole.pacnew` in place while tracing.
+Keep the rule when merging a replacement `pacman.conf`.
+The [temporary AppArmor preview permission](cachyos-apparmor-enforcement-workload-tuning.md)
+was removed after comparing the parsed settings.
+
+## Recovery
+
+For system recovery follow the [installed instructions](konsole-launches-with-odytty-as-default/restore-system-konsole.txt)
+at `/var/lib/konsole-launches/restore.txt`.
+Use the binary matching the installed package's `mtree` digest.
+The saved original can become incompatible after a library upgrade.
+Remove just the diagnostic comment and rule, preserving unrelated Pacman changes.
+
+For the account, work from the home directory.
+Inspect `~/.local/state/konsole-launches/installed.sha256` and check for edits before removing or restoring files.
+The private `before/` tree under the same directory mirrors the paths of the original settings.
+Merge any newer edits instead of replacing them with older copies.
+This account and system recovery can be done independently.
+
+```sh
+# ~/.local/state/konsole-launches/installed.sha256
+cd -- "$HOME"
+sha256sum --check .local/state/konsole-launches/installed.sha256
+```
+
+- To stop the warnings, remove only the corresponding links to `.terminal-launches/terminal-warning.ts`
+  in `~/.local/bin`. Remove `~/.local/share/applications/veracrypt.desktop` if undoing that entry.
+  The separate `konsole` link still blocks requests even if the system executable has been restored.
+- To undo the application routing, restore the settings in `before/`.
+  Remove the added Lutris setting and the user desktop copies in `applications`, `kglobalaccel`
+  and `kio/servicemenus` listed in the manifest if unchanged.
+  Run `update-desktop-database "$HOME/.local/share/applications"` and `kbuildsycoca6 --noincremental`.
+- Remove the `terminal-exec` and `xdg-terminal-exec` links only after changing their consumers.
+  The hidden bundle can be removed once no links reference it.
+  Removing the dispatcher can bring back the original GIO fallback.
+  Keep it to retain default-terminal routing after the diagnostic ends.
+
+[shelly]: https://github.com/Seafoam-Labs/Shelly-ALPM/blob/58e2ded572bd0db1774578d287e6232313527679/Shelly.Notifications.Zig/src/services/app_runner.zig?plain=1#L141-L178
+[kio]: https://github.com/KDE/kio/blob/4a93c0a703bd132da1628b73c22f4a5a08ae988f/src/widgets/kfileitemactions.cpp?plain=1#L939-L965
+[wine]: https://github.com/Winetricks/winetricks/blob/b76e1ee79ac57d7aceb384f74518fc423265810c/src/winetricks?plain=1#L19546-L19582
+[dolphin]: https://github.com/KDE/dolphin/blob/809b7b544e35e2dc7d28598eb46cd37616de1ec5/src/settings/contextmenu/servicemenuinstaller/servicemenuinstaller.cpp?plain=1#L222-L240
+[vera]: https://github.com/veracrypt/VeraCrypt/blob/7afc449f2bc69366e8b67b82ad66201325d318c3/src/Core/Unix/CoreUnix.cpp?plain=1#L173-L200
+[veraPath]: https://github.com/veracrypt/VeraCrypt/blob/7afc449f2bc69366e8b67b82ad66201325d318c3/src/Platform/Unix/Process.cpp?plain=1#L342-L395
+[lutris]: https://github.com/lutris/lutris/blob/b9320331c15b1ca43c13aea8932a99483c8b34a9/lutris/installer/commands.py?plain=1#L180-L191
+[lutrisList]: https://github.com/lutris/lutris/blob/b9320331c15b1ca43c13aea8932a99483c8b34a9/lutris/util/linux.py?plain=1#L46-L76
+[lutrisFunction]: https://github.com/lutris/lutris/blob/b9320331c15b1ca43c13aea8932a99483c8b34a9/lutris/util/linux.py?plain=1#L627-L637
 
 [activation]: https://github.com/CachyOS/cachy-update/blob/f1d1a6546fc41134a8a3e50daed2da2ba9f47054/src/tray/src/tray.rs?plain=1#L82-L88
 [tray]: https://github.com/CachyOS/cachy-update/blob/f1d1a6546fc41134a8a3e50daed2da2ba9f47054/src/tray/src/tray_helpers.rs?plain=1#L23-L35
