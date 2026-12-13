@@ -326,7 +326,7 @@ pub(crate) fn check_staging_claims(
     let folders: HashSet<&str> = staging
         .folders
         .iter()
-        .map(|folder| return folder.name.as_str())
+        .map(|listed| return listed.name.as_str())
         .collect();
     for entry in &facts.claims {
         let claim_path: String = format!("{folder}/{}", entry.name);
