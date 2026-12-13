@@ -92,8 +92,13 @@ pub enum ProbeRefusal {
         path: PathBuf,
         /// The verdict word.
         verdict: String,
-        /// The step the verdict names.
+        /// The step the verdict names,
+        /// or the earliest step the record says did not run,
+        /// or nothing where the record names no step at all.
         step: String,
+        /// The reason word the record gives for a step that did not run,
+        /// where the record gives one this build reads.
+        reason: Option<&'static str>,
     },
     /// A deadline stopped the worker before a failure could name a step.
     TimedOut {
@@ -160,6 +165,43 @@ pub enum ProbeRefusal {
     },
 }
 
+/// What:
+///  What settles the reason word a record gives for a step that did not run.
+/// Why:
+///  A person who reads `several-mounted-checkouts` has to know that a second mounted
+///  instance is the thing to take away,
+///  and the probe's own words for each word are the ones that fit
+///  (`the_root_start_probe/probe_configuration_refusal.rs`),
+///  so this repeats them rather than naming the sweep's `cloneMounts` keys,
+///  which the probe never reads.
+///  A word this build has no words for keeps the refusal's own advice,
+///  because no sentence here may claim a cause the record never reported.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const remedy = blockedRemedy('checkout-root', 'several-mounted-checkouts');
+/// ```
+fn blocked_remedy(
+    step: &str,
+    reason: Option<&str>,
+) -> &'static str {
+    return match (step, reason) {
+        (_, Some("mount-table-unreadable")) => {
+            "run the probe from a process that can read `/proc/self/mountinfo`, or write `startProbe.checkout` naming the checkout path"
+        }
+        ("checkout-root", Some("several-mounted-checkouts")) => {
+            "leave one mounted instance of the checkout dataset and run the probe again, or write `startProbe.checkout` naming the checkout path"
+        }
+        ("read-source-name", Some("no-mounted-checkout")) => {
+            "write `startProbe.dataset` naming the probe dataset, or mount the checkout dataset so the route can find the pool"
+        }
+        ("checkout-root", Some("no-mounted-checkout")) => {
+            "mount the checkout dataset `monochromatic-git-checkout`, or write `startProbe.checkout` naming the checkout path"
+        }
+        _ => "load the pool's key and mount the checkout",
+    };
+}
+
 impl ProbeRefusal {
     /// The refusal in words,
     /// naming the file,
@@ -207,9 +249,17 @@ impl ProbeRefusal {
                 path,
                 verdict,
                 step,
+                reason,
             } => {
+                let named: String = match (step.is_empty(), reason) {
+                    (true, _) => String::from("names no step"),
+                    (false, Some(reason)) => {
+                        format!("says the step `{step}` did not run, with the reason `{reason}`")
+                    }
+                    (false, None) => format!("names the step `{step}`"),
+                };
                 format!(
-                    "the start probe's record {path:?} carries the verdict `{verdict}` and names the step `{step}`, so the managed route is blocked for this boot"
+                    "the start probe's record {path:?} carries the verdict `{verdict}` and {named}, so the managed route is blocked for this boot"
                 )
             }
             ProbeRefusal::Running {
@@ -276,6 +326,17 @@ impl ProbeRefusal {
                 if cause.ends_with('.') { " " } else { ". " },
                 String::from(
                     "Nothing was enumerated, attached, unmounted or recorded, and every clone's mount intent stands untouched; the sweep runs again on a ZED event, the checkout provider's post-key-load hook, or a caller's sweep nudge.",
+                ),
+            ),
+            ProbeRefusal::Blocked {
+                step,
+                reason,
+                ..
+            } => (
+                ". ",
+                format!(
+                    "Nothing was enumerated, attached, unmounted or recorded, and every clone's mount intent stands untouched. Ways forward: run `monochromatic-git-policy-cli zfs-root start-probe` as root and read the record it writes, {}, or read {READINESS_DIRECTORY} and the handler's journal; the sweep runs again on a ZED event, the checkout provider's post-key-load hook, or a caller's sweep nudge.",
+                    blocked_remedy(step, *reason)
                 ),
             ),
             _ => (

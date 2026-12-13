@@ -2,6 +2,7 @@
 //!  This boot's identifier,
 //!  the start probe's record for it,
 //!  the verdict the record carries,
+//!  the step a blocked record says did not run and the reason word beside it,
 //!  and the fingerprint lines a record must agree with before any run makes a raw request:
 //!  the kernel release,
 //!  the module's version,
@@ -30,6 +31,7 @@ use super::sweep_probe_refusals::{
     BOOT_ID_PATH,
     ProbeRefusal,
 };
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_arms::ProbeStep;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_fingerprint::{
     FingerprintPaths,
     ProbeFingerprint,
@@ -43,6 +45,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_pr
     RECORD_DIRECTORY,
     RESULT_NAME,
 };
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_errno_and_reason_words_a_status_line_carries::probe_errno_names::known_reason_word;
 use std::path::{
     Path,
     PathBuf,
@@ -75,8 +78,9 @@ pub enum ProbeStanding {
     Blocked {
         /// The verdict word the record carries.
         verdict: String,
-        /// The step the record names,
-        /// or `none`.
+        /// The step the verdict names,
+        /// or the earliest step the record says did not run,
+        /// or nothing where the record names no step at all.
         step: String,
     },
 }
@@ -128,6 +132,82 @@ fn line_of(
 }
 
 /// What:
+///  The answer word and the reason word one named step's line of a record carries.
+/// Why:
+///  A record whose verdict names no step still proves which step stopped the probe:
+///  the step's own line says it did not run,
+///  and the word after `reason` says why,
+///  so neither is guessed from the verdict.
+///  A record that holds no line for that step answers nothing,
+///  which is no claim about the step at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = stepAnswer(record, 'checkout-root'); // ['not-exercised', 'several-mounted-checkouts'] | undefined
+/// ```
+fn step_answer<'a>(
+    record: &'a str,
+    step: &str,
+) -> Option<(&'a str, Option<&'a str>)> {
+    let prefix: String = format!("step {step} ");
+    let Some(line) = record
+        .lines()
+        .find(|line| return line.starts_with(prefix.as_str()))
+    else {
+        return None;
+    };
+    let mut answer: Option<&'a str> = None;
+    let mut reason: Option<&'a str> = None;
+    let mut reason_follows: bool = false;
+    for word in line[prefix.len()..].split(' ') {
+        if reason_follows {
+            reason = Some(word);
+            reason_follows = false;
+            continue;
+        }
+        if answer.is_none() {
+            answer = Some(word);
+            continue;
+        }
+        if word == "reason" {
+            reason_follows = true;
+        }
+    }
+    let Some(answer) = answer else {
+        return None;
+    };
+    return Some((answer, reason));
+}
+
+/// What:
+///  The first step of the probe whose record line says it did not run,
+///  with the reason word that line carries where this build reads the word.
+/// Why:
+///  The probe's own step order is what makes one step earlier than another
+///  (`the_root_start_probe/probe_arms.rs`,
+///  `ProbeStep::ALL`),
+///  so a record whose lines stand in another order names the same step.
+///  A word this build does not read names the step alone,
+///  because a reader that guessed a cause reports one the record never did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const first = firstStepNotExercised(record); // { step: 'checkout-root', reason: 'several-mounted-checkouts' }
+/// ```
+fn first_step_not_exercised(record: &str) -> Option<(&'static str, Option<&'static str>)> {
+    for step in ProbeStep::ALL {
+        let Some((answer, reason)) = step_answer(record, step.name()) else {
+            continue;
+        };
+        if answer != "not-exercised" {
+            continue;
+        }
+        return Some((step.name(), reason.and_then(known_reason_word)));
+    }
+    return None;
+}
+
+/// What:
 ///  Whether the start probe's record enables a managed attach for this boot.
 /// Why:
 ///  The record is the only evidence that this boot's kernel passed the probe's arms,
@@ -175,12 +255,29 @@ pub fn probe_standing(
             last_finished: progress("last-finished"),
         });
     }
-    let step: String =
-        line_of(record, "verdict-step").unwrap_or_else(|| return String::from("none"));
+    let named: Option<String> =
+        line_of(record, "verdict-step").filter(|word| return !word.is_empty() && word != "none");
+    if let Some(step) = named {
+        // A step the record names carries its reason only where its own line says it did not run.
+        let reason: Option<&'static str> = step_answer(record, step.as_str())
+            .filter(|(answer, _)| return *answer == "not-exercised")
+            .and_then(|(_, reason)| return reason.and_then(known_reason_word));
+        return Err(ProbeRefusal::Blocked {
+            path: path.to_path_buf(),
+            verdict,
+            step,
+            reason,
+        });
+    }
+    // Only a failed step fills verdict-step. A blocked record still names the step it stopped at
+    // on that step's own line, and names no step at all where it holds none.
+    let (step, reason): (&str, Option<&'static str>) =
+        first_step_not_exercised(record).unwrap_or(("", None));
     return Err(ProbeRefusal::Blocked {
         path: path.to_path_buf(),
         verdict,
-        step,
+        step: String::from(step),
+        reason,
     });
 }
 

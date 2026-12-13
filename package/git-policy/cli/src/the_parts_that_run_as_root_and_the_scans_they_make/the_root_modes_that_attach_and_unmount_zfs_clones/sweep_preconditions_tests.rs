@@ -31,11 +31,21 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_pr
     FingerprintPaths,
     ProbeFingerprint,
 };
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_arms::{
+    ProbeArm,
+    ProbeStep,
+};
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_record::{
     ABSENT,
+    ProbeRecord,
     RECORD_KIND,
     RECORD_VERSION,
 };
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_report::{
+    ProbeReport,
+    ProbeVerdict,
+};
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_status_line::StepLine;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     CoveredEntryFacts,
     EntryReadRefusal,
@@ -367,6 +377,186 @@ fn a_record_enables_the_route_only_when_it_passed_for_this_boot() {
     assert!(
         matches!(no_verdict, ProbeRefusal::Unreadable { .. }),
         "{no_verdict:?}"
+    );
+}
+
+/// The record a probe writes when an arm could not run,
+/// from the record's own writer,
+/// with every step before the walk's checkout passed.
+/// Why:
+///  The step lines handed in are the ones a guest's record held at 2026-12-13T18:47Z,
+///  `checkout-root` not exercised with `several-mounted-checkouts`
+///  and `read-source-name` not exercised with `no-mounted-checkout`,
+///  and `ProbeRecord::text` writes them in the grammar the sweep reads
+///  (`the_root_start_probe/probe_record.rs`).
+fn a_record_blocked_before_the_attach(not_exercised: &[StepLine]) -> String {
+    let live: ProbeFingerprint = running();
+    let mut report: ProbeReport = ProbeReport::new();
+    for step in [
+        ProbeStep::Unshare,
+        ProbeStep::PrivatePropagation,
+        ProbeStep::ScratchTmpfs,
+        ProbeStep::ScratchTree,
+        ProbeStep::WalkSlot,
+        ProbeStep::WalkRefusalControls,
+    ] {
+        report.record(StepLine::passed(step));
+    }
+    for line in not_exercised {
+        report.record(line.clone());
+    }
+    let record: ProbeRecord = ProbeRecord {
+        fingerprint: &live,
+        time: "2026-12-13T18:47:00+00:00",
+        source: None,
+        source_refusal: None,
+        report: &report,
+        verdict: ProbeVerdict::Blocked {
+            arm: ProbeArm::Walk,
+        },
+        worker_namespace: None,
+        holder_namespace: None,
+        skip_reason: None,
+    };
+    return record.text();
+}
+
+/// What:
+///  A record whose verdict names no step still says which step did not run,
+///  with the reason word beside it,
+///  and the sweep never reads `none` as a step.
+/// Why:
+///  A guest's encrypted checkout blocked with two mounted instances of the checkout
+///  dataset,
+///  and the sweep said the record named the step `none`,
+///  which is no step and tells a person nothing.
+///  An arm that could not run keeps the managed route blocked,
+///  so the refusal names the step the record proves and every way forward.
+#[test]
+fn a_blocked_record_names_the_step_that_did_not_run_with_its_reason() {
+    let boot: String = boot_identifier().expect("this host's boot identifier reads");
+    let path: &Path = Path::new("/fixture/probe-record");
+    let record: String = a_record_blocked_before_the_attach(&[
+        StepLine::not_exercised(ProbeStep::CheckoutRoot, "several-mounted-checkouts", None),
+        StepLine::not_exercised(ProbeStep::ReadSourceName, "no-mounted-checkout", None),
+    ]);
+    assert!(
+        record.contains(
+            "step checkout-root not-exercised errno none reason several-mounted-checkouts"
+        ),
+        "{record}"
+    );
+    let refusal: ProbeRefusal = probe_standing(record.as_str(), boot.as_str(), path)
+        .expect_err("an arm that could not run blocks the route");
+    let message: String = refusal.message();
+    assert!(
+        message.contains("verdict `blocked`")
+            && message.contains("`checkout-root`")
+            && message.contains("`several-mounted-checkouts`")
+            && !message.contains("`none`"),
+        "the refusal names the step and the reason and never `none`: {message}"
+    );
+    assert!(
+        message.contains("leave one mounted instance")
+            && message.contains("Nothing was enumerated"),
+        "the refusal says what settles it and that nothing acted: {message}"
+    );
+}
+
+/// What:
+///  The step named is the earliest one in the probe's own order,
+///  whatever order a record's lines stand in.
+/// Why:
+///  The step lines are the record's proof,
+///  and a later step's reason says nothing about the step that stopped the probe first.
+#[test]
+fn the_step_named_is_the_earliest_the_record_proves() {
+    let boot: String = boot_identifier().expect("this host's boot identifier reads");
+    let path: &Path = Path::new("/fixture/probe-record");
+    let record: String = a_record_blocked_before_the_attach(&[
+        StepLine::not_exercised(ProbeStep::ReadSourceName, "no-mounted-checkout", None),
+        StepLine::not_exercised(ProbeStep::CheckoutRoot, "several-mounted-checkouts", None),
+    ]);
+    let refusal: ProbeRefusal = probe_standing(record.as_str(), boot.as_str(), path)
+        .expect_err("an arm that could not run blocks the route");
+    let message: String = refusal.message();
+    assert!(
+        message.contains("`checkout-root`") && !message.contains("read-source-name"),
+        "the refusal names the earliest step and not the later one: {message}"
+    );
+}
+
+/// What:
+///  A reason word this build does not read names the step and no cause.
+/// Why:
+///  The word is the record's,
+///  and guessing which of the probe's look-ups it stood for is how a reader invents a cause
+///  the record never reported.
+#[test]
+fn an_unread_reason_word_names_the_step_and_invents_no_cause() {
+    let boot: String = boot_identifier().expect("this host's boot identifier reads");
+    let path: &Path = Path::new("/fixture/probe-record");
+    let record: String = a_record_blocked_before_the_attach(&[StepLine::not_exercised(
+        ProbeStep::CheckoutRoot,
+        "a-reason-this-build-does-not-read",
+        None,
+    )]);
+    let refusal: ProbeRefusal = probe_standing(record.as_str(), boot.as_str(), path)
+        .expect_err("an arm that could not run blocks the route");
+    let message: String = refusal.message();
+    assert!(
+        message.contains("`checkout-root`")
+            && !message.contains("a-reason-this-build-does-not-read")
+            && !message.contains("several-mounted-checkouts"),
+        "the refusal names the step and no cause it cannot read: {message}"
+    );
+}
+
+/// What:
+///  A failed step is still the step the record names,
+///  even beside a step that did not run.
+/// Why:
+///  A failure names the call that answered wrongly,
+///  and a step that never ran is no substitute for it.
+#[test]
+fn a_failed_step_is_still_the_one_the_record_names() {
+    let boot: String = boot_identifier().expect("this host's boot identifier reads");
+    let path: &Path = Path::new("/fixture/probe-record");
+    let record: String = format!(
+        "{}step checkout-root not-exercised errno none reason several-mounted-checkouts\n",
+        failed_record(boot.as_str(), "move")
+    );
+    let refusal: ProbeRefusal = probe_standing(record.as_str(), boot.as_str(), path)
+        .expect_err("a failed arm blocks the route");
+    let message: String = refusal.message();
+    assert!(
+        message.contains("names the step `move`") && !message.contains("checkout-root"),
+        "the refusal names the failed step: {message}"
+    );
+}
+
+/// What:
+///  A record that names no step at all says so,
+///  rather than naming `none` as a step.
+/// Why:
+///  A record written before this build has no step line to read,
+///  and `none` is the record's word for an empty field,
+///  never a step a person can look at.
+#[test]
+fn a_record_that_names_no_step_says_so() {
+    let boot: String = boot_identifier().expect("this host's boot identifier reads");
+    let path: &Path = Path::new("/fixture/probe-record");
+    let record: String = format!(
+        "{RECORD_VERSION}\nkind {RECORD_KIND}\nstate finished\nboot {boot}\nverdict blocked\nverdict-step none\n"
+    );
+    let refusal: ProbeRefusal = probe_standing(record.as_str(), boot.as_str(), path)
+        .expect_err("a blocked record refuses the route");
+    let message: String = refusal.message();
+    assert!(
+        message.contains("names no step")
+            && !message.contains("`none`")
+            && message.contains("Nothing was enumerated"),
+        "the refusal says the record names no step and never `none`: {message}"
     );
 }
 
