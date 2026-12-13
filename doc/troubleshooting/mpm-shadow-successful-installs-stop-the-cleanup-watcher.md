@@ -88,6 +88,41 @@ and the original limits stopped both watchers.
 Removing the empty directories and resetting and starting the path units restored both stores.
 These checks are pending owner review.
 
+## Published cleanup and the workstation at 2026-12-13T05:55:32+00:00
+
+Codex checked the following.
+The changed service definition still needs a fresh read by the workstation's user manager.
+
+- Release `monochromatic-mpm-shadow-v0.2.7-alpha.46` came from signed commit `b764bf7109`.
+  GitHub run `49073164374` ran each Linux binary on its architecture.
+  Both the x86-64 and Arm64 archives passed the manifest,
+  digest and GitHub attestation checks against that commit and the publishing workflow.
+  The [OVH record](../decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md) covers the Rust package checks.
+- In a disposable user manager the published x86-64 program passed 11 consecutive frozen installs per scope.
+  Both watchers went back to waiting each time with the marker gone.
+  With a directory in place of each marker,
+  both services failed,
+  skipped the post action and reached the start limit.
+  Both recovered after removing the test directories and resetting and starting the paths.
+  Codex removed that container and its temporary Git permissions.
+- Commit `0d785fe184` changed only the published tool and the lock digest.
+  The clean lock and the working lock both verified with 69 entries.
+  The workstation's separate `rumdl` change stayed in the working file.
+  The global frozen install verified 60 tools and the repository install verified 69.
+  Both cleanup services succeeded.
+- The two enabled paths were still waiting when Codex rewrote their existing files with `--no-enable`.
+  The old files matched the generator in `.45`.
+  The paths are byte identical and each service gained only the post action.
+  The manager still reports `NeedDaemonReload=yes`.
+  Until the manager next reads the files,
+  the old limit can still stop a watcher after consecutive successes.
+
+The workstation has a [record of a desktop session ending](plasma-session-ended-after-service-manager-timeouts.md).
+Codex left the running manager alone.
+Its [next read](a-user-manager-reads-a-unit-file-when-it-first-loads-it.md) can be checked with
+`systemctl --user show mpm-shadow-prune-{repo,global}.service --property=NeedDaemonReload,ExecStartPost` in Bash.
+Look for `NeedDaemonReload=no` and the reset action for both services.
+
 ## Verified workarounds
 
 Check for a failed pass or missing executable first and repair that cause.

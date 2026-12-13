@@ -3658,8 +3658,11 @@ Updating the executable alone leaves the installed unit files unchanged.
 From the checkout,
 run `mpm-shadow service-install` to rewrite its pair.
 Use `mpm-shadow service-install --global` for the machine-wide pair.
-For units the user manager has already loaded,
-run `systemctl --user daemon-reload` to use the new text in the current session.
+A running manager can keep the previous definitions after the files change.
+Check `NeedDaemonReload` and `ExecStartPost` with `systemctl --user show` for each service.
+A new manager reads the files at startup.
+An explicit `systemctl --user daemon-reload` reads all the user's units together and
+[can affect a running desktop](../../../doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md).
 If a watcher has already failed,
 check the journal before
 [resetting that pair](../../../doc/troubleshooting/mpm-shadow-successful-installs-stop-the-cleanup-watcher.md).
