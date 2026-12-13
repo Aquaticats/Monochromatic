@@ -233,23 +233,27 @@ fn asks_to_write(call: &str) -> bool {
 }
 
 /// What:
-///  The first path a call names,
-///  between the first pair of double quotes of the line.
+///  Resolve the pathname in a traced `openat` or `openat2` call against its starting directory.
 /// Why:
-///  `strace` prints every path argument as a quoted string,
-///  so the first quoted text of a call is the file it opened,
-///  and the `<...>` a descriptor is decoded with cannot be mistaken for it.
+///  An absolute name stands alone. A relative name uses the path printed with the first descriptor.
+///  Only the part before the quoted argument can name that directory. A successful call can also
+///  print a descriptor for the opened file after the result.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// firstQuoted('openat(AT_FDCWD</r>, "/r/.git/config", O_RDONLY) = 3') // '/r/.git/config'
+/// openedPath('openat(3</r/holders>, "record", O_RDONLY) = 4</r/holders/record>') // '/r/holders/record'
 /// ```
-fn first_quoted(call: &str) -> Option<&str> {
-    // `.split('"')` cuts the line at every double quote, so the text between the first two is the second piece.
-    let mut pieces: std::str::Split<'_, char> = call.split('"');
-    // The text before the first quote, which is the call's own words and an empty piece here.
-    let _before: Option<&str> = pieces.next();
-    return pieces.next();
+fn opened_path(call: &str) -> Option<PathBuf> {
+    // The fixtures use plain pathnames and the trace prints the full quoted argument.
+    let (before, quoted) = call.split_once('"')?;
+    let (name, _rest) = quoted.split_once('"')?;
+    let path: &Path = Path::new(name);
+    if path.is_absolute() {
+        return Some(path.to_path_buf());
+    }
+    // With --decode-fds=path the directory is visible even for an open relative to AT_FDCWD.
+    let folder: &Path = Path::new(descriptor_path(before)?);
+    return Some(folder.join(path));
 }
 
 /// What:
@@ -289,10 +293,8 @@ fn counted(
     record_folder: &Path,
     git_dir: &Path,
 ) -> Counts {
-    // The record folder and the Git directory as text, which is how the trace spells them.
+    // The directory listing uses the decoded path as printed.
     let record_folder_text: &str = record_folder.to_str().expect("a UTF-8 fixture path");
-    // The Git directory as text, so an open below it can be told from one of the worktree.
-    let git_text: &str = git_dir.to_str().expect("a UTF-8 fixture path");
     // The rerere cache's own path, below the Git directory.
     let rerere_text: String = git_dir
         .join("rr-cache")
@@ -325,11 +327,11 @@ fn counted(
         if !(call.starts_with("openat(") || call.starts_with("openat2(")) {
             continue;
         }
-        // The path the call opened, which is the first quoted text of the line.
-        let Some(path) = first_quoted(call) else {
+        // Use the same path for counts and for repeated names.
+        let Some(path) = opened_path(call) else {
             continue;
         };
-        if path.starts_with(record_folder_text) {
+        if path.starts_with(record_folder) {
             counts.record_opens += 1;
             // What: the folder's own open and a record's open are counted apart, by the path being the folder itself.
             // Why:  the folder's open is the listing's, and only a record's opens say what a reading read and what a
@@ -341,7 +343,7 @@ fn counted(
             // else if (asksToWrite(call)) counts.recordWrites += 1;
             // else counts.recordReads += 1;
             // ```
-            if path == record_folder_text {
+            if path == record_folder {
                 counts.folder_opens += 1;
             } else if asks_to_write(call) {
                 counts.record_writes += 1;
@@ -349,11 +351,11 @@ fn counted(
                 counts.record_reads += 1;
             }
         }
-        if path.starts_with(git_text) {
+        if path.starts_with(git_dir) {
             counts.git_opens += 1;
             // A lock file is the one path a command takes a lock with: Git creates its target's name with `.lock` on the
             //  end and renames it over the target when the work is done.
-            if path.ends_with(".lock") && call.contains("O_CREAT") {
+            if path.as_os_str().as_encoded_bytes().ends_with(b".lock") && call.contains("O_CREAT") {
                 counts.locks_created += 1;
             }
         }
@@ -901,9 +903,6 @@ fn names_opened_more_than_once(
     record_folder: &Path,
     opens: Opens,
 ) -> Vec<(String, usize)> {
-    // The record folder as text, with the separator that makes a path inside it instead of the folder itself.
-    let folder_text: &str = record_folder.to_str().expect("a UTF-8 fixture path");
-    let inside: String = format!("{folder_text}/");
     // What: how often this trace opened each record, counted by the first name below the folder.
     // Why:  the record a reading opens is one file in the folder, and the call's path names it that way.
     //
@@ -921,8 +920,8 @@ fn names_opened_more_than_once(
         if !(call.starts_with("openat(") || call.starts_with("openat2(")) {
             continue;
         }
-        // The path the call opened, which is the first quoted text of the line.
-        let Some(path) = first_quoted(call) else {
+        // Use the same path for counts and for repeated names.
+        let Some(path) = opened_path(call) else {
             continue;
         };
         // What: an open of the other kind than the one this walk counts is skipped here.
@@ -936,12 +935,16 @@ fn names_opened_more_than_once(
         if !opens.accepts(call) {
             continue;
         }
-        let Some(below) = path.strip_prefix(inside.as_str()) else {
+        // An open of the directory itself (including ".") has no record name.
+        let Ok(below) = path.strip_prefix(record_folder) else {
             continue;
         };
-        // The record's own name: everything above its first separator is its folder, and the record is that name.
-        let name: &str = below.split('/').next().unwrap_or(below);
-        let times: &mut usize = opened.entry(name.to_owned()).or_insert(0);
+        let Some(name) = below.iter().next() else {
+            continue;
+        };
+        let times: &mut usize = opened
+            .entry(name.to_string_lossy().into_owned())
+            .or_insert(0);
         *times += 1;
     }
     let mut repeated: Vec<(String, usize)> = Vec::new();
