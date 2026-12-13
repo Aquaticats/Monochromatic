@@ -53,12 +53,13 @@ on:
 permissions:
   contents: read
 
-# Serialize runs so a second version bump landing while a publish is still
-# uploading does not race the first. cancel-in-progress=false keeps the
-# running publish alive; the second run queues.
+# Uploads share one queue across all refs. A rehearsal cannot upload or attest anything.
+# Give each crate its own rehearsal group so a dry run cannot displace a pending publication.
+# GitHub cancelled three shadow rehearsals in one burst under the single pending slot on 2026-12-13.
 concurrency:
-  group: cargo-publish
+  group: ${{ inputs.dry-run && format('cargo-rehearsal-{0}', inputs.crate) || 'cargo-publish' }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   # One job decides every crate the registry lists, where a trigger used to start one detect job per crate, each
