@@ -277,6 +277,22 @@ node ../../crate-release/cli/bin/await-release.ts --crate monochromatic-cargo-sh
 description = "Fallback local publish. Canonical path is .github/workflows/cargo-publish.yml (OIDC Trusted Publishing); the very first version of a crate must be published once with a personal API token (doc/runbook/publish-crate-first-time.md)."
 run = "cargo publish"
 
+[tasks."test:prepare-archive"]
+description = "Create the output directory before nextest opens its temporary archive in a fresh checkout"
+hide = true
+shell = "node --input-type=module-typescript -e"
+run = """
+import { mkdirSync } from 'node:fs'
+mkdirSync('target/verification', { recursive: true })
+"""
+
+[tasks."test:archive"]
+depends = ["test:prepare-archive"]
+description = "Build the release tests once for a host that can delegate control groups"
+# Include the executable and its tests as well as the library. The machine that can
+# start real scopes can then replay the whole build without a second Cargo build.
+run = "cargo nextest archive --release --locked --offline --all-targets --archive-file target/verification/cargo-shadow-tests.tar.zst"
+
 [tasks."test:debug"]
 description = "cargo nextest run in the debug profile (no LTO link), for the red-green loop; the release task stays the gate"
 run = "cargo nextest run"
