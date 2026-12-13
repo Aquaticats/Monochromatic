@@ -25,6 +25,7 @@ import { sanitizeArguments, } from './sanitize-arguments.ts';
 //region Exactly the launchers whose installed code selects Konsole
 
 const reasons = new Map([
+  ['cachyos-hello', 'CachyOS Hello checks a fixed terminal list including Konsole for system maintenance.',],
   ['winetricks', 'Its graphical Shell and Wine Command Prompt actions check a fixed terminal list including Konsole.',],
   ['servicemenuinstaller', 'Dolphin’s service menu installer can run an installation script in Konsole.',],
   ['veracrypt', 'Its filesystem check looks up Konsole in system directories independently of the desktop setting.',],
