@@ -59,3 +59,72 @@ pub(crate) struct FileHandle {
 pub fn descriptor_path(file: &std::fs::File) -> OsString {
     return OsString::from(format!("/proc/self/fd/{}", file.as_raw_fd()));
 }
+
+/// What:
+///  The device and inode of the mount namespace this thread holds.
+/// Why:
+///  The boot record uses the same pair as statting `/proc/self/ns/mnt`.
+///  AppArmor can refuse that stat because the namespace has no path under the
+///  process's root. Both kernel reads here refer to one held namespace.
+/// Gotcha:
+///  The namespace filesystem uses Linux's `simple_statfs`, whose file system
+///  ID is the encoded device number. Other filesystems make no such promise.
+///  The mount ID in `fdinfo` names a mount of nsfs and is not the inode.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = openPath('/proc/self/ns/mnt');
+/// return [checkedNamespaceDevice(held), descriptorInode(held)];
+/// ```
+pub(super) fn mount_namespace_pair() -> std::io::Result<(u64, u64)> {
+    let held = rustix::fs::open(
+        MOUNT_NAMESPACE_PATH,
+        rustix::fs::OFlags::PATH | rustix::fs::OFlags::CLOEXEC,
+        rustix::fs::Mode::empty(),
+    )?;
+    let device: u64 = namespace_device(&held)?;
+    let path = std::path::Path::new("/proc/self/fdinfo").join(held.as_raw_fd().to_string());
+    let details: String = std::fs::read_to_string(path)?;
+    let inode: u64 = descriptor_inode(&details)?;
+    return Ok((device, inode));
+}
+
+/// Refuse ordinary files and unavailable identities before recording a mount.
+fn namespace_device(held: &std::os::fd::OwnedFd) -> std::io::Result<u64> {
+    let kind = rustix::fs::fstatfs(held)?.f_type;
+    if i128::from(kind) != i128::from(libc::NSFS_MAGIC) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "the mount namespace descriptor is outside the namespace filesystem",
+        ));
+    }
+    let device: u64 = rustix::fs::fstatvfs(held)?.f_fsid;
+    if device == 0 {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "the namespace filesystem supplied no device number",
+        ));
+    }
+    return Ok(device);
+}
+
+/// Accept exactly one nonzero inode from the kernel's descriptor report.
+fn descriptor_inode(details: &str) -> std::io::Result<u64> {
+    let mut fields = details.lines().filter_map(|line| line.strip_prefix("ino:"));
+    let inode = fields
+        .next()
+        .and_then(|field| field.trim().parse::<std::num::NonZeroU64>().ok());
+    if let Some(number) = inode
+        && fields.next().is_none()
+    {
+        return Ok(number.get());
+    }
+    return Err(std::io::Error::new(
+        std::io::ErrorKind::InvalidData,
+        "the mount namespace descriptor must report one nonzero inode",
+    ));
+}
+
+#[cfg(test)]
+#[path = "staging_mount_namespace_tests.rs"]
+mod namespace_tests;

@@ -51,7 +51,7 @@ use super::staging_call_words::refused;
 use super::staging_calls_the_handles::{
     BOOT_ID_PATH,
     FileHandle,
-    MOUNT_NAMESPACE_PATH,
+    mount_namespace_pair,
 };
 
 /// What:
@@ -336,10 +336,8 @@ impl StagingCalls for LiveStagingCalls {
     }
 
     fn namespace_pair(&self) -> Result<(u64, u64), StagingCallRefusal> {
-        use std::os::unix::fs::MetadataExt;
-        let facts: std::fs::Metadata = std::fs::metadata(MOUNT_NAMESPACE_PATH)
-            .map_err(|error| return refused(StagingCall::Namespace, error))?;
-        return Ok((facts.dev(), facts.ino()));
+        return mount_namespace_pair()
+            .map_err(|error| return refused(StagingCall::Namespace, error));
     }
 
     fn boot(&self) -> Result<String, StagingCallRefusal> {
