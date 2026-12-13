@@ -112,16 +112,22 @@ pub(crate) fn install_runner(
     frozen: bool,
     roots: usize,
 ) -> impl CargoRunner {
-    let home: Option<PathBuf> = ordinary_home(frozen, roots, |name| std::env::var_os(name));
-    let cache: Option<CompilerCache> = home.map(|path| CompilerCache {
-        home: path,
-        folder: OnceCell::new(),
+    let home: Option<PathBuf> = ordinary_home(frozen, roots, |name| {
+        return std::env::var_os(name);
+    });
+    let cache: Option<CompilerCache> = home.map(|path| {
+        return CompilerCache {
+            home: path,
+            folder: OnceCell::new(),
+        };
     });
 
     // The closure owns both values, like a TypeScript function closing over its locals.
     // The runner trait accepts a function with the same arguments as RealCargo::run.
     return move |root: &Path, args: &[String]| {
-        let directory: Option<&Path> = cache.as_ref().and_then(|entry| entry.directory_for(root));
+        let directory: Option<&Path> = cache.as_ref().and_then(|entry| {
+            return entry.directory_for(root);
+        });
         return cargo.run_with_build_directory(root, args, directory);
     };
 }

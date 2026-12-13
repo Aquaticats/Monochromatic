@@ -24,7 +24,7 @@ const PROJECTS: [&str; 2] = ["library", "client"];
 fn choose(settings: &[(&str, &str)]) -> Option<PathBuf> {
     return ordinary_home(true, PROJECTS.len(), |name| {
         return settings.iter().find_map(|(key, value)| {
-            return (*key == name).then(|| OsString::from(*value));
+            return (*key == name).then(|| return OsString::from(*value));
         });
     });
 }
@@ -55,7 +55,7 @@ fn an_absolute_cargo_home_wins_and_the_user_home_supplies_only_the_default() {
     let bad_byte: u8 = u8::MAX;
     let invalid: OsString = OsString::from_vec(vec![b'/', bad_byte]);
     let chosen = ordinary_home(true, PROJECTS.len(), |name| {
-        return (name == "CARGO_HOME").then(|| invalid.clone());
+        return (name == "CARGO_HOME").then(|| return invalid.clone());
     });
     assert_eq!(chosen, None);
 }
