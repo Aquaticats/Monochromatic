@@ -261,6 +261,11 @@ fn a_claim_planted_in(folder: &Path) -> TheClaimTheChildTakesOver {
 /// A progress file at a fixture directory,
 /// owned by this account.
 fn a_progress_file(directory: &Path) -> ProgressFile {
+    use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder_refusals::DIRECTORY_MODE;
+    use std::os::unix::fs::PermissionsExt as _;
+    // The real results directory has an exact mode. A new fixture may inherit setgid or a private creation mask.
+    std::fs::set_permissions(directory, std::fs::Permissions::from_mode(DIRECTORY_MODE))
+        .expect("the fixture uses the results directory mode");
     let owner: u32 = std::fs::metadata(directory)
         .expect("the fixture folder's own facts")
         .uid();

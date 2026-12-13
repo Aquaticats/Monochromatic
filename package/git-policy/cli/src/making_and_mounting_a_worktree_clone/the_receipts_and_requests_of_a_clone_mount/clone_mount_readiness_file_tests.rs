@@ -172,6 +172,12 @@ fn a_link_or_foreign_file_is_refused() {
     std::fs::remove_file(file.record()).expect("the link is removed");
     std::fs::write(file.record().as_path(), "v1\nkind something-else\n")
         .expect("the foreign file is written");
+    // This is a fresh inode after removing the link. Let the reader reach the content check under a private umask.
+    std::fs::set_permissions(
+        file.record(),
+        std::fs::Permissions::from_mode(READINESS_MODE),
+    )
+    .expect("the foreign file takes the readiness mode");
     assert!(matches!(
         file.read(),
         Err(ReadinessFileRefusal::NotAReadiness { .. })

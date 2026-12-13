@@ -37,9 +37,8 @@ use std::path::{
 /// Git's name for a registration's lock file.
 pub const LOCK_FILE_NAME: &str = "locked";
 
-/// The mode Git's own lock write leaves,
-/// measured as `0644` (`P1` of the design's probes),
-/// and the mode this install writes.
+/// The creation mode requested for the new lock (`P1` of the design's probes).
+/// The account's creation mask and the directory's default ACL can narrow it.
 pub const LOCK_FILE_MODE: u32 = 0o644;
 
 /// What:

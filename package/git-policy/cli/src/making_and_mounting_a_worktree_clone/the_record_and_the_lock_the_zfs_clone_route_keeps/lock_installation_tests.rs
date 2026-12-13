@@ -40,7 +40,7 @@ fn nonce() -> RequestNonce {
 }
 
 /// A lost lock is written with the sentence and Git's newline,
-/// at the mode Git's own write leaves,
+/// at the mode the directory permits for the requested permissions,
 /// and the command owes the one line.
 #[test]
 fn a_lost_lock_is_written_and_reported() {
@@ -61,7 +61,22 @@ fn a_lost_lock_is_written_and_reported() {
         .permissions()
         .mode()
         & 0o777;
-    assert_eq!(mode, 0o644);
+    // The design requests 0644 on creation. Let the same directory and umask narrow a separate control file.
+    // A post-write chmod would make a private lock readable beyond what the account asked for.
+    use std::os::unix::fs::OpenOptionsExt as _;
+    let control: std::fs::File = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o644)
+        .open(registration.join("control-mode"))
+        .expect("a sibling created with the designed lock mode");
+    let allowed: u32 = control
+        .metadata()
+        .expect("the control's metadata")
+        .permissions()
+        .mode()
+        & 0o777;
+    assert_eq!(mode, allowed);
     let line: String = line_of_an_installed_lock(SLOT, &nonce());
     assert_eq!(
         line,
