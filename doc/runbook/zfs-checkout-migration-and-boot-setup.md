@@ -439,6 +439,11 @@ A successful boot or clone attachment cannot prove the hidden flag.
 Use the migration rollback procedure if setup must be undone.
 Never clear the flag on a mounted checkout.
 
+Codex verified the unmounted owner repair and remount with Git `0.6.1-alpha.96`
+in the [disposable guest][covered-entry] at 2026-12-13T12:35:40+00:00.
+That check used an ext4 parent.
+Repeat the check on the intended parent before mounting the workstation checkout.
+
 [covered-entry]: ../troubleshooting/git-doctor-mistakes-a-mounted-checkout-for-proof-of-boot-protection.md
 
 ## The key provider the boot needs

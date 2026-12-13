@@ -18,7 +18,23 @@ the exception for an unanswered request,
 the charge for a refused pass,
 the record checks and the report.
 Only the wrapper crate recompiled for the selected run.
-The release and live checks remain open for verification.
+
+### Check the released event handler at 2026-12-13T12:20:44+00:00
+
+Codex ran the handler from [Git 0.6.1-alpha.96][git-96] in a private guest namespace.
+The fixture supplied a spent window and a separate expired one.
+The window ages were inputs to the check.
+
+- A general event with 1,000 milliseconds already charged returned 2 and left the mark.
+- The unanswered request ran,
+  wrote its receipt and raised the charge to 1,003 milliseconds.
+  Repeating the event with its answer present returned 2 and kept the charge.
+- The next eligible event with an expired window ran and recorded 3 milliseconds.
+  The report showed 997 milliseconds remaining.
+- The external receipt,
+  sweep state and saved files kept their checksums.
+
+[git-96]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.96
 
 Codex's verification record is unapproved.
 It records integration and checks in a disposable environment.

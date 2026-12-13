@@ -987,6 +987,46 @@ See [the misleading advice in the published build][mounted-advice].
 This guest used ext4 for the parent,
 so these runs do not test a ZFS rollback of the parent or substitute for the workstation's migration checks.
 
+## Verify the published boot diagnosis at 2026-12-13T12:35:40+00:00
+
+Codex checked [Git 0.6.1-alpha.96][doctor-96] in the disposable guest with OpenZFS `2.4.4-1`.
+This is an unapproved record of a repair and remount.
+The import and service configuration used for the boot check still pointed to `0.6.1-alpha.95`.
+Codex invoked the newer binary explicitly.
+This run does not establish a boot with the newer handler installed.
+
+The old mounted verdict promised a check at boot that a mounted checkout cannot perform.
+The repair it suggested for the wrong owner also failed with GNU `chown`.
+Four controls reproduced the failures at `323154c05c`.
+The 35 selected tests on OVH and the 11 host checks passed after the fixes.
+See [the original advice][mounted-advice].
+
+The [version update][bump-96] and [release][publish-96] produced the signed source revision `be4d73d3d2`
+and GNU Linux archives for x86-64 and ARM64.
+Codex checked the release digests and attestations and pinned both archives at `90bfd9aa9e`.
+The executable from the x86-64 archive matched the one answering for the checkout's commit service
+and the one exercised in the guest.
+
+- While mounted,
+  the report said why the hidden directory could not be checked.
+- With the gate and event handler stopped and the checkout unmounted,
+  the report from another ZFS repository passed for the empty protected entry.
+  Clearing the flag gave `finding: immutable`.
+  Changing only the owner to root and restoring the flag gave `finding: owner`.
+- The command printed by the new build set the owner back to user 1000 with `chown --no-dereference`.
+  The account's group stayed the same and the ext4 directory kept inode 262157.
+  The protected result passed again.
+- After remounting,
+  the managed clone attached.
+  The saved file checksums,
+  worktree registrations and dirty clone status matched their controls.
+  The report returned to `finding: mount`,
+  which is the expected limit of the observation.
+
+[doctor-96]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.96
+[bump-96]: https://github.com/Aquaticats/Monochromatic/actions/runs/49107730962
+[publish-96]: https://github.com/Aquaticats/Monochromatic/actions/runs/49107863173
+
 [mounted-advice]: ../../../../doc/troubleshooting/git-doctor-mistakes-a-mounted-checkout-for-proof-of-boot-protection.md
 
 [doctor-95]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.95

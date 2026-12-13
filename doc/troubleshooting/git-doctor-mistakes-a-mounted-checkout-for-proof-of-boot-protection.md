@@ -40,6 +40,18 @@ GNU `chown` 9.12 exited 1 with `chown: invalid spec: '1000:'` in an isolated fix
 The numeric filename and intended file both retained their original ownership.
 The verdict knows the required user ID and has no saved group ID.
 
+## Published fix at 2026-12-13T12:35:40+00:00
+
+In `0.6.1-alpha.96`,
+the mounted report names the check it cannot make.
+When an unmounted entry has the wrong owner,
+the new advice changes just the owner using `chown --no-dereference`.
+Codex used that repair in the [guest][guest],
+kept the group and inode,
+restored the immutable flag and saw a passing result.
+The mounted result returned after attachment.
+This verification is unapproved.
+
 ## Verified workarounds
 
 Follow [the unmounted check][protect] before mounting and after reimport,
