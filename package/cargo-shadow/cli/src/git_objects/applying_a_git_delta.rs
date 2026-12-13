@@ -197,10 +197,17 @@ pub(crate) fn apply_delta(
             // if (end > base.length) return undefined;
             // result.push(...base.slice(offset, end));
             // ```
+            // Reject an oversized copy before the allocation can grow.
+            if length > result_size.checked_sub(result.len())? {
+                return None;
+            }
             result.extend_from_slice(base.get(offset..offset.checked_add(length)?)?);
         } else if op != 0 {
             // What: `let end: usize = cursor.checked_add(usize::from(op))?;` is where this instruction's literal bytes end.
             // Why: The instruction byte itself is the count of bytes that follow it.
+            if usize::from(op) > result_size.checked_sub(result.len())? {
+                return None;
+            }
             let end: usize = cursor.checked_add(usize::from(op))?;
             // What: `result.extend_from_slice(delta.get(cursor..end)?)` appends the literal bytes, refusing an end past the delta.
             // Why: An instruction that names more bytes than the delta holds is refused.
@@ -209,11 +216,6 @@ pub(crate) fn apply_delta(
         } else {
             // What: `return None;` refuses an instruction byte of zero.
             // Why: Git's format reserves zero, so a delta holding one is malformed.
-            return None;
-        }
-        if result.len() > result_size {
-            // What: `return None;` refuses a delta that builds more than it stated.
-            // Why: The allocation is bounded by `result_size`, and so is the result.
             return None;
         }
     }

@@ -228,14 +228,36 @@ fn a_result_above_the_limit_is_refused() {
 #[test]
 fn an_offset_distance_must_fit_before_looking_up_its_base() {
     use std::io::Write as _;
-    let mut pack=tempfile::tempfile().expect("a disposable pack");
-    let group_bits=7;
-    let full_groups=u64::BITS.div_ceil(group_bits);
-    let mut encoded=vec![0x80;usize::try_from(full_groups).expect("offset width")];
+    let mut pack = tempfile::tempfile().expect("a disposable pack");
+    let group_bits = 7;
+    let full_groups = u64::BITS.div_ceil(group_bits);
+    let mut encoded = vec![0x80; usize::try_from(full_groups).expect("offset width")];
     encoded.push(1);
-    let short=u64::try_from(encoded.len()).expect("offset after the long distance");
-    encoded.extend_from_slice(&[0x80,1]);
+    let short = u64::try_from(encoded.len()).expect("offset after the long distance");
+    encoded.extend_from_slice(&[0x80, 1]);
     pack.write_all(&encoded).expect("both distance encodings");
-    assert_eq!(super::base_distance(&pack,short),Some(((1<<group_bits)+1,short+2)));
-    assert_eq!(super::base_distance(&pack,0),None);
+    assert_eq!(
+        super::base_distance(&pack, short),
+        Some(((1 << group_bits) + 1, short + 2))
+    );
+    assert_eq!(super::base_distance(&pack, 0), None);
+}
+
+/// Both instructions can refer to valid bytes and exceed the declared
+/// result. Accept exactly the same input once the stated size agrees.
+#[test]
+fn both_copy_and_insert_obey_the_remaining_result_size() {
+    let base = b"ab";
+    // Each instruction puts two bytes in the result. The copy uses offset
+    // zero and the first length byte. The insert carries its own contents.
+    for instruction in [b"\x90\x02".as_slice(), b"\x02ab".as_slice()] {
+        let mut delta = vec![2, 1];
+        delta.extend_from_slice(instruction);
+        assert_eq!(apply_delta(base, &delta, base.len()), None);
+        delta[1] = 2;
+        assert_eq!(
+            apply_delta(base, &delta, base.len()).as_deref(),
+            Some(base.as_slice())
+        );
+    }
 }

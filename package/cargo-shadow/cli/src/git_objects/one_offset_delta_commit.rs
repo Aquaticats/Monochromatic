@@ -223,9 +223,10 @@ fn base_distance(
         // Why: Git's encoding writes the groups high first.
         byte = read_at(pack, position, 1).ok()?[0];
         position += 1;
-        // What: `distance.checked_add(1)?.checked_shl(7)? | u64::from(byte & 0x7f)` adds the group's bias, moves the total seven bits up, and adds the new group.
-        // Why: This is Git's own decoding of the distance, and the arithmetic gives up rather than wrapping.
-        distance = distance.checked_add(1)?.checked_shl(7)? | u64::from(byte & 0x7f);
+        // What: A biased group contributes seven more bits of the distance.
+        // Why: checked_shl checks the shift count alone. A checked product
+        // also refuses a distance that would lose high bits.
+        distance = distance.checked_add(1)?.checked_mul(1 << 7)? | u64::from(byte & 0x7f);
     }
     // What: `Some((distance, position))` constructs the present variant of `Option` holding the distance and the stream's offset.
     // Why: The distance is read whole, so the delta's own bytes start here.
