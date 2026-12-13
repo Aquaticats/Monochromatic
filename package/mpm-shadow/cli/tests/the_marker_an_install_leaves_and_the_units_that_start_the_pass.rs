@@ -119,20 +119,36 @@ fn the_earlier_path_unit_text(marker: &Path) -> String {
     return path_unit_text(marker).expect("the fixture's marker is a path a unit file carries");
 }
 
+/// What: the action for this one store, after a successful pass only.
+/// Why: repeated successful installs must leave room to start another pass,
+/// while repeated failures with a marker must still stop the watcher.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const afterSuccess = 'ExecStartPost=systemctl --user reset-failed %n\n'
+/// ```
+const AFTER_SUCCESS: &str = "ExecStartPost=systemctl --user reset-failed %n\n";
+
 /// What:
 /// The text an earlier release wrote at the earlier service unit's name,
 /// for `scope`'s store.
 /// Why:
-/// The service's two values differ by scope,
-/// so the control builds the text from the scope whose pair it is planting.
+/// Earlier units ended at the cleanup command.
+/// Keep the deployed text without the action a successful pass now takes,
+/// so copying a current file cannot teach the retirement code to delete somebody else's edit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const theEarlierServiceUnitText = (scope: Scope): string => serviceUnitText(scope, exposureLink(scope))
+/// const theEarlierServiceUnitText = (scope: Scope): string =>
+///   serviceUnitText(scope, exposureLink(scope)).split('ExecStartPost=')[0]
 /// ```
 fn the_earlier_service_unit_text(scope: &Scope) -> String {
-    return service_unit_text(scope, &exposure_link(scope))
+    let service = service_unit_text(scope, &exposure_link(scope))
         .expect("the fixture's farm link is a path a unit file carries");
+    return service
+        .strip_suffix(AFTER_SUCCESS)
+        .unwrap_or(&service)
+        .to_owned();
 }
 
 /// What:
@@ -1808,6 +1824,10 @@ fn the_units_of_a_checkout_name_its_marker_and_its_command_and_type_no_number() 
         service_unit.contains(&format!("WorkingDirectory={}", fixture.work().display())),
         "a checkout's pass starts where the plan is: {service_unit}"
     );
+    assert!(
+        service_unit.ends_with(AFTER_SUCCESS),
+        "only the successful service resets its own start count: {service_unit}"
+    );
     let pairs = the_pairs_a_unit_text_interpolates(&fixture, &units);
     for (name, unit) in [
         ("the path unit", &path_unit),
@@ -1883,6 +1903,10 @@ fn the_units_of_the_machine_wide_scope_name_that_store_and_no_checkout() {
     assert!(
         !service_unit.contains("WorkingDirectory="),
         "a machine with no checkout has no folder to start in: {service_unit}"
+    );
+    assert!(
+        service_unit.ends_with(AFTER_SUCCESS),
+        "only the successful service resets its own start count: {service_unit}"
     );
     let pairs = the_pairs_a_unit_text_interpolates(&fixture, &units);
     for (name, unit) in [
