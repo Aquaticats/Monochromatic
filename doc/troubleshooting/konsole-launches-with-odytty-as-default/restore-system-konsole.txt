@@ -1,0 +1,49 @@
+System Konsole diagnostic on CachyOS
+
+This computer blocks /usr/bin/konsole with a root-owned diagnostic.
+The packaged libraries and terminal panels still update normally.
+The single file rule in [options] of /etc/pacman.conf keeps the installed stub.
+Package upgrades write the real executable to /usr/bin/konsole.pacnew.
+Leave that file alone while tracing launches. Keep the rule when merging a new pacman.conf.
+
+To restore the packaged program, start outside a package transaction.
+Check the installed package and the digest it expects for the executable.
+
+  pacman --query konsole
+  gzip --decompress --stdout /var/lib/pacman/local/konsole-*/mtree | rg '^\./usr/bin/konsole '
+  sudo sha256sum /var/lib/konsole-launches/konsole.original
+
+If /usr/bin/konsole.pacnew exists, also run
+
+  sudo sha256sum /usr/bin/konsole.pacnew
+
+Use only the root-owned file matching sha256digest in the current package metadata.
+The saved konsole.original came from konsole 26.12.0-1.1.
+After an upgrade, the current binary usually comes from konsole.pacnew.
+An older version can be incompatible with the installed libraries.
+
+Edit /etc/pacman.conf with sudoedit. Remove just these two consecutive lines.
+
+# Keep the diagnostic stub. See /var/lib/konsole-launches/restore.txt before replacing it.
+NoUpgrade = usr/bin/konsole
+
+The saved pacman.conf.before is for comparison only. Preserve unrelated changes.
+Check that pacman-conf NoUpgrade no longer includes usr/bin/konsole.
+
+If konsole.original matched, restore it with
+
+  sudo install --preserve-timestamps --mode=755 --owner=root --group=root /var/lib/konsole-launches/konsole.original /usr/bin/konsole
+
+If the matching source is konsole.pacnew, restore it with
+
+  sudo mv --no-target-directory /usr/bin/konsole.pacnew /usr/bin/konsole
+
+If neither matches, reinstall the currently installed, signed konsole package from the Pacman cache
+with sudo pacman --upgrade and the exact package path after removing the rule.
+Check the result with pacman --query --check --check konsole.
+
+The account's ~/.local/bin/konsole and application warnings are independent.
+See doc/troubleshooting/konsole-launches-with-odytty-as-default.md in Monochromatic
+for their removal and the default terminal settings.
+The saved system files are in /var/lib/konsole-launches and the shared warning code is in
+/usr/local/lib/konsole-launches. They are inactive after the system executable is restored.
