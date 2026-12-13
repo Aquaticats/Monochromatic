@@ -11,7 +11,7 @@
 
 import {
   mkdir,
-  mkdtemp,
+  mkdtempDisposable,
   readdir,
   readFile,
 } from 'node:fs/promises';
@@ -337,13 +337,13 @@ await describe({
         /**
          Fresh scratch directory holding the unreadable candidate.
          */
-        const directory = await mkdtemp(join(scratchRoot(), 'terminal-exec-unreadable-config-',),);
+        await using directory = await mkdtempDisposable(join(scratchRoot(), 'terminal-exec-unreadable-config-',),);
         /**
          Directory path passed where a config file is expected, so the read
          fails with EISDIR.
          */
         const unreadable = join(
-          directory,
+          directory.path,
           'config-as-directory',
         );
         await mkdir(unreadable,);

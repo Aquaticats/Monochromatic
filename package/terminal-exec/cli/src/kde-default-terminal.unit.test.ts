@@ -8,7 +8,7 @@
 import { execFile, } from 'node:child_process';
 import {
   mkdir,
-  mkdtemp,
+  mkdtempDisposable,
   readdir,
   readFile,
   writeFile,
@@ -82,7 +82,8 @@ async function chosenTerminal({
   readonly config: 'unset' | 'empty' | 'relative' | 'custom';
   readonly override?: boolean;
 },): Promise<string> {
-  const home = await mkdtemp(join(scratchRoot(), 'terminal-exec-kde-',),);
+  await using fixture = await mkdtempDisposable(join(scratchRoot(), 'terminal-exec-kde-',),);
+  const home = fixture.path;
   const system = join(home, 'system',);
   const user = join(home, 'user',);
   const configHome = join(home, config === 'custom' ? 'settings' : '.config',);

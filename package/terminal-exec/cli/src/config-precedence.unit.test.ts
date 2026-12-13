@@ -12,7 +12,7 @@
  */
 
 import {
-  mkdtemp,
+  mkdtempDisposable,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -47,41 +47,6 @@ const USER_ENTRY = 'com.example.user.desktop';
 const SYSTEM_ENTRY = 'com.example.system.desktop';
 
 /**
- Writes one fixture config file into a fresh scratch directory.
-
- @param name - File name inside the new directory.
-
- @param text - File contents.
-
- @returns Absolute path of the written file.
- */
-async function fixtureFile({
-  name,
-  text,
-}: {
-  readonly name: string;
-  readonly text: string;
-},): Promise<string> {
-  /**
-   Fresh directory for this fixture, under the shared scratch root.
-   */
-  const directory = await mkdtemp(join(scratchRoot(), 'terminal-exec-config-',),);
-  /**
-   Absolute path of the file handed back to the parser.
-   */
-  const path = join(
-    directory,
-    name,
-  );
-  await writeFile(
-    path,
-    text,
-    'utf8',
-  );
-  return path;
-}
-
-/**
  Higher-priority (user) config contents: a default, an exclusion, and an entry.
  */
 const USER_CONFIG = [
@@ -92,7 +57,7 @@ const USER_CONFIG = [
 ].join('\n',);
 
 /**
- Lower-priority (system) config contents, contradicting the user lines above.
+ Lower-priority system config contradicting the user preferences in `USER_CONFIG`.
  */
 const SYSTEM_CONFIG = [
   `/execarg_default:${TERMINAL_ID}:--`,
@@ -102,23 +67,27 @@ const SYSTEM_CONFIG = [
 ].join('\n',);
 
 /**
- Parses one user-then-system pair whose files contradict each other.
+ Keep both conflicting files alive until the built parser has finished reading.
 
- @returns Configuration merged across both files.
+ @param options - user and system entries in priority order
+
+ @returns configuration merged across both files
  */
-async function parseUserThenSystem() {
-  return await parseConfigFiles({
-    paths: [
-      await fixtureFile({
-        name: 'user-xdg-terminals.list',
-        text: USER_CONFIG,
-      },),
-      await fixtureFile({
-        name: 'system-xdg-terminals.list',
-        text: SYSTEM_CONFIG,
-      },),
-    ],
-  },);
+async function parseUserThenSystem({
+  user = USER_CONFIG,
+  system = SYSTEM_CONFIG,
+}: {
+  readonly user?: string;
+  readonly system?: string;
+} = {},) {
+  await using directory = await mkdtempDisposable(join(scratchRoot(), 'terminal-exec-config-',),);
+  const userFile = join(directory.path, 'user-xdg-terminals.list',);
+  const systemFile = join(directory.path, 'system-xdg-terminals.list',);
+  await Promise.all([
+    writeFile(userFile, user,),
+    writeFile(systemFile, system,),
+  ],);
+  return await parseConfigFiles({ paths: [userFile, systemFile,], },);
 }
 
 await describe({
@@ -167,17 +136,9 @@ await describe({
         /**
          Configuration whose user file includes the id the system file excludes.
          */
-        const config = await parseConfigFiles({
-          paths: [
-            await fixtureFile({
-              name: 'user-xdg-terminals.list',
-              text: `+${EXCLUDED_ID}\n`,
-            },),
-            await fixtureFile({
-              name: 'system-xdg-terminals.list',
-              text: `-${EXCLUDED_ID}\n`,
-            },),
-          ],
+        const config = await parseUserThenSystem({
+          user: `+${EXCLUDED_ID}\n`,
+          system: `-${EXCLUDED_ID}\n`,
         },);
         expect(config.excludedIds.has(EXCLUDED_ID,),).toBe(false,);
       },
