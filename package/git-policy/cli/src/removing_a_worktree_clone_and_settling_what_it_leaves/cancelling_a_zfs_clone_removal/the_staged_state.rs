@@ -34,6 +34,9 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
     CLAIM_FOLDER,
     staging_claim_path,
 };
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim_preparation::open_claims;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin::check_live_pin;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_record::{USER_CACHE_PIN_PATH,read_pin};
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup::{
     CleanupOutcome,
     CleanupRequest,
@@ -44,7 +47,6 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
     staging_folder_name,
     staging_record_name,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
 use std::path::{
     Path,
     PathBuf,
@@ -173,7 +175,7 @@ impl TheStagedFolder for LiveTheStagedFolder<'_> {
             Err(said) => return kept("cache", said),
         };
         let claim_folder: PathBuf = self.common_dir.join(CLAIM_FOLDER);
-        let claim_directory: std::fs::File = match open_folder(claim_folder.as_path()) {
+        let claim_directory: std::fs::File = match open_claims(self.common_dir, false) {
             Ok(folder) => folder,
             Err(error) => {
                 return kept(
@@ -185,13 +187,20 @@ impl TheStagedFolder for LiveTheStagedFolder<'_> {
                 );
             }
         };
+        let pin = match read_pin(Path::new(USER_CACHE_PIN_PATH)) {
+            Ok(pin) => pin,
+            Err(error) => return kept("cache-pin", error.message()),
+        };
+        if let Err(error) = check_live_pin(&cache, &pin) {
+            return kept("cache-pin", error.message());
+        }
         let mounts = || return read_staging_mounts(Path::new(MOUNTINFO_PATH));
         let request: CleanupRequest<'_> = CleanupRequest {
             cache: &cache,
             cache_path: cache_path.as_path(),
             claim_directory: &claim_directory,
             guid: clone_guid,
-            owner_token: None,
+            finish_own_request: false,
             mounts: &mounts,
             claim_path: claim_path.as_path(),
         };

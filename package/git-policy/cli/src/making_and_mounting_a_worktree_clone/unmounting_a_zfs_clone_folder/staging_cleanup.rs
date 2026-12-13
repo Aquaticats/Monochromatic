@@ -31,11 +31,14 @@ use super::staging_claim::{
     StagingClaim,
 };
 use super::mounts_that_keep_the_staging_folder::staging_mount_refusal;
-use super::staging_claim_file::read_claim;
+use super::staging_claim_file::{read_claim,hold_claim,owner_has_ended};
+use super::staging_release_proof::{SavedAnswer,verify_release};
+use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner;
 use super::staging_folder_name::{
     staging_claim_name,
     staging_folder_name,
     staging_record_name,
+    staging_temporary_name,
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
@@ -56,7 +59,7 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CleanupRequest = { cache; cachePath; claimDirectory; guid; ownerToken; mounts };
+/// type CleanupRequest = { cache; cachePath; claimDirectory; guid; finishOwnRequest; mounts };
 /// ```
 pub struct CleanupRequest<'a> {
     /// The account's cache descriptor.
@@ -68,8 +71,9 @@ pub struct CleanupRequest<'a> {
     pub claim_directory: &'a std::fs::File,
     /// The clone's GUID.
     pub guid: DatasetGuid,
-    /// The claim's recorded owner token.
-    pub owner_token: Option<&'a str>,
+    /// Only the command that just asked for this unmount can settle
+    /// its own claim. A sweep of another command's work requires death.
+    pub finish_own_request: bool,
     /// The whole table in this process's namespace or the reason it could not be established.
     pub mounts: &'a dyn Fn() -> std::io::Result<Vec<MountFacts>>,
     /// The claim's own path,
@@ -100,8 +104,7 @@ pub enum CleanupOutcome {
     /// The claim named a folder that was never made,
     /// which the sweep releases with a notice.
     ReleasedNoFolder,
-    /// Nothing was removed,
-    /// and the step says why.
+    /// Evidence remains. The step names any partial cleanup and what to inspect.
     Kept {
         /// The step that kept it.
         step: String,
@@ -167,6 +170,39 @@ fn moved(
 /// const outcome = cleanUpStagingFolder(request);
 /// ```
 pub fn clean_up_staging_folder(request: &CleanupRequest<'_>) -> CleanupOutcome {
+    return settle_after_request(request, None);
+}
+
+/// A reversal can replace the answer with a mount receipt. Use the
+/// unmount answer captured while it was still available.
+pub(crate) fn settle_after_request(
+    request: &CleanupRequest<'_>,
+    previous: Option<&SavedAnswer>,
+) -> CleanupOutcome {
+    return clean_after_evidence(request, |claim| {
+        return verify_release(request.cache, claim, previous);
+    });
+}
+
+/// Keep the reservation on this claim while proving ownership, checking
+/// the record and removing the empty folder. A competing retry will keep
+/// its standing request instead of swapping our evidence underneath us.
+fn clean_after_evidence(
+    request: &CleanupRequest<'_>,
+    prove: impl Fn(&StagingClaim) -> Result<(), String>,
+) -> CleanupOutcome {
+    let _reservation = match hold_claim(request.claim_directory, request.guid) {
+        Ok(Some(held)) => held,
+        Ok(None) => {
+            return kept(
+                "claim",
+                String::from(
+                    "no staging claim stands for this clone. Keep the folder and inspect its origin with git doctor",
+                ),
+            );
+        }
+        Err(reason) => return kept("claim", reason),
+    };
     let claim: StagingClaim = match read_claim(request.claim_directory, request.guid) {
         Ok(Some(claim)) => claim,
         Ok(None) => {
@@ -179,26 +215,20 @@ pub fn clean_up_staging_folder(request: &CleanupRequest<'_>) -> CleanupOutcome {
         }
         Err(refusal) => return claim_kept(refusal),
     };
-    let token: Option<&str> = request.owner_token.or(Some(claim.owner.as_str()));
-    match crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::token_owner_is_dead(
-        token,
-        request.claim_path,
-    ) {
+    match owner_has_ended(&claim, request.claim_path) {
         Ok(true) => {}
+        Ok(false)
+            if request.finish_own_request
+                && current_copy_owner().is_ok_and(|owner| return owner.token() == claim.owner) => {}
         Ok(false) => {
             return kept(
                 "owner",
                 String::from(
-                    "the claim's owner is still alive, so this pass keeps the folder rather than taking another command's work",
+                    "another command still owns the staging claim. Leave its folder in place until it finishes",
                 ),
             );
         }
-        Err(error) => {
-            return kept(
-                "owner",
-                format!("the claim's owner could not be proved dead: {}", error.0),
-            );
-        }
+        Err(reason) => return kept("owner", reason),
     }
     let name: String = staging_folder_name(request.guid);
     let folder: std::fs::File = match open_directory_at(
@@ -235,6 +265,9 @@ pub fn clean_up_staging_folder(request: &CleanupRequest<'_>) -> CleanupOutcome {
             moved(fields.as_slice(), &claim.identity, &found),
         );
     }
+    if let Err(reason) = prove(&claim) {
+        return kept("record", reason);
+    }
     let path: PathBuf = request.cache_path.join(name.as_str());
     if let Some((step, reason)) = staging_mount_refusal((request.mounts)(), path.as_path()) {
         return kept(step, reason);
@@ -259,6 +292,9 @@ pub fn clean_up_staging_folder(request: &CleanupRequest<'_>) -> CleanupOutcome {
     }
     // The descriptor still describes the original after a rename. Keep it open
     // until rmdir so a removed inode cannot be reused for another directory.
+    if let Err(reason) = prove(&claim) {
+        return kept("record", reason);
+    }
     if let Some(refusal) = recheck_the_staging_names(request, &claim, name.as_str()) {
         return refusal;
     }
@@ -274,19 +310,27 @@ pub fn clean_up_staging_folder(request: &CleanupRequest<'_>) -> CleanupOutcome {
             ),
         );
     }
-    let record_name: String = staging_record_name(request.guid);
-    let record: bool = remove_at(
-        request.cache,
-        OsString::from(record_name.as_str()).as_os_str(),
-        false,
-    )
-    .is_ok();
-    let claim_name: OsString = OsString::from(staging_claim_name(request.guid));
-    let removed_claim: bool =
-        remove_at(request.claim_directory, claim_name.as_os_str(), false).is_ok();
+    let record_name = OsString::from(staging_record_name(request.guid));
+    if let Err(error) = remove_at(request.cache, record_name.as_os_str(), false) {
+        return kept(
+            "record",
+            format!(
+                "the empty folder {name} was removed but its staging record could not be unlinked ({error}). Keep the claim and check the cache permissions"
+            ),
+        );
+    }
+    let claim_name = OsString::from(staging_claim_name(request.guid));
+    if let Err(error) = remove_at(request.claim_directory, claim_name.as_os_str(), false) {
+        return kept(
+            "claim",
+            format!(
+                "the folder {name} and its record were removed but the claim could not be released ({error}). Check the claim directory's permissions before the next removal"
+            ),
+        );
+    }
     return CleanupOutcome::Removed {
-        record,
-        claim: removed_claim,
+        record: true,
+        claim: true,
     };
 }
 
@@ -336,9 +380,48 @@ fn recheck_the_staging_names(
 /// Release a claim whose folder was never made.
 fn release_the_claim(
     request: &CleanupRequest<'_>,
-    _claim: &StagingClaim,
-    _name: &str,
+    claim: &StagingClaim,
+    name: &str,
 ) -> CleanupOutcome {
+    use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::entry_metadata_at;
+    for (step, remaining) in [
+        ("preparing", format!(".{name}.preparing")),
+        ("record", staging_record_name(request.guid)),
+        ("record", staging_temporary_name(request.guid)),
+        ("folder", String::from(name)),
+    ] {
+        match entry_metadata_at(request.cache, std::ffi::OsStr::new(&remaining)) {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => {
+                return kept(
+                    step,
+                    format!(
+                        "could not inspect {remaining} after the folder was absent ({error}). Keep the claim and check access to the cache"
+                    ),
+                );
+            }
+            Ok(_) => {
+                return kept(
+                    step,
+                    format!(
+                        "{remaining} still stands after the staging folder was absent. Keep the claim and inspect this removal with git doctor"
+                    ),
+                );
+            }
+        }
+    }
+    match read_claim(request.claim_directory, request.guid) {
+        Ok(Some(current)) if &current == claim => {}
+        Err(refusal) => return claim_kept(refusal),
+        Ok(_) => {
+            return kept(
+                "claim",
+                format!(
+                    "the claim for {name} changed during the absence check. Leave it for the next removal"
+                ),
+            );
+        }
+    }
     let claim_name: OsString = OsString::from(staging_claim_name(request.guid));
     return match remove_at(request.claim_directory, claim_name.as_os_str(), false) {
         Ok(()) => CleanupOutcome::ReleasedNoFolder,

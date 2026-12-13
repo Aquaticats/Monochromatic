@@ -14,7 +14,7 @@
 use super::{
     CleanupOutcome,
     CleanupRequest,
-    clean_up_staging_folder,
+    clean_after_evidence,
     make_staging_folder,
 };
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{MountFacts, MOUNTINFO_PATH, read_staging_mounts};
@@ -31,6 +31,12 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
     staging_record_name,
 };
 use std::path::PathBuf;
+
+/// Exercise the filesystem boundary with a proved record, independent of
+/// the real handler's root-only directory. The receipt controls test proof.
+fn clean_up_staging_folder(request: &CleanupRequest<'_>) -> CleanupOutcome {
+    return clean_after_evidence(request, |_claim| return Ok(()));
+}
 
 /// The GUID the fixtures use.
 fn guid() -> DatasetGuid {
@@ -66,10 +72,12 @@ fn fixture(name: &str) -> Fixture {
         std::fs::File::open(folder.as_path()).expect("the fixture folder opens");
     let identity: StagedFolderIdentity =
         StagedFolderIdentity::of(&opened).expect("the fixture identity is read");
+    let mut ended = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner().expect("a process identity");
+    ended.birth_identity.push_str("-previous-process");
     let claim: StagingClaim = StagingClaim {
         guid: guid(),
         nonce: String::from("0123456789abcdef0123456789abcdef"),
-        owner: String::from("bogus"),
+        owner: ended.token(),
         identity,
     };
     let claims: std::fs::File =
@@ -100,7 +108,7 @@ fn request<'a>(
         cache_path: fixture.cache_path.as_path(),
         claim_directory: &fixture.claims,
         guid: guid(),
-        owner_token: Some("bogus"),
+        finish_own_request: false,
         mounts,
         claim_path: fixture.claim_path.as_path(),
     };
@@ -225,9 +233,12 @@ fn a_folder_whose_owner_lives_is_kept() {
     let owner = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner()
         .expect("this process's owner token");
     let no_mounts = || return Ok(Vec::new());
-    let mut request = request(&fixture, &no_mounts);
-    let token = owner.token();
-    request.owner_token = Some(token.as_str());
+    let request = request(&fixture, &no_mounts);
+    let mut claim = read_claim(&fixture.claims, guid())
+        .expect("the claim read")
+        .expect("the current claim");
+    claim.owner = owner.token();
+    write_claim(&fixture.claims, &claim).expect("the live owner");
     let outcome: CleanupOutcome = clean_up_staging_folder(&request);
     assert!(
         matches!(outcome, CleanupOutcome::Kept { ref step, .. } if step == "owner"),
@@ -411,11 +422,35 @@ fn an_unreadable_owner_keeps_the_staging_claim_and_record() {
     claim.owner = String::from("unreadable");
     write_claim(&fixture.claims, &claim).expect("the broken owner token");
     let no_mounts = || return Ok(Vec::new());
-    let mut cleanup = request(&fixture, &no_mounts);
-    cleanup.owner_token = None;
+    let cleanup = request(&fixture, &no_mounts);
     let outcome = clean_up_staging_folder(&cleanup);
     assert!(
         matches!(outcome,CleanupOutcome::Kept{ref step,..} if step == "owner"),
+        "{outcome:?}"
+    );
+    assert!(fixture.folder.is_dir());
+    assert!(fixture.claim_path.is_file());
+    assert!(fixture.record.is_file());
+}
+
+/// The handler can replace the record during the mount scan. A pass
+/// must confirm the record again before it removes any name.
+#[test]
+fn a_lost_record_proof_during_the_scan_keeps_all_names() {
+    let fixture = fixture("cleanup-record-replaced");
+    let checked = std::cell::Cell::new(false);
+    let rows = || {
+        checked.set(true);
+        return Ok(Vec::new());
+    };
+    let outcome = clean_after_evidence(&request(&fixture, &rows), |_claim| {
+        if checked.get() {
+            return Err(String::from("record changed"));
+        }
+        return Ok(());
+    });
+    assert!(
+        matches!(outcome,CleanupOutcome::Kept{ref step,..} if step=="record"),
         "{outcome:?}"
     );
     assert!(fixture.folder.is_dir());

@@ -1129,7 +1129,8 @@ fn m6_interruption_and_cleanup() {
             ..
         } => format!("refused {said}"),
     };
-    // The cleanup pass: a dead claim's folder is removed by rmdir only, and a folder with an entry is kept.
+    // No unmount receipt is published by this handler-only fixture.
+    // A dead owner alone cannot authorize removing the folder.
     let claim_dir = world
         .checkout
         .join(".git/monochromatic-git-policy-cli-worktree-copy/staging");
@@ -1138,7 +1139,11 @@ fn m6_interruption_and_cleanup() {
     let claim = git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim::StagingClaim {
         guid: DatasetGuid::parse(c.guid.as_str()).expect("guid"),
         nonce: String::from("00112233445566778899aabbccddeeff"),
-        owner: String::from("dead-owner"),
+        owner: {
+            let mut ended = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner().expect("a process identity");
+            ended.birth_identity.push_str("-previous-process");
+            ended.token()
+        },
         identity: StagedFolderIdentity::of(
             &std::fs::File::open(c.folder.as_path()).expect("the folder opens"),
         )
@@ -1157,7 +1162,7 @@ fn m6_interruption_and_cleanup() {
         cache_path: Path::new(CACHE),
         claim_directory: &claims,
         guid: DatasetGuid::parse(c.guid.as_str()).expect("guid"),
-        owner_token: Some("dead-owner"),
+        finish_own_request: false,
         mounts: &no_mounts,
         claim_path: claim_path.as_path(),
     });
@@ -1184,10 +1189,7 @@ fn m6_interruption_and_cleanup() {
         handle_answer, "finished",
         "the handle finishes what the name cannot"
     );
-    assert!(matches!(
-        cleanup,
-        CleanupOutcome::Removed { .. } | CleanupOutcome::Kept { .. }
-    ));
+    assert!(matches!(cleanup, CleanupOutcome::Kept { .. }));
 }
 
 //endregion
