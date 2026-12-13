@@ -5435,8 +5435,7 @@ In the private session the old desktop identifier reached the OdyTTY probe.
 Winetricks printed its version and the warning reached stderr,
 the notification collector and the private log.
 After the test permissions were removed,
-a direct `kstart` invocation of `/usr/bin/konsole`
-still produced a blocked record with the test argument redacted.
+a direct `kstart` invocation of `/usr/bin/konsole` still produced a blocked record with the test argument redacted.
 
 When removing one of these launchers,
 remove its name from the local override as well.
