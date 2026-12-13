@@ -25,7 +25,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     TheStatementsOfTheRun,
     the_run_states_this as hand_the_statements_to_the_library,
 };
-pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::strace_the_controls_run_under::strace_program;
 use std::path::PathBuf;
 
 /// The variable that moves every fixture root,
@@ -145,4 +144,21 @@ pub(crate) fn the_run_states_this_control_ran_elsewhere(control: &str) -> bool {
 pub(crate) fn strace_available_or_acknowledged(control: &str) -> bool {
     the_run_states_this();
     return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::strace_the_controls_run_under::strace_available_or_acknowledged(control);
+}
+
+/// What:
+///  Resolve the tracer under the same settings as the check for its presence.
+/// Why:
+///  The lookup can be the first call into test support in a newly started process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function straceProgram(): string | undefined {
+///   theRunStatesThis();
+///   return tracer.straceProgram();
+/// }
+/// ```
+pub(crate) fn strace_program() -> Option<PathBuf> {
+    the_run_states_this();
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::strace_the_controls_run_under::strace_program();
 }
