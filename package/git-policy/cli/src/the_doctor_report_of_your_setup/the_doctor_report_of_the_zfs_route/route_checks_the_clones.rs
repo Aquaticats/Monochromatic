@@ -37,6 +37,7 @@ use super::check_outcome::{
     Check,
     CheckOutcome,
     CheckReport,
+    unknown,
 };
 /// The origin one record names,
 /// with the check that judges it.
@@ -86,6 +87,8 @@ use super::removal_plan_checks::{
     RemovalPlanFacts,
     check_removal_plan,
 };
+/// Distinguish a file that failed to read from a record that has no clone yet.
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::BindingReading;
 
 /// What:
 ///  Every fact one managed clone's report lines read,
@@ -96,7 +99,7 @@ use super::removal_plan_checks::{
 ///  snapshots,
 ///  origin and holders belong to one value,
 ///  so no line can describe one clone's plan beside another clone's pool answer,
-///  and a control changes one field and sees exactly one answer move.
+///  and a failed binding read invalidates only the answers that need it.
 ///  The fields are lent rather than owned,
 ///  so the report keeps one owner of every fact set it was built from.
 ///
@@ -128,6 +131,29 @@ pub(super) struct CloneReportFacts<'a> {
     pub(super) holders: &'a HolderFacts,
 }
 
+impl CloneReportFacts<'_> {
+    /// Only the binding can identify the registration, the add that wrote the
+    /// lock, the origin and the clone GUID used to look up a plan or holders.
+    /// An unreadable record must not look like a readable add before those steps.
+    fn depending_on_the_record<Facts>(
+        &self,
+        check: Check,
+        facts: &Facts,
+        assess: fn(&Facts) -> CheckOutcome,
+    ) -> CheckReport {
+        let outcome: CheckOutcome = match &self.state.readings.binding {
+            BindingReading::Unreadable {
+                reason,
+            } => unknown(format!(
+                "the binding record could not be read ({reason}), so the {} check cannot identify what to inspect for this slot",
+                check.name()
+            )),
+            BindingReading::Absent | BindingReading::Record(_) => assess(facts),
+        };
+        return CheckReport::new(check, outcome);
+    }
+}
+
 /// What:
 ///  One group of lines per managed clone,
 ///  in the order a person reads one clone's removal state.
@@ -149,38 +175,46 @@ pub(super) fn clone_reports(clones: &[CloneReportFacts<'_>]) -> Vec<CheckReport>
             Check::CloneState,
             check_clone_state(clone.state),
         ));
-        reports.push(CheckReport::new(
+        reports.push(clone.depending_on_the_record(
             Check::Registration,
-            check_registration(clone.registration),
+            clone.registration,
+            check_registration,
         ));
-        reports.push(CheckReport::new(
+        reports.push(clone.depending_on_the_record(
             Check::ManagedLock,
-            check_managed_lock(clone.lock),
+            clone.lock,
+            check_managed_lock,
         ));
         reports.push(CheckReport::new(Check::BindingRecord, binding));
-        reports.push(CheckReport::new(
+        reports.push(clone.depending_on_the_record(
             Check::RemovalPlan,
-            check_removal_plan(clone.plan),
+            clone.plan,
+            check_removal_plan,
         ));
-        reports.push(CheckReport::new(
+        reports.push(clone.depending_on_the_record(
             Check::CloneSnapshots,
-            check_clone_snapshots(clone.snapshots),
+            clone.snapshots,
+            check_clone_snapshots,
         ));
-        reports.push(CheckReport::new(
+        reports.push(clone.depending_on_the_record(
             Check::CloneOrigin,
-            check_clone_origin(clone.origin),
+            clone.origin,
+            check_clone_origin,
         ));
-        reports.push(CheckReport::new(
+        reports.push(clone.depending_on_the_record(
             Check::CloneRetention,
-            check_clone_retention(clone.retention),
+            clone.retention,
+            check_clone_retention,
         ));
-        reports.push(CheckReport::new(
+        reports.push(clone.depending_on_the_record(
             Check::BlockedRemoval,
-            check_blocked_removal(clone.blocked),
+            clone.blocked,
+            check_blocked_removal,
         ));
-        reports.push(CheckReport::new(
+        reports.push(clone.depending_on_the_record(
             Check::Holders,
-            check_holders(clone.holders),
+            clone.holders,
+            check_holders,
         ));
     }
     return reports;
