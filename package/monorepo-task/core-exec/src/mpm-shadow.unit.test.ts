@@ -858,7 +858,10 @@ await describe({
             expect(run.stderr,).toContain(`names mpm-shadow ${LOCKED_VERSION} and no installed copy is at that version or above`,);
             expect(run.stderr,).toContain(`is mpm-shadow ${STALE_VERSION}, older than the lock's ${LOCKED_VERSION}, and never runs`,);
             expect(run.stderr,).toContain(`fetched and verified mpm-shadow ${LOCKED_VERSION} (SHA-256 ${sha256Hex(bytes,)})`,);
-            // The layout of mpm-shadow's own archive route: version folder with the marker, and the current link.
+            // An exposure created by a different scope must survive the next archive's differently named folder.
+            expect(
+              readlinkSync(join(toolDirectory, CURRENT_LINK_NAME, TOOL_DIRECTORY_NAME,),),
+            ).toBe(join(`monochromatic-mpm-shadow-${LOCKED_VERSION}-test`, TOOL_DIRECTORY_NAME,),);
             expect(readFileSync(join(toolDirectory, LOCKED_VERSION, COMPLETE_MARKER,), 'utf8',),).toBe(`mpm-shadow ${LOCKED_VERSION}\n`,);
             expect(
               existsSync(join(toolDirectory, LOCKED_VERSION, `monochromatic-mpm-shadow-${LOCKED_VERSION}-test`, 'mpm-shadow',),),
