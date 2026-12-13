@@ -21,7 +21,10 @@ Write each setting once in `[Slice]`,
 on its own line.
 Use whole decimal numbers.
 
-- `MemoryMax` limits RAM in bytes or with a binary `K`, `M`, `G` or `T` suffix.
+- `MemoryMax` limits RAM in bytes or with a binary suffix such as `G` for GiB.
+  The supported suffixes are `K`,
+  `M`,
+  `G` and `T`.
 - `MemorySwapMax` takes the same units.
   Zero disables swap.
   Both sizes must be multiples of `getconf PAGESIZE`.
@@ -140,7 +143,6 @@ successful command rewriting,
 and reported hook duration without calling a model provider.
 The host fixture requires loopback sockets and is excluded from ordinary test runs.
 
-The [implementation record](../../../doc/decision/codex-shell-worker-limits.md)
-records resource values,
+The [decision record](../../../doc/decision/codex-shell-worker-limits.md) covers resource values,
 installation,
 and measured overhead.

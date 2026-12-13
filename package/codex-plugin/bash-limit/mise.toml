@@ -25,6 +25,7 @@ description = "Render the limiter's package and repository records for inspectio
 run = [
   "mkdir --parents target/doc-review",
   "pandoc --from=commonmark --to=html --output=target/doc-review/limiter.html README.md ../../../doc/decision/codex-shell-worker-limits.md ../../../doc/troubleshooting/codex-shell-worker-limits.md ../../../doc/handover/pi-auto-mode-current-frontier.md ../../../AGENTS.md ../../../.agents/skills/testing-practices/SKILL.md",
+  "pandoc --from=commonmark --to=html --output=target/doc-review/budget.html ../../../doc/planning/codex-shell-worker-budget.md ../../../doc/troubleshooting/codex-hook-exit-127-missing-bash-limit.md",
 ]
 
 [tasks."docs:render:background"]
