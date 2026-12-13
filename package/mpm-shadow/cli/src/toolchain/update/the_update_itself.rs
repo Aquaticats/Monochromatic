@@ -72,10 +72,8 @@ use super::super::scope::{
 };
 /// Imports `sync_tools` from `super::super::sync`.
 use super::super::sync::sync_tools;
-/// Imports the release list searches scoped to this first pass.
+/// Imports a fresh search for a retry after setup.
 use super::super::update_github::ReleaseLists;
-/// Imports what this file uses from `super::super::update_resolve`.
-use super::super::update_resolve::keep;
 /// Imports the refusal for a plan entry the selected names leave out.
 use super::super::update_select::{
     left_out_refusal,
@@ -86,11 +84,11 @@ use super::super::util::find_tool;
 /// Imports the sentence about a machine-wide lock this run left current and could not record.
 use super::super::worktrees::record_the_machine_wide_lock_a_writing_run_left;
 
-/// Imports the resolution of one tool,
-/// and whether the names left it out.
+/// Imports the ordered first pass and the resolution of one tool for a retry.
+use super::resolving_independent_registries::first_pass;
+/// Imports the serial retry and its prerequisites.
 use super::resolving_one_tool::{
     Resolved,
-    is_left_out,
     prerequisites,
     resolve_one,
 };
@@ -161,29 +159,7 @@ pub fn update_loaded(
         host,
         tools: &old_tools,
     };
-    let selected = loaded
-        .plan
-        .tools
-        .iter()
-        .filter(|tool| return !is_left_out(only, &tool.id));
-    let mut lists = ReleaseLists::for_tools(selected);
-    let mut results: Vec<Resolved> = Vec::new();
-    for declaration in &loaded.plan.tools {
-        let current: Option<&LockedTool> = find_tool(&old_tools, &declaration.id);
-        match current {
-            Some(locked) if is_left_out(only, &declaration.id) => {
-                results.push(Resolved {
-                    outcome: Outcome {
-                        id: declaration.id.clone(),
-                        kind: OutcomeKind::Kept,
-                    },
-                    resolution: Some(keep(locked)),
-                });
-            }
-            _ => results.push(resolve_one(&context, declaration, current, &mut lists)),
-        }
-    }
-    drop(lists);
+    let mut results: Vec<Resolved> = first_pass(&context, &loaded.plan.tools, only);
     let mut synced: Vec<String> = Vec::new();
     if !check {
         retry_after_sync(&context, &loaded.plan.tools, &mut results, &mut synced);

@@ -289,6 +289,20 @@ pub(super) fn checked_version(
     return Ok(resolution);
 }
 
+/// The same exact request already in the lock needs no registry call on either route.
+pub(super) fn matching_pin<'a>(
+    declaration: &Declaration,
+    current: Option<&'a LockedTool>,
+) -> Option<&'a LockedTool> {
+    if declaration.request.is_exact()
+        && let Some(locked) = current
+        && locked.declaration.request == declaration.request
+    {
+        return Some(locked);
+    }
+    return None;
+}
+
 /// Asks the resolver of the request's origin,
 /// without checking the version it answers.
 fn resolve_origin(
@@ -297,10 +311,7 @@ fn resolve_origin(
     current: Option<&LockedTool>,
     lists: &mut ReleaseLists,
 ) -> Result<Resolution, ResolveError> {
-    if declaration.request.is_exact()
-        && let Some(locked) = current
-        && locked.declaration.request == declaration.request
-    {
+    if let Some(locked) = matching_pin(declaration, current) {
         return Ok(keep(locked));
     }
     let range: &str = &declaration.request.range;

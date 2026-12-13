@@ -25,11 +25,14 @@
 //! export function formatUpdateReport(report: UpdateReport, check: boolean): string
 //! export * from './update/what_an_update_did.ts';
 //! export * from './update/resolving_one_tool.ts';
+//! export * from './update/resolving_independent_registries.ts';
 //! export * from './update/the_update_itself.ts';
 //! export * from './update/the_update_report.ts';
 //! export * from './update/the_update_entry_points.ts';
 //! ```
 
+/// Independent network reads for the first pass.
+mod resolving_independent_registries;
 /// The resolution of one plan tool.
 mod resolving_one_tool;
 /// The functions a command calls to run `update` or `outdated`.
