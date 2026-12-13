@@ -3252,9 +3252,18 @@ prints its usage and exits 0 for `--help`,
 and answers the caller's own status for a mistake in the words.
 A slot no removal has touched refuses with the command's own sentence and exit 2.
 A refusal before cancellation starts leaves the clone and its records alone.
+When the staging record is the only possible evidence of a removal,
+a failed lookup returns exit 1 and names the path.
+Check access to the account cache before trying again.
+The slot and the claims directory must be actual directories.
+If either name is a link or a pipe,
+leave it in place and inspect how the path changed.
 A failure during staging cleanup can return exit 1 with the clone already back at its slot.
 Check the mount with `findmnt --mountpoint .claude/worktrees/<slot>`
 and the staging report with `git monochromatic-git-policy-cli doctor`.
+If the mount table cannot be read in full,
+cleanup keeps the folder and records.
+Check the reported error before retrying.
 If cancellation reports `staging-lookup`,
 check access to the named path and its parents and retry cancellation after restoring access.
 Leave the staging files in place.
@@ -3926,6 +3935,10 @@ Check the individual answers and the reason the listing stopped before relying o
 Run `git monochromatic-git-policy-cli doctor` and look under readiness.
 The newest `run.<generation>` file survives release.
 Only root can read its owner.
+A claim honored by age belongs to another PID namespace.
+Git cannot confirm that the recorded process is running.
+If the owner is unknown,
+leave the claim in place and have an administrator check the named record and the ZFS mount handler.
 The report also gives the time of `another-pass-is-due` when present,
 any saved `pass-budget` window and the limit this build enforces.
 A missing record and an unreadable record get different answers.

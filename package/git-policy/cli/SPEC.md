@@ -7441,6 +7441,11 @@ the mount handler and the boot units do not,
 and the removal's command path asks the same reversal at its stop points through
 `removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam`.
 
+- If neither a destruction plan nor an unmount request proves a removal,
+  the command must check whether a staging record exists.
+  A lookup error other than a missing name refuses cancellation with exit `1` and names the file.
+  A plan or an unmount request independently proves a removal.
+  The later cleanup can still retain staging records.
 - A slot no removal has touched refuses with the command's own sentence and exit `2`,
   because nothing about the slot is a removal to cancel.
   That answer is the whole of what this release does with such a slot,
@@ -11326,6 +11331,10 @@ The readiness details in `git monochromatic-git-policy-cli doctor` report the la
 the last modification time of `another-pass-is-due` when present and the saved `pass-budget` charge.
 A released claim can leave the newest file in place.
 Only root can check its owner.
+A process with a matching local identity and a recent claim from another PID namespace both keep the run occupied.
+The report distinguishes the process it verified from the hold based on age.
+If it cannot establish the owner,
+it leaves the claim alone and directs the administrator to the record and the ZFS mount handler.
 Doctor reads the same boot clock window as the handler,
 shows an expired charge as expired when the limit is configured,
 and distinguishes a missing file from an unreadable file.
@@ -11869,6 +11878,10 @@ or holds an entry
 (`src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/staging_folder_checks.rs`).
 Nothing removes them yet
 (issue 6678).
+Cancellation opens the slot and the repository's staging claim folder as directories,
+refusing a link at either name.
+A named pipe cannot make either open wait for a writer.
+A failed or incomplete read of the mount table keeps the staging folder and its records.
 Cancellation reports no staged state only when the account record,
 staging folder and claim are all absent.
 When the lookup of any of these paths fails for another reason,
