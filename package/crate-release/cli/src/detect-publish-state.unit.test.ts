@@ -549,7 +549,7 @@ await describe({
       },
     }),
     it({
-      name: 'makes the commit a push started from readable once for the whole registry, not once per crate',
+      name: 'fetches the base once and finishes each Git read before starting another',
       fn: async () => {
         /**
          Every crate's manifest, each holding a version the push bumped.
@@ -577,13 +577,34 @@ await describe({
           atCommits: new Map([[beforeSha, atCommit]]),
         });
         /**
+         Each read starts a Git process. Record the order on both sides of its await.
+         */
+        const reads: string[] = [];
+        /**
          What the detection decided.
          */
         const detection = await detectPublishState({
           registry,
           inputs: pushInputs(),
-          effects,
+          effects: {
+            ...effects,
+            readManifestAtCommit: async function recordRead(input) {
+              reads.push(`start ${input.manifest}`);
+              /**
+               Even this in-memory read yields before the result becomes available.
+               */
+              const result = await effects.readManifestAtCommit(input);
+              reads.push(`finish ${input.manifest}`);
+              return result;
+            },
+          },
         });
+        expect(reads).toEqual([...workingTree.keys()].flatMap(function oneRead(manifest) {
+          return [
+            `start ${manifest}`,
+            `finish ${manifest}`,
+          ];
+        }));
         expect(effects.commits).toEqual([beforeSha]);
         expect([...detection.crates.values()].every(function bumped(state) {
           return state.shouldPublish;
