@@ -13,8 +13,8 @@
 //!  each clone's request and receipt,
 //!  the staging folder,
 //!  and the staging binds.
-//!  Each managed clone's own removal facts are the sibling round's,
-//!  so this value holds no clone group.
+//!  Each managed slot supplies the same binding, registration and removal checks
+//!  as the report's single-clone controls.
 //! Why:
 //!  `route_checks` takes one `RouteFacts` value and answers every check from
 //!  it,
@@ -130,8 +130,9 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 /// The checkout record the route's boot gate reads,
 /// as one read of its own path answered it.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::checkout_record_checks::CheckoutRecordFacts;
-/// What every check plan step 18 adds reads,
-/// with each managed clone's group left to the sibling round.
+/// The per-slot observations the account can read.
+use super::the_managed_worktrees_read::the_worktrees_read;
+/// The inputs of the report's route checks.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::RouteFacts;
 /// One live staging bind.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::staging_folder_checks::StagingBind;
@@ -175,7 +176,7 @@ use std::path::Path;
 
 /// What:
 ///  This machine's route facts,
-///  with no clone group,
+///  including one group per binding,
 ///  and one unknown per check a failed read left unproved.
 /// Why:
 ///  The checks read the facts,
@@ -187,17 +188,19 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type MachineRouteFacts = { route: RouteFacts; unread: CheckReport[]; sweepProgress: string[] };
+/// type MachineRouteFacts = { route: RouteFacts; unread: CheckReport[]; sweepProgress: string[]; cloneListing: string[] };
 /// ```
 pub struct MachineRouteFacts {
     /// The machine's facts,
-    /// with no clone group.
+    /// with the managed clones the account could name.
     pub route: RouteFacts,
     /// One unknown per check whose read this machine refused,
     /// in report order.
     pub unread: Vec<CheckReport>,
     /// Sweep observations never change a check's verdict.
     pub(crate) sweep_progress: Vec<String>,
+    /// Observations about the listing, including registrations without bindings.
+    pub(crate) clone_listing: Vec<String>,
 }
 
 /// What:
@@ -331,6 +334,7 @@ pub(crate) fn the_machines_route_facts(
         the_protection_of_the_covered_entry(layout.checkout.as_path(), reads.entry, &mut unread);
     let cancel_command = the_cancel_command();
     let backup = the_saved_backup_job(places, &mounts.rows);
+    let worktrees = the_worktrees_read(&layout.checkout, &mounts.rows, places.the_cache_or_why());
     let sanoid = the_sanoid_coverage_read(places, &mounts.rows, tree);
     // What:     the one record the route's boot gate reads, read at the path the places name.
     // Why:      A boot with no such record mounts no nested dataset, and the report answers that state from the gate's own reader.
@@ -341,6 +345,7 @@ pub(crate) fn the_machines_route_facts(
     let sweeps = SweepsFolder::at(places.sweeps.clone(), places.route_file_owner);
     return Ok(MachineRouteFacts {
         sweep_progress: sweep_progress(&sweeps, ACTIVE_LIMIT),
+        clone_listing: worktrees.notes,
         route: RouteFacts {
             device,
             abi,
@@ -360,7 +365,7 @@ pub(crate) fn the_machines_route_facts(
             requests,
             staging,
             staging_binds,
-            clones: Vec::new(),
+            clones: worktrees.clones,
             boot_protection,
             boot_setup,
             checkout_record,

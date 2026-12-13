@@ -1573,6 +1573,7 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
         route,
         unread: Vec::new(),
         sweep_progress: Vec::new(),
+        clone_listing: Vec::new(),
     };
     // What:     `the_route_section` is the text `doctor` prints for that value.
     // Why:      The control compares the whole standard error with the two sections' own text.

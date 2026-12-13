@@ -4,8 +4,7 @@
 //!  in the checks' own order,
 //!  answered from one gather of this machine's facts,
 //!  a Sanoid finding's evidence and correction,
-//!  and the one line that says which group of checks this build gathers
-//!  nothing for.
+//!  and observations about clone records or ordinary worktrees.
 //! Why:
 //!  Plan step 18 wires the checks and the gather into `doctor`,
 //!  so a person reads the boot plan,
@@ -75,20 +74,8 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 /// ```
 pub(crate) const ROUTE_SECTION_MARKER: &str = "git monochromatic-git-policy-cli doctor: zfs route:";
 
-/// What:
-///  The sentence that stands where a clone's lines would,
-///  naming each group of checks this build gathers no fact for.
-/// Why:
-///  Plan step 18's clone group is the sibling round's,
-///  so `MachineRouteFacts::route` holds no clone here;
-///  a person who reads no clone line must learn that nothing was gathered
-///  rather than read a line for a clone no read described.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const NO_CLONE_IS_GATHERED = 'this build gathers no managed clone’s facts, so …';
-/// ```
-const NO_CLONE_IS_GATHERED: &str = "this build gathers no managed clone's facts, so no clone's state, registration, managed lock, binding record, removal plan, snapshots, origin, retention, blocked removal or holders is printed here";
+/// The account could list the records and nothing needs a per-clone check.
+const NO_BINDINGS: &str = "no managed worktree bindings were found in the checkout";
 
 /// What:
 ///  The Sanoid comparison's evidence and corrections in their original order.
@@ -127,7 +114,7 @@ fn the_sanoid_details(facts: &MachineRouteFacts) -> &[String] {
 ///  The section's text for one gathered value of this machine's facts:
 ///  the marker and what the lines are,
 ///  one line per check followed by any Sanoid evidence and corrections,
-///  and the line that says which group this build gathered nothing for.
+///  and any observations from listing this checkout's worktrees.
 /// Why:
 ///  The report prints one order,
 ///  the design's,
@@ -137,7 +124,7 @@ fn the_sanoid_details(facts: &MachineRouteFacts) -> &[String] {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const section = theRouteSection(gathered); // heading, summaries, corrections and any missing groups
+/// const section = theRouteSection(gathered); // heading, summaries, corrections and worktree observations
 /// ```
 pub(crate) fn the_route_section(facts: &MachineRouteFacts) -> String {
     // What:     `format!` builds the marker line once, with the section's own words after it.
@@ -162,10 +149,11 @@ pub(crate) fn the_route_section(facts: &MachineRouteFacts) -> String {
             section.push('\n');
         }
     }
-    if facts.route.clones.is_empty() {
-        // What:     `format!` writes the marker and the sentence for the group nothing gathered.
-        // Why:      A missing group is said rather than left for a person to notice as an absence.
-        section.push_str(format!("{ROUTE_SECTION_MARKER} {NO_CLONE_IS_GATHERED}\n").as_str());
+    if facts.route.clones.is_empty() && facts.clone_listing.is_empty() {
+        section.push_str(format!("{ROUTE_SECTION_MARKER} {NO_BINDINGS}\n").as_str());
+    }
+    for line in &facts.clone_listing {
+        section.push_str(format!("{ROUTE_SECTION_MARKER} {line}\n").as_str());
     }
     return section;
 }

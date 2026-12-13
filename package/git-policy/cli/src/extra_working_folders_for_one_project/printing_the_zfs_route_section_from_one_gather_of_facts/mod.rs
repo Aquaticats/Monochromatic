@@ -9,6 +9,10 @@
 //!
 //! - `the_delegation_read.rs`:
 //!   the account's effective delegation over the two datasets.
+//! - `the_names_in_the_clone_record_folder.rs`:
+//!   the slots the account's records name and any refused listings.
+//! - `the_managed_worktrees_read.rs`:
+//!   per-clone evidence and ordinary Git registrations.
 //! - `the_machines_route_facts.rs`:
 //!   one value of every fact above,
 //!   the checks a failed read leaves unproven,
@@ -16,7 +20,7 @@
 //! - `the_route_section.rs`:
 //!   the `doctor` section the checks print from that one value,
 //!   one line per check,
-//!   and the line that says which group this build gathers nothing for.
+//!   and observations about binding files and ordinary registrations.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -26,6 +30,10 @@
 //! ```
 /// The account's effective delegation.
 mod the_delegation_read;
+/// Account-owned record names, without interpreting their contents.
+mod the_names_in_the_clone_record_folder;
+/// Per-clone checks and ordinary Git registrations.
+mod the_managed_worktrees_read;
 
 /// Every fact of this machine the checks read,
 /// gathered once from the live system.

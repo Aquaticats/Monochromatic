@@ -89,6 +89,7 @@ fn the_gathers_own_shape() -> MachineRouteFacts {
         route,
         unread: Vec::new(),
         sweep_progress: Vec::new(),
+        clone_listing: Vec::new(),
     };
 }
 
@@ -123,7 +124,7 @@ fn a_machine_at_the_design_s_state_prints_one_line_per_check_under_one_marker() 
     }
     let last: &str = lines[lines.len() - 1];
     assert!(
-        last.starts_with(ROUTE_SECTION_MARKER) && last.contains("gathers no managed clone's facts"),
+        last.starts_with(ROUTE_SECTION_MARKER) && last.contains("no managed worktree bindings"),
         "{section}"
     );
 }
@@ -247,38 +248,21 @@ fn a_command_a_check_holds_prints_as_that_check_worded_it() {
     );
 }
 
-/// What:
-///  The one line for a group nothing gathered prints exactly while the
-///  gathered value holds no clone,
-///  and a gathered clone's own lines take its place.
-/// Why:
-///  This build's gather answers no clone,
-///  and the round that gathers a clone's removal facts must not read a
-///  sentence claiming nothing was gathered beside that clone's lines.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// expect(theRouteSection(factsWithNoClone)).toContain('gathers no managed clone');
-/// expect(theRouteSection(factsWithOneClone)).not.toContain('gathers no managed clone');
-/// ```
+/// An empty listing is a conclusion. Suppress it for failed reads and for gathered clones.
 #[test]
-fn the_clone_group_s_absence_is_one_line_that_a_gathered_clone_removes() {
-    let empty: MachineRouteFacts = the_gathers_own_shape();
-    assert!(
-        the_route_section(&empty).contains("gathers no managed clone's facts"),
-        "{}",
-        the_route_section(&empty)
-    );
+fn no_binding_requires_an_empty_listing_and_no_contradictory_observation() {
     let mut gathered: MachineRouteFacts = the_gathers_own_shape();
-    // What:     the fixture's one healthy clone, which is what the sibling round's gather answers.
-    // Why:      The sentence about an empty group stands only while the group is empty.
+    assert!(the_route_section(&gathered).contains("no managed worktree bindings"));
+    let unknown = "clone records: unknown: could not open the account's folder";
+    gathered.clone_listing.push(String::from(unknown));
+    let partial = the_route_section(&gathered);
+    assert!(partial.contains(unknown), "{partial}");
+    assert!(!partial.contains("no managed worktree bindings"), "{partial}");
     gathered.route.clones = vec![healthy_clone()];
-    let section: String = the_route_section(&gathered);
-    assert!(
-        !section.contains("gathers no managed clone's facts"),
-        "{section}"
-    );
+    let section = the_route_section(&gathered);
+    assert!(section.contains(unknown), "{section}");
     assert!(section.contains("zfs: clone-state: "), "{section}");
+    assert!(!section.contains("no managed worktree bindings"), "{section}");
 }
 
 /// What:

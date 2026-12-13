@@ -159,7 +159,7 @@ const THE_SECTION: &str = concat!(
     "zfs: checkout-record: finding: <the fixture>/var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json: no record stands there, so the boot's nested-dataset unit refuses with `no-recorded-checkout` and no nested dataset is mounted at boot; record this checkout as root with `/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets monochromatic-git-policy-cli zfs-root record-checkout --checkout <the fixture>/checkout`\n",
     "zfs: backup-coverage: unknown: No saved kopia-snapshot-all.service in ~/.config/systemd/user. Inspect the unit files with `systemctl --user cat kopia-snapshot-all.service` and the schedule with `systemctl --user status kopia-snapshot-all.timer`. From the checkout root, use the job's Kopia account and repository to run `kopia --no-auto-maintenance policy show . --json` and `kopia --no-auto-maintenance snapshot list --all`. Check manual scheduling, exclusions, .kopiaignore and files.oneFileSystem. Verify the saved paths and restore the checkout and its configuration in isolation with origins still pinned.\n",
     "zfs: sanoid: unknown: <the fixture>/etc/sanoid/sanoid.conf could not be read (No such file or directory (os error 2))\n",
-    "git monochromatic-git-policy-cli doctor: zfs route: this build gathers no managed clone's facts, so no clone's state, registration, managed lock, binding record, removal plan, snapshots, origin, retention, blocked removal or holders is printed here\n",
+    "git monochromatic-git-policy-cli doctor: zfs route: no managed worktree bindings were found in the checkout\n",
 );
 
 /// What:
@@ -267,7 +267,7 @@ fn the_gather_of_a_machine_nothing_configures(
 ///  On a ZFS host where nothing of the route is configured,
 ///  a person reads the marker,
 ///  one line per check,
-///  and the line saying this build gathers no managed clone's facts,
+///  and the result of listing an empty checkout,
 ///  and every one of those lines is the text this build prints today.
 /// Why:
 ///  This is what a person reads on a machine whose route was never set up,
