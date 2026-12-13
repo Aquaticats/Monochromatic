@@ -5088,3 +5088,29 @@ only the initial one reported a denial for this profile.
 
 The OVH container's separate message was `No user exists for uid 10001`.
 This host rule does not give an identity to a process in that container.
+
+## Git exporting a measured release tree at 2026-12-13T04:31:37+00:00
+
+Codex checked the following temporary exception.
+It has been removed.
+This account of the change awaits owner review.
+
+Audit event `189475` in `/var/log/audit/audit.log` named the `git` profile,
+`mknod` and the requested create permission on the archive in the private guest share.
+The host's Git process was exporting just the wrapper's tracked `src` from the published revision.
+The guest's Nextest disk comparison reads that directory at its compile-time path.
+
+```text
+# /etc/apparmor.d/local/git
+owner @{HOME}/.local/share/mvm/vms/git-zfs-modes-12130425/shared/the-measured-source-tree.tar w,
+```
+
+The `owner` rule allowed writing this archive only.
+After reloading,
+`git archive` wrote it and the guest verified its SHA-256 before using it.
+The disk comparison passed.
+There is no recurring job with this guest name.
+Codex compared the whole include against its saved contents plus this single exception before removing it.
+The resulting include matched the saved contents byte for byte.
+Both reloads used `apparmor_parser --replace --skip-read-cache --write-cache --show-cache /etc/apparmor.d/git`,
+reported `Wrote cache` and left `git (enforce)` in the loaded profile list.
