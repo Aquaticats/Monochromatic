@@ -314,7 +314,11 @@ pub fn clear_abandoned_locks(roots: &[PathBuf]) -> Outcome {
     let common_dir: PathBuf = common_directory_of(first.as_path());
     // One read of the records serves every lock of this pass, so a Git start costs what one window of the folder of
     //  records lists and not once per lock file a repository keeps.
-    let records: RecordedHolders = RecordedHolders::read(common_dir.as_path());
+    let records: RecordedHolders = if candidates.is_empty() {
+        RecordedHolders::for_cleanup_only(common_dir.as_path())
+    } else {
+        RecordedHolders::read(common_dir.as_path())
+    };
     for lock in &candidates {
         match proving::clear_one_against(lock.as_path(), &records) {
             Some(clearance) => outcome.cleared.push(clearance),

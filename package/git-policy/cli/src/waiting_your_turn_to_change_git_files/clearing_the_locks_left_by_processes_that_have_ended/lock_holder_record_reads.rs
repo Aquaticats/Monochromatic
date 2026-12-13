@@ -108,43 +108,42 @@ fn holders_of(text: &str) -> Vec<(i64, String)> {
 }
 
 /// What:
-///  Every holder the records a reading of the folder lists name,
-///  each with the file that names it,
-///  in file-name order and over at most `MOST_ENTRIES_READ` entries.
+///  The regular names in the first bounded listing, in file system order.
 /// Why:
-///   A lookup and a sweep ask the same question of the same files,
-///  so they read them once through one function.
-///  The reading stops the folder's own listing once it has listed that many entries,
-///  rather than listing every name to sort them and keeping a few,
-///  because a folder of 1,756,015 records cost every command that took a lock 3,432 listing calls for the 512
-///  records it used (issue 6923).
-///  What the reading leaves out is not lost:
-///  the pass that follows sweeps the records of gone holders it listed,
-///  and the folder's next listing therefore begins with the names that stood behind them,
-///  so successive passes walk the whole folder and a folder of many records shrinks
-///  (`RecordedHolders`'s `sweep`).
-///  A record the reading leaves out explains no lock of that pass,
-///  and a lock no record explains keeps the bounded wait and the report it always had,
-///  which is the safe side of the proof.
+///  Lock decisions always start at the beginning. Reading an entire folder to sort it
+///  cost each lock-taking command thousands of directory calls in issue 6923.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (const name of readdirSync(folder).slice(0, MOST_ENTRIES_READ).sort()) { holders.push(...parseRecord(name)) }
+/// const first = list(folder).take(limit).filter(isFile);
 /// ```
-fn every_holder(common_dir: &Path) -> Vec<(PathBuf, Vec<(i64, String)>)> {
-    let folder: PathBuf = folder_of(common_dir);
-    let Ok(entries) = std::fs::read_dir(folder.as_path()) else {
+fn first_names(folder: &Path) -> Vec<std::ffi::OsString> {
+    let Ok(entries) = std::fs::read_dir(folder) else {
         return Vec::new();
     };
     let mut names: Vec<std::ffi::OsString> = Vec::new();
-    // `take` stops asking the folder for entries at the bound, so the listing calls a pass makes are the bound's and
-    //  never the folder's.
-    for entry in entries.flatten().take(MOST_ENTRIES_READ) {
-        let kind: Option<std::fs::FileType> = entry.file_type().ok();
-        if matches!(kind, Some(found) if found.is_file()) {
+    for entry in entries.take(MOST_ENTRIES_READ).flatten() {
+        if entry.file_type().is_ok_and(|kind| return kind.is_file()) {
             names.push(entry.file_name());
         }
     }
+    return names;
+}
+
+/// What:
+///  Each holder named by the given entries, with the file that names it, in file-name order.
+/// Why:
+///  The initial listing and a later cleanup window use the same parser and the same holder checks.
+///  A file still being written does not supply a holder and stays in place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const records = names.sort().flatMap(readPlainHolderRecord);
+/// ```
+fn records_of(
+    folder: &Path,
+    mut names: Vec<std::ffi::OsString>,
+) -> Vec<(PathBuf, Vec<(i64, String)>)> {
     names.sort();
     let mut records: Vec<(PathBuf, Vec<(i64, String)>)> = Vec::new();
     for name in names {
@@ -202,8 +201,7 @@ pub(crate) struct RecordedHolders {
 
 impl RecordedHolders {
     /// What:
-    ///  The records of `common_dir`,
-    ///  read once.
+    ///  The first reading of `common_dir` for a lock decision.
     /// Why:
     ///  Every judgement of one pass takes this value,
     ///  so the folder is read once and every lock meets the same records.
@@ -213,9 +211,36 @@ impl RecordedHolders {
     /// RecordedHolders.read(commonDir); // { records: [...] }
     /// ```
     pub(crate) fn read(common_dir: &Path) -> Self {
+        let folder: PathBuf = folder_of(common_dir);
         return Self {
-            records: every_holder(common_dir),
+            records: records_of(folder.as_path(), first_names(folder.as_path())),
         };
+    }
+
+    /// What:
+    ///  A bounded reading for a pass that found no Git lock to judge.
+    /// Why:
+    ///  The saved position can move cleanup beyond a full page of retained records.
+    ///  It must never decide what a lock proof sees, even if another process writes it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const records = RecordedHolders.forCleanupOnly(commonDir);
+    /// ```
+    pub(crate) fn for_cleanup_only(common_dir: &Path) -> Self {
+        #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+        {
+            let folder: PathBuf = folder_of(common_dir);
+            if let Some(names) = super::next_holder_records_for_cleanup::next_names(
+                folder.as_path(),
+                MOST_ENTRIES_READ,
+            ) {
+                return Self {
+                    records: records_of(folder.as_path(), names),
+                };
+            }
+        }
+        return Self::read(common_dir);
     }
 
     /// What:
@@ -272,10 +297,7 @@ impl RecordedHolders {
     ///  The sweep is the pass's last step,
     ///  and it decides from the picture the pass judged its locks against,
     ///  so it cannot remove a record a lock of that same pass still needs.
-    ///  It is also what moves the reading on through a folder larger than one reading lists:
-    ///  the next pass's listing begins with the names that stood behind the records removed here,
-    ///  so a folder of gone holders' records shrinks by one reading per pass
-    ///  and a record whose holder still runs stays until a pass meets it again after that holder ends.
+    ///  A live or unknown holder stays even when the next cleanup advances beyond its record.
     ///  Two commands sweeping at once remove the same litter harmlessly,
     ///  and nothing here writes a name down,
     ///  so no pass holds a lock over the folder.
@@ -428,7 +450,11 @@ pub fn sweep(
     common_dir: &Path,
     pids_in_use: &[i64],
 ) {
-    RecordedHolders::read(common_dir).sweep(pids_in_use);
+    if pids_in_use.is_empty() {
+        RecordedHolders::for_cleanup_only(common_dir).sweep(pids_in_use);
+    } else {
+        RecordedHolders::read(common_dir).sweep(pids_in_use);
+    }
 }
 
 /// What:

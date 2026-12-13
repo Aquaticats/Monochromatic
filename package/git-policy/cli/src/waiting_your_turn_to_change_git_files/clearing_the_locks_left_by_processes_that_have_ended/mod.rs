@@ -8,6 +8,8 @@
 //!
 //! - `git_retry_schedule_for_lock_files.rs`:
 //!   waiting for a foreign index.lock under the classification rules and Git's backoff schedule.
+//! - `next_holder_records_for_cleanup.rs`:
+//!   continuing a bounded listing when the pass has no lock to judge.
 //! - `lock_holder_record_reads.rs`:
 //!   what the wrapper's records of the processes it started say about a lock's holder.
 //! - `abandoned_lock_proving.rs`:
@@ -32,6 +34,10 @@ pub mod git_retry_schedule_for_lock_files;
 #[cfg(test)]
 #[path = "lock_metadata_arm.rs"]
 pub(crate) mod lock_metadata_arm;
+
+/// The next bounded listing when only process records are being cleaned up.
+#[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+mod next_holder_records_for_cleanup;
 
 /// What the wrapper's records of the processes it started say about a lock's holder.
 pub mod lock_holder_record_reads;
