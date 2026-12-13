@@ -13018,3 +13018,9 @@ running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the
 running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repeating_a_pass_until_it_settles trait FixPasses
 
 running_every_check_in_order::checking_version_bumps_in_a_commit::policy_dependent_version fn check_dependent_version
+# 6372586060 replaced the scalar mount intent and receipt fields. The native_binary target's
+# binary_zfs_doctor_route_guest_tests.rs supplies live OpenZFS values to the public request check.
+# It needs the dataset identifier and both typed inputs to check the same operation as the wait.
+the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_unresolved_requests field RequestFacts::dataset
+the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_unresolved_requests field RequestFacts::intent
+the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_unresolved_requests field RequestFacts::receipt
