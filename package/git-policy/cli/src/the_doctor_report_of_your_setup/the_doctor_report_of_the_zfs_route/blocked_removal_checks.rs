@@ -25,11 +25,21 @@
 //!  where the caller's own
 //!  session holds the clone the removal refuses instead
 //!  (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`).
-//!  The kept `cancel-worktree-removal <slot>` command is the design's way back,
-//!  this release's management grammar admits it,
+//!  The kept `cancel-worktree-removal <slot>` command is the way back to the
+//!  files,
+//!  this release's management grammar admits it with the mark that ends its
+//!  options,
 //!  and a removal run again while a holder stands cancels itself,
-//!  so this line names the command and says nothing is destroyed until the
-//!  holders let go.
+//!  so this line names the way back before it names any destruction,
+//!  prints the slot through the crate's one quoter,
+//!  and says nothing is destroyed until the holders let go.
+//!  The command is guarded:
+//!  it proves the slot, the clone and the removal's records agree under the
+//!  clone's removal claim,
+//!  restores no destroyed snapshot,
+//!  ends no holder,
+//!  and refuses where it cannot prove one of them,
+//!  so this line promises the way back and never that a run of it succeeds.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -89,6 +99,51 @@ pub struct BlockedRemovalFacts {
 }
 
 /// What:
+///  The way back from a removal that stopped before it finished,
+///  as one sentence:
+///  the cancel command with its slot,
+///  what the command proves and asks for,
+///  what it cannot bring back,
+///  and every way it can refuse.
+/// Why:
+///  A person who reads either state this check reports needs their files back
+///  before anything destroys them,
+///  and the command is the way back:
+///  it proves the slot, the clone and the removal's records agree under the
+///  clone's removal claim,
+///  asks the handler for one `mount` request that puts the clone back at its
+///  slot,
+///  restores no destroyed snapshot,
+///  and refuses rather than attaching over a record it cannot prove.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const wayBack = theCancelWayBack('topic'); // "The way back to the files is `… cancel-worktree-removal -- topic` …"
+/// ```
+fn the_cancel_way_back(slot: &str) -> String {
+    // What: the slot as one word a shell reads back, after the mark that ends this command's own options.
+    // Why:  a slot holding `$`, a quote or a backslash reaches the command as the one name it is, and a name that begins
+    //       with a dash reaches it as a slot rather than as an option.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const operandSlot = operandAfterTheEndOfOptions(Buffer.from(slot, 'utf8'));
+    // ```
+    let operand_slot: String =
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(slot.as_bytes());
+    // What: the sentence both states print, with the quoted operand in the command it names and the rest written here.
+    // Why:  one way back written in one place is what keeps the two lines from telling a person different stories.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `The way back to the files is \`git monochromatic-git-policy-cli cancel-worktree-removal ${operandSlot}\`, run in the original checkout …`;
+    // ```
+    return format!(
+        "The way back to the files is `git monochromatic-git-policy-cli cancel-worktree-removal {operand_slot}`, run in the original checkout with the slot's name alone: it checks that the slot, the clone and the removal's records agree under the clone's removal claim, reports every snapshot recorded as destroyed and restores none of them, and, where the mount still needs reversing, asks the handler for one `mount` request under a fresh nonce that puts the clone back at its slot, so the folder can be read again. It destroys nothing, forces no unmount and ends no holder, and it refuses instead of attaching where it cannot prove the clone, where the clone's head is gone or where a destroy outcome cannot be attributed, which leaves every record as it stands; a staging folder or record it then cannot clean up still exits 1 after the clone is back. Run it only after a forced removal's child has ended, because that child holds the slot's removal claim until it does."
+    );
+}
+
+/// What:
 ///  What one clone's removal is doing,
 ///  as a pass when nothing is pending,
 ///  a finding that names the blocked state,
@@ -115,12 +170,23 @@ pub fn check_blocked_removal(facts: &BlockedRemovalFacts) -> CheckOutcome {
             None => pass(format!(
                 "no destruction plan stands for `{clone}` and no unmount intent does, so no removal is pending for it and nothing is blocked"
             )),
-            Some(nonce) => finding(
-                "intent",
-                format!(
-                    "the clone `{clone}` carries an `unmount` intent under nonce `{nonce}` and no destruction plan was written for it, which is the state a removal killed between its intent and its first write leaves, or one whose unmount the handler has not answered. Nothing about the pool changed by itself, no snapshot is proved destroyed, and {THE_REMOVALS_WORDS}."
-                ),
-            ),
+            Some(nonce) => {
+                // What: the way back both states print, built from this clone's slot.
+                // Why:  the state a killed removal leaves is one a person gets their folder back from, and the removal that
+                //       destroys is the last thing this line names.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const wayBack = theCancelWayBack(facts.slot);
+                // ```
+                let way_back: String = the_cancel_way_back(facts.slot.as_str());
+                return finding(
+                    "intent",
+                    format!(
+                        "the clone `{clone}` carries an `unmount` intent under nonce `{nonce}` and no destruction plan was written for it, which is the state a removal killed between its intent and its first write leaves, or one whose unmount the handler has not answered. Nothing about the pool changed by itself and no snapshot is proved destroyed, though the request stays on the clone and a later trigger may still act on it. {way_back} {THE_REMOVALS_WORDS}."
+                    ),
+                );
+            }
         };
     }
     if facts.holders.holders.is_empty() && !facts.holders.incomplete.is_empty() {
@@ -202,21 +268,25 @@ pub fn check_blocked_removal(facts: &BlockedRemovalFacts) -> CheckOutcome {
     };
     let force: String = if facts.the_forced_arm_is_measured {
         String::from(
-            "Without `--force` the removal cancels itself; with it, every holder other than the caller and its session is ended, which is the measured arm.",
+            "Without `--force` the removal cancels itself and puts the clone back at its slot, so nothing is destroyed until the holders let go; with it, every holder other than the caller and its session is ended, which is the measured arm.",
         )
     } else {
         String::from(
-            "Without `--force` the removal cancels itself. The arm that ends the holders with `--force` has no measurement yet, so nothing here offers it and the holders have to let go for the removal to go on.",
+            "Without `--force` the removal cancels itself and puts the clone back at its slot, so nothing is destroyed until the holders let go. The arm that ends the holders with `--force` has no measurement yet, so nothing here offers it and the holders have to let go for the removal to go on.",
         )
     };
-    let cancel: String = format!(
-        "The cancel command the design keeps as the way back is `git monochromatic-git-policy-cli cancel-worktree-removal {}`: it puts the clone back at its slot and ends the removal's records without destroying anything, and a removal run again while a holder stands cancels itself and puts the clone back the same way, so nothing is destroyed until the holders let go.",
-        facts.slot
-    );
+    // What: the way back this clone's slot is reached by, named before the arm that ends holders.
+    // Why:  a person gets the folder back first and reads it, and only then decides about a removal that destroys.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cancel = theCancelWayBack(facts.slot);
+    // ```
+    let cancel: String = the_cancel_way_back(facts.slot.as_str());
     return finding(
         "removal",
         format!(
-            "the removal of `{clone}` at the slot `{}` is blocked by a holder: {} namespace(s) hold it: {}. {intent} {loss}. {standing}. {caller} {force} {cancel}",
+            "the removal of `{clone}` at the slot `{}` is blocked by a holder: {} namespace(s) hold it: {}. {intent} {loss}. {standing}. {caller} {cancel} {force}",
             facts.slot,
             facts.holders.holders.len(),
             blocked_by.join("; ")
