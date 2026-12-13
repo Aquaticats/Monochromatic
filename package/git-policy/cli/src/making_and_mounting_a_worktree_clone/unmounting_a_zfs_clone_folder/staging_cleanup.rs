@@ -1,25 +1,14 @@
 //! What:
-//!  The wrapper's cleanup of one staging folder:
-//!  the claim read,
-//!  the dead-owner test,
-//!  the folder's identity compare,
-//!  the mount and entry refusals,
-//!  one `rmdir`,
-//!  the record's unlink and the claim's release.
+//!  The staging cleanup request and outcome,
+//!  the folder creation controls and the checks on a directory name.
 //! Why:
-//!  The accepted design makes the cleanup `rmdir`-only and never recursive,
-//!  stops at any mount,
-//!  and removes a name only where its own claim and that claim's recorded identity agree with it
-//!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
-//!  "What the wrapper removes and when";
-//!  `doc/decision/cli-git-zfs-staging-under-cache.md`,
-//!  "Decision").
-//!  A folder that holds anything or carries a mount is kept and reported,
-//!  because during an interrupted removal a clone is mounted inside it.
+//!  A missing name may still be in preparation.
+//!  A live name must still identify the directory held across the mount scan.
+//!  The removal calls these checks before unlinking anything.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const outcome = cleanUpStagingFolder(request); // { kind: 'removed' } | { kind: 'kept'; step; said }
+//! const released = releaseTheClaim(request, claim, name);
 //! ```
 
 use super::staged_folder_identity::{
@@ -30,10 +19,7 @@ use super::staging_claim::{
     ClaimRefusal,
     StagingClaim,
 };
-use super::mounts_that_keep_the_staging_folder::staging_mount_refusal;
-use super::staging_claim_file::{read_claim,hold_claim,owner_has_ended};
-use super::staging_release_proof::{SavedAnswer,verify_release};
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner;
+use super::staging_claim_file::read_claim;
 use super::staging_folder_name::{
     staging_claim_name,
     staging_folder_name,
@@ -45,10 +31,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use std::ffi::OsString;
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::Path;
 
 /// What:
 ///  One folder's cleanup and every fact it is judged by.
@@ -131,7 +114,7 @@ impl CleanupOutcome {
 }
 
 /// One refusal as a kept outcome.
-fn kept(
+pub(super) fn kept(
     step: &str,
     said: String,
 ) -> CleanupOutcome {
@@ -142,12 +125,12 @@ fn kept(
 }
 
 /// One claim refusal as a kept outcome.
-fn claim_kept(refusal: ClaimRefusal) -> CleanupOutcome {
+pub(super) fn claim_kept(refusal: ClaimRefusal) -> CleanupOutcome {
     return kept("claim", refusal.message());
 }
 
 /// One identity mismatch in words.
-fn moved(
+pub(super) fn moved(
     fields: &[StagedFolderField],
     recorded: &StagedFolderIdentity,
     found: &StagedFolderIdentity,
@@ -160,225 +143,10 @@ fn moved(
     );
 }
 
-/// What:
-///  Clean one staging folder up.
-/// Why:
-///  Every proof runs before the one `rmdir`,
-///  and the record and the claim are unlinked only after it,
-///  so a refused folder keeps all three names for `doctor`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const outcome = cleanUpStagingFolder(request);
-/// ```
-pub fn clean_up_staging_folder(request: &CleanupRequest<'_>) -> CleanupOutcome {
-    return settle_after_request(request, None);
-}
-
-/// A reversal can replace the answer with a mount receipt.
-/// Use the
-/// unmount answer captured while it was still available.
-pub(crate) fn settle_after_request(
-    request: &CleanupRequest<'_>,
-    previous: Option<&SavedAnswer>,
-) -> CleanupOutcome {
-    return clean_after_evidence(request, |claim| {
-        return verify_release(request.cache, claim, previous);
-    });
-}
-
-/// Keep the reservation on this claim while proving ownership,
-/// checking
-/// the record and removing the empty folder.
-/// A competing retry will keep
-/// its standing request instead of swapping our evidence underneath us.
-fn clean_after_evidence(
-    request: &CleanupRequest<'_>,
-    prove: impl Fn(&StagingClaim) -> Result<(), String>,
-) -> CleanupOutcome {
-    let _reservation = match hold_claim(request.claim_directory, request.guid) {
-        Ok(Some(held)) => held,
-        Ok(None) => {
-            return kept(
-                "claim",
-                String::from(
-                    "no staging claim stands for this clone. Keep the folder and inspect its origin with `git monochromatic-git-policy-cli doctor`",
-                ),
-            );
-        }
-        Err(reason) => return kept("claim", reason),
-    };
-    let claim: StagingClaim = match read_claim(request.claim_directory, request.guid) {
-        Ok(Some(claim)) => claim,
-        Ok(None) => {
-            return kept(
-                "claim",
-                String::from(
-                    "no staging claim stands for this clone, so nothing proves the wrapper made the folder and it is kept and reported",
-                ),
-            );
-        }
-        Err(refusal) => return claim_kept(refusal),
-    };
-    match owner_has_ended(&claim, request.claim_path) {
-        Ok(true) => {}
-        Ok(false)
-            if request.finish_own_request
-                && current_copy_owner().is_ok_and(|owner| return owner.token() == claim.owner) => {}
-        Ok(false) => {
-            return kept(
-                "owner",
-                String::from(
-                    "another command still owns the staging claim. Leave its folder in place until it finishes",
-                ),
-            );
-        }
-        Err(reason) => return kept("owner", reason),
-    }
-    let name: String = staging_folder_name(request.guid);
-    let folder: std::fs::File = match open_directory_at(
-        request.cache,
-        OsString::from(name.as_str()).as_os_str(),
-    ) {
-        Ok(folder) => folder,
-        Err(error) if error.raw_os_error() == Some(libc::ENOENT) => {
-            return release_the_claim(request, &claim, name.as_str());
-        }
-        Err(error) if error.raw_os_error() == Some(libc::EXDEV) => {
-            return kept(
-                "mount",
-                format!(
-                    "a mount covers the folder {name} in the host namespace, so it is kept and reported"
-                ),
-            );
-        }
-        Err(error) => {
-            return kept(
-                "folder",
-                format!("the folder {name} could not be held without crossing a mount: {error}"),
-            );
-        }
-    };
-    let found: StagedFolderIdentity = match StagedFolderIdentity::of(&folder) {
-        Ok(found) => found,
-        Err(refusal) => return kept("identity", refusal.message()),
-    };
-    let fields: Vec<StagedFolderField> = found.differences(&claim.identity);
-    if !fields.is_empty() {
-        return kept(
-            "identity",
-            moved(fields.as_slice(), &claim.identity, &found),
-        );
-    }
-    if let Err(reason) = prove(&claim) {
-        return kept("record", reason);
-    }
-    let path: PathBuf = request.cache_path.join(name.as_str());
-    if let Some((step, reason)) = staging_mount_refusal((request.mounts)(), path.as_path()) {
-        return kept(step, reason);
-    }
-    match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names(&folder) {
-        Ok(names) if names.is_empty() => {}
-        Ok(names) => {
-            return kept(
-                "holds-entries",
-                format!(
-                    "the folder {name} holds {} entries, so it is kept and reported rather than deleted with them",
-                    names.len()
-                ),
-            );
-        }
-        Err(error) => {
-            return kept(
-                "holds-entries",
-                format!("the folder {name} could not be listed: {error}"),
-            );
-        }
-    }
-    // The descriptor still describes the original after a rename. Keep it open
-    // until rmdir so a removed inode cannot be reused for another directory.
-    if let Err(reason) = prove(&claim) {
-        return kept("record", reason);
-    }
-    // The handler writes as root. An unproved temporary entry must not
-    // lose the claim or the published record needed to interpret it.
-    let check_pending = || {
-        return super::staged_folder_record::matching_temporary(
-            request.cache,
-            request.guid,
-            libc::uid_t::MIN,
-        );
-    };
-    let pending = match check_pending() {
-        Ok(stands) => stands,
-        Err(said) => return kept("temporary-record", said),
-    };
-    if let Some(refusal) = recheck_the_staging_names(request, &claim, name.as_str()) {
-        return refusal;
-    }
-    if let Err(error) = remove_at(
-        request.cache,
-        OsString::from(name.as_str()).as_os_str(),
-        true,
-    ) {
-        return kept(
-            "rmdir",
-            format!(
-                "`rmdir` of {name} refused: {error}. The folder and its record are kept and reported."
-            ),
-        );
-    }
-    if pending {
-        // Reopen after rmdir. A replacement is not the file we checked.
-        match check_pending() {
-            Ok(false) => {}
-            Err(said) => {
-                return kept(
-                    "temporary-record",
-                    format!("The empty folder {name} was removed. {said}"),
-                );
-            }
-            Ok(true) => {
-                let temp = staging_temporary_name(request.guid);
-                if let Err(error) = remove_at(request.cache, std::ffi::OsStr::new(&temp), false) {
-                    return kept(
-                        "temporary-record",
-                        format!(
-                            "The empty folder {name} was removed but {temp} could not be unlinked ({error}). Keep the claim and check cache permissions"
-                        ),
-                    );
-                }
-            }
-        }
-    }
-    let record_name = OsString::from(staging_record_name(request.guid));
-    if let Err(error) = remove_at(request.cache, record_name.as_os_str(), false) {
-        return kept(
-            "record",
-            format!(
-                "the empty folder {name} was removed but its staging record could not be unlinked ({error}). Keep the claim and check the cache permissions"
-            ),
-        );
-    }
-    let claim_name = OsString::from(staging_claim_name(request.guid));
-    if let Err(error) = remove_at(request.claim_directory, claim_name.as_os_str(), false) {
-        return kept(
-            "claim",
-            format!(
-                "the folder {name} and its record were removed but the claim could not be released ({error}). Check the claim directory's permissions before the next removal"
-            ),
-        );
-    }
-    return CleanupOutcome::Removed {
-        record: true,
-        claim: true,
-    };
-}
-
 /// The mount scan and directory listing can both outlive a change to the names.
 /// Check the current claim and reopen the child without crossing a mount.
 /// The final kernel rmdir still rejects a mount or a new entry.
-fn recheck_the_staging_names(
+pub(super) fn recheck_the_staging_names(
     request: &CleanupRequest<'_>,
     expected: &StagingClaim,
     name: &str,
@@ -419,7 +187,7 @@ fn recheck_the_staging_names(
 }
 
 /// Release a claim whose folder was never made.
-fn release_the_claim(
+pub(super) fn release_the_claim(
     request: &CleanupRequest<'_>,
     claim: &StagingClaim,
     name: &str,

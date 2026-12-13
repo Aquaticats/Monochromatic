@@ -34,10 +34,10 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls::LiveStagingCalls;
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_contract::StagingCalls;
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::removing_the_claimed_staging_folder::clean_up_staging_folder;
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup::{
     CleanupOutcome,
     CleanupRequest,
-    clean_up_staging_folder,
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_folder_name;
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::open_cache;

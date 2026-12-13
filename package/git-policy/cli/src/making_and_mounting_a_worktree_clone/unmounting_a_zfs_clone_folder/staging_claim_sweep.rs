@@ -15,7 +15,8 @@
 
 use super::staging_claim::{CLAIM_FOLDER, staging_claim_path};
 use super::staging_claim_preparation::open_claims;
-use super::staging_cleanup::{CleanupOutcome, CleanupRequest, clean_up_staging_folder};
+use super::staging_cleanup::{CleanupOutcome, CleanupRequest};
+use super::removing_the_claimed_staging_folder::clean_up_staging_folder;
 use super::staging_folder_name::{guid_of_claim_name, staging_folder_name};
 use super::user_cache_pin::check_live_pin;
 use super::user_cache_pin_home_and_cache::{open_cache,passwd_home_of};

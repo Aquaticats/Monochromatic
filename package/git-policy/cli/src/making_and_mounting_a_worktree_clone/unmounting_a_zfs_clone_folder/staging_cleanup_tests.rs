@@ -11,10 +11,10 @@
 //! expect(cleanUpStagingFolder(request).word).toBe('removed'); expect(folder.exists()).toBe(false);
 //! ```
 
+use super::super::removing_the_claimed_staging_folder::clean_after_evidence;
 use super::{
     CleanupOutcome,
     CleanupRequest,
-    clean_after_evidence,
     make_staging_folder,
 };
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{MountFacts, MOUNTINFO_PATH, read_staging_mounts};

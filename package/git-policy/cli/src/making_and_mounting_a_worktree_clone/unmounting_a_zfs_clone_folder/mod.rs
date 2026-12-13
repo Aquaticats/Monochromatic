@@ -33,6 +33,7 @@
 //! - `staged_folder_error.rs`:
 //!   Why a record or a staging folder's identity could not be read,
 //!   written or compared.
+//! - `staging_folder_name.rs` derives the directory and evidence names from a clone GUID.
 //! - `staged_folder_identity.rs`:
 //!   The five fields the route records for a staging folder:
 //!   device,
@@ -46,11 +47,8 @@
 //!   opening the.
 //! - `staging_calls_contract.rs`
 //! - `staged_unmount_held.rs`
-//! - `staging_folder_name.rs`:
-//!   The one name a removal's staging folder,
-//!   its record and its claim carry,
-//!   all derived from the.
 //! - `staged_folder_record_text.rs`
+//! - `staging_calls_the_handles.rs`
 //! - `staged_folder_record.rs`:
 //!   The staged-folder record:
 //!   one JSON object per clone GUID beside its staging folder,
@@ -59,7 +57,6 @@
 //!   The order the staged-folder record is judged in:
 //!   the boot id first and on its own,
 //!   the handle.
-//! - `staging_calls_the_handles.rs`
 //! - `staging_calls.rs`:
 //!   The kernel calls the unmount route makes:
 //!   the bind of the staging folder,
@@ -69,9 +66,6 @@
 //!   outside the queue for ignored file copies.
 //! - `staging_claim_text.rs`
 //! - `staging_claim_file.rs`
-//! - `staging_claim_preparation.rs` holds a private claim before an unmount intent is sent.
-//! - `staging_release_proof.rs` matches the root record and the unmount request.
-//! - `staging_claim_sweep.rs` checks the repository's own claims after a removal.
 //! - `unmount_checks.rs`:
 //!   The identity comparisons the unmount makes before any move:
 //!   the reopened slot's mount id,
@@ -108,11 +102,11 @@
 //! - `mounts_that_keep_the_staging_folder.rs`:
 //!   covering mounts and unreadable mount evidence that leave staging names in place.
 //!
-//! - `staging_cleanup.rs`:
-//!   The wrapper's cleanup of one staging folder:
-//!   the claim read,
-//!   the dead-owner test,
-//!   the folder's.
+//! - `staging_release_proof.rs` matches the root record and the unmount request.
+//! - `staging_cleanup.rs` describes claimed names and checks their identity.
+//! - `staging_claim_preparation.rs` holds a private claim before an unmount intent is sent.
+//! - `removing_the_claimed_staging_folder.rs` proves one empty folder can be removed.
+//! - `staging_claim_sweep.rs` checks the repository's own claims after a removal.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -234,6 +228,9 @@ mod mounts_that_keep_the_staging_folder;
 
 /// The wrapper's rmdir-only cleanup and the folder's creation.
 pub mod staging_cleanup;
+
+/// The checks that turn one held staging claim into an empty-directory removal.
+pub mod removing_the_claimed_staging_folder;
 
 /// Reserve the unmount folder and bind its identity to the request.
 pub(crate) mod staging_claim_preparation;
