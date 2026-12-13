@@ -25,6 +25,8 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
     pin_from_text,
     read_pin,
 };
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::FIXTURE_GIT_BOUND;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 
@@ -139,9 +141,9 @@ fn a_pin_of_another_inode_is_refused() {
 fn the_passwd_home_is_the_accounts() {
     // SAFETY: `getuid` reads this process's own real UID and touches no memory of ours.
     let uid: u32 = unsafe { libc::getuid() };
-    let entry = std::process::Command::new("getent")
-        .args(["passwd", &uid.to_string()])
-        .output()
+    let mut lookup = std::process::Command::new("getent");
+    lookup.args(["passwd", &uid.to_string()]);
+    let entry = output_of_within_bound(&mut lookup, FIXTURE_GIT_BOUND)
         .expect("ask the system account database about the test process");
     // getent returns this status when a supplied key was absent.
     const NO_SUCH_KEY: i32 = 2;

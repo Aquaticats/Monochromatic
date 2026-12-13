@@ -111,7 +111,7 @@ pub struct ListedChild {
     /// The cursor the next step is asked after.
     pub cursor: u64,
     /// A listed identity answers only the first check before any claim.
-    pub identity: Option<DatasetIdentity>,
+    pub(crate) identity: Option<DatasetIdentity>,
 }
 
 impl From<ListedObject> for ListedChild {
