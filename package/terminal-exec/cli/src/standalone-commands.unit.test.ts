@@ -67,7 +67,7 @@ async function launch({
   const metadata = await readFile(new URL('../package.json', import.meta.url,), 'utf8',);
   const manifest = JSON.parse(metadata,) as { readonly bin?: Readonly<Record<string, unknown>>; };
   const target = manifest.bin?.[command];
-  if (typeof target !== 'string')
+  if ((typeof target) !== 'string')
     throw new Error(`package.json does not provide ${command}`,);
 
   await using home = await mkdtempDisposable(join(scratchRoot(), 'terminal-exec-standalone-',),);

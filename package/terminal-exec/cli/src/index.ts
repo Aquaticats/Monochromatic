@@ -41,7 +41,9 @@ const l = tagged({ tag: 'terminal-exec', },);
  @throws when the configured desktop has no usable terminal
  */
 async function main(): Promise<void> {
-  /** A help or preview request must never fall through to terminal execution. */
+  /**
+   A help or preview request must never fall through to terminal execution.
+   */
   const options = parseArgs({ argv: process.argv
     .slice(2,), },);
   if (options === 'help') {
@@ -62,12 +64,16 @@ async function main(): Promise<void> {
     return;
   }
 
-  /** Keep the selected terminal in the diagnostics without recording the child command. */
+  /**
+   Keep the selected terminal in the diagnostics without recording the child command.
+   */
   const logger = tagged({
     tag: main.name,
     l,
   },);
-  /** Resolve directly on both entry paths, without invoking another dispatcher. */
+  /**
+   Resolve directly on both entry paths, without invoking another dispatcher.
+   */
   const terminal = await resolveTerminal();
 
   if (terminal === NO_TERMINAL) {
