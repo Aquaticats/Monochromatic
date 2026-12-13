@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## Start here for the wrapper and shadows at 2026-12-13T17:51:16+00:00
+## Start here for the wrapper and shadows at 2026-12-13T18:29:34+00:00
 
 Codex checked the installed tools and the source changes with contributions from Pi on DeepSeek.
 This is a working handover.
@@ -40,25 +40,38 @@ Owner review remains open.
   The owner chooses when to close sessions for the move and separately chooses any reboot.
   The agent checks for open files and runs the authorized migration in that window.
   While the mount is active [withdraw the verified drop-in first][cancel-stop] for rollback.
-- Codex exercised the published client with a confined ZFS event daemon in the encrypted guest.
-  The published handler attached a worktree but could not read the mount namespace during removal.
-  The candidate handler at `d2c1063856` also removed the clone and its snapshot.
-  A busy file kept the clone mounted and a retry after closing it succeeded.
-  At `3767de8ef1` the follow-up passed 338 selected checks and Clippy on Kubernetes
-  and five namespace tests on private workstation mounts.
-  Recheck the final handler under confinement before packaging.
-  Keep the daemon disabled on the workstation while cutover is pending.
-  In a disposable guest the handler missed a privately mounted clone and the wrapper deleted a test snapshot.
-  A read rule alone still missed a process owned by a different account.
-  With the extra kernel permission the same test preserved the snapshot,
+- Git `3953dc68ac` is a source candidate.
+  The workstation still runs the published release.
+  Codex checked that the guest client and root handler both matched the same binary.
+  With AppArmor enforcing,
+  a real add and removal cleared the clone,
+  origin snapshot,
+  registration,
+  staged mount,
+  cache folder,
+  root record and [staging claim][staging-record].
+  Another interrupted request kept its claim and folder because the handler had written no record.
+  Pi on DeepSeek wired the read-only report into the doctor in `394e21c37e`.
+  Codex added a check for a mismatched request or folder.
+  The combined run passed 1,018 selected tests including the source checks.
+  In the guest `git monochromatic-git-policy-cli doctor` named the missing record and exited zero.
+  It and `git status` left the claim contents and folder identities unchanged.
+  Plain `git doctor` was forwarded to Git and failed.
+  Correct the new repair prompts to show the full command.
+- Retry the interrupted removal in the disposable guest.
+  Check [settlement after cancellation and reboot][staging-rules] with the combined build.
+  Keep older folders without a trusted claim in place.
+  Run the combined package checks before the next release milestone.
+  The [mount namespace fix][namespace-read] alone passed 338 checks and Clippy on Kubernetes
+  and five private namespace tests on the workstation.
+- A [private mount][private-loss] belonging to another account escaped a guest scan and a test snapshot was lost.
+  With `ptrace (read) peer=unconfined` and `capability sys_ptrace` the guest kept the snapshot,
   including when the process had disabled inspection by its own account.
-  Verify the installed permission set against private holders and the packaged scripts before deployment.
-  The [cutover assignment][zed-operator] gives the agent daemon startup and rollback during the chosen window.
-- An ordinary removal with the published client left a private directory and a root record per clone.
-  The candidate at `d9241605aa` now writes the [staging claim][staging-record] before the request.
-  Its 312 source checks passed.
-  Keep older unproven folders and records.
-  Connect the [cleanup rules][staging-rules] to verified replies and check cancellation and recovery in the guest.
+  The [request reversal][reverse-request] also kept the worktree mounted through a later unrelated event.
+  Verify the final permission set against private holders and the installed scripts.
+  Leave the workstation daemon disabled until the owner chooses cutover.
+  The [cutover assignment][zed-operator] gives the agent startup,
+  verification and rollback during that window.
 - Keep the [checkout mount check first][owner-answers].
   After a device number change keep refusing older records without [trusted dataset evidence][trusted-dataset].
   The [reboot checks][device-refusal] and [guest restore][checkout-checks] describe the tested conditions.
@@ -113,6 +126,8 @@ Owner review remains open.
   nodes or persistent claims.
   The [Dylint failure][dylint-blocker] is separate from the passing Clippy check.
 
+[namespace-read]: ../troubleshooting/apparmor-refuses-the-mount-namespace-of-a-zfs-removal.md
+[reverse-request]: ../troubleshooting/a-refused-zfs-removal-unmounts-the-worktree-on-a-later-event.md
 [cancel-stop]: ../troubleshooting/why-stopping-zfs-worktree-reconciliation-was-canceled.md
 [staging-record]: ../../package/git-policy/cli/doc/release-pass-findings-2026-11-27.md
 [staging-rules]: ../decision/cli-git-zfs-staging-under-cache.md
