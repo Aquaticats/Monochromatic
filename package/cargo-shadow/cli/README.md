@@ -184,12 +184,25 @@ The install step:
   `0` or `false`),
   or when the user's own command carries `--locked` or `--frozen`,
   the install is frozen:
-  a stale lockfile fails the step naming it,
-  and a release the policy refuses stops the command (pnpm's frozen install fails on a rejected lockfile entry before any fetch),
-  nothing is written and nothing is set aside.
+  a failed lockfile check stops the step.
+  The shadow lists the affected roots and shows the command and first Cargo reply.
+  [A configuration error][frozen-diagnostic] can stop Cargo before it knows whether a lockfile is stale.
+  A release the policy refuses stops the command.
+  The frozen step leaves the lockfiles as it found them.
   That is `pnpm install --frozen-lockfile`.
   In CI the check also drops `--offline`,
   because a fresh runner has no cached registry index.
+- For an explicit `cargo-shadow install --frozen-lockfile` over multiple workspaces,
+  the cold roots can [reuse Cargo's compiler version check][frozen-compiler].
+  Each still gets a separate locked check.
+  The shadow asks Cargo to use a private build directory inside Cargo home for that install.
+  It removes the directory on return and never reuses it on another install.
+  Killing the process can leave that directory behind.
+  Workspaces with an existing `target` directory,
+  a `[build]` table or a configuration include keep their usual settings.
+  Explicit compiler, cache and directory choices also take precedence.
+  When the shadow cannot confirm the configuration or create its directory,
+  Cargo chooses its own directory as usual.
 - When the step fails for an operational reason (no network,
   a registry lookup that fails,
   a cargo error,
@@ -5262,6 +5275,9 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
 [pnpm-update]: https://pnpm.io/cli/update
 [pnpm-install]: https://pnpm.io/cli/install
 [scope-versions]: doc/what-dash-and-the-user-manager-did-with-the-same-stale-lockfile-2026-12-13.md
+[frozen-compiler]: doc/the-cost-of-asking-rustc-for-its-version-in-a-frozen-install-2026-12-13.md
+[frozen-diagnostic]:
+  ../../../doc/troubleshooting/cargo-shadow-reports-a-configuration-failure-as-stale-lockfiles.md
 [profile-timeout]: ../../../doc/troubleshooting/cargo-shadow-checkout-target-reported-as-profile-listing-timeout.md
 [reused-claim]: ../../../doc/troubleshooting/cargo-shadow-reused-inode-matches-a-trash-claim.md
 
