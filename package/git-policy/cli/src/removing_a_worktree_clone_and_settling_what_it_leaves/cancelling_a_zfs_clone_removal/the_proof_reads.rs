@@ -63,6 +63,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     the_clone_absence,
 };
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_record_name;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
 use std::path::{
     Path,
     PathBuf,
@@ -91,7 +92,7 @@ pub(super) fn read_the_records(
         });
     }
     let slot_path: PathBuf = input.checkout.join(WORKTREES_FOLDER).join(input.slot);
-    let folder: std::fs::File = std::fs::File::open(slot_path.as_path()).map_err(|error| {
+    let folder: std::fs::File = open_folder(slot_path.as_path()).map_err(|error| {
         return CancelRefusal::ThePointerIsNotOneGitdirLine {
             slot: String::from(input.slot),
             said: format!(

@@ -44,6 +44,7 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
     staging_folder_name,
     staging_record_name,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
 use std::path::{
     Path,
     PathBuf,
@@ -172,7 +173,7 @@ impl TheStagedFolder for LiveTheStagedFolder<'_> {
             Err(said) => return kept("cache", said),
         };
         let claim_folder: PathBuf = self.common_dir.join(CLAIM_FOLDER);
-        let claim_directory: std::fs::File = match std::fs::File::open(claim_folder.as_path()) {
+        let claim_directory: std::fs::File = match open_folder(claim_folder.as_path()) {
             Ok(folder) => folder,
             Err(error) => {
                 return kept(
