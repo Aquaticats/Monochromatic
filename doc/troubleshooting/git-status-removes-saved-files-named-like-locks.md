@@ -85,8 +85,8 @@ mise run //package/git-policy/cli:native:test:host -- saved_files_and_linked_wor
 mise run //package/git-policy/cli:native:test:binary:host -- a_dead_holder_only_clears_the_reference_lock_beside_a_saved_pair
 ```
 
-The first control failed on `ca490d0bf5` with
-`only private copies and queues are outside the lock walk`.
+At `ca490d0bf5`,
+the test reported `only private copies and queues are outside the lock walk`.
 The second control checks the bytes of both saved files and the absence of the reference lock and its PID file.
 
 - For the released binary,
@@ -100,6 +100,12 @@ The second control checks the bytes of both saved files and the absence of the r
   The system call trace includes successful removals under both discarded directories.
 - All seven reference locks with that proof were cleared.
   These included the same paths below `refs/heads` and a separate control branch.
+- The executable from `1ad76c486e` retained all twelve saved files with the original device,
+  inode and distinct contents.
+  Eight remained at their exact paths.
+  The normal migration renamed the other four with `.from-earlier-release`.
+  Checking the old spelling alone would have reported a false loss.
+  The same command cleared all seven genuine reference locks and their PID files.
 - A read-only inventory of the main and linked Git directories covered 36,409 files under 113 private folders.
   The twelve names ending in `.lock` were displaced Cargo copies.
   None had a matching PID file.
