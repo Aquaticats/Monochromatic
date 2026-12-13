@@ -167,6 +167,30 @@ An actual reference lock with the same leaf and directory names below `refs/head
 also kept the pass on its first reading.
 A fix must continue checking the latter.
 
+### Distinguish private storage and branch names at 2026-12-13T03:34:59+00:00
+
+Codex reproduced the saved file failure in `9dca66c0e6`.
+The test found a Git lock candidate in the very folder the package repair uses.
+The caller asks Git for `--git-common-dir` when deciding where the copies go.
+The fix in `2be3dbbe91` uses the package repair library's `DISPLACED_DIRECTORY`
+and checks only a direct child of the Git directory.
+A saved file stays in place.
+
+Git accepted `logs/example`,
+`objects/example`,
+`rr-cache/example`,
+`cli-git-lock-holders/example`
+and `monochromatic-git-policy-cli/work/example` with `check-ref-format --branch`.
+The test in `cc56e57265` missed the reference locks for the first four
+and picked up a file in the private work queue.
+At `4f6de32192`,
+all 44 selected host tests passed.
+The walk keeps reference locks under every one of these names,
+skips the queue at the root of the Git directory
+and still finds a reference `Cargo` locked beneath the backup folder's name.
+The tests used disposable folders.
+No workstation backup or holder record was selected for manual deletion.
+
 ## What does not work
 
 Retrying `status` without a way past the retained names reproduced the same result six times.

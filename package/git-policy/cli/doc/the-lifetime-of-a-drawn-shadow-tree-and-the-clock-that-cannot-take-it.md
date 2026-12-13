@@ -109,9 +109,12 @@ The sweep judges a tree that a reading names by that reading:
 The renewal still writes the tree's own modification time beside the reading,
 because that is what a release before this one reads,
 and a tree this program holds must be fresh to that sweep too.
-A tree no renewal named is judged by its modification time exactly as before:
-that is the tree the service drew and no command took yet,
-and a tree drawn by an earlier release.
+The service writes the same reading when drawing a member,
+before handing out its path.
+The client renews it immediately on taking the tree.
+The service also refreshes the member's modification time before moving it into view.
+A tree from a release that left no reading or whose reading cannot be written or decoded
+still goes by modification time.
 
 No lock is written and no process is asked about,
 so the planning page's decision stands word for word:
@@ -177,12 +180,10 @@ and no step of the clock takes a tree inside it.
 
 ## What this leaves open, and why
 
-- A tree that no renewal named is judged by its modification time,
-  so a wall clock that steps forward in the window between a draw and the first
-  renewal of the command that takes it can still take that tree.
-  That window is the service's answer and the command's first mark,
-  which the draw itself pins to the moment it was drawn (`draw`),
-  and a step inside it was the exposure before this round as well.
+- The sweep can see a tree after the rename and before its first reading is published.
+  Until publication the fallback is the modification time the service refreshed before the rename.
+  A wall step during that interval can still invalidate the draw.
+  The service checks the moved member before offering it.
 - A host with no boot ID falls back to the wall clock for a reading,
   which is the limit `claim_time.rs` states.
 - A reading that cannot be written leaves the tree judged by its modification time,
@@ -201,6 +202,22 @@ and no step of the clock takes a tree inside it.
   a commit,
   or a reading.
 
+## Checking the offer at 2026-12-13T03:27:50+00:00
+
+Codex tested the period between the service handing out a path and the commit taking that path.
+The check in `9c4f0f8d46` first swept at ordinary wall time,
+then supplied a wall reading one refresh interval beyond the abandonment bound.
+The latter sweep removed the offered tree.
+The controls for a tree already held and an abandoned offer both passed.
+
+At `c2aee5e647` the same client obtained the offered tree and built in it.
+All 48 selected shadow tests passed.
+The expiry checks age both the renewal reading and the tree when a reading exists.
+A separate tree without a reading still expires by modification time.
+The test supplies a time to the sweep.
+It leaves the workstation clock alone.
+Owner review is open.
+
 ## What the controls rest on
 
 - `a_tree_a_command_holds_is_kept_when_the_wall_clock_steps_forward` rests on `HandedShadow::hold`,
@@ -210,7 +227,7 @@ and no step of the clock takes a tree inside it.
 - `a_tree_whose_command_stopped_goes_a_bound_after_its_last_renewal` rests on `ClaimTime::from_parts`,
   which states the two readings a control cannot wait out,
   and on `ClaimTime::is_past_the_boot_of`.
-- The controls the round merged as `782d52e4e4` added are unchanged and green.
+- The handoff and expiry checks build on the controls merged as `782d52e4e4`.
 
 Nothing here was run against a real stepped clock:
 no test can step this machine's clock,
