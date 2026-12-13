@@ -449,6 +449,30 @@ The running estimate is CAD 9.9309 before tax,
 provider rounding or transfers.
 The exact retirement instant is unknown.
 
+## Verify the retry cap and late receipts at 2026-12-13T00:00:16+00:00
+
+Codex requested one `c3-32` at 23:11:23 UTC on December 12.
+The same Kubernetes job and build directory served the timing fixture,
+the production build and the controls for late events.
+The last selected runs at `f3c9f2eb21` passed 281 tests with the retry enabled and 253 with it disabled.
+Both Clippy configurations passed.
+The local guest supplied the kernel mounts and event service that these tests exercise.
+The guest received the worker's checked binaries by digest.
+No OVH virtual machine was rented for these checks.
+
+After the job reported success,
+Codex checked the namespace identity,
+verified the namespace was gone and checked the worker for other workloads.
+OVH accepted deletion at 23:59:15 UTC.
+The free cluster reported zero nodes at 00:00:06 UTC on December 13,
+then zero nodes and zero pools at 00:00:16 UTC.
+The private allocation files and credentials were removed.
+The request to that last observation spans 2,932.362 seconds,
+an upper estimate of CAD 0.5552 at CAD 0.68164 per hour.
+The running estimate is CAD 10.4862 before tax,
+provider rounding or transfers.
+The exact retirement instant and invoice remain unknown.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
