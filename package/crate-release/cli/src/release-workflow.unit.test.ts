@@ -269,6 +269,167 @@ function countLines({
   }).length;
 }
 
+/**
+ The `concurrency` block of a workflow file, without blank lines.
+
+ @param lines - workflow file lines
+ @returns the keys of the block, each with its indentation
+ */
+function concurrencyBlock({ lines }: { readonly lines: readonly string[] }): readonly string[] {
+  const at = lines.indexOf('concurrency:');
+  if (at === (-1))
+    throw new Error('the workflow has no concurrency block');
+  return blockBelow({ lines, at, stopsAt: 1 })
+    .filter(function isNotBlank(line) {
+      return line.trim() !== '';
+    });
+}
+
+/**
+ The value a `concurrency` block gives to one of its keys.
+
+ @param block - keys of the block, as `concurrencyBlock` returns them
+ @param name - key whose value is wanted
+ @returns the value after the colon
+ */
+function concurrencyValue({
+  block,
+  name,
+}: {
+  readonly block: readonly string[];
+  readonly name: string;
+}): string {
+  const line = block.find(function isSetting(candidate) {
+    return candidate.trimStart()
+      .startsWith(`${name}:`);
+  });
+  if (line === undefined)
+    throw new Error(`the concurrency block has no ${name} key`);
+  return line.trimStart()
+    .slice(name.length + 1)
+    .trim();
+}
+
+/**
+ Delimiters of the one conditional `group:` expression both release workflows write: a switch input selects a group
+ named for a value input, and every other run selects one literal group.
+ */
+const groupExpressionDelimiters = {
+  open: '${{ ',
+  close: ' }}',
+  and: ' && ',
+  or: ' || ',
+  formatOpen: 'format(\'',
+  argument: '\', ',
+  formatClose: ')',
+  input: 'inputs.',
+  placeholder: '{0}',
+  quote: '\'',
+} as const;
+
+/**
+ Read the parts of such an expression.
+
+ GitHub evaluates the expression itself; this reader accepts only the conditional shape above, so a workflow writing
+ another shape fails a test with its expression instead of passing unread.
+
+ @param expression - `group:` value of a `concurrency` block
+ @returns the switch input, the group prefix, the input the prefix interpolates and the literal group
+ */
+function groupExpressionParts({ expression }: { readonly expression: string }): {
+  readonly switchInput: string;
+  readonly prefix: string;
+  readonly argumentInput: string;
+  readonly literal: string;
+} {
+  const { open, close, and, or, formatOpen, argument, formatClose, input, placeholder, quote } = groupExpressionDelimiters;
+  const unreadable = new Error(`the concurrency group is not the conditional expression this test reads: ${expression}`);
+  const isWrapped = expression.startsWith(open) && expression.endsWith(close);
+  if (!isWrapped)
+    throw unreadable;
+  const inner = expression.slice(open.length, expression.length - close.length);
+  const switchAt = inner.indexOf(and);
+  const literalAt = inner.lastIndexOf(or);
+  const hasTwoBranches = (switchAt !== (-1)) && (literalAt > switchAt);
+  if (!hasTwoBranches)
+    throw unreadable;
+  const switchName = inner.slice(0, switchAt);
+  const selected = inner.slice(switchAt + and.length, literalAt);
+  const literal = inner.slice(literalAt + or.length);
+  const argumentAt = selected.indexOf(argument);
+  const selects = switchName.startsWith(input)
+    && selected.startsWith(formatOpen)
+    && selected.endsWith(formatClose)
+    && (argumentAt !== (-1));
+  if (!selects)
+    throw unreadable;
+  const isQuoted = literal.startsWith(quote) && literal.endsWith(quote);
+  if (!isQuoted)
+    throw unreadable;
+  const prefix = selected.slice(formatOpen.length, argumentAt);
+  const argumentName = selected.slice(argumentAt + argument.length, selected.length - formatClose.length);
+  if (!prefix.endsWith(placeholder))
+    throw unreadable;
+  if (!argumentName.startsWith(input))
+    throw unreadable;
+  return {
+    switchInput: switchName.slice(input.length),
+    prefix,
+    argumentInput: argumentName.slice(input.length),
+    literal: literal.slice(quote.length, literal.length - quote.length),
+  };
+}
+
+/**
+ The concurrency group a dispatch gets, worked out from such an expression.
+
+ @param expression - `group:` value of a `concurrency` block
+ @param inputs - values of the workflow's inputs, by input name
+ @returns the group the run waits in
+ */
+function evaluatedGroup({
+  expression,
+  inputs,
+}: {
+  readonly expression: string;
+  readonly inputs: Readonly<Record<string, boolean | string>>;
+}): string {
+  const { switchInput, prefix, argumentInput, literal } = groupExpressionParts({ expression });
+  const switched = inputs[switchInput];
+  const chosen = inputs[argumentInput];
+  if ((typeof switched) !== 'boolean')
+    throw new Error(`the values given for this dispatch hold no boolean input named ${switchInput}: ${expression}`);
+  if ((typeof chosen) !== 'string')
+    throw new Error(`the values given for this dispatch hold no text input named ${argumentInput}: ${expression}`);
+  return switched ? `${prefix.slice(0, prefix.length - groupExpressionDelimiters.placeholder.length)}${chosen}` : literal;
+}
+
+/**
+ The concurrency group a crate's dispatch of a workflow gets.
+
+ @param expression - `group:` value of the workflow's `concurrency` block
+ @param crate - crate the dispatch names
+ @param dryRun - whether the dispatch is a dry run
+ @returns the group the run waits in
+ */
+function groupForCrate({
+  expression,
+  crate,
+  dryRun,
+}: {
+  readonly expression: string;
+  readonly crate: string;
+  readonly dryRun: boolean;
+}): string {
+  return evaluatedGroup({
+    expression,
+    inputs: {
+      [releaseWorkflowInputs.dryRun]: dryRun,
+      [releaseWorkflowInputs.crate]: crate,
+    },
+  });
+}
+
 await describe({
   name: 'the release workflow and the registry',
   children: [
@@ -514,14 +675,40 @@ await describe({
           },
         }),
         it({
-          name: 'serializes releases in one concurrency group that lets a running release finish',
+          name: 'runs dry runs of different crates together while every real release waits in the one crate-release group, with the full queue and no cancellation',
           fn: async () => {
-            const at = releaseLines.indexOf('concurrency:');
-            expect(at).toBeGreaterThan(-1);
-            expect(releaseLines.slice(
-              at,
-              at + 3
-            )).toEqual(['concurrency:', '  group: crate-release', '  cancel-in-progress: false']);
+            const releaseBlock = concurrencyBlock({ lines: releaseLines });
+            expect(releaseBlock.length).toBe(3);
+            const releaseExpression = concurrencyValue({ block: releaseBlock, name: 'group' });
+            expect(concurrencyValue({ block: releaseBlock, name: 'cancel-in-progress' })).toBe('false');
+            expect(concurrencyValue({ block: releaseBlock, name: 'queue' })).toBe('max');
+            const publishExpression = concurrencyValue({ block: concurrencyBlock({ lines: publishLines }), name: 'group' });
+
+            const crates = registryCrateNames(registry);
+            expect(crates.length).toBeGreaterThan(1);
+            const realGroups = crates.map(function realGroup(crate) {
+              return groupForCrate({ expression: releaseExpression, crate, dryRun: false });
+            });
+            const rehearsalGroups = crates.map(function rehearsal(crate) {
+              return groupForCrate({ expression: releaseExpression, crate, dryRun: true });
+            });
+            const publishGroups = crates.map(function publishGroup(crate) {
+              return groupForCrate({ expression: publishExpression, crate, dryRun: false });
+            });
+            const publishRehearsals = crates.map(function publishRehearsal(crate) {
+              return groupForCrate({ expression: publishExpression, crate, dryRun: true });
+            });
+
+            // Two real releases of different crates would bump and push over each other's main, so every one waits in
+            // the same group.
+            for (const group of realGroups)
+              expect(group).toBe('crate-release');
+
+            // A dry run pushes nothing, so every crate rehearses in a group of its own, named apart from the groups a
+            // cargo-publish run waits in.
+            expect(new Set(rehearsalGroups).size).toBe(crates.length);
+            for (const group of [...realGroups, ...publishGroups, ...publishRehearsals])
+              expect(rehearsalGroups).not.toContain(group);
           },
         }),
         it({

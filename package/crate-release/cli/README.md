@@ -138,6 +138,12 @@ Add `--dry-run` to the dispatch to run everything except the push and the publis
 A dry run is the way to prove a new runner setup before a real release,
 and it is followed with `gh run watch <run URL>`,
 because no publish run follows it.
+A dry run waits in a concurrency group named for its crate,
+so dry runs of different crates run at once.
+A real release waits in the one `crate-release` group,
+so two never bump `main` together.
+Both keep every waiting dispatch in the queue
+instead of letting an arriving one replace a pending run.
 
 ## Labels and crates.io
 
