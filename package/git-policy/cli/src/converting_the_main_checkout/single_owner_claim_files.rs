@@ -97,7 +97,9 @@ pub(crate) fn generations(
         Err(error) => return Err(MigrateError::io("list the claims in", directory, &error)),
     };
     let mut found: Vec<u64> = Vec::new();
-    for entry in entries.flatten() {
+    for result in entries {
+        let entry = result
+            .map_err(|error| return MigrateError::io("read a claim name in", directory, &error))?;
         if let Some(generation) = generation_of(entry.file_name().as_os_str(), prefix) {
             found.push(generation);
         }
@@ -116,6 +118,9 @@ pub(crate) fn path_of(
     name.push(format!(".{generation}"));
     return directory.join(name);
 }
+
+/// The writer alone may read the owner record. Doctor verifies this mode before consulting it.
+pub(crate) const CLAIM_FILE_MODE: u32 = 0o600;
 
 /// Write `record` into a new private file beside the claims,
 /// synchronized,
@@ -136,7 +141,7 @@ fn write_private(
     let mut file: std::fs::File = std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
-        .mode(0o600)
+        .mode(CLAIM_FILE_MODE)
         .open(&path)?;
     // The flush is the shared step's, so a call that keeps its writes in memory (
     // `subvolume_file_write_steps::WritesKeptInMemory`,

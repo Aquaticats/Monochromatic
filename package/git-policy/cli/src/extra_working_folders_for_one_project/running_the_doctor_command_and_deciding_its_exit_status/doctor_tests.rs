@@ -1572,6 +1572,7 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
     let gathered = crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::MachineRouteFacts {
         route,
         unread: Vec::new(),
+        sweep_progress: Vec::new(),
     };
     // What:     `the_route_section` is the text `doctor` prints for that value.
     // Why:      The control compares the whole standard error with the two sections' own text.

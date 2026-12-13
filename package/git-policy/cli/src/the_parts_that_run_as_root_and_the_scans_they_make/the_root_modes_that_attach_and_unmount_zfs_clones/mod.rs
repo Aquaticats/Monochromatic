@@ -375,6 +375,9 @@
 //! - `pass_budget.rs`:
 //!   the elapsed pass time rule applied before a mark is removed.
 //!
+//! - `sweep_progress_report.rs`:
+//!   the claim, pending mark and charged window observed by doctor without changing any of them.
+//!
 //! - `merge_pass.rs`:
 //!   the taker:
 //!   one pass under the claim,
@@ -926,6 +929,9 @@ pub(crate) mod the_request_named_by_an_event;
 
 /// The budget decision and the charge for a completed pass.
 pub(crate) mod pass_budget;
+
+/// The sweep records read once for the doctor's readiness details.
+pub(crate) mod sweep_progress_report;
 
 /// The taker:
 /// one pass,

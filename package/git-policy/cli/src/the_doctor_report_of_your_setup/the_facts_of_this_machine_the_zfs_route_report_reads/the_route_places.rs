@@ -47,6 +47,8 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::ZEDLET_INSTALL_PATH;
 /// The `/run` folder one boot's readiness record is published in.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::READINESS_DIRECTORY;
+/// Sweep records live separately from the boot gate's result.
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder::SWEEPS_FOLDER;
 /// The `/run` folder the handler files its receipts in.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RESULTS_DIRECTORY;
 /// Where the kernel reports this boot's identifier,
@@ -107,6 +109,8 @@ pub(crate) struct TheRoutePlaces {
     pub home: Option<PathBuf>,
     /// The folder one boot's readiness record lives in.
     pub readiness: PathBuf,
+    /// The run claim, pending mark and pass charges for the current boot.
+    pub sweeps: PathBuf,
     /// The folder the handler files its receipts in.
     pub results: PathBuf,
     /// The one file root's modes run as.
@@ -159,6 +163,7 @@ impl TheRoutePlaces {
             store: PathBuf::from(SLOT_IDENTITY_STORE_PATH),
             home: home_named_by_the_environment(),
             readiness: PathBuf::from(READINESS_DIRECTORY),
+            sweeps: PathBuf::from(SWEEPS_FOLDER),
             results: PathBuf::from(RESULTS_DIRECTORY),
             executable: PathBuf::from(ROOT_MODE_INSTALL_PATH),
             zedlet: PathBuf::from(ZEDLET_INSTALL_PATH),
@@ -205,6 +210,7 @@ impl TheRoutePlaces {
             store: below(root, Path::new(SLOT_IDENTITY_STORE_PATH)),
             home: Some(below(root, Path::new(HOME_IN_A_FIXTURE))),
             readiness: below(root, Path::new(READINESS_DIRECTORY)),
+            sweeps: below(root, Path::new(SWEEPS_FOLDER)),
             results: below(root, Path::new(RESULTS_DIRECTORY)),
             executable: below(root, Path::new(ROOT_MODE_INSTALL_PATH)),
             zedlet: below(root, Path::new(ZEDLET_INSTALL_PATH)),

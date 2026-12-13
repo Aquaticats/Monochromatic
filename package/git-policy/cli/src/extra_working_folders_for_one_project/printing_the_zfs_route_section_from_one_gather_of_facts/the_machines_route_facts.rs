@@ -94,6 +94,12 @@ use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_ro
 use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_mount_table_read::the_mount_facts;
 /// The latest readiness record.
 use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_readiness_record_read::the_readiness_facts;
+/// This build's allowance and the evidence gathered from the handler's own records.
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::{
+    pass_budget::ACTIVE_LIMIT,
+    sweeps_folder::SweepsFolder,
+    sweep_progress_report::sweep_progress,
+};
 /// The three names the route's layout holds,
 /// read from the handler's configuration.
 use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_route_layout::the_routes_layout;
@@ -179,7 +185,7 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type MachineRouteFacts = { route: RouteFacts; unread: CheckReport[] };
+/// type MachineRouteFacts = { route: RouteFacts; unread: CheckReport[]; sweepProgress: string[] };
 /// ```
 pub struct MachineRouteFacts {
     /// The machine's facts,
@@ -188,6 +194,8 @@ pub struct MachineRouteFacts {
     /// One unknown per check whose read this machine refused,
     /// in report order.
     pub unread: Vec<CheckReport>,
+    /// Sweep observations never change a check's verdict.
+    pub(crate) sweep_progress: Vec<String>,
 }
 
 /// What:
@@ -327,7 +335,9 @@ pub(crate) fn the_machines_route_facts(
         the_checkout_record(places, layout.checkout.as_path());
     unread.sort_by_key(|report| return report.check);
     unread.dedup_by_key(|report| return report.check);
+    let sweeps = SweepsFolder::at(places.sweeps.clone(), places.route_file_owner);
     return Ok(MachineRouteFacts {
+        sweep_progress: sweep_progress(&sweeps, ACTIVE_LIMIT),
         route: RouteFacts {
             device,
             abi,

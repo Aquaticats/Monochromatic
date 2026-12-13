@@ -152,11 +152,14 @@ pub(crate) fn the_route_section(facts: &MachineRouteFacts) -> String {
         // What:     one line feed per report, because `line` carries none.
         // Why:      Each check gets its own row, as every other section of the report writes them.
         section.push('\n');
-        if report.check == Check::Sanoid {
-            for detail in the_sanoid_details(facts) {
-                section.push_str(detail);
-                section.push('\n');
-            }
+        let details: &[String] = match report.check {
+            Check::Sanoid => the_sanoid_details(facts),
+            Check::Readiness => &facts.sweep_progress,
+            _ => &[],
+        };
+        for detail in details {
+            section.push_str(detail);
+            section.push('\n');
         }
     }
     if facts.route.clones.is_empty() {

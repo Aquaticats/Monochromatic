@@ -88,6 +88,7 @@ fn the_gathers_own_shape() -> MachineRouteFacts {
     return MachineRouteFacts {
         route,
         unread: Vec::new(),
+        sweep_progress: Vec::new(),
     };
 }
 
