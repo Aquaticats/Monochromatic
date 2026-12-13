@@ -11316,7 +11316,21 @@ Use `journalctl --boot --identifier=monochromatic-git-policy-cli _UID=0` for roo
 This includes manual invocations.
 Match the event and dataset to the invocation under investigation.
 The daemon's own unit log can omit decisions that lack a recorded service name.
-The pass time budget is off until the measurements in step 22.
+The [measurements](../../../doc/planning/cli-git-zfs-lost-last-event-triggers-design.md) cover the large listing
+and ordinary commands with a spent budget.
+The pass time limit stays off until the allowance and window are chosen.
+An incomplete listing reports the number of children listed and states that the total is unknown.
+The count of reached children still includes a refusal.
+
+The readiness details in `git monochromatic-git-policy-cli doctor` report the latest run generation,
+the last modification time of `another-pass-is-due` when present and the saved `pass-budget` charge.
+A released claim can leave the newest file in place.
+Only root can check its owner.
+Doctor reads the same boot clock window as the handler,
+shows an expired charge as expired when the limit is configured,
+and distinguishes a missing file from an unreadable file.
+Reading the report creates no directory,
+consumes no pending pass and leaves the exit status alone.
 
 The texts are read by a real manager only in a guest.
 `e2e/zfs-step-19-guest.ts` writes the plan at the paths systemd reads,
@@ -11855,6 +11869,10 @@ or holds an entry
 (`src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/staging_folder_checks.rs`).
 Nothing removes them yet
 (issue 6678).
+Only a missing account record, staging folder and claim together establish that no staged state remains.
+When the lookup of any of these paths fails for another reason,
+cancellation keeps the state,
+names the path and reports the read error.
 A removal that cancels itself reads the same cleanup,
 finds no claim,
 and keeps the folder,

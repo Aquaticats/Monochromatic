@@ -3255,6 +3255,9 @@ A refusal before cancellation starts leaves the clone and its records alone.
 A failure during staging cleanup can return exit 1 with the clone already back at its slot.
 Check the mount with `findmnt --mountpoint .claude/worktrees/<slot>`
 and the staging report with `git monochromatic-git-policy-cli doctor`.
+If cancellation reports `staging-lookup`,
+check access to the named path and its parents and retry cancellation after restoring access.
+Leave the staging files in place.
 Keep the staging folder and record when the claim is missing.
 Repeating cancellation cannot create the missing claim,
 and another removal would ask to destroy the clone.
@@ -3915,7 +3918,19 @@ Use `journalctl --boot --unit=zfs-zed.service` for the daemon's own messages.
 A short invocation can leave a decision without a service name in the journal.
 The handler also writes to standard error.
 Failure to send to the journal or to use the sweep records does not prevent a pass.
-The time budget and automatic Git retries still need measurements.
+If the handler stops listing children,
+the summary gives the number it listed and says `total unknown`.
+A refusal counts as a visited child.
+Check the individual answers and the reason the listing stopped before relying on coverage.
+
+Run `git monochromatic-git-policy-cli doctor` and look under readiness.
+The newest `run.<generation>` file survives release.
+Only root can read its owner.
+The report also gives the time of `another-pass-is-due` when present,
+any saved `pass-budget` window and the limit this build enforces.
+A missing record and an unreadable record get different answers.
+The pass time limit remains inactive pending the choice of allowance and window.
+The separate command retry schedule already has a 30 second maximum delay.
 
 #### How commands retry unanswered requests
 

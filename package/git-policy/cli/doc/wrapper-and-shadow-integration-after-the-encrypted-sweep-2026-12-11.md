@@ -2264,7 +2264,7 @@ The measurements use disposable builds inside the OpenZFS 2.4.4-1 guest.
   The comparison did not isolate its share of elapsed time.
   No timing arm changed the saved charge.
 
-The guest still needs the wait comparison with real adds and removals.
+The command deadline controls in this record cover the waits on real adds and removals.
 The per-pass budget and the separately chosen 30 second maximum command retry delay govern different work.
 
 ## Command deadlines and recovery with the budget spent at 2026-12-13T01:09:46+00:00
@@ -2327,6 +2327,42 @@ The error path was exercised separately from the successful command samples.
   The staging pair remained.
 - The original 28 mounts and snapshot count stood after the controls.
   The primary control kept its mount ID and the released handler was back in place.
+
+## What a held event and an incomplete listing mean at 2026-12-13T01:24:13+00:00
+
+Codex ran the [allowance controls][measured-charge] against the limit in the source.
+All seven passes over 4,097 children reported 27 attached and 4,069 refused.
+The child outside the listing kept its mount.
+A large pass can run past the allowance.
+The observed 7,102 millisecond charge held the next event without changing the receipt or the window.
+
+The old summary called the partial list the parent's child count.
+The stopped-listing control in `c1cd62aac9` reproduced it.
+All 25 selected enumeration and handler controls passed with `5b7a6ce5df`.
+The new wording awaits a check with the built program.
+
+A file at the account's cache path and a loop at the claim directory each produced `NoStagedFolder`
+in the controls at `5404939cee`.
+At `b091620e44` all 90 selected cancellation and cleanup tests passed.
+The report names the unreadable path and keeps the files.
+A missing claim after an actual reversal still cannot prove ownership of an existing folder.
+
+The unconfigured doctor text at `27afefd364` failed without the new details.
+At `895595f167` the complete report and 52 related controls passed.
+The guest's `run.1905` still existed after a successful sweep.
+This confirms that the filename alone cannot establish a live owner.
+At `fd7a16967c` all 371 selected report,
+budget,
+ownership and source controls passed.
+They include real written claims before and after release,
+a mark that retains its bytes and timestamp,
+expired and current windows,
+a malformed record,
+a link and a directory with excess permissions.
+The ordinary account and root still need a built-program check.
+The installed release is [alpha.85][git85].
+
+[measured-charge]: ../../../../doc/planning/cli-git-zfs-lost-last-event-triggers-design.md
 
 [git85]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.85
 [keyring84]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
