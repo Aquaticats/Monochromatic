@@ -37,6 +37,34 @@ The two built binary controls at `a6e8a99d08` reached the intended operation and
 The conditions were injected in disposable fixtures.
 These checks do not measure the frequency of either error in real work.
 
+## Command checks at 2026-12-13T05:17:05+00:00
+
+Codex repeated the two failing controls after `5b2ccc8f3c`.
+The wrapper now reports whether Git started.
+An injected wait failure kept the version line,
+reported the missing result and advised checking the effect before retrying.
+The bounded command still reported a timeout.
+All three built command controls passed with the time checks at `effe4f4d4e`.
+
+At `ea342b9f7c` the check for a per-process open file limit still saw installation advice.
+The remedy in `b569b340fc` distinguishes that limit from a system-wide shortage of file descriptors.
+The debug binary gave separate advice for `EMFILE`,
+`ENFILE`,
+`ENOMEM`,
+`E2BIG`,
+`ETXTBSY` and `EACCES` on the direct `git version` path.
+An injected `EIO` kept the system error.
+An absent program kept the path and installation checks in both launch paths.
+
+With `ENOEXEC` injected at the start of system Git,
+`git --version` reported the executable format error and returned 2.
+The direct `git version` trace instead showed `execve("/bin/sh", ...)` and exit 126.
+Here Rust calls `libc::execvp` in `library/std/src/sys/process/unix/unix.rs`.
+The installed `exec(3)` manual describes its fallback to the shell.
+The replacement owns that diagnostic once it has taken over the process.
+This control changed the result of a system call in a fixture.
+It left the system Git executable intact.
+
 ## Verified workarounds
 
 For a refused process start,

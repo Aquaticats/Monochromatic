@@ -146,6 +146,34 @@ After 15 refusals Git returned 2 and mpm returned 126.
 The sum excludes scheduling and work between starts.
 It is not a measurement of how long a real shortage lasts.
 
+## Distinguish elapsed time from the sum of requested pauses at 2026-12-13T05:17:05+00:00
+
+Codex reproduced a misleading report in `start_retry.rs`.
+A recorder that did no sleeping was still credited with the whole requested interval.
+The new control at `6a256523bc` failed.
+The fix at `2b24376322` starts the clock on the first refusal.
+An immediate success pays no clock read for the report.
+The budget and pause sequence stay the same.
+
+The original comparison of the two retry paths then showed the difference directly.
+The recorder and the asynchronous retry each asked for 70 ms.
+The recorder reported 0 ms elapsed and the actual timer reported 73 ms.
+The comparison at `c69efdedff` checks each interval against its enclosing call,
+checks that the real wait covers the requested pauses and keeps the refusal counts and requested sums equal.
+All 324 enabled library tests passed.
+The skipped case measures child watch teardown for the handover.
+Both library Clippy configurations passed.
+
+A debug wrapper traced with `strace` reported 15 refusals and 4,630 ms of requested pauses in both launch paths.
+The child start recorded 4,634 ms since its first refusal and process replacement recorded 4,635 ms.
+This checks the meaning of the two fields.
+It does not establish a duration for a real shortage.
+The [command checks][start-diagnostic] cover the separate case of an error when waiting for a child that did start.
+
+[start-diagnostic]: ../troubleshooting/git-recommends-reinstalling-after-a-refused-start-or-lost-wait.md
+
+### Open budget choice
+
 The proposed choice is to keep this ceiling for both tools
 and revisit it using the first natural refusal with usable timing and limit evidence.
 Keeping the same ceiling indefinitely would leave the next real incident out of the decision.
