@@ -23,7 +23,8 @@
 //!  the logs,
 //!  Git's rerere cache,
 //!  which keeps the images of a conflict's recorded resolution,
-//!  and this repository's own folder of records.
+//!  this repository's own folder of records,
+//!  and the common Git directory's copies of displaced Cargo locks.
 //!  The pass runs from the wrapper's own process before the command reaches Git,
 //!  and from the commit service before its landing waits for an index lock,
 //!  so the next command of any kind meets a clear repository.
@@ -97,6 +98,9 @@ const MOST_ENTRIES: usize = 8192;
 /// and the wrapper's own folder of records,
 /// which holds the records of the processes started here and no lock.
 const SKIPPED_FOLDERS: &[&str] = &["objects", "logs", "rr-cache", "cli-git-lock-holders"];
+
+/// The package repair keeps copies directly under the common Git directory.
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::DISPLACED_DIRECTORY;
 
 /// The folder of the common Git directory that holds each linked worktree's own administrative directory.
 const LINKED_WORKTREES_FOLDER: &str = "worktrees";
@@ -226,7 +230,13 @@ pub fn walked(roots: &[PathBuf]) -> Walked {
                     continue;
                 };
                 if kind.is_dir() {
-                    if SKIPPED_FOLDERS.contains(&entry.file_name().to_string_lossy().as_ref()) {
+                    // Only the root of a Git directory holds the package repair backups.
+                    // A branch folder with the same spelling still contains Git locks.
+                    let name = entry.file_name();
+                    if depth == 0 && name == DISPLACED_DIRECTORY {
+                        continue;
+                    }
+                    if SKIPPED_FOLDERS.contains(&name.to_string_lossy().as_ref()) {
                         continue;
                     }
                     if depth < MOST_DEPTH {
