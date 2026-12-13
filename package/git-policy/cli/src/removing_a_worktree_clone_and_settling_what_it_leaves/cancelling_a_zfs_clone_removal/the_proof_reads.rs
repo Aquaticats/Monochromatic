@@ -205,8 +205,10 @@ pub(super) fn read_the_request(
                 });
             }
         };
-    let staged: bool = staged_record_stands(input.home, recorded.clone_guid);
-    if !has_plan && !staged && intent.operation != MountOperation::Unmount {
+    if !has_plan
+        && intent.operation != MountOperation::Unmount
+        && !staged_record_stands(input.home, recorded.clone_guid, input.slot)?
+    {
         return Err(CancelRefusal::NotBeingRemoved {
             slot: String::from(input.slot),
             found: format!(
@@ -334,14 +336,23 @@ pub(super) fn dataset_guid_of(guid: u64) -> Result<DatasetGuid, String> {
         .map_err(|_| return String::from("the pool's GUID is not canonical"));
 }
 
-/// Whether a staging record for this clone stands in the account's cache,
-/// which is one of the three records that make a slot's state a removal's.
-pub(super) fn staged_record_stands(
+/// A staging record can be the only evidence of an unfinished removal.
+/// Only a missing name proves absence when neither the plan nor the request answers the question.
+fn staged_record_stands(
     home: &Path,
     clone_guid: DatasetGuid,
-) -> bool {
+    slot: &str,
+) -> Result<bool, CancelRefusal> {
     let path: PathBuf = home.join(".cache").join(staging_record_name(clone_guid));
-    return std::fs::symlink_metadata(path.as_path()).is_ok();
+    return match std::fs::symlink_metadata(&path) {
+        Ok(_) => Ok(true),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(CancelRefusal::TheStagingLookupFailed {
+            slot: String::from(slot),
+            path,
+            said: error.to_string(),
+        }),
+    };
 }
 
 /// One removal's stop as this command's refusal,

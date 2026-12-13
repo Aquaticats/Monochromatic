@@ -163,6 +163,15 @@ pub enum CancelRefusal {
         /// What proves the absence.
         said: String,
     },
+    /// A mount request without a plan leaves only the staging record to prove a removal.
+    TheStagingLookupFailed {
+        /// The slot whose removal cannot be decided.
+        slot: String,
+        /// The account record the proof could not check.
+        path: PathBuf,
+        /// The file system's answer.
+        said: String,
+    },
     /// The destruction plan could not be read.
     ThePlanIsUnreadable {
         /// The plan's file.
@@ -356,6 +365,14 @@ impl CancelRefusal {
                 said,
             } => format!(
                 "cannot cancel the removal of the slot `{slot}`: its clone is gone. The dataset `{dataset}` (GUID `{guid}`) does not answer and {said}, so the head was destroyed. A cancelled removal cannot bring it back, and nothing was mounted or changed. Ways forward: run `git worktree remove` again for this slot, which settles the registration, the underlay and the origin cleanup; `git monochromatic-git-policy-cli doctor` lists what is still owed."
+            ),
+            CancelRefusal::TheStagingLookupFailed {
+                slot,
+                path,
+                said,
+            } => format!(
+                "Cannot tell whether the slot `{slot}` is being removed. The staging record at {} could not be checked ({said}). No cancellation was attempted. Leave the staging files in place. Check access to the account cache and retry the cancellation.",
+                path.display()
             ),
             CancelRefusal::ThePlanIsUnreadable {
                 path,
