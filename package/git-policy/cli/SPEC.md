@@ -889,8 +889,7 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   Moving a clone onto the staging folder can leave its registration and lock intact.
 - The `managed-lock` check uses the same classification as add and removal
   (`src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/lock_state_words.rs`).
-  It distinguishes
-  the wrapper's verified lock,
+  It distinguishes the wrapper's verified lock,
   its cut-short twin,
   words its add did not write,
   no lock,
