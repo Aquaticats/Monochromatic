@@ -5,14 +5,6 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 
 Generated from `AGENTS.md` by file-enforcer.
 
-RQB:
- Batch planned changes to conserve GitHub Actions compute.
-Release only at a milestone,
- for a critical fix,
- or when no further changes are planned for the component.
-
-### Git commit guidelines
-
 GCE:
  Commit before the next work step,
  never waiting for verification,
@@ -86,6 +78,14 @@ XCM:
  "want me to");
  user-only choices get asked before sending;
  necessary blocker questions to the recipient are fine.
+
+### When to release
+
+RQB:
+ Batch planned changes to conserve GitHub Actions compute.
+Release only at a milestone,
+ for a critical fix,
+ or when no further changes are planned for the component.
 
 ## Architecture decisions
 
