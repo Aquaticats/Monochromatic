@@ -1694,6 +1694,9 @@ The HTTP client reserves a system lookup worker before those registry workers ca
 If even a host lookup cannot start,
 the error names the affected URL and the system's reason.
 A run where every lookup failed writes nothing.
+See [the refused host lookup reproduction][host-lookup-refused] for the diagnostic and recovery.
+
+[host-lookup-refused]: ../../../doc/troubleshooting/mpm-shadow-runs-out-of-threads-while-resolving-a-host.md
 
 ### A tool whose lookup fails is held
 

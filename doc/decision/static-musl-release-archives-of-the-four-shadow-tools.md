@@ -153,6 +153,35 @@ The Alpine installer and damaged-download checks used x86-64.
 No ARM64 Alpine host installation was measured.
 The published versions carry alpha labels and do not publish to crates.io.
 
+## Verify the release wait and parallel registry reads at 2026-12-13T13:44:15+00:00
+
+Codex ran the checks, pending owner review.
+Commit `4b49524207` makes each shadow's `release:wait` task require the GNU and musl archives for both CPUs
+and the checksum file.
+The four tasks found the assets on the published versions with only the release run and version as inputs.
+The missing-archive control and the observed full releases exercise opposite outcomes.
+
+For `mpm-shadow 0.2.7-alpha.48`,
+the release rehearsal `49115833528` and the four native builds in `49115838662` passed.
+The rehearsal installer on Alpine matched all four tools to the downloaded bytes.
+The release run `49116479567` made signed commit `6cb4be49b2`.
+The publish run `49116567780` supplied the four archives with checksums and attestations.
+Codex verified every checksum, attestation, target CPU and linkage.
+Both musl binaries have no interpreter and no needed shared library.
+
+The published installer passed the same Alpine check.
+In an isolated HTTPS fixture the GNU and musl executables reached crates.io, npm and PyPI concurrently.
+The [host lookup checks](../troubleshooting/mpm-shadow-runs-out-of-threads-while-resolving-a-host.md)
+cover operation without a spare thread.
+These checks establish overlap and the resulting lock order.
+They do not estimate public service response times.
+
+The toolchain update produced the lock in `4d439b20be`.
+The committed bytes matched a separate clean update.
+The workstation retained its local `rumdl 0.4.2` change.
+The frozen install reported one installation, 68 unchanged and zero failures.
+All four installed shadows matched the GNU release bytes and reported their selected versions.
+
 ## What does not change
 
 The gnu archives and their named runners keep their glibc floor.
