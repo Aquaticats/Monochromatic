@@ -1687,8 +1687,8 @@ mod shared_by_a_run {
                 run_root.display()
             );
         }
-        let name: String =
-            content_name(Path::new(built_wrapper())).expect("the name the store writes the build under");
+        let name: String = content_name(Path::new(built_wrapper()))
+            .expect("the name the store writes the build under");
         // What: every file under the run's root that the store names after the build.
         // Why: the number of them is what one run keeps, and where they are says which folder the store stood in.
         let kept: Vec<PathBuf> = stored_copies_under(run_root.as_path(), name.as_str());

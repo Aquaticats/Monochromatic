@@ -216,7 +216,11 @@ impl Fixture {
         .expect("the runtime folder's mode");
         let link: PathBuf = self.wrapper_git();
         let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
-        std::os::unix::fs::symlink(crate::support_program_names_and_time_bound::built_wrapper(), link.as_path()).expect("the wrapper's link");
+        std::os::unix::fs::symlink(
+            crate::support_program_names_and_time_bound::built_wrapper(),
+            link.as_path(),
+        )
+        .expect("the wrapper's link");
     }
 
     /// One slot's binding record,

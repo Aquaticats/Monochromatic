@@ -925,8 +925,11 @@ fn hand_the_fixture_to_the_account(fixture: &Fixture) {
         .expect("the bin folder's mode");
     let link: PathBuf = bin.join("git");
     let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
-    std::os::unix::fs::symlink(crate::support_program_names_and_time_bound::built_wrapper(), link.as_path())
-        .expect("the wrapper's link the account starts");
+    std::os::unix::fs::symlink(
+        crate::support_program_names_and_time_bound::built_wrapper(),
+        link.as_path(),
+    )
+    .expect("the wrapper's link the account starts");
 }
 
 /// What:

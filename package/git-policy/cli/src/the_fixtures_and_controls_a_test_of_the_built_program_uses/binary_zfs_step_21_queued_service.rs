@@ -90,7 +90,8 @@ impl TheService {
         std::fs::create_dir_all(JOURNAL).expect("the journal folder");
         let log: std::fs::File = std::fs::File::create(SERVICE_LOG).expect("the service's log");
         let kept: std::fs::File = log.try_clone().expect("the second handle of the log");
-        let mut command_line: Command = Command::new(crate::support_program_names_and_time_bound::built_wrapper());
+        let mut command_line: Command =
+            Command::new(crate::support_program_names_and_time_bound::built_wrapper());
         command_line
             .args([
                 "monochromatic-git-policy-cli",

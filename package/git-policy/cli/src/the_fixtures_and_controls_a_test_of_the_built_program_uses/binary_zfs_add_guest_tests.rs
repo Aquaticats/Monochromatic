@@ -470,7 +470,11 @@ impl Fixture {
         std::fs::create_dir_all(self.home_folder().as_path()).expect("the home folder");
         let link: PathBuf = bin.join("git");
         let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
-        std::os::unix::fs::symlink(crate::support_program_names_and_time_bound::built_wrapper(), link.as_path()).expect("the wrapper's git link");
+        std::os::unix::fs::symlink(
+            crate::support_program_names_and_time_bound::built_wrapper(),
+            link.as_path(),
+        )
+        .expect("the wrapper's git link");
     }
 
     /// Run one `zfs` command and answer its output.

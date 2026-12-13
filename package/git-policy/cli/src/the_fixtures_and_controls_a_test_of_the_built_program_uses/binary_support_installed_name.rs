@@ -55,7 +55,11 @@ pub fn installed_name(what: &str) -> PathBuf {
     std::fs::create_dir_all(folder.as_path()).expect("the installed name's folder");
     let link: PathBuf = folder.join(ZEDLET_START_NAME);
     let _removed: std::io::Result<()> = std::fs::remove_file(link.as_path());
-    std::os::unix::fs::symlink(crate::support_program_names_and_time_bound::built_wrapper(), link.as_path()).expect("the installed name's link");
+    std::os::unix::fs::symlink(
+        crate::support_program_names_and_time_bound::built_wrapper(),
+        link.as_path(),
+    )
+    .expect("the installed name's link");
     return link;
 }
 

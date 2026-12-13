@@ -16,15 +16,16 @@
 /// Nextest exports the path it extracted, which can differ from the build path even on the same machine.
 /// A direct test executable has no nextest environment and uses Cargo's original path.
 pub fn built_wrapper() -> &'static str {
-    static EXECUTABLE: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
-        match std::env::var("NEXTEST_BIN_EXE_monochromatic-git-policy-cli") {
-            Ok(path) => return path,
-            Err(std::env::VarError::NotPresent) => {
-                return env!("CARGO_BIN_EXE_monochromatic-git-policy-cli").to_owned();
+    static EXECUTABLE: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(|| {
+            match std::env::var("NEXTEST_BIN_EXE_monochromatic-git-policy-cli") {
+                Ok(path) => return path,
+                Err(std::env::VarError::NotPresent) => {
+                    return env!("CARGO_BIN_EXE_monochromatic-git-policy-cli").to_owned();
+                }
+                Err(error) => panic!("cannot read the Git wrapper path from nextest: {error}"),
             }
-            Err(error) => panic!("cannot read the Git wrapper path from nextest: {error}"),
-        }
-    });
+        });
     return EXECUTABLE.as_str();
 }
 

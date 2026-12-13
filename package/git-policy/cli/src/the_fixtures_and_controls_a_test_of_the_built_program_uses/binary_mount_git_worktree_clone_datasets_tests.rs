@@ -327,8 +327,10 @@ fn a_start_probe_that_is_not_root_is_refused_before_any_write() {
 /// which is what the release workflow's smoke run checks.
 #[test]
 fn the_wrapper_answers_its_own_help() {
-    let (help_status, help) =
-        reported(crate::support_program_names_and_time_bound::built_wrapper(), &["monochromatic-git-policy-cli", "--help"]);
+    let (help_status, help) = reported(
+        crate::support_program_names_and_time_bound::built_wrapper(),
+        &["monochromatic-git-policy-cli", "--help"],
+    );
     assert_eq!(help_status, Some(0), "{help}");
     assert!(
         help.contains("Usage: git monochromatic-git-policy-cli"),
@@ -350,8 +352,10 @@ fn the_executable_starts_without_the_zfs_device() {
         );
         return;
     }
-    let (wrapper_status, wrapper_said) =
-        started(crate::support_program_names_and_time_bound::built_wrapper(), &["monochromatic-git-policy-cli", "--help"]);
+    let (wrapper_status, wrapper_said) = started(
+        crate::support_program_names_and_time_bound::built_wrapper(),
+        &["monochromatic-git-policy-cli", "--help"],
+    );
     assert_eq!(
         wrapper_status,
         Some(0),
