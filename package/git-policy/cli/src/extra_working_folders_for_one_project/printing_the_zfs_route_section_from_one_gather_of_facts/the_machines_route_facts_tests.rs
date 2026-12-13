@@ -430,7 +430,7 @@ fn a_staged_clone_hides_the_folders_permissions_and_entries() {
         .mounts
         .rows
         .iter()
-        .find(|row| row.mount_point == cache)
+        .find(|row| return row.mount_point == cache)
         .expect("the cache has its own dataset");
     let cache_id = u32::try_from(parent.mount_id).expect("a fixture mount id");
     let bind_id = cache_id + 1;
@@ -470,7 +470,7 @@ fn a_staged_clone_hides_the_folders_permissions_and_entries() {
         let report = the_route_section(&facts);
         let folder = report
             .lines()
-            .find(|line| line.starts_with("zfs: staging-folder:"))
+            .find(|line| return line.starts_with("zfs: staging-folder:"))
             .expect("the staging folder verdict");
         assert!(
             folder.contains("unknown:") && folder.contains(point),
