@@ -65,8 +65,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     RequestNonce,
 };
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_the_handles::BOOT_ID_PATH;
-/// Keep the caller property and staging recovery on one kernel boot ID grammar.
-pub use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_the_handles::{BOOT_ID_BYTES, is_boot_id};
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_the_handles;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 
 /// The path the kernel prints its boot identifier into,
@@ -92,6 +91,15 @@ pub const MAXIMUM_CALLER_PROPERTY_BYTES: usize = VALUE_VERSION.len()
 /// in bytes:
 /// `v1:` and the nonce.
 pub const MAXIMUM_FORCE_PROPERTY_BYTES: usize = VALUE_VERSION.len() + 1 + NONCE_HEX_DIGITS;
+
+/// The caller property has the same boot ID width as a staged unmount.
+pub const BOOT_ID_BYTES: usize = staging_calls_the_handles::BOOT_ID_BYTES;
+
+/// Both consumers must agree that the kernel supplied a full boot ID
+/// before interpreting the process or namespace numbers relative to it.
+pub fn is_boot_id(text: &str) -> bool {
+    return staging_calls_the_handles::is_boot_id(text);
+}
 
 /// What:
 ///  Why a caller property is not one this arm can prove.

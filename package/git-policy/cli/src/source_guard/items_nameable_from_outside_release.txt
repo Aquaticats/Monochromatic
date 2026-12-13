@@ -11477,7 +11477,9 @@ making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cle
 making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup field CleanupRequest::claim_path
 making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup field CleanupRequest::guid
 making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup field CleanupRequest::mounts
-making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup field CleanupRequest::owner_token
+# 12ec38482c replaces a caller-supplied identity with the permission to check the running process itself.
+# The external native_binary ZFS staging control requests a dead owner's sweep with this field.
+making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup field CleanupRequest::finish_own_request
 making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup fn CleanupOutcome::word
 making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup fn clean_up_staging_folder
 making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup fn create_the_staging_folder

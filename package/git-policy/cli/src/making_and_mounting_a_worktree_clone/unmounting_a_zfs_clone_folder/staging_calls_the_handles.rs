@@ -32,7 +32,7 @@ pub const BOOT_ID_PATH: &str = "/proc/sys/kernel/random/boot_id";
 /// four,
 /// four,
 /// four and twelve hexadecimal digits with four dashes.
-pub const BOOT_ID_BYTES: usize = 36;
+pub(crate) const BOOT_ID_BYTES: usize = 36;
 
 /// What:
 ///  Whether a text is the kernel's boot id.
@@ -45,7 +45,7 @@ pub const BOOT_ID_BYTES: usize = 36;
 /// ```ts
 /// /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(text)
 /// ```
-pub fn is_boot_id(text: &str) -> bool {
+pub(crate) fn is_boot_id(text: &str) -> bool {
     if text.len() != BOOT_ID_BYTES {
         return false;
     }
