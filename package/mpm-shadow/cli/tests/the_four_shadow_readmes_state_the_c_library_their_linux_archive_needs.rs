@@ -7,7 +7,7 @@
 //! so the GNU Linux archives they release are linked against glibc 2.39,
 //! and the project decided on 2026-12-13 that releases also carry static `musl` archives for
 //! `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl`,
-//! with that release work and its verification still open.
+//! with the first published versions named in the READMEs.
 //! A person choosing one of the four tools needs that before installing,
 //! and four sentences written once drift apart:
 //! one README loses its floor,
@@ -75,33 +75,37 @@ use std::path::PathBuf;
 ///   'start on a host with glibc 2.39 or newer',
 ///   'static `musl` archives',
 ///   '`linux-x64-musl` and `linux-arm64-musl`',
-///   "only where its build job listed that platform's `musl` target",
-///   'That release work and its verification are open',
+///   "Older versions ship GNU archives only",
+///   'The first release with both static archives is',
 /// ]
 /// ```
 const THE_CLAUSES: [&str; 5] = [
     "start on a host with glibc 2.39 or newer",
     "static `musl` archives",
     "`linux-x64-musl` and `linux-arm64-musl`",
-    "only where its build job listed that platform's `musl` target",
-    "That release work and its verification are open",
+    "Older versions ship GNU archives only",
+    "The first release with both static archives is",
 ];
 
 /// What:
-/// The two claims the four READMEs carried before the release choice,
+/// The obsolete claims about the releases and their availability,
 /// which may stand in none of them now.
 /// Why:
-/// Each says a `musl` archive of these tools cannot exist,
-/// which the decision of 2026-12-13 made false,
+/// A `musl` archive for each tool now exists on GitHub,
 /// and a README that puts one back tells a `musl` reader that no release of that tool will ever run there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_STALE_CLAIMS = ['no archive of it runs on a `musl` machine', 'because no build job of it names a `musl` target']
+/// const THE_STALE_CLAIMS = [
+///   'no archive of it runs on a `musl` machine',
+///   'because no build job of it names a `musl` target',
+///   'That release work and its verification are open',
+/// ]
 /// ```
-const THE_STALE_CLAIMS: [&str; 2] = [
+const THE_STALE_CLAIMS: [&str; 3] = [
     "no archive of it runs on a `musl` machine",
     "because no build job of it names a `musl` target",
+    "That release work and its verification are open",
 ];
 
 /// What:
@@ -127,9 +131,9 @@ const THE_RECORD: &str = "doc/decision/container-base-distro.md";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_MUSL_RECORD = 'package/mpm-shadow/cli/doc/the-findings-of-the-read-of-0.2.7-alpha.42-routed-and-what-a-musl-build-of-the-four-shadow-tools-would-take-2026-12-07.md'
+/// const THE_MUSL_RECORD = 'doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md'
 /// ```
-const THE_MUSL_RECORD: &str = "package/mpm-shadow/cli/doc/the-findings-of-the-read-of-0.2.7-alpha.42-routed-and-what-a-musl-build-of-the-four-shadow-tools-would-take-2026-12-07.md";
+const THE_MUSL_RECORD: &str = "doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md";
 
 /// What:
 /// The two sentences of the release choice's record that the four READMEs' `musl` paragraphs rest on.
@@ -140,11 +144,11 @@ const THE_MUSL_RECORD: &str = "package/mpm-shadow/cli/doc/the-findings-of-the-re
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_MUSL_DECISION = ['The project made the release choice at 2026-12-13T11:56:32+00:00', 'The release work and verification are open.']
+/// const THE_MUSL_DECISION = ['The project made the release choice at 2026-12-13T11:56:32+00:00', 'The four releases and their checksums are on GitHub.']
 /// ```
 const THE_MUSL_DECISION: [&str; 2] = [
     "The project made the release choice at 2026-12-13T11:56:32+00:00",
-    "The release work and verification are open.",
+    "The four releases and their checksums are on GitHub.",
 ];
 
 /// What:
