@@ -173,7 +173,17 @@ description = "Run native unit tests matching `-- <filter>...` on the host while
 # `--fail-fast` after the machine's name, which the rented line puts in the place of this word.
 run = "cargo nextest run --locked --offline --lib --features test-only-switches --no-fail-fast"
 
+[tasks."native:test:prepare-archive"]
+description = "Create the output directory before nextest opens its temporary archive in a fresh checkout"
+hide = true
+shell = "node --input-type=module-typescript -e"
+run = """
+import { mkdirSync } from 'node:fs'
+mkdirSync('target/verification', { recursive: true })
+"""
+
 [tasks."native:test:archive"]
+depends = ["native:test:prepare-archive"]
 description = "Archive the native tests for a guest that has cargo-nextest but not this toolchain, so the btrfs controls run where a btrfs fixture root exists; the archive carries every target `native:test:host:btrfs` runs, the executable's own controls included, and the controls' test-only switches, as the gate's build does"
 # Every target, because the btrfs host task runs `--all-targets` and a guest must run the same population: with `--lib`
 # alone the archive carried no executable and no binary test target, so the executable's own btrfs controls ran on a host
