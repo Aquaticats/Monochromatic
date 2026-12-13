@@ -5297,8 +5297,7 @@ The child could not open its starting directory.
 The execution permission added on 2026-11-28 remains necessary.
 
 Codex kept these rules in `/etc/apparmor.d/local/lsb-release` for future builds.
-The saved copy of the original is
-`/etc/apparmor.d/local/lsb-release.before-search-wrapper-start-directory-2026-12-13`.
+The original remains in `/etc/apparmor.d/local/lsb-release.before-search-wrapper-start-directory-2026-12-13`.
 
 ```text
 # /etc/apparmor.d/local/lsb-release
