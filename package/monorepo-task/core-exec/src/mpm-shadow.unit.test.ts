@@ -3,7 +3,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import spawn, { type SubprocessError, } from 'nano-spawn';
+import spawn, { SubprocessError, } from 'nano-spawn';
 import {
   spawnSync,
 } from 'node:child_process';
@@ -474,17 +474,18 @@ async function runEntry(
     readonly environment: Readonly<Record<string, string>>;
   },
 ): Promise<EntryRun> {
-  return await spawn(process.execPath, [ENTRY, ...args,], {
-    cwd: root,
-    env: { PATH: `${pathDirectory}:/usr/bin:/bin`, XDG_DATA_HOME: dataHome, ...environment, },
-  },).then(
-    function ok(result,) {
-      return { exitCode: 0, stdout: result.stdout, stderr: result.stderr, };
-    },
-    function failed(error: SubprocessError,) {
-      return { exitCode: error.exitCode ?? (-1), stdout: error.stdout, stderr: error.stderr, };
-    },
-  );
+  try {
+    const result = await spawn(process.execPath, [ENTRY, ...args,], {
+      cwd: root,
+      env: { PATH: `${pathDirectory}:/usr/bin:/bin`, XDG_DATA_HOME: dataHome, ...environment, },
+    },);
+    return { exitCode: 0, stdout: result.stdout, stderr: result.stderr, };
+  }
+  catch (error) {
+    if (!(error instanceof SubprocessError))
+      throw error;
+    return { exitCode: error.exitCode ?? (-1), stdout: error.stdout, stderr: error.stderr, };
+  }
 }
 
 /**
@@ -783,7 +784,7 @@ await describe({
             installFolder({ toolDirectory, name: LOCKED_VERSION, prints: STALE_VERSION, finished: false, },);
             writeFileSync(join(final, 'sentinel',), 'kept',);
 
-            const outcome = await publishStaged({
+            const outcome = publishStaged({
               staging,
               final,
               version: LOCKED_VERSION,
@@ -793,13 +794,9 @@ await describe({
                   throw new Error('EXDEV: cross-device link not permitted',);
                 await rename(from, to,);
               },
-            },).then(function resolved() {
-              return 'resolved';
-            }, function failed(error: unknown,) {
-              return error;
             },);
 
-            expect(outcome,).toBeInstanceOf(MpmShadowLockError,);
+            await expect(outcome,).rejects.toThrow(MpmShadowLockError,);
             expect(
               existsSync(join(final, 'sentinel',),),
             ).toBe(true,);
@@ -817,7 +814,7 @@ await describe({
             installFolder({ toolDirectory, name: `.${LOCKED_VERSION}.staging.1`, prints: LOCKED_VERSION, finished: true, },);
             installFolder({ toolDirectory, name: LOCKED_VERSION, prints: STALE_VERSION, finished: false, },);
 
-            const outcome = await publishStaged({
+            const outcome = publishStaged({
               staging,
               final,
               version: LOCKED_VERSION,
@@ -827,14 +824,10 @@ await describe({
                   throw new Error('EXDEV: cross-device link not permitted',);
                 await rename(from, to,);
               },
-            },).then(function resolved() {
-              return 'resolved';
-            }, function failed(error: unknown,) {
-              return error;
             },);
 
-            expect(outcome,).toBeInstanceOf(MpmShadowLockError,);
-            expect(outcome instanceof MpmShadowLockError ? outcome.message : '',).toContain(`the copy that was there is at ${aside} and could not be put back`,);
+            await expect(outcome,).rejects.toThrow(MpmShadowLockError,);
+            await expect(outcome,).rejects.toThrow(`the copy that was there is at ${aside} and could not be put back`,);
             expect(existsSync(join(aside, COMPLETE_MARKER,),) || existsSync(join(aside, 'pkg',),),).toBe(true,);
           },
         },),
