@@ -5,8 +5,11 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use super::{
+    A_STAND_IN_GIT_THAT_ANSWERS_SHOW_AND_NEVER_ANSWERS_LS_TREE,
     BASE_COMMIT_VARIABLE,
     FIXTURE_FOLDER_VARIABLE,
+    STAND_IN_FOLDER_VARIABLE,
+    THE_BOUND_THAT_LETS_A_STAND_INS_CALL_ANSWER,
     git,
     repository_whose_catalog_is_below_the_top,
 };
@@ -15,6 +18,7 @@ use crate::git_base::{
     LockBaseRead,
     git_lockfiles_at,
 };
+use crate::git_base::git_base_lockfiles::git_lockfiles_within;
 use crate::test_scratch::probe_test_in_a_child::{
     is_the_child,
     the_same_test_in_a_child,
@@ -86,4 +90,45 @@ fn a_group_of_base_lockfiles_uses_one_blob_reader_and_checks_an_absence() {
     );
     assert_eq!(calls.matches("built-in: git show ").count(), 1, "{calls}");
     assert!(calls.contains("not here/Cargo.lock"), "{calls}");
+}
+
+/// The existing stand-in sleeps for every operation except show. In particular it
+/// never answers cat-file. A stop must not start a fresh Git wait for each path.
+#[test]
+fn a_group_that_reaches_its_bound_refuses_every_root_without_retrying_the_stalled_read() {
+    if is_the_child() {
+        let folder = PathBuf::from(std::env::var_os(STAND_IN_FOLDER_VARIABLE).expect("stand-in"));
+        let reader = git_lockfiles_within(
+            &folder,
+            "the-base",
+            THE_BOUND_THAT_LETS_A_STAND_INS_CALL_ANSWER,
+        );
+        let roots = [NESTED_ROOT, ODD_ROOT];
+        assert_eq!(
+            reader.read_lockfiles(&roots),
+            vec![LockBaseRead::Unreadable; roots.len()]
+        );
+        return;
+    }
+    let root = crate::test_scratch::scratch();
+    let program = root.path().join("git");
+    std::fs::write(&program, A_STAND_IN_GIT_THAT_ANSWERS_SHOW_AND_NEVER_ANSWERS_LS_TREE)
+        .expect("write the stand-in");
+    std::fs::set_permissions(
+        &program,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("make the stand-in executable");
+    let path = format!("{}:/usr/bin:/bin", root.path().display());
+    let heard = the_same_test_in_a_child(
+        Duration::from_secs(180),
+        &[
+            ("PATH", &path),
+            (STAND_IN_FOLDER_VARIABLE, root.path().to_str().expect("stand-in path")),
+        ],
+    );
+    assert!(heard.contains("git cat-file --batch"), "{heard}");
+    assert!(heard.contains("did not finish within"), "{heard}");
+    assert!(!heard.contains("git show"), "{heard}");
+    assert!(!heard.contains("git ls-tree"), "{heard}");
 }
