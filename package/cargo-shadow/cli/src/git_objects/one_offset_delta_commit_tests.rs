@@ -223,8 +223,10 @@ fn a_result_above_the_limit_is_refused() {
 }
 
 /// Attempting to decode a distance wider than Git's file offset must
-/// delegate. The readable bytes after the prefix are not a substitute for
-/// the high bits. The short form also checks where the stream begins.
+/// delegate.
+/// The readable bytes after the prefix are not a substitute for
+/// the high bits.
+/// The short form also checks where the stream begins.
 #[test]
 fn an_offset_distance_must_fit_before_looking_up_its_base() {
     use std::io::Write as _;
@@ -245,7 +247,8 @@ fn an_offset_distance_must_fit_before_looking_up_its_base() {
 }
 
 /// Both instructions can refer to valid bytes and exceed the declared
-/// result. Accept exactly the same input once the stated size agrees.
+/// result.
+/// Accept exactly the same input once the stated size agrees.
 #[test]
 fn both_copy_and_insert_obey_the_remaining_result_size() {
     let base = b"ab";
