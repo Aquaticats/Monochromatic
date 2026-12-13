@@ -61,6 +61,8 @@
 //!   the staging folders under the account's cache.
 //! - `the_cancel_command_read.rs`:
 //!   the command's word and usage from this build.
+//! - `the_saved_backup_job.rs`:
+//!   the saved Kopia unit, its precondition and the corresponding mount row.
 //! - `the_sanoid_coverage_read.rs`:
 //!   the configuration and the dataset that holds the pnpm store.
 //!
@@ -101,6 +103,9 @@ pub(crate) mod the_datasets_read;
 /// The device,
 /// the gate and the pool.
 pub(crate) mod the_device_the_gate_and_the_pool;
+
+/// The account's saved backup job and the mount row its precondition needs.
+pub(crate) mod the_saved_backup_job;
 
 /// The snapshot check over the same pool walk as the boot checks.
 pub(crate) mod the_sanoid_coverage_read;

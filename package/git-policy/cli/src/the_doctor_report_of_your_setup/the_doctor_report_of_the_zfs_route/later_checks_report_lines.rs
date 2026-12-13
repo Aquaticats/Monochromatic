@@ -25,7 +25,10 @@
 //! const lines = laterChecksReports(facts); // [{ check: 'cancel-command', outcome }, …]
 //! ```
 
-use super::backup_coverage_checks::check_backup_coverage;
+use super::backup_coverage_checks::{
+    BackupJobFacts,
+    check_backup_coverage,
+};
 use super::boot_protection_checks::{
     BootProtectionFacts,
     check_boot_protection,
@@ -70,6 +73,8 @@ pub struct LaterCheckFacts<'a> {
     /// The cancel command this build carries,
     /// as its own grammar states it.
     pub cancel_command: &'a CancelCommandFacts,
+    /// Saved backup job and caller's view of its required mount.
+    pub backup: &'a BackupJobFacts,
     /// Sanoid's coverage comparison as the coverage folder answered it.
     pub sanoid: &'a SanoidReport,
 }
@@ -102,7 +107,7 @@ pub fn later_checks_reports(facts: &LaterCheckFacts<'_>) -> Vec<CheckReport> {
             Check::CheckoutRecord,
             check_checkout_record(facts.checkout_record),
         ),
-        CheckReport::new(Check::BackupCoverage, check_backup_coverage()),
+        CheckReport::new(Check::BackupCoverage, check_backup_coverage(facts.backup)),
         CheckReport::new(Check::Sanoid, facts.sanoid.outcome.clone()),
     ];
 }

@@ -23,7 +23,7 @@
 //!  its blocked-removal state and the namespaces that hold it,
 //!  the boot setup and the covered entry plan step 19 installs,
 //!  the cancel command this build carries,
-//!  the backup coverage step 19 still owes,
+//!  the saved Kopia job and its mount check,
 //!  and Sanoid's coverage step 20 decides
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "What doctor checks and prints";
@@ -47,6 +47,7 @@
 //! const reports = route_checks(facts); // one CheckReport per check, in print order
 //! ```
 
+use super::backup_coverage_checks::BackupJobFacts;
 use super::blocked_removal_checks::BlockedRemovalFacts;
 use super::boot_protection_checks::BootProtectionFacts;
 use super::boot_setup_facts::BootSetupFacts;
@@ -252,6 +253,8 @@ pub struct RouteFacts {
     /// The cancel command this build carries,
     /// as its own grammar states it.
     pub cancel_command: CancelCommandFacts,
+    /// The saved Kopia job and any local evidence for its mount check.
+    pub backup: BackupJobFacts,
     /// Sanoid's coverage comparison as the coverage folder answered it,
     /// with the corrections below its line.
     pub sanoid: SanoidReport,
@@ -384,6 +387,7 @@ pub fn route_checks(facts: &RouteFacts) -> Vec<CheckReport> {
         boot_setup: &facts.boot_setup,
         checkout_record: &facts.checkout_record,
         cancel_command: &facts.cancel_command,
+        backup: &facts.backup,
         sanoid: &facts.sanoid,
     }));
     return reports;

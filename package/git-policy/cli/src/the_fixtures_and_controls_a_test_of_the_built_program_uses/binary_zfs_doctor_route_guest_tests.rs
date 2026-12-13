@@ -1494,6 +1494,7 @@ fn the_helpers_route_facts(
         boot_setup: the_machines_facts().route.boot_setup,
         checkout_record: the_machines_facts().route.checkout_record,
         cancel_command: the_machines_facts().route.cancel_command,
+        backup: the_machines_facts().route.backup,
         sanoid: the_machines_facts().route.sanoid,
     };
 }

@@ -17,7 +17,7 @@
 //!  the holders of a clone,
 //!  the boot setup plan step 19 installs and the checkout's covered entry,
 //!  the cancel command step 17 built,
-//!  the backup coverage plan step 19 owes,
+//!  the saved Kopia job and its mount check,
 //!  and Sanoid's coverage plan step 20 decides.
 //! Why:
 //!  The step's checks are read-only apart from the two staging forms it
@@ -240,9 +240,7 @@
 //!   answered from the words its own grammar states.
 //!
 //! - `backup_coverage_checks.rs`:
-//!   the backup coverage plan step 19 owes,
-//!   answered unknown because the arm
-//!   that reads it is not built.
+//!   local evidence for the saved job and the checks still needed for a restore.
 //!
 //! - `sanoid_report.rs`:
 //!   Sanoid's coverage comparison as this report takes it:
@@ -444,7 +442,7 @@ pub mod boot_protection_checks;
 /// The cancel command this build carries.
 pub mod cancel_command_checks;
 
-/// The backup coverage the arm that reads it is not built for.
+/// The local backup checks and the limits on what they establish.
 pub mod backup_coverage_checks;
 
 /// Sanoid's coverage comparison as this report takes it.

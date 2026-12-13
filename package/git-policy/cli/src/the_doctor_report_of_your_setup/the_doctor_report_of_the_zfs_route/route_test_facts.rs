@@ -27,6 +27,7 @@
 //! const report = route_checks(facts).find((entry) => entry.check === 'container-dataset');
 //! ```
 
+use super::backup_coverage_checks::BackupJobFacts;
 use super::mount_checks::MountCheckFacts;
 use super::route_checks::RouteFacts;
 use super::staging_folder_checks::{
@@ -115,6 +116,7 @@ pub(crate) fn healthy_route_facts() -> RouteFacts {
         boot_setup: healthy_boot_setup(),
         checkout_record: healthy_checkout_record(),
         cancel_command: healthy_cancel_command(),
+        backup: BackupJobFacts::NoHome,
         sanoid: healthy_sanoid(),
     };
 }

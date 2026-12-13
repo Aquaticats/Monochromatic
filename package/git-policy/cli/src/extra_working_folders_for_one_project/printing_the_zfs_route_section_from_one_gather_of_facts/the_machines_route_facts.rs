@@ -78,6 +78,8 @@ use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_ro
 };
 /// The cancel command's own word and usage line.
 use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_cancel_command_read::the_cancel_command;
+/// The saved Kopia service and its mount check, without asking the service manager.
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_saved_backup_job::the_saved_backup_job;
 /// The snapshot check against the measured pool tree.
 use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_sanoid_coverage_read::the_sanoid_coverage_read;
 /// The handler's installed paths and ZED's wiring.
@@ -328,6 +330,7 @@ pub(crate) fn the_machines_route_facts(
     let boot_protection =
         the_protection_of_the_covered_entry(layout.checkout.as_path(), reads.entry, &mut unread);
     let cancel_command = the_cancel_command();
+    let backup = the_saved_backup_job(places, &mounts.rows);
     let sanoid = the_sanoid_coverage_read(places, &mounts.rows, tree);
     // What:     the one record the route's boot gate reads, read at the path the places name.
     // Why:      A boot with no such record mounts no nested dataset, and the report answers that state from the gate's own reader.
@@ -362,6 +365,7 @@ pub(crate) fn the_machines_route_facts(
             boot_setup,
             checkout_record,
             cancel_command,
+            backup,
             sanoid,
         },
         unread,
