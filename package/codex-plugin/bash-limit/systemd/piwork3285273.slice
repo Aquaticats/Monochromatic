@@ -1,0 +1,10 @@
+[Unit]
+Description=Shared limits for Codex shell commands
+
+[Slice]
+# Initial budget selected by the owner on 2026-12-13T14:14:05+00:00.
+# See doc/decision/codex-shell-worker-limits.md and the package README for how to change it.
+MemoryMax=4G
+MemorySwapMax=0
+CPUQuota=200%
+TasksMax=2048
