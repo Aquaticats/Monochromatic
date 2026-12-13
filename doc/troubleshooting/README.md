@@ -314,6 +314,13 @@ and what those links point at decides which code answers a call:
    so a Node program that stands in front of a tool truncates pipes at one buffer and turns bytes that are not UTF-8 into `U+FFFD`,
    and a shell is the program that becomes the tool
 
+### Desktop terminal selection
+
+- [GLib opens Konsole for `Terminal=true` despite the Plasma default](glib-terminal-true-ignores-kde-default.md)
+  traces the tray's search path, the Bazzite to CachyOS migration and a safe test of the selected terminal.
+- [Identify and block Konsole launches](konsole-launches-with-odytty-as-default.md)
+  explains the sanitized log, startup warnings, per-application changes and Pacman recovery.
+
 ### [Bash and CLI](bash.md)
 
 Bash shell and CLI tool quirks that cause confusing behavior:

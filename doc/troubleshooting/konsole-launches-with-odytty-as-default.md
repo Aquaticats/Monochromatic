@@ -88,78 +88,18 @@ Terminal=true
 Exec=arch-update
 ```
 
-GLib `2.90.2-1.1` [prepends a terminal][gioLaunch] when it sees this flag.
-It searches the [built-in list][gio] and [stops at the first executable][findFirst] on the caller's `PATH`.
-
-```c
-// gio/gdesktopappinfo.c:3123-3125
-if (info->terminal && !prepend_terminal_to_vector (&argc, &argv,
-                                                   g_environ_getenv (envp, "PATH"),
-                                                   info->path))
-
-// gio/gdesktopappinfo.c:2861-2868
-} known_terminals[] = {
-  { "xdg-terminal-exec", NULL },
-  { "kgx", "-e" },
-  { "gnome-terminal", "--" },
-  { "mate-terminal", "-x" },
-  { "xfce4-terminal", "-x" },
-  { "tilix", "-e" },
-  { "konsole", "-e" },
-
-// gio/gdesktopappinfo.c:2897-2901
-if (found_terminal != NULL)
-  {
-    term_arg = known_terminals[i].exec_arg;
-    break;
-  }
-```
-
-OdyTTY is absent from that list.
-Before this change the session had no `xdg-terminal-exec`.
-The first available candidate was `konsole`.
-Changing the KDE default again would leave this lookup unchanged.
-The tray itself supports a fix through the dispatcher, so it gets no warning on startup.
+GLib `2.90.2-1.1` searched the tray's entire `PATH` for `xdg-terminal-exec`.
+The Bazzite base image had provided that command.
+After the CachyOS migration the first available name in GIO's list was `konsole`.
+OdyTTY was installed but absent from the list.
 
 ### Does GLib need configuration?
 
-No GLib setting needs changing for this launch.
-Codex checked the running tray and repeated the lookup in an isolated session at `2026-12-13T09:30:23-05:00`.
-The tray had loaded `/usr/lib/libgio-2.0.so.0.9000.2`.
-Its own `PATH` now finds `~/.local/bin/xdg-terminal-exec`.
-Pacman reported zero altered files among the 741 files in `glib2` and 238 in `gsettings-desktop-schemas`.
-The `glib2` package does not list a terminal dispatcher as a dependency.
-The [terminal lookup][gio] uses a compiled list.
-The corresponding `meson.options` offers no terminal selection option.
-
-The account and the unmodified defaults agree on the GNOME settings
-`org.gnome.desktop.default-applications.terminal` with `exec='xdg-terminal-exec'` and `exec-arg='--'`.
-The installed schema labels both keys as ignored.
-
-```xml
-<!-- /usr/share/glib-2.0/schemas/org.gnome.desktop.default-applications.gschema.xml:57-58,68-69 (excerpts) -->
-DEPRECATED: This key is deprecated and ignored.
-The default terminal is handled in GIO.
-
-DEPRECATED: This key is deprecated and ignored.
-The default terminal and how to invoke it is handled in GIO.
-```
-
-Codex traced `execve` while calling `GioUnix.DesktopAppInfo.launch` on the installed `arch-update.desktop`.
-Each test had a disposable home with OdyTTY selected in KDE, an in-memory GSettings backend
-and harmless stand-ins for the updater and available terminal names.
-
-- With `odytty` and `konsole` available, the default settings gave `konsole -e arch-update`.
-- Changing the GNOME keys to `odytty` and `--sentinel` and reading them back gave the same command.
-  Setting `TERMINAL=odytty` also left it unchanged.
-- Adding `xdg-terminal-exec` to the same search path gave `xdg-terminal-exec arch-update`.
-  The dispatcher chooses the terminal and its execution flag.
-- With only `odytty` available as a terminal, GIO returned
-  `g-io-error-quark: Unable to find terminal required for application (0)`.
-
-The installed GLib behaved as its source predicts.
-The account's dispatcher supplies the KDE preference lookup.
-A process using a different `PATH` can still miss it.
+The GLib package and the KDE selection checked out.
+The account now supplies `~/.local/bin/xdg-terminal-exec`, which reads the selected terminal.
+The tray can use that dispatcher, so it needs no startup warning.
+See [the GLib investigation](glib-terminal-true-ignores-kde-default.md) for the source,
+snapshot evidence, ignored GNOME keys, distribution defaults and safe reproduction.
 
 ### Why installing the old repository launcher alone would fail
 
@@ -531,6 +471,3 @@ sha256sum --check .local/state/konsole-launches/installed.sha256
 
 [activation]: https://github.com/CachyOS/cachy-update/blob/f1d1a6546fc41134a8a3e50daed2da2ba9f47054/src/tray/src/tray.rs?plain=1#L82-L88
 [tray]: https://github.com/CachyOS/cachy-update/blob/f1d1a6546fc41134a8a3e50daed2da2ba9f47054/src/tray/src/tray_helpers.rs?plain=1#L23-L35
-[gioLaunch]: https://github.com/GNOME/glib/blob/ba72ed0b188741619bfc2ae0a022230981ab2cff/gio/gdesktopappinfo.c?plain=1#L3123-L3136
-[gio]: https://github.com/GNOME/glib/blob/ba72ed0b188741619bfc2ae0a022230981ab2cff/gio/gdesktopappinfo.c?plain=1#L2861-L2874
-[findFirst]: https://github.com/GNOME/glib/blob/ba72ed0b188741619bfc2ae0a022230981ab2cff/gio/gdesktopappinfo.c?plain=1#L2893-L2902

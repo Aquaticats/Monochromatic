@@ -144,6 +144,7 @@ An executable dispatcher that later exits unsuccessfully does not cause GIO to t
 No local GLib configuration defect surfaced.
 `pacman --query --check --check glib2 gsettings-desktop-schemas` reported zero altered files
 among 741 and 238 files respectively.
+A case-insensitive search for `terminal` in the release's `meson.options` found no build option for this choice.
 The installed schema package was `gsettings-desktop-schemas 51.0-1`.
 The account and a fresh in-memory backend both reported `exec='xdg-terminal-exec'` and `exec-arg='--'`
 for `org.gnome.desktop.default-applications.terminal`.
@@ -285,6 +286,28 @@ They isolate the terminal choice from the behavior of any real terminal.
 It can start a system update.
 The examples use an empty environment, a private home and harmless substitutes.
 Inspect each printed directory and remove only that disposable directory after the check.
+
+### Check the actual tray's search path
+
+A shell can have different startup files and a different `PATH`.
+On this host the tray's Linux process name is truncated to `arch-update-tra`.
+In Bash, check the executable path before reading the process's initial environment.
+The filter emits only the value of `PATH` to the shell.
+
+```bash
+# Read the tray's initial PATH without printing the rest of its environment.
+tray=$(pgrep --euid "$UID" --exact arch-update-tra)
+if test "$(readlink "/proc/$tray/exe")" = /usr/lib/arch-update/arch-update-tray; then
+  tray_path=$(sed --null-data --quiet 's/^PATH=//p' "/proc/$tray/environ" | tr --delete '\000')
+  PATH="$tray_path" type -P xdg-terminal-exec node odytty
+fi
+```
+
+At `2026-12-13T09:49:55-05:00` this returned `~/.local/bin/xdg-terminal-exec`,
+`/usr/bin/node` and `/usr/bin/odytty` as absolute paths.
+Check each line.
+With zero or multiple matching processes, identify the intended tray PID before interpreting an empty result.
+This check complements the controlled launch and cannot detect a later in-process environment change.
 
 ### Reproduce the lookup without an updater
 

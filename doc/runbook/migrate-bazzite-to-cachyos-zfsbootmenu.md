@@ -3664,6 +3664,10 @@ selected.
 
 ### Restore applications and personal state
 
+[tray-path]: ../troubleshooting/glib-terminal-true-ignores-kde-default.md#check-the-actual-trays-search-path
+[setup]: ../troubleshooting/glib-terminal-true-ignores-kde-default.md#make-the-kde-aware-dispatcher-visible-to-gio
+[probe]: ../troubleshooting/glib-terminal-true-ignores-kde-default.md#verify-both-the-lookup-and-the-selected-terminal
+
 1.  Unlock the protected SSD after the display-manager-free reboot:
 
     ```bash
@@ -3995,6 +3999,22 @@ selected.
     sfwbar,
     fuzzel,
     and swaync directories under the explicit migration steps rather than bulk-copying `.config`.
+
+1.  If restoring Plasma with OdyTTY and Cachy-Update, check terminal selection in the graphical account.
+    The old Bazzite image supplied `/usr/bin/xdg-terminal-exec`.
+    Restoring home files alone cannot restore that system command.
+    The old AppImage ID `odytty.desktop` differs from the packaged `io.unfinished_works.odytty.desktop`.
+
+    Follow [the tray check][tray-path] and expect paths to the dispatcher,
+    its interpreter and OdyTTY.
+    If the dispatcher is missing, restore the [KDE-aware launcher][setup] before testing.
+
+1.  For that Plasma setup, run [the isolated desktop launch][probe].
+    Expect the test child to change from `odytty -e arch-update` to `konsole -e arch-update`
+    when only the disposable KDE setting changes.
+    Both terminal names and the updater are stand-ins.
+    Never start the live updater as a test.
+    Inspect and remove only the printed probe directory.
 
 1.  Install CachyOS’s gaming dependency set:
 
