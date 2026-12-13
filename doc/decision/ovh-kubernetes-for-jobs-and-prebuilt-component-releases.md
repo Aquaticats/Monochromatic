@@ -503,6 +503,34 @@ The 2,664.815 second interval at CAD 0.68164 per hour gives an upper estimate of
 The running estimate is CAD 10.9907 before tax.
 The provider's invoice determines the charge.
 
+## Verify ZFS cancellation and ownership evidence at 2026-12-13T02:03:07+00:00
+
+Codex requested one `c3-32` on the free BHS5 cluster at 2026-12-13T01:25:18.195+00:00.
+The service reported creation at 2026-12-13T01:25:25+00:00.
+The worker reused build output across source changes.
+The [guest results][guest-results-86] cover the operations that need OpenZFS.
+
+- `fd7a16967c` passed 860 of the 892 selected library tests in Kubernetes.
+  All 32 needing facilities unavailable to the pod passed by name on the host.
+  Removing the check for an unreadable mount table made the staging control fail.
+  The repaired reader,
+  report and cancellation runs passed 945 tests on `d8c6406f00` and 962 tests on `4b7cee8729`.
+- `2f3ff2d3ec` passed 438 source and cancellation checks and both selected `doctor` command tests.
+  Clippy flagged missing explicit returns and a reused binding.
+  The worker checked `9aba78c027` with both the release and test switches and both checks passed.
+  These overlapping selections are separate observations.
+- The pod exited successfully.
+  Codex verified the namespace identity and the absence of other workloads on the worker.
+  The namespace was gone before the pool deletion request at 2026-12-13T02:02:05.889+00:00.
+  OVH reported zero nodes and zero pools at 2026-12-13T02:03:07.097+00:00.
+  Codex removed the temporary cluster access material and checked its absence.
+
+The 2,268.902 second interval at CAD 0.68164 per hour gives an upper estimate of CAD 0.4296.
+The running estimate is CAD 11.4203 before tax.
+The provider's invoice determines the charge.
+
+[guest-results-86]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
