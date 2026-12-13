@@ -67,6 +67,19 @@ check both call sites and run the UI test against that build.
 
 [wait]: ../planning/monochromatic-lint-who-provides-the-dylint-driver-and-what-a-skipped-rule-returns.md
 
+## Compile the released macro at 2026-12-13T14:21:22+00:00
+
+On the workstation,
+Codex ran `mise run lint:monochromatic-lint` on the Git wrapper's changed Rust files.
+With `dylint_linting` 6.6.0 the build of `monochromatic-lint-closure` stopped at
+`dylint_linting-6.6.0/src/lib.rs:322:69` with `error: unexpected end of macro invocation`.
+The compiler's `rustc_lint_defs/src/lib.rs:722:74` still asked for the comma on `nightly-2026-12-11`.
+The crates.io response for `dylint_linting` listed 6.6.0 as the newest stable version.
+This check reached the actual build after the source comparison.
+The driver reported `core/processing-failure` for `rust/avoidable-closure`.
+The passing Clippy run on the worker leaves that check open.
+The project still waits for an upstream fix.
+
 ## Limits and upstream status
 
 The [toolchain decision](../decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md)
