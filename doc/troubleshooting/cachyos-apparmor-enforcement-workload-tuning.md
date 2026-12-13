@@ -114,8 +114,7 @@ The packaged scripts' attempts to open `/dev/tty` and the handler's disconnected
 This change grants no terminal access and adds no general permission for the other packaged scripts.
 
 The workstation had no local `zed` file.
-The unmodified profile's SHA-256 was
-`e89fc6316dba64f5ba6e3c67f46c9338538a8644cc544f09001b52a972b5c363`.
+The unmodified profile's SHA-256 was `e89fc6316dba64f5ba6e3c67f46c9338538a8644cc544f09001b52a972b5c363`.
 After checking the service was inactive and disabled,
 Codex parsed the full profile offline with the tested addition.
 At 2026-12-13T19:57:59+00:00 Codex installed that addition without replacing an existing file.
@@ -144,8 +143,8 @@ systemctl show --property=ActiveState,UnitFileState,SubState zfs-zed.service
 
 The parser wrote `/etc/apparmor/earlypolicy/201bfc12.0/zed` and then printed `Cache hit` for that file.
 The profile list reported `zed (enforce)`.
-The local file read `root:root 644` with SHA-256
-`0fea0561e4389c9e5629894be95d6e7e342d0f7270039aac084bdb34e4f7f618`.
+The local file read `root:root 644`.
+Its SHA-256 was `0fea0561e4389c9e5629894be95d6e7e342d0f7270039aac084bdb34e4f7f618`.
 The manager reported `ActiveState=inactive`,
 `SubState=dead` and `UnitFileState=disabled`.
 
@@ -5450,8 +5449,7 @@ This includes branch names,
 author details and commit summaries.
 The change grants no writes or execution and adds no read of worktree contents.
 The root-owned include remained mode `0644`.
-Its SHA-256 after reload was
-`8cf27444f21bd5e3eb98ca981795e421605fd54f005d4a990fd534c698eb9d0f`.
+Its SHA-256 after reload was `8cf27444f21bd5e3eb98ca981795e421605fd54f005d4a990fd534c698eb9d0f`.
 The parser wrote the early boot cache.
 A second check hit it and the kernel reported `git (enforce)`.
 
