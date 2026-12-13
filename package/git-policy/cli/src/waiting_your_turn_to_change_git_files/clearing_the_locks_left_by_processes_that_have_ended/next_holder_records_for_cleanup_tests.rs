@@ -33,7 +33,7 @@ fn a_damaged_position_and_the_end_of_a_reading_both_start_over() {
     let folder: File = open_folder(root.as_path()).expect("the fixture folder");
     let file: OsString = OsString::from("only-record");
     std::fs::write(root.join(&file), b"").expect("the only name");
-    let read = || next_names(root.as_path(), 1).expect("a reading");
+    let read = || return next_names(root.as_path(), 1).expect("a reading");
     for damaged in [
         &b"short"[..],
         &(-1_i64).to_le_bytes(),
