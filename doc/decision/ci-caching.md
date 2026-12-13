@@ -707,16 +707,19 @@ one sample each.
   exists on `main`;
   its first dry-run dispatch is recorded in the handover.
 
+[rehearsal-queue]: ../troubleshooting/simultaneous-cargo-publish-rehearsals-cancelled-before-any-job-starts.md
+
 ## Other findings outside caching
 
 - `kotlin-linter-publish.yml` does not set `MISE_AUTO_INSTALL: 'false'`,
   so `mise run` installs the whole root toolset;
   the 2026-08-16 run spent 472 s in that step.
-- `cargo-publish.yml` uses one concurrency group for every ref.
-  A dispatch from a branch can replace the pending run
-  of a
-  version-bump push to `main`.
-  Dispatch only when no run is queued.
+- `cargo-publish.yml` used one concurrency group and one pending slot for every ref.
+  A dispatch from a branch could replace a pending publication on `main`.
+  At 2026-12-13T12:25:50+00:00,
+  Codex verified [separate rehearsal groups][rehearsal-queue] for different crates.
+  Uploads share a serial queue with `queue: max`.
+  Check its state before dispatching another copy.
 - `logger-fuzz.yml` fails at its coverage gate on this branch and on 2026-09-24,
   before this change.
 - `toml-edit-fuzz.yml` spends 174 s in its conformance step (2026-09-24 run),
