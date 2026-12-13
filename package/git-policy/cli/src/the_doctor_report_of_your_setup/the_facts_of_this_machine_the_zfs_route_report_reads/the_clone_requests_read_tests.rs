@@ -19,15 +19,22 @@ use super::the_request_facts;
 /// The check a failed read answers.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
     Check,
+    CheckOutcome,
     CheckReport,
 };
 /// One clone's request and the receipt that answers it.
-use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_unresolved_requests::RequestFacts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_unresolved_requests::{
+    RequestFacts,
+    check_unresolved_requests,
+};
 /// One dataset's facts,
 /// with a control's own properties.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_datasets::DatasetBuilder;
 /// The names the design's layout fixes.
-use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::CLONE_DATASET;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::{
+    CLONE_DATASET,
+    LIVE_BOOT,
+};
 /// One dataset's role and reading.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_dataset_roles::{
     DatasetFacts,
@@ -43,8 +50,13 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 /// the nonce it asks under,
 /// and the boot this report judges records against.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
+    CloneMountReceipt,
     DESIRED_STATE_PROPERTY,
+    DatasetGuid,
+    MountOperation,
+    ReceiptOutcome,
     ReceiptsFolder,
+    RequestNonce,
 };
 /// The binding's name-value list,
 /// which a dataset's properties are.
@@ -84,6 +96,52 @@ fn a_clone_that_asks_answers_its_nonce_and_one_that_asks_nothing_answers_none() 
         the_request_facts(quiet.as_slice(), &receipts, &mut unread);
     assert_eq!(quiet_requests[0].intent_nonce, None);
     assert!(unread.is_empty(), "{unread:?}");
+}
+
+/// What:
+///  A real unmount receipt answers the unmount alone,
+///  even when a mount uses the same nonce.
+/// Why:
+///  The published doctor passed the mount in a guest while the wait would reject that receipt.
+///  Publishing through the real store keeps both the receipt grammar and the reader under test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// publish(unmounted);
+/// expect(report('unmount')).toPass();
+/// expect(report('mount')).toFind('request');
+/// ```
+#[test]
+fn an_unmount_receipt_cannot_answer_a_mount_under_the_same_nonce() {
+    let receipts: ReceiptsFolder = the_receipts("opposite-operation");
+    let dataset: DatasetGuid = DatasetGuid::parse(&DatasetBuilder::clone().build().guid.to_string())
+        .expect("the fixture clone has a canonical GUID");
+    let answer: CloneMountReceipt = CloneMountReceipt {
+        dataset,
+        operation: MountOperation::Unmount,
+        nonce: RequestNonce::parse(A_NONCE).expect("the fixture request has a nonce"),
+        outcome: ReceiptOutcome::Done,
+        mount: None,
+        failed_step: None,
+        errno: None,
+        boot: String::from(LIVE_BOOT),
+        time: String::from("2026-12-13T00:08:43.486Z"),
+    };
+    receipts.publish(&answer).expect("an unmount receipt");
+    let report = |operation: MountOperation| {
+        let mut unread: Vec<CheckReport> = Vec::new();
+        let dataset: DatasetFacts = a_clone(&format!("v1:{A_NONCE}:{}", operation.word()));
+        let requests: Vec<RequestFacts> = the_request_facts(&[dataset], &receipts, &mut unread);
+        assert!(unread.is_empty(), "{unread:?}");
+        return check_unresolved_requests(&requests, LIVE_BOOT);
+    };
+    assert!(matches!(report(MountOperation::Unmount), CheckOutcome::Pass { .. }));
+    let outcome: CheckOutcome = report(MountOperation::Mount);
+    let CheckOutcome::Finding { detail, .. } = outcome else {
+        panic!("the unmount receipt was counted as an answer to a mount: {outcome:?}");
+    };
+    assert!(detail.contains(CLONE_DATASET), "{detail}");
+    assert!(detail.contains(A_NONCE), "{detail}");
 }
 
 /// What:
