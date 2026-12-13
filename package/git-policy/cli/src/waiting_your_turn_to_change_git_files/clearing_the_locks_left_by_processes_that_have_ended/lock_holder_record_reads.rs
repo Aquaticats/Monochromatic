@@ -58,7 +58,8 @@ use std::path::{
 ///  as it always was,
 ///  and the bound now falls on the reading rather than on the taking.
 ///  A folder a broken command filled buys one window of records per pass:
-///  the 1,756,015 records of issue 6923 go in 3,430 passes at this bound.
+///  reading the 1,756,015 records in issue 6923 takes at least 3,430 passes at this bound.
+///  An unknown holder stays even after the pass reads its name.
 ///  Measured on a rented machine's btrfs,
 ///  one reading of a folder of 20,000 records lists it in the same number of listing calls as one of 4,000,
 ///  which is the count this bound and not the folder sets;
@@ -112,8 +113,7 @@ fn holders_of(text: &str) -> Vec<(i64, String)> {
 ///  in file system order.
 /// Why:
 ///  Lock decisions always start at the beginning.
-///  Reading an entire folder to sort it
-///  cost each lock-taking command thousands of directory calls in issue 6923.
+///  In issue 6923 each lock-taking command made thousands of calls to list the whole folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -371,8 +371,7 @@ pub fn identities_recorded(
 ///    Its birth either is a recorded one (then it is the recorded process,
 ///    and it runs),
 ///    or it is not (then the number was reused,
-///    and nothing tells the live Git that wrote the PID file from a later
-///    program that merely has the number).
+///    and the PID file cannot tell a live Git writer from a later program with that number).
 ///    A process table read that fails answers the same way:
 ///    keep.
 ///  - with the number free,
