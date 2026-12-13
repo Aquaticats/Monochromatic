@@ -26,6 +26,46 @@ use std::os::fd::AsRawFd;
 /// The kernel file that names this boot.
 pub const BOOT_ID_PATH: &str = "/proc/sys/kernel/random/boot_id";
 
+/// How many bytes the kernel's boot id occupies,
+/// as `/proc/sys/kernel/random/boot_id` prints it:
+/// eight,
+/// four,
+/// four,
+/// four and twelve hexadecimal digits with four dashes.
+pub const BOOT_ID_BYTES: usize = 36;
+
+/// What:
+///  Whether a text is the kernel's boot id.
+/// Why:
+///  The value carries the boot so a handler on another boot declines a request
+///  whose numbers mean other processes there;
+///  a text of the wrong shape is not the kernel's answer and proves nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(text)
+/// ```
+pub fn is_boot_id(text: &str) -> bool {
+    if text.len() != BOOT_ID_BYTES {
+        return false;
+    }
+    let dashes: [usize; 4] = [8, 13, 18, 23];
+    for (index, byte) in text.bytes().enumerate() {
+        let dashed: bool = dashes.contains(&index);
+        if dashed {
+            if byte != b'-' {
+                return false;
+            }
+            continue;
+        }
+        let hexadecimal: bool = byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte);
+        if !hexadecimal {
+            return false;
+        }
+    }
+    return true;
+}
+
 /// This process's own mount namespace.
 pub const MOUNT_NAMESPACE_PATH: &str = "/proc/self/ns/mnt";
 
