@@ -246,6 +246,7 @@ impl DatasetReader for ScriptedReader {
         let index: usize = usize::try_from(cursor).unwrap_or(usize::MAX);
         return Ok(self.children.get(index).map(|name| {
             return ListedChild {
+                identity: None,
                 name: name.clone(),
                 cursor: cursor + 1,
             };

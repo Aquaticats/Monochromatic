@@ -97,20 +97,35 @@ pub const MAXIMUM_CHILDREN: usize = 4096;
 /// What:
 ///  One step of the parent's child listing.
 /// Why:
-///  The kernel writes the next child's name and the cursor to ask after in one
-///  reply,
-///  so a caller keeps the two together and never reads a half-updated cursor.
+///  OpenZFS reads the child's statistics and properties while advancing the cursor.
+///  Carry that observation with its name for the first decision only.
+///  A reader that supplies names alone leaves the first read to the sweep.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ListedChild = { name: string; cursor: number };
+/// type ListedChild = { name: string; cursor: number; identity?: DatasetIdentity };
 /// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ListedChild {
     /// The child's full dataset name.
     pub name: String,
     /// The cursor the next step is asked after.
     pub cursor: u64,
+    /// The observation in this reply, never a substitute for checking again under a claim.
+    pub identity: Option<DatasetIdentity>,
+}
+
+impl From<ListedObject> for ListedChild {
+    /// Keep the properties and their sources together with the statistics of the same child.
+    fn from(object: ListedObject) -> Self {
+        return Self {
+            name: object.name,
+            cursor: object.cursor,
+            identity: Some(DatasetIdentity {
+                stats: object.stats,
+                properties: object.properties,
+            }),
+        };
+    }
 }
 
 /// What:
@@ -249,12 +264,7 @@ impl DatasetReader for ZfsDatasetReader {
             .device
             .dataset_list_next(parent, cursor)
             .map_err(|error| return error.to_string())?;
-        return Ok(listed.map(|object| {
-            return ListedChild {
-                name: object.name,
-                cursor: object.cursor,
-            };
-        }));
+        return Ok(listed.map(ListedChild::from));
     }
 }
 

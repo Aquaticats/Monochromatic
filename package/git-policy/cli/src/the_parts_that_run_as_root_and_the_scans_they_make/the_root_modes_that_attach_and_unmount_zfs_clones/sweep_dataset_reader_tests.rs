@@ -66,6 +66,7 @@ impl DatasetReader for ScriptedReader {
                 return Ok(None);
             }
             return Ok(Some(ListedChild {
+                identity: None,
                 name: format!("{PARENT}/generated-{cursor}"),
                 cursor: cursor + 1,
             }));
@@ -75,6 +76,7 @@ impl DatasetReader for ScriptedReader {
             .get(usize::try_from(cursor).unwrap_or(usize::MAX))
             .map(|name| {
                 return ListedChild {
+                    identity: None,
                     name: name.clone(),
                     cursor: cursor + 1,
                 };

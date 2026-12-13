@@ -431,6 +431,7 @@ impl DatasetReader for AProbe {
         return match self.children.get(at) {
             None => Ok(None),
             Some((name, _guid)) => Ok(Some(ListedChild {
+                identity: None,
                 name: name.clone(),
                 cursor: cursor + 1,
             })),

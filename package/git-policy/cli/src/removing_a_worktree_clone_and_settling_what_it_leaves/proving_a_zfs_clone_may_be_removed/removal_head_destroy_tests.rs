@@ -735,10 +735,12 @@ impl DatasetReader for ChildCarrier {
         }
         return match cursor {
             0 => Ok(Some(ListedChild {
+                identity: None,
                 name: String::from("tank/wt/fix-flaky-test"),
                 cursor: 1,
             })),
             1 => Ok(Some(ListedChild {
+                identity: None,
                 name: String::from("tank/wt/moved-name"),
                 cursor: 2,
             })),

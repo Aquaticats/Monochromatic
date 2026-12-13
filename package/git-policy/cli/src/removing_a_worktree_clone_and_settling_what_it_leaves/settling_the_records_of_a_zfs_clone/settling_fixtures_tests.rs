@@ -325,6 +325,7 @@ impl DatasetReader for ScriptedProbe {
             return Ok(None);
         };
         return Ok(Some(ListedChild {
+            identity: None,
             name: name.clone(),
             cursor: cursor + 1,
         }));

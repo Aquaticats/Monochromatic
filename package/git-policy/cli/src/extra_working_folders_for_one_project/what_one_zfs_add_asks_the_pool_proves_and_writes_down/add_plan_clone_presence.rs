@@ -184,14 +184,9 @@ impl DatasetReader for OpenedDevice {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return listed === undefined ? undefined : { name: listed.name, cursor: listed.cursor };
+        // return listed === undefined ? undefined : childFromListing(listed);
         // ```
-        return Ok(listed.map(|object| {
-            return ListedChild {
-                name: object.name,
-                cursor: object.cursor,
-            };
-        }));
+        return Ok(listed.map(ListedChild::from));
     }
 }
 
