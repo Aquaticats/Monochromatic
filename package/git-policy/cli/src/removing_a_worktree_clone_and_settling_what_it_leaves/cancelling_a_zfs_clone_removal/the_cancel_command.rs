@@ -235,7 +235,7 @@ impl TheCancelReport {
             None => lines.push(String::from("No new request was written, because the clone's own request already asks for the mount.")),
         }
         lines.push(String::from(
-            "`git monochromatic-git-policy-cli doctor` reads the wrapper's records; its ZFS removal lines are plan step 18's, and this release does not print them yet.",
+            "Run `git monochromatic-git-policy-cli doctor` to check the mount and read `zfs: removal-plan:` and `zfs: blocked-removal:` for any remaining removal records.",
         ));
         return lines;
     }
