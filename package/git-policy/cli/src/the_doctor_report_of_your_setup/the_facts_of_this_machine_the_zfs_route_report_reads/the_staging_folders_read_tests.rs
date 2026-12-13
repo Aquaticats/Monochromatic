@@ -203,7 +203,8 @@ fn no_cache_is_absent_and_no_home_is_unknown() {
     assert_eq!(facts.cache.state, PathState::Absent);
     let mut homeless: TheRoutePlaces = TheRoutePlaces::under(root.as_path());
     homeless.home = None;
-    let homeless_facts: StagingFolderFacts = the_staging_facts(&homeless, AN_ACCOUNT, &healthy_mounts().rows);
+    let homeless_facts: StagingFolderFacts =
+        the_staging_facts(&homeless, AN_ACCOUNT, &healthy_mounts().rows);
     let PathState::Unreadable {
         why,
     } = &homeless_facts.cache.state

@@ -289,7 +289,13 @@ fn a_covered_folder_does_not_hide_a_visible_fault() {
         why: String::from("a mount covers this path"),
     };
     let mut facts = with_folder(hidden);
-    facts.folders.push(folder(STAGING_PREFIX, ACCOUNT, STAGING_FOLDER_MODE, false, true));
+    facts.folders.push(folder(
+        STAGING_PREFIX,
+        ACCOUNT,
+        STAGING_FOLDER_MODE,
+        false,
+        true,
+    ));
     assert!(matches!(
         check_staging_folder(&facts),
         super::CheckOutcome::Finding { field, .. } if field == "name"

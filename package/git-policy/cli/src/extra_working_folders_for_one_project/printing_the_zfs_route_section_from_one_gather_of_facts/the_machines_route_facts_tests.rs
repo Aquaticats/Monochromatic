@@ -412,7 +412,10 @@ fn a_staged_clone_hides_the_folders_permissions_and_entries() {
     let fixture = TheFixturesReaders::made("gather-staged-clone");
     let pool = AScriptedPool::a_healthy_machine();
     let mounts = fixture.the_table_it_wrote();
-    let cache = fixture.places.the_cache_or_why().expect("the fixture's cache");
+    let cache = fixture
+        .places
+        .the_cache_or_why()
+        .expect("the fixture's cache");
     let name = format!("{STAGING_PREFIX}{THE_RECORDED_GUID}");
     let stage = cache.join(&name);
     std::fs::create_dir(&stage).expect("the visible clone root");
@@ -422,27 +425,61 @@ fn a_staged_clone_hides_the_folders_permissions_and_entries() {
     let original = std::fs::read_to_string(table).expect("the mounts under the clone");
     let bare = gathered(&fixture, &pool, &mounts).expect("an uncovered folder");
     assert!(the_route_section(&bare).contains("staging-folder: finding:"));
-    let parent = bare.route.mounts.rows.iter().find(|row| row.mount_point == cache)
+    let parent = bare
+        .route
+        .mounts
+        .rows
+        .iter()
+        .find(|row| row.mount_point == cache)
         .expect("the cache has its own dataset");
     let cache_id = u32::try_from(parent.mount_id).expect("a fixture mount id");
     let bind_id = cache_id + 1;
     let clone_id = bind_id + 1;
     let point = stage.to_str().expect("a fixture path");
-    let bind = mount_row(bind_id, cache_id, &format!("/{name}"), point, "zfs", &parent.source, "");
+    let bind = mount_row(
+        bind_id,
+        cache_id,
+        &format!("/{name}"),
+        point,
+        "zfs",
+        &parent.source,
+        "",
+    );
     let clone = mount_row(clone_id, bind_id, "/", point, "zfs", CLONE_DATASET, "");
     std::fs::write(table, format!("{original}\n{bind}")).expect("the private bind alone");
     let visible = gathered(&fixture, &pool, &mounts).expect("only a self-bind");
     assert!(the_route_section(&visible).contains("staging-folder: finding:"));
-    let other = mount_row(bind_id, cache_id, &format!("/elsewhere/{name}"), point, "zfs", &parent.source, "");
+    let other = mount_row(
+        bind_id,
+        cache_id,
+        &format!("/elsewhere/{name}"),
+        point,
+        "zfs",
+        &parent.source,
+        "",
+    );
     let direct = mount_row(clone_id, cache_id, "/", point, "zfs", CLONE_DATASET, "");
-    for rows in [format!("{clone}\n{bind}"), format!("{bind}\n{clone}"), direct, other] {
+    for rows in [
+        format!("{clone}\n{bind}"),
+        format!("{bind}\n{clone}"),
+        direct,
+        other,
+    ] {
         std::fs::write(table, format!("{original}\n{rows}")).expect("both mount rows");
         let facts = gathered(&fixture, &pool, &mounts).expect("the clone covering the bind");
         let report = the_route_section(&facts);
-        let folder = report.lines().find(|line| line.starts_with("zfs: staging-folder:"))
+        let folder = report
+            .lines()
+            .find(|line| line.starts_with("zfs: staging-folder:"))
             .expect("the staging folder verdict");
-        assert!(folder.contains("unknown:") && folder.contains(point), "a covering mount hides the folder: {folder}");
-        assert!(report.contains("staging-bind-propagation: pass:"), "{report}");
+        assert!(
+            folder.contains("unknown:") && folder.contains(point),
+            "a covering mount hides the folder: {folder}"
+        );
+        assert!(
+            report.contains("staging-bind-propagation: pass:"),
+            "{report}"
+        );
         assert!(!report.contains("bind their own folder"), "{report}");
     }
     assert_eq!(std::fs::read(content).expect("still mounted"), b"visible");

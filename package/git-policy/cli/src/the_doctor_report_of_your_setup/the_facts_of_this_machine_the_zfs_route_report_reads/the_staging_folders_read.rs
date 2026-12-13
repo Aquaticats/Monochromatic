@@ -215,14 +215,18 @@ fn the_staging_names(cache: &std::path::Path) -> Result<Vec<String>, String> {
 /// ```ts
 /// const same = relative(parent.root, row.root) === relative(parent.mountPoint, row.mountPoint);
 /// ```
-fn shows_the_same_folder(row: &MountFacts, parent: &MountFacts) -> bool {
+fn shows_the_same_folder(
+    row: &MountFacts,
+    parent: &MountFacts,
+) -> bool {
     if row.source != parent.source || row.filesystem_type != parent.filesystem_type {
         return false;
     }
     let Ok(relative) = row.mount_point.strip_prefix(&parent.mount_point) else {
         return false;
     };
-    return !relative.as_os_str().is_empty() && row.root.strip_prefix(&parent.root).ok() == Some(relative);
+    return !relative.as_os_str().is_empty()
+        && row.root.strip_prefix(&parent.root).ok() == Some(relative);
 }
 
 /// A clone mounted over a private bind hides the empty staging folder.
