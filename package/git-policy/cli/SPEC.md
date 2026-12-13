@@ -7434,12 +7434,13 @@ Design:
 `doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`.
 The code is `src/removing_a_worktree_clone_and_settling_what_it_leaves/cancelling_a_zfs_clone_removal/`.
 
-A removal whose wrapper was killed after it recorded the unmount,
-or that ran past its deadline,
-leaves a clone unmounted with its plan and its registration standing.
-The project's manual way back is
-`git monochromatic-git-policy-cli cancel-worktree-removal <slot>`:
-one positional slot name from `.claude/worktrees` and no option,
+A removal whose wrapper stopped after publishing an unmount can leave a registered clone without a plan.
+A later event can still unmount it.
+The unforced removal refusal and the doctor's `blocked-removal` finding present cancellation before deletion.
+The caller must wait for the removal and any child it started to exit.
+The manual recovery command is `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`.
+It takes one slot name from `.claude/worktrees`,
+with an optional `--` before the name,
 `--help` printing its usage and exiting `0`,
 a caller mistake exiting `2`,
 and a state that prevents the command exiting `1`.
@@ -7495,8 +7496,8 @@ The set below is the design's never-end set,
 and the read that answers it is the preflight's
 (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_never_end_set.rs`,
 `holder_preflight.rs`'s `plan_the_forced_removal`),
-which no command reaches in this release:
-one half of the never-end set is ended by no count,
+which the removal reaches with two force flags.
+One half of the never-end set is ended by no count,
 which is the command itself,
 every process above the command's own unit,
 and the machine's first process.
@@ -7517,8 +7518,7 @@ What no force count ends in the command and in the child alike is that own half:
   which the kernel prints with a part that climbs out of that namespace's root.
   The machine's first process is in the set by its number.
   A holder in that half refuses the removal where the preflight is read,
-  and with `--force` the word it answers is `caller-protected-holds`.
-  No command reads that refusal in this release.
+  and with `--force --force` the word it answers is `caller-protected-holds`.
   The set's other half is a route in the child's read:
   only a task the kernel lists in the requester's own unit,
   and a task standing in a control group below that unit,

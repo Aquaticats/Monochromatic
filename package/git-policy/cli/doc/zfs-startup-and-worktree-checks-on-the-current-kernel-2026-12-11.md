@@ -1116,6 +1116,50 @@ busy-file refusal and retry also passed on this build.
 The selected suite passed all 1,017 checks.
 The separate Dylint registration failure leaves the closure check open.
 
+## Recover an interrupted removal using the printed command at 2026-12-13T20:49:28+00:00
+
+Codex checked the released `0.6.1-alpha.98` hook and client in the encrypted guest.
+Owner review and the workstation switch remain open.
+
+- The release retained the private mount held by a different account.
+  The root scan identified the process and mount and reported eight incomplete namespace reads.
+  Its snapshot and original mount survived a later parent event.
+  Closing that mount allowed a deliberate removal without force.
+- Two old requests had no staging folder left.
+  One still had a matching temporary file left by the older test build.
+  The released cancellation command restored the clones.
+  The ordinary removals cleared the clones,
+  registrations,
+  origins and staging names.
+  The changed-device control separately preserved its folder and all three recorded files.
+- With delivery stopped in the guest,
+  Codex interrupted only the fixture client after matching the published unmount request to its staging claim.
+  Restarting the daemon let the unmount finish.
+  There was no destruction plan.
+  A new unforced removal refused with exit 1.
+  The published doctor described deletion in this state and omitted the recovery command.
+- Keeping the released handler,
+  Codex tried the client built from `73208a8432` against the same clone.
+  Both messages named the guarded command before the destructive option.
+  The command `git monochromatic-git-policy-cli cancel-worktree-removal -- inspect-after-removal-was-interrupted`
+  restored mount 305.
+  The clone GUID and tracked file matched and Git reported a clean worktree.
+  The ordinary removal then cleared the clone,
+  origin,
+  registration and staging names.
+  The changed-device control returned 1 with its mount in place,
+  both device numbers in the message and all three checksums unchanged.
+- A second mounted checkout blocked the startup gate at `checkout-root`.
+  Removing just the unused fixture mount restored readiness.
+  The handler attached both remaining children with zero refusals,
+  failures or held requests.
+  Codex destroyed the disposable guest and verified an empty guest list.
+
+The Rust tests for `blocked_removal_checks` and `clone_facts_live_reads` also distinguish the compiled waits from a build with no forced removal.
+The live report previously used a fixed answer from before the waits had values.
+Two force flags can stop holders in the caller's session.
+The revision changes the report and preserves the removal decisions.
+
 [event-scope]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [stage-decision]: ../../../../doc/decision/cli-git-zfs-staging-under-cache.md
 [doctor-94]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.94

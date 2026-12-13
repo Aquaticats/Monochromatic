@@ -3245,14 +3245,16 @@ An attempt that destroyed no snapshots says so.
 An unmount that stops during staging can leave a previous removal's plan untouched.
 Check it separately for earlier losses.
 
-`cancel-worktree-removal <slot>`,
-which the record's own sentences and the checks' refusals name,
-is still the manual way back for a removal whose wrapper was killed.
-Plan step 17 built it,
-and this release's management grammar admits it:
-`git monochromatic-git-policy-cli cancel-worktree-removal <slot>` cancels one removal,
-prints its usage and exits 0 for `--help`,
-and answers the caller's own status for a mistake in the words.
+When a removal was interrupted,
+wait for the removal and any child processes it started to exit.
+To inspect the files before deciding whether to remove them,
+use the slot name alone in the original checkout.
+For a worktree at `.claude/worktrees/topic`,
+run `git monochromatic-git-policy-cli cancel-worktree-removal -- topic`.
+The `--` lets a slot beginning with a dash be read as a name.
+The command checks the records before requesting a mount.
+It reports any snapshots already destroyed and cannot restore them.
+Use `--help` for the argument syntax.
 A slot no removal has touched refuses with the command's own sentence and exit 2.
 A refusal before cancellation starts leaves the clone and its records alone.
 When the staging record is the only possible evidence of a removal,
@@ -3263,7 +3265,7 @@ If either name is a link or a pipe,
 leave it in place and inspect how the path changed.
 A failure during staging cleanup can return exit 1 with the clone already back at its slot.
 Check the mount with `findmnt --mountpoint .claude/worktrees/<slot>`
-and the staging report with `git monochromatic-git-policy-cli doctor`.
+and read `zfs: staging-claims:` and `zfs: staging-folder:` in `git monochromatic-git-policy-cli doctor`.
 If the mount table cannot be read in full,
 cleanup keeps the folder and records.
 Check the reported error before retrying.
@@ -3292,10 +3294,10 @@ and its value is 1,000 ms with a pause of one millisecond between two asks,
 measured on a guest against a real pool and cited beside it in `forced_arm_numbers.rs`;
 a destroy that has still met a holder when the bound passes stops the removal with a sentence that says
 `holder-still-holds` and the pool's own words.
-With `--force`,
-a removal ends the holders other than the process it runs in,
-and other than the processes no force count ends,
-which are the command itself,
+With one `--force` a removal can discard unchecked changes but does not stop holders.
+With `--force --force`,
+a removal can stop holders including the shell that launched the command.
+It spares the command itself,
 the machine's first process,
 and the account's own user manager with every control group above the command's own unit,
 through `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_act_the_removal_asks_for.rs`:
