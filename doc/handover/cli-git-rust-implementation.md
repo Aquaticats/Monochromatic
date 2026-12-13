@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## Start here for the wrapper and shadows at 2026-12-13T15:36:40+00:00
+## Start here for the wrapper and shadows at 2026-12-13T16:14:53+00:00
 
 Codex checked the installed tools and the source changes with contributions from Pi on DeepSeek.
 This is a working handover.
@@ -61,15 +61,20 @@ Owner review remains open.
   One required a focused rerun with the shared test synchronized across the four packages.
   The 30 default exclusions include child helpers and a manual measurement.
   Keep a matching checkout including the sibling shadows for replay on a host with delegated control groups.
-- Continue the [compiler cache check][compiler-cache] on fresh installs.
-  Compare with the grouped reader on its own,
-  including a control with explicit build settings.
-  The measured CPU saving is worth pursuing.
-  A blanket environment override hid a real configuration error.
-  Follow the [performance decision][judgment] when weighing the remaining risks.
+- The [compiler cache check][compiler-cache] is now in source for explicit frozen installs.
+  At `8847e0cd20` the release archive passed 50 selected tests under the workstation user manager.
+  Across 44 cold roots with default settings,
+  rustc starts fell from 132 to one.
+  Elapsed time was 0.8688 of the grouped reader (0.8354 to 0.8930).
+  The repeat was 1.0060 (0.9364 to 1.0746).
+  The configured warm workstation showed no measurable gain.
+  Keep the project settings and the [failed-check diagnostic][frozen-error].
+  A forced override concealed a real configuration error.
+  Under the [performance decision][judgment] Codex accepted a private folder left behind by a killed process.
+  No later install uses it.
 - No release is running for this batch.
   Keep the source changes together under [the release timing rule](../../AGENTS.md#when-to-release).
-  The [OVH cluster][compute] was empty at 2026-12-13T15:33:04+00:00.
+  At 2026-12-13T16:11:29+00:00 the [OVH cluster][compute] had no worker pools, nodes or persistent claims.
   The [Dylint failure][dylint-blocker] is separate from the passing Clippy check.
 
 [judgment]: ../decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md
@@ -78,6 +83,7 @@ Owner review remains open.
   ../../package/cargo-shadow/cli/doc/reading-a-group-of-base-lockfiles-during-cargo-install-and-update-2026-12-13.md
 [compiler-cache]:
   ../../package/cargo-shadow/cli/doc/the-cost-of-asking-rustc-for-its-version-in-a-frozen-install-2026-12-13.md
+[frozen-error]: ../troubleshooting/cargo-shadow-reports-a-configuration-failure-as-stale-lockfiles.md
 [dylint-blocker]: ../troubleshooting/dylint-linting-call-to-declare-lint-misses-the-trailing-comma.md
 [lost-retry]: ../decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md
 [private-loss]: ../troubleshooting/git-zfs-removal-deletes-snapshots-while-a-private-copy-is-mounted.md
