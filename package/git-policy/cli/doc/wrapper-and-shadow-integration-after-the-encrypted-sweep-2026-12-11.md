@@ -1,5 +1,34 @@
 # Git wrapper and shadow integration on 2026-12-11T16:05:28-05:00
 
+## Verify the published first observation change at 2026-12-13T14:34:40+00:00
+
+Codex checked the signed release commit `7c4c933686` and
+[the GitHub release of 0.6.1-alpha.97][git-observation].
+The release workflow started before the project adopted [the release timing rule][when-release].
+A successful `gpc-publish-crate` job can skip publication.
+The release log confirmed that this alpha skipped crates.io.
+Both GNU Linux archives passed their native smoke steps,
+the published checksums and the GitHub attestations for the source commit and `cargo-publish.yml`.
+The lock entry in `dcb453778d` matched the output of the resolver in a clean checkout byte for byte.
+The working checkout kept its separate `rumdl` change.
+The global and repository installs each replaced one tool with no failures.
+Both commands reported the published version and their executable bytes matched the x86-64 download.
+
+In the guest with 4,097 children,
+Codex repeated all six orders with the two published Git wrappers.
+The `.97` executable took 0.621 times as long as `.96` (0.619 to 0.644).
+Repeating `.96` gave 1.002 (0.991 to 1.026).
+The charged time ratio was 0.617 (0.615 to 0.640) against 1.003 (0.990 to 1.027) for the repeat.
+Both listed children with 4,097 calls and the separate statistics calls fell from 4,101 to five.
+The result digest matched the candidate comparison across all 4,096 reached entries.
+The mount ID and the external records stayed unchanged.
+This was a manual event in a disposable guest.
+It did not change the workstation's root handler or mount policy.
+Owner review remains open.
+
+[git-observation]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.97
+[when-release]: ../../../../AGENTS.md#when-to-release
+
 ## Use the first observation returned by OpenZFS at 2026-12-13T14:20:30+00:00
 
 Codex compared the installed `0.6.1-alpha.96` wrapper with the optimized build from `e3af42e5e0`.
