@@ -560,6 +560,38 @@ The provider's invoice determines the charge.
 
 [conflicting-holder]: ../troubleshooting/git-lock-record-cleanup-stays-on-the-same-files.md
 
+## Check queued jobs and private file creation at 2026-12-13T04:24:34+00:00
+
+Codex recorded this run for owner review.
+The cost is an estimate.
+
+- The free cluster in BHS5 gained a `c3-32` pool for the Git wrapper at 2026-12-13T03:34:43.881+00:00.
+  The same worker ran the checks for the lock directory,
+  the failed jobs and the permissions of the files the root service publishes.
+  It also ran the controls with the guards removed.
+- The container passed all 792 tests in the selection that included the process namespace checks.
+  The 123 executable tests reported success but acknowledged the absence of the tracer for 74 controls.
+  Codex ran those on the workstation and repaired a counter that missed paths relative to a directory descriptor.
+- Another selection passed 1,980 of 2,051 tests.
+  The workstation ran the 71 failures again with access to the facilities they exercised.
+  The signing case needed the test key rule in the [AppArmor record][worker-key].
+  The worker also reproduced the two mask failures using a private creation mask in a child process.
+  After the change it passed 92 selected tests and Clippy with and without the test switches.
+  See the [Git checks][worker-git-tests] for the limits of these selections.
+- Job `wrapper-package-tests` succeeded.
+  Codex checked the namespace identity,
+  requested removal at 2026-12-13T04:23:20.410+00:00 and verified its absence and no other workloads on the node.
+  OVH accepted the pool deletion at 2026-12-13T04:23:32.371+00:00.
+  At 2026-12-13T04:24:34.064+00:00 the cluster was ready with zero nodes and zero pools.
+  Codex removed the temporary credentials and allocation records and checked their absence.
+
+The 2,990.183 second interval at CAD 0.68164 per hour gives an upper estimate of CAD 0.5662.
+The running estimate is CAD 12.2690 before tax.
+The provider's invoice determines the charge.
+
+[worker-key]: ../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
+[worker-git-tests]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
