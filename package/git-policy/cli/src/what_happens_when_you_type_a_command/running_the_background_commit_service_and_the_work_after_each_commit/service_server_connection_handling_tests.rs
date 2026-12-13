@@ -69,7 +69,7 @@ const CONTROL_PLACES: usize = 2;
 /// What a connection of a control shares,
 /// and the end where the landing thread would read its queue.
 fn shared_in(name: &str) -> (ConnectionShared, UnboundedReceiver<Job>) {
-    let journal: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
+    let journal: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name);
     let (queue, jobs) = unbounded_channel::<Job>();
     let (work, _wakes) = unbounded_channel::<Wake>();
     let board: Arc<LandingBoard> = LandingBoard::new(journal, Duration::from_secs(60));
@@ -843,7 +843,7 @@ fn with_threads_a_commit_naming_another_worktree_is_rejected() {
 #[test]
 fn a_question_for_a_drawn_shadow_is_answered_while_the_landing_thread_holds_a_batch() {
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("connection-shadow-answer");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("connection-shadow-answer");
     let git_dir: PathBuf = root.join("gitdir");
     let drawn: PathBuf =
         crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::drawn_root_for(root.as_path(), git_dir.as_path())

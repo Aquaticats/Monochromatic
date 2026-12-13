@@ -281,7 +281,7 @@ fn every_command_says_which_commit_is_held() {
 fn a_batchs_programs_are_held_against_the_record_its_commit_becomes() {
     use std::ffi::OsString;
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("service-land-owed-push-programs");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("service-land-owed-push-programs");
     let repo: PathBuf =
         crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
@@ -350,7 +350,7 @@ fn a_batchs_programs_are_held_against_the_record_its_commit_becomes() {
 #[test]
 fn a_batchs_hold_names_the_command_that_will_decide_the_checks() {
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("service-land-owed-push-holder");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("service-land-owed-push-holder");
     let repo: PathBuf =
         crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
@@ -424,7 +424,7 @@ fn a_batchs_hold_names_the_command_that_will_decide_the_checks() {
 fn a_batch_that_never_lands_gives_back_the_values_held_against_its_pushes() {
     use std::ffi::OsString;
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("service-land-owed-push-programs-dropped");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("service-land-owed-push-programs-dropped");
     let repo: PathBuf =
         crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");

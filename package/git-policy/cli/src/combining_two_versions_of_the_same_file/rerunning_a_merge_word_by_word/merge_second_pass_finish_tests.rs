@@ -113,7 +113,7 @@ fn pick_options_are_read() {
 /// a missing file is nothing.
 #[test]
 fn the_saved_options_of_a_sequence_are_read() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("finish-saved-opts");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("finish-saved-opts");
     std::fs::create_dir_all(root.join("sequencer")).expect("directory");
     assert_eq!(saved_pick_stops(root.as_path()), None);
     std::fs::write(
@@ -188,7 +188,7 @@ fn the_default_of_the_merge_editor_follows_git() {
 /// and not at the plain commands.
 #[test]
 fn a_todo_list_asks_for_an_editor_only_where_a_message_is_edited() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("finish-todo");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("finish-todo");
     std::fs::create_dir_all(root.join("rebase-merge")).expect("directory");
     let todo = |text: &str| -> bool {
         std::fs::write(root.join("rebase-merge/git-rebase-todo"), text).expect("the todo list");
@@ -251,7 +251,7 @@ fn autostash_is_a_known_option_of_merge_and_pull() {
 /// which held the finish of every rebase in such a repository before the list was read as a plain file.
 #[test]
 fn a_todo_list_that_is_a_named_pipe_asks_for_no_editor_at_once() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("finish-todo-named-pipe");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("finish-todo-named-pipe");
     std::fs::create_dir_all(root.join("rebase-merge")).expect("directory");
     let list: PathBuf = root.join("rebase-merge/git-rebase-todo");
     crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(

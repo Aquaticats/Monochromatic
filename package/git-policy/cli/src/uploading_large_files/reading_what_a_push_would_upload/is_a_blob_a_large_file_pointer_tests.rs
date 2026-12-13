@@ -242,7 +242,7 @@ fn the_port_agrees_with_the_real_decoder() {
     let Some(program) = real_git_lfs() else {
         return;
     };
-    let root = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("lfs-pointer-oracle");
+    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("lfs-pointer-oracle");
     let canonical: String = pointer("9");
     let big_padding: String = format!("{}{}", "\n".repeat(BLOB_SIZE_CUTOFF), canonical);
     let cases: Vec<Vec<u8>> = vec![

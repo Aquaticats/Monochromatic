@@ -176,7 +176,7 @@ fn a_plan_of_a_branch_that_moved_names_the_newest_record() {
 /// so a round's replay of that forget cannot reach the journal after a later round planned the branch again.
 #[test]
 fn a_forget_drops_the_branch_from_the_list_and_the_worker_takes_its_file() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("retry-forget-older");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("retry-forget-older");
     let here: &Path = Path::new("/srv/repo/.git");
     let main: StoredPlan = StoredPlan {
         git_dir: here.to_path_buf(),
@@ -239,7 +239,7 @@ fn a_forget_drops_the_branch_from_the_list_and_the_worker_takes_its_file() {
 #[test]
 fn a_forget_applied_after_a_later_plan_leaves_that_plan_on_disk() {
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("retry-forget-after-later-plan");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("retry-forget-after-later-plan");
     let here: &Path = Path::new("/srv/repo/.git");
     let branch: &str = "refs/heads/main";
     let later: StoredPlan = StoredPlan {
@@ -286,7 +286,7 @@ fn a_forget_applied_after_a_later_plan_leaves_that_plan_on_disk() {
 fn a_journal_read_that_came_to_nothing_is_owed_again_after_a_longer_pause() {
     // The first pause the control sets, so every later pause is that one doubled and nothing else.
     let first: Duration = Duration::from_secs(2);
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("retry-restore-pause");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("retry-restore-pause");
     let mut retries: PushRetries = PushRetries::unread(first, root.as_path());
     assert_eq!(
         retries.plans(),

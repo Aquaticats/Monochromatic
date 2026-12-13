@@ -968,7 +968,7 @@ fn every_branch_a_file_is_placed_by_answers_with_its_library() {
 fn a_decided_row_places_a_file_by_the_place_it_sends_it_to_as_well_as_by_its_path() {
     // A fixture crate folder, whose one decided row file this reading opens.
     let crate_folder: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-guard-decided-rows");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-decided-rows");
     let row_folder: PathBuf = crate_folder.join(THE_DECIDED_ROWS);
     std::fs::create_dir_all(row_folder.as_path()).expect("the fixture's decided rows folder");
     // One row, whose path and whose destination are two different places.
@@ -1039,7 +1039,7 @@ fn a_decided_row_places_a_file_by_the_place_it_sends_it_to_as_well_as_by_its_pat
 fn a_file_with_both_a_decided_row_and_a_split_rule_match_is_placed_where_the_mover_places_it() {
     // A fixture crate folder holding the decided row this file also has.
     let crate_folder: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-guard-decided-and-split");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-decided-and-split");
     let row_folder: PathBuf = crate_folder.join(THE_DECIDED_ROWS);
     std::fs::create_dir_all(row_folder.as_path()).expect("the fixture's decided rows folder");
     std::fs::write(

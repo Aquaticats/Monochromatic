@@ -1481,7 +1481,7 @@ fn the_act<'a>(common: &'a Path) -> TheActTheArmMakes<'a> {
 /// The folder one control's act is asked over,
 /// which the act names and never writes.
 fn a_fixture_folder(name: &str) -> PathBuf {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name);
     return root;
 }
 

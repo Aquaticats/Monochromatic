@@ -1166,7 +1166,7 @@ fn every_listed_file_is_a_release_source() {
 #[test]
 fn the_scan_finds_a_planted_operand_and_passes_a_built_one() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-guard-command-operands");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-command-operands");
     crate::checking_the_source_tree_against_the_rules::source_scan_tests::write_tree(
         root.as_path(),
         &[
@@ -1214,7 +1214,7 @@ fn the_scan_finds_a_planted_operand_and_passes_a_built_one() {
 #[test]
 fn the_scan_finds_a_program_word_printed_bare_and_passes_a_quoted_one() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-guard-command-program-word");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-command-program-word");
     crate::checking_the_source_tree_against_the_rules::source_scan_tests::write_tree(
         root.as_path(),
         &[
@@ -1257,7 +1257,7 @@ fn the_scan_finds_a_program_word_printed_bare_and_passes_a_quoted_one() {
 #[test]
 fn a_file_that_prints_more_than_the_list_gives_is_a_finding() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-guard-command-operands-count");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-command-operands-count");
     crate::checking_the_source_tree_against_the_rules::source_scan_tests::write_tree(
         root.as_path(),
         &[(

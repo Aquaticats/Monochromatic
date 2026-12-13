@@ -177,7 +177,7 @@ fn btrfs_each_condition_that_rules_a_source_out_is_refused_with_its_reason() {
 /// and one that is gone is nothing.
 #[test]
 fn a_nested_worktree_reached_through_a_link_is_found() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-nested-link");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-nested-link");
     let real: PathBuf = std::fs::canonicalize(root.as_path()).expect("canonical");
     std::fs::create_dir_all(real.join("moved/wt")).expect("moved");
     std::os::unix::fs::symlink(real.join("moved"), real.join("group")).expect("link");
@@ -248,7 +248,7 @@ fn btrfs_a_nested_worktree_registered_before_the_move_behind_a_link_is_found() {
 /// a real edit is listed with its path.
 #[test]
 fn changed_paths_lists_nothing_for_files_the_stat_data_cannot_vouch_for_and_one_path_for_an_edit() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("changed-paths-empty");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("changed-paths-empty");
     let repo: PathBuf = repository(root.as_path(), "repo");
     tracked(repo.as_path(), "shared.txt", b"first\n");
     commit_all(repo.as_path(), "first");
@@ -294,7 +294,7 @@ fn changed_paths_lists_nothing_for_files_the_stat_data_cannot_vouch_for_and_one_
 #[test]
 fn changed_paths_notices_an_untracked_deep_attributes_file_under_literal_pathspec_mode() {
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("changed-paths-literal-mode");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("changed-paths-literal-mode");
     let repo: PathBuf = repository(root.as_path(), "repo");
     tracked(repo.as_path(), "top.txt", b"top\n");
     commit_all(repo.as_path(), "first");
@@ -320,7 +320,7 @@ fn changed_paths_notices_an_untracked_deep_attributes_file_under_literal_pathspe
 /// so the person can read the same error.
 #[test]
 fn changed_paths_names_the_run_the_exit_code_and_what_git_said_when_git_fails() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("changed-paths-failure");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("changed-paths-failure");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let stub: PathBuf = root.join("failing-git");
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(

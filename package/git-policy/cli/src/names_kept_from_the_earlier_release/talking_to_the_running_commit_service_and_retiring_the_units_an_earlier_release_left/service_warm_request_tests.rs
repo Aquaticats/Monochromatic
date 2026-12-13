@@ -210,7 +210,7 @@ fn a_service_is_told_by_its_start_arguments_and_its_instance() {
 /// and one that cannot be read says no.
 #[test]
 fn an_empty_or_missing_process_table_says_no() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("warm-proc-table");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("warm-proc-table");
     assert!(!service_process_runs("abc", root.as_path()));
     assert!(!service_process_runs("abc", root.join("nothing").as_path()));
     let own: PathBuf = root.join("4242");
@@ -232,7 +232,7 @@ fn an_empty_or_missing_process_table_says_no() {
 ///  `WARM_SCAN_CEILING`).
 #[test]
 fn a_look_whose_read_never_answers_gives_the_request_up_at_its_ceiling() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("warm-scan-held");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("warm-scan-held");
     let process: PathBuf = root.join("4242");
     std::fs::create_dir_all(process.as_path()).expect("a process folder");
     a_command_line_nothing_writes(process.join("cmdline").as_path());

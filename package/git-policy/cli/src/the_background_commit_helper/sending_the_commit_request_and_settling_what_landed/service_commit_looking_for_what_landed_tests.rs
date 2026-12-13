@@ -21,7 +21,7 @@ const ID: &str = "0d1e2f3a-4b5c-6d7e-8f90-a1b2c3d4e5f6";
 
 /// A journal folder of this control's own.
 fn a_journal(label: &str) -> PathBuf {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(label);
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(label);
     let journal: PathBuf = root.join("journal");
     std::fs::create_dir_all(&journal).expect("journal");
     return journal;
@@ -116,7 +116,7 @@ fn a_finished_batch_names_the_commit_the_request_became() {
 #[test]
 fn an_open_batch_names_the_commit_the_branch_holds() {
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("looking-open-on-the-branch");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("looking-open-on-the-branch");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let before: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
     git(
@@ -160,7 +160,7 @@ fn an_open_batch_names_the_commit_the_branch_holds() {
 /// The audit saw the commit land seconds after the client gave up.
 #[test]
 fn an_open_batch_is_looked_at_until_its_branch_moves() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("looking-open-later");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("looking-open-later");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let before: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
     git(
@@ -267,7 +267,7 @@ fn a_look_with_no_journal_says_nothing() {
 /// `<state>/monochromatic-git-policy-cli/service/<instance>`.
 #[test]
 fn the_journal_of_a_request_is_the_folder_the_unit_gives_it() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("looking-journal-path");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("looking-journal-path");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let mut request: CommitRequest = a_request_of(&repo);
     request.git_dir = repo.join(".git");

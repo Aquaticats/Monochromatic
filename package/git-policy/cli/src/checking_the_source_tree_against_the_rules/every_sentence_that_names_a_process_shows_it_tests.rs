@@ -649,7 +649,7 @@ fn no_release_sentence_interpolates_a_name_another_program_chose_without_the_esc
 #[test]
 fn the_scan_finds_a_planted_sentence_that_does_not_show_its_name() {
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-guard-process-names");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-process-names");
     write_tree(
         root.as_path(),
         &[
@@ -700,7 +700,7 @@ fn the_scan_finds_a_planted_sentence_that_does_not_show_its_name() {
 #[test]
 fn a_sentence_that_binds_a_name_to_a_local_of_another_spelling_is_not_seen() {
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-guard-process-name-locals");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-process-name-locals");
     write_tree(
         root.as_path(),
         &[

@@ -136,7 +136,7 @@ impl EntryReader for ScriptedEntry {
 /// One fixture folder holding a checkout path,
 /// removed however the control ends.
 fn a_fixture_holding_a_checkout(name: &str) -> PathBuf {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
         format!("sweep-covered-entry-{name}").as_str(),
     );
     let checkout: PathBuf = root.join("home").join("checkout");

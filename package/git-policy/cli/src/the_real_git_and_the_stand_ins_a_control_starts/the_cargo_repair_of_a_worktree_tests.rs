@@ -389,7 +389,7 @@ pub(crate) fn metadata_of(
 /// ```
 #[test]
 fn a_worktree_with_no_build_directory_of_its_own_runs_no_clean() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("cargo-repair-no-clean");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("cargo-repair-no-clean");
     let worktree: PathBuf = root.join("worktree");
     let package: PathBuf = worktree.join("package/tiny");
     let source: PathBuf = root.join("source");
@@ -539,7 +539,7 @@ fn the_clean_names_every_member_and_stays_offline() {
 #[test]
 fn metadata_that_was_cut_is_not_parsed() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("cargo-metadata-cut");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("cargo-metadata-cut");
     let cargo: std::path::PathBuf = root.join("cargo");
     let too_much: usize = monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::STEP_OUTPUT_LIMIT + 1024;
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(

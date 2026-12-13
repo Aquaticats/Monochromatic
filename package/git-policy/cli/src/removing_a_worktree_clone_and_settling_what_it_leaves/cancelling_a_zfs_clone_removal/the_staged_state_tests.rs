@@ -21,11 +21,11 @@ use super::{
     LiveTheStagedFolder,
     StagedSettlement,
     TheStagedFolder,
-    staging_record_name,
     of_the_cleanup,
+    staging_record_name,
 };
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup::CleanupOutcome;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 
 #[test]
 fn only_a_kept_folder_is_retained() {

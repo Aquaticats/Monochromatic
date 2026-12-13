@@ -389,7 +389,7 @@ fn a_program_that_cannot_start_is_a_start_failure() {
 #[test]
 fn a_child_released_late_is_swept_and_its_lock_stays_named() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("sweep-after-exit");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("sweep-after-exit");
     let heads: std::path::PathBuf = root.join(".git").join("refs").join("heads");
     std::fs::create_dir_all(heads.as_path()).expect("ref directory");
     let lock: std::path::PathBuf = heads.join("late.lock");
@@ -475,7 +475,7 @@ const SWEEP_CONTROL_CHILD_DEADLINE: Duration = Duration::from_secs(
 #[test]
 fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("sweep-lingering-member");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("sweep-lingering-member");
     let heads: std::path::PathBuf = root.join(".git").join("refs").join("heads");
     std::fs::create_dir_all(heads.as_path()).expect("ref directory");
     let lock: std::path::PathBuf = heads.join("lingering.lock");
@@ -623,7 +623,7 @@ fn a_push_that_keeps_printing_past_the_cap_is_stopped_by_the_flood_look() {
 fn an_ended_push_over_the_cap_keeps_its_status_and_says_its_output_was_cut() {
     use std::os::unix::process::ExitStatusExt;
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("bounded-push-ended-over-cap");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("bounded-push-ended-over-cap");
     let path: std::path::PathBuf = root.join("output.txt");
     let cap: usize = usize::try_from(MAX_PUSH_OUTPUT).expect("a cap");
     let line: String = format!("{}\n", "x".repeat(4095));
@@ -1044,7 +1044,7 @@ fn the_words_of_a_wait_name_the_program_once() {
 /// ```
 #[test]
 fn a_capped_output_keeps_whole_lines_and_says_it_was_cut() {
-    let root = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("bounded-push-capped-output");
+    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("bounded-push-capped-output");
     let path: std::path::PathBuf = root.join("output.txt");
     let secret: &str = "plantedsecretpassword";
     let url: String = format!("https://user:{secret}@lfs.example.invalid/objects/batch");

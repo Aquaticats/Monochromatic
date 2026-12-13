@@ -1870,7 +1870,7 @@ fn a_rollback_empties_a_subvolume_that_holds_read_only_directories() {
 #[test]
 fn subvolumes_nested_several_levels_deep_are_destroyed_deepest_first() {
     let platform: Recording = recording(false);
-    let parent: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("rollback-deep-nesting");
+    let parent: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("rollback-deep-nesting");
     let top: PathBuf = parent.join("top");
     platform.create_subvolume(top.as_path()).expect("top");
     platform

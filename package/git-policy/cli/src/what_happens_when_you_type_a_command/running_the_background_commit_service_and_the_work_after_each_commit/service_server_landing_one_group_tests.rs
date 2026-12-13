@@ -211,7 +211,7 @@ fn the_line_for_a_request_whose_record_cannot_be_written_names_the_operating_sys
     //       two controls never share one folder.
     // Why:  the journal and the records of one group are the control's own, and a second control's would collide.
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("landing-one-group-admission-refused");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("landing-one-group-admission-refused");
     let journal: PathBuf = root.join("journal");
     // What: `&journal` lends the path to the call, which reads it and keeps nothing.
     // Why:  the folder has to exist before the board makes its `busy` folder inside it.

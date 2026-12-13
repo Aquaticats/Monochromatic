@@ -79,7 +79,7 @@ impl Fixture {
     /// named so two controls of one process never share it.
     fn new(name: &str) -> Self {
         return Fixture {
-            path: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(
+            path: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
                 format!("sweep-configuration-{name}").as_str(),
             ),
         };

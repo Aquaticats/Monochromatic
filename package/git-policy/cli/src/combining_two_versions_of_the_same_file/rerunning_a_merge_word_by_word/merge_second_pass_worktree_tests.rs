@@ -220,7 +220,7 @@ fn the_closing_words_say_whether_a_conflict_remains() {
 #[test]
 fn the_ending_command_is_the_one_the_state_files_name() {
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("second-pass-ending-command");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("second-pass-ending-command");
     let git_dir: PathBuf = root.join("git");
     std::fs::create_dir_all(git_dir.join("rebase-merge")).expect("the rebase state");
     assert_eq!(

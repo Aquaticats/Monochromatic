@@ -110,7 +110,7 @@ fn the_read_was_reached(reached: tokio::sync::oneshot::Receiver<()>) -> Option<b
 #[test]
 fn a_read_that_gives_no_answer_within_its_ceiling_leaves_both_directories_and_reads_them_again() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("journal-restore-held");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("journal-restore-held");
     let plan: std::path::PathBuf = root.join("push-retries");
     let watch: std::path::PathBuf = root.join("watched");
     std::fs::create_dir_all(plan.as_path()).expect("the plan's directory");
@@ -231,7 +231,7 @@ fn a_read_that_gives_no_answer_within_its_ceiling_leaves_both_directories_and_re
 #[test]
 fn a_journal_a_service_could_not_list_at_its_start_is_read_again_and_tried() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("journal-restore-read-again");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("journal-restore-read-again");
     let plan: std::path::PathBuf = root.join("push-retries");
     let watch: std::path::PathBuf = root.join("watched");
     std::fs::create_dir_all(plan.as_path()).expect("the plan's directory");
@@ -335,7 +335,7 @@ fn a_journal_a_service_could_not_list_at_its_start_is_read_again_and_tried() {
 #[test]
 fn a_pipe_at_a_plans_name_is_answered_at_once_and_left_alone() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("journal-restored-at-start");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("journal-restored-at-start");
     let plan: std::path::PathBuf = root.join("push-retries");
     let watch: std::path::PathBuf = root.join("watched");
     std::fs::create_dir_all(plan.as_path()).expect("the plan's directory");

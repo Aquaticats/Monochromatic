@@ -53,7 +53,7 @@ fn a_bad_delta_is_refused() {
 /// An index with a bad magic or a short size is refused without panicking.
 #[test]
 fn a_bad_index_is_refused() {
-    let root = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("repo-read-pack-bad");
+    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("repo-read-pack-bad");
     let index = root.join("pack-x.idx");
     std::fs::write(&index, b"not an index").expect("write");
     std::fs::write(root.join("pack-x.pack"), b"PACK").expect("write");
@@ -134,7 +134,7 @@ fn packed_repository(root: &std::path::Path) -> (std::path::PathBuf, Vec<Vec<u8>
 /// so a name the pack does not hold costs one read.
 #[test]
 fn a_lookup_reads_the_index_a_few_times() {
-    let root = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("repo-read-pack-reads");
+    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("repo-read-pack-reads");
     let (index, names) = packed_repository(root.as_path());
     let pack = Pack::open(index.as_path(), 20).expect("pack");
     let opened = pack.index_reads();
@@ -189,7 +189,7 @@ fn a_lookup_reads_the_index_a_few_times() {
 /// and each open used to read the table in 256 pieces of four bytes.
 #[test]
 fn opening_a_pack_reads_its_index_a_few_times() {
-    let root = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("repo-read-pack-open");
+    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("repo-read-pack-open");
     let (index, _names) = packed_repository(root.as_path());
     let pack = Pack::open(index.as_path(), 20).expect("pack");
     // Positive control: the counter counts what the open read, so an open that read the table piece by piece is seen.

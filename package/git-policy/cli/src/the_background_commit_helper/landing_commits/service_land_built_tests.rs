@@ -487,7 +487,7 @@ fn a_replacement_object_sends_the_parents_to_cat_file_and_the_objects_to_rev_lis
 /// A world over a SHA-256 repository,
 /// which the object names of 64 hexadecimal digits tell from a SHA-1 one.
 fn sha256_world(name: &str) -> (World, PathBuf) {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name);
     let repo: PathBuf = root.join("repo");
     std::fs::create_dir(&repo).expect("repository directory");
     git(

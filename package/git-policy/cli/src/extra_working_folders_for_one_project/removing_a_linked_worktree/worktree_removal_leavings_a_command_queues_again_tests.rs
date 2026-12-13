@@ -604,7 +604,7 @@ fn eight_commands_at_once_with_one_attempt_left_queue_the_delete_once() {
 /// ```
 #[test]
 fn a_repository_in_which_no_removal_left_anything_says_nothing() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("leaving-none");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("leaving-none");
     let common: PathBuf = root.join("common");
     std::fs::create_dir(common.as_path()).expect("common");
     let answer: Leavings = queue_the_leavings_a_record_no_longer_names(common.as_path());

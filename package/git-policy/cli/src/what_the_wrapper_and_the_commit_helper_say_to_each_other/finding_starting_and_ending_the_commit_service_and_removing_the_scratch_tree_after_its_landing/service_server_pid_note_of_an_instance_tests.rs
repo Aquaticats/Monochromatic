@@ -136,7 +136,7 @@ fn own_birth() -> Option<String> {
 /// ```
 #[test]
 fn the_note_names_the_process_that_wrote_it() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("pid-note-written");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("pid-note-written");
     let note: PathBuf = path(root.as_path(), INSTANCE);
     write(note.as_path(), own_pid()).expect("the note is written");
     let written: ServerProcess = read(note.as_path()).expect("the note reads back");
@@ -192,7 +192,7 @@ fn the_note_names_the_process_that_wrote_it() {
 /// ```
 #[test]
 fn a_note_with_another_birth_names_nothing() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("pid-note-reused");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("pid-note-reused");
     let note: PathBuf = path(root.as_path(), INSTANCE);
     let note_of_another_birth: String = format!("{} linux:000000\n", own_pid());
     std::fs::write(note.as_path(), note_of_another_birth).expect("a note of another birth");
@@ -254,7 +254,7 @@ fn text_that_is_not_a_note_names_nothing() {
 /// ```
 #[test]
 fn two_writes_of_one_note_at_once_both_succeed() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("pid-note-two-writers");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("pid-note-two-writers");
     let note: PathBuf = path(root.as_path(), INSTANCE);
     // What: `0..WRITE_ROUNDS` is a counted loop over the rounds, and `WRITE_ROUNDS` says how many pairs of writes meet.
     // Why: one pair can meet by chance in an order where both succeed; several rounds make the meeting the state of the test.

@@ -225,7 +225,7 @@ fn btrfs_a_recorded_destroy_is_finished_when_a_pool_a_killed_clear_left_is_the_o
 ///  which is what a record of a running removal must say.
 #[test]
 fn a_record_left_by_an_earlier_removal_is_replaced_and_never_read_as_this_removals_proof() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("recorded-destroy-stale");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("recorded-destroy-stale");
     let common_dir: PathBuf = root.join("common");
     let admin: PathBuf = common_dir.join("worktrees/wt");
     std::fs::create_dir_all(admin.as_path()).expect("the registration");
@@ -529,7 +529,7 @@ fn btrfs_a_removal_killed_after_the_mark_is_finished_by_the_next_command() {
 /// ```
 #[test]
 fn the_finish_leaves_the_staging_file_of_a_record_where_it_stands() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("recorded-destroy-staging-file");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("recorded-destroy-staging-file");
     let common_dir: PathBuf = root.join("common");
     let admin: PathBuf = common_dir.join("worktrees/wt");
     std::fs::create_dir_all(admin.as_path()).expect("the registration");
@@ -595,7 +595,7 @@ fn the_finish_leaves_the_staging_file_of_a_record_where_it_stands() {
 /// ```
 #[test]
 fn a_published_record_that_is_no_destroy_record_is_still_answered_and_still_forgotten() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("recorded-destroy-broken-record");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("recorded-destroy-broken-record");
     let common_dir: PathBuf = root.join("common");
     let folder: PathBuf = common_dir.join(RECORD_FOLDER);
     std::fs::create_dir_all(folder.as_path()).expect("the records' folder");

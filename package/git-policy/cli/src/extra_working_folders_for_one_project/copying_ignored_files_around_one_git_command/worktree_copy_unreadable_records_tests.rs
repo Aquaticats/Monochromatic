@@ -56,7 +56,7 @@ use std::path::{
 /// private to this account like every item of a copy.
 fn scratch(name: &str) -> PathBuf {
     let base: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix("unreadable", name);
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix("unreadable", name);
     std::fs::remove_dir_all(base.join("common").as_path()).ok();
     std::fs::create_dir_all(base.join("common").as_path()).expect("common directory");
     std::fs::create_dir_all(base.join("worktrees").as_path()).expect("worktree parents");

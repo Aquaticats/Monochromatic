@@ -113,7 +113,7 @@ fn an_empty_or_damaged_line_decodes_to_no_message() {
 #[test]
 fn a_read_only_failure_is_the_frozen_move_one_only_when_the_move_record_covers_the_repository() {
     let state: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("client-read-only-freeze");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("client-read-only-freeze");
     assert_eq!(
         read_only_failure("/work/repo", None),
         ClientFailure::RepositoryReadOnly(String::from("/work/repo")),

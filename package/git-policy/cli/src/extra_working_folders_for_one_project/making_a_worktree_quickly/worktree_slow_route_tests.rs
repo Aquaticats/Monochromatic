@@ -258,7 +258,7 @@ fn unsupported_features_and_failures_are_told_in_the_checks_words() {
 /// with a stale index and a failing status the sentence names the failure and never "out of date".
 #[test]
 fn a_failed_status_is_told_with_its_error_and_the_remedies() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("slow-status-failed");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("slow-status-failed");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let identity: WorktreeIdentity = main_identity(repo.as_path());
     let stub: PathBuf = root.join("failing-git");

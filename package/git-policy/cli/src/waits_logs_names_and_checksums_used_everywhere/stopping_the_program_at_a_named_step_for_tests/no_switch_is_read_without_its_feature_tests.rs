@@ -377,9 +377,9 @@ fn a_build_without_the_feature_reads_no_test_only_switch() {
     // Two folders this run owns: the queue a control would watch, and the folder the parking point sits in. A build that
     // read either switch writes into them, which the child then finds.
     let queue: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("release-ignores-switches-queue");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("release-ignores-switches-queue");
     let park_folder: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("release-ignores-switches-park");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("release-ignores-switches-park");
     // The release file a parking control would wait for, left at once so a build that parked its answer here returns
     // rather than holding the control open.
     let release: PathBuf =

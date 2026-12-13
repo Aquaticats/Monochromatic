@@ -166,7 +166,7 @@ fn test_root(path: &str) -> CrateRoot {
 #[test]
 fn the_scan_finds_a_planted_read_with_no_owner() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-guard-relay-controls");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-relay-controls");
     let owned: &str = "fn reads_a_child_it_owns() {\n    let relayed = read_to_the_child_s_end(start, &mut bytes).expect(\"the end\");\n    own_group_of_number(relayed.child_number);\n}\n";
     let bare: &str = "fn reads_a_child() {\n    let relayed = read_to_the_child_s_end(start, &mut bytes).expect(\"the end\");\n    let _kept = relayed.kept;\n}\n";
     let named: &str = "// This comment names read_to_the_child_s_end(start, &mut bytes) and starts nothing.\nconst A_NEEDLE: &str = \"read_to_the_child_s_end(start, bytes)\";\n";
@@ -198,7 +198,7 @@ fn the_scan_finds_a_planted_read_with_no_owner() {
 #[test]
 fn the_scan_finds_a_planted_start_with_no_owner() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-guard-relay-starts");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-relay-starts");
     let planted: &str = "fn starts_a_child() {\n    let start = start_relaying(ErrorStreamShape::Pipe, None, &mut command).expect(\"the child\");\n}\n";
     write_tree(root.as_path(), &[("planted_tests.rs", planted)]);
     let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];

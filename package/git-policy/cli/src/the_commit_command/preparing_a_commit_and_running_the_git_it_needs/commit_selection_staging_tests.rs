@@ -15,7 +15,7 @@ use std::path::PathBuf;
 /// A repository directory under this control's fixture,
 /// for a pathspec file to live in.
 fn fixture_directory(name: &str) -> PathBuf {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name);
     std::fs::create_dir(root.join("repo")).expect("repository directory");
     return root.join("repo");
 }

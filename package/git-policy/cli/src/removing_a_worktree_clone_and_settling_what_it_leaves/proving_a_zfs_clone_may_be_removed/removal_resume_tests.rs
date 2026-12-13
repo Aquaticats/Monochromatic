@@ -1658,7 +1658,7 @@ fn an_entry_past_a_plan_that_could_not_be_read_does_not_say_no_plan_was_written(
 ///  Its own working directory is the folder
 ///  so the read that shows it holding is the kernel's own.
 fn a_holder_the_scan_names(name: &str) -> (Child, HolderScan) {
-    let mount: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name).join("the-clone");
+    let mount: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name).join("the-clone");
     std::fs::create_dir_all(mount.as_path()).expect("the clone's own folder");
     let mut command: std::process::Command = std::process::Command::new("sleep");
     command.arg("120");

@@ -327,7 +327,7 @@ fn sliced_handles(
 /// ```
 #[test]
 fn the_slices_clone_every_empty_entry_without_a_reflink() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("clone-slices-empty");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("clone-slices-empty");
     let (repo, destination, admin) = empty_many_file_fixture(root.as_path());
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");
     let (entries, held, administrative) =
@@ -401,7 +401,7 @@ fn the_slices_clone_every_empty_entry_without_a_reflink() {
 /// ```
 #[test]
 fn the_slices_answer_beside_a_job_that_runs_with_the_copies() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("clone-slices-beside");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("clone-slices-beside");
     let (repo, destination, admin) = empty_many_file_fixture(root.as_path());
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");
     let (entries, held, administrative) =
@@ -459,7 +459,7 @@ fn double_it(state: usize) -> usize {
 /// ```
 #[test]
 fn the_wait_for_the_slices_is_a_step_of_the_record() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("clone-slices-step");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("clone-slices-step");
     let (repo, destination, admin) = empty_many_file_fixture(root.as_path());
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");
     let (entries, held, _administrative) =
@@ -503,7 +503,7 @@ fn the_wait_for_the_slices_is_a_step_of_the_record() {
 /// ```
 #[test]
 fn the_record_names_the_slices_the_run_was_split_into() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("clone-slices-note");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("clone-slices-note");
     let (repo, destination, admin) = empty_many_file_fixture(root.as_path());
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");
     let (entries, held, _administrative) =
@@ -1226,7 +1226,7 @@ fn btrfs_a_destination_link_replaced_before_the_index_is_not_certified() {
 /// ```
 #[test]
 fn a_file_with_bytes_is_offered_to_the_clone_wherever_the_run_is() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("clone-non-empty-file");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("clone-non-empty-file");
     let (repo, destination, _admin) = clone_fixture(root.as_path());
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");
     let (entries, source_root, destination_root) =

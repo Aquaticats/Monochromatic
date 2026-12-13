@@ -97,7 +97,7 @@ fn this_uid() -> u32 {
 ///  writes no readiness record of this machine
 ///  and opens no store or device of it.
 fn fixture_places(name: &str) -> ShutdownUnmountPlaces {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
         format!("shutdown-unmount-mode-{name}").as_str(),
     );
     let checkout: PathBuf = root.join("checkout");

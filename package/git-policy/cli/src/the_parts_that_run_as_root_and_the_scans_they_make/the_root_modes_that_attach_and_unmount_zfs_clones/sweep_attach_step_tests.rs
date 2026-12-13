@@ -222,7 +222,7 @@ fn a_rollback_whose_slot_still_holds_a_mount_is_retained() {
     }
 
     let checkout: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("sweep-attach-rollback").join("checkout");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("sweep-attach-rollback").join("checkout");
     let parent: PathBuf = checkout.join(".claude").join("worktrees");
     std::fs::create_dir_all(parent.join("one").as_path()).expect("the fixture chain is made");
     let store: PathBuf = checkout
@@ -395,7 +395,7 @@ fn the_real_attach_step_answers_a_retained_mount_as_retained() {
     }
 
     let checkout: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("sweep-attach-retained").join("checkout");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("sweep-attach-retained").join("checkout");
     let parent: PathBuf = checkout.join(".claude").join("worktrees");
     std::fs::create_dir_all(parent.join("one").as_path()).expect("the fixture chain is made");
     let store: PathBuf = checkout

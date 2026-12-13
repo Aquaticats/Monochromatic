@@ -241,7 +241,7 @@ fn every_excused_entry_still_reads_a_switch() {
 #[test]
 fn the_scan_finds_a_planted_read() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-guard-test-only-switch");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-test-only-switch");
     write_tree(
         root.as_path(),
         &[

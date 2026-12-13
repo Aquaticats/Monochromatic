@@ -1486,7 +1486,7 @@ fn every_name_that_leads_to_one_socket_answers_as_that_socket() {
     // Why: every name below is made inside a folder of this test's own, so no other test's work and no place of
     //  the real machine is read.
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("the-names-one-socket-has");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("the-names-one-socket-has");
     // What: the fixture's own `run/dbus` folder, standing where this machine's `/run/dbus` stands.
     let bus_folder: std::path::PathBuf = root.join("run").join("dbus");
     std::fs::create_dir_all(bus_folder.as_path()).expect("the bus folder of the fixture");

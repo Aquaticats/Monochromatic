@@ -236,7 +236,7 @@ fn a_query_whose_input_cannot_be_given_is_stopped_within_its_grace() {
     use std::os::unix::process::CommandExt as _;
     let grace: Duration = Duration::from_millis(400);
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("query-input-thread-refused");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("query-input-thread-refused");
     let shim: std::path::PathBuf = root.join("git-that-ignores-the-polite-stop");
     std::fs::write(shim.as_path(), "#!/bin/sh\ntrap '' TERM\nexec sleep 30\n").expect("stand-in");
     {
@@ -414,7 +414,7 @@ fn an_input_writer_gives_up_when_the_command_takes_nothing() {
 #[test]
 fn a_request_that_could_not_be_written_whole_is_a_failure() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("query-request-cut");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("query-request-cut");
     let shim: std::path::PathBuf = root.join("command-that-reads-late");
     // It shows work every 300 ms for three seconds without reading its input, then reads what is there and exits 0, which is
     //  longer than the writer waits and shorter than the quiet window of the query.
@@ -465,7 +465,7 @@ fn a_request_that_could_not_be_written_whole_is_a_failure() {
 #[test]
 fn a_command_that_closes_its_input_early_is_not_an_answer() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("query-input-closed-early");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("query-input-closed-early");
     let shim: std::path::PathBuf = root.join("command-that-closes-its-input");
     // It reads a prefix, closes standard input, prints an answer and exits zero.
     std::fs::write(
@@ -522,7 +522,7 @@ fn a_command_that_closes_its_input_early_is_not_an_answer() {
 #[test]
 fn a_request_written_whole_is_not_cut_when_the_writer_publishes_late() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("query-writer-publishes-late");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("query-writer-publishes-late");
     let shim: std::path::PathBuf = root.join("command-that-reads-it-all");
     let marker: std::path::PathBuf = root.join("the-command-exited");
     // It reads all ten bytes, closes its input, prints its answer, leaves the marker and exits zero.
@@ -601,7 +601,7 @@ fn a_request_written_whole_is_not_cut_when_the_writer_publishes_late() {
 #[test]
 fn a_writer_still_held_at_the_ceiling_is_the_cut_request() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("query-writer-held-past-the-ceiling");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("query-writer-held-past-the-ceiling");
     let shim: std::path::PathBuf = root.join("command-that-reads-it-all");
     let marker: std::path::PathBuf = root.join("the-command-exited");
     // It reads all ten bytes, closes its input, prints its answer, leaves the marker and exits zero.

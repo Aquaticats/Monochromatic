@@ -223,7 +223,7 @@ fn a_git_that_cannot_start_returns_nothing() {
 /// A repository with one commit,
 /// for the attribute-tree precedence controls.
 fn probed_repository(name: &str) -> (PathBuf, PathBuf) {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name);
     let repo: PathBuf =
         crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     return (root, repo);
@@ -894,7 +894,7 @@ fn the_second_pass_answers_from_a_task_of_the_runtime() {
 #[test]
 fn the_synchronous_start_is_refused_from_a_task_of_the_runtime() {
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("second-pass-tree-sync-refused");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("second-pass-tree-sync-refused");
     let repo: PathBuf =
         crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     let context: GitContext = git_context();

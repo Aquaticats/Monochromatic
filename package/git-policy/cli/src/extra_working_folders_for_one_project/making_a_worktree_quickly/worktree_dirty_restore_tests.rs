@@ -224,7 +224,7 @@ fn committed(root: &Path) -> PathBuf {
 /// and names each way it does not.
 #[test]
 fn the_proof_accepts_what_gits_checkout_leaves_and_names_what_it_does_not() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("restore-proof");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("restore-proof");
     let repo: PathBuf = committed(root.as_path());
     let target: Target = target_of(repo.as_path());
     assert_eq!(
@@ -301,7 +301,7 @@ fn the_proof_accepts_what_gits_checkout_leaves_and_names_what_it_does_not() {
 ///  carries neither `--quiet` nor `-q`.
 #[test]
 fn the_restore_runs_read_tree_through_the_runner_and_a_clean_without_quiet_in_the_stage() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("restore-steps");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("restore-steps");
     let repo: PathBuf = committed(root.as_path());
     let target: Target = target_of(repo.as_path());
     let stage: PathBuf = repo.clone();
@@ -432,7 +432,7 @@ fn the_restore_runs_read_tree_through_the_runner_and_a_clean_without_quiet_in_th
 /// A restore that would run in the source's own directory or Git directory runs nothing.
 #[test]
 fn a_restore_never_runs_in_the_source() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("restore-guard");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("restore-guard");
     let repo: PathBuf = committed(root.as_path());
     let target: Target = target_of(repo.as_path());
     let mut runner = |_step: &GitStep<'_>| -> Result<GitStatus, WorktreeCopyError> {
@@ -493,7 +493,7 @@ fn a_restore_never_runs_in_the_source() {
 /// so the rung ends and Git's checkout makes the worktree.
 #[test]
 fn a_failed_step_or_a_failed_proof_is_an_error() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("restore-failure");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("restore-failure");
     let repo: PathBuf = committed(root.as_path());
     let target: Target = target_of(repo.as_path());
     let elsewhere_git: PathBuf = elsewhere_git_dir(root.as_path());
@@ -713,7 +713,7 @@ fn a_restore_keeps_the_ignored_files_the_new_commit_does_not_ignore() {
 /// ```
 #[test]
 fn the_restore_reads_the_private_index_and_never_the_real_name() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("restore-private-index");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("restore-private-index");
     let repo: PathBuf = repository(root.as_path(), "source");
     std::fs::write(repo.join("a.txt"), COMMITTED).expect("the tracked file");
     git(repo.as_path(), &["add", "--", "a.txt"]);
@@ -906,7 +906,7 @@ fn the_note_counts_paths() {
 #[test]
 fn a_collapsed_untracked_directory_is_carried_only_when_all_of_it_is() {
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("restore-carried-ancestor");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("restore-carried-ancestor");
     let repo: PathBuf = committed(root.as_path());
     let target: Target = target_of(repo.as_path());
     std::fs::create_dir_all(repo.join("cache/private")).expect("the ignored directories");

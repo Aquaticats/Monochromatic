@@ -422,7 +422,7 @@ fn the_notice_a_plan_that_ends_leaves(
 #[test]
 fn a_link_below_the_worktree_whose_target_is_absent_keeps_the_retries_a_later_mount_would_serve() {
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("push-address-that-is-a-link");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("push-address-that-is-a-link");
     let (repo, target): (PathBuf, PathBuf) = a_clone_whose_push_address_is_the_link(root.as_path());
     assert_eq!(
         shape_of(A_LINK_BELOW_THE_WORKTREE),
@@ -492,7 +492,7 @@ fn the_words_of_a_plan_that_ends_claim_no_more_than_the_reading_asked() {
         A_NAME_THAT_HOLDS_NO_REPOSITORY,
     );
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("push-address-words-of-an-end");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("push-address-words-of-an-end");
     let git_dir: PathBuf =
         crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo")
             .join(".git");
@@ -534,7 +534,7 @@ fn the_words_of_a_plan_that_ends_claim_no_more_than_the_reading_asked() {
 #[test]
 fn a_mount_point_whose_drive_is_away_keeps_the_retries() {
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("push-address-at-a-mount-point");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("push-address-at-a-mount-point");
     let repo: PathBuf = a_clone_whose_push_address_is(root.as_path(), A_PATH_BELOW_A_MOUNT_POINT);
     // The empty directory is the mount point, and its drive is not mounted.
     std::fs::create_dir(repo.join(A_MOUNT_POINT_WITHOUT_ITS_DRIVE))
@@ -576,7 +576,7 @@ fn a_mount_point_whose_drive_is_away_keeps_the_retries() {
 fn a_name_whose_place_the_filesystem_proves_still_ends_the_plan() {
     const A_WORD_WHERE_AN_ADDRESS_BELONGS: &str = "DISABLED";
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("push-address-the-filesystem-proves");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("push-address-the-filesystem-proves");
     let repo: PathBuf =
         a_clone_whose_push_address_is(root.as_path(), A_WORD_WHERE_AN_ADDRESS_BELONGS);
     let said: String = refused_push_words(repo.as_path(), A_WORD_WHERE_AN_ADDRESS_BELONGS);

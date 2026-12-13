@@ -89,7 +89,7 @@ fn a_second_take_while_the_first_lives_names_the_owner_and_its_file() {
 #[test]
 fn a_controls_claim_holds_nothing_and_creates_no_file() {
     let common: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("cancel-claim-control");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("cancel-claim-control");
     let _control: HeldClaim = HeldClaim::AControl;
     let home: std::path::PathBuf =
         crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(common.as_path());

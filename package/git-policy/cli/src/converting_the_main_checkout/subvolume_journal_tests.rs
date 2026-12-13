@@ -265,7 +265,7 @@ fn a_value_recorded_beside_a_step_is_read_back() {
 ///  having none.
 #[test]
 fn a_step_keeps_its_own_time_and_an_old_record_has_none() {
-    let directory = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("journal-times");
+    let directory = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("journal-times");
     let path = directory.join("journal.json");
     let mut journal: Journal = Journal::load(path.as_path()).expect("empty");
     assert_eq!(journal.seconds_of("copy"), None);

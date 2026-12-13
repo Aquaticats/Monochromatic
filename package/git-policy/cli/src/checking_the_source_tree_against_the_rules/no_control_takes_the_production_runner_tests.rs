@@ -306,7 +306,7 @@ fn every_exempt_file_is_a_test_only_source_of_this_crate() {
 #[test]
 fn the_scan_finds_a_planted_call_and_spares_the_one_a_control_owns() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-guard-production-runner");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-production-runner");
     write_tree(
         root.as_path(),
         &[

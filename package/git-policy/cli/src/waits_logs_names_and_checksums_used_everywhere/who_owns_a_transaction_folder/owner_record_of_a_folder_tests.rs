@@ -242,7 +242,7 @@ fn owner_file(
 #[test]
 fn an_owner_of_another_namespace_is_alive_until_its_record_expires() {
     let directory: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("owner-namespace-1");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("owner-namespace-1");
     // A PID that names no process here: the old rule judged this owner dead.
     let mut owner: TransactionOwner = incumbent_owner();
     owner.owner_pid = i64::from(i32::MAX);
@@ -280,7 +280,7 @@ fn an_owner_of_another_namespace_is_alive_until_its_record_expires() {
 #[test]
 fn an_owner_of_another_namespace_whose_record_is_gone_is_dead_and_not_refused() {
     let directory: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("owner-namespace-gone");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("owner-namespace-gone");
     let mut owner: TransactionOwner = incumbent_owner();
     owner.owner_pid = i64::from(i32::MAX);
     owner.owner_pid_namespace = Some(String::from("pid:[1]"));
@@ -299,7 +299,7 @@ fn an_owner_of_another_namespace_whose_record_is_gone_is_dead_and_not_refused() 
 #[test]
 fn an_owner_of_this_namespace_or_none_is_judged_by_its_pid() {
     let directory: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("owner-namespace-2");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("owner-namespace-2");
     let fresh = owner_file(directory.as_path(), std::time::Duration::from_secs(30));
     let mut owner: TransactionOwner = incumbent_owner();
     owner.owner_pid = i64::from(i32::MAX);

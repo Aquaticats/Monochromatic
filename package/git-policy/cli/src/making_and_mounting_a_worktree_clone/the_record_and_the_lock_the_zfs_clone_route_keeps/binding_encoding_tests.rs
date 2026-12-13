@@ -73,7 +73,7 @@ fn a_request_round_trips_and_the_empty_argument_is_detached_only() {
 /// The identity of a real folder names its own inode and no device.
 #[test]
 fn a_folders_identity_names_its_inode_and_no_device() {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("identity");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("identity");
     std::fs::create_dir(root.join("slot")).expect("the slot folder is made");
     let identity: FolderIdentity = FolderIdentity::of_folder(root.join("slot").as_path())
         .expect("the folder's identity reads");

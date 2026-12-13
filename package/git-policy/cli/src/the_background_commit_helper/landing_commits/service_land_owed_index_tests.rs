@@ -22,10 +22,8 @@ use crate::the_background_commit_helper::landing_commits::service_journal_file_n
     OPEN_EXTENSION,
     batch_path,
 };
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
-    remove,
-};
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::bounded_query::real_git_within;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
@@ -1561,7 +1559,7 @@ fn a_repair_that_cannot_be_made_stops_the_commit() {
 #[test]
 fn a_separate_git_directory_is_repaired_in_the_worktree() {
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("service-land-owed-separate-git-dir");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("service-land-owed-separate-git-dir");
     let work: PathBuf = root.join("work");
     std::fs::create_dir_all(work.as_path()).expect("worktree");
     std::fs::create_dir_all(root.join("metadata").as_path()).expect("metadata");
@@ -2110,7 +2108,7 @@ fn a_record_keeps_the_bytes_of_every_path_of_a_non_utf8_worktree() {
         return;
     }
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("service-land-owed-non-utf8-record");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("service-land-owed-non-utf8-record");
     // A name whose bytes are not UTF-8: `0xFF` is no start byte of any text.
     let odd: std::ffi::OsString =
         <std::ffi::OsString as std::os::unix::ffi::OsStringExt>::from_vec(b"work\xfftree".to_vec());
@@ -2230,7 +2228,7 @@ fn an_unrelated_record_never_changes_what_all_selected() {
 #[test]
 fn an_unborn_branch_with_an_orphaned_record_still_commits() {
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("service-land-owed-unborn");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("service-land-owed-unborn");
     let repo: PathBuf = root.join("repo");
     std::fs::create_dir_all(repo.as_path()).expect("repo");
     git(repo.as_path(), &["init", "--quiet", "-b", "main"]);

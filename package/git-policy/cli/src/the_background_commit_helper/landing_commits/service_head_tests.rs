@@ -43,7 +43,7 @@ fn the_reftable_placeholder_and_an_empty_file_cannot_answer() {
 /// so a `HEAD` file there is never read.
 #[test]
 fn a_directory_of_another_repository_is_not_trusted() {
-    let root = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("head-foreign");
+    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("head-foreign");
     let ours = root.join("ours");
     let theirs = root.join("theirs");
     std::fs::create_dir_all(&ours).expect("ours");
@@ -65,7 +65,7 @@ fn a_directory_of_another_repository_is_not_trusted() {
 #[test]
 fn a_commondir_that_is_a_named_pipe_is_not_a_worktree_of_the_repository() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("head-commondir-named-pipe");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("head-commondir-named-pipe");
     let ours: std::path::PathBuf = root.join("ours");
     let linked: std::path::PathBuf = root.join("linked");
     std::fs::create_dir_all(ours.as_path()).expect("the common Git directory");
@@ -97,7 +97,7 @@ fn a_commondir_that_is_a_named_pipe_is_not_a_worktree_of_the_repository() {
 #[test]
 fn a_head_that_is_a_named_pipe_cannot_answer_at_once() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("head-named-pipe");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("head-named-pipe");
     let git_dir: std::path::PathBuf = root.join("git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory");
     crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(

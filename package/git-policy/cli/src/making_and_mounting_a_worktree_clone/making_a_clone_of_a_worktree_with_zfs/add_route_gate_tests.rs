@@ -147,7 +147,7 @@ fn a_slot_name_the_route_cannot_key_refuses_with_a_way_forward() {
 #[test]
 fn an_add_to_a_slot_a_dataset_name_cannot_hold_is_refused_before_any_record_is_written() {
     // What: the fixture root is one empty folder of this test's own.
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
         "route-gate-a-slot-a-dataset-name-cannot-hold",
     );
     // What: `common_dir` is the fixture's Git common directory,
@@ -297,7 +297,7 @@ impl MountedDatasets for ATableNoControlReads {
 #[test]
 fn an_add_outside_the_routes_slot_reads_no_mount_table() {
     let root: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("route-gate-outside-the-slot");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("route-gate-outside-the-slot");
     let identity: WorktreeIdentity = WorktreeIdentity::MainWorktree {
         common_dir: root.join(".git"),
         git_dir: root.join(".git"),

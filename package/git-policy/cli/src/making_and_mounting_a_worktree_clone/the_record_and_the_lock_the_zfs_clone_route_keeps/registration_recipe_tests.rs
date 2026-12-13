@@ -62,7 +62,7 @@ impl RecipeSeams for ControlSeams<'_> {
 /// A registration Git's add leaves complete,
 /// its slot pointer and every name the recipe removes.
 fn planted(name: &str) -> (PathBuf, PathBuf, PathBuf) {
-    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name);
     let common: PathBuf = root.join(".git");
     let registration: PathBuf = common.join("worktrees/add-cache-layer");
     std::fs::create_dir_all(registration.join("refs/heads")).expect("the ref store is made");
