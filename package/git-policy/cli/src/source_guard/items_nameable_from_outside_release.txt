@@ -2543,7 +2543,7 @@ the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_hook_ent
 the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_hook_entries fn scan_hooks_directory_with
 the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_hook_entries type EntryListing
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::backup_coverage_checks fn check_backup_coverage
-# The integration target passes the gathered observation through the public route facts. Its fields stay private.
+# 1ffcdf03c0 made the observation an opaque struct the integration target receives. Its fields stay private.
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::backup_coverage_checks struct BackupJobFacts
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::binding_record_checks const NOT_RECORDED
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::binding_record_checks fn check_binding_record
@@ -2710,7 +2710,7 @@ the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::identity_ch
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::identity_checks fn walk_refusal_is_unproved
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::identity_checks struct ParentIdentityFacts
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::identity_checks struct SlotIdentityFacts
-# The public report builder takes the same observation by reference without reading the account a second time.
+# 9268108876 passes that observation to the public report builder without reading the account a second time.
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::later_checks_report_lines field LaterCheckFacts::backup
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::later_checks_report_lines field LaterCheckFacts::boot_protection
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::later_checks_report_lines field LaterCheckFacts::boot_setup
@@ -2766,7 +2766,7 @@ the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_check
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks field CloneFacts::snapshots
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks field CloneFacts::state
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks field RouteFacts::abi
-# The binary integration target builds RouteFacts from the gathered account and the scripted pool.
+# 9268108876 lets the binary integration target build RouteFacts from the gathered account and the scripted pool.
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks field RouteFacts::backup
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks field RouteFacts::boot_protection
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks field RouteFacts::boot_setup
