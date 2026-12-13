@@ -293,6 +293,11 @@ description = "Build the release tests once for a host that can delegate control
 # start real scopes can then replay the whole build without a second Cargo build.
 run = "cargo nextest archive --release --locked --offline --all-targets --archive-file target/verification/cargo-shadow-tests.tar.zst"
 
+[tasks."test:replay"]
+description = "Run a transferred test archive from this checkout on a host with delegated control groups"
+# No build dependency. The host receives the archive from test:archive on the build worker.
+run = "cargo-nextest nextest run --archive-file target/verification/cargo-shadow-tests.tar.zst --workspace-remap . --no-fail-fast"
+
 [tasks."test:debug"]
 description = "cargo nextest run in the debug profile (no LTO link), for the red-green loop; the release task stays the gate"
 run = "cargo nextest run"
