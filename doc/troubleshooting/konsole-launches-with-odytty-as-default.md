@@ -21,7 +21,7 @@ The directory is private (`0700`) and the append-only diagnostic writes use a re
 A missing or non-absolute `XDG_STATE_HOME` selects `~/.local/state`.
 Privileged calls use the system account's home and ignore inherited state and home directories.
 A missing parent may already have exited.
-The log records executable paths and process names, not parent argument vectors or environment dumps.
+The log records executable paths and process names. It omits parent arguments and environment dumps.
 The desktop file is a clue from the launch environment and can be inherited.
 Confirm the command and caller before attributing a launch.
 
@@ -206,7 +206,7 @@ config.TerminalForUpdate,
 ```
 
 ```cpp
-// src/widgets/kfileitemactions.cpp:945-946 (excerpts)
+// src/widgets/kfileitemactions.cpp:946-947 (excerpts)
 QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, QStringLiteral("kio/servicemenus"),
 QStringList fromDisk = KFileUtils::findAllUniqueFiles(paths, QStringList(QStringLiteral("*.desktop")));
 ```
@@ -322,9 +322,108 @@ Keep the rule when merging a replacement `pacman.conf`.
 The [temporary AppArmor preview permission](cachyos-apparmor-enforcement-workload-tuning.md)
 was removed after comparing the parsed settings.
 
+## Verification
+
+Codex checked the installed files at `2026-12-13T09:10:35-05:00` and exercised them in disposable homes.
+The original executable matched both the cached package and the installed package's `mtree` digest.
+The user and system copies use the same sanitizer.
+The package tests run the built command with stand-ins.
+
+```sh
+# From the repository root, as an ordinary user
+node doc/troubleshooting/konsole-launches-with-odytty-as-default/check-argument-redaction.ts
+node doc/troubleshooting/konsole-launches-with-odytty-as-default/check-launch-record.ts
+mise run //package/terminal-exec/cli:buildAndTest
+mise run //package/terminal-exec/cli:lint:types
+mise run //package/terminal-exec/cli:lint
+```
+
+### Working cases
+
+- With the installed dispatcher, `gio launch /usr/share/applications/arch-update.desktop`
+  selected `odytty -e arch-update`.
+  Changing the disposable KDE default to a different terminal redirected the same desktop entry.
+  Use a test terminal for this check.
+  The unmodified command on a live desktop starts the updater.
+- Invoking `org.kde.StatusNotifierItem.Activate` on the real tray in a private session reached the same command.
+  Under nested KWin the packaged OdyTTY ran a harmless updater substitute from a copied desktop entry.
+  That substitute identified `/usr/bin/odytty` as its parent.
+  No system update ran.
+- A private notification collector received all eighteen expected calls.
+  Each Konsole path and each application shadow was invoked twice.
+  The other cases used an unusable state path, a non-private log, a symlink or closed stderr.
+  A stand-in behind each application wrapper received the original arguments, including spaces, quotes and empty values.
+  The blocked command never created its marker.
+  Version or help invocations through copies of the desktop entries also reached all four graphical applications.
+- The argument and record checks passed.
+  Bypassing sanitization in a test copy caused the serialized-record test to fail.
+  Removing `O_NOFOLLOW` caused the symlink check to fail.
+  An isolated process with user ID zero ignored the untrusted home and state overrides.
+- Double Commander, Kate and Shelly command templates were exercised with a terminal probe.
+  Qt found the account service menu first.
+  A filename containing spaces and shell punctuation reached the probe as one argument after `--hold -e`.
+  The installed Lutris configuration reader returned `xdg-terminal-exec`.
+  These checks do not exercise each application's interactive workflow.
+- Pacman `7.1.0.r9.g54d9411-6` upgraded a disposable root from `konsole 26.08.3-1.1` to `26.12.0-1.1`.
+  Without the rule Pacman replaced the stub.
+  With it the shipped binary became `konsole.pacnew` and `konsoleprofile` still updated.
+  Both recovery paths returned `392 total files, 0 altered files` in the test roots.
+- All ten package suites reported passing cases, including the KDE selection and caught-error logging tests.
+  The type check passed and the linter reported `Found 0 warnings and 0 errors.`
+  The separate `preference` check still reported `project-not-found` for the existing `task.ts`.
+
+### Failure cases and limits
+
+- Without the dispatcher on the test `PATH`, GIO chose the system stub.
+  The private record included `/usr/share/applications/arch-update.desktop` and `["-e","arch-update"]`.
+  `gio launch` itself returned success while the stub blocked the child.
+  Inspect the record and child, since the launcher's exit status alone cannot establish success.
+- Bubblewrap's no-new-privileges setting prevented the GIO launcher from making its usual profile transition.
+  Audit event `325178` reported `info="no new privs"`.
+  Ordinary launches of copies with help or version options exercised the installed wrappers successfully.
+  No GIO profile change was needed.
+- `pacman --query --check --check konsole` now reports `392 total files, 1 altered file`.
+  For `/usr/bin/konsole`, the expected diagnostics are `Modification time mismatch`,
+  `Size mismatch` and `SHA256 checksum mismatch`.
+  Check any other differences separately.
+- A shell or service that calls an application by absolute path can bypass that application's startup warning.
+  An absolute request for `/usr/bin/konsole` still reaches the system stub.
+  Programs that find Konsole and expect it to work may stop that particular operation.
+  Embedded terminal components, including Dolphin's terminal panel, are outside executable interception.
+  A separate container or sandbox can supply its own binaries.
+- An already running program can cache old settings.
+  Reopen the affected program if it still uses a previous value.
+  A session without a functioning desktop notification service can only receive stderr and the private record.
+  If the state directory or file is unsafe, stderr and the notification report the failed write.
+
+### Changes and removal condition
+
+The KDE regression was captured in `c1d8d75df5` and fixed in `2400df1ff8`.
+The command disclosure check in `71d56d47e3` failed on the original logs and passed after `785860d6d7`.
+The shared redaction boundary and startup warnings landed in `20d596729e` and `ec60fb0414`.
+The system stub and privileged-home handling landed in `1375369b7b` and `3af9de4728`.
+Use `git log -- doc/troubleshooting/konsole-launches-with-odytty-as-default` for subsequent revisions.
+
+Retire an application warning when its affected action can use the configured terminal and a probe verifies it.
+Remove the blocking stub when the owner has reviewed the remaining launches.
+There is no automatic expiry.
+The account overrides can mask future vendor changes, so compare them with package entries on upgrades.
+
+### Upstream filing decision
+
+No upstream issue was filed.
+The observed tray path uses a supported dispatcher and can be corrected locally.
+The default-directory bug and the command disclosure belonged to this repository.
+For other programs, the source establishes specific fixed choices.
+It does not establish that their maintainers promise KDE default integration,
+that a generic replacement would preserve each operation, or that maintainers want a patch.
+An upstream fix and acceptance remain unverified.
+The evidence does not warrant a vendor prototype.
+
 ## Recovery
 
-For system recovery follow the [installed instructions](konsole-launches-with-odytty-as-default/restore-system-konsole.txt)
+For system recovery follow the
+[installed instructions](konsole-launches-with-odytty-as-default/restore-system-konsole.txt)
 at `/var/lib/konsole-launches/restore.txt`.
 Use the binary matching the installed package's `mtree` digest.
 The saved original can become incompatible after a library upgrade.
