@@ -251,13 +251,29 @@ export async function installLockedArchive(
     TOOL_DIRECTORY_NAME,
   );
   if (unpacked !== entry) {
-    await symlink(
-      relative(
+    try {
+      await symlink(
+        relative(
+          staging,
+          unpacked,
+        ),
+        entry,
+      );
+    }
+    catch (error) {
+      await rm(
         staging,
-        unpacked,
-      ),
-      entry,
-    );
+        {
+          recursive: true,
+          force: true,
+        },
+      );
+      throw new MpmShadowLockError(
+        `cannot create the stable ${TOOL_DIRECTORY_NAME} entry for ${row.url}: ${String(error,)}. `
+          + 'No version was published. Check the archive layout and whether this filesystem permits symbolic links.',
+        { cause: error, },
+      );
+    }
   }
   await writeFile(
     join(
