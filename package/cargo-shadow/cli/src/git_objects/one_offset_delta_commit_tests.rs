@@ -228,7 +228,8 @@ fn a_result_above_the_limit_is_refused() {
 #[test]
 fn an_offset_distance_must_fit_before_looking_up_its_base() {
     use std::io::Write as _;
-    let mut pack = tempfile::tempfile().expect("a disposable pack");
+    let mut pack =
+        tempfile::tempfile_in(crate::test_scratch::scratch_root()).expect("a disposable pack");
     let group_bits = 7;
     let full_groups = u64::BITS.div_ceil(group_bits);
     let mut encoded = vec![0x80; usize::try_from(full_groups).expect("offset width")];
