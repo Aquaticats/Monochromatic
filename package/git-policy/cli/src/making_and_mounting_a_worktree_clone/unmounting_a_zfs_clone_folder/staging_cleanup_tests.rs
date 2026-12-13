@@ -194,6 +194,7 @@ fn a_folder_whose_identity_moved_is_kept() {
 #[test]
 fn a_claim_without_a_folder_is_released() {
     let fixture = fixture("cleanup-no-folder");
+    std::fs::remove_file(&fixture.record).expect("the handler never wrote a record");
     std::fs::remove_dir(fixture.folder.as_path()).expect("the fixture folder is removed");
     let no_mounts = || return Ok(Vec::new());
     let outcome: CleanupOutcome = clean_up_staging_folder(&request(&fixture, &no_mounts));
@@ -398,6 +399,64 @@ fn a_failed_or_partial_mount_table_keeps_the_entire_staging_record() {
         "{settled:?}"
     );
     assert!(!fixture.folder.exists());
+}
+
+/// A malformed owner does not prove that its command has exited.
+#[test]
+fn an_unreadable_owner_keeps_the_staging_claim_and_record() {
+    let fixture = fixture("cleanup-unknown-owner");
+    let mut claim = read_claim(&fixture.claims, guid())
+        .expect("the claim read")
+        .expect("a claim");
+    claim.owner = String::from("unreadable");
+    write_claim(&fixture.claims, &claim).expect("the broken owner token");
+    let no_mounts = || return Ok(Vec::new());
+    let mut cleanup = request(&fixture, &no_mounts);
+    cleanup.owner_token = None;
+    let outcome = clean_up_staging_folder(&cleanup);
+    assert!(
+        matches!(outcome,CleanupOutcome::Kept{ref step,..} if step == "owner"),
+        "{outcome:?}"
+    );
+    assert!(fixture.folder.is_dir());
+    assert!(fixture.claim_path.is_file());
+    assert!(fixture.record.is_file());
+}
+
+/// A crash during publication leaves only the preparing name. A later
+/// request needs the claim to tell whether that private directory is ours.
+#[test]
+fn a_missing_final_folder_does_not_abandon_a_pending_publication() {
+    let fixture = fixture("cleanup-preparing");
+    let pending = fixture
+        .cache_path
+        .join(format!(".{}.preparing", staging_folder_name(guid())));
+    std::fs::rename(&fixture.folder, &pending).expect("the unpublished folder");
+    std::fs::remove_file(&fixture.record).expect("no handler has run yet");
+    let no_mounts = || return Ok(Vec::new());
+    let outcome = clean_up_staging_folder(&request(&fixture, &no_mounts));
+    assert!(
+        matches!(outcome,CleanupOutcome::Kept{ref step,..} if step == "preparing"),
+        "{outcome:?}"
+    );
+    assert!(pending.is_dir());
+    assert!(fixture.claim_path.is_file());
+}
+
+/// Losing the staging name is not permission to discard evidence that the
+/// handler saw it. Only a claim with no remaining work can be released.
+#[test]
+fn a_record_without_its_folder_keeps_the_claim_for_inspection() {
+    let fixture = fixture("cleanup-orphan-record");
+    std::fs::remove_dir(&fixture.folder).expect("remove the empty staging folder");
+    let no_mounts = || return Ok(Vec::new());
+    let outcome = clean_up_staging_folder(&request(&fixture, &no_mounts));
+    assert!(
+        matches!(outcome,CleanupOutcome::Kept{ref step,..} if step == "record"),
+        "{outcome:?}"
+    );
+    assert!(fixture.record.is_file());
+    assert!(fixture.claim_path.is_file());
 }
 
 /// Another process can replace an empty directory while the mount table is read.
