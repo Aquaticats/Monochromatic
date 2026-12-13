@@ -1016,7 +1016,7 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   one summary per check and the Sanoid comparison's detail and correction lines,
   each answered from one gather of this machine's facts,
   with the marker `git monochromatic-git-policy-cli doctor: zfs route:`,
-  and the line that says no clone's group was gathered where this build gathers none.
+  and observations about the checkout's worktrees and clone records.
   A check this machine refuses to prove answers unknown with that read's own words,
   and a root-once command a check holds prints as that check words it,
   printed and never run.
@@ -1134,17 +1134,34 @@ or `zfs: <the check's name>: unknown: <the read's reason>`.
 A command a check holds is printed as that check words it,
 so the line a person copies is the command the check proved and never a second spelling of it,
 and a root-once command a finding carries is printed and never run.
-Where this build gathers no clone,
-one line says so in place of the clone group rather than leaving a person to read an absence:
-it names the state,
+The account lists the checkout's binding folder once.
+It counts claim files separately from binding and inventory records.
+For each slot only the newest claim can name a live owner.
+The report reads the process identity before printing its process ID.
+A released claim still contributes to the file count.
+
+Each slot with a binding gets its own checks for clone state,
 registration,
 managed lock,
-binding record,
+binding,
 removal plan,
 snapshots,
 origin,
 retention,
-blocked removal and holders that no read described.
+blocked removal and holders.
+A damaged binding still identifies the file the account needs to inspect.
+A failed listing reports the path and reason.
+No pool read for a clone is needed when no binding file stands.
+
+Git may register a worktree without a clone.
+For a direct child of the configured worktree parent,
+the report checks its `.git` pointer,
+the registration's `gitdir` and `commondir`,
+and the checkout's mounts before identifying an ordinary Git worktree.
+A folder adopted for future mounts is no proof a clone exists.
+A mount without a proven binding or an unresolved registration gets a separate observation.
+These observations never authorize cleanup or change the command's exit status.
+
 The section changes nothing on the machine but the two known staging forms a killed writer left in the slot identity store:
 the report reads them first,
 removes exactly those two and leaves every other name,
