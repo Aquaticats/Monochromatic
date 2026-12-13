@@ -890,6 +890,29 @@ The cost figures are estimates pending the invoice and owner review.
 At CAD 0.68164 per hour the intervals of 709.674 and 2,140.703 seconds add CAD 0.1344 and CAD 0.4053.
 The running estimate before tax is CAD 15.2319.
 
+## Compare ZFS listing reads at 2026-12-13T14:16:30+00:00
+
+Codex requested the BHS5 `c3-32` at 2026-12-13T13:57:07.766+00:00.
+The same worker used the fetched Cargo dependencies offline for both test archives,
+the check with test switches and the optimized wrapper.
+The pod refused `unshare` before 32 of 41 initial tests could reach their assertions.
+Codex transferred the compiled archives and matched their SHA-256 digests before running them on the host.
+That kept the live OpenZFS work in the existing disposable guest.
+
+A repeated fetch of an already present commit returned `fatal: shallow file has changed since we read it`.
+Both objects resolved to the requested commits.
+The comparison checked out those objects offline and checked each revision.
+The optimized build used the package's own target folder
+and the worker's local link to `@monochromatic-dev/caught-value-core`.
+
+The test namespace was absent and the node had no other workloads at 2026-12-13T14:15:19.476+00:00.
+OVH reported zero pools and nodes at 2026-12-13T14:16:11.504+00:00.
+The inventory at 2026-12-13T14:16:30.520+00:00 confirmed zero persistent claims as well.
+Codex removed this run's temporary access files.
+The estimate for 1,143.738 seconds at CAD 0.68164 per hour is CAD 0.2166.
+The running estimate before tax is CAD 15.4485.
+Actual billing and owner review remain open.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
