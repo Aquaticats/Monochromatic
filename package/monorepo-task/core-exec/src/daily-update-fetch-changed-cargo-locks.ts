@@ -28,6 +28,11 @@ import type {
  @param effects - existing bounded command runner and journal
 
  @param problems - download failures for the update's single notification
+
+ @example
+ ```ts
+ await fetchChangedCargoLocks({ checks, reports, effects, problems, },);
+ ```
  */
 export async function fetchChangedCargoLocks({
   checks,
@@ -40,7 +45,15 @@ export async function fetchChangedCargoLocks({
   readonly effects: DailyUpdateEffects;
   readonly problems: string[];
 },): Promise<void> {
-  const committed = new Set(reports.flatMap(report => report.committed,),);
+  /**
+   Only the files this run actually committed. Failed or skipped groups commit nothing.
+   */
+  const committed = new Set(reports.flatMap(function pathsOf(report,) {
+    return report.committed;
+  },),);
+  /**
+   Packages with changed locks, once even when they have more than one check.
+   */
   const directories = new Set<string>();
   for (const check of checks) {
     if ((check.kind === 'rust') && committed.has(`${check.package}/Cargo.lock`,))
@@ -48,28 +61,42 @@ export async function fetchChangedCargoLocks({
   }
   if (directories.size === 0)
     return;
-  // The install bound covers the same cold registry downloads as the update's other installs.
+  /**
+   The install bound covers the same cold registry downloads as the update's other installs.
+   */
   const task = miseTask({
     task: 'fetch:rust-dependencies',
     timeoutMs: INSTALL_TIMEOUT_MS,
   },);
+  /**
+   Pass directory names as separate words after the task separator.
+   */
   const argv = [
     ...task.argv,
     '--',
     ...[...directories,].toSorted(),
   ];
+  /**
+   Name the command and all affected packages in both the journal and any notification.
+   */
   const label = argv.join(' ',);
   effects.log(`preparing offline Rust checks with ${label}`,);
   try {
+    /**
+     The downloader's result leaves the verdict to the actual offline checks.
+     */
     const outcome = await effects.runCommand({
       ...task,
       argv,
       label,
     },);
-    if ((outcome.exitCode === 0) && !outcome.timedOut) {
+    if ((outcome.exitCode === 0) && (outcome.timedOut === false)) {
       effects.log('the changed Cargo locks are available for the offline checks',);
       return;
     }
+    /**
+     A stopped job has its own diagnosis even when the process also returned a status.
+     */
     const reason = outcome.timedOut ? 'timed out' : `exited ${outcome.exitCode}`;
     problems.push(`${label} ${reason}. Trying the offline checks with the available crates.\n${outcome.outputTail}`,);
   }
