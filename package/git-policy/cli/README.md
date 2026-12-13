@@ -3995,9 +3995,9 @@ A deadline does not cancel a durable request.
 Check the mounted state and receipt before asking for a different operation.
 
 Run `git monochromatic-git-policy-cli doctor` from the original checkout.
-The `zfs: unresolved-requests:` line compares the request with the receipt from this boot
-using the clone's dataset ID,
-the operation and the nonce.
+The `zfs: unresolved-requests:` line checks the clone's dataset ID,
+the operation,
+the nonce and the current boot.
 For example,
 an unmount receipt cannot answer a mount even if it repeats the same nonce.
 A matching refusal answers a request too.
