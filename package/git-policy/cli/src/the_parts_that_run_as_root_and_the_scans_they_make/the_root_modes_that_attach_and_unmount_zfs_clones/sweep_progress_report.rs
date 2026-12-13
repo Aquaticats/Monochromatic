@@ -65,7 +65,7 @@ pub(crate) fn sweep_progress(
         Err(error) => lines.push(format!("    Sweep records unknown. Could not inspect {} ({error}).", directory.display())),
     }
     lines.push(match limit {
-        None => String::from("    The pass time limit is inactive in this build pending the allowance and window decision."),
+        None => String::from("    The pass time limit is inactive in this build."),
         Some(rule) => format!(
             "    This build allows {} ms of completed sweep time per {} s window. An unanswered request can still run. A running pass finishes.",
             rule.allowance.as_millis(), rule.period.as_secs(),

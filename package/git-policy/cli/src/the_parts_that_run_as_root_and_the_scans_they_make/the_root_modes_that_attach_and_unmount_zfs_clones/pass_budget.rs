@@ -45,9 +45,14 @@ pub(crate) struct PassLimit {
     pub(crate) period: Duration,
 }
 
-/// M3 measures the pass cost and waiting commands before a threshold is chosen.
-/// A build with no limit takes neither the clock nor the clone reading.
-pub(crate) const ACTIVE_LIMIT: Option<PassLimit> = None;
+/// The project chose one second per minute on 2026-12-13 after measuring completed passes.
+/// See the 28-clone and 4,097-child runs in
+/// `doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md`.
+/// A running pass finishes and an unanswered request can pass a spent window.
+pub(crate) const ACTIVE_LIMIT: Option<PassLimit> = Some(PassLimit {
+    allowance: Duration::from_secs(1),
+    period: Duration::from_mins(1),
+});
 
 /// What:
 ///  Read the same boot clock in the handler and the report.
