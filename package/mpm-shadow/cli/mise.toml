@@ -6,6 +6,10 @@ run = "cargo build --release"
 description = "Build the mpm-shadow binary in debug mode"
 run = "cargo build"
 
+[tasks."native:lock:members"]
+description = "Record changed mpm-shadow dependencies in the lock without moving other locked versions"
+run = "cargo update --offline --workspace"
+
 [tasks.lint]
 description = "cargo check (no codegen)"
 run = "cargo check"
