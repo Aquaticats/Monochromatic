@@ -1,6 +1,7 @@
 //! What:
 //!  Controls for the staged state's settlement:
 //!  the four answers,
+//!  names that cannot be inspected,
 //!  the words a report prints,
 //!  and the mapping from step 9's cleanup outcome.
 //! Why:
@@ -15,10 +16,16 @@
 //! ```
 
 use super::{
+    CLAIM_FOLDER,
+    DatasetGuid,
+    LiveTheStagedFolder,
     StagedSettlement,
+    TheStagedFolder,
+    staging_record_name,
     of_the_cleanup,
 };
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup::CleanupOutcome;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
 
 #[test]
 fn only_a_kept_folder_is_retained() {
@@ -79,4 +86,78 @@ fn a_kept_folder_names_the_step_that_kept_it() {
         other => panic!("a kept folder maps to a kept settlement, not {other:?}"),
     }
     assert!(retained);
+}
+
+fn test_clone() -> DatasetGuid {
+    return DatasetGuid::parse("7828944690444299989").expect("a ZFS dataset identifier");
+}
+
+#[test]
+fn only_missing_names_mean_there_is_no_staged_state() {
+    let home = fixture("a-cache-that-is-a-file");
+    let common = fixture("no-staging-claim");
+    let staged = LiveTheStagedFolder {
+        home: &home,
+        common_dir: &common,
+    };
+    assert_eq!(
+        staged.settle(test_clone()),
+        StagedSettlement::NoStagedFolder
+    );
+    let cache = home.join(".cache");
+    let contents = b"leave the account's file alone";
+    std::fs::write(&cache, contents).expect("install the file in the way");
+    match staged.settle(test_clone()) {
+        StagedSettlement::Retained {
+            step,
+            said,
+        } => {
+            assert_eq!(step, "staging-lookup");
+            assert!(said.contains(cache.to_string_lossy().as_ref()), "{said}");
+            assert!(said.contains("could not check"), "{said}");
+        }
+        answer => panic!("the record could not be checked: {answer:?}"),
+    }
+    assert_eq!(std::fs::read(&cache).expect("the file stays"), contents);
+}
+
+#[test]
+fn a_claim_lookup_error_keeps_the_account_record_too() {
+    let home = fixture("an-account-staging-record");
+    let common = fixture("an-unreadable-claim-directory");
+    let staged = LiveTheStagedFolder {
+        home: &home,
+        common_dir: &common,
+    };
+    let claims = common.join(CLAIM_FOLDER);
+    std::fs::create_dir_all(claims.parent().expect("the claims have a parent"))
+        .expect("make the parent");
+    std::os::unix::fs::symlink(&claims, &claims).expect("a claim lookup loop");
+    for account_record in [false, true] {
+        let cache = home.join(".cache");
+        let record = cache.join(staging_record_name(test_clone()));
+        if account_record {
+            std::fs::create_dir(&cache).expect("the account cache");
+            std::fs::write(&record, b"preserve").expect("the account record");
+        }
+        match staged.settle(test_clone()) {
+            StagedSettlement::Retained {
+                step,
+                said,
+            } => {
+                assert_eq!(step, "staging-lookup");
+                assert!(said.contains(claims.to_string_lossy().as_ref()), "{said}");
+            }
+            answer => panic!("a claim may still be present: {answer:?}"),
+        }
+        assert!(claims.is_symlink());
+        if account_record {
+            assert_eq!(
+                std::fs::read(&record).expect("the record stays"),
+                b"preserve"
+            );
+        } else {
+            assert!(!cache.exists(), "a lookup must not create an account cache");
+        }
+    }
 }
