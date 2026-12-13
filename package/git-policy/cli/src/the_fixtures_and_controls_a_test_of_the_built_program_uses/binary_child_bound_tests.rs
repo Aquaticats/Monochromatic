@@ -97,7 +97,9 @@ fn a_version_start_refused_for_lack_of_processes_names_the_limit() {
     assert!(ran.output.stdout.is_empty(), "{}", ran.text());
     assert!(
         stderr.contains("cannot start")
-            && stderr.contains("the start was refused")
+            && stderr.contains("The start was refused")
+            && stderr.contains("ms after the first refusal")
+            && stderr.contains("Requested pauses totalled")
             && stderr.contains("TasksMax")
             && stderr.contains("no Git command ran")
             && !stderr.contains("reinstall"),
