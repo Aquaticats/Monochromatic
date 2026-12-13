@@ -2594,6 +2594,50 @@ The workstation checks remain open.
 
 [cache-identity-boot]: ../../../../doc/decision/cli-git-zfs-staging-under-cache.md
 
+## Remove a merged worktree while the real service is removing it at 2026-12-13T02:37:50+00:00
+
+Codex ran the [issue 6648][removal-race] timing with the [published wrapper][git86],
+its own commit service and `/usr/bin/git` on the workstation.
+These were disposable repositories with separate homes,
+journals and sockets and no remote.
+The results are unapproved.
+No real checkout was slowed down or removed.
+
+Each repository began with a tracked file.
+The wrapper created a worktree on a fresh branch.
+A commit changed that file on the branch.
+The worktree had no changes and its ignored contents were an empty worktree container.
+The wrapper merged the branch into `main` with `--no-ff`.
+In the ordinary control the service removed the worktree and registration.
+A script substituted for Git failed to intercept that removal.
+Tracing child starts identified the actual Git and its first unlink.
+
+For the slow case,
+`strace` followed the private service and delayed only the native unlink of the linked worktree's `.git` file.
+The delay was 12 seconds to cross the bulk notice at 10 seconds.
+The service reported `still waiting for git worktree remove` with the native process ID.
+The worktree and registration were still present.
+
+- A competing command while that process held the folder refused with exit 1.
+  Its explanation named the same process and its open file.
+- In a fresh repository the competing command opened the linked worktree's `.git` file.
+  A separate trace delayed return from that open for 4 seconds,
+  longer than the unelapsed part of the native unlink delay.
+  Both traces marked the calls `DELAYED`.
+  The service completed removal during that read.
+  The command exited 0 with one line beginning `monochromatic-git-policy-cli: nothing was removed here`.
+  That line named the missing worktree and confirmed that no registration remained.
+- A fresh command with the same operand after removal exited 128.
+  Git reported `is not a working tree`.
+
+The merged commit and changed file remained on `main`.
+Only the main worktree stood in each checked repository.
+The service exit logs recorded its termination.
+The test exercises the timing in the report and the current answer.
+It does not establish which process checked the missing path in the historical failure.
+
+[removal-race]: https://github.com/Aquaticats/Monochromatic/issues/6648
+
 [git86]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.86
 [git86-rehearsal]: https://github.com/Aquaticats/Monochromatic/actions/runs/49053486486
 [git86-release]: https://github.com/Aquaticats/Monochromatic/actions/runs/49054081498
