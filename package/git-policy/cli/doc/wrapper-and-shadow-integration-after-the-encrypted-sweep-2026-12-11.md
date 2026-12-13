@@ -2267,6 +2267,67 @@ The measurements use disposable builds inside the OpenZFS 2.4.4-1 guest.
 The guest still needs the wait comparison with real adds and removals.
 The per-pass budget and the separately chosen 30 second maximum command retry delay govern different work.
 
+## Command deadlines and recovery with the budget spent at 2026-12-13T01:09:46+00:00
+
+Codex compared the published [alpha.85][git85] client and commit server against root handlers built at `6e231ad6f2`.
+Only the disposable encrypted guest's handler changed between trials.
+After each trial the released handler was restored and its digest checked.
+The candidate used one second of charged pass time per minute.
+That value was a measurement setting and remains undecided.
+
+### Compare ordinary commands
+
+Each trial started with 28 mounted worktrees.
+A normal add and removal each produced three history events.
+The 30 commands across three interleaved rounds produced 90 events and 90 corresponding filter decisions.
+All waits succeeded and left no pending request.
+
+- With the allowance already spent and the receipt exception active,
+  six adds and six removals each ran one pass,
+  held one event and dropped one out-of-scope event.
+  Each of these paired trials used 21 actual passes to reach the limit.
+- With no budget,
+  six adds ran a pass each and six removals ran two passes each.
+  Three adds and three removals with available time and no exception had the same per-command counts.
+- The elapsed add ratio with a spent allowance and the exception versus no budget
+  had a median of 1.0038 and ranged from 0.8718 to 1.0147.
+  The identical controls ranged from 0.7547 to 1.0540.
+  For removal the median was 1.0169 with a range from 1.0097 to 1.0997.
+  The identical controls ranged from 0.8169 to 1.2036.
+  Neither comparison separates the effect from variation between identical runs.
+
+The first collection failed on a null journal message.
+Of the same 12 entries,
+three JSON messages were null by default and all were strings with `journalctl --all`.
+The rerun included long messages and required a string per decision.
+An attempt to move a spent test record from `/run` to `/opt` returned `EXDEV`.
+The repeated trials saved their records on the original filesystem.
+
+### Force both deadline failures
+
+With the same spent allowance and the exception compiled out,
+the add hit its 30 second deadline with three held events and one dropped event.
+Removal hit its deadline with two held events.
+Neither ran a pass.
+Each left one unanswered record.
+The error path was exercised separately from the successful command samples.
+
+- The late mount contained a copied `.git` directory.
+  Once `doctor` showed all 29 receipts answered,
+  the same detached add finished registration,
+  replacing the copied directory with the pointer file and clearing the retry.
+- The late unmount kept the clone.
+  Checked cancellation restored the original GUID,
+  a matching mount receipt,
+  its Git pointer and a clean worktree at the original revision.
+  The command exited 1 at `claim-folder`.
+  The mode `0700` staging directory and root-owned record stood without a staging claim.
+  This is the documented retention in [issue 6678][retention].
+  A new removal after checking the mount and files succeeded with the exception enabled.
+  The staging pair remained.
+- The original 28 mounts and snapshot count stood after the controls.
+  The primary control kept its mount ID and the released handler was back in place.
+
 [git85]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.85
 [keyring84]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [git84]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.84
