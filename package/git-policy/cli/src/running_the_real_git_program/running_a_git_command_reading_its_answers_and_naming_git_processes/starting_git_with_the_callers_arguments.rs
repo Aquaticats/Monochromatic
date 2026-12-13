@@ -204,7 +204,8 @@ impl GitRunFailure {
     /// What:
     /// Name a check that fits the operating system's reason for refusing the start.
     /// Why:
-    /// Repairing the Git installation cannot release files, tasks or memory.
+    /// Repairing the Git installation cannot release files,
+    /// tasks or memory.
     /// Preserve the actual error in the caller even when this platform has no specific advice.
     ///
     /// In TS you'd write (pseudocode):
@@ -674,8 +675,10 @@ pub fn end_as_git_ended(signal: i32) -> i32 {
 }
 
 /// What:
-///  Become real Git. On Unix only a refused start can return.
-///  On systems where the wrapper waits for Git, a failure can also describe a lost result.
+///  Become real Git.
+///  On Unix only a refused start can return.
+///  On systems where the wrapper waits for Git,
+///  a failure can also describe a lost result.
 ///       `#[cfg(unix)]` and `#[cfg(not(unix))]` each compile one of the two inner blocks.
 /// Why:
 ///   On Unix this process is replaced by Git,

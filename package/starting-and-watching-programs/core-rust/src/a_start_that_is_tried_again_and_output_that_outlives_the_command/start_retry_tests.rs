@@ -137,7 +137,8 @@ fn pauses_double_up_to_the_longest_one() {
     assert_eq!(pauses.last(), Some(&LONGEST_PAUSE));
 }
 
-/// The pauses and the count are exact. Only the retry runs between the two clock reads in its caller.
+/// The pauses and the count are exact.
+/// The caller measures the interval that contains the retry.
 /// Return the elapsed milliseconds for the control that also waits on a real timer.
 fn check_refusal_report(
     text: &str,

@@ -32,7 +32,8 @@ use std::process::{
     ExitStatus,
     Output,
 };
-/// Requested sleeps use a duration. The actual interval uses the monotonic clock.
+/// Requested sleeps use a duration.
+/// The actual interval uses the monotonic clock.
 use std::time::{
     Duration,
     Instant,
@@ -76,7 +77,8 @@ pub trait RefusableStart<T> {
 struct RefusalSchedule {
     /// How many times the start was refused so far.
     refusals: u32,
-    /// Set only on refusal. An immediate success needs no clock read.
+    /// Set only on refusal.
+    /// An immediate success needs no clock read.
     first_refusal: Option<Instant>,
     /// The sum of the pauses requested so far.
     paused: Duration,

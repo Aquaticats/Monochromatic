@@ -186,8 +186,9 @@ fn run_reports_exit_codes_and_signals() {
     remove(root.as_path());
 }
 
-/// An executable that worked just before the start can still fail because of the caller's
-/// resources, an update in progress or the size of this command. Reinstalling it fixes none of those.
+/// A start can fail because of the caller's resources,
+/// an update in progress or the size of this command.
+/// Reinstalling the program fixes none of those.
 #[test]
 fn the_failed_start_explains_what_the_os_refused() {
     let git = Path::new("/a folder/git");
@@ -217,7 +218,8 @@ fn the_failed_start_explains_what_the_os_refused() {
     }
 }
 
-/// Once the command has started, even a resource error describes the wait.
+/// Once the command has started,
+/// even a resource error can describe the wait.
 /// Running a push again may repeat an operation that already succeeded.
 #[test]
 fn a_lost_wait_never_recommends_the_start_remedy_for_the_same_os_error() {
