@@ -16,6 +16,30 @@ a caller that finds the unit name still loaded and waits thirty seconds for noth
 and a cap that rested on an assumed guest count.
 See "Workarounds" for what is built and what is still open.
 
+## The first client in the new session at 2026-12-13T18:46:54+00:00
+
+Codex reproduced the inherited limit with `git-zfs-recovery-12131840`,
+a disposable local guest for a Git worktree test.
+A direct `virsh --connect qemu:///session list --all` preceded `mvm create`.
+The user journal recorded `The kernel OOM killer killed some processes in this unit`
+for `run-p1821352-i26979309.scope` at 2026-12-13T18:44:27+00:00.
+The kernel named that scope in `oom_memcg` and killed `qemu-system-x86` PID 1822468.
+The guest configuration command lost its response.
+`virsh domstate --reason` reported `shut off (crashed)`.
+
+Use `mise run //package/mvm/cli:run -- --backend libvirt list` before any direct session client.
+Set `LIBVIRT_AUTOSTART=0` for each direct `virsh` call.
+Check the daemon's cgroup before starting a guest.
+On recovery Codex verified that the daemon and the restarted QEMU both ran in
+`mvm-libvirt-session.service` with `ps -e -o pid,comm,cgroup`.
+The disk still had the original executable.
+The new profile,
+Git directory and new checkout configuration were absent.
+After checking which steps had persisted,
+Codex installed them in the same guest and verified a real removal with an open file and its retry.
+This record remains unapproved.
+Other direct clients can still start a session daemon under a command's own limit.
+
 ## Symptom
 
 Plasma shows a persistent notification titled "Memory Shortage Avoided",
