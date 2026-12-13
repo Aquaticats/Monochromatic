@@ -25,8 +25,62 @@ use super::staging_claim::{
 use super::staging_claim_text::claim_from_text;
 use super::staging_folder_name::staging_claim_name;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
-use std::ffi::OsString;
+use std::ffi::{OsStr,OsString};
+use std::fs::File;
+use std::io::ErrorKind;
+use std::os::unix::fs::MetadataExt;
+use std::path::Path;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::entry_metadata_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_file_at;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::{CopyOwner,token_owner_is_dead};
 use std::io::Write;
+
+/// Hold just this GUID's file while comparing and changing a standing claim.
+/// An atomic replacement changes the inode, so recheck the name after taking
+/// the nonblocking lock. Another removal or sweep never waits for this one.
+pub(crate) fn hold_claim(
+    claims: &File,
+    guid: DatasetGuid,
+) -> Result<Option<File>, String> {
+    let name = staging_claim_name(guid);
+    let held = match open_file_at(claims, OsStr::new(&name)) {
+        Ok(held) => held,
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(format!("could not open the staging claim {name}: {error}")),
+    };
+    let facts = held.metadata().map_err(|error| return error.to_string())?;
+    if !facts.is_file()
+        || facts.uid() != rustix::process::geteuid().as_raw()
+        || facts.nlink() != 1
+        || facts.mode() & 0o022 != 0
+    {
+        return Err(format!(
+            "the staging claim {name} must be a single plain file owned and writable only by this account"
+        ));
+    }
+    held.try_lock()
+        .map_err(|error| return format!("could not reserve staging claim {name}: {error}"))?;
+    let current =
+        entry_metadata_at(claims, OsStr::new(&name)).map_err(|error| return error.to_string())?;
+    if (current.dev(), current.ino()) != (facts.dev(), facts.ino()) {
+        return Err(format!(
+            "the staging claim {name} changed while it was being opened"
+        ));
+    }
+    return Ok(Some(held));
+}
+
+/// An unparseable token proves no death. The general copy queue uses a
+/// different recovery rule for its own old records.
+pub(crate) fn owner_has_ended(
+    claim: &StagingClaim,
+    path: &Path,
+) -> Result<bool, String> {
+    if CopyOwner::from_token(&claim.owner).is_none() {
+        return Err(format!("the owner of {} is unreadable", path.display()));
+    }
+    return token_owner_is_dead(Some(&claim.owner), path).map_err(|error| return error.0);
+}
 
 /// Write one claim atomically in its folder.
 pub fn write_claim(
