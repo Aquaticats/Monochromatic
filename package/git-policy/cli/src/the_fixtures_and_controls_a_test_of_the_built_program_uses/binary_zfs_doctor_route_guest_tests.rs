@@ -1435,8 +1435,8 @@ fn the_releases_gatherer_answers_the_same_report() {
 /// const route = { ...gathered.route, clones: [cloneFacts()] };
 /// ```
 fn route_facts() -> git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::RouteFacts{
-    let gathered: MachineRouteFacts =
-        gather_the_machine_route_facts().expect("the machine's route facts");
+    let gathered: MachineRouteFacts = gather_the_machine_route_facts(common_directory().as_path())
+        .expect("the machine's route facts");
     let unproved: Vec<String> = gathered
         .unread
         .iter()
@@ -1490,6 +1490,7 @@ fn the_helpers_route_facts(
         live_boot: String::from(boot),
         requests: request_facts(),
         staging: staging_facts(),
+        staging_claims: the_machines_facts().route.staging_claims,
         boot_protection: the_machines_facts().route.boot_protection,
         boot_setup: the_machines_facts().route.boot_setup,
         checkout_record: the_machines_facts().route.checkout_record,
@@ -1772,10 +1773,27 @@ fn report_of<'a>(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const facts = gatherTheMachineRouteFacts();
+/// const facts = gatherTheMachineRouteFacts(common);
 /// ```
 fn the_machines_facts() -> MachineRouteFacts {
-    return gather_the_machine_route_facts().expect("the machine's route facts");
+    return gather_the_machine_route_facts(common_directory().as_path())
+        .expect("the machine's route facts");
+}
+
+/// What:
+///  The repository's common Git directory this arm's checkout names.
+/// Why:
+///  The route's staging claims stand under the repository's common directory,
+///  and this arm creates none,
+///  so the check reports the absent folder rather than a report about a path
+///  nobody read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const common = commonDirectory(); // `${CHECKOUT}/.git`
+/// ```
+fn common_directory() -> PathBuf {
+    return Path::new(CHECKOUT).join(".git");
 }
 
 /// Every broken fact this arm can make,

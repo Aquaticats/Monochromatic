@@ -136,9 +136,6 @@ pub(crate) mod the_route_places;
 pub(crate) mod the_staging_folders_read;
 
 /// The repository's staging claims and the record beside each one's folder.
-/// The release reads it once the gather hands it the repository's common
-/// directory, so this declaration expects dead code until then.
-#[cfg_attr(not(test), expect(dead_code))]
 pub(crate) mod the_staging_claims_read;
 
 /// The store,

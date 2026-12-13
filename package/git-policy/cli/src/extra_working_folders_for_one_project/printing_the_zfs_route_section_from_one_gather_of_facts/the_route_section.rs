@@ -59,6 +59,9 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     store_staging_removal::StagingRemovalRequest,
     store_staging_removal::remove_known_staging_forms,
 };
+/// A borrowed path,
+/// which the repository's common directory is.
+use std::path::Path;
 
 /// What:
 ///  The start of the ZFS heading in the report.
@@ -168,16 +171,19 @@ pub(crate) fn the_route_section(facts: &MachineRouteFacts) -> String {
 ///  twice,
 ///  and a machine whose route layout cannot be named reads which file that was
 ///  instead of a report about names nobody read.
+///  The repository's common Git directory is the one `doctor` already read,
+///  so the claims beside the copy journal are read at the repository's own
+///  place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const section = theMachinesRouteSection(); // theRouteSection(gathered) or one refusal line
+/// const section = theMachinesRouteSection(common); // theRouteSection(gathered) or one refusal line
 /// ```
-pub(crate) fn the_machines_route_section() -> String {
+pub(crate) fn the_machines_route_section(common: &Path) -> String {
     // What:     the places this machine's route is read from, which name the store the removal acts on.
     // Why:      One value names every path, so the section and the removal cannot disagree about the store's folder.
     let places: TheRoutePlaces = TheRoutePlaces::live();
-    let mut section: String = match gather_the_machine_route_facts() {
+    let mut section: String = match gather_the_machine_route_facts(common) {
         Ok(gathered) => the_route_section(&gathered),
         Err(refusal) => the_one_line_of_a_refused_gather(&refusal),
     };

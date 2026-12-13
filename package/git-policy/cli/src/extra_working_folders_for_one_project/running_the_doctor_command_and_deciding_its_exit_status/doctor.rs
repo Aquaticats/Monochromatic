@@ -143,10 +143,12 @@ pub fn doctor_action(
 /// so that field is `None` there and no checkout advice is printed.
 ///  The home is the one the invocation names,
 /// which the line about the repository's link to another drive reads.
+///  The common Git directory is the one Git reported,
+/// which the route's staging claims hang under.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CheckoutViewpoint = { checkout?: string; layout: CheckoutLayout; home?: string; gitDir: string };
+/// type CheckoutViewpoint = { checkout?: string; layout: CheckoutLayout; home?: string; gitDir: string; commonDir: string };
 /// ```
 pub struct CheckoutViewpoint<'a> {
     /// The checkout Git reported for where the command runs,
@@ -160,6 +162,9 @@ pub struct CheckoutViewpoint<'a> {
     /// The Git directory Git selected,
     /// which is the worktree's own and holds the records a landing leaves there.
     pub git_dir: &'a Path,
+    /// The repository's common Git directory,
+    /// where the route's staging claims stand beside the copy journal.
+    pub common_dir: &'a Path,
 }
 
 /// What:
@@ -299,10 +304,12 @@ pub(crate) fn host_route_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
     // Why: a host that stands elsewhere would read a section about a route its checkout is not on.
     let the_route_applies: bool =
         crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_filesystem::the_checkout_is_a_zfs_dataset(viewpoint.checkout);
-    return host_route_section_with(
-        &crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_section,
-        the_route_applies,
-    );
+    // What:     the section reads the repository's common directory this run already holds.
+    // Why:      The claims live in the repository rather than under the cache, so the gather is handed the one directory Git reported.
+    let section = || {
+        return crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_section(viewpoint.common_dir);
+    };
+    return host_route_section_with(&section, the_route_applies);
 }
 
 /// What:
@@ -560,6 +567,7 @@ impl DoctorRead {
             layout,
             home,
             git_dir: location.git_directory.as_path(),
+            common_dir: location.common_directory.as_path(),
         };
         // What:     the notes about the configuration, the fsmonitor line, and the owed index records this Git directory holds.
         // Why:      The records are read where they are and nothing of them is changed: a record whose index is not this

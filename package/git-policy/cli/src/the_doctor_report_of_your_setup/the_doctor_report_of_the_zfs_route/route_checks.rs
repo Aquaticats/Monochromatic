@@ -11,6 +11,8 @@
 //!  the delegation,
 //!  the handler and its records,
 //!  the staging folder,
+//!  its bind's propagation,
+//!  the repository's staging claims,
 //!  and then one group per managed clone:
 //!  its state,
 //!  its Git registration,
@@ -92,6 +94,10 @@ use super::route_checks_the_clones::{
 };
 use super::sanoid_report::SanoidReport;
 use super::snapshot_directory_checks::snapdir_report;
+use super::staging_claim_checks::{
+    StagingClaimFacts,
+    check_staging_claims,
+};
 use super::staging_folder_checks::{
     StagingBind,
     StagingFolderFacts,
@@ -236,6 +242,8 @@ pub struct RouteFacts {
     pub requests: Vec<RequestFacts>,
     /// The cache and the staging folders under it.
     pub staging: StagingFolderFacts,
+    /// The repository's staging claims and the staged forms no claim describes.
+    pub staging_claims: StagingClaimFacts,
     /// Every live mount under the cache with a staging name.
     pub staging_binds: Vec<StagingBind>,
     /// One group per managed clone the store lists.
@@ -367,6 +375,14 @@ pub fn route_checks(facts: &RouteFacts) -> Vec<CheckReport> {
     reports.push(CheckReport::new(
         Check::StagingBindPropagation,
         check_staging_bind_propagation(&facts.staging_binds),
+    ));
+    reports.push(CheckReport::new(
+        Check::StagingClaims,
+        check_staging_claims(
+            &facts.staging_claims,
+            &facts.staging,
+            facts.live_boot.as_str(),
+        ),
     ));
     let mut clone_lines: Vec<CloneReportFacts<'_>> = Vec::new();
     for clone in &facts.clones {

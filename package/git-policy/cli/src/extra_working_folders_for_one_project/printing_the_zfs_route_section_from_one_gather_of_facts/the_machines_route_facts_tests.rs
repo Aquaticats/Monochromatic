@@ -79,6 +79,29 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
 /// Where the rows of the table a control hands come from,
 /// which is the seam the layout's reader takes.
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets;
+/// The repository's staging claim and the staged-folder record beside its folder,
+/// which the production path reads.
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_identity::StagedFolderIdentity;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_record_text::StagedFolderRecord;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim::{
+    CLAIM_FOLDER,
+    StagingClaim,
+};
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::{
+    staging_claim_name,
+    staging_folder_name,
+    staging_record_name,
+};
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::staging_folder_checks::STAGING_FOLDER_MODE;
+/// The owner and mode bits the staged folder and its files are written with,
+/// and the folder identity the metadata reports.
+use std::os::unix::fs::{
+    MetadataExt,
+    PermissionsExt,
+};
+/// The owned path a fixture's common Git directory is kept in.
+use std::path::PathBuf;
 
 /// What:
 ///  One gather over one fixture,
@@ -112,8 +135,10 @@ fn gathered(
     // const entry = AStatedEntry.stating(theUnderlaysOwn(thisAccount()));
     // ```
     let entry: AStatedEntry = AStatedEntry::stating(the_underlays_own(this_account()));
+    let common: PathBuf = fixture.common();
     let reads: TheMachinesReads<'_> = TheMachinesReads {
         places: &fixture.places,
+        common: common.as_path(),
         pool,
         mounts,
         entry: &entry,
@@ -631,5 +656,152 @@ fn the_sanoid_report_names_the_configuration_that_could_not_be_read() {
         coverage.line().contains("could not be read"),
         "{}",
         coverage.line()
+    );
+}
+
+/// The GUID one control's staged forms carry.
+const THE_CLAIM_S_GUID: &str = "1837462836473829";
+
+/// The intent nonce the fixture's claim and its record carry.
+const THE_CLAIM_S_NONCE: &str = "9f2c41d7b0a34e6c8f5d1a2b3c4d5e6f";
+
+/// What:
+///  The repository's staging claim and the record beside its staged folder reach
+///  the report's own row through the release's gather,
+///  and the claim,
+///  the folder and the record stand exactly as the fixture wrote them after it.
+/// Why:
+///  The design has `doctor` read the claims and the staged-folder records and
+///  settle none
+///  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
+///  "The staging claim").
+///  A row that only passed would prove no claim was read,
+///  and a control that read the files itself would prove nothing about the
+///  release's own reader,
+///  so this one writes a claim through the claim's own text,
+///  gathers,
+///  and finds the row that names it.
+///  Every byte is read again after the gather,
+///  which is what shows the report changed nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fixture = TheFixturesReaders.made('staging-claims-production-path');
+/// writeClaim(fixture.common(), claim); writeFolderAndRecord(cache, guid);
+/// const reports = routeChecks(gather(fixture).route);
+/// expect(reports.find((r) => r.check === 'staging-claims').line()).toContain(`${guid}.staged`);
+/// expect(readClaim(fixture.common(), guid)).toBe(claim.encode());
+/// ```
+#[test]
+fn the_staging_claims_row_reads_the_repository_s_claim_and_changes_nothing() {
+    let fixture: TheFixturesReaders = TheFixturesReaders::made("staging-claims-production-path");
+    let cache: std::path::PathBuf = fixture
+        .places
+        .the_cache_or_why()
+        .expect("a fixture names a home");
+    let guid: DatasetGuid = DatasetGuid::parse(THE_CLAIM_S_GUID).expect("the fixture GUID");
+    let staged_folder: std::path::PathBuf = cache.join(staging_folder_name(guid));
+    std::fs::create_dir_all(staged_folder.as_path()).expect("the staged folder");
+    std::fs::set_permissions(
+        staged_folder.as_path(),
+        std::fs::Permissions::from_mode(STAGING_FOLDER_MODE),
+    )
+    .expect("the staged folder's mode");
+    let opened: std::fs::File =
+        std::fs::File::open(staged_folder.as_path()).expect("the staged folder's descriptor");
+    let identity: StagedFolderIdentity =
+        StagedFolderIdentity::of(&opened).expect("the staged folder's identity");
+    let claim: StagingClaim = StagingClaim {
+        guid,
+        nonce: String::from(THE_CLAIM_S_NONCE),
+        owner: String::from("a-removal"),
+        identity,
+    };
+    let claim_path: std::path::PathBuf = fixture
+        .common()
+        .join(CLAIM_FOLDER)
+        .join(staging_claim_name(guid));
+    std::fs::create_dir_all(claim_path.parent().expect("the claim folder"))
+        .expect("the claim folder");
+    std::fs::write(claim_path.as_path(), claim.encode().as_bytes()).expect("the claim");
+    let record: StagedFolderRecord = StagedFolderRecord {
+        component: staging_folder_name(guid),
+        dataset: String::from(CLONE_DATASET),
+        guid,
+        identity,
+        handle_type: 1,
+        handle: vec![0xab, 0xcd],
+        nonce: String::from(THE_CLAIM_S_NONCE),
+        namespace_device: 1,
+        namespace_inode: 2,
+        boot: String::from(LIVE_BOOT),
+    };
+    let record_path: std::path::PathBuf = cache.join(staging_record_name(guid));
+    std::fs::write(record_path.as_path(), record.encode().as_bytes()).expect("the record");
+    // What:     the folder's identity before the gather, which the one after must equal.
+    // Why:      A report that replaced the folder would leave another inode under the same name.
+    let before: std::fs::Metadata = std::fs::metadata(staged_folder.as_path()).expect("the folder");
+    let pool: AScriptedPool = AScriptedPool::a_healthy_machine();
+    let mounts: ScriptedMountTable = fixture.the_table_it_wrote();
+    let facts: MachineRouteFacts = gathered(&fixture, &pool, &mounts)
+        .expect("the claims leave the rest of the machine readable");
+    let reports: Vec<CheckReport> = route_checks(&facts.route);
+    let claims: &CheckReport = reports
+        .iter()
+        .find(|report| return report.check == Check::StagingClaims)
+        .expect("the report prints the staging claims' row");
+    assert!(claims.passed(), "{}", claims.line());
+    assert!(
+        claims.line().contains("staging-claims: pass: "),
+        "{}",
+        claims.line()
+    );
+    assert!(
+        claims.line().contains(
+            claim_path
+                .file_name()
+                .expect("the claim's name")
+                .to_string_lossy()
+                .as_ref()
+        ),
+        "{}",
+        claims.line()
+    );
+    // The pass is the folder's own proof: a claim whose staged folder the listing
+    // does not hold answers a finding, so a pass here means the folder was matched.
+    assert!(
+        claims.line().contains(cache.to_string_lossy().as_ref()),
+        "{}",
+        claims.line()
+    );
+    assert!(claims.line().contains(CLONE_DATASET), "{}", claims.line());
+    assert!(
+        claims.line().contains("nothing here settles one"),
+        "{}",
+        claims.line()
+    );
+    assert_eq!(
+        std::fs::read(claim_path.as_path()).expect("the claim after the gather"),
+        claim.encode().as_bytes(),
+        "the gather rewrote the claim"
+    );
+    assert_eq!(
+        std::fs::read(record_path.as_path()).expect("the record after the gather"),
+        record.encode().as_bytes(),
+        "the gather rewrote the record"
+    );
+    let after: std::fs::Metadata =
+        std::fs::metadata(staged_folder.as_path()).expect("the folder after the gather");
+    assert_eq!(
+        (after.dev(), after.ino()),
+        (before.dev(), before.ino()),
+        "the gather replaced the staged folder"
+    );
+    assert!(
+        std::fs::read_dir(staged_folder.as_path())
+            .expect("the folder's entries after the gather")
+            .next()
+            .is_none(),
+        "the gather wrote an entry into the staged folder"
     );
 }

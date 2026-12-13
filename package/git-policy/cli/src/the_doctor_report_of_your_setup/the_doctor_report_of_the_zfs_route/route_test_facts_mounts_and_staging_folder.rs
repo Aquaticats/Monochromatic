@@ -1,17 +1,20 @@
 //! What:
 //!  One mount table in the kernel's own grammar,
 //!  with the checkout mounted at its path and the clone container unmounted,
-//!  and the staging folder under the account's cache with no folder in it.
+//!  the staging folder under the account's cache with no folder in it,
+//!  and no staging claim under the repository's common Git directory.
 //! Why:
 //!  The mount checks read the mount table's rows,
-//!  and the staging folder's checks read the folder and the binds under it,
-//!  so both facts are built here at the design's shape,
-//!  and a control adds the one row or the one folder it judges.
+//!  the staging folder's checks read the folder and the binds under it,
+//!  and the claims check reads the claim folder and the cache's record names,
+//!  so every fact is built here at the design's shape,
+//!  and a control adds the one row, the one folder or the one claim it judges.
 //!  Never part of the release executable.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const rows = parseMountTable(healthyMountText()); const staging = { cache: rootDirectory('/home/user/.cache', 0o700), account: 1000, folders: [] };
+//! const claims = { folder: absent(`${CHECKOUT}/.git/${CLAIM_FOLDER}`), claims: [], strangers: [], cacheRecords: { kind: 'listed', orphans: [] } };
 //! ```
 
 use super::mount_checks::MountCheckFacts;
@@ -20,10 +23,22 @@ use super::route_test_facts_names::{
     CHECKOUT,
     CHECKOUT_DATASET,
 };
-use super::route_test_facts_paths::root_directory;
+use super::route_test_facts_paths::{
+    path_facts,
+    root_directory,
+};
+use super::staging_claim_checks::{
+    CacheRecordNames,
+    StagingClaimFacts,
+};
 use super::staging_folder_checks::StagingFolderFacts;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim::CLAIM_FOLDER;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_paths_and_modes::PathState;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// One mountinfo row in the kernel's grammar.
 pub(crate) fn mount_row(
@@ -80,5 +95,26 @@ pub(crate) fn healthy_staging() -> StagingFolderFacts {
         cache: root_directory("/home/user/.cache", 0o700),
         account: ACCOUNT,
         folders: Vec::new(),
+    };
+}
+
+/// The repository's claim folder with no claim under it,
+/// and a cache whose record names no claim names.
+pub(crate) fn healthy_staging_claims() -> StagingClaimFacts {
+    return StagingClaimFacts {
+        folder: path_facts(
+            Path::new(CHECKOUT)
+                .join(".git")
+                .join(CLAIM_FOLDER)
+                .display()
+                .to_string()
+                .as_str(),
+            PathState::Absent,
+        ),
+        claims: Vec::new(),
+        strangers: Vec::new(),
+        cache_records: CacheRecordNames::Listed {
+            orphans: Vec::new(),
+        },
     };
 }

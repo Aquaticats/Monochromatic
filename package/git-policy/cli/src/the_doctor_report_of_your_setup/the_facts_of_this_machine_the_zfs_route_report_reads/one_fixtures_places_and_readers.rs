@@ -484,6 +484,23 @@ impl TheFixturesReaders {
     }
 
     /// What:
+    ///  The repository's common Git directory,
+    ///  which is the checkout's own `.git`.
+    /// Why:
+    ///  The route's staging claims hang under the common directory beside the
+    ///  copy journal,
+    ///  so a control that states a claim writes it here and the gather reads
+    ///  the repository the fixture's checkout is.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const common = fixture.common(); // `${root}/checkout/.git`
+    /// ```
+    pub(crate) fn common(&self) -> PathBuf {
+        return self.checkout.join(".git");
+    }
+
+    /// What:
     ///  The parent's record and one slot's record,
     ///  captured from the fixture's own folders.
     /// Why:

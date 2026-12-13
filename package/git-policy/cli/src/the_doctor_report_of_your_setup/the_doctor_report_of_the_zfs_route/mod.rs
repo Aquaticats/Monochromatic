@@ -404,10 +404,7 @@ pub mod handler_checks;
 pub mod staging_folder_checks;
 
 /// The repository's staging claims and the staged forms no claim describes.
-/// The release reads it once the gather and `route_checks` call that print its
-/// row land, so this declaration expects dead code until then.
-#[cfg_attr(not(test), expect(dead_code))]
-pub(crate) mod staging_claim_checks;
+pub mod staging_claim_checks;
 
 /// The namespaces that hold a clone.
 pub mod holder_checks;

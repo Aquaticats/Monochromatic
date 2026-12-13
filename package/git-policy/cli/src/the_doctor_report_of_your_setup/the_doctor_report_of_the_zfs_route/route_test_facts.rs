@@ -50,6 +50,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_handler::healthy_request;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_handler::healthy_wiring;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_mounts_and_staging_folder::healthy_mounts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_mounts_and_staging_folder::healthy_staging_claims;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::ACCOUNT;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::LIVE_BOOT;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::POOL;
@@ -110,6 +111,7 @@ pub(crate) fn healthy_route_facts() -> RouteFacts {
             folders: Vec::new(),
         },
         staging_binds: staging_binds_value,
+        staging_claims: healthy_staging_claims(),
         clones: vec![healthy_clone()],
         boot_protection: healthy_boot_protection(),
         boot_setup: healthy_boot_setup(),

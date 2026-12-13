@@ -22,12 +22,8 @@
 //!  so old evidence keeps the handling it had and a person reads what the
 //!  route could not prove.
 //!  Every fact is handed in,
-//!  so a control reads no repository and no cache.
-//!  Nothing in the release calls this module yet:
-//!  the gather and the `route_checks` call that print its row belong to the
-//!  integration outside this folder,
-//!  so its declaration expects dead code until that call lands and removes the
-//!  expectation.
+//!  so a control reads no repository and no cache,
+//!  and the gather reads the claims once into the value this check answers from.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -69,7 +65,7 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
 /// type StagedClaimEntry = { name: string; guid: DatasetGuid; reading: ClaimReading; record: StagedRecordEvidence };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct StagedClaimEntry {
+pub struct StagedClaimEntry {
     /// The claim file's name in the repository's claim folder.
     pub name: String,
     /// The GUID the name derives.
@@ -93,7 +89,7 @@ pub(crate) struct StagedClaimEntry {
 /// type ClaimReading = { kind: 'claim'; claim: StagingClaim } | { kind: 'refused'; refusal: ClaimRefusal } | { kind: 'gone' };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum ClaimReading {
+pub enum ClaimReading {
     /// The claim this route reads.
     Claim(StagingClaim),
     /// The file is there and its reader refused it.
@@ -121,7 +117,7 @@ pub(crate) enum ClaimReading {
 /// type StagedRecordEvidence = { kind: 'absent' } | { kind: 'record'; record: StagedFolderRecord } | { kind: 'refused'; refusal: StagedFolderRefusal } | { kind: 'unreadable'; said: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum StagedRecordEvidence {
+pub enum StagedRecordEvidence {
     /// No record file stands beside the folder.
     Absent,
     /// The record this route reads.
@@ -151,7 +147,7 @@ pub(crate) enum StagedRecordEvidence {
 /// type ClaimStranger = { name: string; why: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct ClaimStranger {
+pub struct ClaimStranger {
     /// The name as the claim folder listed it.
     pub name: String,
     /// Why the name is not one this route derives,
@@ -174,7 +170,7 @@ pub(crate) struct ClaimStranger {
 /// type CacheRecordNames = { kind: 'absent' } | { kind: 'listed'; orphans: string[] } | { kind: 'unproved'; said: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum CacheRecordNames {
+pub enum CacheRecordNames {
     /// The account's cache is not there,
     /// so no record stands.
     Absent,
@@ -207,7 +203,7 @@ pub(crate) enum CacheRecordNames {
 /// type StagingClaimFacts = { folder: PathFacts; claims: StagedClaimEntry[]; strangers: ClaimStranger[]; cacheRecords: CacheRecordNames };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct StagingClaimFacts {
+pub struct StagingClaimFacts {
     /// The claim folder the repository's common Git directory names.
     pub folder: PathFacts,
     /// One entry per claim-shaped name under it.
@@ -239,7 +235,7 @@ pub(crate) struct StagingClaimFacts {
 /// ```ts
 /// const outcome = checkStagingClaims(facts, staging, liveBoot); // pass | finding | unknown
 /// ```
-pub(crate) fn check_staging_claims(
+pub fn check_staging_claims(
     facts: &StagingClaimFacts,
     staging: &StagingFolderFacts,
     live_boot: &str,
@@ -449,8 +445,14 @@ pub(crate) fn check_staging_claims(
     if facts.claims.is_empty() {
         parts.push(format!("no staging claim stands under {folder}"));
     } else {
+        let names: Vec<String> = facts
+            .claims
+            .iter()
+            .map(|entry| return entry.name.clone())
+            .collect();
         parts.push(format!(
-            "{matched} staging claim(s) under {folder} each name a staged folder under {cache} with a staged-folder record this route reads, and nothing here settles one"
+            "{matched} staging claim(s) under {folder} ({}) each name a staged folder under {cache} with a staged-folder record this route reads, and nothing here settles one",
+            names.join(", ")
         ));
         if !datasets.is_empty() {
             parts.push(format!(
