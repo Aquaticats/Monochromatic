@@ -11,7 +11,7 @@
 
 use super::{
     CHILD_KIND, SELF_KIND, folder_of, identity_of_process,
-    record_a_child_started, record_file_of_this_process, record_line, record_text, record_this_process,
+    record_a_child_started, record_name_of_this_process, record_line, record_text, record_this_process,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
@@ -36,7 +36,7 @@ fn a_new_process_record_and_a_child_line_share_the_header() {
     let identity = identity_of_process(pid).expect("this process has an identity");
     record_this_process(&root);
     record_a_child_started(&root, number);
-    let path = record_file_of_this_process(&folder).expect("the current record");
+    let path = folder.join(record_name_of_this_process().expect("the current record"));
     let header = record_text(&[(SELF_KIND, pid, identity.clone())]);
     let line = record_line(CHILD_KIND, pid, &identity);
     assert_eq!(
@@ -86,12 +86,39 @@ fn a_link_at_the_holder_record_file_cannot_redirect_a_child_line() {
     let root = fixture("linked-writer-file");
     let folder: PathBuf = folder_of(&root);
     std::fs::create_dir(&folder).expect("the real record folder");
-    let name = record_file_of_this_process(&folder).expect("the current record");
+    let name = folder.join(record_name_of_this_process().expect("the current record"));
     let other = root.join("other-file");
     let keep = b"unrelated contents";
     std::fs::write(&other, keep).expect("a separate writable file");
     symlink(&other, name).expect("the linked record");
     record_a_child_started(&root, std::process::id());
     assert_eq!(std::fs::read(other).expect("the other file"), keep);
+    remove(&root);
+}
+
+/// What:
+///  A second name for an existing file cannot make that file a holder record.
+/// Why:
+///  Refusing symbolic links alone leaves an append through a hard link possible.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// link(other, record); recordChild(); expect(read(other)).toEqual(original);
+/// ```
+#[test]
+fn a_holder_record_with_another_hard_link_is_not_appended_to() {
+    let root = fixture("hard-linked-writer-file");
+    let folder = folder_of(&root);
+    std::fs::create_dir(&folder).expect("the record directory");
+    let name = folder.join(record_name_of_this_process().expect("the current record"));
+    let other = root.join("other-file");
+    let keep = b"unrelated contents";
+    std::fs::write(&other, keep).expect("the file to keep");
+    std::fs::hard_link(&other, &name).expect("the second name");
+    record_a_child_started(&root, std::process::id());
+    assert_eq!(std::fs::read(&other).expect("the existing contents"), keep);
+    std::fs::remove_file(&other).expect("leave one name");
+    record_a_child_started(&root, std::process::id());
+    assert!(std::fs::read(&name).expect("the normal append").len() > keep.len());
     remove(&root);
 }

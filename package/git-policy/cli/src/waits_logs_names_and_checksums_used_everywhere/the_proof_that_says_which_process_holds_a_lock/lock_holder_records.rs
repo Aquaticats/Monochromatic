@@ -32,6 +32,20 @@
 //! rememberRepository(commonDir); recordThisProcess(commonDir); noteChildStarted(child.pid);
 //! ```
 
+/// Both creating and appending a note stay in one open directory.
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::{
+    entries_of_one_open_folder::open_folder,
+    publishing_entries_in_one_open_folder::create_new_entry,
+};
+use rustix::fs::{OFlags, Mode, openat};
+use std::os::unix::fs::MetadataExt;
+use std::fs::File;
+use std::ffi::OsString;
+use std::io::{Error, ErrorKind, Write};
+
+/// Match the Unix creation mode of `std::fs::OpenOptions` before the caller's umask is applied.
+const RECORD_CREATION_MODE: u32 = 0o666;
+
 /// The one identity spelling the commit service's marker uses,
 /// so one reader judges both.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
@@ -277,7 +291,7 @@ pub fn record_line(
 }
 
 /// What:
-///  The record file this process writes,
+///  The single record name this process writes,
 ///  named by its process number and the digest of its identity.
 /// Why:
 ///   A number alone names a different process after a reuse,
@@ -285,15 +299,15 @@ pub fn record_line(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// join(folder, `${pid}.${digest(identity)}`)
+/// `${pid}.${digest(identity)}`
 /// ```
-fn record_file_of_this_process(folder: &Path) -> Option<PathBuf> {
+fn record_name_of_this_process() -> Option<OsString> {
     let identity: String = own_identity().ok()?;
     let digest: String =
         crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::digest_of_bytes(
             identity.as_bytes(),
         );
-    return Some(folder.join(format!("{}.{digest}", std::process::id())));
+    return Some(OsString::from(format!("{}.{digest}", std::process::id())));
 }
 
 /// What:
@@ -350,7 +364,7 @@ fn note(
     kind: &str,
     pid: u32,
 ) -> std::io::Result<()> {
-    let Some(path) = record_file_of_this_process(folder) else {
+    let Some(name) = record_name_of_this_process() else {
         return Err(std::io::Error::other(
             "the identity of this process is unavailable",
         ));
@@ -360,31 +374,40 @@ fn note(
             "the identity of that process is unavailable",
         ));
     };
-    use std::io::Write as _;
-    if !path.exists() {
-        std::fs::create_dir_all(folder)?;
-        let mut made: std::fs::File = match std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(path.as_path())
-        {
-            Ok(file) => file,
-            // Another thread of this process made it: the header is there and the append below is enough.
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
-                std::fs::OpenOptions::new()
-                    .append(true)
-                    .open(path.as_path())?
-            }
-            Err(error) => return Err(error),
-        };
-        made.write_all(record_text(&[(kind, i64::from(pid), identity)]).as_bytes())?;
-        return Ok(());
+    let directory = match open_folder(folder) {
+        Ok(open) => open,
+        Err(error) if error.kind() == ErrorKind::NotFound => {
+            std::fs::create_dir_all(folder)?;
+            open_folder(folder)?
+        }
+        Err(error) => return Err(error),
+    };
+    let mut file: File = match create_new_entry(&directory, &name, RECORD_CREATION_MODE) {
+        Ok(mut created) => {
+            return created.write_all(record_text(&[(kind, i64::from(pid), identity)]).as_bytes());
+        }
+        Err(error) if error.kind() == ErrorKind::AlreadyExists => {
+            // Another writer can have taken this name. Never follow a link or wait on a pipe.
+            File::from(openat(
+                &directory,
+                &name,
+                OFlags::WRONLY
+                    | OFlags::APPEND
+                    | OFlags::CLOEXEC
+                    | OFlags::NOFOLLOW
+                    | OFlags::NONBLOCK,
+                Mode::empty(),
+            )?)
+        }
+        Err(error) => return Err(error),
+    };
+    let metadata = file.metadata()?;
+    if !metadata.is_file() || metadata.nlink() != 1 {
+        return Err(Error::other(
+            "a holder record must be a regular file with one name",
+        ));
     }
-    let mut file: std::fs::File = std::fs::OpenOptions::new()
-        .append(true)
-        .open(path.as_path())?;
-    file.write_all(record_line(kind, i64::from(pid), identity.as_str()).as_bytes())?;
-    return Ok(());
+    return file.write_all(record_line(kind, i64::from(pid), identity.as_str()).as_bytes());
 }
 
 /// The record writer under its own names and with linked folders or files.
