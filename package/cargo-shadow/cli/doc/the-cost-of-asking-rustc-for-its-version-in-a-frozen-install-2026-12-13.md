@@ -21,9 +21,12 @@ Setting `CARGO_CACHE_RUSTC_INFO=0` gave six misses with the qualified name.
 
 ## What the command observes
 
-In a fresh checkout with the workstation's toolchain variables and an isolated Cargo home,
-each lockfile check looked for its own `.rustc_info.json`.
-No per-root build directory existed.
+The first comparison used a separate `CARGO_HOME` with a fresh checkout below the workstation home.
+The directory tree still exposed an ancestor's `.cargo/config.toml`.
+Each root looked for its own `.rustc_info.json` under the workstation's configured build path,
+mounted read-only for the comparison.
+The check had no usable compiler cache there.
+The ratios in this comparison describe that setup.
 Two ordinary frozen installs on either side of an experimental shared directory made 132 compiler calls each.
 The experimental install used a new private build directory spanning only that invocation.
 It made one `rustc -vV` call.
@@ -47,6 +50,21 @@ The lockfile digests were unchanged.
   and 0.8708 (0.7900 to 0.9153) CPU.
   A separate configuration control overlapped part of the run and reported package cache contention.
   Do not infer a shorter wait from that comparison.
+
+## Removing the ancestor configuration at 2026-12-13T15:47:25+00:00
+
+Codex ran `cargo config get build.build-dir --show-origin -Zunstable-options` in the same sandbox.
+It named the workstation file even though the command's own `CARGO_HOME` had no configuration.
+Covering the ancestor's `.cargo` with an empty directory left `build.build-dir` unset.
+The sandbox still had the registry and Git inputs.
+Now the compiler cache reads were under the workspace roots.
+All 44 roots started without a target directory.
+
+The ordinary command made 132 compiler calls on both sides of the private-directory control.
+The control made one and disabling the compiler cache again gave 132.
+All four runs returned success with identical output and 44 verification records apiece.
+These are process counts.
+The elapsed and CPU ratios under the workstation setting do not establish the speedup without it.
 
 ## Configuration controls at 2026-12-13T15:25:51+00:00
 
