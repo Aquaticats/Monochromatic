@@ -52,6 +52,7 @@
 // ```
 use crate::waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::a_line_a_command_printed_once_kept_in_the_journal::keep_the_line_in_the_journal;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::names_a_subvolume_delete;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
     WorkItem,
@@ -241,32 +242,6 @@ pub(crate) fn a_folders_first_names(folder: &Path) -> (Vec<String>, bool) {
 }
 
 /// What:
-///  The prefix every record of a removal begins with,
-///  which is the name of the work it asks for.
-/// Why:
-///  A speaking command must not open every record of the queue to find the handful that are a removal's:
-///  `failed` held 1439 records on this machine on 2026-12-08 and 46 of them were a removal's.
-///  The work item's record is published at its own id,
-///  which begins with the kind's name:
-///  `work_item_kinds_and_their_names.rs` writes `WorkKind::SubvolumeDelete` as `subvolume-delete`,
-///  so the name alone tells this step's records from a relink's,
-///  a push's,
-///  a review's,
-///  a trash's,
-///  a prewarm's,
-///  and a maintenance item's.
-///  The name does not tell a whole-worktree removal from a renamed subvolume's leaving,
-///  because both are `subvolume-delete-`,
-///  and the reference the record holds is what separates them,
-///  which costs the one read of a record that the name already allowed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const A_REMOVALS_NAME_BEGINS = 'subvolume-delete-';
-/// ```
-const A_REMOVALS_NAME_BEGINS: &str = "subvolume-delete-";
-
-/// What:
 ///  What one command's pass over `failed` came to:
 ///  how many records it opened and decoded,
 ///  and how many of them it took.
@@ -345,13 +320,13 @@ pub(crate) fn the_folders_a_failed_removal_left(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const names: string[] = []; for (const entry of readdirSync(failed)) if (entry.startsWith(A_REMOVALS_NAME_BEGINS)) names.push(entry); names.sort();
+    // const names: string[] = []; for (const entry of readdirSync(failed)) if (namesASubvolumeDelete(entry)) names.push(entry); names.sort();
     // ```
     let mut names: Vec<String> = Vec::new();
     if let Ok(listing) = std::fs::read_dir(failed.as_path()) {
         for entry in listing.flatten() {
             let name: String = entry.file_name().to_string_lossy().into_owned();
-            if name.starts_with(A_REMOVALS_NAME_BEGINS) {
+            if names_a_subvolume_delete(name.as_str()) {
                 names.push(name);
             }
         }

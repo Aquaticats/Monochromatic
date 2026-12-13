@@ -235,6 +235,23 @@ pub(crate) fn names_a_trash_record(name: &str) -> bool {
     return !rest.is_empty();
 }
 
+/// What:
+///  A candidate for a whole worktree removal or the deletion of a renamed subvolume.
+/// Why:
+///  Both use the same kind in the published id. Only their contents tell them apart.
+///  Check the kind before reading timestamps or bytes from other jobs in the same folder.
+///  A name alone never authorizes removal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namesASubvolumeDelete = (name) => name.startsWith(subvolumeDelete.name() + '-');
+/// ```
+pub(crate) fn names_a_subvolume_delete(name: &str) -> bool {
+    return name
+        .strip_prefix(WorkKind::SubvolumeDelete.name())
+        .is_some_and(|tail| tail.starts_with('-'));
+}
+
 /// The id-name rules are controlled in the test module.
 #[cfg(test)]
 #[path = "work_item_ids_and_names_tests.rs"]

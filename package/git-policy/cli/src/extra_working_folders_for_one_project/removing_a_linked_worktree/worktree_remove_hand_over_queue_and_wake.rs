@@ -35,6 +35,7 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
     route_from_environment,
 };
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::names_a_subvolume_delete;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
@@ -457,6 +458,8 @@ pub fn hand_over_worktree_removal(
 ///  once:
 ///  the second attempt is marked in the record itself,
 ///  so a removal Git refuses again is not queued a third time by every later command.
+///  Both versions publish a removal under its kind followed by a hyphen.
+///  Only those names can reach the content checks, in the same oldest-first order.
 ///  A record that is not a worktree removal is left exactly as it is,
 ///  and so is one whose worktree is already gone,
 ///  and one whose hand-over recorded the worktree's identity:
@@ -471,9 +474,10 @@ pub fn requeue_removals_an_earlier_release_refused(common_dir: &Path) -> Vec<Str
     let mut said: Vec<String> = Vec::new();
     let work: PathBuf = work_directory(common_dir);
     for (id, _queued) in
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::entries_oldest_first(
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::matching_entries_oldest_first(
             work.as_path(),
             FAILED,
+            names_a_subvolume_delete,
         )
     {
         let failed: PathBuf = state_directory(work.as_path(), FAILED).join(id.as_str());

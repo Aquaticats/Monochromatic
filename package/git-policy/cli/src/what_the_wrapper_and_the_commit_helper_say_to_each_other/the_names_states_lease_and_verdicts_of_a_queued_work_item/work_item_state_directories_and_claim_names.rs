@@ -163,16 +163,35 @@ pub(crate) fn entries_oldest_first(
     work_dir: &Path,
     state: &str,
 ) -> Vec<(String, SystemTime)> {
+    return matching_entries_oldest_first(work_dir, state, |_| true);
+}
+
+/// What:
+///  The published records matching a reader's names, ordered by age and then name.
+/// Why:
+///  A command looking for refused removals shares this folder with unrelated work.
+///  Checking the name before asking for its age leaves other jobs off the command's read path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// list(state).filter(isPublished).filter(accept).map(withTime).sort(oldestFirst);
+/// ```
+pub(crate) fn matching_entries_oldest_first(
+    work_dir: &Path,
+    state: &str,
+    accept: impl Fn(&str) -> bool,
+) -> Vec<(String, SystemTime)> {
     #[cfg(test)]
     count_listing();
     let mut found: Vec<(String, SystemTime)> = Vec::new();
     if let Ok(listing) = std::fs::read_dir(state_directory(work_dir, state)) {
         for entry in listing.flatten() {
-            let name: String = entry.file_name().to_string_lossy().into_owned();
+            let file_name = entry.file_name();
+            let name = file_name.to_string_lossy();
             // A record is staged beside its own name and published over it, so a listing that runs while another
             //  command writes one meets that staging file. It is no record, and every reader here takes a name as
             //  the id of one: the writer publishes it over the record or removes it.
-            if is_a_staging_name(name.as_str()) {
+            if !accept(name.as_ref()) || is_a_staging_name(name.as_ref()) {
                 continue;
             }
             // An entry whose time cannot be read counts as the oldest.
@@ -180,7 +199,7 @@ pub(crate) fn entries_oldest_first(
                 Ok(meta) => meta.modified().unwrap_or(SystemTime::UNIX_EPOCH),
                 Err(_unreadable) => SystemTime::UNIX_EPOCH,
             };
-            found.push((name, modified));
+            found.push((name.into_owned(), modified));
         }
     }
     found.sort_by(oldest_first);

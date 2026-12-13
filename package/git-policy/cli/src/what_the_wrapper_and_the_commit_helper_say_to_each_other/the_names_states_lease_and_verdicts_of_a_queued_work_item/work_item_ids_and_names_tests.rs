@@ -139,3 +139,25 @@ fn a_push_records_name_gives_the_commit_it_is_for() {
         "and neither does an empty one"
     );
 }
+
+/// What:
+///  Both published removal id shapes are candidates. A longer kind with the same beginning is not.
+/// Why:
+///  A read for the kind alone would miss the delimiter. Requiring today's digest would lose older removals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(namesASubvolumeDelete(kind + 'd-' + oid)).toBe(false);
+/// ```
+#[test]
+fn a_removal_name_needs_the_kind_delimiter_but_no_parent_digest() {
+    let kind = WorkKind::SubvolumeDelete.name();
+    let object = "a".repeat(MAX_OBJECT_NAME_LENGTH);
+    let digest = parent_digest("old-worktree");
+    assert!(names_a_subvolume_delete(&format!("{kind}-{object}")));
+    assert!(names_a_subvolume_delete(&format!(
+        "{kind}-{object}-{digest}"
+    )));
+    assert!(!names_a_subvolume_delete(kind));
+    assert!(!names_a_subvolume_delete(&format!("{kind}d-{object}")));
+}
