@@ -17,6 +17,8 @@
 //! expect(theStagingFacts({ places, account }).folders).toEqual([{ name, state, derived: true, empty: true }]);
 //! ```
 
+/// An open view of the cache with no stacked mount.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_mounts_and_staging_folder::healthy_mounts;
 /// The places a fixture names.
 use super::super::the_route_places::TheRoutePlaces;
 /// The read a control judges.
@@ -82,7 +84,7 @@ fn a_derived_folder_answers_its_mode_its_derivation_and_its_emptiness() {
     let holding: PathBuf = cache.join(format!("{STAGING_FOLDER_PREFIX}1837462836473830"));
     make_folder(holding.as_path(), 0o700);
     std::fs::write(holding.join("a-file"), b"x").expect("the entry");
-    let facts: StagingFolderFacts = the_staging_facts(&places, AN_ACCOUNT);
+    let facts: StagingFolderFacts = the_staging_facts(&places, AN_ACCOUNT, &healthy_mounts().rows);
     assert_eq!(
         facts.cache.state,
         PathState::Directory {
@@ -127,7 +129,7 @@ fn a_name_nothing_derived_answers_that_its_name_is_not_derived() {
     make_folder(cache.as_path(), 0o700);
     let stranger: PathBuf = cache.join(format!("{STAGING_FOLDER_PREFIX}not-a-guid"));
     make_folder(stranger.as_path(), 0o700);
-    let facts: StagingFolderFacts = the_staging_facts(&places, AN_ACCOUNT);
+    let facts: StagingFolderFacts = the_staging_facts(&places, AN_ACCOUNT, &healthy_mounts().rows);
     assert_eq!(facts.folders.len(), 1);
     assert!(!facts.folders[0].derived);
 }
@@ -161,7 +163,7 @@ fn a_directory_a_link_and_a_malformed_file_stay_visible_beside_the_records() {
     std::fs::write(cache.join(&malformed), b"{}").expect("an unrelated regular file");
     make_folder(&cache.join(&directory), 0o700);
     symlink(&malformed, cache.join(&link)).expect("a link to the file");
-    let facts = the_staging_facts(&places, AN_ACCOUNT);
+    let facts = the_staging_facts(&places, AN_ACCOUNT, &healthy_mounts().rows);
     for expected in [directory, link, malformed] {
         assert!(
             facts
@@ -189,11 +191,11 @@ fn a_directory_a_link_and_a_malformed_file_stay_visible_beside_the_records() {
 fn no_cache_is_absent_and_no_home_is_unknown() {
     let root: PathBuf = fixture("staging-no-cache");
     let absent: TheRoutePlaces = TheRoutePlaces::under(root.as_path());
-    let facts: StagingFolderFacts = the_staging_facts(&absent, AN_ACCOUNT);
+    let facts: StagingFolderFacts = the_staging_facts(&absent, AN_ACCOUNT, &healthy_mounts().rows);
     assert_eq!(facts.cache.state, PathState::Absent);
     let mut homeless: TheRoutePlaces = TheRoutePlaces::under(root.as_path());
     homeless.home = None;
-    let homeless_facts: StagingFolderFacts = the_staging_facts(&homeless, AN_ACCOUNT);
+    let homeless_facts: StagingFolderFacts = the_staging_facts(&homeless, AN_ACCOUNT, &healthy_mounts().rows);
     let PathState::Unreadable {
         why,
     } = &homeless_facts.cache.state

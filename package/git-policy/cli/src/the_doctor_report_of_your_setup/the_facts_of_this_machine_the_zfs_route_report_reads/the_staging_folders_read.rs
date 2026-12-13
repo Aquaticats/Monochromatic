@@ -24,9 +24,12 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const staging = theStagingFacts({ places, account }); // { cache, account, folders: [{ name, state, derived, empty }] }
+//! const staging = theStagingFacts({ places, account, rows }); // { cache, account, folders: [{ name, state, derived, empty }] }
 //! ```
 
+/// The mount table read for this report and the paths covered in it.
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
+use std::collections::HashSet;
 /// The look at one path.
 use super::one_look_at_a_path::{
     the_path_facts,
@@ -67,11 +70,12 @@ const THE_CACHE_WITHOUT_A_HOME: &str = ".cache";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const facts = theStagingFacts({ places, account });
+/// const facts = theStagingFacts({ places, account, rows });
 /// ```
 pub(crate) fn the_staging_facts(
     places: &TheRoutePlaces,
     account: u32,
+    rows: &[MountFacts],
 ) -> StagingFolderFacts {
     let cache: std::path::PathBuf = match places.the_cache_or_why() {
         Ok(held) => held,
@@ -107,10 +111,21 @@ pub(crate) fn the_staging_facts(
             folders: Vec::new(),
         };
     };
+    let covered = covered_folders(cache.as_path(), rows);
     let folders: Vec<StagedFolder> = match the_staging_names(cache.as_path()) {
         Ok(names) => names
             .into_iter()
-            .map(|name| return the_staged_folder(cache.as_path(), name))
+            .map(|name| {
+                let path = cache.join(name.as_str());
+                let hidden = if rows.is_empty() {
+                    Some("no mount rows show whether a clone covers it")
+                } else if covered.contains(path.as_path()) {
+                    Some("a mount covers the staging folder, so the files at this path belong to the mount")
+                } else {
+                    None
+                };
+                return the_staged_folder(path.as_path(), name, hidden);
+            })
             .collect(),
         Err(why) => {
             return StagingFolderFacts {
@@ -189,6 +204,32 @@ fn the_staging_names(cache: &std::path::Path) -> Result<Vec<String>, String> {
     return Ok(names);
 }
 
+/// A clone mounted over a private bind hides the empty staging folder.
+/// A mount of a filesystem root can also stand alone there.
+/// Keep every covered path whichever row the kernel prints first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const hidden = coveredFolders({ cache, rows }); // skip the clone when checking the folder
+/// ```
+fn covered_folders<'rows>(
+    cache: &std::path::Path,
+    rows: &'rows [MountFacts],
+) -> HashSet<&'rows std::path::Path> {
+    let mut seen: HashSet<&std::path::Path> = HashSet::new();
+    let mut covered: HashSet<&std::path::Path> = HashSet::new();
+    for row in rows {
+        let path = row.mount_point.as_path();
+        if path.parent() != Some(cache) {
+            continue;
+        }
+        if !seen.insert(path) || row.root.file_name() != path.file_name() {
+            covered.insert(path);
+        }
+    }
+    return covered;
+}
+
 /// What:
 ///  One staging-shaped name with the four facts the check judges.
 /// Why:
@@ -200,17 +241,24 @@ fn the_staging_names(cache: &std::path::Path) -> Result<Vec<String>, String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const folder = theStagedFolder('/home/someone/.cache', 'monochromatic-git-policy-cli-staging-1234');
+/// const folder = theStagedFolder({ path, name, hidden }); // skip a covered folder
 /// ```
 fn the_staged_folder(
-    cache: &std::path::Path,
+    path: &std::path::Path,
     name: String,
+    hidden: Option<&str>,
 ) -> StagedFolder {
-    let path: std::path::PathBuf = cache.join(name.as_str());
+    let state = match hidden {
+        Some(why) => PathState::Unreadable {
+            why: String::from(why),
+        },
+        None => the_path_state(path),
+    };
+    let empty = matches!(state, PathState::Directory { .. }) && holds_no_entry(path);
     return StagedFolder {
         derived: is_derived_folder_name(name.as_str()),
-        state: the_path_state(path.as_path()),
-        empty: holds_no_entry(path.as_path()),
+        state,
+        empty,
         name,
     };
 }

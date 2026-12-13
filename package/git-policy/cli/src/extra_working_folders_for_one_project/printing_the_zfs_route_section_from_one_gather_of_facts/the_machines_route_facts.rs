@@ -313,7 +313,7 @@ pub(crate) fn the_machines_route_facts(
     let requests = the_request_facts(datasets.as_slice(), reads.receipts, &mut unread);
     let account: u32 = this_account();
     let staging: crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::staging_folder_checks::StagingFolderFacts =
-        the_staging_facts(places, account);
+        the_staging_facts(places, account, &mounts.rows);
     let delegation = the_delegation_facts(&layout, pool, &mut unread);
     // What:     the pool walk shared by the boot plan and Sanoid.
     // Why:      Both checks need the same dataset list, and a truncated walk proves neither.

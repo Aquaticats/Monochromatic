@@ -145,15 +145,19 @@ pub fn check_staging_folder(facts: &StagingFolderFacts) -> CheckOutcome {
         return pass(format!("no staging folder stands under {cache}"));
     }
     let mut empty_folders: usize = 0;
+    let mut unproved = None;
     for folder in &facts.folders {
         match &folder.state {
             PathState::Unreadable {
                 why,
             } => {
-                return unknown(format!(
-                    "{cache}/{} could not be looked at ({why}), so its ownership and content are unproved",
-                    folder.name
-                ));
+                // A visible fault in a different folder still needs reporting.
+                unproved.get_or_insert_with(|| {
+                    return format!(
+                        "{cache}/{} could not be checked ({why}), so its owner, mode and contents are unknown",
+                        folder.name
+                    );
+                });
             }
             PathState::Directory {
                 owner,
@@ -227,6 +231,9 @@ pub fn check_staging_folder(facts: &StagingFolderFacts) -> CheckOutcome {
             }
         }
     }
+    if let Some(why) = unproved {
+        return unknown(why);
+    }
     return pass(format!(
         "{empty_folders} staging folder(s) under {cache} are the account's, mode {STAGING_FOLDER_MODE:04o} and empty"
     ));
@@ -271,7 +278,7 @@ pub fn staging_binds(
 ) -> Vec<StagingBind> {
     let mut binds: Vec<StagingBind> = Vec::new();
     for row in rows {
-        if !row.mount_point.starts_with(cache) || row.mount_point == cache {
+        if row.mount_point.parent() != Some(cache) {
             continue;
         }
         let Some(name) = row
@@ -332,7 +339,7 @@ pub fn check_staging_bind_propagation(binds: &[StagingBind]) -> CheckOutcome {
         }
     }
     return pass(format!(
-        "{} staging bind(s) are private and bind their own folder",
+        "{} mount row(s) at staging paths are private",
         binds.len()
     ));
 }
