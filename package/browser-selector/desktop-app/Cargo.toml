@@ -38,7 +38,7 @@ shadow_unrelated = "deny"
 [workspace.dependencies]
 anyhow = ">=1.0.105"
 gio = ">=0.22.11"
-rusqlite = ">=0.43.0"
+rusqlite = ">=0.44.0"
 serde_json = ">=1.0.157"
 slint = { version = ">=1.19.1", default-features = false }
 slint-build = ">=1.19.1"
