@@ -71,7 +71,8 @@ The reference script's `--print-id` and `--print-cmd` options can start the supp
     The bundle needs manual refreshes and callers without the account directory miss it.
 2.  **Keep the account command and add the package.**
     This adds a package-managed fallback for other accounts or restricted search paths.
-    It ranks lower because no affected caller was identified here and those callers would use a different selection rule.
+    It ranks lower because the checked callers already see the account launcher.
+    Other callers would use a different selection rule.
 3.  **Replace the account command with the package.**
     Pacman would manage the executable and the reference preview flags would work.
     This ranks below keeping both because even the current tray would lose automatic Plasma tracking.
@@ -84,4 +85,4 @@ The [CachyOS package history][history] explains why the command was missing afte
 [account]: ../../package/terminal-exec/cli/README.md#gio-desktop-launches-on-linux
 [readme]: https://github.com/CachyOS/cachy-update/blob/e9a6386e4971f0a85a17dac3ec021190439f23d8/README.md?plain=1#L223-L229
 [probe]: ../troubleshooting/glib-terminal-true-ignores-kde-default.md#verify-both-the-lookup-and-the-selected-terminal
-[history]: ../troubleshooting/glib-terminal-true-ignores-kde-default.md#the-cachyos-installation
+[history]: ../troubleshooting/glib-terminal-true-ignores-kde-default.md#why-this-plasma-installation-omitted-the-package

@@ -14,6 +14,7 @@ The installed launcher follows KDE when the XDG lists contain no explicit IDs.
 
 - [Why GIO searched past the home directory](#did-it-search-every-directory)
 - [What changed during the migration](#why-was-the-dispatcher-missing)
+- [Why the KDE install omitted the dispatcher](#why-this-plasma-installation-omitted-the-package)
 - [Safe reproduction without running the updater](#reproduce-the-lookup-without-an-updater)
 - [How to check that changing KDE changes the terminal](#verify-both-the-lookup-and-the-selected-terminal)
 
@@ -245,9 +246,95 @@ The workspace bin directory was outside the tray's search path.
 Even adding it would leave the name mismatch.
 The [migration runbook][migration] called for selective configuration restoration,
 but the procedure at the time had no check for this system command.
-The evidence identifies a missing dependency across the migration.
+The migration left the graphical session without the external dispatcher.
 It cannot establish which restore steps ran,
 or that anyone deleted a file.
+
+#### Why this Plasma installation omitted the package
+
+**CachyOS has no blanket exclusion of `xdg-terminal-exec`.**
+The KDE package group supplies a terminal that GIO recognizes.
+The stock combination can launch the updater without a separate dispatcher.
+That explains why the omission can go unnoticed.
+It does not establish the distribution maintainers' intent.
+
+The installer command in `/var/log/pacman.log:558` at `2026-11-16T20:32:22-05:00` explicitly requested
+`cachy-update`,
+`cachyos-kde-settings`,
+`konsole` and `plasma-desktop`.
+The 43 names from `ark` through `xsettingsd` match the [historical KDE group][old-kde] in order.
+Several revisions match.
+The [current group][current-kde] differs in other packages but retains all these choices.
+Neither list requests a dispatcher.
+The [original updater package][old-pkg] and installed `cachy-update 4.5.1-1` depend on GLib and XDG utilities.
+Neither lists `xdg-terminal-exec` as a required or optional dependency.
+
+```yaml
+# src/modules/netinstall/netinstall.yaml:200,221,228 in the matching revision (excerpts)
+- cachy-update
+- konsole
+- plasma-desktop
+```
+
+```sh
+# cachy-update/PKGBUILD:10-11 for 4.4.7-1
+depends=('bash' 'systemd' 'pacman' 'pacman-contrib' 'archlinux-contrib' 'curl' 'fakeroot' 'util-linux'
+         'htmlq' 'diffutils' 'hicolor-icon-theme' 'glibc' 'libgcc' 'glib2' 'xdg-utils')
+```
+
+CachyOS [added Cachy-Update to KDE and GNOME][added-updater] on `2026-02-28`.
+The [Arch archive][arch-archive] starts with `0.14.3-2` on `2026-09-18`.
+The package was available before this installation.
+CachyOS [added a separate compositor settings package][added-settings] on `2026-11-22`.
+Its [dependencies][compositor-deps] include the dispatcher.
+Its [new-account preferences][compositor-list] name Alacritty and Kitty.
+
+```sh
+# cachyos-compositor-settings/PKGBUILD:24-27
+    xdg-desktop-portal
+    xdg-desktop-portal-gtk
+    xdg-terminal-exec
+)
+```
+
+```text
+# etc/skel/.config/xdg-terminals.list:1-2 in cachyos-compositor-settings 1.0.0
+Alacritty.desktop
+kitty.desktop
+```
+
+At `2026-12-13T10:12:36-05:00`,
+`pacman --sync --info --info xdg-terminal-exec` listed `cachyos-compositor-settings` under `Required By`.
+That package itself had `Required By` set to `None`.
+Neither name appears in the checked Calamares package list.
+Package availability alone does not show automatic installation on another desktop.
+
+On `2026-12-11` a Plasma user [requested this exact addition][request] in CachyOS issue `#1090`.
+The [updater maintainer][reply] explained that maintaining an application-specific terminal list would duplicate
+a responsibility shared by every `Terminal=true` application.
+He preferred an upstream solution and [welcomed the distribution workaround][support].
+The [closed updater pull request][updater-pr] proposed a new launcher inside the updater.
+Its closure addressed that implementation.
+The KDE packaging request remained open when checked.
+Codex found no published KDE rejection in the installer history,
+CachyOS issue and pull request discussions or the public forum.
+
+For this account see the [package comparison](../planning/xdg-terminal-exec-on-cachyos.md).
+Installing the reference script would leave the user command first.
+Writing a fixed terminal ID into `xdg-terminals.list` would override Plasma for both commands.
+
+[old-kde]: https://github.com/CachyOS/cachyos-calamares/blob/8da1369f82aab092a9f9df64eb749717d99b336d/src/modules/netinstall/netinstall.yaml?plain=1#L197-L239
+[current-kde]: https://github.com/CachyOS/cachyos-calamares/blob/2462d7a6124a1989d0d9747f67a0e97376e18f3d/src/modules/netinstall/netinstall.yaml?plain=1#L214-L255
+[old-pkg]: https://github.com/CachyOS/CachyOS-PKGBUILDS/blob/b88052028a039c5df1510bb40f374ef87fae15fe/cachy-update/PKGBUILD?plain=1#L3-L25
+[added-updater]: https://github.com/CachyOS/cachyos-calamares/commit/888f6149cb2310731a3205d06596fd8a7bae6ab5
+[arch-archive]: https://archive.archlinux.org/packages/x/xdg-terminal-exec/#:~:text=xdg-terminal-exec-0.14.3-2-any.pkg.tar.zst
+[added-settings]: https://github.com/CachyOS/CachyOS-PKGBUILDS/commit/4e0a67ca24d6694be608432fbb891936840d87f7
+[compositor-deps]: https://github.com/CachyOS/CachyOS-PKGBUILDS/blob/ccf941f0195c90bea45da1ff925f334af0a354e6/cachyos-compositor-settings/PKGBUILD?plain=1#L13-L27
+[compositor-list]: https://github.com/CachyOS/cachyos-compositor-settings/blob/1b7ba96502adf7c1d346a817f828fd4fd4ba997e/etc/skel/.config/xdg-terminals.list?plain=1#L1-L2
+[request]: https://github.com/CachyOS/CachyOS-PKGBUILDS/issues/1090#issuecomment-7615340955
+[reply]: https://github.com/CachyOS/CachyOS-PKGBUILDS/issues/1090#issuecomment-7615943132
+[support]: https://github.com/CachyOS/CachyOS-PKGBUILDS/issues/1090#issuecomment-7618953689
+[updater-pr]: https://github.com/CachyOS/cachy-update/pull/43#issuecomment-7424365388
 
 #### What was visible to the tray?
 
