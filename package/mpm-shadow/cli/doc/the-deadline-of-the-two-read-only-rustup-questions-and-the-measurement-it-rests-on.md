@@ -341,3 +341,38 @@ They now read the deadline off the request each place asked.
 - Windows and macOS:
   the deadline is one call of `std::process::Child::kill`,
   and only Linux was run.
+
+## Read a toolchain while a descendant keeps the pipes open at 2026-12-13T03:53:10+00:00
+
+Codex checked the installed `mpm-shadow 0.2.7-alpha.45` launcher on Linux.
+This is unapproved evidence for the two read-only checks.
+The fixture used a disposable home,
+a copy of the repository's Rust declaration and corresponding lock entry,
+and a stand-in for `rustup` that recorded every call.
+Both checks saw `RUSTUP_AUTO_INSTALL=0`.
+The tests used `nightly-2026-12-11`.
+
+- With the Android targets omitted,
+  `mpm-shadow list` named both missing targets.
+  With the targets supplied it reported the tool in sync.
+- For each query the stand-in printed an answer,
+  started `sleep` with both output pipes inherited and exited.
+  The sleep duration was four times the bound in `THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS`.
+  The child was still sleeping when `list` returned status 1.
+  An unreadable `which` answer produced a diagnostic on standard error.
+  An unreadable component list produced a drift report naming the timeout on standard output.
+  Neither case accepted the bytes that arrived before the pipes closed.
+- `mpm-shadow install --frozen-lockfile rust` returned status 1 in both cases.
+  The `which` case reported separate failures for the installation check and the exposure directory.
+  The component case reported a failure for the Rust row.
+  The call log contained only `which` and `component list --installed` requests.
+  Both the plan and lock compared byte for byte with the originals.
+  The command still prepared launcher locks and exported `RUSTUP_TOOLCHAIN` to mise.
+- A successful install established ten links in each fresh checkout.
+  Then each failing install left all ten in place,
+  the exposed `rustc` stand-in still ran and a retry with closed pipes succeeded.
+  Every recorded descendant exited.
+
+This checks what happens when the immediate program ends before its output streams close.
+The stand-ins do not measure compiler performance or establish that descendants are killed.
+Programs that install or build tools retain their existing wait policy.
