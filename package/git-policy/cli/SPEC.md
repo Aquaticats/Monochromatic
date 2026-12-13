@@ -18181,9 +18181,18 @@ The walk reads directory entries by their own file type.
 It skips object storage,
 logs,
 the rerere cache and holder records outside `refs`.
-At the root of each Git directory it also skips the private job queue
-and the folder that stores copies of displaced Cargo locks.
+At the root of each Git directory it also skips the private job queue,
+the worktree copy records,
+the discarded file store and the folder that stores copies of displaced Cargo locks.
+Both spellings of the data folder and worktree copy folder can be present together.
+Each spelling is private.
+The queue under `worktrees/<id>` belongs to that linked worktree even during a scan of the common directory.
+The exclusions match paths from a Git directory,
+so a path such as `refs/heads/monochromatic-git-policy-cli/discarded/topic.lock` still needs proof.
 A branch like `logs/example` can still hold a lock.
+`a_dead_holder_only_clears_the_reference_lock_beside_a_saved_pair` checks the executable.
+With a valid record of a dead holder it must preserve both stored files byte for byte
+and clear the matching reference lock and its PID file.
 The walk stops at `MOST_ENTRIES` and starts no Git.
 When it finds no lock it still looks up the folder of process records.
 The record folder is read **once for the whole pass**

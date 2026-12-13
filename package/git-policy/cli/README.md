@@ -6341,6 +6341,13 @@ the lock stands and its PID file names a process that no longer exists.
 Before this change the next commit waited a minute for that process and withdrew the person's change;
 the audit of 0.6.1-alpha.14 met exactly that after a merge's process group was killed during a stalled download.
 
+A file named `topic.lock` with a matching `topic~pid.lock` in a saved copy is still your data.
+The lock scan leaves the wrapper's discarded files,
+worktree copy records and work queues alone.
+It recognizes both names of these folders,
+including queues it reaches through the common Git directory's `worktrees/<id>`.
+A branch with the same name under `refs` still gets the usual lock checks.
+
 The wrapper now keeps its own account of what it starts,
 in `<common-git-dir>/cli-git-lock-holders/`:
 one file per process,
