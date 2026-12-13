@@ -496,7 +496,9 @@ give the disposable account a copy of `~/.local/state/arch-update/tray_icon` and
 `last_updates_check_packages`,
 `last_updates_check_aur` and `last_updates_check_flatpak` in the same directory.
 Without the icon the tray exited with `Failed to access the icon statefile`.
-An empty time file led to check-time warnings but permitted activation.
+With the empty time file the tray warned `Failed to determine the last Arch-Update check time`.
+The separate timer lookup warned `Failed to determine next Arch-Update check time` in the private session.
+Both warnings concern menu labels and still permitted activation.
 The account copy of `arch-update.desktop` named a harmless marker program by absolute path.
 At `2026-12-13T10:36:07-05:00` the marker ran once with no arguments and recorded `/usr/bin/odytty` as its parent.
 The terminal exited with the child.
