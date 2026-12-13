@@ -360,28 +360,31 @@ export async function detectPublishState({
     }
   }
   /**
-   Every reader now has the same pre-push commit when the event supplied one.
-   Each manifest can now be read independently.
-   Promise.all keeps the registry order even when a later read finishes first.
+   Reading each version at the pre-push head starts Git.
+   Starting every read together coincided with a thread creation failure in the executable tests.
+   Array.fromAsync awaits each mapping before starting the next and retains registry order.
    */
-  const entries = await Promise.all([...registry].map(async function readCrate([crate, entry]: readonly [
-    string,
-    CrateEntry,
-  ]) {
-    /**
-     A missing manifest records a failure for this crate alone.
-     */
-    const state = await detectCrateState({
-      crate,
-      manifest: manifestOf(entry),
-      inputs,
-      effects,
-    });
-    return [
-      crate,
-      state,
-    ] as const;
-  }));
+  const entries = await Array.fromAsync(
+    registry,
+    async function readCrate([crate, entry]: readonly [
+      string,
+      CrateEntry,
+    ]) {
+      /**
+       A missing manifest records a failure for this crate alone.
+       */
+      const state = await detectCrateState({
+        crate,
+        manifest: manifestOf(entry),
+        inputs,
+        effects,
+      });
+      return [
+        crate,
+        state,
+      ] as const;
+    },
+  );
   return {
     crates: new Map(entries),
     failedCrates: entries.flatMap(function failed([crate, state]) {
