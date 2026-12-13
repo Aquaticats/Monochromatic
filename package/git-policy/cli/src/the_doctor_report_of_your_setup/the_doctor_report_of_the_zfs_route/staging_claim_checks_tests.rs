@@ -337,13 +337,16 @@ fn each_claim_reading_answers_its_own_outcome() {
             orphans: Vec::new(),
         },
     );
-    let (field, detail): (String, String) = a_finding(check_staging_claims(
+    let (refused_field, refused_detail): (String, String) = a_finding(check_staging_claims(
         &refused,
         &a_staging(vec![a_staged_folder()]),
         LIVE_BOOT,
     ));
-    assert_eq!(field, "claim");
-    assert!(detail.contains("not one this route reads"), "{detail}");
+    assert_eq!(refused_field, "claim");
+    assert!(
+        refused_detail.contains("not one this route reads"),
+        "{refused_detail}"
+    );
     let gone: StagingClaimFacts = the_facts(
         vec![a_claim_entry(
             ClaimReading::Gone,
@@ -354,13 +357,13 @@ fn each_claim_reading_answers_its_own_outcome() {
             orphans: Vec::new(),
         },
     );
-    let (field, detail): (String, String) = a_finding(check_staging_claims(
+    let (gone_field, gone_detail): (String, String) = a_finding(check_staging_claims(
         &gone,
         &a_staging(vec![a_staged_folder()]),
         LIVE_BOOT,
     ));
-    assert_eq!(field, "claim");
-    assert!(detail.contains("disagree about it"), "{detail}");
+    assert_eq!(gone_field, "claim");
+    assert!(gone_detail.contains("disagree about it"), "{gone_detail}");
     let unread: StagingClaimFacts = the_facts(
         vec![a_claim_entry(
             ClaimReading::Refused {
@@ -451,19 +454,25 @@ fn a_claim_with_no_staged_folder_is_a_finding() {
             orphans: Vec::new(),
         },
     );
-    let (field, detail): (String, String) = a_finding(check_staging_claims(
+    let (no_folder_field, no_folder_detail): (String, String) = a_finding(check_staging_claims(
         &facts,
         &a_staging(Vec::new()),
         LIVE_BOOT,
     ));
-    assert_eq!(field, "folder");
-    assert!(detail.contains("no such folder"), "{detail}");
+    assert_eq!(no_folder_field, "folder");
+    assert!(
+        no_folder_detail.contains("no such folder"),
+        "{no_folder_detail}"
+    );
     let mut no_cache: StagingFolderFacts = a_staging(Vec::new());
     no_cache.cache = path_facts(CACHE, PathState::Absent);
-    let (field, detail): (String, String) =
+    let (no_cache_field, no_cache_detail): (String, String) =
         a_finding(check_staging_claims(&facts, &no_cache, LIVE_BOOT));
-    assert_eq!(field, "folder");
-    assert!(detail.contains("is not there"), "{detail}");
+    assert_eq!(no_cache_field, "folder");
+    assert!(
+        no_cache_detail.contains("is not there"),
+        "{no_cache_detail}"
+    );
 }
 
 /// A claim whose record is missing is a finding,
@@ -481,15 +490,15 @@ fn each_record_evidence_answers_its_own_outcome() {
             orphans: Vec::new(),
         },
     );
-    let (field, detail): (String, String) = a_finding(check_staging_claims(
+    let (absent_field, absent_detail): (String, String) = a_finding(check_staging_claims(
         &absent,
         &a_staging(vec![a_staged_folder()]),
         LIVE_BOOT,
     ));
-    assert_eq!(field, "record");
+    assert_eq!(absent_field, "record");
     assert!(
-        detail.contains("no staged-folder record stands"),
-        "{detail}"
+        absent_detail.contains("no staged-folder record stands"),
+        "{absent_detail}"
     );
     let refused: StagingClaimFacts = the_facts(
         vec![a_claim_entry(
@@ -505,13 +514,16 @@ fn each_record_evidence_answers_its_own_outcome() {
             orphans: Vec::new(),
         },
     );
-    let (field, detail): (String, String) = a_finding(check_staging_claims(
+    let (refused_field, refused_detail): (String, String) = a_finding(check_staging_claims(
         &refused,
         &a_staging(vec![a_staged_folder()]),
         LIVE_BOOT,
     ));
-    assert_eq!(field, "record");
-    assert!(detail.contains("not one this route reads"), "{detail}");
+    assert_eq!(refused_field, "record");
+    assert!(
+        refused_detail.contains("not one this route reads"),
+        "{refused_detail}"
+    );
     let unreadable: StagingClaimFacts = the_facts(
         vec![a_claim_entry(
             ClaimReading::Claim(a_claim()),

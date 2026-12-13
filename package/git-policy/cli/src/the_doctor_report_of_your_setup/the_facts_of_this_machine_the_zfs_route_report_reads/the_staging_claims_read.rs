@@ -22,6 +22,11 @@
 //!  A cache that could not be named, looked at or listed leaves the record
 //!  names unproved rather than empty,
 //!  so the check answers unknown instead of a pass it did not read.
+//!  Nothing in the release calls this reader yet:
+//!  the gather that would hand it the repository's common directory belongs to
+//!  the integration outside this folder,
+//!  so its declaration expects dead code until that call lands and removes the
+//!  expectation.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

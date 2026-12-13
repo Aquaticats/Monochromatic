@@ -23,6 +23,11 @@
 //!  route could not prove.
 //!  Every fact is handed in,
 //!  so a control reads no repository and no cache.
+//!  Nothing in the release calls this module yet:
+//!  the gather and the `route_checks` call that print its row belong to the
+//!  integration outside this folder,
+//!  so its declaration expects dead code until that call lands and removes the
+//!  expectation.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -301,7 +306,7 @@ pub(crate) fn check_staging_claims(
             ));
         }
     }
-    for stranger in &facts.strangers {
+    if let Some(stranger) = facts.strangers.first() {
         return finding(
             "claim-name",
             format!(
