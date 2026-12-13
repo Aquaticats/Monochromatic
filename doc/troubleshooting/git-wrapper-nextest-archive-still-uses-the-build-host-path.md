@@ -14,8 +14,8 @@ The receiving computer had no `/work` directory.
 
 ## Root cause
 
-The files here are under
-`package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/`.
+All paths in this section start at `package/git-policy/cli/src/`
+inside `the_fixtures_and_controls_a_test_of_the_built_program_uses/`.
 At `1ad76c486e`,
 `binary_support_program_names_and_time_bound.rs:16` embedded a build path in the test program.
 
@@ -42,8 +42,7 @@ if let Err(error) = std::fs::hard_link(built, to) {
 copy_executable(built, to);
 ```
 
-The original interpretation that the archive might lack the executable was wrong.
-Its member `target/debug/monochromatic-git-policy-cli` matched the worker's executable.
+The archive member `target/debug/monochromatic-git-policy-cli` matched the worker's executable.
 An `execve` trace of the failing control showed both `NEXTEST_BIN_EXE_monochromatic-git-policy-cli` and
 `CARGO_BIN_EXE_monochromatic-git-policy-cli` pointing into the extracted archive.
 Rust's `env!` had already supplied a different string at compile time.

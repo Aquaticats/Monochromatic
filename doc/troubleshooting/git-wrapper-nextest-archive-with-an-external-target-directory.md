@@ -13,8 +13,10 @@ The worker reported the following messages.
 # package/git-policy/cli/mise.toml
 error: error creating archive `target/verification/native-tests.tar.zst`
   error writing to archive
-  No such file or directory (os error 2) at path "/work/Monochromatic/package/git-policy/cli/target/verification/.atomicwrited7LiCr"
+  No such file or directory (os error 2) at path
 ```
+
+The path was `/work/Monochromatic/package/git-policy/cli/target/verification/.atomicwrited7LiCr`.
 
 ## Root cause
 
