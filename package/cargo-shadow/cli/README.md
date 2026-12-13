@@ -22,15 +22,13 @@ so they are linked against glibc 2.39 and start on a host with glibc 2.39 or new
 section "Shipped release binaries keep their glibc floor",
 which records `ldd --version` in `docker.io/library/ubuntu:24.04` printing glibc 2.39).
 
-The project decided on 2026-12-13 that releases of this tool also carry static `musl` archives,
-for `linux-x64-musl` and `linux-arm64-musl`,
-beside those GNU archives.
-That release work and its verification are open,
-so a release carries a `musl` archive only where its build job listed that platform's `musl` target:
-a release published before its job did carries the GNU archives alone,
-and none of its archives starts on a `musl` machine
-(`package/mpm-shadow/cli/doc/the-findings-of-the-read-of-0.2.7-alpha.42-routed-and-what-a-musl-build-of-the-four-shadow-tools-would-take-2026-12-07.md`,
-section "Release candidates on both Linux architectures at 2026-12-13T00:55:14+00:00").
+On Alpine and other musl systems,
+use the static `musl` archives for `linux-x64-musl` and `linux-arm64-musl`.
+The first release with both static archives is `0.1.5-alpha.48`.
+Older versions ship GNU archives only.
+If your lock selects one of those versions,
+run `mpm-shadow update cargo:monochromatic-cargo-shadow` before installing.
+See [the published versions and checks](../../../doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md).
 
 ## Why it exists
 

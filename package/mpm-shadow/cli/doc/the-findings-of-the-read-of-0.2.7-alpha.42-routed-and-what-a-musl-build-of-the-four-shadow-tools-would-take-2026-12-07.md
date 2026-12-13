@@ -34,8 +34,12 @@ pnpm and search shadows after native rehearsals and installation checks.
 Keep the GNU archives,
 the checksum and attestation checks and refusal of a missing archive.
 Add both platforms to the generated lock for each component.
-The release work and verification are open.
+Codex verified the [published releases and their lock entries][shipped-musl] at 2026-12-13T12:59:50+00:00.
+The native build jobs ran both architectures.
+The isolated Alpine install ran on x86-64.
 This updates the build uncertainty in the December 7 findings.
+
+[shipped-musl]: ../../../../doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md
 
 - `cargo-shadow` 0.1.5-alpha.46 and `mpm-shadow` 0.2.7-alpha.45 both linked the C dependency.
   [The isolated C probe][musl-probe] records the two failures and the passing cross-build environment.

@@ -278,11 +278,12 @@ The project made the release choice at 2026-12-13T11:56:32+00:00
 (`package/mpm-shadow/cli/doc/the-findings-of-the-read-of-0.2.7-alpha.42-routed-and-what-a-musl-build-of-the-four-shadow-tools-would-take-2026-12-07.md`,
 section "Release candidates on both Linux architectures at 2026-12-13T00:55:14+00:00"):
 releases of the four shadow tools carry static `musl` archives beside the GNU ones,
-the release work and its verification are open,
 and the GNU archives,
 the checksum and attestation checks
 and the refusal of a missing archive stay.
-No release had shipped one when this section was written.
+The first versions and checks are in the
+[release record](../../../../doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md).
+An existing lock can still select a version from before that release.
 
 `the_no_row_refusal` changed with it,
 in the arm for a `-musl` platform the lock records and one of this repository's tools publishes.

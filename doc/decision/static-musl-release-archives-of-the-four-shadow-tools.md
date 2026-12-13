@@ -2,24 +2,16 @@
 
 ## Status
 
-Accepted by the owner at 2026-12-13T11:56:00+00:00,
-verbatim:
+The project made the release choice at 2026-12-13T11:56:32+00:00.
 
 > Ship static x86-64 and ARM64 musl archives after native rehearsal and install checks.
 > Add checksums,
 > attestations and lock entries.
 > This adds release jobs.
 
-The build and packaging path in `.github/workflows/cargo-publish.yml` is implemented and unapproved.
-This round wrote the four build jobs and their release jobs,
-checked the workflow locally with a YAML parse and the repository linter's shell rules,
-and ran no runner:
-no musl leg of these four crates has built,
-and the native rehearsal the decision asks for has not run.
-The lock rows,
-the package READMEs,
-the CI dispatch,
-the install verification and the publication belong to the owner.
+The four releases and their checksums are on GitHub.
+Codex verified the archives and installers and pushed the pins in `15e22bf2e2`.
+This report remains unapproved.
 
 ## Decision
 
@@ -115,25 +107,51 @@ The checksums file and the attestation are proven by the first real run.
   and to reuse verified downloads and caches.
 - `package/crate-release/cli/README.md` says a dry run is the way to prove a new runner setup.
 
-## Open and unproven
+## First published archives and verification at 2026-12-13T12:59:50+00:00
 
-- No runner has built `ring` or `aws-lc-sys` for a musl target through `musl-gcc`,
-  and the OVHcloud probe used `zig cc`.
-  Reading `aws-lc-sys` 0.48.0's build script,
-  both musl targets are among those its pregenerated bindings cover when `bindgen` and `fips` are off,
-  so libclang is not expected to be needed.
-  That is a source read and not a build.
-  A first leg either works or fails loudly at the build step,
-  and `fail-fast: false` keeps the other legs' results.
-- Installing these tools from the generated lock on an Alpine host is the owner's check,
-  as are the lock rows that name `linux-x64-musl` and `linux-arm64-musl`.
-  The lock's platform chooser already selects a distinct Linux platform for a musl loader,
-  which `package/monorepo-task/core-exec/src/mpm-shadow-lock-read.ts` reads,
-  so an archive whose name says musl needs no rule change.
-- Each shadow build job gains two legs,
-  so a run whose four crates all qualify gains eight,
-  on every release and every dry run of `cargo-publish.yml`.
-  No run has yet measured what they cost.
+The run numbers identify GitHub Actions runs in `Aquaticats/Monochromatic`.
+Each pair gives the native `cargo-publish.yml` rehearsal followed by the upload.
+
+- `pnpm-shadow` `0.1.3-alpha.10` passed runs `49109116863` and `49111159319`.
+- `search-shadow` `0.2.3-alpha.12` passed runs `49109116779` and `49111372562`.
+- `cargo-shadow` `0.1.5-alpha.48` passed runs `49109116839` and `49111535059`.
+- `mpm-shadow` `0.2.7-alpha.47` passed runs `49110398949` and `49111686393`
+  after the missing-archive advice changed.
+
+Both native architectures built and ran the binaries,
+including the C dependencies of Cargo and mpm.
+Codex downloaded all 16 archives,
+checked each against its checksums file and the digest GitHub returned,
+and verified each build attestation against the signed release revision and the publishing workflow.
+The ELF headers gave the expected machines.
+The eight musl executables had neither an interpreter nor a shared library requirement.
+The GNU executables had interpreters.
+
+In an isolated x86-64 Alpine container,
+the released `mpm-shadow` resolved the four real tool declarations from a local HTTPS fixture.
+The fixture served the published bytes.
+The generated lock had both architectures and both C libraries for each tool.
+All four launchers printed the expected versions.
+A second frozen install made no requests.
+Missing archives caused refusal before a download.
+Adding a byte to each download caused four checksum failures,
+left the lock untouched and installed no executable.
+Restoring the original bytes made a clean retry pass.
+A linked `find` still rejected the unbounded walk and allowed the bounded one after the old version was retired.
+
+The clean repository lock passed `mise run toolchain:lock:check` for 69 entries.
+Codex compared each of the 16 URLs and hashes to the published assets,
+then compared the committed file byte for byte to the clean generated lock.
+An unrelated local `rumdl` change remained outside the commit.
+On the x86-64 GNU workstation all four current binaries matched the published files.
+The working checkout's frozen install also selected its local `rumdl` version `0.4.2`.
+
+## Verification limits
+
+The native ARM64 build jobs ran the executables and checked their archives.
+The Alpine installer and damaged-download checks used x86-64.
+No ARM64 Alpine host installation was measured.
+The published versions carry alpha labels and do not publish to crates.io.
 
 ## What does not change
 
