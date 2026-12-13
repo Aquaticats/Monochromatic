@@ -2,6 +2,8 @@
 //! the built binary started as `cargo` and as `cargo-shadow`,
 //! against a fake cargo on PATH.
 
+mod paths_of_a_replayed_build;
+
 /// What:
 /// `use std::os::unix::ffi::OsStringExt;` imports the trait that adds `OsString::from_vec`,
 /// which builds an operating-system string from raw bytes.
@@ -45,14 +47,10 @@ use std::time::{
 /// ```
 use cargo_shadow::constants::EXEC_FAILED_EXIT_CODE;
 
-/// The built binary,
-/// which Cargo builds before running these tests.
-const SHADOW_BINARY: &str = env!("CARGO_BIN_EXE_cargo-shadow");
-
-/// Where integration-test scratch goes:
-/// the package's build directory,
-/// never the system temporary directory.
-const SCRATCH_ROOT: &str = env!("CARGO_TARGET_TMPDIR");
+use paths_of_a_replayed_build::{
+    built_executable,
+    scratch_root,
+};
 
 /// What the fake cargo prints first,
 /// so the tests can tell its output from the shadow's.
@@ -122,9 +120,8 @@ struct World {
 }
 
 fn make_world() -> World {
-    std::fs::create_dir_all(SCRATCH_ROOT).expect("make the scratch root");
     let guard: tempfile::TempDir =
-        tempfile::tempdir_in(SCRATCH_ROOT).expect("make a scratch directory");
+        tempfile::tempdir_in(scratch_root()).expect("make a scratch directory");
     let shadow_directory: PathBuf = guard.path().join("shadow");
     let fake_directory: PathBuf = guard.path().join("fake");
     let repository: PathBuf = guard.path().join("repository");
@@ -135,7 +132,7 @@ fn make_world() -> World {
     ] {
         std::fs::create_dir_all(directory).expect("make a directory");
     }
-    symlink(SHADOW_BINARY, shadow_directory.join("cargo")).expect("link the shadow as cargo");
+    symlink(built_executable(), shadow_directory.join("cargo")).expect("link the shadow as cargo");
     let fake: PathBuf = fake_directory.join("cargo");
     std::fs::write(&fake, FAKE_CARGO).expect("write the fake cargo");
     std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755))
@@ -546,7 +543,7 @@ fn version_prints_cargos_text_then_one_line_naming_the_wrapper_and_the_real_carg
 fn started_under_its_own_name_it_is_not_a_shadow_and_answers_help_and_version() {
     let world = make_world();
     let own: PathBuf = world.shadow_directory.join("cargo-shadow");
-    symlink(SHADOW_BINARY, &own).expect("link under its own name");
+    symlink(built_executable(), &own).expect("link under its own name");
 
     let version = Command::new(&own).arg("--version").output().expect("start");
     let help = Command::new(&own).arg("--help").output().expect("start");
@@ -1920,9 +1917,8 @@ const CHAIN_PROMPT_BOUND: Duration = Duration::from_secs(30);
 /// the remaining assertions of a stop control pass on an ended chain as well.
 #[test]
 fn a_chain_that_entered_the_launcher_again_is_reported_as_nested_even_when_it_ends_at_once() {
-    std::fs::create_dir_all(SCRATCH_ROOT).expect("make the scratch root");
     let guard: tempfile::TempDir =
-        tempfile::tempdir_in(SCRATCH_ROOT).expect("make a scratch directory");
+        tempfile::tempdir_in(scratch_root()).expect("make a scratch directory");
     let trace: PathBuf = guard.path().join("count");
     let mut seen: usize = 0;
     for _attempt in 0..NESTED_ENTRY_ATTEMPTS {
@@ -2301,7 +2297,7 @@ fn write_recorded_launcher(world: &World) -> (PathBuf, PathBuf) {
         std::fs::create_dir_all(directory).expect("make a directory");
     }
     symlink(
-        SHADOW_BINARY,
+        built_executable(),
         tree.join("0.1.0").join("bin").join("cargo-shadow"),
     )
     .expect("the real binary of the tree");

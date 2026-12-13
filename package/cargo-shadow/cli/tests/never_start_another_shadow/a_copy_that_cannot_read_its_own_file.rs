@@ -29,18 +29,14 @@
 use std::fs;
 /// Imports the executable-mode helper.
 use std::os::unix::fs::PermissionsExt;
-/// Imports the borrowed and owned path types.
-use std::path::{
-    Path,
-    PathBuf,
-};
+/// Imports the owned path type.
+use std::path::PathBuf;
 /// Imports the captured output of a run.
 use std::process::Output;
 
 /// Imports the deadline helpers,
 /// so a run that starts shadows without end fails instead of hanging the suite.
 use crate::shadow_path_fixtures::{
-    SHADOW_EXECUTABLE,
     SHADOW_FILE,
     TOOL,
     command_for,
@@ -51,6 +47,7 @@ use crate::shadow_path_fixtures::{
     link_as_tool,
     run_bounded,
     scratch,
+    shadow_executable,
     write_real_script,
 };
 
@@ -98,13 +95,10 @@ fn fixture(copy_mode: u32) -> (tempfile::TempDir, PathBuf, PathBuf, PathBuf, Pat
         root.path().join("copy"),
         root.path().join("real"),
     );
-    copy_program(
-        Path::new(SHADOW_EXECUTABLE),
-        &first_folder.join(SHADOW_FILE),
-    );
+    copy_program(&shadow_executable(), &first_folder.join(SHADOW_FILE));
     let link: PathBuf = link_as_tool(&first_folder);
     let copy: PathBuf = copy_folder.join(SHADOW_FILE);
-    copy_program(Path::new(SHADOW_EXECUTABLE), &copy);
+    copy_program(&shadow_executable(), &copy);
     fs::set_permissions(&copy, fs::Permissions::from_mode(copy_mode)).expect("set the copy's mode");
     link_as_tool(&copy_folder);
     write_real_script(&real_folder);

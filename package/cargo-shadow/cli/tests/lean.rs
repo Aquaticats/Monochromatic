@@ -6,6 +6,8 @@
 //! `podman` and `systemctl` programs first on `PATH` that log every start,
 //! so the tests show what the tool started and what it never starts.
 
+mod paths_of_a_replayed_build;
+
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
@@ -16,11 +18,10 @@ use std::process::{
     Output,
 };
 
-/// The built binary.
-const BINARY: &str = env!("CARGO_BIN_EXE_cargo-shadow");
-
-/// Where integration-test scratch goes.
-const SCRATCH_ROOT: &str = env!("CARGO_TARGET_TMPDIR");
+use paths_of_a_replayed_build::{
+    built_executable,
+    scratch_root,
+};
 
 /// The programs the tool might start,
 /// each replaced by a logging fake.
@@ -68,8 +69,7 @@ impl World {
 
 /// Makes a world with a repository that holds one in-tree build with a stale unit and a current one.
 fn make_world() -> World {
-    std::fs::create_dir_all(SCRATCH_ROOT).expect("scratch root");
-    let guard: tempfile::TempDir = tempfile::tempdir_in(SCRATCH_ROOT).expect("scratch directory");
+    let guard: tempfile::TempDir = tempfile::tempdir_in(scratch_root()).expect("scratch directory");
     let repository: PathBuf = guard.path().join("repository");
     let fakes: PathBuf = guard.path().join("fakes");
     let cargo_home: PathBuf = guard.path().join("cargo-home");
@@ -177,7 +177,7 @@ fn run(
         world.fakes.display(),
         std::env::var("PATH").unwrap_or_default()
     );
-    return Command::new(BINARY)
+    return Command::new(built_executable())
         .args(arguments)
         .current_dir(directory)
         .env("PATH", path)
