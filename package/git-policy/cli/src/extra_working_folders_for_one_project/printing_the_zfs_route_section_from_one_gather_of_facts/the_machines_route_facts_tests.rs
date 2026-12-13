@@ -399,8 +399,27 @@ fn the_live_report_identifies_a_damaged_binding_by_its_slot() {
     let mounts = fixture.the_table_it_wrote();
     let facts = gathered(&fixture, &pool, &mounts).expect("the remaining checks");
     let section = the_route_section(&facts);
-    assert!(section.contains("zfs: binding-record: unknown:"), "{section}");
-    assert!(section.contains(&binding_name(THE_SLOT)), "{section}");
+    // The guest read an incomplete file as an early add with no registration,
+    // no origin and no removal plan. Its GUID was unavailable even for a plan lookup.
+    for check in [
+        Check::CloneState,
+        Check::Registration,
+        Check::ManagedLock,
+        Check::BindingRecord,
+        Check::RemovalPlan,
+        Check::CloneSnapshots,
+        Check::CloneOrigin,
+        Check::CloneRetention,
+        Check::BlockedRemoval,
+        Check::Holders,
+    ] {
+        let prefix = format!("zfs: {}: unknown:", check.name());
+        let row = section.lines().find(|line| return line.starts_with(&prefix));
+        assert!(
+            row.is_some_and(|line| return line.contains(&binding_name(THE_SLOT))),
+            "{prefix} must name the unreadable file in {section}"
+        );
+    }
     assert!(!section.contains("no managed worktree bindings"), "{section}");
     assert_eq!(std::fs::read(&binding).expect("the original bytes"), bytes);
 }
