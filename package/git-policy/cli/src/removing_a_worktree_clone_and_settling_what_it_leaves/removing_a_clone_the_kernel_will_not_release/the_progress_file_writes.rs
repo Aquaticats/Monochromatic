@@ -54,6 +54,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder_refusals::RECEIPT_MODE;
 use std::io::Write;
+use std::os::unix::fs::PermissionsExt as _;
 use std::sync::Arc;
 use std::sync::atomic::{
     AtomicU64,
@@ -543,6 +544,17 @@ impl ProgressFile {
                         calling: "staging",
                         errno: error.raw_os_error(),
                         said: format!("the progress file's staging sibling {staging}"),
+                    };
+                })?;
+            // The reader requires the exact receipt mode. Set it on our open file before any progress is visible.
+            file.set_permissions(std::fs::Permissions::from_mode(RECEIPT_MODE))
+                .map_err(|error| {
+                    return ProgressRefusal {
+                        calling: "staging",
+                        errno: error.raw_os_error(),
+                        said: format!(
+                            "setting the mode of {staging} to {RECEIPT_MODE:04o} failed: {error}"
+                        ),
                     };
                 })?;
             file.write_all(text.as_bytes()).map_err(|error| {

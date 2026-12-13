@@ -32,6 +32,11 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_record_text::StagedFolderRecord;
 use std::ffi::OsString;
 use std::io::Write;
+use std::os::unix::fs::PermissionsExt as _;
+
+/// The record under the account's cache must remain readable after the root handler exits.
+/// See "The staged-folder record" in `doc/planning/cli-git-zfs-staging-under-cache-design.md`.
+const STAGED_RECORD_MODE: u32 = 0o644;
 
 /// The names a record is written under.
 fn names(guid: DatasetGuid) -> (OsString, OsString) {
@@ -57,7 +62,7 @@ fn names(guid: DatasetGuid) -> (OsString, OsString) {
 /// ```
 ///
 /// # Errors
-/// The temporary name could not be created or written,
+/// The temporary file could not be created, given its required permissions or written,
 /// the rename refused,
 /// or the folder could not be synced.
 pub fn write_record(
@@ -68,11 +73,21 @@ pub fn write_record(
     let _stale =
         crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at(cache, temporary.as_os_str(), false);
     let mut file: std::fs::File =
-        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::create_file_at(cache, temporary.as_os_str(), 0o644)
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::create_file_at(cache, temporary.as_os_str(), STAGED_RECORD_MODE)
             .map_err(|error| {
             return StagedFolderRefusal::Unreadable {
                 path: temporary.to_string_lossy().to_string(),
                 reason: error.to_string(),
+            };
+        })?;
+    // Set the mode on the new descriptor before writing. A service umask can narrow the creation request.
+    file.set_permissions(std::fs::Permissions::from_mode(STAGED_RECORD_MODE))
+        .map_err(|error| {
+            return StagedFolderRefusal::Unreadable {
+                path: temporary.to_string_lossy().to_string(),
+                reason: format!(
+                    "could not set the staged record mode to {STAGED_RECORD_MODE:04o}: {error}"
+                ),
             };
         })?;
     file.write_all(record.encode().as_bytes())
