@@ -90,3 +90,16 @@ The owner answered "You stop them (Recommended)".
 So the agent says that everything is committed and pushed and lists what still runs;
 the owner closes each session;
 the agent confirms that no process holds the checkout and then runs the migration.
+
+## Starting the ZFS event daemon at cutover, recorded 2026-12-13T17:50:29+00:00
+
+The owner chose the agent to enable `zfs-zed.service` in the maintenance window the owner chooses.
+First verify delivery in the guest and review the installed event scripts on the workstation.
+Record the service's existing state and the start,
+check a real request through the installed handler,
+and restore the previous state if the start or delivery fails.
+The owner still chooses when to close sessions and whether to reboot.
+
+Codex recorded this answer.
+The workstation activation and its verification remain open in the
+[checkout runbook](../runbook/zfs-checkout-migration-and-boot-setup.md).
