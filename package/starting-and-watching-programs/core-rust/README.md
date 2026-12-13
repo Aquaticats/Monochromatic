@@ -11,6 +11,15 @@ the four libraries round 11 lifts are registered together by the round after the
 (`doc/planning/cli-git-source-layout-target-tree.md`,
 "Which libraries are lifted").
 
+## When the operating system refuses a start
+
+The retry budget counts whole requested pauses.
+The clock starts on the first refusal.
+If the next pause would exceed the budget,
+the error gives the refusal count and separates the elapsed time from the sum of requested pauses.
+Scheduling and the attempts themselves can change the observed interval.
+A command that starts immediately needs no clock read for this report.
+
 ## What it holds
 
 Eight folders,

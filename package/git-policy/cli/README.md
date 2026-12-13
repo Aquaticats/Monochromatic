@@ -10640,6 +10640,25 @@ The wrapper's word-level second merge pass (see "Word-level second merge pass") 
 hunks;
 check them with `git diff --cached -- <file>`.
 
+### When Git cannot start or its result is missing
+
+A message ending in `no Git command ran` means the wrapper failed to start the named command.
+It includes the operating system's reason.
+If the system temporarily refused to start a process,
+the message separates the time since the first refusal from the pauses the wrapper requested.
+Check the limit for your shell,
+service or container before trying again.
+An open file limit or a long argument list needs a different remedy.
+The message names what to check.
+
+If the message says Git started but the wrapper could not confirm its exit status,
+check for a running process and inspect the result before repeating the command.
+For a push,
+check the remote ref.
+For a worktree add,
+check `git worktree list` and the target folder.
+A missing result can follow a successful operation.
+
 ### Git commands that may need a login
 
 NDG:

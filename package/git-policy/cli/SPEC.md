@@ -19255,6 +19255,24 @@ so no event is an exception.
   A missing `core.hooksPath` directory is the case the shadow commands already rely on (`<shadow>/no-hooks`),
   and the container end-to-end suite runs that on Git 2.39.5.
 
+### A forwarded command whose result is missing
+
+A refused start and a failure to collect a started Git both return the wrapper's failure status.
+The diagnostic names the executable and the system error.
+A failure before the start can say that the requested Git command never ran.
+For a process limit,
+the last message includes the refusal count,
+the elapsed time since the first refusal and the sum of the requested pauses.
+Only those pauses count against the retry budget.
+
+After a successful start,
+the wrapper preserves output already forwarded and tells the caller to inspect the result before retrying.
+It cannot infer whether Git updated a ref or changed a worktree.
+A timeout in a bounded wrapper step keeps the timeout diagnostic.
+A normal exit or a signal keeps Git's result.
+Once the wrapper replaces itself,
+the replacement owns the output and status.
+
 ### The wrapper never starts itself as Git
 
 The wrapper looks for the real Git on `PATH` and starts it;
