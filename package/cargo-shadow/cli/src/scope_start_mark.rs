@@ -503,7 +503,7 @@ pub(crate) fn the_marker_script(descriptor: i32) -> String {
 }
 
 /// What:
-/// `pub(crate) fn the_line_of_a_start_not_run_again(verdict, reason, rerun) -> String` is the one line a run prints when its
+/// `pub(crate) fn the_line_of_a_start_not_run_again(verdict, matched, rerun) -> String` is the one line a run prints when its
 /// launcher's refusal words came back but the start is not shown to have failed to run the command.
 /// Why:
 /// The words alone once meant the command had not run and could be started again;
@@ -517,11 +517,11 @@ pub(crate) fn the_marker_script(descriptor: i32) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theLineOfAStartNotRunAgain(verdict: StartVerdict, reason: string, rerun: string): string
+/// function theLineOfAStartNotRunAgain(verdict: StartVerdict, matched: string, rerun: string): string
 /// ```
 pub(crate) fn the_line_of_a_start_not_run_again(
     verdict: StartVerdict,
-    reason: &str,
+    matched: &str,
     rerun: &str,
 ) -> String {
     // What:     `sentence` is the end of the line: the start's own verdict, and what a person can do about it.
@@ -532,19 +532,19 @@ pub(crate) fn the_line_of_a_start_not_run_again(
     // ```ts
     // const sentence = verdict === StartVerdict.Ran
     //   ? '... the command ran once and its own result stands'
-    //   : `... run ${rerun} again if you cannot tell whether it already ran`
+    //   : `... check for effects before you run ${rerun} again`
     // ```
     let sentence: String = match verdict {
         StartVerdict::Ran => {
-            "so the command itself printed those words, it ran once, and its own result stands"
+            "The start mark shows the command itself printed those words. It ran once and its own result stands."
                 .to_string()
         }
         StartVerdict::DidNotRun | StartVerdict::Unknown => format!(
-            "so this tool did not run your command again; run {rerun} again if you cannot tell whether it already ran"
+            "We cannot tell who printed those words. No retry was made. Check for effects before you run {rerun} again."
         ),
     };
     return format!(
-        "cargo-shadow: the words of a refused scope deadline came back from a start that is not shown to have failed ({reason}); {}; {sentence}",
+        "cargo-shadow: {matched}. For this run, {}. {sentence}",
         verdict.said()
     );
 }

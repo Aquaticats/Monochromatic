@@ -112,15 +112,14 @@ pub(crate) fn the_words_of_a_launcher_that_knows_no_assignment(
 
 /// What:
 /// `pub(crate) fn the_deadlines_refusal(status, stderr, the_property_the_launcher_carried) -> Option<String>` reads a
-/// launcher's end and its standard error,
-/// and answers the reason the weaker path is taken when the deadline itself was refused,
+/// failed start's standard error,
+/// and quotes any complete line matching a deadline refusal without deciding who printed it,
 /// or `None` for any other end.
 /// Why:
-/// A refusal of the deadline is the one failure of a start that means this host can give no scope at all,
-/// so it is turned into the missing capability every other such host is given,
-/// and its words are carried into the one line the run prints.
+/// The launcher and the command share standard error.
+/// Only the start mark lets the caller attribute these words to the launcher and try a process group.
 /// How exact the reading is:
-/// one line of the launcher's standard error must be the sentence itself,
+/// one line of standard error must be the sentence itself,
 /// whole,
 /// either the manager's as a launcher of today prints it,
 /// which is the launcher's opening and then the manager's sentence,
@@ -167,7 +166,7 @@ pub(crate) fn the_deadlines_refusal(
     if status.success() {
         return None;
     }
-    // What:     `answered` is the launcher's standard error as text. `String::from_utf8_lossy` is `std::str::from_utf8`
+    // What:     `answered` is the shared standard error as text. `String::from_utf8_lossy` is `std::str::from_utf8`
     //           with every byte that is not UTF-8 replaced, and `Cow` is the borrowed-or-owned pair it answers: the
     //           launcher's own bytes when they are UTF-8, a repaired copy when they are not.
     // Why:      A manager's sentence is ASCII, and a launcher that wrote a name the locale cannot spell must not hide it.
@@ -193,7 +192,7 @@ pub(crate) fn the_deadlines_refusal(
         format!("Failed to start transient scope unit: {REFUSED_BY_THE_MANAGER}"),
         the_words_of_a_launcher_that_knows_no_assignment(the_property_the_launcher_carried),
     ];
-    // What:     `said?` is the first line of the launcher's output that is exactly one of those sentences, trimmed, and
+    // What:     `said?` is the first line of the shared output that is exactly one of those sentences, trimmed, and
     //           `None` from this function where no line is.
     // Why:      Trimming takes the line feed a launcher writes, and the whole-line comparison is what keeps a program's
     //           longer line out.
@@ -208,18 +207,15 @@ pub(crate) fn the_deadlines_refusal(
             return one == line;
         });
     })?;
-    // What:     `Some(format!(...))` is the reason, built as one sentence naming the setting, the manager's own words and
-    //           the release the setting comes from; `.to_string()` on `said` and `.to_owned()` on the literal are dropped
-    //           because `format!` already builds an owned `String`.
-    // Why:      This text is the missing capability the weaker path's one line prints, so it has to say which capability
-    //           is missing and what the host said about it.
+    // What:     The setting, version and exact matching line are common to every start verdict.
+    // Why:      The same words can come from the command. The caller checks the mark before naming the source.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `a scope takes RuntimeMaxSec= only from systemd 244, and this host refused it: ${said}`
+    // return `Scopes support RuntimeMaxSec= from systemd 244. The error output included ${JSON.stringify(said)}`
     // ```
     return Some(format!(
-        "a scope takes RuntimeMaxSec= only from systemd 244 (systemd.scope(5)), and this host refused it, answering {said:?}"
+        "Scopes support RuntimeMaxSec= from systemd 244 (systemd.scope(5)). The error output included {said:?}"
     ));
 }
 

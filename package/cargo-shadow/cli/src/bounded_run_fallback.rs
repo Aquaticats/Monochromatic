@@ -202,7 +202,7 @@ pub(crate) fn run_bounded(
         ),
         _ => None,
     };
-    // What:     `Some(reason)` is the one case the words are taken as this call's refusal at all, and only a start the mark shows
+    // What:     `Some(matched)` means the error output contains a possible refusal. Only a start the mark shows
     //           never to have reached the command may be repeated.
     // Why:      A command that prints the launcher's words is the case this whole reading exists for:
     //           its start is `Ran`, so its own exit status and its own words are the run's answer, and a second start is what a
@@ -216,7 +216,7 @@ pub(crate) fn run_bounded(
     // const attempt = first.value
     // if (attempt.start !== StartVerdict.DidNotRun) { print the line; return attempt.output }
     // ```
-    let Some(reason) = words else {
+    let Some(matched) = words else {
         return first.map(|answered| return answered.output);
     };
     let attempt: OneAttempt = first?;
@@ -227,11 +227,11 @@ pub(crate) fn run_bounded(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const line = theLineOfAStartNotRunAgain(attempt.start, reason, bound.rerun)
+        // const line = theLineOfAStartNotRunAgain(attempt.start, matched, bound.rerun)
         // ```
         let line: String = crate::scope_start_mark::the_line_of_a_start_not_run_again(
             attempt.start,
-            &reason,
+            &matched,
             &bound.rerun,
         );
         // A test reads the very line the run prints, so a control does not format a text of its own (TAE).
@@ -240,6 +240,15 @@ pub(crate) fn run_bounded(
         eprintln!("{line}");
         return Ok(attempt.output);
     }
+    // What:     Name the refusal only after the pipe ended without a start byte.
+    // Why:      This reason is also remembered for later commands in this process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reason = `systemd-run refused the scope deadline before the command started. ${matched}`
+    // ```
+    let reason: String =
+        format!("systemd-run refused the scope deadline before the command started. {matched}");
     crate::bounded_run_deadline_refusal::remember_the_deadline_refusal(&reason);
     let fallback: Containment = weaker(GroupUnavailable {
         reason,
