@@ -13,11 +13,9 @@ Failed to connect to user scope bus via local transport: Argument list too long
 
 ## Root cause
 
-The private socket must fit in the pathname space of a Unix socket when spelled from the test's
-`XDG_RUNTIME_DIR`.
+The private socket path starting at `XDG_RUNTIME_DIR` must fit in a Unix socket address.
 The build suffix is part of the path even when the final entry is a link to a shorter name.
-[The user-manager connection in systemd 262.2][private-socket]
-uses that variable to build the following address.
+The [systemd 262.2 client][private-socket] uses that variable to build the address.
 
 ```c
 // src/shared/bus-util.c
@@ -26,8 +24,7 @@ ee = bus_address_escape(e);
 bus->address = strjoin("unix:path=", ee, "/systemd/private");
 ```
 
-[The Unix address parser][socket-address]
-reserves a byte for termination.
+[The Unix address parser][socket-address] reserves a byte for termination.
 Its `E2BIG` is the source of the argument-list wording.
 
 ```c

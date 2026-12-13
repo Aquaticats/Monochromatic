@@ -3,8 +3,7 @@
 ## Symptom
 
 Codex reproduced the failures on Linux with an archive built by an OVH Kubernetes worker.
-The version test in `tests/shim.rs` and the repository pin test in `src/toolchain_tests.rs`
-passed on that worker.
+The worker passed the version test in `tests/shim.rs` and the pin test in `src/toolchain_tests.rs`.
 Replaying them in another checkout on the workstation gave these errors.
 
 ```text

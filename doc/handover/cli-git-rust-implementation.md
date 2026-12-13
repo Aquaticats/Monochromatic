@@ -36,7 +36,8 @@ Owner review remains open.
   Retain the [startup checks](../troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md)
   and the [private mount][private-loss] and [snapshot checks][snapshot-loss].
 - The commit server handles [lost notifications][lost-retry] with a 30 second retry ceiling.
-  The [sweep allowance][wrapper-checks] is one second in a minute starting with the first charge.
+  The [pass measurements][pass-cost] informed the [sweep allowance][wrapper-checks].
+  Allow one second in a minute starting with the first charge.
   A running pass finishes.
   After the allowance is spent a waiting clone without an answer can still get one.
   Other work stays marked for an eligible event after expiry.
@@ -155,11 +156,8 @@ and each stays in force until the owner changes it.
   over everything merged since the last one
   (`doc/decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md`).
 - Authorization to dispatch an alpha still follows [the release timing rule](../../AGENTS.md#when-to-release).
-  An alpha may be dispatched without a new request and
-  any other release is asked each time
-  (the same record,
-  "Release dispatches,
-  answered 2026-11-23").
+  The [dispatch decision][judgment] permits alpha releases without a new request.
+  Ask before other releases.
 - This session answers for the wrapper,
   the Pi driver,
   mpm and the way Cargo is run here.
