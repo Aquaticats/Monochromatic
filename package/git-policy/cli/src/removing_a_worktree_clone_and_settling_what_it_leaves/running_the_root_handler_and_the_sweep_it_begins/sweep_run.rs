@@ -124,12 +124,20 @@ impl SweepRun {
 
     /// The one line a mode says about the run.
     pub fn summary(&self) -> String {
-        let closing: String = match &self.stopped {
-            Some(reason) => format!("The listing stopped: {reason}"),
-            None => String::from("The listing reached the end of the parent's children."),
+        let (children, extent, closing): (&str, &str, String) = match &self.stopped {
+            Some(reason) => (
+                "listed children",
+                " (total unknown)",
+                format!("The listing stopped: {reason}"),
+            ),
+            None => (
+                "children",
+                "",
+                String::from("The listing reached the end of the parent's children."),
+            ),
         };
         return format!(
-            "the clone-mount sweep reached {} of the {} children of `{}`: {} attached, {} unmounted, {} reattached, {} asked for nothing, {} refused, {} failed and {} held for another sweep. {closing}",
+            "the clone-mount sweep reached {} of the {} {children} of `{}`{extent}: {} attached, {} unmounted, {} reattached, {} asked for nothing, {} refused, {} failed and {} held for another sweep. {closing}",
             self.reached.len(),
             self.children,
             self.parent_dataset,
