@@ -80,7 +80,8 @@ for the updater and terminals and checks whether a change in KDE changes the ter
 ### Fresh account installation for GIO
 
 Use this procedure when both launcher names and the bundle directory are absent.
-It requires a prepared checkout with the repository toolchain installed and Node on the graphical session's `PATH`.
+Use a prepared checkout with the repository toolchain installed.
+The graphical session's `PATH` must include `~/.local/bin` and a directory containing Node.
 From the repository root,
 build the command and its resolver.
 
@@ -90,8 +91,9 @@ mise run //package/terminal-exec/cli:build
 ```
 
 After a successful build,
-run the following from the same directory as the account that will launch applications.
+stay in the repository root and run the following as the user who launches the desktop applications.
 This copies the modules together so they can run without the checkout.
+Rebuilding the repository later leaves the installed copy unchanged.
 The commands refuse existing entry points and an existing bundle directory.
 They install only the terminal dispatcher.
 They leave the packaged Konsole executable and the desktop preferences alone.

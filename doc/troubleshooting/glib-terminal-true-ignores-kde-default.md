@@ -8,13 +8,17 @@ GIO then tried specific terminal names,
 found `konsole` and launched it.
 The dispatcher never ran.
 
+Plasma already named OdyTTY correctly.
+The [account installation](#make-the-kde-aware-dispatcher-visible-to-gio) supplies the exact name GIO expects.
+The installed launcher follows KDE when the XDG lists contain no explicit IDs.
+
 - [Why GIO searched past the home directory](#did-it-search-every-directory)
 - [What changed during the migration](#why-was-the-dispatcher-missing)
 - [Safe reproduction without running the updater](#reproduce-the-lookup-without-an-updater)
 - [How to check that changing KDE changes the terminal](#verify-both-the-lookup-and-the-selected-terminal)
 
 Codex checked the installed software,
-snapshots and isolated reproductions through `2026-12-13T09:48:32-05:00`.
+snapshots and isolated reproductions through `2026-12-13T10:01:31-05:00`.
 Owner review remains open.
 See [the Konsole incident](konsole-launches-with-odytty-as-default.md) for the warning log,
 application overrides,
@@ -543,6 +547,26 @@ The [private tray activation test](konsole-launches-with-odytty-as-default.md#wo
 also reached the OdyTTY probe.
 This check isolates the dispatcher.
 It cannot prove a different desktop process inherited the correct search path.
+
+### Why the test uses the packaged Konsole entry
+
+The account has a [legacy desktop shortcut][shortcut] that redirects requests for the old desktop ID.
+Using that shortcut as the alternate terminal would invalidate the test.
+The [desktop entry scan](../../package/terminal-exec/cli/src/scan.ts) lets a user entry replace a system ID.
+The [validator](../../package/terminal-exec/cli/src/validate.ts) requires the `TerminalEmulator` category
+even for an explicitly selected entry.
+The shortcut omits that category to prevent the launcher from selecting itself.
+
+At `2026-12-13T10:01:31-05:00` Codex traced each child separately with `strace --follow-forks --output-separately`.
+With the packaged entries and Konsole selected,
+the Konsole stand-in ran.
+With the account shortcut and the account's two KDE terminal settings copied into a disposable home,
+the OdyTTY stand-in ran.
+Changing those settings to name Konsole while keeping the shortcut also reached OdyTTY.
+It was the only eligible terminal left in that fixture.
+Each test started the dispatcher exactly once.
+
+[shortcut]: konsole-launches-with-odytty-as-default/org.kde.konsole.desktop
 
 ## What does not work
 
