@@ -1,5 +1,25 @@
 # Git wrapper and shadow integration on 2026-12-11T16:05:28-05:00
 
+## Sweep allowance from the first charge at 2026-12-13T11:56:43+00:00
+
+The project chose one second of completed sweep time per minute from the first charge.
+A general event after the allowance is spent leaves the work marked.
+At expiry the next eligible event can run.
+There is no idle timer.
+A pass that has already started finishes even if it exceeds the allowance.
+An unanswered clone request can still get through and its work counts.
+The 30 second ceiling for a Git command's retry through the commit server is separate.
+
+Codex checked the configuration and the full route report with nextest on OVH.
+Both tests failed with the limit inactive at `a6daa3864c`.
+The 29 selected tests passed at `8b732f82da`,
+including a general event held just before expiry and admitted at the exact boundary,
+the exception for an unanswered request,
+the charge for a refused pass,
+the record checks and the report.
+Only the wrapper crate recompiled for the selected run.
+The release and live checks remain open for verification.
+
 Codex's verification record is unapproved.
 It records integration and checks in a disposable environment.
 The owner decides on release qualification and the time to move the checkout.
@@ -2453,7 +2473,8 @@ The [Dylint driver][dylint-gap] still could not run the closure rule.
 
 Codex checked [Git `0.6.1-alpha.86`][git86].
 These checks await owner review.
-The sweep time limit stays inactive while the allowance and accounting window remain undecided.
+The sweep time limit was inactive in this build.
+The project selected the allowance and window on 2026-12-13.
 
 ### Check the downloads and installed programs
 
