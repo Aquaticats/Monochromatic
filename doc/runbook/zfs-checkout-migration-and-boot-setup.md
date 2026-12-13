@@ -68,8 +68,8 @@ logged (Recommended)",
 with the command's output and its undo in that step's record,
 in `doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
 section "The host setup".
-Enabling ZED is a command that record does not name,
-so who runs it is still the owner's to say.
+The agent also starts ZED at the chosen cutover under the same decision.
+See “Start event delivery in the chosen window” for verification and rollback.
 A reboot is the owner's,
 who chooses the moment before one,
 by the same record's section "The moments everything stops".
@@ -1088,6 +1088,41 @@ learned from the mount table (`Unit <escaped checkout path>.mount not found`);
 that is an artifact of verify having no live manager,
 and the pair resolves once the mount unit is loaded.
 Any other line is a finding.
+
+## Start event delivery in the chosen window
+
+The [host setup decision](../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md)
+assigns the agent this step after the owner chooses cutover.
+The agent records commands, output, and the undo in the cutover log.
+Keep the daemon in its original state until the checks in the guest and on the installed scripts pass.
+
+1.  Read `systemctl cat zfs-zed.service`, `systemctl is-enabled zfs-zed.service`,
+    `systemctl is-active zfs-zed.service` and the existing links for `zed.service` and `zfs.target`.
+    Inspect `/etc/zfs/zed.d`, resolved programs, their ownership, `zed.rc` and the loaded `zed` profile.
+    Recheck any change against the guest before starting it.
+    Keep another consumer's daemon running if it was already running.
+2.  With the hook in place and the route ready, start from the recorded disabled, inactive state with
+    `sudo systemctl enable --now zfs-zed.service`.
+    Check enablement, activity, the running process's AppArmor label and the journal.
+    Confirm a disposable `git worktree add` receives a matching fresh mount receipt.
+    Match the reported mount, source and path against `findmnt` and check removal through the wrapper.
+    Check the audit log for the handler and packaged scripts.
+3.  If startup or delivery fails, keep the failure evidence and restore the initial states separately.
+    For the verified disabled, inactive baseline, run `sudo systemctl disable --now zfs-zed.service`.
+    Recheck both states and both links.
+    For a changed baseline undo only changes made in this window.
+    Leave an unresolved worktree and its evidence for recovery.
+    Do not stop `zfs.target`.
+
+### Daemon rollback in the guest at 2026-12-13T17:52:07+00:00
+
+Codex reproduced a daemon that was active and enabled while AppArmor denied the handler's execution.
+Disabling it removed both links, returned it to inactive and left `zfs.target` active.
+With access restored, the process ran under `zed (enforce)`.
+The published client created `zed-restored-delivery`, the handler reported mount 314,
+and `findmnt` confirmed that private clone at the requested slot.
+The workstation remained disabled and inactive.
+This rehearsal leaves review and the workstation check open.
 
 ## After the boot
 
