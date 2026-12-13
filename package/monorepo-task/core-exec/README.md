@@ -513,6 +513,16 @@ the update tells the owner what the update broke:
   every package is checked again,
   when the update moved anything.
   The commits are never waited on and never undone by this.
+  When a Rust check's `Cargo.lock` was committed by this update,
+  `src/daily-update-fetch-changed-cargo-locks.ts` calls `mise run fetch:rust-dependencies`
+  once for the affected packages before their offline checks.
+  An empty set skips the task.
+  TypeScript checks start alongside the download.
+  If the fetch fails or times out,
+  the notification names the affected packages and the checks use the available cache.
+  This consumes time within the ordinary check deadline.
+  To retry for one package,
+  run `mise run fetch:rust-dependencies -- package/git-policy/cli` with its own directory.
 - A check that passed before and fails after is newly red;
   one that failed before is already red and is never reported;
   a check stopped at its time bound after printing an error counts as a failure,

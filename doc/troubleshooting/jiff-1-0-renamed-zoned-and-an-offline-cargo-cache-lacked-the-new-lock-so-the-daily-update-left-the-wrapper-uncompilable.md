@@ -723,6 +723,57 @@ and no new-issue draft.
 There is no defect to report,
 and a draft kept "in case" would be a draft this policy forbids.
 
+## A new archive after a daily update at 2026-12-13T06:23:36+00:00
+
+Issues #6938 and #6939 reported another instance of the cache problem.
+The Git wrapper and its fuzz package moved from `borsh 1.8.1` to `1.9.0`.
+Resolving a version and validating a lock can leave the archive absent.
+The offline check then stopped before compilation.
+This is separate from the source change required by the `jiff` rename.
+
+Codex reproduced the failure with an isolated Cargo home containing the registry index
+and 333 of the 334 archives named by the two current locks.
+The omitted file was `borsh-1.9.0.crate`.
+`mise run //package/git-policy/cli.fuzz:lint:types` exited 101 at `cargo check --all-targets --locked --offline`.
+Cargo printed `` error: failed to download `borsh v1.9.0` `` and explained that the request was offline.
+
+The regression test in `48a6da3507` recorded no fetch.
+The updater in `c9bce5b293` uses the group's committed paths and the check commands
+to select the Rust packages with changed locks.
+It calls the existing root task with the package directories as individual arguments.
+An empty list skips the task because its default is to fetch every lock.
+TypeScript checks start alongside the fetch.
+A failure to start,
+a nonzero exit or a timeout goes into the same notification as other check problems.
+Rust checks still run with the available cache and the original pass deadline.
+The check results still decide which issues to report.
+
+### Check the downloaded archive
+
+For this pair of packages the command was `mise run fetch:rust-dependencies`
+with the directory arguments in this example.
+
+```sh
+# Repository root
+mise run fetch:rust-dependencies -- package/git-policy/cli package/git-policy/cli.fuzz
+```
+
+Codex ran the built comparison with scripted update and reporting effects.
+The download and the offline dependency probes used the real task and the checkout's manifests.
+The input locks in the scripted update came from `a42c2ba8ac` and the checkout at `e06042ffa5`.
+Both packages failed their offline probe before the fetch.
+The built comparison fetched only `borsh v1.9.0`.
+The TypeScript check started during the download and both Rust probes succeeded offline afterwards.
+The archive matched the checksum in the lock and the locks retained their hashes.
+A repeat through the source entry point with `CARGO_NET_OFFLINE=true` downloaded nothing.
+
+The package checks for the updater passed with 74 named tests across the affected suites,
+TypeScript and Oxlint.
+This exercise did not commit a real update,
+file an issue or compile both packages in that isolated home.
+It leaves the scheduled run and owner review unverified.
+The record is unapproved.
+
 ## What stays open
 
 - The wrapper's own build was not re-run here.
