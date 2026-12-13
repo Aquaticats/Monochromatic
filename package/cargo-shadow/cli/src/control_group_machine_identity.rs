@@ -63,6 +63,7 @@ pub(crate) struct JournalMachine {
     previous: Option<Result<Identity, String>>,
 }
 
+/// Install the journal's initial identity and model later readings on the same test thread.
 #[cfg(test)]
 impl JournalMachine {
     /// Build nonzero hexadecimal fields from the reader's grammar.
@@ -87,8 +88,10 @@ impl JournalMachine {
     }
 }
 
+/// A later test on this thread must never inherit an earlier machine.
 #[cfg(test)]
 impl Drop for JournalMachine {
+    /// Put back the reading the test found before it created this machine.
     fn drop(&mut self) {
         IDENTITY_OVERRIDE.set(self.previous.take());
     }
