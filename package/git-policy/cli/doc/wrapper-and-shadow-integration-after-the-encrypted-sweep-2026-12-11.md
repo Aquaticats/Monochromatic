@@ -2676,6 +2676,87 @@ This record awaits owner review.
   With a real ref lock each of the six invocations preserved all 1,025 original holders.
   Neither arm used the live checkout's queue.
 
+## Check the published file modes at 2026-12-13T04:33:01+00:00
+
+Codex checked [Git `0.6.1-alpha.89`][git89].
+The release and findings await owner review.
+
+- [The rehearsal][rehearse89] ran at `7ada64c586`.
+  At `328b275598` the size control accounted for the host filesystem threshold.
+  [The release][dispatch89] changed the Git and fuzz manifests and locks to produce `2c2445b191`.
+  System Git and the wrapper verified the signature.
+  GitHub reported `valid`.
+- [The publisher][publish89] passed the native GNU x86-64 and ARM64 smoke tests.
+  The downloaded archives matched the release digests and checksums.
+  GitHub CLI verified both attestations.
+  Codex matched the signed subjects to both files,
+  the source commit and the publishing workflow.
+- A clean generated toolchain lock matched the pin at `9222619fdc`.
+  The workstation kept the unrelated `rumdl` edit.
+  The global install changed one tool and reused 59.
+  The repository reused all 69.
+  The installations and live commit service at PID 3519737 matched the published x86-64 binary.
+- [The private mask diagnosis][private-mask-89] separates file creation from permission to enter the result folder.
+  The writer sets the mode on its new descriptor before publishing the file.
+
+## Exercise encrypted removal at 2026-12-13T04:43:53+00:00
+
+Codex ran the published x86-64 executable in a local disposable OpenZFS guest.
+The guest had no external network.
+These are handler and mount checks.
+The evidence for a real reboot is the `.86` run.
+
+- The initial request lacked startup readiness.
+  The wrapper refused it.
+  After the empty probe snapshot and startup reconciliation,
+  the ordinary account made an encrypted clone.
+  Shutdown unmounted it and retired readiness.
+  Startup attached it again on a different mount ID with the same intent.
+- Removal without a cache pin refused and left the clone mounted.
+  With a verified pin the event daemon completed removal.
+  Codex stopped the daemon and repeated the request with a direct handler under `0077`.
+  The trace showed a mode change to `0644` on the temporary JSON file before rename.
+  The handler and the caller both exited successfully.
+  The account read both staged records.
+  Only the main registration remained,
+  with no clone datasets or origin snapshots.
+- The guest ran the built wrapper tests from a reusable nextest archive.
+  Supplying private home and runtime directories corrected the first harness run.
+  The disabled block cloning case had expected a branch reached only after an attempt.
+  At `4d1308967b` the control checks the early decline and the ordinary checkout instead.
+  It passed with the same executable.
+  The source measurement needed the matching `src` folder at the compiled path.
+  The guest received it from the release commit.
+- For 4,794 files and 203,385,197 source bytes across two alternating rounds,
+  Git's checkout added 57,170,944 bytes and the clone added 15,523,328.
+  The difference was 41,647,616 bytes on this fixture.
+  The counter reported 21,185,536 cloned bytes.
+  A separate 800,000 byte control shared 499,200 bytes within a dataset
+  and none across datasets with the same or different keys.
+  This does not estimate savings on the workstation.
+
+## Restore the directory dependency check at 2026-12-13T04:46:21+00:00
+
+The abandoned lock scan needed the name of the job directory.
+Importing the record reader for that name brought the scan back to commit preparation through the merge code.
+Codex moved the name into the shared naming module and removed the stale dependency link
+in `1d4b46d91b` and `e29ace563c`.
+Both Clippy configurations passed.
+Of 133 selected unit checks,
+111 passed on ZFS and 22 required and passed on Btrfs.
+All 22 selected built wrapper repair cases passed on Btrfs too.
+The folder lint reported zero errors.
+The [Dylint failure][macro-89] still prevents the separate closure check from running.
+This source change follows the published build.
+Owner review is open.
+
+[git89]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.89
+[rehearse89]: https://github.com/Aquaticats/Monochromatic/actions/runs/49065899995
+[dispatch89]: https://github.com/Aquaticats/Monochromatic/actions/runs/49066253694
+[publish89]: https://github.com/Aquaticats/Monochromatic/actions/runs/49066357141
+[private-mask-89]: ../../../../doc/troubleshooting/git-zfs-removal-progress-unreadable-under-a-private-creation-mask.md
+[macro-89]: ../../../../doc/troubleshooting/dylint-linting-call-to-declare-lint-misses-the-trailing-comma.md
+
 [git88]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.88
 [rehearse88]: https://github.com/Aquaticats/Monochromatic/actions/runs/49063674788
 [dispatch88]: https://github.com/Aquaticats/Monochromatic/actions/runs/49064191519
