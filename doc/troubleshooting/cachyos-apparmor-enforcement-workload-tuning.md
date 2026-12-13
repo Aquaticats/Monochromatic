@@ -5026,3 +5026,35 @@ The executable and all worktree links were left in place.
   The 290 records in `/var/log/audit/audit.log` from 2026-12-13T03:06:00+00:00
   through 2026-12-13T03:08:43+00:00 included no AppArmor denial.
   Owner review and verification after a future boot remain open.
+
+## Create Btrfs repositories for lock and removal checks at 2026-12-13T03:46:30+00:00
+
+Real Git reported `.git: Permission denied` while running `git init --quiet --initial-branch=main`.
+Audit event `188180` in `/var/log/audit/audit.log` named `profile="git"`,
+`operation="mkdir"` and the repository's `.git/` under the Btrfs fixture.
+The older rule covers `wrapper-removal-and-copy-controls-*`.
+This run used the separate private `failed-removal-requeue-and-commit-shadow-handoff-*` family.
+
+Codex kept this rule for repeated runs in that family.
+Files must belong to the caller.
+Both ends of a link must match the fixture pattern under this mount.
+The rule grants no execute permission.
+
+```text
+# /etc/apparmor.d/local/git
+owner /mnt/encrypted/temp/agent/failed-removal-requeue-and-commit-shadow-handoff-*/** rwlk -> /mnt/encrypted/temp/agent/failed-removal-requeue-and-commit-shadow-handoff-*/**,
+```
+
+Codex checked that the fixture root belonged to the caller and had mode `0700`,
+then ran `apparmor_parser --replace --skip-read-cache --write-cache --show-cache /etc/apparmor.d/git`.
+The parser wrote the cache,
+the local file stayed `root:root` with mode `0644`
+and the kernel reported `git (enforce)`.
+
+At the refused path the same Git initialization succeeded.
+With the saved Cargo file the wrapper cleared all 509 records for ended local holders by the third status call,
+keeping all 516 records from other machines byte for byte.
+With a reference lock the wrapper kept both sets across six calls.
+Of the 414 audit records from the refusal through 2026-12-13T03:46:30+00:00,
+only the original event reported an AppArmor denial.
+Owner review and a boot check remain open.
