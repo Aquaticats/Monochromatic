@@ -76,7 +76,7 @@ async function chosenTerminal({
   config,
   override = false,
 }: {
-  readonly config: 'unset' | 'empty' | 'custom';
+  readonly config: 'unset' | 'empty' | 'relative' | 'custom';
   readonly override?: boolean;
 },): Promise<string | undefined> {
   const home = await mkdtemp(join(scratchRoot(), 'terminal-exec-kde-',),);
@@ -97,7 +97,14 @@ async function chosenTerminal({
   ],);
   if (override)
     await writeFile(join(configHome, 'xdg-terminals.list',), FALLBACK,);
+  const overrides = {
+    unset: {},
+    empty: { XDG_CONFIG_HOME: '', },
+    relative: { XDG_CONFIG_HOME: 'relative', },
+    custom: { XDG_CONFIG_HOME: configHome, },
+  };
   const { stdout, } = await run(process.execPath, [CLI,], {
+    cwd: home,
     env: {
       HOME: home,
       PATH: dirname(process.execPath,),
@@ -105,7 +112,7 @@ async function chosenTerminal({
       XDG_CONFIG_DIRS: join(home, 'etc',),
       XDG_DATA_HOME: user,
       XDG_DATA_DIRS: system,
-      ...((config === 'unset') ? {} : { XDG_CONFIG_HOME: config === 'custom' ? configHome : '', }),
+      ...overrides[config],
     },
     encoding: 'utf8',
   },);
@@ -117,7 +124,7 @@ async function chosenTerminal({
 await describe({
   name: 'KDE terminal selection in the built command',
   children: [
-    ...(['unset', 'empty', 'custom',] as const).map(function checkConfig(config,) {
+    ...(['unset', 'empty', 'relative', 'custom',] as const).map(function checkConfig(config,) {
       return it({
         name: `reads the KDE preference with XDG_CONFIG_HOME ${config}`,
         skip: process.platform === 'win32',

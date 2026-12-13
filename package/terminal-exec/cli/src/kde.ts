@@ -6,8 +6,11 @@
  */
 
 import { readFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+import { userConfigDirectory, } from './xdg-paths.ts';
 
 /**
  Logger root for terminal-exec after removing the package log shim.
@@ -87,21 +90,9 @@ async function readFileOrAbsent(
  */
 export async function kdeTerminalService(): Promise<string | typeof NO_KDE_TERMINAL> {
   /**
-   HOME envar fallback keeps path construction deterministic on systems where HOME is unset.
-   */
-  const home = process.env
-    .HOME
-    ?? '/tmp';
-  /**
-   XDG config base; defaults under HOME per the spec.
-   */
-  const configHome = process.env
-    .XDG_CONFIG_HOME
-    ?? `${home}/config`;
-  /**
    KDE's global settings file; source of the TerminalService key.
    */
-  const path = `${configHome}/kdeglobals`;
+  const path = join(userConfigDirectory(), 'kdeglobals',);
 
   /**
    KDEGLOBALS_UNREADABLE when kdeglobals is missing or unreadable; the catch path is the only failure mode.

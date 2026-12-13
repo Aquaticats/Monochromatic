@@ -14,11 +14,9 @@ On Windows,
 The reference `xdg-terminal-exec` shell script ignores desktop environment settings.
 On KDE Plasma,
  users configure their default terminal in System Settings,
-which writes `TerminalService` to `$XDG_CONFIG_HOME/kdeglobals` or,
- with the
-current fallback implementation,
- `$HOME/config/kdeglobals` when `XDG_CONFIG_HOME`
-is unset.
+which writes `TerminalService` to `$XDG_CONFIG_HOME/kdeglobals`.
+The launcher reads both KDE and XDG settings under `$HOME/.config` when
+`XDG_CONFIG_HOME` is unset, empty or relative.
 The reference script does not read `kdeglobals`,
  falling back to scanning all `.desktop` entries
 with `Categories=TerminalEmulator`:
@@ -33,8 +31,7 @@ On Windows,
 
 1. Explicit entries from `xdg-terminals.list` config files (desktop-specific variants checked first)
 2. KDE `TerminalService` from `$XDG_CONFIG_HOME/kdeglobals`,
-    falling back to `$HOME/config/kdeglobals`
-   when `XDG_CONFIG_HOME` is unset (when no explicit entries exist)
+    normally `$HOME/.config/kdeglobals`, when no explicit entries exist
 3. All `TerminalEmulator`-category desktop entries as fallback
 
 ### Windows
@@ -93,8 +90,7 @@ terminal-exec --title="Build logs" --dir=/tmp -- tail -f build.log
 Create `~/.config/xdg-terminals.list` to explicitly set preferred terminals:
 
 ```text
-odytty.desktop
-org.kde.konsole.desktop
+io.unfinished_works.odytty.desktop
 ```
 
 First valid entry wins.
@@ -108,9 +104,9 @@ The first file naming an entry ID decides that ID's execarg default and
  its exclusion marker,
 so a file under `/etc/xdg` or `/usr/share` never overrides your own setting.
 
-The host's OdyTTY AppImage integration uses `odytty.desktop`.
-The development VM's upstream OdyTTY RPM uses `io.unfinished_works.odytty.desktop` instead.
 Use the desktop-entry filename installed on the target system.
+To follow future changes in KDE System Settings,
+leave the list without explicit terminal entries.
 
 ### Excluding entries from fallback
 
