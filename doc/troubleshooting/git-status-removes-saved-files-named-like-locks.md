@@ -111,6 +111,50 @@ The second control checks the bytes of both saved files and the absence of the r
   None had a matching PID file.
   This inventory excludes the holder records themselves and cannot reconstruct previous losses.
 
+## Check the published repair at 2026-12-13T10:46:49+00:00
+
+Codex verified [release `0.6.1-alpha.94`][saved-pairs] and its installation.
+The report awaits owner review.
+
+The [release job][bump-saved-pairs] signed `b0891d4701`.
+The [binary workflow][build-saved-pairs] ran its smoke checks on x86-64 and ARM64 Linux.
+It skipped crates.io for this alpha.
+Both archives passed the checksum and build attestation checks.
+The x86-64 download kept the original device,
+inode and contents of all twelve private files while clearing all seven reference locks.
+Four preserved files moved to their migration names.
+
+The toolchain change `aba34fc61b` matched a clean checkout's generated lock byte for byte.
+It left the working change to `rumdl` out.
+The global install changed one tool and kept 59.
+The repository install reused all 69.
+The running commit service answered and its executable matched the download.
+
+### Observe the directory walk before Git starts
+
+Codex traced the installed versions on this checkout with
+
+```sh
+# package/git-policy/cli/src/waiting_your_turn_to_change_git_files/
+GIT_OPTIONAL_LOCKS=0 git status --short --untracked-files=no
+```
+
+Each trace counted `openat` calls with `O_DIRECTORY` before the first `execve` of `/usr/bin/git`.
+This includes unsuccessful calls.
+The same filter counted 1,411 calls on `.93` and 400 on `.94`.
+
+- The saved worktree copies accounted for 479 calls on `.93`,
+  the discarded copies for 307 and linked queues for 225.
+  No call matched any of these groups on `.94`.
+- The reference directories accounted for 49 calls under `.git/refs` and 28 under linked registrations on each version.
+- Each wrapped command's standard output matched its direct Git control.
+  These counts establish where the walk went.
+  They do not measure elapsed time.
+
+[saved-pairs]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.94
+[bump-saved-pairs]: https://github.com/Aquaticats/Monochromatic/actions/runs/49098836900
+[build-saved-pairs]: https://github.com/Aquaticats/Monochromatic/actions/runs/49098976625
+
 ## Verified workarounds
 
 No workaround restored a removed copy in these checks.
