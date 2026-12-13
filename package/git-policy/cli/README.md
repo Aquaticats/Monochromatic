@@ -6409,7 +6409,9 @@ The pass runs before every wrapped command reaches Git,
 and again in the commit service before its landing waits for the index,
 so a commit is not withdrawn over a lock the wrapper can prove dead.
 It reads the Git directories by their own entries,
-starts no Git and leaves the object store, logs, rerere cache and holder records alone.
+starts no Git and leaves the object store,
+logs,
+rerere cache and holder records alone.
 It also skips the Git directory's job queue and saved Cargo lock copies.
 These exclusions do not hide branches such as `logs/example`.
 A lock on that branch is still a Git lock.

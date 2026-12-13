@@ -4520,7 +4520,8 @@ is settled in `failed`
  A retry examines names beginning with the published job kind `subvolume-delete-` in `failed`.
  It reads times only for these candidates,
  keeps oldest first with names breaking ties,
- and checks each record's kind, reference and attempt count before considering its worktree.
+ and checks each record's kind,
+ reference and attempt count before considering its worktree.
  A review or relink name cannot put a removal back in the queue.
  A whole-worktree removal that a commit service of an earlier release refused is queued once more by the next command
  of the repository,
@@ -18134,7 +18135,9 @@ and the commit service runs it before its landing waits for the index
 (`service_land_take_index_lock.rs`),
 so a commit is not withdrawn over a lock the service can prove dead.
 The walk reads directory entries by their own file type.
-It skips object storage, logs, the rerere cache and holder records outside `refs`.
+It skips object storage,
+logs,
+the rerere cache and holder records outside `refs`.
 At the root of each Git directory it also skips the private job queue
 and the folder that stores copies of displaced Cargo locks.
 A branch like `logs/example` can still hold a lock.
@@ -24667,7 +24670,9 @@ so every question a claim asks is asked of the tree that is handed out.
   which is what a tree that arrived already old needs:
   the service records the boot and elapsed time when drawing the tree.
   The command repeats the mark as it takes the tree and renews it while held
-  (`shadow_drawn.rs`, `shadow_drawn_renewal_reading.rs`, `ScratchRenewal::start_marking`).
+  (`shadow_drawn.rs`,
+  `shadow_drawn_renewal_reading.rs`,
+  `ScratchRenewal::start_marking`).
   The mark covers the offer between those events without a separate renewing thread in the service.
   `sweep_drawn` runs beside every wrapped command,
   beside the service's own draw,
