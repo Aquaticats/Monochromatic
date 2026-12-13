@@ -124,6 +124,7 @@ pub fn reverse_the_removal(
     input: &TheReversalRequest<'_>
 ) -> Result<TheReversalDone, CancelRefusal> {
     let intent = the_reversing_intent()?;
+    let previous = input.staged.before_reversal(input.recorded.clone_guid);
     let answer = input.mount_request.request_the_mount(&intent)?;
     let expected: ExpectedMount = ExpectedMount {
         clone_guid: input.recorded.clone_guid,
@@ -133,7 +134,7 @@ pub fn reverse_the_removal(
     };
     let proof: MountProof = verify_the_mount_answer(&answer, &expected)?;
     let clone_guid: DatasetGuid = input.recorded.clone_guid;
-    let staged: StagedSettlement = input.staged.settle(clone_guid);
+    let staged: StagedSettlement = input.staged.after_reversal(clone_guid, previous.as_ref());
     let plans: ThePlansFate = the_plan_a_cancellation_leaves(
         input.common_dir,
         input.recorded,

@@ -14,11 +14,9 @@
 //!  the claim must name this clone and a dead owner,
 //!  and the folder's identity must match the claim's,
 //!  so this module judges nothing itself and only decides whether there is anything to settle at
-//!  all.
-//!  The design has the handler's stopped-unmount answer carry the bind's state.
-//!  Until plan step 9's build adds that field,
-//!  the live answer reads the caller's own mount table the same way step 9's cleanup does,
-//!  which is the read the design's refusal for a retained bind also rests on.
+//!  A reversal overwrites the unmount receipt with a mount receipt. Preserve the
+//!  unmount answer while requesting the new mount and use it only after the
+//!  returned mount and the original claim have both been verified.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -35,12 +33,13 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
     staging_claim_path,
 };
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim_preparation::open_claims;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_release_proof::{SavedAnswer,recorded_answer};
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin::check_live_pin;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_record::{USER_CACHE_PIN_PATH,read_pin};
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup::{
     CleanupOutcome,
     CleanupRequest,
-    clean_up_staging_folder,
+    settle_after_request,
     the_account_cache,
 };
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::{
@@ -115,6 +114,24 @@ pub trait TheStagedFolder {
         &self,
         clone_guid: DatasetGuid,
     ) -> StagedSettlement;
+
+    /// Read the old answer before a new mount can supersede it. A stand-in
+    /// with no receipt store can leave the proof to its scripted settlement.
+    fn before_reversal(
+        &self,
+        _guid: DatasetGuid,
+    ) -> Option<SavedAnswer> {
+        return None;
+    }
+
+    /// Only a verified replacement mount reaches this step.
+    fn after_reversal(
+        &self,
+        guid: DatasetGuid,
+        _previous: Option<&SavedAnswer>,
+    ) -> StagedSettlement {
+        return self.settle(guid);
+    }
 }
 
 /// What:
@@ -142,6 +159,21 @@ impl TheStagedFolder for LiveTheStagedFolder<'_> {
     fn settle(
         &self,
         clone_guid: DatasetGuid,
+    ) -> StagedSettlement {
+        return self.after_reversal(clone_guid, None);
+    }
+
+    fn before_reversal(
+        &self,
+        guid: DatasetGuid,
+    ) -> Option<SavedAnswer> {
+        return Some(recorded_answer(guid));
+    }
+
+    fn after_reversal(
+        &self,
+        clone_guid: DatasetGuid,
+        previous: Option<&SavedAnswer>,
     ) -> StagedSettlement {
         let folder_name: String = staging_folder_name(clone_guid);
         let record_name: String = staging_record_name(clone_guid);
@@ -200,11 +232,11 @@ impl TheStagedFolder for LiveTheStagedFolder<'_> {
             cache_path: cache_path.as_path(),
             claim_directory: &claim_directory,
             guid: clone_guid,
-            finish_own_request: false,
+            finish_own_request: true,
             mounts: &mounts,
             claim_path: claim_path.as_path(),
         };
-        return of_the_cleanup(clean_up_staging_folder(&request));
+        return of_the_cleanup(settle_after_request(&request, previous));
     }
 }
 
