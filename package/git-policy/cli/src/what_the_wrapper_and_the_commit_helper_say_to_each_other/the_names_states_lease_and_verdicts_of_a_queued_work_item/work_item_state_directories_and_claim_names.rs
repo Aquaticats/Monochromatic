@@ -163,7 +163,7 @@ pub(crate) fn entries_oldest_first(
     work_dir: &Path,
     state: &str,
 ) -> Vec<(String, SystemTime)> {
-    return matching_entries_oldest_first(work_dir, state, |_| true);
+    return matching_entries_oldest_first(work_dir, state, |_| return true);
 }
 
 /// What:

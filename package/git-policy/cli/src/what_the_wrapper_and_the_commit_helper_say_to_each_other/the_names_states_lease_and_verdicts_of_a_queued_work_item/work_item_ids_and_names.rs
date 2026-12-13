@@ -249,7 +249,7 @@ pub(crate) fn names_a_trash_record(name: &str) -> bool {
 pub(crate) fn names_a_subvolume_delete(name: &str) -> bool {
     return name
         .strip_prefix(WorkKind::SubvolumeDelete.name())
-        .is_some_and(|tail| tail.starts_with('-'));
+        .is_some_and(|tail| return tail.starts_with('-'));
 }
 
 /// The id-name rules are controlled in the test module.
