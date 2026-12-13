@@ -124,10 +124,11 @@ function basicStringAt({ lines, at, }: {
 function wordsOf(text: string,): readonly string[] {
   const words: string[] = [];
   let current = '';
-  let quote: string | undefined;
+  // Empty means no quote is open; a run line never opens an empty quoted word.
+  let quote = '';
   for (const character of text) {
-    if (quote !== undefined) {
-      if (character === quote) quote = undefined;
+    if (quote !== '') {
+      if (character === quote) quote = '';
       else current += character;
       continue;
     }
@@ -135,7 +136,7 @@ function wordsOf(text: string,): readonly string[] {
       quote = character;
       continue;
     }
-    if (/\s/u.test(character,)) {
+    if (character.trim() === '') {
       if (current !== '') {
         words.push(current,);
         current = '';
@@ -248,7 +249,7 @@ await describe({
           return expected.some(function differs(word, index,) {
             return task.words[index] !== word;
           },);
-        },).map(function describe(task,) {
+        },).map(function nameTask(task,) {
           return `${task.packageName}: ${task.words.join(' ',)}`;
         },);
         expect(wrong,).toEqual([],);
@@ -263,7 +264,7 @@ await describe({
             || templates.some(function differs(template, index,) {
               return template !== EXPECTED_ASSET_TEMPLATES[index];
             },);
-        },).map(function describe(task,) {
+        },).map(function nameTask(task,) {
           return `${task.packageName}: ${assetTemplatesOf(task.words,)
             .join(', ')}`;
         },);
