@@ -7,5 +7,6 @@
  @module
  */
 
+const systemDiagnostic = '/usr/local/lib/konsole-launches/terminal-warning.ts';
 process.argv[1] = 'konsole';
-await import('/usr/local/lib/konsole-launches/terminal-warning.ts');
+await import(systemDiagnostic,);

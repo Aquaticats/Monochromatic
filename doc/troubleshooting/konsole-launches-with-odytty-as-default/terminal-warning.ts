@@ -18,7 +18,7 @@ import {
   readlinkSync,
   writeSync,
 } from 'node:fs';
-import { homedir, } from 'node:os';
+import { homedir, userInfo, } from 'node:os';
 import { basename, isAbsolute, join, } from 'node:path';
 import { sanitizeArguments, } from './sanitize-arguments.ts';
 
@@ -78,13 +78,18 @@ function callers() {
   return chain;
 }
 
-const state = process.env.XDG_STATE_HOME;
-const stateHome = state && isAbsolute(state,) ? state : join(homedir(), '.local', 'state',);
-const directory = join(stateHome, 'konsole-launches',);
-const logFile = join(directory, 'launches.jsonl',);
+/** A privileged invocation must never follow HOME or XDG_STATE_HOME into another user's files. */
+function stateDirectory(): string {
+  if (process.geteuid?.() === 0)
+    return join(userInfo().homedir, '.local', 'state',);
+  const state = process.env.XDG_STATE_HOME;
+  return state && isAbsolute(state,) ? state : join(homedir(), '.local', 'state',);
+}
 
 /** Append one pre-sanitized JSON record in a single write, even under concurrent starts. */
 function recordLaunch(): void {
+  const directory = join(stateDirectory(), 'konsole-launches',);
+  const logFile = join(directory, 'launches.jsonl',);
   const line = Buffer.from(JSON.stringify({
     time: new Date().toISOString(),
     event: blocked ? 'konsole-blocked' : 'application-start',
@@ -109,7 +114,7 @@ function recordLaunch(): void {
   try {
     const file = fstatSync(fd,);
     if (!file.isFile() || file.uid !== uid || file.nlink !== 1 || (file.mode & 0o077) !== 0)
-      throw new Error('Expected a private, unlinked-to regular log file owned by the current user.',);
+      throw new Error('The log must be a private regular file with one link owned by the current user.',);
     if (writeSync(fd, line,) !== line.length)
       throw new Error('Incomplete diagnostic write.',);
   }
@@ -123,14 +128,14 @@ function recordLaunch(): void {
 //region Warnings must work independently of the log and of each other
 
 /** Write before exec, including when the caller has redirected stderr to a pipe. */
-function warn(text: string,): void {
+function warn(text: string,): string {
   try {
     writeSync(2, text + '\n',);
+    return '';
   }
   catch (error) {
     // A closed stderr must not prevent the desktop warning or the real application.
-    if (process.stderr.isTTY)
-      process.emitWarning(failureCode(error,),);
+    return ' Could not write to stderr (' + failureCode(error,) + ').';
   }
 }
 
@@ -142,13 +147,13 @@ try {
 catch (error) {
   outcome = 'Could not record this launch (' + failureCode(error,) + '). Check the private log directory and file.';
 }
-warn('Warning: ' + title + '. ' + reason + ' ' + outcome,);
+const stderrFailure = warn('Warning: ' + title + '. ' + reason + ' ' + outcome,);
 const notification = spawnSync('/usr/bin/notify-send', [
   '--app-name=Terminal launch warning',
   '--icon=dialog-warning',
   '--',
   title,
-  reason + ' ' + outcome,
+  reason + ' ' + outcome + stderrFailure,
 ], { stdio: 'ignore', },);
 if (notification.status !== 0)
   warn('notify-send could not deliver the warning. Check the desktop notification service.',);
