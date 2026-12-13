@@ -41,7 +41,9 @@ This updates the build uncertainty in the December 7 findings.
   Each binary printed its own version.
   The worker ran x86-64 directly and ARM64 under `qemu-aarch64-static` 11.1.4.
 - In a disposable home,
-  `cargo`, `mpm`, `pnpm` and `rg` forwarded a format string,
+  `cargo`,
+  `mpm`,
+  `pnpm` and `rg` forwarded a format string,
   spaced words,
   a path and shell punctuation byte for byte to a later `printf`.
   The `rg` invocation named piped input with `-`.
