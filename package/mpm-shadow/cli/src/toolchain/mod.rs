@@ -479,6 +479,12 @@ mod the_rust_rows_own_toolchain_holds_every_bin_it_declares_tests;
 /// The unit tests of the `github:` resolver's `tagPrefix` option.
 #[cfg(test)]
 mod update_github_prefix_tests;
+
+/// The unit tests of one `update` over several `tagPrefix` declarations of one repository:
+/// the release list is read once per page for the run,
+/// and a later update reads it again.
+#[cfg(test)]
+mod update_github_release_list_read_once_tests;
 /// The unit tests of every resolver.
 #[cfg(test)]
 mod update_resolve_tests;
