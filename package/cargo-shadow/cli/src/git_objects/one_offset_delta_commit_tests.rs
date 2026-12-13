@@ -222,10 +222,8 @@ fn a_result_above_the_limit_is_refused() {
     assert_eq!(apply_delta(&base, &fitting, 1), Some(vec![1]));
 }
 
-/// Attempting to decode a distance wider than Git's file offset must
-/// delegate.
-/// The readable bytes after the prefix are not a substitute for
-/// the high bits.
+/// Attempting to decode a distance wider than Git's file offset must delegate.
+/// The readable bytes after the prefix are not a substitute for the high bits.
 /// The short form also checks where the stream begins.
 #[test]
 fn an_offset_distance_must_fit_before_looking_up_its_base() {
@@ -246,8 +244,7 @@ fn an_offset_distance_must_fit_before_looking_up_its_base() {
     assert_eq!(super::base_distance(&pack, 0), None);
 }
 
-/// Both instructions can refer to valid bytes and exceed the declared
-/// result.
+/// Both instructions can refer to valid bytes and exceed the declared result.
 /// Accept exactly the same input once the stated size agrees.
 #[test]
 fn both_copy_and_insert_obey_the_remaining_result_size() {
