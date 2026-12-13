@@ -956,6 +956,39 @@ These were separate checks of the configured checkout path from that repository.
   Its `mv --no-target-directory` and `rmdir` each exited 1 with `Operation not permitted`.
   The directory remained empty with its original inode.
 
+### Confirm protection after unattended import at 2026-12-13T11:32:41+00:00
+
+The second test repository was the only content of its disposable dataset.
+Codex removed that dataset,
+mounted the checkout with `zfs mount -a` and started the same ZED and gate again.
+Each worktree and file check passed before the next reboot.
+
+The agent reconnected after the boot ID changed.
+The current boot's probe and readiness records passed.
+The guest attached the clone before the first Git command.
+The dataset device numbers stayed at 49 for the checkout,
+54 for the clone and 48 for the record store on this boot.
+The checksums,
+inodes,
+owners,
+modes,
+registered worktrees,
+working files and success receipt all passed the same checks again.
+
+A nonrecursive bind of the parent in a private mount namespace was remounted read-only.
+The account-owned parent and empty entry had their saved inodes and the entry still had the immutable flag.
+The visible checkout was a separate mount and its root had no such flag.
+The original namespace kept its checkout and clone mount IDs,
+sources and propagation.
+The mounted report still gave `finding: mount`.
+That result and a successful attach were the same with and without protection.
+See [the misleading advice in the published build][mounted-advice].
+
+This guest used ext4 for the parent,
+so these runs do not test a ZFS rollback of the parent or substitute for the workstation's migration checks.
+
+[mounted-advice]: ../../../../doc/troubleshooting/git-doctor-mistakes-a-mounted-checkout-for-proof-of-boot-protection.md
+
 [doctor-95]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.95
 [bump-95]: https://github.com/Aquaticats/Monochromatic/actions/runs/49102467344
 [publish-95]: https://github.com/Aquaticats/Monochromatic/actions/runs/49102584074
