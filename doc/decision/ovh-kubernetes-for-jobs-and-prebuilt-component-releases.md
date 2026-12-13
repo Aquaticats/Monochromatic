@@ -777,6 +777,33 @@ the 758.352 second interval adds an estimated CAD 0.1436.
 The running estimate is CAD 13.6954 before tax,
 subject to the invoice.
 
+## Git lock cleanup and portable test archives at 2026-12-13T10:44:17+00:00
+
+Codex ran one `c3-32` worker on the supplied cluster.
+The result and estimate await owner review.
+
+- The pool request began at 2026-12-13T10:12:15.231+00:00.
+  Reusing the pod let the reproducer,
+  repair and replay checks share the Rust installation and Cargo cache.
+- The test at `ca490d0bf5` reproduced the scan of private saved files.
+  With the repair the worker passed 465 of 469 selected library controls and all five lock command controls.
+  The same archive passed the remaining library controls on the workstation with PID namespaces and tracing.
+- At `aec053fe2a` Clippy passed.
+  The worker wrote a 91,097,673-byte test archive.
+  Codex compared its digest after transfer and replayed it without recompiling.
+  The [test lists](../troubleshooting/git-wrapper-nextest-archive-still-uses-the-build-host-path.md)
+  account for the four commands that needed `strace`.
+- The namespace was gone and no workload remained when the provider accepted pool deletion.
+  The cluster reported zero nodes and pools at 2026-12-13T10:44:17.389+00:00.
+  Another inventory at 2026-12-13T10:44:35.104+00:00 also found zero persistent claims.
+  Codex verified the pool identity and file ownership,
+  removed the private job files and confirmed the directory was empty.
+
+At CAD 0.68164 per hour,
+the request to observed retirement interval of 1,922.158 seconds adds an estimated CAD 0.3639.
+The running estimate is CAD 14.0593 before tax,
+subject to the invoice.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
