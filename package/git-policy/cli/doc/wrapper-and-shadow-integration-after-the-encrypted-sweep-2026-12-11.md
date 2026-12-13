@@ -1,5 +1,61 @@
 # Git wrapper and shadow integration on 2026-12-11T16:05:28-05:00
 
+## Use the first observation returned by OpenZFS at 2026-12-13T14:20:30+00:00
+
+Codex compared the installed `0.6.1-alpha.96` wrapper with the optimized build from `e3af42e5e0`.
+See [the sweep's checks](../SPEC.md#the-sweeps-checks) for the listing and the later claim checks.
+Pi used DeepSeek through Synthetic to write the regression test in `0dd2d890ed`.
+With that test on `4e6c65d50b` the counter reported one identity call when the test expected none.
+With `8d0c08590a` merged with the test,
+the reader still queried the pool once if the listing carried no observation.
+The listed observation answered the same decision with no extra query.
+
+The matched nextest archives were built on an OVH worker and replayed in user namespaces on the host.
+All 42 listing and sweep tests passed.
+They include a change during a claim and another read after its release.
+In a separate selection 149 lookup and removal tests passed.
+The filter for `sweep_intent_read_again` matched no test of its own.
+Its claim cases are in `sweep_one_clone::tests` in the first selection.
+Clippy with test switches passed.
+The [Dylint compiler error][listing-closure] still leaves the closure check open.
+
+### Compare sweeps in the OpenZFS guest
+
+Codex invoked the event handler with the same parent and slot in the disposable OpenZFS 2.4.4 guest.
+Each comparison interleaved the shipped binary,
+a copy of the same command and the candidate in all six orders.
+Private mounts isolated the receipts and the charge record.
+Every event began with no charge.
+Ratios compare elapsed time to the shipped command in the same group.
+Each reported median comes with the minimum and maximum.
+Separate `strace` runs counted the calls to the ZFS device.
+The checks compared the summary and every reached child's result byte for byte.
+The original mount ID and the saved checkout and receipt checksums stayed unchanged.
+
+- With one attached worktree the listing made two calls including the end of the list.
+  The separate statistics calls fell from six to five.
+  Elapsed time was 0.995 times the original (0.846 to 1.122).
+  Repeating the original gave 0.945 (0.770 to 0.980).
+- Adding an unmounted sibling without a clone origin left three listing calls and reduced statistics calls
+  from seven to five.
+  The same sibling was refused.
+  The candidate ratio was 0.996 (0.692 to 1.326) and the repeat was 0.974 (0.738 to 1.081).
+  Neither of the short cases establishes an elapsed time improvement.
+- With 4,097 children the handler reached 4,096.
+  One worktree stayed attached and 4,095 siblings were refused for lack of a clone origin.
+  Both builds made 4,097 listing calls.
+  Separate statistics calls fell from 4,101 to five.
+  The candidate took 0.623 times as long (0.617 to 0.640) and the repeat took 0.997 (0.984 to 1.001).
+  The charged time ratio was 0.620 (0.614 to 0.637) against a repeat of 0.998 (0.985 to 1.002).
+  Both passes spent the one second allowance and finished.
+
+ZED was stopped in the disposable guest while Codex created the large set and drove those events manually.
+The entries in that set mostly exercise refusal before taking a claim.
+The comparison says nothing about the elapsed time for thousands of valid attachments.
+Owner review remains open.
+
+[listing-closure]: ../../../../doc/troubleshooting/dylint-linting-call-to-declare-lint-misses-the-trailing-comma.md
+
 ## Sweep allowance from the first charge at 2026-12-13T11:56:43+00:00
 
 The project chose one second of completed sweep time per minute from the first charge.
