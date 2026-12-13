@@ -191,6 +191,27 @@ and still finds a reference `Cargo` locked beneath the backup folder's name.
 The tests used disposable folders.
 No workstation backup or holder record was selected for manual deletion.
 
+### Startup on the main checkout at 2026-12-13T06:00:46+00:00
+
+Codex checked issue #6923 using the installed Git wrapper `0.6.1-alpha.90`.
+The Dec 5 report counted 1,756,015 records on `.61`.
+A new enumeration counted 1,014,544 regular files in `.git/cli-git-lock-holders`,
+2,681 directories in `.git/rr-cache` and 28 directories in `.git/worktrees`.
+Each directory's modification time stayed the same during its enumeration.
+These counts cannot distinguish the effects of cleanup, new writes and intervening work.
+
+Codex used `strace` with child tracing and descriptor paths to observe `getdents64`, opens, metadata reads
+and the handoff to `/usr/bin/git`.
+Opening each of those directories in Node and reading an entry showed directory reads for all three.
+With `git --version`, the trace reached the real Git at line 54 with no opens or directory reads for those paths.
+With `git rev-parse HEAD`, it reached Git at line 184.
+Only the worktree directory had an open and directory reads, including the read returning zero bytes.
+Neither command walked the lock records on its way to Git.
+
+This is a check of those invocations, independent of the cleanup worker's progress.
+It does not measure time, cover every command or explain why the count changed.
+The verification is unapproved.
+
 ## What does not work
 
 Retrying `status` without a way past the retained names reproduced the same result six times.
