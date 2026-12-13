@@ -253,8 +253,10 @@ impl ProbeRefusal {
             } => {
                 let named: String = match (step.is_empty(), reason) {
                     (true, _) => String::from("names no step"),
-                    (false, Some(reason)) => {
-                        format!("says the step `{step}` did not run, with the reason `{reason}`")
+                    (false, Some(explanation)) => {
+                        format!(
+                            "says the step `{step}` did not run, with the reason `{explanation}`"
+                        )
                     }
                     (false, None) => format!("names the step `{step}`"),
                 };

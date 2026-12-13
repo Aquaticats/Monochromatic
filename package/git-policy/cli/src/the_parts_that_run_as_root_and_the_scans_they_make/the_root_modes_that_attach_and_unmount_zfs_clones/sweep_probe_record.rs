@@ -150,31 +150,22 @@ fn step_answer<'a>(
     step: &str,
 ) -> Option<(&'a str, Option<&'a str>)> {
     let prefix: String = format!("step {step} ");
-    let Some(line) = record
+    let line = record
         .lines()
-        .find(|line| return line.starts_with(prefix.as_str()))
-    else {
-        return None;
-    };
-    let mut answer: Option<&'a str> = None;
-    let mut reason: Option<&'a str> = None;
-    let mut reason_follows: bool = false;
-    for word in line[prefix.len()..].split(' ') {
-        if reason_follows {
-            reason = Some(word);
-            reason_follows = false;
-            continue;
+        .find(|line| return line.starts_with(prefix.as_str()))?;
+    let mut fields = line[prefix.len()..].split(' ');
+    let answer = fields.next()?;
+    let reason = match (
+        fields.next(),
+        fields.next(),
+        fields.next(),
+        fields.next(),
+        fields.next(),
+    ) {
+        (Some("errno"), Some(errno), Some("reason"), Some(word), None) if !errno.is_empty() => {
+            Some(word)
         }
-        if answer.is_none() {
-            answer = Some(word);
-            continue;
-        }
-        if word == "reason" {
-            reason_follows = true;
-        }
-    }
-    let Some(answer) = answer else {
-        return None;
+        _ => None,
     };
     return Some((answer, reason));
 }
@@ -227,11 +218,11 @@ pub fn probe_standing(
     boot: &str,
     path: &Path,
 ) -> Result<ProbeStanding, ProbeRefusal> {
-    let named: Option<String> = line_of(record, "boot");
-    if named.as_deref() != Some(boot) {
+    let recorded_boot: Option<String> = line_of(record, "boot");
+    if recorded_boot.as_deref() != Some(boot) {
         return Err(ProbeRefusal::AnotherBoot {
             path: path.to_path_buf(),
-            named,
+            named: recorded_boot,
             boot: String::from(boot),
         });
     }
