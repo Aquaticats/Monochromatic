@@ -279,7 +279,13 @@ fn resolve_origin(
     let wanted: Option<&str> = if range == "latest" { None } else { Some(range) };
     match declaration.request.origin() {
         Origin::Github(repo) => {
-            return super::update_github::resolve_github_for_update(ctx, declaration, &repo, wanted, lists);
+            return super::update_github::resolve_github_for_update(
+                ctx,
+                declaration,
+                &repo,
+                wanted,
+                lists,
+            );
         }
         Origin::Npm(name) => return super::update_registry::resolve_npm(ctx, &name, wanted),
         Origin::Cargo(name) => return super::update_registry::resolve_crate(ctx, &name, wanted),

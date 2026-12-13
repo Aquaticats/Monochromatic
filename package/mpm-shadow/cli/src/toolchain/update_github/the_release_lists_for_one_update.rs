@@ -81,7 +81,7 @@ impl ReleaseLists {
     /// Collects the prefixes before the first lookup.
     /// A range goes directly to its tag and an unprefixed latest request has its own endpoint.
     pub(in crate::toolchain) fn for_tools<'a>(
-        tools: impl Iterator<Item = &'a Declaration>,
+        tools: impl Iterator<Item = &'a Declaration>
     ) -> Self {
         let mut lists = Self::default();
         for tool in tools {
