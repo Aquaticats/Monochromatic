@@ -885,12 +885,11 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   and,
   when the pointer or the registration needs one,
   the link's repair report.
-  Plan step 18 adds these lines to this command;
-  this release prints them from the add's refusal at a filled slot and from the removal's refusal
-  of a slot a whole clone is bound to.
-- A managed clone slot's Git lock is plan step 18's to print too,
-  and the sentence for each state is already written
-  (`src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/lock_state_words.rs`):
+  The ZFS section separates `registration` and `clone-state` from `managed-lock`.
+  Moving a clone onto the staging folder can leave its registration and lock intact.
+- The `managed-lock` check uses the same classification as add and removal
+  (`src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/lock_state_words.rs`).
+  It distinguishes
   the wrapper's verified lock,
   its cut-short twin,
   words its add did not write,
@@ -901,7 +900,7 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   a half-made registration,
   and another worktree's registration.
   `doctor` writes no lock and removes no registration,
-  and every one of these lines would leave its exit status unchanged.
+  and these lines leave its exit status unchanged.
   A directory that does not exist holds no hooks.
 - It says on stderr whether Git's own fsmonitor is off (see "Git's own fsmonitor" in `README.md`).
   It reads one listing,
@@ -6582,9 +6581,9 @@ The managed Git lock is what keeps a registration whose pointer is missing,
 and this release tells it from an operator's,
 writes a lost one again and completes a cut-short one,
 through the same classification the add's resume uses.
-`doctor` does not print the lock's lines yet:
-that is plan step 18's,
-and the sentences it prints are the ones the classification and the add's refusals already quote.
+`doctor` reports that classification without repairing the lock.
+A prefix ending before the complete add nonce cannot identify the writer.
+A lock missing only Git's final newline still identifies the add.
 
 What this release does not do:
 
@@ -6594,9 +6593,6 @@ What this release does not do:
 - It does not remove a clone the wrapper's own removal refuses;
   the removal's own checks are the whole of what decides,
   and a refusal changes nothing.
-- `doctor` does not print this report yet;
-  plan step 18 reads it,
-  and the slot and link report's shape is the one it prints.
 - The `git gc` path is unmeasured:
   Git's prune inside `git gc` expires a worktree entry only after three months by default,
   and the pass above runs for an explicit `git worktree prune` only.
@@ -7432,11 +7428,13 @@ What this release does not do:
   `git monochromatic-git-policy-cli settle-worktree-clone-record`,
   and one force goes past it as the force section above states;
   a slot whose plan does read is the pending removal the resume path takes.
-- It adds no line to `doctor` for a clone a removal left on its staging folder.
-  The slot's report and the refusal name
-  `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` and
-  `git worktree remove --force <slot>`,
-  and `doctor`'s staging check reports the folder and the sharing of its bind.
+
+When a removal leaves a clone at the staging folder,
+`doctor` reports the mount at `clone-state` and warns against `git worktree remove` at the empty slot.
+The mount hides the staging folder's owner,
+mode and contents.
+The `staging-folder` check reports this uncertainty and the propagation check still examines each mount row.
+A private mount alone does not establish that the path shows its own folder.
 
 #### The cancel command
 

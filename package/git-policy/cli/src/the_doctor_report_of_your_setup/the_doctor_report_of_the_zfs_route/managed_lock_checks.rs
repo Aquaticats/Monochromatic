@@ -10,18 +10,11 @@
 //!  a half-made registration,
 //!  and another worktree's registration.
 //! Why:
-//!  `package/git-policy/cli/SPEC.md`,
-//!  "### Doctor",
-//!  hands these lines to plan step 18
-//!  and names the module that already writes their words
-//!  (`src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/lock_state_words.rs`).
-//!  The state is step 13's classification and the sentences are step 13's,
-//!  so this check reads both and decides neither:
-//!  one lock never has two readings and no sentence has two spellings
-//!  (`doc/planning/cli-git-zfs-add-time-git-lock-design.md`,
-//!  "How doctor and removal tell the states apart",
-//!  and `doc/decision/zfs-route-later-pieces-built-ahead-unwired-and-up-to-64-rounds-at-once.md`,
-//!  which is why nothing calls this check yet).
+//!  `doctor` reads the same classification as add and removal.
+//!  The sentences come from
+//!  `src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/lock_state_words.rs`.
+//!  The cases are set out in `doc/planning/cli-git-zfs-add-time-git-lock-design.md`,
+//!  "How doctor and removal tell the states apart".
 //!  `doctor` writes no lock and removes no registration,
 //!  and these lines are setup findings on standard error,
 //!  so no answer here changes its exit status.
