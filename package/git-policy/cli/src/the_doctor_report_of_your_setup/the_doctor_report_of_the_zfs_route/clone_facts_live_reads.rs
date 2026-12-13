@@ -392,3 +392,7 @@ impl CloneFactsReads for LiveCloneFactsReads {
         return false;
     }
 }
+
+#[cfg(test)]
+#[path = "the_forced_removal_warning_for_this_build_tests.rs"]
+mod tests;

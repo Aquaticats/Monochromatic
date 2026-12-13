@@ -1105,7 +1105,11 @@ fn assert_held(facts: &super::route_checks::CloneFacts) {
         "{blocked_detail}"
     );
     assert!(
-        blocked_detail.contains("never ends the caller or its session"),
+        blocked_detail.contains("leave the folder"),
+        "{blocked_detail}"
+    );
+    assert!(
+        !blocked_detail.contains("never ends the caller or its session"),
         "{blocked_detail}"
     );
     let state: CheckOutcome = check_clone_state(&facts.state);

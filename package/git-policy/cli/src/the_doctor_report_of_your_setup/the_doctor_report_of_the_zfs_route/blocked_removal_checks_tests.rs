@@ -13,7 +13,7 @@
 //! Why:
 //!  A person who meets a blocked removal needs the loss,
 //!  the holders and the one thing that may end them,
-//!  and a removal never ends the caller or its session,
+//!  including a process from the caller's own session,
 //!  so each arm is shown with the words it must print.
 //!  A person whose removal was killed with only an intent standing needs
 //!  their folder back to read it,
@@ -508,10 +508,9 @@ fn an_incomplete_scan_is_unknown() {
     assert!(reason.contains("unproved"), "{reason}");
 }
 
-/// A holder of the caller's own session is named,
-/// and the removal refuses instead of ending it.
+/// A session match alone cannot tell whether a second force can stop this holder.
 #[test]
-fn the_callers_session_is_named_and_spared() {
+fn the_report_does_not_promise_to_spare_the_callers_whole_session() {
     let mut held: BlockedRemovalFacts = facts(
         vec![recorded(
             "tank/wt/fix-flaky-test@own",
@@ -520,6 +519,7 @@ fn the_callers_session_is_named_and_spared() {
         one_holder(),
     );
     held.in_the_callers_session = vec![4242];
+    held.the_forced_arm_is_measured = true;
     let answer: CheckOutcome = check_blocked_removal(&held);
     let CheckOutcome::Finding {
         detail,
@@ -530,10 +530,11 @@ fn the_callers_session_is_named_and_spared() {
     };
     assert!(detail.contains("4242"), "{detail}");
     assert!(
-        detail.contains("never ends the caller or its session"),
+        !detail.contains("never ends the caller or its session"),
         "{detail}"
     );
     assert!(detail.contains("leave the folder"), "{detail}");
+    assert!(detail.contains("including your shell"), "{detail}");
 }
 
 /// The forced arm's words change when its measurement lands,
@@ -557,9 +558,11 @@ fn the_forced_arm_is_offered_only_once_it_is_measured() {
         panic!("a holder is a finding: {answer:?}");
     };
     assert!(
-        detail.contains("every holder other than the caller and its session is ended"),
+        detail.contains("One `--force` does not stop processes"),
         "{detail}"
     );
+    assert!(detail.contains("`--force --force` can stop"), "{detail}");
+    assert!(detail.contains("including your shell"), "{detail}");
     assert!(!detail.contains("has no measurement yet"), "{detail}");
 }
 
