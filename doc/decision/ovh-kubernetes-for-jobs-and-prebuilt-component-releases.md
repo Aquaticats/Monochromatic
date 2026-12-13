@@ -722,6 +722,39 @@ The invoice is outstanding.
 Counting the full 1,813.391 seconds from command start at CAD 0.68164 per hour adds about CAD 0.3434.
 The running estimate is CAD 13.2029 before tax.
 
+## Live clone readings and Cargo journal tests at 2026-12-13T09:28:46+00:00
+
+Codex checked the following on a shared `c3-32` worker.
+These measurements are unapproved.
+The cost estimate still needs the invoice.
+
+- The request began at 2026-12-13T08:57:55.886+00:00.
+  The same pod reused dependencies and compiled test targets across revisions.
+  It passed 73 mpm tests,
+  47 pnpm tests and 31 search tests.
+- Both Git controls failed on `f2b6a13627`.
+  With the checkout check and the relative registration fix on `2920f65703`,
+  the pod passed 993 selected Git library tests and six binary tests.
+  Only the separate OpenZFS guest checked a live encrypted checkout.
+- The Cargo selection passed 29 of 31 in that pod.
+  It had neither a machine ID nor a user manager.
+  Seven of eight identity tests failed before the journal fixture supplied its own machine.
+  On `1a03571f6d` the eight passed,
+  as did 30 timeout and lockfile tests.
+  The user service test ran separately on the workstation.
+- The pod passed Cargo Clippy on `d13487abb6`.
+  The same build's 13,374,822 byte nextest archive passed its SHA-256 check after transfer.
+  The Cargo package records the service and mount checks.
+- The test namespace was absent and no work remained at 2026-12-13T09:27:45.020+00:00.
+  OVH accepted pool removal at 2026-12-13T09:27:45.808+00:00.
+  The free cluster was ready with zero pools and nodes at 2026-12-13T09:28:38.383+00:00.
+  The inventory at 2026-12-13T09:28:46.393+00:00 also found zero persistent claims.
+  Codex removed only the credentials and records for this job and checked the empty directory.
+
+At CAD 0.68164 per hour,
+the full 1,842.497 seconds from request to observed retirement add about CAD 0.3489.
+The running estimate is CAD 13.5518 before tax.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
