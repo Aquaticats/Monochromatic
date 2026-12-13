@@ -257,7 +257,11 @@ pub fn clean_up_staging_folder(request: &CleanupRequest<'_>) -> CleanupOutcome {
             );
         }
     }
-    drop(folder);
+    // The descriptor still describes the original after a rename. Keep it open
+    // until rmdir so a removed inode cannot be reused for another directory.
+    if let Some(refusal) = recheck_the_staging_names(request, &claim, name.as_str()) {
+        return refusal;
+    }
     if let Err(error) = remove_at(
         request.cache,
         OsString::from(name.as_str()).as_os_str(),
@@ -284,6 +288,49 @@ pub fn clean_up_staging_folder(request: &CleanupRequest<'_>) -> CleanupOutcome {
         record,
         claim: removed_claim,
     };
+}
+
+/// The mount scan and directory listing can both outlive a change to the names.
+/// Check the current claim and reopen the child without crossing a mount.
+/// The final kernel rmdir still rejects a mount or a new entry.
+fn recheck_the_staging_names(
+    request: &CleanupRequest<'_>,
+    expected: &StagingClaim,
+    name: &str,
+) -> Option<CleanupOutcome> {
+    match read_claim(request.claim_directory, request.guid) {
+        Ok(Some(current)) if &current == expected => {}
+        Err(refusal) => return Some(claim_kept(refusal)),
+        Ok(_) => {
+            return Some(kept(
+                "claim",
+                format!(
+                    "the staging claim for {name} changed during the mount check. The folder and record were kept"
+                ),
+            ));
+        }
+    }
+    let held = match open_directory_at(request.cache, std::ffi::OsStr::new(name)) {
+        Ok(current) => current,
+        Err(error) => {
+            return Some(kept(
+                "folder",
+                format!("the staging folder {name} could not be reopened safely ({error})"),
+            ));
+        }
+    };
+    let current = match StagedFolderIdentity::of(&held) {
+        Ok(identity) => identity,
+        Err(refusal) => return Some(kept("identity", refusal.message())),
+    };
+    if current != expected.identity {
+        let changed = current.differences(&expected.identity);
+        return Some(kept(
+            "identity",
+            moved(&changed, &expected.identity, &current),
+        ));
+    }
+    return None;
 }
 
 /// Release a claim whose folder was never made.
