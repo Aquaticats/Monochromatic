@@ -115,6 +115,12 @@ impl HyperClient {
 
 /// Implements `HttpGet` for `HyperClient`.
 impl HttpGet for HyperClient {
+    /// The client and its runtime can be borrowed by scoped workers.
+    /// All of them use the same TLS settings and per-request deadlines.
+    fn for_parallel_lookups(&self) -> Option<&(dyn HttpGet + Sync)> {
+        return Some(self);
+    }
+
     /// Runs the bounded GET on the client's runtime.
     fn get(
         &self,

@@ -245,6 +245,12 @@ impl std::error::Error for HttpError {}
 /// interface HttpGet { get(...): HttpResponse; download(...): string }
 /// ```
 pub trait HttpGet {
+    /// Offers the same client to independent registry lookups when sharing it is safe.
+    /// Scripted answers that depend on a single order keep the serial path.
+    fn for_parallel_lookups(&self) -> Option<&(dyn HttpGet + Sync)> {
+        return None;
+    }
+
     /// GETs `url` (HTTPS only,
     /// redirects followed),
     /// refusing bodies over `max_bytes`;
