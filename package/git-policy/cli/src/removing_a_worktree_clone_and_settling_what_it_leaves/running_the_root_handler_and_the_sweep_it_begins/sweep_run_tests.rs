@@ -2,11 +2,15 @@
 //!  Controls of one whole run:
 //!  a clone that refused does not stop the run,
 //!  a listing that stopped says where,
-//!  and the counts and lines are the run's own.
+//!  the counts and lines are the run's own,
+//!  and a listing that carries a child's own identity answers that child
+//!  without reading the pool again.
 //! Why:
 //!  One malformed clone must not leave every later clone unmounted,
-//!  and a run that stopped mid-listing must not read as a finished one,
-//!  so both are proved inside a user namespace where the fixtures are root's.
+//!  a run that stopped mid-listing must not read as a finished one,
+//!  and a read the listing already made must not be made twice,
+//!  so all three are proved inside a user namespace where the fixtures are
+//!  root's.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -48,7 +52,10 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     DatasetReader,
     ListedChild,
 };
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_turn_context_and_outcome::SweepContext;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_turn_context_and_outcome::{
+    CloneOutcome,
+    SweepContext,
+};
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     DESIRED_STATE_PROPERTY,
     MOUNT_WORD,
@@ -59,7 +66,10 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DmuObjsetStats,
     NvList,
 };
-use std::cell::Cell;
+use std::cell::{
+    Cell,
+    RefCell,
+};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
@@ -153,16 +163,40 @@ fn stats(guid: u64) -> DmuObjsetStats {
     };
 }
 
-/// A pool holding the three children,
-/// with an optional stop at one cursor.
+/// A pool holding the children one listing gives,
+/// with an optional stop at one cursor,
+/// and a note of every dataset it was asked to identify.
 struct ScriptedPool {
     /// The children the listing gives.
     children: Vec<String>,
     /// The replies by child.
     replies: Vec<(String, DmuObjsetStats, NvList)>,
+    /// The identity of each child the listing gives one with,
+    /// by child:
+    /// a child absent here is listed without an observation,
+    /// which is what a reader that fills none answers.
+    observations: Vec<(String, DmuObjsetStats, NvList)>,
     /// The cursor the listing refuses at,
     /// or nothing.
     fail_at: Option<u64>,
+    /// Every dataset the reader was asked to identify,
+    /// in the order it was asked.
+    identity_asks: RefCell<Vec<String>>,
+}
+
+impl ScriptedPool {
+    /// How many times the pool was asked to identify `dataset`.
+    fn identity_asks_for(
+        &self,
+        dataset: &str,
+    ) -> usize {
+        return self
+            .identity_asks
+            .borrow()
+            .iter()
+            .filter(|asked| return asked.as_str() == dataset)
+            .count();
+    }
 }
 
 impl DatasetReader for ScriptedPool {
@@ -170,6 +204,7 @@ impl DatasetReader for ScriptedPool {
         &self,
         dataset: &str,
     ) -> Result<DatasetIdentity, ReadFailure> {
+        self.identity_asks.borrow_mut().push(String::from(dataset));
         let Some((_name, stats, properties)) = self
             .replies
             .iter()
@@ -194,12 +229,23 @@ impl DatasetReader for ScriptedPool {
             return Err(String::from("the device answered EIO"));
         }
         let index: usize = usize::try_from(cursor).unwrap_or(usize::MAX);
-        return Ok(self.children.get(index).map(|name| {
-            return ListedChild {
-                name: name.clone(),
-                cursor: cursor + 1,
-                identity: None,
-            };
+        let Some(name) = self.children.get(index) else {
+            return Ok(None);
+        };
+        let observation: Option<DatasetIdentity> = self
+            .observations
+            .iter()
+            .find(|(child, _, _)| return child == name)
+            .map(|(_child, stats, properties)| {
+                return DatasetIdentity {
+                    stats: *stats,
+                    properties: properties.clone(),
+                };
+            });
+        return Ok(Some(ListedChild {
+            name: name.clone(),
+            cursor: cursor + 1,
+            identity: observation,
         }));
     }
 }
@@ -349,7 +395,8 @@ impl Fixture {
 }
 
 /// The pool holding one mounting child,
-/// one quiet child and one malformed child.
+/// one quiet child and one malformed child,
+/// each listed without an observation of its own.
 fn three_children() -> ScriptedPool {
     let intent: String = format!("v1:{NONCE}:{MOUNT_WORD}");
     return ScriptedPool {
@@ -371,7 +418,9 @@ fn three_children() -> ScriptedPool {
                 reply(MALFORMED, Some("v1:nothex:mount")),
             ),
         ],
+        observations: Vec::new(),
         fail_at: None,
+        identity_asks: RefCell::new(Vec::new()),
     };
 }
 
@@ -484,4 +533,128 @@ fn a_listing_that_stopped_says_where_and_keeps_what_it_attached() {
         "the stop names what the read answered: {summary}"
     );
     let _path: &Path = fixture.checkout.as_path();
+}
+
+/// The statistics and the reply the pool answers the quiet child with,
+/// which are also the identity a listing of that child carries:
+/// the two listings of the control below read this one child,
+/// so they differ only in who answers.
+fn the_quiet_childs_identity() -> (DmuObjsetStats, NvList) {
+    return (stats(4), reply(QUIET, None));
+}
+
+/// One listing of the quiet child,
+/// carrying that child's own identity when `observation` gives one.
+fn one_quiet_child(observation: Option<(DmuObjsetStats, NvList)>) -> ScriptedPool {
+    let (statistics, properties): (DmuObjsetStats, NvList) = the_quiet_childs_identity();
+    let listed: Vec<(String, DmuObjsetStats, NvList)> = match observation {
+        Some((listed_statistics, listed_properties)) => {
+            vec![(String::from(QUIET), listed_statistics, listed_properties)]
+        }
+        None => Vec::new(),
+    };
+    return ScriptedPool {
+        children: vec![String::from(QUIET)],
+        replies: vec![(String::from(QUIET), statistics, properties)],
+        observations: listed,
+        fail_at: None,
+        identity_asks: RefCell::new(Vec::new()),
+    };
+}
+
+/// What one sweep of one listing of the quiet child answered,
+/// and what its pool and its attach step were asked for.
+struct QuietRun {
+    /// The run the listing produced.
+    run: SweepRun,
+    /// How often the pool was asked to identify the quiet child.
+    identity_asks: usize,
+    /// How often the attach step was asked to attach.
+    attaches: usize,
+}
+
+/// Sweep one listing of the quiet child under a fixture of its own.
+fn sweep_one_quiet_child(
+    fixture_name: &str,
+    observation: Option<(DmuObjsetStats, NvList)>,
+) -> QuietRun {
+    let fixture: Fixture = Fixture::build(fixture_name);
+    let pool: ScriptedPool = one_quiet_child(observation);
+    let attach: MountingAttach = MountingAttach {
+        asked: Cell::new(0),
+    };
+    let receipts: ReceiptsFolder = ReceiptsFolder::at(fixture.receipts.clone(), 0);
+    let claims: SlotClaimDirectory = SlotClaimDirectory::at(fixture.claims.clone(), 0);
+    let run: SweepRun = sweep(&fixture.context(&pool, &attach, &receipts, &claims));
+    return QuietRun {
+        run,
+        identity_asks: pool.identity_asks_for(QUIET),
+        attaches: attach.asked.get(),
+    };
+}
+
+/// What:
+///  A listing that carries the child's own identity answers that child's first
+///  decision without reading the pool again,
+///  while a listing that carries none has the reader answer it.
+/// Why:
+///  The read the sweep stops making is the one for the child the listing just
+///  gave,
+///  so the control shows both the read that stands and the read that is
+///  skipped:
+///  a run that reached its answer without asking proves nothing on its own
+///  about a build that stopped asking,
+///  and a listing without an observation must still be answered.
+///  The child asks for nothing,
+///  so its turn ends before any claim and no recheck can read the pool a second
+///  time.
+#[test]
+fn a_listed_identity_answers_the_first_decision() {
+    if !in_a_root_namespace(
+        INSIDE,
+        "removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::sweep_run::tests::a_listed_identity_answers_the_first_decision",
+    ) {
+        return;
+    }
+    // The control first: a listing that carries no observation is answered by the reader, so the count the second arm
+    // reads as nothing is shown to move here.
+    let unobserved: QuietRun = sweep_one_quiet_child("listed-without-an-observation", None);
+    assert_eq!(
+        unobserved.run.reached.len(),
+        1,
+        "the listing gave one child, so the run reached one"
+    );
+    assert!(
+        matches!(
+            &unobserved.run.reached[0],
+            CloneOutcome::NothingAsked { .. }
+        ),
+        "a child that asks for nothing is answered as one: {}",
+        unobserved.run.report()
+    );
+    assert_eq!(
+        unobserved.attaches, 0,
+        "a child that asks for nothing is attached for nothing"
+    );
+    assert_eq!(
+        unobserved.identity_asks, 1,
+        "a listing without an observation leaves the child's first read to the pool"
+    );
+    // Then the listing that carries the identity the kernel's own reply fills: the same run, one read fewer.
+    let observed: QuietRun = sweep_one_quiet_child(
+        "listed-with-an-observation",
+        Some(the_quiet_childs_identity()),
+    );
+    assert_eq!(
+        observed.run, unobserved.run,
+        "the observation changes no answer of the run, only the read that answers it"
+    );
+    assert_eq!(
+        observed.attaches, 0,
+        "the observation attaches nothing a listing without one would not"
+    );
+    assert_eq!(
+        observed.identity_asks, 0,
+        "the listing's own observation answered the first decision, so the pool was not read for `{QUIET}`"
+    );
 }
