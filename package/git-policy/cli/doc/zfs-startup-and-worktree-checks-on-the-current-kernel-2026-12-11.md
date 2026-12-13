@@ -748,7 +748,7 @@ the managed clone and the relative worktree,
 It said it could not read the broken record but passed its registration and origin,
 assigned a lock finding and passed both plan checks without the GUID needed to look up the plan.
 Codex removed the test record and checked the protected files again.
-A fix for the dependent verdicts remains open in this release.
+The dependent checks in `.92` remained wrong until [the next release][doctor-93].
 
 The [first signed push][changed-92] stopped when a Cargo test comment reached the branch.
 The [next run][bump-92] signed `cd0406bb68`.
@@ -764,5 +764,46 @@ and preserved the separate working `rumdl` change outside that commit.
 [changed-92]: https://github.com/Aquaticats/Monochromatic/actions/runs/49092326033
 [bump-92]: https://github.com/Aquaticats/Monochromatic/actions/runs/49092505006
 [publish-92]: https://github.com/Aquaticats/Monochromatic/actions/runs/49092644398
+
+## A damaged binding beside the live clone at 2026-12-13T10:06:53+00:00
+
+Codex checked [Git 0.6.1-alpha.93][doctor-93].
+This evidence is unapproved.
+
+An unreadable binding lost its read error on the way to the registration,
+origin and removal checks.
+With no clone identifier those checks took the path for a binding written before the clone exists.
+That is a valid stage of an add only when the record itself can be read.
+The new test `the_live_report_identifies_a_damaged_binding_by_its_slot` failed at `e7e0c82ebc`
+when registration passed instead of naming the unreadable file.
+The fix in `38568b57fc` keeps the read error through every check that depends on the binding.
+The test `a_record_with_no_clone_guid_files_no_plan` still accepts the early add.
+The pod passed 993 library tests,
+six binary tests and Clippy.
+
+Codex put a malformed `a-broken-restore.binding` beside the intact record in the OpenZFS 2.4.4 guest.
+The checkout,
+the clone and an ordinary worktree with relative links each ran `doctor`.
+For both the pod build and the published x86-64 binary,
+each invocation returned zero,
+named the damaged record on all ten `unknown` lines for that slot,
+recognized the intact binding and listed both ordinary worktrees.
+The other ordinary registration used absolute paths.
+The protected file digests matched before and after the fixture.
+This checks how the report treats an unreadable record.
+It does not prove that an absent record can always be discovered,
+repair a record or change the workstation's storage or backups.
+
+The [signed update][bump-93] produced `1784a7d614`.
+The [binary workflow][publish-93] built and smoke tested Linux x86-64 and ARM64.
+Both archives matched their digests and their attestations named this release and its workflow.
+The installed Git program and the executable serving commits matched the x86-64 binary checked in the guest.
+The separate checkout used for `df69b0563a` kept the unrelated working change to `rumdl` out of the lock update.
+The global install changed one tool and kept 59.
+The frozen repository install reused all 69.
+
+[doctor-93]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.93
+[bump-93]: https://github.com/Aquaticats/Monochromatic/actions/runs/49095004634
+[publish-93]: https://github.com/Aquaticats/Monochromatic/actions/runs/49095117769
 
 [backup-check]: ../../../../doc/troubleshooting/kopia-skips-the-checkout-and-an-explicit-snapshot-restores-no-files.md
