@@ -40,6 +40,33 @@ Codex installed them in the same guest and verified a real removal with an open 
 This record remains unapproved.
 Other direct clients can still start a session daemon under a command's own limit.
 
+## A surviving guest and an exited daemon at 2026-12-13T20:50:04+00:00
+
+A second failure occurred in the dedicated service.
+The manager reported `ExitType=cgroup`,
+`ActiveState=active` and `MainPID=0`.
+The `virtqemud --timeout=120` main process exited with status zero at 2026-12-13T19:00:33+00:00.
+QEMU,
+`virtiofsd` and `virtlogd` continued in the same cgroup.
+A new client failed to connect.
+The unit name was still taken.
+This run establishes that the main process exited.
+The exit status alone does not establish why it exited.
+
+Codex preserved this disposable guest by starting a separate limited session daemon in
+`git-guest-session-recovery-12131908.service`.
+The guest UUID and its live disk matched.
+Commands reached the existing guest and an interrupted Git removal recovered.
+After `mvm destroy`,
+both `mvm list` and the libvirt session showed no guests.
+Codex stopped the temporary recovery service.
+The original unit contained only the same `virtlogd` process,
+so Codex stopped that unit too.
+Both units reported inactive.
+The normal retry in `package/mvm/cli/src/session-daemon-retry.ts` allows a short overlap while a unit exits.
+A service whose guest keeps the name indefinitely still needs investigation.
+The status here is unapproved.
+
 ## Symptom
 
 Plasma shows a persistent notification titled "Memory Shortage Avoided",

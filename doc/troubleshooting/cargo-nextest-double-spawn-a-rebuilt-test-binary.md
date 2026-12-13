@@ -188,6 +188,24 @@ Both numbers are the same suite,
 the same crate and the same target directory;
 the only difference is that nothing rebuilt the binary while it ran.
 
+## Losing the test list during a fresh build at 2026-12-13T20:48:51+00:00
+
+Codex ran `native:test:host` alongside the Git wrapper's `native:build`.
+The latter runs `cargo clean --package` in `package/git-policy/cli/bin/native-build-fresh-steps.ts`.
+Its log reported 561 removed files.
+Nextest reported `[double-spawn] failed to exec` with `No such file or directory (os error 2)` on `--list`.
+The listed directory was missing.
+No test had run.
+After the build ended,
+the same target directory yielded 732 selected tests.
+Two stale assertions failed.
+After updating the affected controls,
+all 22 tests in those groups passed,
+including both failures.
+This check covers the collision during discovery.
+The exact unlink was not traced.
+Owner review remains open.
+
 ## Verified workarounds
 
 1. **Give a suite a target directory of its own.**
