@@ -123,8 +123,8 @@ impl StagingCalls for LiveStagingCalls {
                 detail: format!("no row names the opened mount {opened_id}"),
             });
         };
-        // A bind of the folder onto itself has root `/`, like the cache mount; the two differ by their mount id and by
-        // the bind's parent being the cache mount.
+        // A private bind of the folder has its own mount id and the cache mount as parent.
+        // Its root can name the staging folder within the cache filesystem.
         if opened_id == cache_id || row.parent_id != cache_id || row.source != cache_source {
             // The bind this call made is taken down again, so a folder left alone is left with no mount of ours.
             let _ = self.unmount_top(&opened);

@@ -29,7 +29,10 @@
 
 /// The mount table read for this report and the paths covered in it.
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
-use std::collections::HashSet;
+use std::collections::{
+    HashMap,
+    HashSet,
+};
 /// The look at one path.
 use super::one_look_at_a_path::{
     the_path_facts,
@@ -120,7 +123,7 @@ pub(crate) fn the_staging_facts(
                 let hidden = if rows.is_empty() {
                     Some("no mount rows show whether a clone covers it")
                 } else if covered.contains(path.as_path()) {
-                    Some("a mount covers the staging folder, so the files at this path belong to the mount")
+                    Some("the mount table does not establish that this path shows the staging folder itself")
                 } else {
                     None
                 };
@@ -204,6 +207,24 @@ fn the_staging_names(cache: &std::path::Path) -> Result<Vec<String>, String> {
     return Ok(names);
 }
 
+/// A self-bind exposes the same relative path on its parent's filesystem.
+/// The last path component alone also matches a different folder bearing the same name.
+/// Mount tables do not identify the folder by its inode.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const same = relative(parent.root, row.root) === relative(parent.mountPoint, row.mountPoint);
+/// ```
+fn shows_the_same_folder(row: &MountFacts, parent: &MountFacts) -> bool {
+    if row.source != parent.source || row.filesystem_type != parent.filesystem_type {
+        return false;
+    }
+    let Ok(relative) = row.mount_point.strip_prefix(&parent.mount_point) else {
+        return false;
+    };
+    return !relative.as_os_str().is_empty() && row.root.strip_prefix(&parent.root).ok() == Some(relative);
+}
+
 /// A clone mounted over a private bind hides the empty staging folder.
 /// A mount of a filesystem root can also stand alone there.
 /// Keep every covered path whichever row the kernel prints first.
@@ -216,14 +237,18 @@ fn covered_folders<'rows>(
     cache: &std::path::Path,
     rows: &'rows [MountFacts],
 ) -> HashSet<&'rows std::path::Path> {
-    let mut seen: HashSet<&std::path::Path> = HashSet::new();
+    let by_id: HashMap<u64, &MountFacts> =
+        rows.iter().map(|row| return (row.mount_id, row)).collect();
     let mut covered: HashSet<&std::path::Path> = HashSet::new();
     for row in rows {
         let path = row.mount_point.as_path();
         if path.parent() != Some(cache) {
             continue;
         }
-        if !seen.insert(path) || row.root.file_name() != path.file_name() {
+        if !by_id
+            .get(&row.parent_id)
+            .is_some_and(|parent| return shows_the_same_folder(row, parent))
+        {
             covered.insert(path);
         }
     }
