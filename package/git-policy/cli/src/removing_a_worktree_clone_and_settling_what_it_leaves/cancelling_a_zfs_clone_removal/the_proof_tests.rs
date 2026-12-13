@@ -240,8 +240,8 @@ fn an_unreadable_staging_lookup_cannot_rule_out_a_removal() {
     assert!(said.contains(SLOT), "{said}");
     assert!(!said.contains("no staged-folder record"), "{said}");
     let pending_unmount = a_pool_carrying(&repository, MountOperation::Unmount);
-    let proof = a_proof(&repository, &home, &checkout, &pending_unmount, SLOT);
-    prove_the_slot_is_a_removals(&proof).expect("the unmount proves a removal on its own");
+    let unmount_proof = a_proof(&repository, &home, &checkout, &pending_unmount, SLOT);
+    prove_the_slot_is_a_removals(&unmount_proof).expect("the unmount proves a removal on its own");
     assert_eq!(
         std::fs::read(&cache).expect("the account file stays"),
         marker
