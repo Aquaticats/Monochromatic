@@ -16,6 +16,7 @@
 //! ```
 
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::{
+    GitRunFailure,
     ChildStarted,
     run_real_git_naming,
     run_real_git_until,
@@ -122,7 +123,7 @@ impl ForwardedGit<'_> {
         arguments: &[OsString],
         overlay: &[(OsString, OsString)],
         step: &GitStep<'_>,
-    ) -> Option<std::io::Result<ChildOutcome>> {
+    ) -> Option<Result<ChildOutcome, GitRunFailure>> {
         // What: `matches!` asks which step this is: only the person's own step is their command.
         // Why:   The ladder's own steps are the wrapper's work and carry no typed command.
         //
@@ -177,7 +178,7 @@ impl ForwardedGit<'_> {
         _arguments: &[OsString],
         _overlay: &[(OsString, OsString)],
         _step: &GitStep<'_>,
-    ) -> Option<std::io::Result<ChildOutcome>> {
+    ) -> Option<Result<ChildOutcome, GitRunFailure>> {
         return None;
     }
 }
@@ -237,7 +238,7 @@ impl GitRunner for ForwardedGit<'_> {
         } else {
             None
         };
-        let ran: std::io::Result<ChildOutcome> = match ceiling {
+        let ran: Result<ChildOutcome, GitRunFailure> = match ceiling {
             Some(longest) => run_real_git_until(
                 self.real_git,
                 child_arguments.as_slice(),
@@ -274,7 +275,9 @@ impl GitRunner for ForwardedGit<'_> {
                 });
             }
             // A step that was ended at its ceiling did start, so the failure says what happened rather than that it could not start.
-            Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {
+            Err(GitRunFailure::AfterStart(error))
+                if error.kind() == std::io::ErrorKind::TimedOut =>
+            {
                 return Err(WorktreeCopyError(format!(
                     "monochromatic-git-policy-cli: the step `{}` did not finish: {error}",
                     words_of(child_arguments.as_slice())
@@ -282,8 +285,8 @@ impl GitRunner for ForwardedGit<'_> {
             }
             Err(error) => {
                 return Err(WorktreeCopyError(format!(
-                    "monochromatic-git-policy-cli: cannot start {}: {error}",
-                    self.real_git.display()
+                    "monochromatic-git-policy-cli: {}",
+                    error.explanation(self.real_git)
                 )));
             }
         }

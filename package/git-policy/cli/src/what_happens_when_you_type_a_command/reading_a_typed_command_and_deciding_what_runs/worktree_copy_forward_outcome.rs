@@ -161,10 +161,7 @@ pub(super) fn run_plain_of(
         }
         Some(Err(error)) => {
             return ForwardedRun::Failed {
-                stderr: format!(
-                    "monochromatic-git-policy-cli: cannot start {}: {error}\n",
-                    real_git.display()
-                ),
+                stderr: error.line(real_git),
                 code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
             };
         }
@@ -181,10 +178,7 @@ pub(super) fn run_plain_of(
         Ok(ChildOutcome::Signaled(signal)) => return ForwardedRun::Killed(signal),
         Err(error) => {
             return ForwardedRun::Failed {
-                stderr: format!(
-                    "monochromatic-git-policy-cli: cannot start {}: {error}\n",
-                    real_git.display()
-                ),
+                stderr: error.line(real_git),
                 code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
             };
         }

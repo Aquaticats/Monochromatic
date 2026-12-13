@@ -19,6 +19,7 @@
 //! // const pair = isatty(2) ? openpty() : undefined; spawn(git, { stderr: pair?.slave ?? 'pipe' }); copy(pair?.master ?? child.stderr, 2);
 //! ```
 
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::GitRunFailure;
 // What: `AsFd` is a borrow of one open descriptor, which `poll`, `read` and the flag calls all take.
 // Why:  Every call below takes a descriptor without taking it away.
 //
@@ -222,7 +223,7 @@ pub fn start_relaying(
     shape: ErrorStreamShape,
     guard: Option<&SignalGuard>,
     mut command: Command,
-) -> io::Result<RelayedStart> {
+) -> Result<RelayedStart, GitRunFailure> {
     // What: `Option<OwnedFd>` is "a descriptor or nothing": the pseudo-terminal's master when K2 chose a terminal.
     // Why:  A pipe's reading end belongs to the child value, so only one shape opens a descriptor here.
     //
@@ -233,7 +234,8 @@ pub fn start_relaying(
     let mut master: Option<OwnedFd> = None;
     match shape {
         ErrorStreamShape::Terminal => {
-            let pair: (OwnedFd, OwnedFd) = open_a_terminal_pair()?;
+            let pair: (OwnedFd, OwnedFd) =
+                open_a_terminal_pair().map_err(GitRunFailure::BeforeStart)?;
             master = Some(pair.0);
             command.stderr(Stdio::from(pair.1));
         }
@@ -258,7 +260,7 @@ pub fn start_relaying(
     // ```
     let (mut child, relayed): (Child, Option<RelayedChild>) = match guard {
         Some(owning) => {
-            let mut token: RelayedChild = owning.start_relayed_now(&mut command)?;
+            let mut token: RelayedChild = owning.start_relayed_now(&mut command).map_err(GitRunFailure::BeforeStart)?;
             // What: `Some(child)` is the present variant of `Option`; no trailing `;` would make it a return, and the token
             //       keeps pointing at the child while the read waits.
             // Why:  The read that ends the child must own it, and the relay must cover the whole wait.
@@ -270,7 +272,7 @@ pub fn start_relaying(
             match token.take_child() {
                 Some(taken) => (taken, Some(token)),
                 None => {
-                    return Err(io::Error::other("the relayed child was already taken"));
+                    return Err(GitRunFailure::AfterStart(io::Error::other("the relayed child was already taken")));
                 }
             }
         }
@@ -283,7 +285,7 @@ pub fn start_relaying(
         // (await spawnRetrying(command), undefined)
         // ```
         None => (
-            monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart::spawn_retrying(&mut command)?,
+            monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart::spawn_retrying(&mut command).map_err(GitRunFailure::BeforeStart)?,
             None,
         ),
     };
@@ -298,15 +300,15 @@ pub fn start_relaying(
         Some(descriptor) => descriptor,
         None => {
             let Some(piped) = child.stderr.take() else {
-                return Err(io::Error::other(
+                return Err(GitRunFailure::AfterStart(io::Error::other(
                     "the child's error stream is not the wrapper's",
-                ));
+                )));
             };
             OwnedFd::from(piped)
         }
     };
     // The relay waits with `poll` and reads only what is there; a blocking read would hold this process past the child's end.
-    make_non_blocking(source.as_fd())?;
+    make_non_blocking(source.as_fd()).map_err(GitRunFailure::AfterStart)?;
     // What: `drop(command)` closes the wrapper's own handles on the child's streams, which is the terminal's slave here.
     // Why:  A slave this process still held would keep the master from reporting the child's end, so the read would wait a
     //        whole poll slice after Git ended (measured: about 94 ms on a typed ssh command at a terminal).

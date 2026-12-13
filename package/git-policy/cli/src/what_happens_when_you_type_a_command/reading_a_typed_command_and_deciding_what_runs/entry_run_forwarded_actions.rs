@@ -24,6 +24,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
 /// printed after Git answered.
 use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::announced_query::printable_after;
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::{
+    GitRunFailure,
     end_as_git_ended,
     exit_code,
     run_real_git,
@@ -38,6 +39,23 @@ use std::ffi::OsString;
 use std::io::Write;
 /// `Path` is a borrowed filesystem path of raw OS bytes.
 use std::path::Path;
+
+/// What:
+/// Report a failed start or a missing result and return the wrapper's failure status.
+/// Why:
+/// A closed error stream must leave that status intact on every forwarding path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeIfOpen(stderr, failure.line(git)); return ENGINE_FAILURE_EXIT_CODE;
+/// ```
+pub(crate) fn report_git_failure(
+    real_git: &Path,
+    failure: &GitRunFailure,
+) -> i32 {
+    write_stream(&mut std::io::stderr(), failure.line(real_git).as_str());
+    return ENGINE_FAILURE_EXIT_CODE;
+}
 
 /// What:
 ///  Run Git as a child for an announced query,
@@ -64,19 +82,7 @@ pub(crate) fn run_announced(
             write_stream(&mut std::io::stdout(), printable_after(outcome, text));
             return exit_code(outcome);
         }
-        Err(error) => {
-            write_stream(
-                &mut std::io::stderr(),
-                format!(
-                    "monochromatic-git-policy-cli: cannot start {}: {error}. Hint: if you moved or upgraded Git, check that the file exists and is executable with `ls -l {}`, \
-                     then reinstall Git or the wrapper; no Git command ran.\n",
-                    real_git.display(),
-                    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(real_git.as_os_str().as_encoded_bytes())
-                )
-                .as_str(),
-            );
-            return ENGINE_FAILURE_EXIT_CODE;
-        }
+        Err(error) => return report_git_failure(real_git, &error),
     }
 }
 

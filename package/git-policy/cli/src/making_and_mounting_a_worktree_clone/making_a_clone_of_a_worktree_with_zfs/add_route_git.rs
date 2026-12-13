@@ -74,7 +74,7 @@ impl GitRunner for RouteGit<'_> {
             child_started,
             StartOwner::Wrapper,
         )
-        .map_err(|error| return WorktreeCopyError(format!("Git could not be started ({error})")))?;
+        .map_err(|error| return WorktreeCopyError(error.explanation(self.real_git)))?;
         // What: `GitStatus::of_an_ending` reads how Git ended into the status this step's caller judges.
         // Why:  That status keeps no code when a signal ended Git, and this runner hands its caller a status and not an
         // ending.

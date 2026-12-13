@@ -30,6 +30,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 ///  which this program states and the library spells none of.
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::{
+    GitRunFailure,
     exit_code,
     git_command,
     run_real_git,
@@ -175,13 +176,15 @@ fn run_once(
     arguments: &[OsString],
     overlay: &[(OsString, OsString)],
     captured: std::fs::File,
-) -> std::io::Result<ChildOutcome> {
+) -> Result<ChildOutcome, GitRunFailure> {
     let mut command = git_command(real_git, arguments, overlay, StartOwner::Person);
     command.stderr(Stdio::from(captured));
-    let mut child: std::process::Child = command.spawn_retrying()?;
+    let mut child: std::process::Child = command
+        .spawn_retrying()
+        .map_err(GitRunFailure::BeforeStart)?;
     // The repository's record names this Git, so a lock it takes is explainable after this process is gone.
     crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::note_child_started(child.id());
-    let status: std::process::ExitStatus = child.wait()?;
+    let status: std::process::ExitStatus = child.wait().map_err(GitRunFailure::AfterStart)?;
     return Ok(outcome_of(status));
 }
 
@@ -220,10 +223,7 @@ fn run_plainly(
         )) => return ForwardedRun::Killed(signal),
         Some(Err(error)) => {
             return ForwardedRun::Failed {
-                stderr: format!(
-                    "monochromatic-git-policy-cli: cannot start {}: {error}\n",
-                    real_git.display()
-                ),
+                stderr: error.line(real_git),
                 code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
             };
         }
@@ -233,10 +233,7 @@ fn run_plainly(
         Ok(ChildOutcome::Exited(code)) => ForwardedRun::Ran(code),
         Ok(ChildOutcome::Signaled(signal)) => ForwardedRun::Killed(signal),
         Err(error) => ForwardedRun::Failed {
-            stderr: format!(
-                "monochromatic-git-policy-cli: cannot start {}: {error}\n",
-                real_git.display()
-            ),
+            stderr: error.line(real_git),
             code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
         },
     };
@@ -303,10 +300,7 @@ pub fn run_again_within(
             Ok(outcome) => outcome,
             Err(error) => {
                 return ForwardedRun::Failed {
-                    stderr: format!(
-                        "monochromatic-git-policy-cli: cannot start {}: {error}\n",
-                        real_git.display()
-                    ),
+                    stderr: error.line(real_git),
                     code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
                 };
             }

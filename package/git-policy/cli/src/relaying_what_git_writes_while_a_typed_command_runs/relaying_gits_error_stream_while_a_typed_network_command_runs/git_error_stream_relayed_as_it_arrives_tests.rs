@@ -298,7 +298,7 @@ fn a_child_that_cannot_start_is_refused() {
     // ```
     match start_relaying(ErrorStreamShape::Pipe, None, command) {
         Ok(_started) => panic!("a missing program is not started"),
-        Err(refused) => assert_eq!(refused.kind(), std::io::ErrorKind::NotFound),
+        Err(refused) => assert_eq!(refused.cause().kind(), std::io::ErrorKind::NotFound),
     }
 }
 

@@ -21,9 +21,6 @@
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::abort_recheck::recheck_before_the_command;
 /// The command a step hands the top level to run next.
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::a_command_to_run_next::NextCommand;
-/// The status a usage,
-/// configuration or wrapper failure ends with.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// The seam a removal carrying two forces hands its holders over through,
 /// which the crate root builds the arm for and this file carries down.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
@@ -35,6 +32,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 /// and the one writer every diagnostic line of this file goes through.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::entry_run_forwarded_actions::{
     finish_forwarded,
+    report_git_failure,
     run_announced,
     write_stream,
 };
@@ -299,7 +297,7 @@ pub(crate) fn become_the_persons_command(
         crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner::Person,
     ) {
         Some(Ok(ending)) => return ending.exit_code(),
-        Some(Err(error)) => return become_report(real_git, &error),
+        Some(Err(error)) => return report_git_failure(real_git, &error),
         None => {}
     }
     return become_git(real_git, arguments, overlay);
@@ -321,18 +319,8 @@ fn become_git(
     arguments: &[OsString],
     overlay: &[(OsString, OsString)],
 ) -> i32 {
-    let error: std::io::Error = replace_process_with_real_git(real_git, arguments, overlay);
-    write_stream(
-        &mut std::io::stderr(),
-        format!(
-            "monochromatic-git-policy-cli: cannot start {}: {error}. Hint: if you moved or upgraded Git, check that the file exists and is executable with `ls -l {}`, \
-             then reinstall Git or the wrapper; no Git command ran.\n",
-            real_git.display(),
-            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(real_git.as_os_str().as_encoded_bytes())
-        )
-        .as_str(),
-    );
-    return ENGINE_FAILURE_EXIT_CODE;
+    let error = replace_process_with_real_git(real_git, arguments, overlay);
+    return report_git_failure(real_git, &error);
 }
 
 /// What:
@@ -459,32 +447,4 @@ pub(crate) fn run_the_action(
             stderr,
         } => Ending::Done(write_exit(code, stdout.as_slice(), stderr.as_slice())),
     };
-}
-
-/// What:
-///  The one report a Git that could not be started gets,
-///  whichever way this process tried to start it.
-/// Why:
-///   The relayed start and the process replacement fail for the same reasons,
-///  and one refusal must not be worded two ways.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function reportCannotStart(git, error): number
-/// ```
-fn become_report(
-    real_git: &Path,
-    error: &std::io::Error,
-) -> i32 {
-    write_stream(
-        &mut std::io::stderr(),
-        format!(
-            "monochromatic-git-policy-cli: cannot start {}: {error}. Hint: if you moved or upgraded Git, check that the file exists and is executable with `ls -l {}`, \
-             then reinstall Git or the wrapper; no Git command ran.\n",
-            real_git.display(),
-            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(real_git.as_os_str().as_encoded_bytes())
-        )
-        .as_str(),
-    );
-    return ENGINE_FAILURE_EXIT_CODE;
 }

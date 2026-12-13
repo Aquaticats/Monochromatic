@@ -138,10 +138,103 @@ pub fn exit_code(outcome: ChildOutcome) -> i32 {
 }
 
 /// What:
+/// The operating system refused a start,
+/// or a Git that started could no longer be followed to its result.
+/// Why:
+/// A caller may safely repeat a refused start.
+/// Once Git has run it may already have changed a worktree or a remote,
+/// even when its exit status never reached this process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GitRunFailure = { phase: 'beforeStart' | 'afterStart', error: Error };
+/// ```
+#[derive(Debug)]
+pub enum GitRunFailure {
+    /// No child started and the wrapper did not become Git.
+    BeforeStart(std::io::Error),
+    /// Git started and its result could not be determined.
+    AfterStart(std::io::Error),
+}
+
+impl GitRunFailure {
+    /// What:
+    /// Give the system error to a caller that checks the specific condition.
+    /// Why:
+    /// The caller can match a timeout without interpreting a diagnostic as a protocol.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const cause = failure.error;
+    /// ```
+    pub fn cause(&self) -> &std::io::Error {
+        return match self {
+            Self::BeforeStart(error) | Self::AfterStart(error) => error,
+        };
+    }
+
+    /// What:
+    /// Explain which command ran and how to check or retry it.
+    /// Why:
+    /// A refused process start and an inaccessible executable call for different checks.
+    /// A lost result cannot show whether the command completed its work.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const message = describeGitFailure({ git, phase, error });
+    /// ```
+    pub fn explanation(
+        &self,
+        real_git: &Path,
+    ) -> String {
+        let git = real_git.display();
+        return match self {
+            Self::AfterStart(error) => format!(
+                "{git} started, but the wrapper could not confirm its exit status ({error}). \
+                 It may still be running or may have finished. Check the process and any affected files, \
+                 refs or remote before repeating the command."
+            ),
+            Self::BeforeStart(error) if error.kind() == std::io::ErrorKind::WouldBlock => format!(
+                "cannot start {git}: {error}. The system temporarily refused the start. \
+                 A user, service or container task limit may have been reached. \
+                 Wait for other work to finish or check the user process limit (`ulimit -u`), \
+                 the service's `TasksMax` or the container's process limit before trying again. \
+                 In this attempt no Git command ran."
+            ),
+            Self::BeforeStart(error) => format!(
+                "cannot start {git}: {error}. Check that the file exists and is executable with `ls -l {}`. \
+                 If Git moved or was upgraded, repair the path or reinstall Git or the wrapper. \
+                 In this attempt no Git command ran.",
+                monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(real_git.as_os_str().as_encoded_bytes())
+            ),
+        };
+    }
+
+    /// What:
+    /// The complete line for the command's standard error.
+    /// Why:
+    /// Forwarding a command or becoming it should give the same advice.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const line = `monochromatic-git-policy-cli: ${explanation}\n`;
+    /// ```
+    pub fn line(
+        &self,
+        real_git: &Path,
+    ) -> String {
+        return format!(
+            "monochromatic-git-policy-cli: {}\n",
+            self.explanation(real_git)
+        );
+    }
+}
+
+/// What:
 ///  Run real Git as a child with inherited stdin,
 ///  stdout and stderr,
 ///  and wait.
-///       `std::io::Result<T>` is `Result<T, std::io::Error>`.
+///  The failure keeps whether the child had started.
 /// Why:
 ///   Callers that must do work after Git returns (post-commit policies,
 ///  status
@@ -166,7 +259,7 @@ pub fn run_real_git(
     arguments: &[OsString],
     overlay: &[(OsString, OsString)],
     owner: StartOwner,
-) -> std::io::Result<ChildOutcome> {
+) -> Result<ChildOutcome, GitRunFailure> {
     return run_real_git_naming(real_git, arguments, overlay, &mut NoChildRecorded, owner);
 }
 
@@ -238,7 +331,7 @@ pub fn run_real_git_naming(
     overlay: &[(OsString, OsString)],
     on_started: &mut dyn ChildStarted,
     owner: StartOwner,
-) -> std::io::Result<ChildOutcome> {
+) -> Result<ChildOutcome, GitRunFailure> {
     // What: `.status()` starts the child with inherited streams and waits for it;
     //       a trailing `?` returns a start failure to our caller.
     // Why:  Inherited streams are the default for `.status()`, so Git reads the
@@ -248,12 +341,13 @@ pub fn run_real_git_naming(
     // ```ts
     // const status = await spawn(realGit, args, { stdio: 'inherit' });
     // ```
-    let mut child: std::process::Child =
-        git_command(real_git, arguments, overlay, owner).spawn_retrying()?;
+    let mut child: std::process::Child = git_command(real_git, arguments, overlay, owner)
+        .spawn_retrying()
+        .map_err(GitRunFailure::BeforeStart)?;
     on_started.started(child.id());
     // The repository's record names this Git, so a lock it takes is explainable after this process is gone.
     crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::note_child_started(child.id());
-    let status: std::process::ExitStatus = child.wait()?;
+    let status: std::process::ExitStatus = child.wait().map_err(GitRunFailure::AfterStart)?;
     // `Ok(...)` is the success variant carrying how the child ended.
     return Ok(outcome_of(status));
 }
@@ -374,9 +468,11 @@ pub fn run_real_git_until(
     overlay: &[(OsString, OsString)],
     ceiling: std::time::Duration,
     owner: StartOwner,
-) -> std::io::Result<ChildOutcome> {
+) -> Result<ChildOutcome, GitRunFailure> {
     let mut command: Command = git_command(real_git, arguments, overlay, owner);
-    let mut child: std::process::Child = command.spawn_retrying()?;
+    let mut child: std::process::Child = command
+        .spawn_retrying()
+        .map_err(GitRunFailure::BeforeStart)?;
     let began: std::time::Instant = std::time::Instant::now();
     loop {
         match child.try_wait() {
@@ -385,7 +481,7 @@ pub fn run_real_git_until(
             Ok(None) => std::thread::sleep(BOUNDED_LOOK_INTERVAL),
             Err(error) => {
                 stop_git(&mut child);
-                return Err(error);
+                return Err(GitRunFailure::AfterStart(error));
             }
         }
     }
@@ -399,12 +495,13 @@ pub fn run_real_git_until(
             "and Git was told to stop {STOP_GRACE:?} ago but has not exited, so it is inside a call the kernel cannot interrupt and this command did not wait for it"
         ),
     };
-    return Err(std::io::Error::new(
+    let timed_out = std::io::Error::new(
         std::io::ErrorKind::TimedOut,
         format!(
             "it ran longer than {ceiling:?} {ending}; a filter or helper Git started may still be running and holds the streams it inherited, so a caller reading this command's standard error to its end waits until that helper closes it, something it waited for never answered, and a lock it held may still stand (`index.lock` in the worktree's Git directory)"
         ),
-    ));
+    );
+    return Err(GitRunFailure::AfterStart(timed_out));
 }
 
 /// What:
@@ -508,7 +605,7 @@ pub fn end_as_git_ended(signal: i32) -> i32 {
 /// What:
 ///  Become real Git;
 ///  returns only when Git could not be started.
-///       The returned `std::io::Error` says why the operating system refused.
+///       The failure describes what the system refused and whether Git had already started.
 ///       `#[cfg(unix)]` and `#[cfg(not(unix))]` each compile one of the two inner blocks.
 /// Why:
 ///   On Unix this process is replaced by Git,
@@ -533,7 +630,7 @@ pub fn replace_process_with_real_git(
     real_git: &Path,
     arguments: &[OsString],
     overlay: &[(OsString, OsString)],
-) -> std::io::Error {
+) -> GitRunFailure {
     #[cfg(unix)]
     {
         // This is the command the person typed, so the person's monitor setting stays (`hooks_off`).
@@ -541,7 +638,7 @@ pub fn replace_process_with_real_git(
         // The program replaces this very process, so the marker says "replace" instead of the builder's "child".
         mark_real_git_start(&mut command, StartMode::Replace);
         // `exec_retrying` replaces this process like `.exec()` and tries again when the start is refused.
-        return exec_retrying(&mut command);
+        return GitRunFailure::BeforeStart(exec_retrying(&mut command));
     }
     // UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
     #[cfg(not(unix))]

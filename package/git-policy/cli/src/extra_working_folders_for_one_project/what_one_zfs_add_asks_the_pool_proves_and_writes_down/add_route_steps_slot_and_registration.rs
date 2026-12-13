@@ -258,8 +258,18 @@ fn run_the_git_add(
 ) -> Result<(), StepRefusal> {
     let words: Vec<OsString> = the_locked_add_words(steps.arguments, steps.plan.insert_at, nonce)
         .map_err(StepRefusal::refused)?;
-    let ran = run_real_git(steps.real_git, words.as_slice(), steps.overlay, StartOwner::Person).map_err(|error| {
-        return StepRefusal::refused(format!("Git's own add could not be started ({error}); the claim, the slot and the records stand, and running the add again resumes them"));
+    let ran = run_real_git(
+        steps.real_git,
+        words.as_slice(),
+        steps.overlay,
+        StartOwner::Person,
+    )
+    .map_err(|error| {
+        return StepRefusal::refused(format!(
+            "Git's own worktree add did not report success. {} The claim, slot and records remain. \
+             Check `git worktree list` and the target folder before resuming the add.",
+            error.explanation(steps.real_git)
+        ));
     })?;
     // What: `exit_code` turns how Git ended into the number this program's own exit uses: the code, or 128 plus the
     // signal that ended it.

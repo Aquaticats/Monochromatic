@@ -13,6 +13,7 @@
 
 /// Import the forwarding functions under test and shared fixtures.
 use super::{
+    GitRunFailure,
     STOP_OUTCOME_FOR_THIS_THREAD,
     StopOutcome,
     exit_code,
@@ -198,12 +199,15 @@ fn unstartable_program_is_an_error() {
         assert_eq!(
             run_real_git(missing, &[], &[], StartOwner::Wrapper)
                 .expect_err("missing program")
+                .cause()
                 .kind(),
             std::io::ErrorKind::NotFound
         );
         // Process replacement returns only on failure, leaving this child of the control running.
         assert_eq!(
-            replace_process_with_real_git(missing, &[], &[]).kind(),
+            replace_process_with_real_git(missing, &[], &[])
+                .cause()
+                .kind(),
             std::io::ErrorKind::NotFound
         );
     });
@@ -251,7 +255,9 @@ fn a_replacement_that_cannot_run_the_program_puts_sigpipe_back() {
             );
             let missing: &Path = Path::new("/nonexistent-directory/git");
             assert_eq!(
-                replace_process_with_real_git(missing, &[], &[]).kind(),
+                replace_process_with_real_git(missing, &[], &[])
+                    .cause()
+                    .kind(),
                 std::io::ErrorKind::NotFound
             );
             // What: the action in place after the replacement was refused with `ENOENT`.
@@ -311,13 +317,10 @@ fn a_wrapper_that_could_not_start_git_ends_by_the_status_it_means() {
             "the child begins where a wrapper begins"
         );
         let missing: &Path = Path::new("/nonexistent-directory/git");
-        let error: std::io::Error = replace_process_with_real_git(missing, &[], &[]);
+        let error: GitRunFailure = replace_process_with_real_git(missing, &[], &[]);
         // What: the words `what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_one_git_command_does.rs` writes when the replacement fails, then the status it returns.
         // Why:  the pair is what the wrapper means here, and the write is the one a pipe nobody reads refuses.
-        let said: String = format!(
-            "monochromatic-git-policy-cli: cannot start {}: {error}\n",
-            missing.display()
-        );
+        let said: String = error.line(missing);
         println!(
             "writing {} bytes of the wrapper's own words to standard error, whose reader is gone",
             said.len()
@@ -440,7 +443,7 @@ fn a_run_with_a_ceiling_ends_git_and_leaves_its_helpers_running() {
     );
     executable(program.as_path(), script.as_bytes());
     let began: std::time::Instant = std::time::Instant::now();
-    let error: std::io::Error = run_real_git_until(
+    let error: GitRunFailure = run_real_git_until(
         program.as_path(),
         &[],
         &[],
@@ -449,9 +452,13 @@ fn a_run_with_a_ceiling_ends_git_and_leaves_its_helpers_running() {
     )
     .expect_err("the ceiling ends the step");
     let waited: std::time::Duration = began.elapsed();
-    assert_eq!(error.kind(), std::io::ErrorKind::TimedOut, "{error}");
+    assert_eq!(
+        error.cause().kind(),
+        std::io::ErrorKind::TimedOut,
+        "{error:?}"
+    );
     let named: String = format!("{ENDED_CHILD_CEILING:?}");
-    let said: String = error.to_string();
+    let said: String = error.cause().to_string();
     assert!(
         said.contains(named.as_str()) && said.contains("Git ended"),
         "the error names the ceiling and what it knows about Git: {said}"
@@ -510,6 +517,7 @@ fn a_run_inside_its_ceiling_reports_what_the_child_did() {
             StartOwner::Wrapper
         )
         .expect_err("nothing to start")
+        .cause()
         .kind(),
         std::io::ErrorKind::NotFound
     );
@@ -556,7 +564,7 @@ fn a_ceiling_whose_child_cannot_be_collected_returns_and_says_so() {
     executable(program.as_path(), script.as_bytes());
     STOP_OUTCOME_FOR_THIS_THREAD
         .with(|slot: &std::cell::Cell<Option<StopOutcome>>| slot.set(Some(StopOutcome::Left)));
-    let error: std::io::Error = run_real_git_until(
+    let error: GitRunFailure = run_real_git_until(
         program.as_path(),
         &[],
         &[],
@@ -565,9 +573,13 @@ fn a_ceiling_whose_child_cannot_be_collected_returns_and_says_so() {
     )
     .expect_err("the ceiling ends the step");
     STOP_OUTCOME_FOR_THIS_THREAD.with(|slot: &std::cell::Cell<Option<StopOutcome>>| slot.set(None));
-    assert_eq!(error.kind(), std::io::ErrorKind::TimedOut, "{error}");
+    assert_eq!(
+        error.cause().kind(),
+        std::io::ErrorKind::TimedOut,
+        "{error:?}"
+    );
     let named: String = format!("{ENDED_CHILD_CEILING:?}");
-    let said: String = error.to_string();
+    let said: String = error.cause().to_string();
     assert!(
         said.contains(named.as_str()) && said.contains("has not exited"),
         "the error names the ceiling and what it saw: {said}"
@@ -768,7 +780,7 @@ fn a_ceiling_says_what_a_caller_reading_the_stream_to_its_end_sees() {
     executable(program.as_path(), script.as_bytes());
     STOP_OUTCOME_FOR_THIS_THREAD
         .with(|slot: &std::cell::Cell<Option<StopOutcome>>| slot.set(Some(StopOutcome::Collected)));
-    let error: std::io::Error = run_real_git_until(
+    let error: GitRunFailure = run_real_git_until(
         program.as_path(),
         &[],
         &[],
@@ -777,7 +789,7 @@ fn a_ceiling_says_what_a_caller_reading_the_stream_to_its_end_sees() {
     )
     .expect_err("the ceiling ends the step");
     STOP_OUTCOME_FOR_THIS_THREAD.with(|slot: &std::cell::Cell<Option<StopOutcome>>| slot.set(None));
-    let said: String = error.to_string();
+    let said: String = error.cause().to_string();
     // The helper holds the stream open exactly as the line says, so this control ends it here.
     let helper: i32 = number_in(helper_number.as_path());
     // SAFETY: `kill` with SIGKILL takes a process number this control started through the runner and touches no memory.

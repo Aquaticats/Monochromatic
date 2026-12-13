@@ -17,6 +17,7 @@
 //! // expect(relayWhenSshCarries(git, ['status'], [], 'person')).toBeUndefined()
 //! ```
 
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::GitRunFailure;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
 use crate::relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::{
     TypedNetworkCommandEnding,
@@ -65,7 +66,7 @@ fn a_command_that_is_not_a_network_one_asks_for_no_relay() {
     // What: `arguments` is the person's one command word, as the wrapper receives it.
     let arguments: [OsString; 1] = [OsString::from(A_COMMAND_THAT_IS_NOT_A_NETWORK_ONE)];
     // What: `answered` is the relay's answer, or nothing when the process replacement stays.
-    let answered: Option<std::io::Result<TypedNetworkCommandEnding>> = relay_when_ssh_carries(
+    let answered: Option<Result<TypedNetworkCommandEnding, GitRunFailure>> = relay_when_ssh_carries(
         Path::new("/usr/bin/git"),
         &arguments,
         &[],

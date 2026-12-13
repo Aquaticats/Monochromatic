@@ -54,7 +54,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 // ```ts
 // const command = gitCommand(git, argv, overlay, owner);
 // ```
-use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::git_command;
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::{GitRunFailure,git_command};
 // What: `ChildOutcome` is how Git ended: a code, or the signal that ended it.
 // Why:  The relay answers the ending in the shape its callers end by.
 //
@@ -158,7 +158,7 @@ pub fn relay_when_ssh_carries(
     arguments: &[OsString],
     overlay: &[(OsString, OsString)],
     owner: StartOwner,
-) -> Option<std::io::Result<TypedNetworkCommandEnding>> {
+) -> Option<Result<TypedNetworkCommandEnding, GitRunFailure>> {
     // What: `(command, region, prefix)` names the typed command, its own words, and Git's global options before it.
     // Why:   Only the four network commands are relayed, and the remote is read in the repository those options name.
     //
@@ -304,7 +304,7 @@ pub fn relay_when_ssh_carries(
     let relayed: RelayedErrorStream = match read_to_the_child_s_end(started, &mut std::io::stderr())
     {
         Ok(finished) => finished,
-        Err(error) => return Some(Err(error)),
+        Err(error) => return Some(Err(GitRunFailure::AfterStart(error))),
     };
     // The repository's record names this Git, so a lock it takes is explainable after this process is gone.
     crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::note_child_started(relayed.child_number);
