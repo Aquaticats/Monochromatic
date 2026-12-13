@@ -122,3 +122,7 @@ pub(crate) fn install_runner(
         return cargo.run_with_build_directory(root, args, directory);
     };
 }
+
+#[cfg(test)]
+#[path = "frozen_compiler_cache_tests.rs"]
+mod tests;
