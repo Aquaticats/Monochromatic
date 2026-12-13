@@ -437,8 +437,10 @@ fn a_saved_cargo_lock_is_not_a_git_lock_but_a_ref_lock_under_the_same_folder_nam
 /// What:
 ///  A branch may contain a folder named like Git or wrapper storage.
 /// Why:
-///  Real Git accepts those branch names. Skipping folders by spelling alone misses their actual ref locks.
-///  The queue can also hold records whose names end in `.lock`, but they are not Git locks.
+///  Real Git accepts those branch names.
+///  Skipping folders by spelling alone misses their actual ref locks.
+///  Queue records can also end in `.lock`.
+///  A record with that suffix still belongs to the queue.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

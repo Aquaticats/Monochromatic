@@ -99,7 +99,8 @@ const MOST_ENTRIES: usize = 8192;
 /// which holds the records of the processes started here and no lock.
 const SKIPPED_FOLDERS: &[&str] = &["objects", "logs", "rr-cache", crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::HOLDER_FOLDER];
 
-/// Jobs belong to the wrapper. No file in the work queue is a Git lock.
+// Jobs belong to the wrapper.
+// No file in the work queue is a Git lock.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::WORK_DIRECTORY;
 
 /// The package repair keeps copies directly under the common Git directory.
@@ -196,7 +197,8 @@ pub struct Walked {
 ///  one whose entries ran past the entry bound,
 ///  and one that could not be read are three ways to miss a lock,
 ///  and each leaves `complete` false.
-///  Outside `refs`, the storage folders of `SKIPPED_FOLDERS` hold no lock of the worktree's state,
+///  Outside `refs`,
+///  the storage folders of `SKIPPED_FOLDERS` hold no lock of the worktree's state,
 ///  and a walk that descends into them pays for what a start costs.
 ///  The rerere cache holds one folder per recorded conflict,
 ///  and the wrapper's record folder holds a record per process a command started,

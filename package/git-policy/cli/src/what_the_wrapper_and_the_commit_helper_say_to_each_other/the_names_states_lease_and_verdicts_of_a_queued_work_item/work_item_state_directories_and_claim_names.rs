@@ -171,7 +171,8 @@ pub(crate) fn entries_oldest_first(
 }
 
 /// What:
-///  The published records matching a reader's names, ordered by age and then name.
+///  The published records matching a reader's names,
+///  ordered by age and then name.
 /// Why:
 ///  A command looking for refused removals shares this folder with unrelated work.
 ///  Checking the name before asking for its age leaves other jobs off the command's read path.
