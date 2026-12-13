@@ -666,10 +666,15 @@ which `rust-catalog.toml` carries with pnpm's name (default false):
   else `origin/master`,
   else `HEAD`),
   so the lockfile changes that are not pushed yet are the ones checked.
+  For several roots still to check, the reader asks Git for their base lockfiles together.
+  It uses [one bounded Git process](./doc/reading-a-group-of-base-lockfiles-during-cargo-install-and-update-2026-12-13.md)
+  and matches the answers to the roots in order.
+  A lone root, an unsupported batch command, a malformed reply or a missing object
+  goes through the individual read.
   A lockfile that did not exist at the base counts as new in full,
   and only a `git ls-tree` that succeeds and prints nothing shows that absence.
   A read of the base lockfile that stops at its own bound,
-  in the `git show` that reads it or in the `git ls-tree` behind it,
+  in the grouped `git cat-file`, the individual `git show` or its follow-up `git ls-tree`,
   or that does not answer any other way,
   leaves the versions new since the base unchecked:
   `cargo-shadow install --frozen-lockfile` names that crate root,

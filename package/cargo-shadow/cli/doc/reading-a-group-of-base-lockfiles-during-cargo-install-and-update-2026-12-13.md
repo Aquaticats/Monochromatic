@@ -4,7 +4,7 @@
 
 Non-final.
 Codex measured the released command and the candidate Git read strategies.
-The full command with the proposed change still needs a comparison.
+See the frozen install comparison for the whole command.
 
 The frozen check in `.github/workflows/push-checks.yml` sets `CARGO_SHADOW_TRUST_BASE`.
 This checkout sets `trustLockfile = true` in `rust-catalog.toml`.
@@ -59,3 +59,35 @@ Require an exact reply for each request.
 A `missing` reply alone cannot prove absence.
 The [decision on Git timeouts](../../../../doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md)
 requires preserving the distinction between unreadable and genuinely absent lockfiles.
+
+## Running the frozen install with a single Git reader, 2026-12-13T15:04:43+00:00
+
+Codex ran an interleaved comparison on the same checkout with networking off.
+The Kubernetes worker supplied the debug executables before the Git change (`d4691a316f`)
+and with the ordered reader (`94af4809c5`).
+The three arms were the original reader, another run of that reader, and the grouped reader.
+Each order ran once.
+All 18 fresh installs returned the same status, stdout, stderr and 44 verification records by name and byte.
+The lockfile digests stayed unchanged.
+
+- Relative to the original in each order, the median elapsed ratio was 1.0126 (0.9368 to 1.0568)
+  for the repeated original and 0.9395 (0.8547 to 1.0310) for the grouped reader.
+  The ranges overlap, so this does not establish a shorter wait for the whole command.
+- The corresponding median CPU ratios were 1.0037 (0.9850 to 1.0229) and 0.9419 (0.9094 to 0.9683).
+- A separate trace showed the grouped reader using one `git cat-file` in place of 44 `git show` calls.
+  It used neither `show` nor `ls-tree` on this input.
+  A repeat using the records needed no object read.
+
+The reader in `src/git_base_lockfiles.rs` keeps the existing Git time bound on the thread owning the transaction.
+It verifies every response before accepting any of them.
+The single-root path, a Git version that rejects the batch syntax,
+and a malformed response use the individual reader.
+Only the individual reader can prove that a file was absent.
+A timed out batch leaves the requested files unreadable without starting another sequence of waits.
+
+The real-Git regression failed on the old sequence of subprocesses.
+It covers a space and a newline in names, a NUL in the object and an absent file.
+The worker passed the 26 selected checks including the stalled read, mixed answers and registry calls in order.
+Clippy passed for all targets with warnings denied.
+The release-profile suite still needs replay on a host with delegated control groups.
+This is a working record, pending review.
