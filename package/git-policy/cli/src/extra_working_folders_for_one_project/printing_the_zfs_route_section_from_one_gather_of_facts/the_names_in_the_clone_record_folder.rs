@@ -11,6 +11,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     CLAIM_WORD,
     RecordKind,
     claim_generation_of,
+    claim_prefix,
     home_folder,
     is_known_staging_name,
     record_name_of,
@@ -19,7 +20,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     entry_names,
     open_folder,
 };
-use std::collections::BTreeSet;
+use crate::converting_the_main_checkout::single_owner_claim::live_owner_at_generation;
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -38,6 +43,12 @@ pub(super) struct SlotNames {
     pub(super) notes: Vec<String>,
     /// Do not turn an unknown into a claim of absence.
     pub(super) incomplete: bool,
+    /// Claim files can include several generations of one slot.
+    claims: usize,
+    /// Inventory files count even when the corresponding binding is missing.
+    records: usize,
+    /// Only the newest generation can still own a slot.
+    newest: BTreeMap<String, u64>,
 }
 
 impl SlotNames {
@@ -80,11 +91,11 @@ pub(super) fn entries(
 
 /// Split at the final generation only.
 /// A slot may itself contain the claim separator.
-fn claimed_slot(name: &str) -> Option<&str> {
+fn claimed_slot(name: &str) -> Option<(&str, u64)> {
     let (prefix, _) = name.rsplit_once(CLAIM_PREFIX_SEPARATOR)?;
     let slot = prefix.strip_suffix(CLAIM_WORD)?.strip_suffix(CLAIM_PREFIX_SEPARATOR)?;
-    claim_generation_of(name, slot)?;
-    return Some(slot);
+    let generation = claim_generation_of(name, slot)?;
+    return Some((slot, generation));
 }
 
 /// Preserve unrecognized entries without ever treating their text as a path to read.
@@ -92,22 +103,53 @@ fn read_name(slots: &mut SlotNames, home: &Path, name: &str) {
     if is_known_staging_name(name) {
         return;
     }
-    let (slot, binding) = if let Some(record) = record_name_of(name) {
-        (record.slot, matches!(record.kind, RecordKind::Binding))
-    } else if let Some(slot) = claimed_slot(name) {
-        (String::from(slot), false)
-    } else {
+    if let Some((slot, generation)) = claimed_slot(name) {
+        if let Some(why) = slot_name_refusal(slot) {
+            slots.unknown(format!("refused claim {name:?} in {home:?} ({why})"));
+            return;
+        }
+        slots.claims += 1;
+        let newest = slots.newest.entry(String::from(slot)).or_default();
+        *newest = (*newest).max(generation);
+        return;
+    }
+    let Some(record) = record_name_of(name) else {
         slots.unknown(format!("unrecognized entry {name:?} in {home:?}"));
         return;
     };
-    if let Some(why) = slot_name_refusal(&slot) {
+    if let Some(why) = slot_name_refusal(&record.slot) {
         slots.unknown(format!("refused entry {name:?} in {home:?} ({why})"));
         return;
     }
-    if binding {
-        slots.bindings.insert(slot);
+    slots.records += 1;
+    if matches!(record.kind, RecordKind::Binding) {
+        slots.bindings.insert(record.slot);
     } else {
-        slots.other_records.insert(slot);
+        slots.other_records.insert(record.slot);
+    }
+}
+
+/// Reuse the claim owner's identity check without listing the whole folder once per claim.
+/// Released files count as claims but never identify a process.
+fn report_owners(slots: &mut SlotNames, home: &Path) {
+    if slots.claims != 0 || slots.records != 0 {
+        slots.notes.push(format!(
+            "clone records in {home:?}: claims={}, records={}",
+            slots.claims, slots.records
+        ));
+    }
+    for (slot, generation) in std::mem::take(&mut slots.newest) {
+        let prefix = claim_prefix(&slot);
+        match live_owner_at_generation(home, &prefix, generation) {
+            Ok(Some(owner)) => {
+                slots.notes.push(format!("slot `{slot}` is claimed by process {}", owner.pid));
+                slots.other_records.insert(slot);
+            }
+            Ok(None) => {}
+            Err(error) => slots.unknown(format!(
+                "cannot identify the owner of slot `{slot}` in {home:?} ({error})"
+            )),
+        }
     }
 }
 
@@ -124,6 +166,7 @@ pub(super) fn names_in(checkout: &Path, common: &Path) -> SlotNames {
                     None => slots.unknown(format!("non-UTF-8 entry {name:?} in {home:?}")),
                 }
             }
+            report_owners(&mut slots, &home);
         }
         Err(why) => slots.unknown(why),
     }

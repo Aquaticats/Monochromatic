@@ -288,7 +288,18 @@ pub fn live_owner_of(
     let Some(newest) = existing.last() else {
         return Ok(None);
     };
-    let path: PathBuf = path_of(directory, prefix, *newest);
+    return live_owner_at_generation(directory, prefix, *newest);
+}
+
+/// A caller that already listed the directory can pass its newest observed generation.
+/// Use exactly the same read and process identity check as `live_owner_of`.
+/// This observation gives no authority to take or release a claim.
+pub(crate) fn live_owner_at_generation(
+    directory: &Path,
+    prefix: &OsStr,
+    generation: u64,
+) -> Result<Option<BusyOwner>, MigrateError> {
+    let path: PathBuf = path_of(directory, prefix, generation);
     let Some(found) = read_record(path.as_path())? else {
         return Ok(None);
     };
