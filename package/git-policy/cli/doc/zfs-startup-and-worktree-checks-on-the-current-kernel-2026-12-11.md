@@ -924,12 +924,37 @@ All four worktree registrations then matched.
 The clone still reported the same edit and the two untracked paths.
 
 A separate read exposed a limit of this run.
-A nonrecursive read-only bind of the parent in a private mount namespace showed the empty underlying
-directory on ext4.
+In a private mount namespace,
+a nonrecursive read-only bind of the parent exposed the empty directory on ext4.
 The directory and its parent belonged to root.
 The directory lacked the immutable flag even though the mounted checkout and clone passed.
 The account could not write the parent.
 This run alone cannot establish the protection required for an account-owned home.
+
+### Check the visible entry as its account at 2026-12-13T11:31:30+00:00
+
+Codex stopped the guest's ZED and gate.
+The gate withdrew readiness and unmounted its one clone.
+Unmounting the checkout revealed the same empty ext4 directory observed through the parent bind.
+The guest account took ownership of the directory and its parent.
+The ancestors remained root-owned and writable only by root.
+The account renamed the directory and put it back with the same inode.
+
+The empty directory was no longer a Git repository.
+The released `doctor` stopped at `git rev-parse` there,
+and from a repository on ext4 it printed no ZFS route section.
+Codex used another repository on a disposable ZFS dataset.
+These were separate checks of the configured checkout path from that repository.
+
+- With the flag clear,
+  `boot-protection` reported `finding: immutable`.
+- With `chattr +i` on a root-owned directory in the account's home,
+  it reported `finding: owner` and named both user IDs.
+- With the account as owner and the flag set,
+  it passed.
+  The account could still write the parent.
+  Its `mv --no-target-directory` and `rmdir` each exited 1 with `Operation not permitted`.
+  The directory remained empty with its original inode.
 
 [doctor-95]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.95
 [bump-95]: https://github.com/Aquaticats/Monochromatic/actions/runs/49102467344
