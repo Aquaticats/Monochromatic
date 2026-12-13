@@ -386,14 +386,10 @@ pub fn install_rust_lockfiles(request: &InstallRequest) -> Result<InstallReport,
         // The stamp showed the lockfiles consistent, so no cargo call asks again; the policy check below still runs.
         if !request.known_consistent {
             // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-            // Typed binding: `stale: Vec<String>`.
-            let stale: Vec<String> = stale_roots(request)?;
+            let (stale, reason) = crate::install_stale_roots::check_lockfiles(request)?;
             if !stale.is_empty() {
-                // Macro `eprintln!`: builds or prints text (or a list) from a template.
-                eprintln!(
-                    "cargo-shadow: frozen install: {} stale lockfiles, nothing written",
-                    stale.len()
-                );
+                // Keep Cargo's diagnostic next to the failure, even when many checks failed.
+                eprintln!("{reason}");
                 // `Err(...)`: builds the success or the failure variant of a `Result`.
                 return Err(InstallError::Stale {
                     stale_dirs: stale,

@@ -391,9 +391,18 @@ pub(crate) fn sources_of(snapshots: &[LockSnapshot]) -> Vec<String> {
     return snapshots.iter().map(LockSnapshot::source_text).collect();
 }
 
-/// The crate roots whose lockfile is stale,
-/// found with read-only checks.
+/// The roots Cargo could not verify with a locked update.
+/// A check can also fail before it reaches the lockfile, for example on invalid configuration.
 pub fn stale_roots(request: &InstallRequest) -> Result<Vec<String>, InstallError> {
+    return Ok(check_lockfiles(request)?.0);
+}
+
+/// Keep every failed root, but only the first Cargo reply. A single bad configuration
+/// can give the same diagnostic in every workspace. No extra Cargo process is needed.
+/// The pair is like a TypeScript tuple of the paths and a message for the first path.
+pub(crate) fn check_lockfiles(
+    request: &InstallRequest,
+) -> Result<(Vec<String>, String), InstallError> {
     // What:     `let mut x` declares a variable that can be reassigned or changed; plain `let x` is a constant binding (TS `const`).
     // Why:      `stale` collects the crate roots found stale, one at a time, in the loop that follows.
     //
@@ -424,15 +433,26 @@ pub fn stale_roots(request: &InstallRequest) -> Result<Vec<String>, InstallError
     // // TS has one type for this: T[] / Set / Map / number
     // ```
     let mut stale: Vec<String> = Vec::new();
+    let mut reason = String::new();
     for crate_dir in request.crate_dirs {
         // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-        if is_stale(request, crate_dir)? {
+        let outcome = run_cargo(request, crate_dir, &CHECK_ARGS)?;
+        if !outcome.ok {
+            if stale.is_empty() {
+                let command = arguments_for(&CHECK_ARGS, request.offline).join(" ");
+                reason = format!("cargo-shadow: `cargo {command}` failed in {crate_dir}.");
+                let reply = outcome.output.trim();
+                if !reply.is_empty() {
+                    reason.push('\n');
+                    reason.push_str(reply);
+                }
+            }
             // `.clone()`: an independent owned copy.
             stale.push(crate_dir.clone());
         }
     }
     // `Ok(...)`: builds the success or the failure variant of a `Result`.
-    return Ok(stale);
+    return Ok((stale, reason));
 }
 
 /// What:

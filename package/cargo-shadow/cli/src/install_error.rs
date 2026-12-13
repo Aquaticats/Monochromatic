@@ -28,9 +28,9 @@ use crate::lockfile::UNSUPPORTED_REGISTRY_MARK;
 /// Why an install did not complete.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum InstallError {
-    /// A frozen install found stale lockfiles.
+    /// A frozen install could not verify these lockfiles.
     Stale {
-        /// The repo-relative crate roots whose lockfile is stale.
+        /// The repo-relative crate roots where Cargo rejected the locked check.
         stale_dirs: Vec<String>,
     },
     /// Cargo could not bring a crate's lockfile in line.
@@ -117,7 +117,7 @@ impl fmt::Display for InstallError {
                 // ```
                 writeln!(
                     formatter,
-                    "Frozen install failed: {} Cargo.lock file(s) are present but need an update to satisfy their manifests.",
+                    "Frozen install failed. Cargo could not verify the lockfile in {} workspace(s).",
                     stale_dirs.len() // What:     `expr?` is the propagation operator: if `expr` is `Err` (or `None`) the whole function returns that failure at once, otherwise the success value is unwrapped and used.
                                      // Why:      A failed write into the formatter ends the message at once and is reported to the caller of `fmt`.
                                      // Gotcha:   `?` only works in a function whose own return type is a `Result` (or `Option`) of a compatible kind.
@@ -136,12 +136,12 @@ impl fmt::Display for InstallError {
                 // Macro `writeln!`: builds or prints text (or a list) from a template.
                 writeln!(
                     formatter,
-                    "Nothing was written. Frozen is the default in CI, as in pnpm; `--locked` or `--frozen` on the cargo command asks for it too."
+                    "No lockfile was updated. Frozen is the default in CI. Both `--locked` and `--frozen` request it too."
                 )?;
                 // Macro `write!`: builds or prints text (or a list) from a template.
                 return write!(
                     formatter,
-                    "To update them, run `cargo check` (or `cargo-shadow install --no-frozen-lockfile`) outside CI and commit the Cargo.lock changes."
+                    "Check the Cargo error first. Fix any configuration or dependency access problem it names and retry. If the lockfile needs an update, run `cargo check` or `cargo-shadow install --no-frozen-lockfile` outside CI and commit the Cargo.lock changes."
                 );
             }
             InstallError::Cargo {
