@@ -16,6 +16,7 @@ use monochromatic_dependency_catalog::{
     TrustPolicy,
 };
 
+use crate::checks::CheckOutcome;
 use crate::constants::{
     LOCKFILE_NAME,
     MANIFEST_NAME,
@@ -32,7 +33,9 @@ use crate::policy::VersionRecord;
 use crate::registry::Registry;
 use crate::test_scratch::scratch;
 use crate::verify::{
+    BaseComparisonFailure,
     verify_added_since_base,
+    verify_added_since_base_outcome,
     verify_locked_entries,
 };
 
@@ -102,13 +105,84 @@ impl Registry for CountingRegistry {
     }
 }
 
-fn snapshot(version: &str) -> LockSnapshot {
+/// The lockfile text of one registry version.
+fn lockfile_text(
+    name: &str,
+    version: &str,
+) -> String {
+    return format!(
+        "version = 4\n\n[[package]]\nname = \"{name}\"\nversion = \"{version}\"\nsource = \"{REGISTRY}\"\n"
+    );
+}
+
+/// A snapshot of the lockfile at `crate_dir`, holding the registry version `name@version`.
+fn snapshot_holding(
+    crate_dir: &str,
+    name: &str,
+    version: &str,
+) -> LockSnapshot {
     return LockSnapshot {
-        crate_dir: "package/v/one".to_string(),
-        source: format!(
-            "version = 4\n\n[[package]]\nname = \"dep\"\nversion = \"{version}\"\nsource = \"{REGISTRY}\"\n"
-        ),
+        crate_dir: crate_dir.to_string(),
+        source: lockfile_text(name, version),
     };
+}
+
+fn snapshot(version: &str) -> LockSnapshot {
+    return snapshot_holding("package/v/one", "dep", version);
+}
+
+/// A registry that writes down every answer it is asked for,
+/// whichever of its five entry points asks,
+/// and answers as `CountingRegistry` does.
+/// Why:
+/// One counter that watches only the history cannot show that a check never started:
+/// the trust check warms the history cache first,
+/// and another entry point could be asked before that one.
+/// The names it was asked about also show which crates a probe covered.
+struct RecordingRegistry {
+    asked: RefCell<Vec<String>>,
+    answers: CountingRegistry,
+}
+
+impl Registry for RecordingRegistry {
+    fn pubtimes(
+        &self,
+        name: &str,
+    ) -> Result<BTreeMap<String, String>, RegistryError> {
+        self.asked.borrow_mut().push(format!("pubtimes:{name}"));
+        return self.answers.pubtimes(name);
+    }
+    fn yanked(
+        &self,
+        name: &str,
+    ) -> Result<BTreeSet<String>, RegistryError> {
+        self.asked.borrow_mut().push(format!("yanked:{name}"));
+        return self.answers.yanked(name);
+    }
+    fn history(
+        &self,
+        name: &str,
+        versions: &[String],
+    ) -> Result<Vec<VersionRecord>, RegistryError> {
+        self.asked.borrow_mut().push(format!("history:{name}"));
+        return self.answers.history(name, versions);
+    }
+    fn owners(
+        &self,
+        name: &str,
+    ) -> Result<BTreeSet<String>, RegistryError> {
+        self.asked.borrow_mut().push(format!("owners:{name}"));
+        return self.answers.owners(name);
+    }
+    fn prefetch(
+        &self,
+        names: &BTreeSet<String>,
+    ) -> Result<(), RegistryError> {
+        for name in names {
+            self.asked.borrow_mut().push(format!("prefetch:{name}"));
+        }
+        return self.answers.prefetch(names);
+    }
 }
 
 #[test]
@@ -569,4 +643,232 @@ fn since_the_base_the_release_age_is_checked_as_well_as_the_trust() {
     assert_eq!(problems.len(), 1, "{problems:?}");
     // Macro `assert!`: builds or prints text (or a list) from a template.
     assert!(problems[0].contains("minimumReleaseAge"), "{problems:?}");
+}
+
+/// The lockfiles the two controls below compare with the base:
+/// one root per crate,
+/// each holding one registry version at `1.0.1` under a name of its own,
+/// so a version that is new at one root is not new at another.
+/// Why:
+/// The comparison judges the union of every base lockfile,
+/// so one shared crate name in five roots would hide which root's answer made a version new,
+/// and these controls are about roots.
+fn current_lockfiles() -> Vec<LockSnapshot> {
+    return vec![
+        snapshot_holding("package/zulu/one", "dep-zulu", "1.0.1"),
+        snapshot_holding("package/alpha/one", "dep-alpha", "1.0.1"),
+        // The catalog root's relative path is the empty text.
+        snapshot_holding("", "dep-at-root", "1.0.1"),
+        snapshot_holding("package/mike/one", "dep-mike", "1.0.1"),
+        snapshot_holding("package/bravo/one", "dep-bravo", "1.0.1"),
+    ];
+}
+
+/// Says that the comparison read every crate root of `snapshots` once and read no other.
+/// Why:
+/// The reads are compared as a sorted list, not in the order they were asked,
+/// because a comparison that reads its base in parallel may ask in any order.
+/// A root read twice, a root left unread and a root the mixture does not hold all fail here.
+fn assert_every_root_read_once(
+    read_roots: &RefCell<Vec<String>>,
+    snapshots: &[LockSnapshot],
+) {
+    let mut read: Vec<String> = read_roots.borrow().clone();
+    read.sort();
+    let mut intended: Vec<String> = snapshots
+        .iter()
+        .map(|snapshot| return snapshot.crate_dir.clone())
+        .collect();
+    intended.sort();
+    assert_eq!(
+        read, intended,
+        "the comparison read the crate roots {read:?}, where the mixture holds {intended:?}"
+    );
+}
+
+/// A base whose reads give a mixture of answers is refused,
+/// and the refusal names only the crate roots whose reads did not answer,
+/// one line each,
+/// in the order the comparison was handed them.
+/// The roots whose reads answered,
+/// one holding the version the current lockfile holds and one holding no lockfile at all,
+/// are not diagnosed,
+/// and no registry check starts on a comparison read only in part.
+/// Why:
+/// The comparison reads the base's lockfiles, and in the work this control precedes it may read them in
+/// parallel:
+/// a line naming another root's crate root,
+/// a missing line,
+/// a line about a root whose read answered,
+/// and a registry finding against a base nobody finished reading are what a person must never see.
+/// The read order is not asserted, because a parallel read may ask in any order;
+/// the diagnosis order is, because that is the order a person reads.
+/// The owner chose the unreadable answer for a read that does not answer on 2026-12-11
+/// (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
+/// "Read the base lockfile only when Git can answer").
+#[test]
+fn a_base_whose_reads_mix_answers_diagnoses_only_the_unreadable_roots_in_request_order() {
+    let snapshots: Vec<LockSnapshot> = current_lockfiles();
+    let read_roots: RefCell<Vec<String>> = RefCell::new(Vec::new());
+    let registry: RecordingRegistry = RecordingRegistry {
+        asked: RefCell::new(Vec::new()),
+        answers: CountingRegistry {
+            lookups: Cell::new(0),
+        },
+    };
+
+    let failure: BaseComparisonFailure = verify_added_since_base_outcome(
+        &snapshots,
+        &|crate_dir| {
+            read_roots.borrow_mut().push(crate_dir.to_string());
+            return match crate_dir {
+                // The read did not answer, and this control is about the roots that say so.
+                "package/zulu/one" => LockBaseRead::Unreadable,
+                // The base holds this root's lockfile, and it holds the version the current one holds.
+                "package/alpha/one" => LockBaseRead::Text(lockfile_text("dep-alpha", "1.0.1")),
+                // The catalog root's read did not answer either.
+                "" => LockBaseRead::Unreadable,
+                // The base holds no lockfile at that root, so every version in the current one counts as new.
+                "package/mike/one" => LockBaseRead::Absent,
+                // The last read that did not answer.
+                "package/bravo/one" => LockBaseRead::Unreadable,
+                other => {
+                    panic!("the comparison read the crate root {other}, which the mixture does not hold")
+                }
+            };
+        },
+        &settings(),
+        &registry,
+        0,
+    )
+    .expect_err("a base whose three reads did not answer");
+
+    assert_every_root_read_once(&read_roots, &snapshots);
+
+    let diagnosed: String = match failure {
+        BaseComparisonFailure::Unreadable(text) => text,
+        BaseComparisonFailure::Versions(text) => panic!(
+            "a base whose reads did not answer is answered as a lockfile or registry failure, not as an unreadable base: {text}"
+        ),
+    };
+
+    // The crate roots whose reads did not answer, in the order the comparison was handed them.
+    // The catalog root is named `.` as a person reads it, though its relative path is the empty text.
+    let expected: [&str; 3] = [
+        "package/zulu/one",
+        CATALOG_ROOT_CRATE_DIR,
+        "package/bravo/one",
+    ];
+    let lines: Vec<&str> = diagnosed.lines().collect();
+    assert_eq!(
+        lines.len(),
+        expected.len(),
+        "the refusal does not carry one line per crate root whose read did not answer: {diagnosed}"
+    );
+    for (line, crate_root) in lines.iter().copied().zip(expected) {
+        assert!(
+            line.contains(&format!(
+                "for the crate root {crate_root}, so no version new since the base"
+            )),
+            "the refusal does not name the crate root {crate_root}: {line}"
+        );
+    }
+
+    // A root whose read answered is not diagnosed, in either of its two answers.
+    for answered in ["package/alpha/one", "package/mike/one"] {
+        assert!(
+            !diagnosed.contains(answered),
+            "the refusal diagnoses the crate root {answered}, whose read of the base answered: {diagnosed}"
+        );
+    }
+
+    // What: every answer the registry was asked for, whichever of its entry points asked.
+    // Why: a check that starts asks the registry something before a finding exists,
+    // so a refusal that checks nothing asks it nothing.
+    let asked: Vec<String> = registry.asked.borrow().clone();
+    assert!(
+        asked.is_empty(),
+        "a registry check started on a comparison whose base was read only in part: {asked:?}"
+    );
+}
+
+/// The same mixture with every read answered:
+/// the registry is asked about exactly the crates whose locked version no base lockfile holds,
+/// its findings name each of them,
+/// and the versions two base lockfiles hold cost no lookup.
+/// Why:
+/// A refusal over an unreadable base must not read as the mixture reaching no registry check by itself:
+/// the catalog root at the empty relative path,
+/// one absent lockfile and the lockfiles new since the base all reach the registry here,
+/// so the refusal above can come only from the reads that did not answer.
+#[test]
+fn a_base_whose_reads_all_answer_probes_the_registry_for_the_versions_new_since_it() {
+    let snapshots: Vec<LockSnapshot> = current_lockfiles();
+    let read_roots: RefCell<Vec<String>> = RefCell::new(Vec::new());
+    let registry: RecordingRegistry = RecordingRegistry {
+        asked: RefCell::new(Vec::new()),
+        answers: CountingRegistry {
+            lookups: Cell::new(0),
+        },
+    };
+
+    let outcome: CheckOutcome = verify_added_since_base_outcome(
+        &snapshots,
+        &|crate_dir| {
+            read_roots.borrow_mut().push(crate_dir.to_string());
+            return match crate_dir {
+                // The base holds this root's lockfile at an older version, so the current one is new here.
+                "package/zulu/one" => LockBaseRead::Text(lockfile_text("dep-zulu", "1.0.0")),
+                // The base holds the version the current lockfile holds, so nothing is new here.
+                "package/alpha/one" => LockBaseRead::Text(lockfile_text("dep-alpha", "1.0.1")),
+                // The catalog root's lockfile is newer than the base's, so its version is new as well.
+                "" => LockBaseRead::Text(lockfile_text("dep-at-root", "1.0.0")),
+                // The base holds no lockfile at that root, and every version then counts as new.
+                "package/mike/one" => LockBaseRead::Absent,
+                // The base holds this version, so nothing is new here.
+                "package/bravo/one" => LockBaseRead::Text(lockfile_text("dep-bravo", "1.0.1")),
+                other => {
+                    panic!("the comparison read the crate root {other}, which the mixture does not hold")
+                }
+            };
+        },
+        &settings(),
+        &registry,
+        0,
+    )
+    .expect("every read of the base answered");
+
+    assert_every_root_read_once(&read_roots, &snapshots);
+
+    // The crates whose locked version no base lockfile holds:
+    // the one whose base holds an older version, the one at the catalog root,
+    // and the one whose base holds no lockfile.
+    let new_since_base: [&str; 3] = ["dep-at-root", "dep-mike", "dep-zulu"];
+    let mut looked_up: Vec<String> = registry
+        .asked
+        .borrow()
+        .iter()
+        .filter_map(|entry| return entry.strip_prefix("history:").map(str::to_string))
+        .collect();
+    looked_up.sort();
+    assert_eq!(
+        looked_up, new_since_base,
+        "the registry was asked about the crates {looked_up:?}, where the versions new since the base belong to {new_since_base:?}"
+    );
+
+    assert_eq!(
+        outcome.problems.len(),
+        new_since_base.len(),
+        "the check found {:?}, where one version per crate is new since the base",
+        outcome.problems
+    );
+    for crate_name in new_since_base {
+        assert!(
+            outcome.problems.iter().any(|problem| {
+                return problem.contains(&format!("{crate_name}@1.0.1 has trust level 1"));
+            }),
+            "no finding names {crate_name}@1.0.1, which is new since the base: {:?}",
+            outcome.problems
+        );
+    }
 }
