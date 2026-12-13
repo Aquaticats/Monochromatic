@@ -5387,3 +5387,52 @@ reloaded and verified enforce mode.
 The installed configuration still parsed and event `324010` confirmed the preview read was denied again.
 No persistent exception remains.
 Owner review is open.
+
+## Launching the default terminal with KDE at 2026-12-13T09:24:14-05:00
+
+Codex exercised [the Konsole override](konsole-launches-with-odytty-as-default.md) through `kstart`.
+Even when `kstart --application org.kde.konsole` returned zero, the terminal probe never started.
+In `/var/log/audit/audit.log`, event `325763` recorded an execution denial on the resolved `index.mjs`.
+Allowing that file reached the terminal probe, but a Winetricks version probe still produced no warning.
+Event `325832` recorded the separate `terminal-warning.ts` execution denial.
+
+The previously absent `/etc/apparmor.d/local/kstart` now contains the following root-owned override.
+The `owner` condition requires the launcher and its caller to have the same file ownership ID.
+As with the system executable rule in `/etc/apparmor.d/kstart`,
+`pux` requests a matching profile and falls back to unconfined execution if none attaches.
+Only the named entry points get this permission.
+
+```apparmor
+# /etc/apparmor.d/local/kstart
+# KDE launches the default terminal and its diagnostic through these account links.
+owner @{HOME}/.local/bin/.terminal-launches/{index.mjs,terminal-warning.ts} rpux,
+```
+
+The test also needed its own KDE cache outside the desktop's usual directories.
+Events `325708` and `325710` recorded the denied configuration read and cache lock creation.
+The following temporary lines made that fixture usable and were removed after the checks.
+
+```apparmor
+# /etc/apparmor.d/local/kbuildsycoca
+owner @{HOME}/temp/agent/konsole-launch-trace-2026-12-13/trial/cache/{ksycoca*,#@{int}} rwlk,
+owner @{HOME}/temp/agent/konsole-launch-trace-2026-12-13/trial/.local/share/applications/{,*.desktop} r,
+owner @{HOME}/temp/agent/konsole-launch-trace-2026-12-13/trial/.config/{kdeglobals,menus/,menus/**} r,
+
+# /etc/apparmor.d/local/kstart
+owner @{HOME}/temp/agent/konsole-launch-trace-2026-12-13/trial/cache/ksycoca* r,
+owner @{HOME}/temp/agent/konsole-launch-trace-2026-12-13/trial/.local/share/applications/{,*.desktop} r,
+owner @{HOME}/temp/agent/konsole-launch-trace-2026-12-13/trial/.config/kdeglobals r,
+```
+
+The cache-disabled dry parse emitted `Failed to create cache: kbuildsycoca` and `Failed to create cache: kstart`.
+Reloading each changed parent profile with `apparmor_parser --replace --skip-read-cache --write-cache --show-cache`
+reported `Wrote cache`.
+Both profiles remain in enforce mode.
+In the private session the old desktop identifier reached the OdyTTY probe.
+Winetricks printed its version and the warning reached stderr, the notification collector and the private log.
+After the test permissions were removed, a direct `kstart` invocation of `/usr/bin/konsole`
+still produced a blocked record with the test argument redacted.
+
+When removing one of these launchers, remove its name from the local override as well.
+When neither remains, remove the override if unchanged and reload `/etc/apparmor.d/kstart` with the same options.
+Owner review remains open.

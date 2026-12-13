@@ -199,6 +199,10 @@ in `/usr/share/applications/io.unfinished_works.odytty.desktop:15,19`.
   The former `NewTab` action cannot guarantee a tab in an existing window.
   The disabled Konsole shortcut stays disabled.
 
+KDE's `kstart` needed a [local AppArmor rule](cachyos-apparmor-enforcement-workload-tuning.md)
+for the two installed entry points.
+The `kstart` profile remains in enforce mode.
+
 ```zig
 // Shelly.Notifications.Zig/src/services/app_runner.zig:149,178 (excerpts)
 config.TerminalForUpdate,
@@ -349,16 +353,20 @@ mise run //package/terminal-exec/cli:lint
   Under nested KWin the packaged OdyTTY ran a harmless updater substitute from a copied desktop entry.
   That substitute identified `/usr/bin/odytty` as its parent.
   No system update ran.
-- A private notification collector received all eighteen expected calls.
+- A private notification collector received all 18 expected calls.
   Each Konsole path and each application shadow was invoked twice.
   The other cases used an unusable state path, a non-private log, a symlink or closed stderr.
-  A stand-in behind each application wrapper received the original arguments, including spaces, quotes and empty values.
+  A stand-in behind each application wrapper received the original arguments,
+  including spaces, quotes and empty values.
   The blocked command never created its marker.
   Version or help invocations through copies of the desktop entries also reached all four graphical applications.
 - The argument and record checks passed.
   Bypassing sanitization in a test copy caused the serialized-record test to fail.
   Removing `O_NOFOLLOW` caused the symlink check to fail.
   An isolated process with user ID zero ignored the untrusted home and state overrides.
+- In a private KDE session, `kstart --application org.kde.konsole` reached the OdyTTY probe without a blocked request.
+  A Winetricks version check through `kstart` reached the real program and produced both warnings and a log entry.
+  An absolute `/usr/bin/konsole` launch through `kstart` was blocked and the high-entropy argument was redacted.
 - Double Commander, Kate and Shelly command templates were exercised with a terminal probe.
   Qt found the account service menu first.
   A filename containing spaces and shell punctuation reached the probe as one argument after `--hold -e`.
@@ -371,6 +379,8 @@ mise run //package/terminal-exec/cli:lint
 - All ten package suites reported passing cases, including the KDE selection and caught-error logging tests.
   The type check passed and the linter reported `Found 0 warnings and 0 errors.`
   The separate `preference` check still reported `project-not-found` for the existing `task.ts`.
+  After test cleanup changed to `mkdtempDisposable` in `52e03e015b`,
+  a fresh package run left an empty test directory and reproduced the installed launcher byte for byte.
 
 ### Failure cases and limits
 
@@ -452,6 +462,8 @@ sha256sum --check .local/state/konsole-launches/installed.sha256
   The hidden bundle can be removed once no links reference it.
   Removing the dispatcher can bring back the original GIO fallback.
   Keep it to retain default-terminal routing after the diagnostic ends.
+- For every removed launcher, remove its resolved filename from `/etc/apparmor.d/local/kstart`.
+  Follow the [AppArmor recovery steps](cachyos-apparmor-enforcement-workload-tuning.md) to reload the profile.
 
 [shelly]: https://github.com/Seafoam-Labs/Shelly-ALPM/blob/58e2ded572bd0db1774578d287e6232313527679/Shelly.Notifications.Zig/src/services/app_runner.zig?plain=1#L141-L178
 [kio]: https://github.com/KDE/kio/blob/4a93c0a703bd132da1628b73c22f4a5a08ae988f/src/widgets/kfileitemactions.cpp?plain=1#L939-L965
