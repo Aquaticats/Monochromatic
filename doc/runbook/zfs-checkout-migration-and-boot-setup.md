@@ -1,16 +1,14 @@
 # Move the checkout onto its own dataset and install the boot route
 
-Status:
-written by plan step 19's build-ahead round on 2026-11-25,
-run in a throwaway guest on 2026-11-27 by that step's own round
-(`package/git-policy/cli/e2e/zfs-step-19-guest.ts`,
-`migration`),
-corrected where that run showed a step that could not work as written,
-not approved,
-not final.
-The five corrections are marked **Corrected 2026-11-27** beside the step they change,
-and each names what the guest did rather than what the page assumed.
-Nothing in this page has been applied to this machine.
+Codex verified the [checkout switch and recovery][covered-checkout] in disposable guests
+at 2026-12-13T16:48:07+00:00 with the published Git `0.6.1-alpha.97`.
+The workstation still needs a maintenance window.
+The instructions remain open for review.
+The rehearsals started on 2026-11-27 with the `migration` step in
+`package/git-policy/cli/e2e/zfs-step-19-guest.ts`.
+
+[covered-checkout]: ../troubleshooting/git-zfs-migration-leaves-the-original-checkout-writable-while-unmounted.md
+
 Every act here is the agent's to run,
 on the owner's answers of two records:
 `doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`,
@@ -87,8 +85,7 @@ Repeat them during the maintenance window.
   The checkout and all 28 linked worktrees were on the home dataset.
   The encryption key was available.
   The [module version check][versions] returned userspace `2.4.4-1` and running module `2.4.5-1`.
-- The installed `0.6.1-alpha.97` doctor exited zero but said
-  `zfs route: no check could be answered`.
+- Git `0.6.1-alpha.97` doctor exited zero with `zfs route: no check could be answered`.
   The checkout dataset,
   clone container,
   configuration,
@@ -147,26 +144,45 @@ Include the mount drop-in and the enabled units.
 Record the loaded service dependencies.
 Keep these copies outside the trees being switched for use during rollback.
 
-Run every step below as root,
-in one session,
-with no other session working in the checkout.
-Every Claude Code and Pi session works inside the checkout this page moves,
-and for that reason the owner closes each session,
-the agent confirms that no process holds the checkout,
-and runs it then;
-the host-setup commands run as `sudo --non-interactive`,
-each logged with its output and its undo,
-in the record's section "Two answers of 2026-12-07".
+Start outside the checkout as the account that owns it.
+Keep a single Bash session for the paths and checks.
+Use `sudo --non-interactive` for privileged operations.
+Record each command,
+its output and how to undo it outside both trees.
+Run Git as the checkout account so repository configuration and hooks never run as root.
+The owner closes all sessions working inside the checkout,
+including linked worktrees.
+The agent checks for holders before starting and again before switching.
+The [host setup decision][who] records the division of work.
 
-1.  Confirm no process holds the checkout:
+[who]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
+
+1.  Confirm no process holds the checkout.
 
     ```bash
-    sudo lsof +D /home/user/Monochromatic > /dev/null && echo 'a process holds the checkout'
+    # doc/runbook/zfs-checkout-migration-and-boot-setup.md
+    cd -- "$HOME"
+    set -euo pipefail
+    checkout="$HOME/Monochromatic"
+    stage=/mnt/checkout-migration
+    home_dataset=zpcachyos/ROOT/cos/home
+    dataset="$home_dataset/monochromatic-git-checkout"
+    test -d "$checkout"
+    test ! -L "$checkout"
+    test "$(findmnt --noheadings --output SOURCE --target "$checkout")" = "$home_dataset"
+    test ! -e "$stage"
+    test ! -L "$stage"
+    sudo --non-interactive --validate
+    sudo --non-interactive lsof +D "$checkout" || test "$?" = 1
     ```
 
-    Expect no output.
-    A holder is a session to end first,
-    not a file to force.
+    Inspect the output.
+    Stop for any holder or warning,
+    including an unreadable path or a failed privilege check.
+    Exit 1 can mean an empty selection or an error.
+    Never rely on the exit code alone.
+    If the paths differ from this installation,
+    reconcile them with the saved checkout record before proceeding.
 
 2.  Record what is there,
     before anything moves:
@@ -215,8 +231,8 @@ in the record's section "Two answers of 2026-12-07".
 4.  Take a recoverable backup and prove it:
 
     ```bash
-    sudo zfs snapshot "zpcachyos/ROOT/cos/home@before-checkout-migration-$(date --iso-8601=date)"
-    sudo zfs list -H -o name,used,refer -t snapshot -r zpcachyos/ROOT/cos/home
+    sudo --non-interactive zfs snapshot "$home_dataset@before-checkout-migration-$(date --iso-8601=date)"
+    sudo --non-interactive zfs list -H -o name,used,refer -t snapshot -r "$home_dataset"
     ```
 
     **Corrected 2026-11-27:**
@@ -238,31 +254,28 @@ in the record's section "Two answers of 2026-12-07".
 
 ## Create the two datasets
 
-The checkout dataset mounts at the checkout path itself.
-The container is unmounted,
-`mountpoint=legacy`,
-`canmount=off`,
-`setuid=off` and `devices=off`,
-and every clone inherits `mountpoint=legacy` from it.
+Create the checkout dataset once at the unused staging path.
+Keep `canmount=noauto` until the empty directory is protected.
+The explicit mount supplies the destination for the copy.
+The unmounted container supplies `mountpoint=legacy` to its clones.
 
 ```bash
-sudo zfs create -o mountpoint=/mnt/checkout-migration \
-  -o snapdir=disabled zpcachyos/ROOT/cos/home/monochromatic-git-checkout
-sudo zfs create -o mountpoint=legacy -o canmount=off \
-  -o setuid=off -o devices=off \
-  -o snapdir=disabled zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets
+# doc/runbook/zfs-checkout-migration-and-boot-setup.md
+sudo --non-interactive zfs create -o canmount=noauto -o mountpoint="$stage" -o snapdir=disabled "$dataset"
+sudo --non-interactive zfs mount "$dataset"
+test "$(findmnt --noheadings --output SOURCE --mountpoint "$stage")" = "$dataset"
+sudo --non-interactive zfs create -o mountpoint=legacy -o canmount=off \
+  -o setuid=off -o devices=off -o snapdir=disabled "$home_dataset/monochromatic-git-worktree-clone-datasets"
 ```
 
-**Corrected 2026-11-27:**
-the checkout dataset was made with `-o mountpoint=<the checkout path>`,
-which mounts it over the very tree the next section has to read,
-and "Copy the checkout" then created the same dataset a second time at a temporary mount point,
-which answers `cannot create ...: dataset already exists` and stops the page.
-The dataset is made once,
-at the staging mount point the copy and verify steps use,
-and the mountpoint moves in "Switch the mounts at the same path".
-A person whose `/mnt/checkout-migration` is already a mount picks another
-temporary folder there and uses that name throughout.
+The 2026-11-27 rehearsal showed that mounting the copy at the final path hides the source
+and trying to create the same dataset again fails.
+On 2026-12-13 a guest service reload also reattached a nested dataset with `canmount=on`.
+Record the nested dataset properties,
+arrange `noauto` as described in **Preserve nested mounts separately**,
+detach them and repeat the complete mount inventory before copying.
+Stop unless the checkout and its descendants are free of mounts.
+Restore the original properties on rollback.
 
 `snapdir=disabled` is the project's answer of 2026-11-23
 (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
@@ -282,84 +295,139 @@ so both datasets carry it before the account's next mount of either.
 
 ## Copy the checkout
 
-The source is the home dataset's folder at the checkout path while the checkout dataset is unmounted,
-so the copy is one dataset's tree into another.
-It preserves ownership,
-permissions,
-times,
-hard links,
-ACLs and extended attributes:
-
-The destination cannot be mounted at the checkout path yet:
-the copy still reads that path,
-so the dataset is made once at a temporary mount point,
-filled there,
-verified there,
-and switched to the checkout path only after the checks pass.
-The temporary mount point is the operator's choice and the only value this page leaves to them:
+Copy the contents,
+including ignored files,
+links,
+access lists and extended attributes,
+to the mounted staging dataset.
+Keep nested mounts out of the copy.
+Use the verified paths from **Before anything**.
 
 ```bash
-sudo rsync --archive --hard-links --acls --xattrs --numeric-ids --one-file-system --sparse \
-  /home/user/Monochromatic/ /mnt/checkout-migration/
+# doc/runbook/zfs-checkout-migration-and-boot-setup.md
+test "$(findmnt --noheadings --output SOURCE --mountpoint "$stage")" = "$dataset"
+copy_options=(--archive --hard-links --acls --xattrs --numeric-ids --one-file-system --sparse)
+sudo --non-interactive rsync "${copy_options[@]}" "$checkout/" "$stage/"
 ```
-
-**Corrected 2026-11-27:**
-the `zfs create` at the head of this block made the dataset a second time,
-and the previous section now makes it once.
-
-`--one-file-system` keeps the nested dataset's contents out of the copy,
-which is what the design asks.
-A copy that crossed into it would either duplicate the dataset's bytes or write into its mount.
 
 ## Verify before the switch
 
-Every check reads the destination and changes nothing.
-A check that fails stops the migration here,
-with the source still in place.
+Keep the original in place on any error.
+Check the complete copy for differences in either direction.
+Use `--delete` only together with `--dry-run` in this check.
+An extra file on the copy must appear in the report and must be investigated.
 
 ```bash
-sudo git -C /mnt/checkout-migration fsck --no-progress --connectivity-only
-sudo git -C /mnt/checkout-migration status --porcelain=v1 --untracked-files=all --ignored=matching
-sudo git -C /mnt/checkout-migration worktree list --porcelain
+# doc/runbook/zfs-checkout-migration-and-boot-setup.md
+changes=$(sudo --non-interactive rsync "${copy_options[@]}" --dry-run --checksum \
+  --itemize-changes --delete "$checkout/" "$stage/")
+printf '%s\n' "$changes"
+test -z "$changes"
+/usr/bin/git --no-optional-locks -C "$stage" fsck --no-progress --connectivity-only
+for tree in "$checkout" "$stage"; do
+  /usr/bin/git --no-optional-locks -C "$tree" status --porcelain=v1 --untracked-files=all --ignored=matching
+  /usr/bin/git --no-optional-locks -C "$tree" worktree list --porcelain
+done
 ```
 
-Compare the `status` output with the same command run in the source before the copy,
-and every linked worktree's pointer and back-link with the `worktree list` recorded above.
-The design's sentence is that the Git object database,
-tracked,
-untracked and eligible ignored state,
-and each linked pointer and back-link are verified;
-these three commands are the reading of it,
-and their output is the evidence a person keeps.
+Compare status output and every worktree entry.
+Only the main checkout's path can differ.
+The absolute pointers of linked worktrees must continue to name the final checkout.
+Verify each linked `.git` file and the corresponding `.git/worktrees/<name>/gitdir` against the source.
+Never repair the staging copy to point at the temporary location.
+An equal Git status alone misses changes to ignored data.
 
 ## Switch the mounts at the same path
 
-Nothing but the two mounts changes,
-because the path stays the same:
-no consumer rewrite and no Git repair is needed solely for the move.
+1.  Prepare a root-only recovery directory on the same home dataset,
+    outside the account's home.
+    Save its printed path in the maintenance record.
+    The new empty directory must match the verified owner,
+    group and mode of the checkout.
+    On this workstation at 2026-12-13T16:49:13+00:00 they matched the account,
+    its primary group and `0755` with no additional access list.
+    Stop on any difference or extra access entry.
 
-```bash
-sudo zfs set mountpoint=/home/user/Monochromatic zpcachyos/ROOT/cos/home/monochromatic-git-checkout
-sudo zfs mount zpcachyos/ROOT/cos/home/monochromatic-git-checkout
-sudo mount --make-rprivate /home/user/Monochromatic
-```
+    ```bash
+    # doc/runbook/zfs-checkout-migration-and-boot-setup.md
+    test "$(findmnt --noheadings --output SOURCE --target /home)" = "$home_dataset"
+    test "$(stat --format='%u:%g:%a' "$checkout")" = "$(id --user):$(id --group):755"
+    getfacl --absolute-names --numeric "$checkout" /home
+    recovery=$(sudo --non-interactive mktemp --directory --tmpdir=/home .checkout-recovery.XXXXXXXXXX)
+    printf 'Recovery directory %s\n' "$recovery"
+    original="$recovery/original"
+    test "$(stat --format='%u:%g:%a' "$recovery")" = 0:0:700
+    sudo --non-interactive install --directory --mode=0755 --owner="$(id --user)" \
+      --group="$(id --group)" "$original"
+    identity='%d:%i:%u:%g:%a'
+    stat --format="$identity" "$checkout" | sudo --non-interactive tee "$recovery/before"
+    sudo --non-interactive stat --format="$identity" "$original" | sudo --non-interactive tee "$recovery/empty"
+    sudo --non-interactive getfacl --absolute-names --numeric "$recovery" "$original"
+    test "$(stat --format=%d "$checkout")" = "$(stat --format=%d "$recovery")"
+    ```
 
-**Corrected 2026-11-27:**
-the `sudo umount /home/user/Monochromatic` this block began with answers `not mounted` and stops a run under `set -e`:
-the tree being replaced is a folder of the home dataset,
-and only the dataset the two `zfs` lines mount is a mount of its own.
-Its folders stay where they are and the new dataset hides them,
-which is what the covered entry below is set on.
-The `mount --make-rprivate` line is here because a mount made by hand comes up shared:
-until the boot units exist nothing else makes the checkout private.
+2.  Repeat the holder and mount inventory checks in **Before anything**.
+    Unmount only the verified staging dataset.
+    Exchange the empty directory and the original atomically.
+    This requires `mv --exchange --no-copy --no-target-directory`,
+    exercised on the workstation with GNU coreutils `9.12`.
+    The source is an ordinary folder on the home dataset.
+    Never unmount the entire home dataset.
 
-The checkout's own mount is `shared` on this host's home dataset until the boot unit makes it private,
-and a mount made by hand comes up shared again.
-That is what the propagation unit and the boot unit's first act exist for;
-they are installed below,
-and until then a clone attached under a shared checkout is copied into every other mount namespace.
+    ```bash
+    # doc/runbook/zfs-checkout-migration-and-boot-setup.md
+    test "$(findmnt --noheadings --output SOURCE --mountpoint "$stage")" = "$dataset"
+    test "$(zfs get -H -o value canmount "$dataset")" = noauto
+    sudo --non-interactive zfs unmount "$dataset"
+    sudo --non-interactive mv --exchange --no-copy --no-target-directory -- "$original" "$checkout"
+    ```
 
-Reopen the watches and the sessions the move stopped only after the checks pass.
+3.  Verify both directories and protect the empty one.
+    Stop on a different device,
+    inode,
+    owner,
+    group or mode.
+    Check the immutable `i` in the attribute field.
+    The [guest reproduction][covered-checkout] shows why setting this flag on the old populated directory fails.
+
+    ```bash
+    # doc/runbook/zfs-checkout-migration-and-boot-setup.md
+    before=$(sudo --non-interactive cat "$recovery/before")
+    empty=$(sudo --non-interactive cat "$recovery/empty")
+    test "$(findmnt --noheadings --output SOURCE --target "$checkout")" = "$home_dataset"
+    test "$(stat --format="$identity" "$checkout")" = "$empty"
+    test "$(sudo --non-interactive stat --format="$identity" "$original")" = "$before"
+    contents=$(sudo --non-interactive find "$checkout" -mindepth 1 -maxdepth 1 -printf x -quit)
+    test -z "$contents"
+    sudo --non-interactive chattr +i "$checkout"
+    sudo --non-interactive lsattr -d "$checkout" | grep --extended-regexp '^[^ ]*i'
+    ```
+
+4.  Move the mount point while the dataset is unmounted and still requires an explicit mount.
+    Attach it once and make it private before allowing normal mounts.
+    Changing the mount point of an already mounted dataset can mount it at the new location automatically.
+    A second `zfs mount` then fails with `filesystem already mounted`.
+
+    ```bash
+    # doc/runbook/zfs-checkout-migration-and-boot-setup.md
+    sudo --non-interactive zfs set mountpoint="$checkout" "$dataset"
+    test "$(zfs get -H -o value mounted "$dataset")" = no
+    sudo --non-interactive zfs mount "$dataset"
+    sudo --non-interactive mount --make-rprivate "$checkout"
+    sudo --non-interactive zfs set canmount=on "$dataset"
+    test "$(findmnt --noheadings --output SOURCE --mountpoint "$checkout")" = "$dataset"
+    test "$(findmnt --noheadings --output PROPAGATION --mountpoint "$checkout")" = private
+    /usr/bin/git --no-optional-locks -C "$checkout" worktree list --porcelain
+    ```
+
+Repeat status,
+registration and linked worktree checks at their normal paths.
+A shared mount would propagate clone attachments into other namespaces.
+Keep sessions closed until the root configuration,
+backup policy,
+nested mounts and boot checks pass.
+Keep the original,
+the snapshot and the recorded identities until the switch is verified.
 
 ## Roll back, if a check fails
 
@@ -387,30 +455,53 @@ A clean Git status cannot rule out [a stale boot service][stale-boot].
 
 [stale-boot]: ../../package/git-policy/cli/doc/when-systemd-keeps-the-migration-path-after-rollback.md
 
-Only discard a verified disposable copy.
-The guest rehearsal did so while the original checkout and its backup were still present.
+An exchange is its own inverse.
+After an interruption,
+identify both directories before deciding which action is left.
+If the original is already at the checkout path,
+leave it there.
+If either identity is unproved,
+stop and keep both trees.
+After a reboot a device number may have changed.
+Never accept a different identity on the strength of an inode alone.
+
+For a completed switch with the new dataset still mounted,
+detach the nested mounts first.
+Keep the copy for recovery.
+The staging path must be unused and empty if it exists.
+Check that `recovery` and the saved paths still name the run's root-only directory on the home dataset.
 
 ```bash
-sudo zfs unmount /home/user/Monochromatic
-sudo zfs set mountpoint=/mnt/checkout-migration zpcachyos/ROOT/cos/home/monochromatic-git-checkout
-sudo zfs destroy zpcachyos/ROOT/cos/home/monochromatic-git-checkout
-sudo chattr -i /home/user/Monochromatic
+# doc/runbook/zfs-checkout-migration-and-boot-setup.md
+test "$(findmnt --noheadings --output SOURCE --mountpoint "$checkout")" = "$dataset"
+sudo --non-interactive zfs set canmount=noauto "$dataset"
+sudo --non-interactive zfs unmount "$dataset"
+test "$(findmnt --noheadings --output SOURCE --target "$checkout")" = "$home_dataset"
+test "$(stat --format="$identity" "$checkout")" = "$(sudo --non-interactive cat "$recovery/empty")"
+saved=$(sudo --non-interactive stat --format="$identity" "$original")
+test "$saved" = "$(sudo --non-interactive cat "$recovery/before")"
+contents=$(sudo --non-interactive find "$checkout" -mindepth 1 -maxdepth 1 -printf x -quit)
+test -z "$contents"
+sudo --non-interactive zfs set mountpoint="$stage" "$dataset"
+test "$(zfs get -H -o value mounted "$dataset")" = no
+sudo --non-interactive chattr -i "$checkout"
+sudo --non-interactive mv --exchange --no-copy --no-target-directory -- "$original" "$checkout"
+test "$(stat --format="$identity" "$checkout")" = "$saved"
+parked=$(sudo --non-interactive stat --format="$identity" "$original")
+test "$parked" = "$(sudo --non-interactive cat "$recovery/empty")"
+/usr/bin/git --no-optional-locks -C "$checkout" worktree list --porcelain
 ```
 
-**Corrected 2026-11-27:**
-three things in this block could not do what they say.
-The `umount` named a path that is not a mount,
-the `zfs mount` of the home dataset answers `filesystem already mounted`
-because that dataset was never unmounted,
-and the covered entry keeps the immutable flag the section below sets,
-so a person who rolled back found the folder they had to fill again was unchanged only because it was still flagged.
-The guest unmounted the dataset by its checkout path.
-The `chattr -i` is the flag's own removal,
-which a person runs before the path may be used as a folder again.
-
-A rollback of the home dataset itself to the pre-migration snapshot is the last resort.
-It removes the immutable flag the next section sets,
-so the protection is verified again after it.
+Compare the original worktrees,
+edits and backups with the saved evidence.
+Restore the original nested mounts and verify their contents.
+To inspect post-switch work,
+mount the retained dataset at staging with `sudo --non-interactive zfs mount -o ro "$dataset"`.
+Verify the source with `findmnt --mountpoint "$stage"`.
+Preserve any work that exists only there.
+Unmount it with `sudo --non-interactive zfs unmount "$dataset"`.
+Leave `canmount=noauto`.
+Do not destroy either tree or roll back the entire home dataset to undo a checkout switch.
 
 ## Protect the covered entry
 
