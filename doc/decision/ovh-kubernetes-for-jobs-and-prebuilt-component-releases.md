@@ -531,6 +531,35 @@ The provider's invoice determines the charge.
 
 [guest-results-86]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
 
+## Check bounded Git lock record reads at 2026-12-13T03:07:11+00:00
+
+Codex used one `c3-32` in the existing free BHS5 cluster from 2026-12-13T02:42:20.196+00:00.
+The worker reused dependencies between changes to the reader and writer.
+It ran a [control for a conflicting lock][conflicting-holder] without its guard,
+observed the expected failure and restored the guard.
+
+- One selection included controls that use trace or namespace access.
+  Those ran on the workstation.
+  The workstation also ran the snapshot control on Btrfs.
+- The first build of the folder check specified a target outside the directory the build task reserves for fresh output.
+  The task refused it.
+  With the build directory set for that task,
+  the worker built `813889af86`,
+  passed all 670 selected tests and finished both Clippy configurations.
+  This selection left 11,716 tests out.
+- The job succeeded.
+  Codex verified the namespace identity,
+  observed its removal and found no other workloads on the node.
+  OVH accepted deletion of the pool at 2026-12-13T03:06:11.188+00:00
+  and reported zero nodes and zero pools at 2026-12-13T03:07:11.954+00:00.
+  Codex removed the temporary credentials and pool records and verified their absence.
+
+The 1,491.758 second interval at CAD 0.68164 per hour gives an upper estimate of CAD 0.2825.
+The running estimate is CAD 11.7028 before tax.
+The provider's invoice determines the charge.
+
+[conflicting-holder]: ../troubleshooting/git-lock-record-cleanup-stays-on-the-same-files.md
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
