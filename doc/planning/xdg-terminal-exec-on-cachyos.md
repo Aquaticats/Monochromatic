@@ -83,11 +83,11 @@ The reference script's `--print-id` and `--print-cmd` options can start the supp
 
 Revisit the second option if a real caller can reach `/usr/bin` but misses the account launcher.
 A requirement to force a single desktop ID independently of Plasma would change the ranking.
-The [CachyOS package history][history] explains why the command was missing after migration.
+The [CachyOS package history][kde] explains why the command was missing after migration.
 
 [arch]: https://archlinux.org/packages/extra/any/xdg-terminal-exec/#:~:text=Proposal%20for%20XDG%20Default%20Terminal%20Execution%20Specification
 [account]: ../../package/terminal-exec/cli/README.md#gio-desktop-launches-on-linux
 [hello]: ../troubleshooting/konsole-launches-with-odytty-as-default.md#a-separate-terminal-choice-inside-cachyos-hello
 [readme]: https://github.com/CachyOS/cachy-update/blob/e9a6386e4971f0a85a17dac3ec021190439f23d8/README.md?plain=1#L223-L229
 [probe]: ../troubleshooting/glib-terminal-true-ignores-kde-default.md#verify-both-the-lookup-and-the-selected-terminal
-[history]: ../troubleshooting/glib-terminal-true-ignores-kde-default.md#why-this-plasma-installation-omitted-the-package
+[kde]: ../troubleshooting/glib-terminal-true-ignores-kde-default.md#why-this-plasma-installation-omitted-the-package
