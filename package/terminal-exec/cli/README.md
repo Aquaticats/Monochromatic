@@ -77,6 +77,56 @@ for the updater and terminals and checks whether a change in KDE changes the ter
 
 [gio]: ../../../doc/troubleshooting/glib-terminal-true-ignores-kde-default.md
 
+### Fresh account installation for GIO
+
+Use this procedure when both launcher names and the bundle directory are absent.
+It requires a prepared checkout with the repository toolchain installed and Node on the graphical session's `PATH`.
+From the repository root,
+build the command and its resolver.
+
+```sh
+# package/terminal-exec/cli
+mise run //package/terminal-exec/cli:build
+```
+
+After a successful build,
+run the following from the same directory as the account that will launch applications.
+This copies the modules together so they can run without the checkout.
+The commands refuse existing entry points and an existing bundle directory.
+They install only the terminal dispatcher.
+They leave the packaged Konsole executable and the desktop preferences alone.
+
+```bash
+# From the repository root after building the Node entry point
+(
+  set -eu
+  output=package/terminal-exec/cli/dist/final/node
+  bin="$HOME/.local/bin"
+  bundle="$bin/.terminal-launches"
+  test -x "$output/index.mjs"
+  for name in terminal-exec xdg-terminal-exec; do
+    if test -e "$bin/$name" || test -L "$bin/$name"; then
+      printf 'Keeping existing path %s\n' "$bin/$name" >&2
+      exit 1
+    fi
+  done
+  mkdir --parents "$bin"
+  mkdir --mode=700 "$bundle"
+  install --mode=600 "$output"/*.mjs "$bundle/"
+  chmod 700 "$bundle/index.mjs"
+  ln --symbolic --no-target-directory .terminal-launches/index.mjs "$bin/terminal-exec"
+  ln --symbolic --no-target-directory .terminal-launches/index.mjs "$bin/xdg-terminal-exec"
+)
+```
+
+Verify the application's search path and the result of changing the test terminal using the [GIO guide][gio].
+A successful launch should follow the disposable KDE choice when there are no explicit XDG terminal IDs.
+An interrupted copy can leave a partial installation.
+Inspect existing files before retrying.
+Only remove links you created that still point to this bundle.
+The directory may also contain the separate Konsole diagnostics.
+Preserve those files and check for other consumers before removing any modules.
+
 ### Options
 
 - `--app-id=VALUE`:

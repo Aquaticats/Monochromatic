@@ -5443,7 +5443,7 @@ When neither remains,
 remove the override if unchanged and reload `/etc/apparmor.d/kstart` with the same options.
 Owner review remains open.
 
-## Testing a fresh GIO dispatcher installation at 2026-12-13T09:58:02-05:00
+## GIO test launcher at 2026-12-13T09:58:02-05:00
 
 Codex tested the [KDE-aware launcher](../../package/terminal-exec/cli/README.md) in a disposable home.
 The executable existed and GIO selected it.
@@ -5467,12 +5467,12 @@ priority=-1 owner @{user_bin_dirs}/** pux,
 
 The previously absent `/etc/apparmor.d/local/gio-launch-desktop` temporarily contained a single rule.
 It used `owner` with the literal absolute path of the following file and the permission `pux,`.
-The prefix `~` here stands for the actual account home.
+Resolve the path relative to the actual account home.
 There was no wildcard.
 
 ```text
 # Test executable relative to the account home
-~/temp/agent/glib-terminal-selection-report-2026-12-13/check-new-install-wejps_rl/.local/bin/.terminal-launches/index.mjs
+temp/agent/glib-terminal-selection-report-2026-12-13/check-new-install-wejps_rl/.local/bin/.terminal-launches/index.mjs
 ```
 
 Before the rule,

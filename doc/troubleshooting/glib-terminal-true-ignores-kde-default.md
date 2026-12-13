@@ -474,6 +474,14 @@ if (configEntryIds.length
 const kdeId = await kdeTerminalService();
 ```
 
+If both names are missing,
+use the [fresh account installation](../../package/terminal-exec/cli/README.md#fresh-account-installation-for-gio).
+It restores the dispatcher without changing Konsole or KDE.
+The build at `2026-12-13T09:58:34-05:00` reproduced the installed entry point and resolver byte for byte.
+A disposable install refused to overwrite a regular file,
+a dangling link or an existing bundle.
+Repeating the installation kept the original files.
+
 With an existing working `~/.local/bin/terminal-exec` installation,
 this exposes the name GIO expects without overwriting an existing file.
 
@@ -488,6 +496,12 @@ A caller must see both the link and its Node interpreter.
 A process started with a different `PATH` can still miss either one.
 The [previous resolver defect][resolver] only affected the repository command after discovery.
 The corrected command reads `$HOME/.config/kdeglobals` when `XDG_CONFIG_HOME` is unset.
+
+A selected executable can still fail to start.
+AppArmor denied a copy under a disposable home with `EACCES`.
+The ordinary installation passed with the original GIO policy.
+The [AppArmor check][aa-check] records the temporary one-file rule and the denial after its removal.
+This was a separate test failure after selection.
 
 ### Verify both the lookup and the selected terminal
 
@@ -641,6 +655,7 @@ comment or patch was submitted.
     Another GLib patch would not restore an absent program.
     No upstream prototype was made.
 
+[aa-check]: cachyos-apparmor-enforcement-workload-tuning.md#gio-test-launcher-at-2026-12-13t095802-0500
 [archive]: ../decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md
 [migration]: ../runbook/migrate-bazzite-to-cachyos-zfsbootmenu.md#restore-applications-and-personal-state
 [resolver]: konsole-launches-with-odytty-as-default.md#why-installing-the-old-repository-launcher-alone-would-fail
