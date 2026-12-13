@@ -5419,6 +5419,50 @@ All 38,835 paths matched and the repeated listing produced no further Git denial
 See the [failure, commands and rollback](./apparmor-git-cannot-read-the-commit-in-an-hourly-checkout-snapshot.md).
 This record is unapproved and a cold boot remains untested.
 
+## Read the saved checkout and its linked worktrees at 2026-12-13T20:10:40+00:00
+
+Codex expanded the hourly snapshot reads permanently after Git reported
+`fatal: .git/index: index file open failed: Permission denied`.
+The original `fsck --connectivity-only --no-progress` process logged 15 denials in `/var/log/audit/audit.log`.
+Reading the index exposed further reads of linked worktree pointers,
+including 87 denials for `gitdir` alone.
+Git also opened `commondir`,
+the top Git directory,
+`ORIG_HEAD` and `AUTO_MERGE`.
+The new rules replace the separate reads for the saved commit.
+Keep the existing object rule.
+
+```apparmor
+# /etc/apparmor.d/local/git
+owner /home/.zfs/snapshot/autosnap_????-??-??_??:??:??_hourly/user/Monochromatic/.git/ r,
+owner /home/.zfs/snapshot/autosnap_????-??-??_??:??:??_hourly/user/Monochromatic/.git/{HEAD,ORIG_HEAD,AUTO_MERGE,config,index,packed-refs} r,
+owner /home/.zfs/snapshot/autosnap_????-??-??_??:??:??_hourly/user/Monochromatic/.git/{refs,logs}/{,**} r,
+owner /home/.zfs/snapshot/autosnap_????-??-??_??:??:??_hourly/user/Monochromatic/.git/worktrees/{,*/} r,
+owner /home/.zfs/snapshot/autosnap_????-??-??_??:??:??_hourly/user/Monochromatic/.git/worktrees/*/{HEAD,ORIG_HEAD,AUTO_MERGE} r,
+owner /home/.zfs/snapshot/autosnap_????-??-??_??:??:??_hourly/user/Monochromatic/.git/worktrees/*/{index,gitdir,commondir} r,
+owner /home/.zfs/snapshot/autosnap_????-??-??_??:??:??_hourly/user/Monochromatic/.git/worktrees/*/{refs,logs}/{,**} r,
+```
+
+Git can see the owner's loose references,
+reflogs,
+index entries and linked worktree paths for this checkout in hourly snapshots.
+This includes branch names,
+author details and commit summaries.
+The change grants no writes or execution and adds no read of worktree contents.
+The root-owned include remained mode `0644`.
+Its SHA-256 after reload was
+`8cf27444f21bd5e3eb98ca981795e421605fd54f005d4a990fd534c698eb9d0f`.
+The parser wrote the early boot cache.
+A second check hit it and the kernel reported `git (enforce)`.
+
+The hourly snapshots taken at 2026-12-13T20:00:05+00:00 and 2026-12-13T19:00:00+00:00 passed the same check.
+Audit searches for processes `2073969` and `2074499` found no denial.
+The same search still returned the original failures for `2060805` and `2068315`.
+For rollback restore the separate saved commit rules recorded at 2026-12-13T07:48:24+00:00,
+keeping unrelated rules,
+then [reload and verify](./apparmor-git-cannot-read-the-commit-in-an-hourly-checkout-snapshot.md).
+Owner review and a cold boot check remain open.
+
 ## Inspect a retired VM builder directory at 2026-12-13T09:27:56+00:00
 
 Codex found Git denial `195508` in `/var/log/audit/audit.log`.
