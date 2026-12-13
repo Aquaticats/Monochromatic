@@ -1127,10 +1127,16 @@ run = "dprint check --list-different"
 # readers of the lock find them: the closure check of `lint:monochromatic-lint` runs `cargo metadata --offline --locked`
 # per package and skips a package whose crates are not cached (for example the Windows-only crates the music player's
 # lock names). Post-`--` arguments are package directories (default: every directory with a tracked `Cargo.lock`).
+# `--host-only` adds `--target host-tuple`, cargo's own name for the platform this machine runs on, so a local-platform
+# build or test worker warms the crates it builds for and not every target's. It narrows nothing for the lint, whose
+# `depends` carries no arguments and so keeps the unfiltered default every offline lock reader needs; and it changes no
+# directory handling: named directories still win over the tracked-`Cargo.lock` discovery, and the flag is never one of
+# them, whether mise parsed it or pasted it into the words.
 # Needs the network; `cargo fetch --locked` never changes a lock file, and a package that fails is named at the end.
 [tasks."fetch:rust-dependencies"]
 description = "Download every locked Cargo dependency of each package (default: all with a Cargo.lock) so the offline closure check can read them"
 usage = """
+flag "--host-only" help="Fetch the dependencies of the platform this machine runs on instead of every target's"
 arg "[directories]" var=#true help="Package directories to fetch (default: every directory with a tracked Cargo.lock)"
 """
 shell = "node --input-type=module-typescript -e"
@@ -1138,14 +1144,21 @@ run = """
 {{vars.parse_usage_args}}
 const { execFileSync, spawnSync } = await import('node:child_process')
 const { basename, dirname } = await import('node:path')
-const requested = parseUsageArgs(process.env.usage_directories ?? forwardedArgumentWords())
+const hostOnlyFlag = '--host-only'
+const requestedWords = parseUsageArgs(process.env.usage_directories ?? forwardedArgumentWords())
+// mise's usage parser lifts a declared flag into usage_host_only, and pastes the words into the script instead when it
+// bypasses that parser, so both are read. Either way the flag is struck out of the directory list: read as a directory
+// it would be fetched as `--host-only/Cargo.toml`, which no package has.
+const hostOnly = (process.env.usage_host_only ?? '').trim() === 'true' || requestedWords.includes(hostOnlyFlag)
+const requested = requestedWords.filter((word) => word !== hostOnlyFlag)
+const targetFlags = hostOnly ? ['--target', 'host-tuple'] : []
 // The pathspec also matches captured fixtures such as `no-lockfile-generated.Cargo.lock`, which sit in folders with no
 // `Cargo.toml`, so only files named exactly `Cargo.lock` count as a package's lock.
 const lockFiles = execFileSync('git', ['ls-files', '*Cargo.lock'], { encoding: 'utf8' }).split('\\n').filter((line) => line !== '' && basename(line) === 'Cargo.lock')
 const directories = requested.length > 0 ? requested : lockFiles.map((lockFile) => dirname(lockFile))
 const failed: string[] = []
 for (const directory of directories) {
-  const result = spawnSync('cargo', ['fetch', '--locked', '--manifest-path', directory + '/Cargo.toml'], { stdio: 'inherit' })
+  const result = spawnSync('cargo', ['fetch', '--locked', ...targetFlags, '--manifest-path', directory + '/Cargo.toml'], { stdio: 'inherit' })
   if (result.status !== 0) { failed.push(directory) }
 }
 if (failed.length > 0) { throw new Error('cargo fetch --locked failed in: ' + failed.join(', ')) }
