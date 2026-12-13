@@ -5442,3 +5442,54 @@ remove its name from the local override as well.
 When neither remains,
 remove the override if unchanged and reload `/etc/apparmor.d/kstart` with the same options.
 Owner review remains open.
+
+## Testing a fresh GIO dispatcher installation at 2026-12-13T09:58:02-05:00
+
+Codex tested the [KDE-aware launcher](../../package/terminal-exec/cli/README.md) in a disposable home.
+The executable existed and GIO selected it.
+`strace` reported `execve` returning `-1 EACCES (Permission denied)`.
+Audit events `328076` and `328077` in `/var/log/audit/audit.log` recorded
+`apparmor="DENIED" operation="exec"` under `profile="gio-launch-desktop"`.
+The target was the resolved `index.mjs` in the disposable home.
+
+`/etc/apparmor.d/gio-launch-desktop:22` includes the application launcher rules.
+The installed account path matches this rule.
+Changing the test's `HOME` cannot redefine AppArmor's home directories.
+
+```apparmor
+# /etc/apparmor.d/tunables/home.d/apparmor.d:19,54
+@{XDG_BIN_DIR}=".local/bin"
+@{user_bin_dirs}=@{HOME}/@{XDG_BIN_DIR}
+
+# /etc/apparmor.d/abstractions/app-launcher-user:17
+priority=-1 owner @{user_bin_dirs}/** pux,
+```
+
+The previously absent `/etc/apparmor.d/local/gio-launch-desktop` temporarily contained a single rule.
+It used `owner` with the literal absolute path of the following file and the permission `pux,`.
+The prefix `~` here stands for the actual account home.
+There was no wildcard.
+
+```text
+# Test executable relative to the account home
+~/temp/agent/glib-terminal-selection-report-2026-12-13/check-new-install-wejps_rl/.local/bin/.terminal-launches/index.mjs
+```
+
+Before the rule,
+events `328128` and `328129` confirmed the denial at that path.
+`apparmor_parser --replace --skip-cache` loaded the test rule.
+The cache-disabled parser reported `Failed to create cache: gio-launch-desktop`.
+The same fixture then reached the OdyTTY and Konsole stand-ins in response to the two KDE settings.
+
+Codex removed the temporary include and reloaded the unchanged parent with
+`apparmor_parser --replace --skip-read-cache --write-cache --show-cache`.
+It reported `Wrote cache`.
+The profile stayed in enforce mode.
+Events `328168` and `328169` confirmed the restored denial.
+The [normal account probe][gio-probe] still reached both stand-ins.
+No exception remains.
+This test occurred after the observed Konsole launch and used a different file.
+It does not explain GIO's original fallback.
+Owner review is open.
+
+[gio-probe]: glib-terminal-true-ignores-kde-default.md#verify-both-the-lookup-and-the-selected-terminal
