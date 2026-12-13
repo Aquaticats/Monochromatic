@@ -25,6 +25,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     TheStatementsOfTheRun,
     the_run_states_this as hand_the_statements_to_the_library,
 };
+pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::strace_the_controls_run_under::strace_program;
 use std::path::PathBuf;
 
 /// The variable that moves every fixture root,
@@ -125,4 +126,23 @@ fn the_run_states_this_once(statements: TheStatementsOfTheRun) {
 pub(crate) fn the_run_states_this_control_ran_elsewhere(control: &str) -> bool {
     the_run_states_this();
     return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::pid_namespace_controls_that_ran_elsewhere::the_run_states_this_control_ran_elsewhere(control);
+}
+
+/// What:
+///  Tell the tracer check whether this run has acknowledged a missing program.
+/// Why:
+///  A check can ask about the tracer before it asks for its first fixture.
+///  Without this handoff the library would record the defaults for the whole process
+///  and ignore the run's statement even when a fixture later supplies it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function straceAvailableOrAcknowledged(control: string): boolean {
+///   theRunStatesThis();
+///   return tracer.straceAvailableOrAcknowledged(control);
+/// }
+/// ```
+pub(crate) fn strace_available_or_acknowledged(control: &str) -> bool {
+    the_run_states_this();
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::strace_the_controls_run_under::strace_available_or_acknowledged(control);
 }

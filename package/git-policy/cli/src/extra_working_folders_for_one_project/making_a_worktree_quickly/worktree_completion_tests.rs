@@ -24,7 +24,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 /// The tracer a control counts syscalls with,
 ///  and the rule that a run without one fails rather than passes.
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::strace_the_controls_run_under::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::{
     strace_available_or_acknowledged,
     strace_program,
 };

@@ -42,7 +42,7 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 };
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::strace_the_controls_run_under::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::{
     strace_available_or_acknowledged,
     strace_program,
 };

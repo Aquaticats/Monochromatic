@@ -610,14 +610,14 @@ mod version_cache;
 ///  child-bound and stop-lock controls run a wrapped command under,
 ///  and the decision each of them follows when this run has none.
 /// Why:
-///  The rule left this crate for the test-folders library in the crate split's round 10,
-///  so this target names it as another crate names it and includes no copy of its own.
+///  The library decides whether to run, skip or fail.
+///  The wrapper hands it this run's settings even when a test checks for `strace` before making a fixture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as strace from 'monochromatic-disposable-test-folders/…/strace_the_controls_run_under';
+/// import * as strace from './support_fixture_directories/the_statements_of_the_run';
 /// ```
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::strace_the_controls_run_under as strace;
+use crate::support_fixture_directories::the_statements_of_the_run as strace;
 
 /// Reads a `strace` trace of a wrapped commit into process starts and sync calls per program,
 /// for the budget controls.
