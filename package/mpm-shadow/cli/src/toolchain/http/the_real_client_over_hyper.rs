@@ -39,6 +39,8 @@ use std::time::Duration;
 
 /// Imports the https-only rule from the sibling module that builds one request.
 use super::one_request_and_its_redirects::require_https;
+/// Imports the system lookups that can report a refused thread.
+use super::resolving_hosts_when_threads_are_scarce::SystemResolver;
 /// Imports the GET timeout,
 /// the response,
 /// the error
@@ -53,7 +55,7 @@ use super::{
 /// The `hyper` client type this module builds:
 /// HTTPS connector over TCP,
 /// empty request bodies.
-type TlsClient = Client<HttpsConnector<HttpConnector>, Empty<Bytes>>;
+type TlsClient = Client<HttpsConnector<HttpConnector<SystemResolver>>, Empty<Bytes>>;
 
 /// What:
 /// The real HTTP client.
@@ -70,6 +72,8 @@ type TlsClient = Client<HttpsConnector<HttpConnector>, Empty<Bytes>>;
 pub struct HyperClient {
     /// The current-thread runtime every call blocks on.
     runtime: tokio::runtime::Runtime,
+    /// The clone used to reserve a lookup worker before the updater starts registry threads.
+    resolver: SystemResolver,
     /// The TLS client.
     pub(super) client: TlsClient,
     /// The User-Agent header value sent with every request.
@@ -96,7 +100,11 @@ impl HyperClient {
                 ));
             }
         };
-        let connector: HttpsConnector<HttpConnector> = builder.https_only().enable_http1().build();
+        let resolver = SystemResolver::new();
+        let mut tcp = HttpConnector::new_with_resolver(resolver.clone());
+        // The HTTPS connector verifies the scheme and wraps the resulting socket in TLS.
+        tcp.enforce_http(false);
+        let connector = builder.https_only().enable_http1().wrap_connector(tcp);
         // No connection is kept for reuse:
         // the runtime above runs only while a call blocks on it,
         // so a pooled connection that the server closes during a long install step (cargo binstall, rustup, uv)
@@ -107,6 +115,7 @@ impl HyperClient {
             .build(connector);
         return Ok(HyperClient {
             runtime,
+            resolver,
             client,
             user_agent: format!("monochromatic-mpm-shadow/{}", env!("CARGO_PKG_VERSION")),
         });
@@ -118,6 +127,12 @@ impl HttpGet for HyperClient {
     /// The client and its runtime can be borrowed by scoped workers.
     /// All of them use the same TLS settings and per-request deadlines.
     fn for_parallel_lookups(&self) -> Option<&(dyn HttpGet + Sync)> {
+        if let Err(error) = self.resolver.ensure_worker() {
+            crate::notices::say(&format!(
+                "toolchain update: {error}. Trying the lookups on the calling thread."
+            ));
+            return None;
+        }
         return Some(self);
     }
 

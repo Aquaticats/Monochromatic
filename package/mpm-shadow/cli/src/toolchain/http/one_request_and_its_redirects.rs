@@ -95,6 +95,18 @@ pub(super) fn require_https(url: &str) -> Result<(), HttpError> {
     });
 }
 
+/// Keep the operating system's explanation when the outer error only says that a connection failed.
+fn request_failure(error: &dyn std::error::Error) -> String {
+    let mut message = format!("the request failed: {error}");
+    let mut cause = error.source();
+    while let Some(detail) = cause {
+        message.push_str(": ");
+        message.push_str(&detail.to_string());
+        cause = detail.source();
+    }
+    return message;
+}
+
 /// The methods of `HyperClient` that build one request and follow its redirects.
 impl HyperClient {
     /// Sends one request,
@@ -158,7 +170,7 @@ impl HyperClient {
                 Ok(Err(error)) => {
                     return Err(HttpError {
                         url: current.clone(),
-                        message: format!("the request failed: {error}"),
+                        message: request_failure(&error),
                     });
                 }
                 Err(_elapsed) => {

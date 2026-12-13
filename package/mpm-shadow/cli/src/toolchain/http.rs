@@ -8,6 +8,7 @@
 //! and the bounds every call respects.
 //! The client that does the work lives in the files beside this one,
 //! each named for what it holds:
+//! the system resolver (`resolving_hosts_when_threads_are_scarce`),
 //! the real client over `hyper` (`the_real_client_over_hyper`),
 //! one request and its redirects (`one_request_and_its_redirects`),
 //! the bounded GET and the download (`the_bounded_get_and_the_download`),
@@ -41,6 +42,8 @@ use std::path::Path;
 
 /// The clients a run that must not reach the network gets.
 mod a_client_that_never_reaches_the_network;
+/// System lookups with a bounded queue and fallible worker startup.
+mod resolving_hosts_when_threads_are_scarce;
 /// The redirect rules and the one request that follows them.
 mod one_request_and_its_redirects;
 /// The two bounded reads of the real client:
