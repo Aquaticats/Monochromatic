@@ -35,6 +35,9 @@ It passed the unmount check and failed because the mount check also passed.
 The change at `6372586060` kept both typed values and used the waiting command's comparison.
 All 538 selected checks passed,
 including both operations under the same nonce.
+Codex then checked the worker build at `6c93b8ad41` by digest in the guest.
+The same private view now produced a finding that named both operations.
+The original 28 requests passed again after restoring the mount view.
 The mixed versions and full waits are in the [integration record][checks].
 
 ## Verified workarounds

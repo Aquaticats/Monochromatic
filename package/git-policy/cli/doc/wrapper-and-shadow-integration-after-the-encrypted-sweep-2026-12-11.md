@@ -2197,6 +2197,26 @@ and 28 covered by mounts.
 The root records stay in place so a new folder cannot inherit a recorded identity.
 This check does not certify the workstation's backup or boot configuration.
 
+## A matching root handler and the operation check at 2026-12-13T00:29:06+00:00
+
+Codex installed the released x86-64 `0.6.1-alpha.85` image as the root handler in the encrypted guest.
+Both its direct path and its ZED name reported that version.
+The installation check passed.
+With the matching published client and server,
+discarding the first history notifications still let the waiting add and removal finish.
+The receipts matched both operations for dataset `13861827144726759793`.
+Removal retired only that clone and registration.
+All 28 control clones remained.
+
+The receipt's operation matters to diagnosis too.
+In a [private guest view][wrong-operation] the published `doctor` counted an unmount receipt toward a mount.
+The build at `6c93b8ad41` reported the two different operations.
+It used the same comparison as the waiting command.
+Changing only the nonce also produced a finding.
+The unmodified receipts passed before and after both checks.
+This control deliberately repeated a nonce and establishes no frequency of that condition.
+
+[wrong-operation]: ../../../../doc/troubleshooting/git-zfs-doctor-counted-an-unmount-receipt-for-a-mount.md
 [git85]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.85
 [keyring84]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [git84]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.84
