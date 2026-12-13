@@ -947,6 +947,27 @@ Codex removed the temporary access files.
 From request to observed retirement 954.670 seconds elapsed.
 At CAD 0.68164 per hour the estimated cost is CAD 0.1808.
 The running estimate before tax is CAD 16.0706.
+
+## Confined ZFS removal and source checks at 2026-12-13T17:34:36+00:00
+
+Codex requested one `c3-32` in BHS5 at 2026-12-13T17:18:45.676+00:00.
+The node reused its dependencies and build files across revisions.
+The first selection passed 406 of 412 tests.
+Four source checks found changes to make and two private mount tests needed `unshare` permission.
+The node also proved each new descriptor guard by breaking it on disposable source.
+Both tests failed with their checks removed and passed again after restoration.
+At `3767de8ef1` the node passed 338 selected tests and Clippy.
+The workstation passed both private mount tests and three namespace checks at that revision.
+The OpenZFS and AppArmor checks used the existing offline guest.
+
+The completed job and its namespace were gone before pool deletion.
+OVH showed zero nodes and pools at 2026-12-13T17:34:25.698+00:00.
+The inventory at 2026-12-13T17:34:36.718+00:00 also found zero persistent claims.
+Codex removed the temporary access files.
+The 940.022 seconds from request through observed retirement add an estimated CAD 0.1780
+at CAD 0.68164 per hour.
+The running estimate before tax is CAD 16.2486.
+Actual billing remains unverified.
 Actual billing remains unverified.
 
 [frozen-probes]:
