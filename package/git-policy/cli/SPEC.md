@@ -17822,6 +17822,20 @@ If the pass found a lock,
 it always reads from the beginning.
 That also applies to every direct query for identities or proof of a finished writer.
 
+The reader holds the open record directory while it lists,
+reads and removes files.
+A link instead of that directory supplies no proof and selects no cleanup files.
+Before removing an entry the reader checks that the name still identifies a regular file with the listed inode.
+The check and removal are separate.
+A replacement between them or a reused inode can escape that check.
+The writer opens the record folder without following a link,
+creates a new record exclusively and appends only to a regular file with one name.
+If it cannot leave evidence,
+the Git command can still proceed.
+The [replacement controls][record-paths] describe the refusal cases.
+
+[record-paths]: ../../../doc/troubleshooting/git-holder-records-in-replaced-or-linked-folders.md
+
 A pass without a lock candidate can continue cleaning up after the last full reading.
 On 64-bit Linux it keeps a directory position in the open record folder's
 `user.monochromatic.lock-holder-offset` extended attribute.

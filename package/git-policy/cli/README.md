@@ -6417,6 +6417,11 @@ If it finds a Git lock,
 it judges the lock from the beginning of the folder.
 Otherwise cleanup on 64-bit Linux can resume from a position saved on the folder itself.
 The position never supplies evidence about a process.
+Keep the record directory and the files inside it at their own names.
+A link to another folder cannot supply lock evidence or accept process records.
+Git also skips appending to a linked record.
+The command can continue without the note,
+but a later command may then have to leave a lock in place.
 A pass keeps records that a live holder or standing lock needs,
 as well as records whose writers it cannot prove gone.
 A folder that refuses extended attributes can keep returning the same first group.
