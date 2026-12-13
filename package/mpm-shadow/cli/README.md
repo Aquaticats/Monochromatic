@@ -602,15 +602,12 @@ or a Java major line such as `21`).
   Its crates are never compiled from a `cargo:` request,
   and a release of it carries a `musl` archive only where its build job in
   `.github/workflows/cargo-publish.yml` listed that platform's `musl` target.
-  The project decided on 2026-12-13 that releases of the four shadow tools carry static `musl` archives
-  for both CPUs,
-  and that release work and its verification are open,
-  so a release published before its job listed the target carries the GNU archives alone:
-  pinning that version gives a `musl` platform no row,
-  while a release that lists the target is the one the version step above installs from.
-  A build from a checkout is no remedy for a missing row:
-  `install` reads only the tool's version directory,
-  so a program built elsewhere leaves the entry refused.
+  The [static archive record](../../../doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md)
+  names the first verified releases of these shadows for both `musl` platforms.
+  A release that predates that target carries the GNU archives alone.
+  Pinning it gives a `musl` platform no matching row.
+  Select a version with the archive for that CPU and library.
+  A build from a checkout cannot supply the missing row because `install` reads only the tool's version directory.
 - The version is the tag without its `v` or `name-v` prefix.
 - `options.tagPrefix` picks one program's releases in a repository that tags several
   (this repository tags `monochromatic-mpm-shadow-v0.2.0`,
@@ -627,6 +624,11 @@ or a Java major line such as `21`).
   (`1.2.3` or `1.2.3-rc.1`;
   a `v` in front of it only when the prefix does not end in `v`);
   the version is that rest of the tag.
+  When several selected tools use different prefixes in the same repository,
+  one walk of that repository's list answers all those requests.
+  It retains the best release for each selected prefix only after the entire walk succeeds.
+  A failed page leaves the next lookup free to start again.
+  Retries after setup and later commands read fresh lists.
   The list is ordered by creation,
   not by version:
   a backport released later sits ahead of the newer line,
@@ -1672,6 +1674,26 @@ the way `pnpm install` after adding one dependency resolves only that dependency
 - `install --lockfile-only --offline` stays offline.
   `install` resolves a plan that is ahead of the lock,
   as the next section says.
+
+### Looking up independent registries together
+
+In the first pass of `update` and `outdated`,
+crates.io,
+npm and PyPI can reply at the same time.
+Each registry receives its own lookups one at a time in plan order.
+The calling thread handles other sources and owns the GitHub release lists.
+Exact requests already locked to the same request need no registry read.
+Choosing tools by name still limits which tools can make requests.
+
+The updater waits for every first-pass result before it retries a lookup,
+reports outcomes or writes the lock.
+A tool keeps its position in the plan even when its response arrives last.
+If a registry worker cannot start,
+the caller does that work.
+The HTTP client reserves a system lookup worker before those registry workers can use the last thread.
+If even a host lookup cannot start,
+the error names the affected URL and the system's reason.
+A run where every lookup failed writes nothing.
 
 ### A tool whose lookup fails is held
 
