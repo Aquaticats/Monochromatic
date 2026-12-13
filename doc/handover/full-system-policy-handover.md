@@ -72,11 +72,11 @@ Unprofiled development processes remain a residual risk.
   third-party hooks and build output receive none.
   Git LFS may read its own `/proc/<pid>/cgroup`
   path without an `owner` qualifier and its owner-matched `mountinfo`.
-  Only the exact current
-  owner-managed
-  `.cache/wrapper-built-by-cargo-from-main-ee0cf2268b-2026-11-22/monochromatic-git-policy-cli`
-  binary receives inherit-exec permission;
-  a rebuilt wrapper requires a fresh review.
+  The repository and machine-wide Git launchers inherit the Git profile.
+  GitHub CLI enters that profile when running either launcher.
+  Codex retired both grants for the exact November build on 2026-12-13T03:08:29+00:00.
+  Review any replacement local build separately.
+  The [workload log](../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md) records the checks.
 - Custom `/etc/apparmor.d/gh` confines GitHub CLI 2.105.0 with its own config scope,
   session-bus
   keyring access,

@@ -415,9 +415,9 @@ Git LFS produced an owner-matched `/proc/<pid>/mountinfo` denial.
 It also
 requested execution of this repository's own cached
 `.cache/wrapper-built-by-cargo-from-main-ee0cf2268b-2026-11-22/monochromatic-git-policy-cli`.
-The
-active `git` command resolves through this exact owner-managed wrapper.
-Only that binary gets
+At the time the active `git` command resolved through this exact owner-managed wrapper.
+The grants were retired on 2026-12-13T03:08:29+00:00.
+Only that binary received
 inherit-exec permission;
 a rebuilt wrapper needs a new review,
 and third-party build output gets no
@@ -914,7 +914,8 @@ both are read from the first denials,
 if any,
 after the update's install.
 
-The two lines that name the build of 2026-11-22 stay in both files.
+The rules that named the build of 2026-11-22 stayed until 2026-12-13T03:08:29+00:00.
+See “Retire the superseded Git executable”.
 
 #### Since 2026-11-28 the machine-wide launcher, cargo's Git database and the launcher's lock
 
@@ -4993,3 +4994,38 @@ the public keybox stayed byte-identical and the temporary file was gone.
 The repeat fixture still had only the two initial denials.
 The check covers the running boot.
 Owner review and a future boot remain open.
+
+## Retire the superseded Git executable at 2026-12-13T03:08:29+00:00
+
+Codex kept the permanent rules for the repository and machine-wide launchers,
+the installed releases they select,
+the Btrfs controls,
+the snapshot reads and the disposable signature checks.
+These paths still serve recurring operations.
+
+The exception for the main checkout's local build of `ee0cf2268b` no longer serves those operations.
+Of 30 registered checkouts,
+22 links resolved to release launchers,
+six to local builds and two had no link.
+None resolved to the exact path in the exception.
+One same-named build under `.claude/worktrees` had a distinct path and inode.
+No process executable visible to the account resolved to the old path.
+
+Codex removed the exact `rix` rule from `/etc/apparmor.d/local/git`
+and the matching `px -> git` rule from `/etc/apparmor.d/local/gh`.
+The historical entries in this record identify the path should a rollback need review.
+Both include files remain owned by root with mode `0644`.
+The executable and all worktree links were left in place.
+
+- Comparing `apparmor_parser --preprocess` output before and after showed only those rules gone.
+  The trial parses with `--skip-cache` printed `Failed to create cache: trial-git` and
+  `Failed to create cache: trial-gh`.
+  Both permanent reloads with `--replace --skip-read-cache --write-cache --show-cache` wrote their caches.
+  The expanded profiles matched the trials.
+- With each launcher first on `PATH`,
+  `git rev-parse --show-toplevel` returned the main checkout and
+  `gh repo view --json nameWithOwner` returned `Aquaticats/Monochromatic` before and after the change.
+  Both profiles stayed in enforce mode.
+  The 290 records in `/var/log/audit/audit.log` from 2026-12-13T03:06:00+00:00
+  through 2026-12-13T03:08:43+00:00 included no AppArmor denial.
+  Owner review and verification after a future boot remain open.
