@@ -6881,9 +6881,12 @@ One round builds the first three and one the fourth.
   and the owner's answer "Keep the bar,
   ask less (Recommended)" sends every finding the bar counts to a fix round without a question.
   That reading of two rules against each other is the session's.
-  Issue 6872 was closed as a stated limit with one README sentence,
-  and issue 6875 got a comment that sizes it and no round:
-  neither state has lost anything.
+  Issue 6872 was closed as a stated limit with one README sentence.
+  The [Ubuntu runs for issue 6875][scope-ubuntu-evidence] exposed a misleading warning.
+  Codex corrected it in `102bb50bcd` and verified the refusal paths at 2026-12-13T07:15:07+00:00.
+
+  [scope-ubuntu-evidence]: ../../package/cargo-shadow/cli/doc/what-dash-and-the-user-manager-did-with-the-same-stale-lockfile-2026-12-13.md
+
 - 2026-12-02T04:28:31-05:00,
   issue 6890 was mended by the session itself and not by a round.
   It stalled every rented check of the wrapper,

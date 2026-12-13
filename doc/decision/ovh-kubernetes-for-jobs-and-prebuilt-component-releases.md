@@ -663,7 +663,29 @@ The worker's 572.026 seconds at CAD 0.68164 per hour add about CAD 0.1083.
 Counting an entire hour of the guest with its address and local storage adds CAD 0.03732.
 The running estimate is CAD 12.6810 before tax.
 
-[worker-cargo-dash]: ../../package/cargo-shadow/cli/doc/cargo-check-before-and-after-the-dash-fix-on-ubuntu-2026-12-13.json
+[worker-cargo-dash]: ../../package/cargo-shadow/cli/doc/what-dash-and-the-user-manager-did-with-the-same-stale-lockfile-2026-12-13.md
+
+## Cargo scope diagnostics at 2026-12-13T07:20:50+00:00
+
+Codex recorded the worker used to verify [the scope warnings][worker-cargo-dash].
+The estimate excludes tax and awaits the bill.
+
+- OVH accepted a BHS5 `c3-32` request at 2026-12-13T07:04:51.540+00:00.
+  The pod reused its source tree and Cargo build directory across the test changes.
+  It built checksummed nextest archives and the executable.
+  Removing the close in an isolated copy made the dash control catch the pipe leak.
+  The worker verified the restored source before the broader tests.
+- Clippy passed.
+  The debug library run passed 1,283 controls, failed 193 and excluded 30.
+  Replaying the same archive provides the facilities absent from the pod.
+  The Kubernetes job's success records orderly shutdown only.
+- At 2026-12-13T07:19:34.055+00:00 the namespace was gone with no application workload remaining.
+  OVH accepted deletion at 2026-12-13T07:19:34.760+00:00.
+  At 2026-12-13T07:20:33.946+00:00 the free cluster was ready with zero nodes and zero pools.
+  Codex removed only that job's credentials and records and verified that the private directory was empty.
+
+The 942.406 second interval at CAD 0.68164 per hour adds about CAD 0.1784.
+The running estimate is CAD 12.8595 before tax.
 
 [worker-mpm-burst]: ../troubleshooting/mpm-shadow-successful-installs-stop-the-cleanup-watcher.md
 

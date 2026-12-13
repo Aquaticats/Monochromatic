@@ -8950,7 +8950,8 @@ and a copy that ended always leaves its record.
     is the owner's to keep or change.
     It goes into the questions file as a veto-open section once the sorting read of that file has returned,
     because the read cites the file by line.
-    Issue 6875 holds the gaps in what that round showed.
+    The [matched Ubuntu runs][scope-deadline-evidence] resolve the evidence gaps in issue 6875.
+    The original cause remains unknown.
     The release of `cargo-shadow` `0.1.5-alpha.31` is the session's:
     its dry run on GitHub was dispatched at 22:08:33 and ended green at 22:09:38
     (run 46800351704),
@@ -9008,7 +9009,6 @@ and a copy that ended always leaves its record.
     the nightly update installs the release,
     then the dry run of `lean run` on the real build folder in a unit of its own;
     the read's findings go to rounds;
-    the round on issue 6875;
     and the veto-open section on descriptor 9 in the questions file.
     The round on issue 6857 merged as `edefcdce04` after the release
     (written at 2026-12-01T22:21:37-05:00):
@@ -10878,7 +10878,11 @@ and a copy that ended always leaves its record.
     the next release is 0.1.5-alpha.33 by the same recipe,
     with one more read that counts faults.
     Issue 6872 is closed as a stated limit with one README sentence (`d2207a3866`),
-    and issue 6875 has a comment that sizes it and gets no round.
+    and Codex later reproduced the misleading warning during the [Ubuntu checks][scope-deadline-evidence].
+    The fix in `102bb50bcd` passed the refusal tests at 2026-12-13T07:15:07+00:00.
+
+    [scope-deadline-evidence]: ../../package/cargo-shadow/cli/doc/what-dash-and-the-user-manager-did-with-the-same-stale-lockfile-2026-12-13.md
+
     The format round on issue 6877 started at 2026-12-02T02:21:09-05:00,
     released by its hold when the round on issue 6873 merged.
     It is not held behind the mend,

@@ -26,8 +26,8 @@ The message's count of three source files is incorrect.
   They declared `0.1.5-alpha.30` in their manifests.
   These are builds from those commits.
   Neither was downloaded as an alpha.30 release.
-  The shadow's own `Cargo.lock` had SHA-256
-  `12cd087944bf06e835db878dfffc0f68b0a9b366ae2211f97b4508879d69abcb` in both.
+  Both builds used the same `Cargo.lock`.
+  Its SHA-256 was `12cd087944bf06e835db878dfffc0f68b0a9b366ae2211f97b4508879d69abcb`.
 - On the rented Ubuntu 26.04 guest,
   `/bin/sh` resolved to `/usr/bin/dash` from `0.5.12-12ubuntu3`.
   The kernel was `7.0.0-28-generic` and systemd was `259.5-0ubuntu3`.
@@ -49,8 +49,8 @@ The message's count of three source files is incorrect.
 The parent asked the shell to redirect to descriptor 200.
 The shell printed `sh: 1: Syntax error: Bad fd number`.
 The install failed, the shadow added `--locked` and Cargo exited 101.
-Its last line names `package/sample/fixture/Cargo.lock` and ends with
-`because --locked was passed to prevent this`.
+Its last line names `package/sample/fixture/Cargo.lock`.
+It ends with `because --locked was passed to prevent this`.
 The raw capture preserves the complete absolute path.
 The stale lockfile stayed intact.
 
@@ -128,10 +128,9 @@ This is [the launcher's form of refusal][refusal].
 No pre-244 manager ran here.
 
 The released shadow met the same refusal during the offline check.
-It made one launcher attempt, named the missing containment and printed
-`Unknown assignment: RuntimeMaxSec=1810s`.
-Its warning ended with
-``a recovery of this run waits for `cargo-shadow acknowledge` ``.
+It made one launcher attempt.
+It named the missing containment and quoted `Unknown assignment: RuntimeMaxSec=1810s`.
+The warning ended with ``a recovery of this run waits for `cargo-shadow acknowledge` ``.
 It used a process group for the remaining work, updated the lock once and exited 0.
 A process that leaves that group can escape cleanup.
 
