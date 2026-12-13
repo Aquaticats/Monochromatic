@@ -2,7 +2,9 @@
 //!  The read-only account of this boot's sweep work that Git doctor gathers.
 //! Why:
 //!  The newest claim file can outlive its owner.
-//!  Reading it, the retry mark and the charged window answers different questions,
+//!  The claim tells who holds it.
+//!  The mark requests another pass.
+//!  The window records what a completed pass cost,
 //!  and none of those reads may prepare the directory or consume a pending pass.
 //!
 //! In TS you'd write (pseudocode):
@@ -25,9 +27,11 @@ use std::path::Path;
 use std::time::{Duration, UNIX_EPOCH};
 
 /// What:
-///  Detail lines under readiness, captured as part of the same gather.
+///  Detail lines under readiness,
+///  captured as part of the same gather.
 /// Why:
-///  An expired account and a held claim are observations, never an exit decision.
+///  An expired account and a held claim are observations,
+///  never an exit decision.
 ///  A missing directory is a normal boot with no records.
 ///  Refuse to consult records in a substituted directory.
 ///
@@ -91,7 +95,8 @@ fn claim_line(folder: &SweepsFolder) -> String {
     );
 }
 
-/// Check the very generation we name. A second listing could instead answer for its successor.
+/// Check the very generation we name.
+/// A second listing could instead answer for its successor.
 fn claim_status(
     file: &Path,
     owner: u32,
@@ -123,7 +128,9 @@ fn no_mark() -> String {
     return format!("    {PASS_MARK_NAME} is absent.");
 }
 
-/// Observe the directory entry, exactly as the taker does. Never follow a link for its time.
+/// Observe the directory entry,
+/// exactly as the taker does.
+/// Never follow a link for its time.
 fn mark_line(folder: &SweepsFolder) -> String {
     return match std::fs::symlink_metadata(folder.pass_mark_path()) {
         Err(error) if error.kind() == ErrorKind::NotFound => no_mark(),
@@ -137,7 +144,8 @@ fn mark_line(folder: &SweepsFolder) -> String {
     };
 }
 
-/// The modification timestamp belongs to the mark, independently of the budget clock.
+/// The modification timestamp belongs to the mark,
+/// independently of the budget clock.
 fn mark_time(info: &Metadata) -> Result<String, String> {
     let time = info.modified().map_err(|error| return error.to_string())?;
     let age = time
@@ -147,7 +155,8 @@ fn mark_time(info: &Metadata) -> Result<String, String> {
     return Ok(format_iso_milliseconds(millis));
 }
 
-/// Absence means no window in this boot. It does not prove any policy is disabled.
+/// Absence means no window in this boot.
+/// It does not prove any policy is disabled.
 fn no_window() -> String {
     return format!("    No {NAME} window is recorded.");
 }
@@ -175,7 +184,8 @@ fn window_line(
     );
 }
 
-/// Eligibility belongs to the current build, which may differ from the writer.
+/// Eligibility belongs to the current build,
+/// which may differ from the writer.
 fn window_state(
     window: &Window,
     limit: Option<PassLimit>,

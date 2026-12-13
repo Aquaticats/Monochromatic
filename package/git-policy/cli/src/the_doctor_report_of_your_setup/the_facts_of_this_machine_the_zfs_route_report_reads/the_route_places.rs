@@ -109,7 +109,8 @@ pub(crate) struct TheRoutePlaces {
     pub home: Option<PathBuf>,
     /// The folder one boot's readiness record lives in.
     pub readiness: PathBuf,
-    /// The run claim, pending mark and pass charges for the current boot.
+    /// The run claim,
+    /// pending mark and pass charges for the current boot.
     pub sweeps: PathBuf,
     /// The folder the handler files its receipts in.
     pub results: PathBuf,

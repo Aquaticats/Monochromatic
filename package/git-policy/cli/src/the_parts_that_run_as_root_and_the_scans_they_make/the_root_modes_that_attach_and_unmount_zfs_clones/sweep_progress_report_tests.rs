@@ -1,7 +1,9 @@
 //! What:
-//!  Read the same sweep records the handler writes, with a disposable owner.
+//!  Read the same sweep records the handler writes,
+//!  with a disposable owner.
 //! Why:
-//!  A released claim leaves a generation, an expired window leaves its charge,
+//!  A released claim leaves a generation,
+//!  an expired window leaves its charge,
 //!  and a report must neither take a pass nor create the folder that holds one.
 //!
 //! In TS you'd write (pseudocode):

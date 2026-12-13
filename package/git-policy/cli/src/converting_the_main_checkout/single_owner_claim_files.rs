@@ -119,7 +119,8 @@ pub(crate) fn path_of(
     return directory.join(name);
 }
 
-/// The writer alone may read the owner record. Doctor verifies this mode before consulting it.
+/// The writer alone may read the owner record.
+/// Doctor verifies this mode before consulting it.
 pub(crate) const CLAIM_FILE_MODE: u32 = 0o600;
 
 /// Write `record` into a new private file beside the claims,

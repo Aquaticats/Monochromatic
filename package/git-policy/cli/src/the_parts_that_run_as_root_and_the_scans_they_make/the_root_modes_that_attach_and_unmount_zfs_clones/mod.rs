@@ -376,7 +376,8 @@
 //!   the elapsed pass time rule applied before a mark is removed.
 //!
 //! - `sweep_progress_report.rs`:
-//!   the claim, pending mark and charged window observed by doctor without changing any of them.
+//!   the claim,
+//!   pending mark and charged window observed by doctor without changing any of them.
 //!
 //! - `merge_pass.rs`:
 //!   the taker:
