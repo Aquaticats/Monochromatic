@@ -133,37 +133,45 @@ in the record's section "Two answers of 2026-12-07".
     before anything moves:
 
     ```bash
+    # doc/runbook/zfs-checkout-migration-and-boot-setup.md
+    set -o pipefail
     git -C /home/user/Monochromatic worktree list --porcelain
-    findmnt --list --output TARGET,SOURCE,FSTYPE --submounts /home/user/Monochromatic
+    findmnt --list --json --output TARGET,SOURCE,FSTYPE |
+      jq --arg root /home/user/Monochromatic \
+        '[.filesystems[] | select(.target == $root or (.target | startswith($root + "/")))]'
     zfs list -H -o name,mountpoint,used,avail -r zpcachyos/ROOT/cos/home
     ```
 
-    The `findmnt` output is the inventory of every mount under the checkout path,
-    whatever its ZFS ancestry.
-    The round that read this host for the design listed one there,
-    `zpcachyos/nosnap/vm-builder-output` at `package/vm-builder/cli/output`,
-    and the owner destroyed that dataset on 2026-11-30.
-    A read at 2026-11-30T05:48:48-05:00 of the same command prints no row,
-    while the same read of `/home` lists the five datasets mounted there.
-    So this host holds no nested mount today,
-    and one the inventory finds is a dataset somebody mounted under the checkout
-    after this page was written.
-    Such a dataset stays under its own parent in the ZFS tree,
-    and only its mount point is inside the checkout:
-    never copy its contents into the checkout,
-    and never write through its mount point during the move.
+    Stop on a failed command.
+    The array includes the checkout mount itself when present and any mount below it,
+    including a dataset from outside the home subtree.
+    Inspect every match.
+    A nested mount must be detached before switching and restored at the same path after either switch.
+    Keep its contents out of the copy and never write through its mount point.
+    Stop for a same-filesystem bind mount.
+    A filesystem boundary check alone cannot exclude one.
 
-3.  Measure the copy's own size,
-    which is the source filesystem's logical bytes with the nested mounts excluded:
+    On this workstation at 2026-12-13T16:24:45+00:00,
+    `findmnt --submounts /home/user` exited 1 without printing a row.
+    The account's home directory is part of the mount at `/home`.
+    Filtering the full table by path found the four mounts for npm,
+    the Cargo registry,
+    the user cache and Cargo builds.
+    Only the filtered read established that no mount was under the checkout.
+
+3.  Estimate how much data the copy needs to read.
 
     ```bash
-    du --one-file-system --summarize --block-size=1 /home/user/Monochromatic
+    # doc/runbook/zfs-checkout-migration-and-boot-setup.md
+    du --one-file-system --summarize --apparent-size --block-size=1 /home/user/Monochromatic
     ```
 
-    `--one-file-system` keeps the nested dataset out,
-    so the number is the bytes the copy moves.
-    The planning record's measurement is not this number:
-    it includes compressed allocation and nested data.
+    Check for errors and compare the result with the destination's available space and quotas.
+    The apparent size counts hard-linked files once.
+    Allocation on the destination also depends on compression,
+    sparse files and metadata.
+    At 2026-12-13T16:24:25+00:00 a sparse file of 1,048,576 bytes gave 512 with `--block-size=1` alone.
+    Adding `--apparent-size` gave 1,048,576.
 
 4.  Take a recoverable backup and prove it:
 
