@@ -79,7 +79,7 @@ pub struct SweepsFolder {
     /// the mark and the budget live in.
     directory: PathBuf,
     /// The account every one of those must belong to.
-    owner: u32,
+    pub(super) owner: u32,
 }
 
 impl SweepsFolder {

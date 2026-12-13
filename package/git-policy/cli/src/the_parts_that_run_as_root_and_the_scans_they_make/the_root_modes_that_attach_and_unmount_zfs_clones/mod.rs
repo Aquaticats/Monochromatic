@@ -366,6 +366,9 @@
 //! - `pass_budget_record.rs`:
 //!   the boot clock window charged when a pass finishes.
 //!
+//! - `pass_budget_file.rs`:
+//!   the complete account read and replaced under the run claim.
+//!
 //! - `merge_pass.rs`:
 //!   the taker:
 //!   one pass under the claim,
@@ -909,6 +912,10 @@ pub mod merge_lines;
 /// The window of completed passes and its one-line record.
 #[cfg(test)]
 mod pass_budget_record;
+
+/// The sweep folder's account of elapsed pass time.
+#[cfg(test)]
+mod pass_budget_file;
 
 /// The taker:
 /// one pass,
