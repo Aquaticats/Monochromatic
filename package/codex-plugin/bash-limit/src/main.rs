@@ -1,6 +1,10 @@
 //! Native Codex hook entry point;
 //! stdout contains only the host's JSON protocol.
+//! Dependency order is `budget.rs`, `limits.rs`, `protocol.rs` and this entry point.
+//! `lib.rs` provides the independent shell escaper.
 
+/// Load the settings shared with the user service manager.
+mod budget;
 /// What:
 /// `mod` loads sibling source files,
 /// like TypeScript module imports.

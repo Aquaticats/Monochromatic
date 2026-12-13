@@ -1,5 +1,7 @@
 //! Parent cgroup verification and once-per-session child creation.
 
+/// Import the user unit reader and the budget it produces for both entry points.
+use crate::budget;
 /// What:
 /// `use` imports standard-library modules;
 /// `::` separates module names.
@@ -25,33 +27,77 @@ use std::process::Command;
 /// TypeScript equivalent:
 /// `export function verify(parent: string): void { /* may throw */ }`
 pub fn verify(parent: &Path) -> io::Result<()> {
-    // Iterate fixed memory, swap, and task controls without changing them.
+    // Read the budget only from the trusted parent name, never the hook's stdin.
+    let expected = budget::read(slice_name(parent)?)?;
+    // Lend the parsed budget for this command only.
+    return check_controls(parent, &expected);
+}
+
+/// The trusted hook passes a cgroup path. Only its final component names the user unit.
+fn slice_name(parent: &Path) -> io::Result<&str> {
+    // What: `Some` carries a present name. Its sibling `None` takes the error path.
+    // Why: Joining an absolute path would replace the user's configuration directory.
+    // TypeScript equivalent: `const name = basename(parent) || fail('missing name');`
+    let Some(slice) = parent.file_name() else {
+        // Refuse a path with no final component.
+        return Err(io::Error::other("The worker slice path has no unit name."));
+    };
+    // Borrow the unit name as text without replacing invalid bytes.
+    let Some(name) = slice.to_str() else {
+        // Return a diagnostic for an unrepresentable name.
+        return Err(io::Error::other("The worker slice name must be UTF-8."));
+    };
+    if !name.ends_with(".slice") {
+        // Restrict initialization and lookup to slice units.
+        return Err(io::Error::other("The worker unit name must end in .slice."));
+    }
+    // The name still borrows the caller's parent path.
+    return Ok(name);
+}
+
+/// Read one live control with the path needed to diagnose a missing controller.
+fn control(
+    parent: &Path,
+    name: &str,
+) -> io::Result<String> {
+    let path = parent.join(name);
+    // What: `map_err` calls the closure `|error|` on a read failure. `format!` fills the braces with values.
+    // Why: Reading the missing control must tell the operator which file to check.
+    // TypeScript equivalent: `try { return readFileSync(path); } catch (error) { throw explain(path, error); }`
+    return fs::read_to_string(&path).map_err(|error| {
+        return io::Error::other(format!("Could not read {}. {error}", path.display()));
+    });
+}
+
+/// What: `&budget::Budget` lends a record of numbers to this check without copying it.
+/// Why: A stale assignment can leave any one control out of sync after an edit.
+/// TypeScript equivalent: `function checkControls(parent: string, budget: Budget): void { ... }`
+fn check_controls(
+    parent: &Path,
+    budget: &budget::Budget,
+) -> io::Result<()> {
+    // Each setting is already in the units exposed by the corresponding kernel file.
     for (file, expected) in [
-        ("memory.max", "4294967296"),
-        ("memory.swap.max", "0"),
-        ("pids.max", "2048"),
+        ("memory.max", budget.memory),
+        ("memory.swap.max", budget.swap),
+        ("pids.max", budget.tasks),
     ] {
         // What: `?` propagates a read error to the caller rather than supplying a default.
         // Why: Unreadable controls cannot establish the worker budget.
         // TypeScript equivalent: `const observed = readFileSync(join(parent, file), 'utf8');`
-        let observed = fs::read_to_string(parent.join(file))?;
-        if observed.trim() != expected {
-            // What: `String` owns mutable text; `&str` is its read-only borrowed sibling.
-            // Why: Include the affected control and required value in the diagnostic.
-            // TypeScript equivalent: `let message = 'Worker control ';`
-            let mut message = String::from("Worker control ");
-            message.push_str(file);
-            message.push_str(" must be ");
-            message.push_str(expected);
-            message.push_str("; restore the systemd slice configuration.");
-            // What: `Err` returns the failure variant, unlike successful `Ok`.
-            // Why: Changed limits must prevent the pending shell from executing.
-            // TypeScript equivalent: `throw new Error(message);`
-            return Err(io::Error::other(message));
+        let observed = control(parent, file)?;
+        // Compare the exact decimal spelling to reject the kernel's unbounded sentinel.
+        if observed.trim() != expected.to_string() {
+            // Preserve the expected and observed values when the running slice is stale.
+            return Err(io::Error::other(format!(
+                "{} has {file}={:?}, expected {expected}. Check the unit and overrides, then run systemctl --user daemon-reload outside Codex.",
+                parent.display(),
+                observed.trim()
+            )));
         }
     }
     // Read both quota and scheduling period from the kernel's CPU control.
-    let cpu = fs::read_to_string(parent.join("cpu.max"))?;
+    let cpu = control(parent, "cpu.max")?;
     // Advance through the two kernel fields without allocating a list.
     let mut fields = cpu.split_whitespace();
     // Require the quota field before parsing it.
@@ -67,14 +113,35 @@ pub fn verify(parent: &Path) -> io::Result<()> {
     // What: `u64` is an unsigned 64-bit integer; siblings include u32, i32, i64 and usize.
     // Why: Kernel quota values are nonnegative numbers, not memory indexes or signed values.
     // TypeScript equivalent: `const quotaValue = parsePositiveInteger(quota);`
-    let quota_value = quota.parse::<u64>().map_err(io::Error::other)?;
+    let Ok(quota_value) = quota.parse::<u64>() else {
+        // An unrestricted control reads `max` in place of a quota.
+        return Err(io::Error::other("Worker cpu.max needs a finite CPUQuota."));
+    };
     // Parse the period using the same checked integer conversion.
-    let period_value = period.parse::<u64>().map_err(io::Error::other)?;
+    let Ok(period_value) = period.parse::<u64>() else {
+        // A period is required for an exact percentage comparison.
+        return Err(io::Error::other("Worker cpu.max needs a numeric period."));
+    };
     if quota_value == 0 || period_value == 0 || fields.next().is_some() {
-        // Keep explicit CPU increases possible, but reject unbounded or malformed controls.
+        // Reject malformed controls before comparing ratios.
         return Err(io::Error::other(
             "Worker cpu.max must contain a finite positive quota and period.",
         ));
+    }
+    // What: `u128::from` widens an unsigned 64-bit integer to 128 bits before multiplying.
+    // Why: Exact cross multiplication avoids overflow and rounding even with a different kernel period.
+    // TypeScript equivalent: `if (BigInt(quota) * 100n !== BigInt(period) * percent) throw mismatch;`
+    const FULL_CPU_PERCENT: u128 = 100;
+    if u128::from(quota_value) * FULL_CPU_PERCENT
+        != u128::from(period_value) * u128::from(budget.cpu_percent)
+    {
+        // Show both fields so the configured percentage can be checked against any kernel period.
+        return Err(io::Error::other(format!(
+            "{} has cpu.max={:?}, expected CPUQuota={}%. Check the unit and overrides, then run systemctl --user daemon-reload outside Codex.",
+            parent.display(),
+            cpu.trim(),
+            budget.cpu_percent
+        )));
     }
     // What: `Ok(())` returns successful completion without a payload.
     // Why: Verification supplies no authority to change the limits.
@@ -86,24 +153,14 @@ pub fn verify(parent: &Path) -> io::Result<()> {
 /// TypeScript equivalent:
 /// `export function initialize(parent: string): void { /* may throw */ }`
 pub fn initialize(parent: &Path) -> io::Result<()> {
+    // Require a valid installed budget first. Starting a missing slice by name alone can create an unlimited unit.
+    let name = slice_name(parent)?;
+    // One read per initialization keeps all four settings together.
+    let expected = budget::read(name)?;
     if !parent.exists() {
-        // Extract the slice name from the trusted configuration path.
-        let Some(slice) = parent.file_name() else {
-            // Refuse a path with no final component.
-            return Err(io::Error::other("The worker slice path has no unit name."));
-        };
-        // Borrow the unit name as text; refuse a path systemd cannot name.
-        let Some(slice_text) = slice.to_str() else {
-            // Report invalid path encoding without silently replacing its bytes.
-            return Err(io::Error::other("The worker slice name must be UTF-8."));
-        };
-        if !slice_text.ends_with(".slice") {
-            // Restrict initialization to slice units, not arbitrary services.
-            return Err(io::Error::other("The worker unit name must end in .slice."));
-        }
         // Start only the configured slice; arguments are separate process values, not shell text.
         let status = Command::new("/usr/bin/systemctl")
-            .args(["--user", "start", "--", slice_text])
+            .args(["--user", "start", "--", name])
             .status()?;
         if !status.success() {
             // Preserve the failed startup as a setup failure.
@@ -113,7 +170,7 @@ pub fn initialize(parent: &Path) -> io::Result<()> {
         }
     }
     // Reuse verification before creating a writable child under this parent.
-    verify(parent)?;
+    check_controls(parent, &expected)?;
     // Repeated initialization leaves the shared cgroup and running workers intact.
     fs::create_dir_all(parent.join("codex"))?;
     // Complete setup without an output payload.
