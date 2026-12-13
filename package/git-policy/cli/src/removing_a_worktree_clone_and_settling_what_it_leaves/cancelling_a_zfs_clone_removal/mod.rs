@@ -34,6 +34,9 @@
 //!   every state that prevents the command,
 //!   with its exit code and the sentence a person reads.
 //!
+//! - `the_refusal_for_a_slot_pointer.rs`:
+//!   the distinction between a different registration and a damaged pointer.
+//!
 //! - `the_removal_claim.rs`:
 //!   the per-clone removal claim,
 //!   taken through the repository's own generation claim.
@@ -103,6 +106,9 @@ pub mod cancel_arguments;
 /// Every state that prevents the command,
 /// with its exit code and its sentence.
 pub mod cancel_refusal;
+
+/// What an unreadable or unrelated Git pointer means during cancellation.
+mod the_refusal_for_a_slot_pointer;
 
 /// The per-clone removal claim one account takes for the whole removal.
 pub mod the_removal_claim;

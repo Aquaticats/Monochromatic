@@ -118,9 +118,9 @@ fn claim_status(
     let record = read_record(file)
         .map_err(|error| match error {
             MigrateError::Journal(_) => {
-                format!("{} has an unrecognized claim format", file.display())
+                return format!("{} has an unrecognized claim format", file.display());
             }
-            other => other.to_string(),
+            other => return other.to_string(),
         })?
         .ok_or_else(|| return String::from("the record disappeared during the read"))?;
     return match owner_evidence(&record, file) {
