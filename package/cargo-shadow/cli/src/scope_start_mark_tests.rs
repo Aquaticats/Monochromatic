@@ -897,7 +897,7 @@ fn a_real_dash() -> Option<PathBuf> {
 /// handed to a real `dash` with a pipe on the number the mark is given,
 /// and the control fails unless the byte arrives,
 /// the command runs,
-/// and the command holds no descriptor at that number.
+/// and the command holds no descriptor for that pipe.
 /// Why:
 /// The defect of issue 6849 is dash's grammar and nothing else:
 /// `printf x 1>&200` is a redirection to a descriptor above 9,
@@ -912,7 +912,10 @@ fn a_real_dash() -> Option<PathBuf> {
 /// ```ts
 /// test('the marker line runs under a real dash', () => {
 ///   const [mark, writing] = aChannel(cancel)
-///   const child = spawn(dash, ['-c', theMarkerScript(writing.fd), 'sh', 'sh', '-c', 'ls -l /proc/self/fd > listing'])
+///   const target = readlinkSync(`/proc/self/fd/${writing.fd}`)
+///   assert(listAfter('exec "$@"').stdout.includes(target))
+///   const child = listAfter(theMarkerScript(writing.fd))
+///   assert(!child.stdout.includes(target))
 ///   assert(child.status === 0); assert(mark.theVerdict() === 'ran')
 /// })
 /// ```
@@ -949,8 +952,6 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
         );
         return;
     };
-    let directory: tempfile::TempDir = scratch();
-    let listing: PathBuf = directory.path().join("the-descriptors-of-the-command");
     // What:     `cancel` is the flag the channel's worker looks at, and this test never asks it to stop early.
     // Why:      `a_channel` is the run's own maker of the mark, so the control takes the descriptor number the run takes.
     // In TS you'd write (pseudocode):
@@ -997,26 +998,33 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
     let cleared: Result<(), rustix::io::Errno> =
         rustix::io::fcntl_setfd(&writing, rustix::io::FdFlags::empty());
     cleared.expect("the mark's descriptor can be handed to the shell");
-    // What:     `what_the_command_does` is the command's own work: it lists the descriptors it holds.
-    // Why:      The listing is the evidence that the marker closed the descriptor before becoming the command.
+    // What:     The symlink target names this pipe wherever a command holds it.
+    // Why:      When the mark closes descriptor 3, ls can reuse 3 for /proc/self/fd itself on Ubuntu.
+    //           Check that the same listing detects the deliberately inherited pipe before checking its absence.
+    //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const whatTheCommandDoes = `ls -l /proc/self/fd > '${listing}'`
+    // const target = readlinkSync(`/proc/self/fd/${number}`)
+    // const listAfter = (script) => spawnSync(dash, ['-c', script, 'sh', 'ls', '-l', '/proc/self/fd'])
+    // assert(listAfter('exec "$@"').stdout.includes(target))
+    // const ended = listAfter(line)
     // ```
-    let what_the_command_does: String = format!(
-        "ls -l /proc/self/fd > '{listing}'",
-        listing = listing.display()
+    let pipe = std::fs::read_link(format!("/proc/self/fd/{number}"))
+        .expect("read the mark pipe's identity before handing it to dash");
+    let target: String = format!(" -> {}", pipe.display());
+    let list_after = |script: &str| -> std::process::Output {
+        return Command::new(&dash)
+            .args(["-c", script, "sh", "ls", "-l", "/proc/self/fd"])
+            .env("QUOTING_STYLE", "literal")
+            .output()
+            .expect("run the descriptor listing through dash");
+    };
+    let inherited = list_after(r#"exec "$@""#);
+    assert!(
+        inherited.status.success() && String::from_utf8_lossy(&inherited.stdout).contains(&target),
+        "the listing missed the deliberately inherited mark pipe {target}: {inherited:?}"
     );
-    // What:     `shell` is the child: dash, the marker's line, the name the shell gives itself, and the command with its words.
-    // Why:      That is the exact argv the crate's launcher builds (`control_group::launcher`), with dash where `/bin/sh` stands.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const shell = spawn(dash, ['-c', line, 'sh', 'sh', '-c', whatTheCommandDoes])
-    // ```
-    let shell: std::process::Child = Command::new(&dash)
-        .args(["-c", &line, "sh", "sh", "-c", &what_the_command_does])
-        .spawn()
-        .expect("dash starts");
+    let ended = list_after(&line);
     // What:     `drop(writing)` closes this process's own copy of the write end.
     // Why:      The channel ends only when every process that could write it is gone, and this process is one of them.
     // In TS you'd write (pseudocode):
@@ -1024,16 +1032,6 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
     // writing.close()
     // ```
     drop(writing);
-    // What:     `ended` is what the shell answered.
-    // Why:      dash's refusal is a status and a line on standard error, so both are read.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const ended = await shell
-    // ```
-    let ended: std::process::Output = match shell.wait_with_output() {
-        Ok(output) => output,
-        Err(error) => panic!("the shell of the mark's line could not be waited for ({error})"),
-    };
     // What:     `verdict` is the run's own reading of the channel.
     // Why:      A control may not count bytes by hand where the run has a reading of them: the verdict is what decides whether a
     // command is started a second time.
@@ -1056,27 +1054,14 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
         dash.display(),
         String::from_utf8_lossy(&ended.stderr)
     );
-    let text: String = std::fs::read_to_string(&listing)
-        .expect("the command the marker became ran and listed its descriptors");
-    // What:     `held` is every descriptor the command holds, as `ls -l` printed it.
-    // Why:      The line is evidence only while the command cannot write the mark, so no descriptor of the command may sit at the
-    // number the mark is given.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const held = text.split('\n').filter((one) => one.split(' -> ')[0].trim().split(/\s+/).at(-1) === String(number))
-    // ```
-    let held: Vec<&str> = text
-        .lines()
-        .filter(|one| {
-            return one
-                .split_once(" -> ")
-                .and_then(|(before, _names)| return before.split_whitespace().last())
-                == Some(number.to_string().as_str());
-        })
-        .collect();
+    let text = String::from_utf8_lossy(&ended.stdout);
     assert!(
-        held.is_empty(),
-        "the command holds descriptor {number}, the number the marker wrote the mark on and then closed: {text}"
+        text.contains(" -> "),
+        "the marker's command did not list any descriptors: {ended:?}"
+    );
+    assert!(
+        !text.contains(&target),
+        "the command still holds the mark pipe {target} after closing descriptor {number}: {text}"
     );
 }
 
