@@ -832,6 +832,40 @@ The interval of 1,363.646 seconds at CAD 0.68164 per hour adds an estimated CAD 
 The running estimate is CAD 14.3175 before tax,
 subject to the invoice.
 
+## Reuse native dependencies for Git and the shadows at 2026-12-13T12:12:24+00:00
+
+Codex used a single `c3-32` worker in BHS5.
+These checks and the cost estimate await owner review.
+
+- The request started at 2026-12-13T11:36:45.746+00:00.
+  A locked fetch for Git across all targets stored 330 archives totalling 63,826,480 bytes.
+  Of those,
+  24 were for Windows.
+  A fresh cache for the worker target alone stored 279 archives totalling 32,321,674 bytes.
+  Adding the four shadows raised that to 302 archives totalling 43,569,754 bytes,
+  with none for Windows.
+  These are archive sizes on disk.
+  They exclude the registry index and expanded source.
+- The worker reproduced the incorrect checkout advice and passed all 35 selected Git tests after repair.
+  Clippy passed and the portable archive ran 11 checks on the workstation without another build.
+  The worker also checked the ZFS allowance and the refusal delay.
+  The ZFS kernel check used a disposable guest with the worker's executable.
+- The same worker ran offline checks for all four shadows.
+  Cargo passed seven,
+  mpm passed four,
+  pnpm passed six and search passed four.
+  Keeping the same cache path matters.
+  Changing roots rebuilt dependencies that the worker had already compiled.
+- The test namespace was gone at 2026-12-13T12:08:42.238+00:00.
+  OVH accepted pool deletion at 2026-12-13T12:08:43.273+00:00.
+  The cluster reported zero pools and nodes at 2026-12-13T12:09:44.525+00:00.
+  Another inventory at 2026-12-13T12:11:34.208+00:00 also found zero persistent claims.
+  Codex checked ownership and removed this worker's temporary access files.
+
+The interval of 1,978.779 seconds at CAD 0.68164 per hour adds an estimated CAD 0.3747.
+The running estimate is CAD 14.6922 before tax,
+subject to the invoice.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
