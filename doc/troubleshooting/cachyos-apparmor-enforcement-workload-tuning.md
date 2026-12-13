@@ -5163,4 +5163,33 @@ The restored file matched the saved 12,044 bytes,
 was root owned with mode `0644` and appeared as `git (enforce)`.
 The Git wrapper then reported `0.6.1-alpha.90` and read the checkout status.
 The disposable checkout permissions are gone.
+
+## Cargo's shadow in an Ubuntu user session at 2026-12-13T06:46:29+00:00
+
+Codex saw Git fail in a network-isolated rootless container.
+`git init` printed `/root/fixture/.git: Permission denied`.
+The host audit log named `profile="git"` and the owning user on both sides.
+Event `192455` refused directory creation,
+`192589` denied reading the package directory,
+`192637` through `192640` refused links between object files,
+and `192963` denied the catalog read.
+
+These are temporary entries in `/etc/apparmor.d/local/git` for the matched Cargo check.
+
+```apparmor
+# /etc/apparmor.d/local/git
+owner /root/fixture/.git/ rw,
+owner /root/fixture/.git/** rwk,
+owner /root/fixture/package/sample/fixture/{,**} r,
+owner /root/fixture/.git/objects/** l -> /root/fixture/.git/objects/**,
+owner /root/fixture/rust-catalog.toml r,
+```
+
+Codex reloaded only the Git profile with `apparmor_parser --replace --skip-read-cache --write-cache`.
+It stayed in enforce mode.
+Git initialized the same directory, committed the manifest, source and lockfile, and listed all three.
+`strace` on `git hash-object -w -- rust-catalog.toml` showed `link` returning zero in the object store.
+No capability grant was needed.
+The names belong to this fixture alone.
+Restore the original include after the check, verifying the test copy against the live include first.
 The journal and container metadata reader rules remain.
