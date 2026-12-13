@@ -31,7 +31,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{
     MOUNTINFO_PATH,
     MountFacts,
-    parse_mount_table,
+    read_staging_mounts,
 };
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_call_words::StagingCall;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_call_words::StagingCallRefusal;
@@ -100,11 +100,7 @@ impl StagingCalls for LiveStagingCalls {
                 .map_err(|error| return refused(StagingCall::OpenBind, error))?;
         let opened_id: u64 =
             mount_id_of(&opened).map_err(|error| return refused(StagingCall::OpenBind, error))?;
-        let table: Vec<MountFacts> = parse_mount_table(
-            std::fs::read(MOUNTINFO_PATH)
-                .map_err(|error| return refused(StagingCall::MountTable, error))?
-                .as_slice(),
-        );
+        let table: Vec<MountFacts> = self.mount_table()?;
         let Some(cache_source) = table
             .iter()
             .find(|facts| return facts.mount_id == cache_id)
@@ -335,9 +331,8 @@ impl StagingCalls for LiveStagingCalls {
     }
 
     fn mount_table(&self) -> Result<Vec<MountFacts>, StagingCallRefusal> {
-        let bytes: Vec<u8> = std::fs::read(MOUNTINFO_PATH)
-            .map_err(|error| return refused(StagingCall::MountTable, error))?;
-        return Ok(parse_mount_table(bytes.as_slice()));
+        return read_staging_mounts(std::path::Path::new(MOUNTINFO_PATH))
+            .map_err(|error| return refused(StagingCall::MountTable, error));
     }
 
     fn namespace_pair(&self) -> Result<(u64, u64), StagingCallRefusal> {

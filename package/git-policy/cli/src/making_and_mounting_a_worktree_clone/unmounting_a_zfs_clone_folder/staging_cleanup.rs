@@ -38,7 +38,7 @@ use super::staging_folder_name::{
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
-use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{MountFacts, MOUNTINFO_PATH};
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use std::ffi::OsString;
 use std::path::{
@@ -69,8 +69,8 @@ pub struct CleanupRequest<'a> {
     pub guid: DatasetGuid,
     /// The claim's recorded owner token.
     pub owner_token: Option<&'a str>,
-    /// This process's mount table.
-    pub mounts: &'a dyn Fn() -> Vec<MountFacts>,
+    /// The whole table in this process's namespace or the reason it could not be established.
+    pub mounts: &'a dyn Fn() -> std::io::Result<Vec<MountFacts>>,
     /// The claim's own path,
     /// which the dead-owner test names.
     pub claim_path: &'a Path,
@@ -248,7 +248,19 @@ pub fn clean_up_staging_folder(request: &CleanupRequest<'_>) -> CleanupOutcome {
         );
     }
     let path: PathBuf = request.cache_path.join(name.as_str());
-    if a_mount_covers((request.mounts)().as_slice(), path.as_path()) {
+    let rows = match (request.mounts)() {
+        Ok(rows) => rows,
+        Err(error) => {
+            return kept(
+                "mount-table",
+                format!(
+                    "could not check every mount in {MOUNTINFO_PATH} ({error}). Leave {} and its records in place until the mount table can be read and retry cancellation",
+                    path.display()
+                ),
+            );
+        }
+    };
+    if a_mount_covers(&rows, path.as_path()) {
         return kept(
             "mount",
             format!(

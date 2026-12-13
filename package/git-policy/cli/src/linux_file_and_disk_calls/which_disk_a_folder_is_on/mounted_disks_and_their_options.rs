@@ -246,6 +246,42 @@ pub fn parse_mount_table(text: &[u8]) -> Vec<MountFacts> {
 }
 
 /// What:
+///  Read every mount row used to prove a staging folder is free.
+/// Why:
+///  Losing even one row can hide the bind the caller must keep.
+///  The kernel ends each row with a newline.
+///  A table with no rows cannot establish absence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rows = readStagingMounts(path); // throws if a row is missing or unreadable
+/// ```
+pub(crate) fn read_staging_mounts(path: &Path) -> std::io::Result<Vec<MountFacts>> {
+    use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+        MOUNT_TABLE_LIMIT,
+        read_plain_file,
+    };
+    let bytes = read_plain_file(path, MOUNT_TABLE_LIMIT)?;
+    let Some(rows) = bytes.strip_suffix(b"\n") else {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "the mount table is empty or the last row is incomplete",
+        ));
+    };
+    return rows
+        .split(is_line_feed_byte)
+        .map(|line| {
+            return parse_line(line).ok_or_else(|| {
+                return std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    "a row of the mount table could not be read",
+                );
+            });
+        })
+        .collect();
+}
+
+/// What:
 ///  The mount whose mount point is the longest ancestor of the path (or the path itself),
 /// the later one when two share a
 ///  mount point;

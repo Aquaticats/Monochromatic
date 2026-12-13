@@ -27,8 +27,7 @@
 
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{
     MOUNTINFO_PATH,
-    MountFacts,
-    parse_mount_table,
+    read_staging_mounts,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim::{
@@ -185,7 +184,7 @@ impl TheStagedFolder for LiveTheStagedFolder<'_> {
                 );
             }
         };
-        let mounts = || return this_process_mounts();
+        let mounts = || return read_staging_mounts(Path::new(MOUNTINFO_PATH));
         let request: CleanupRequest<'_> = CleanupRequest {
             cache: &cache,
             cache_path: cache_path.as_path(),
@@ -230,25 +229,6 @@ fn kept(
         said,
     };
 }
-
-/// This process's mount table,
-/// which is the one a staging bind in this namespace appears in.
-fn this_process_mounts() -> Vec<MountFacts> {
-    let text: Vec<u8> = match std::fs::read(MOUNTINFO_PATH) {
-        Ok(text) => text,
-        Err(error) => {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
-                TAG,
-                format!("the mount table {MOUNTINFO_PATH} could not be read ({error})").as_str(),
-            );
-            return Vec::new();
-        }
-    };
-    return parse_mount_table(text.as_slice());
-}
-
-/// The log tag of every decision this module takes.
-const TAG: &str = "theStagedFolderSettlement";
 
 /// Controls stay out of the release executable.
 #[cfg(test)]
