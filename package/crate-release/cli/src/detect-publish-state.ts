@@ -364,7 +364,10 @@ export async function detectPublishState({
    Each manifest can now be read independently.
    Promise.all keeps the registry order even when a later read finishes first.
    */
-  const entries = await Promise.all([...registry].map(async function readCrate([crate, entry]) {
+  const entries = await Promise.all([...registry].map(async function readCrate([crate, entry]: readonly [
+    string,
+    CrateEntry,
+  ]) {
     /**
      A missing manifest records a failure for this crate alone.
      */
