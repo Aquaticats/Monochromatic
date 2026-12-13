@@ -755,6 +755,28 @@ At CAD 0.68164 per hour,
 the full 1,842.497 seconds from request to observed retirement add about CAD 0.3489.
 The running estimate is CAD 13.5518 before tax.
 
+## Damaged binding regression at 2026-12-13T09:53:21+00:00
+
+Codex used one `c3-32` worker and the existing ZFS guest.
+The result is unapproved.
+
+- The pool request command started at 2026-12-13T09:40:43.100+00:00.
+  The bootstrap download retried a connection refusal and passed checksum verification.
+  The same pod reused its Cargo dependencies and build directory for both source revisions.
+- The new test at `e7e0c82ebc` failed on the registration verdict.
+  At `bbd7005aa5`,
+  Clippy passed and nextest reported 993 library tests and 6 command tests passing.
+  Codex verified the executable's SHA-256 on transfer and again in the guest.
+- The namespace was gone before the pool removal request.
+  At 2026-12-13T09:53:21.452+00:00 the cluster reported no workers or pools.
+  A separate inventory also found no persistent claims.
+  Codex verified the private job files against the pool name and removed them.
+
+At CAD 0.68164 per hour,
+the 758.352 second interval adds an estimated CAD 0.1436.
+The running estimate is CAD 13.6954 before tax,
+subject to the invoice.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
