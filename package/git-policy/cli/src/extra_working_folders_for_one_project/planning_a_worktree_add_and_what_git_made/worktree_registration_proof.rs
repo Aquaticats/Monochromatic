@@ -287,7 +287,9 @@ pub(crate) fn registration_of_pointer(
         )));
     };
     let named_path: PathBuf = PathBuf::from(std::ffi::OsStr::from_bytes(named));
-    let admin: PathBuf = resolve(named_path.as_path())?;
+    // Git writes a relative gitdir against the folder containing this .git file.
+    // Joining an absolute name leaves it intact.
+    let admin: PathBuf = resolve(worktree.join(named_path).as_path())?;
     let worktrees: PathBuf = resolve(common_dir.join("worktrees").as_path())?;
     if admin.parent() != Some(worktrees.as_path()) {
         return Err(RegistrationRefusal::NotThisRepository(format!(
