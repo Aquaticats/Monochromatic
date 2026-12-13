@@ -5058,3 +5058,33 @@ With a reference lock the wrapper kept both sets across six calls.
 Of the 414 audit records from the refusal through 2026-12-13T03:46:30+00:00,
 only the original event reported an AppArmor denial.
 Owner review and a boot check remain open.
+
+## Disposable Git signing keys at the chosen test root, 2026-12-13T04:11:46+00:00
+
+Codex applied and tested this permanent local rule.
+Owner review and a boot check remain open for the signing profile.
+
+The exact Git directory include test asked `ssh-keygen` to make its throwaway key at the selected test root.
+`ssh-keygen` reported `Saving key` and `Permission denied`.
+In `/var/log/audit/audit.log`,
+event `189042` recorded the `ssh-keygen` profile denying `mknod` on the account's own `signing-key`.
+The permission for the Cargo build directory did not cover a root under `~/temp/agent`.
+The test can use that root on every run,
+so keep the rule for the named pair in this control's private process folder.
+The rule grants no access to other key names or other accounts' files.
+
+```text
+# /etc/apparmor.d/local/ssh-keygen
+owner @{HOME}/temp/agent/**/process-[0-9]*/native-unit-[0-9]*-commit-preparation-gitdir-signing/signing-key{,.pub} rw,
+```
+
+The preview and the first reload with `--skip-cache` printed `Failed to create cache: ssh-keygen`.
+The reload with `apparmor_parser --replace --skip-read-cache --write-cache --show-cache /etc/apparmor.d/ssh-keygen`
+reported `Wrote cache`.
+The include belongs to root with mode `0644` and `aa-status --json` reported `enforce`.
+`signing_from_an_exact_gitdir_include_reaches_the_shadow` passed at the same selected root.
+Of the 258 audit lines from the refusal through event `189156`,
+only the initial one reported a denial for this profile.
+
+The OVH container's separate message was `No user exists for uid 10001`.
+This host rule does not give an identity to a process in that container.
