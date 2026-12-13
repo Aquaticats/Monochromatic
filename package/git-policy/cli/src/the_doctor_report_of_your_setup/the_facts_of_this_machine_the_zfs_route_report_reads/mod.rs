@@ -59,6 +59,7 @@
 //!   each clone's request and the receipt that answers it.
 //! - `the_staging_folders_read.rs`:
 //!   the staging folders under the account's cache.
+//! - `the_staging_records_read.rs` reads the cache records for the claim listing.
 //! - `the_staging_claims_read.rs`:
 //!   the repository's staging claims and the staged-folder record beside each
 //!   claim's folder.
@@ -137,6 +138,9 @@ pub(crate) mod the_staging_folders_read;
 
 /// The repository's staging claims and the record beside each one's folder.
 pub(crate) mod the_staging_claims_read;
+
+/// The records that live beside the staged directories.
+pub(crate) mod the_staging_records_read;
 
 /// The store,
 /// the parent identity and each slot's identity.

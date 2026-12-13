@@ -38,12 +38,8 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     ACCOUNT,
     LIVE_BOOT,
 };
-use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::staging_claim_checks::{
-    CacheRecordNames,
-    ClaimReading,
-    StagedRecordEvidence,
-    StagingClaimFacts,
-};
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::staging_claim_checks::StagingClaimFacts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::staging_claim_observations::{CacheRecordNames, ClaimReading, StagedRecordEvidence};
 use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_route_places::TheRoutePlaces;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::staging_folder_checks::STAGING_FOLDER_MODE;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;

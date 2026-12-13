@@ -15,12 +15,8 @@
 //! expect(checkStagingClaims(withClaimReading({ kind: 'gone' }), staging, liveBoot)).toMatchObject({ field: 'claim' });
 //! ```
 
+use super::super::staging_claim_observations::{CacheRecordNames,ClaimReading,ClaimStranger,StagedClaimEntry,StagedRecordEvidence};
 use super::{
-    CacheRecordNames,
-    ClaimReading,
-    ClaimStranger,
-    StagedClaimEntry,
-    StagedRecordEvidence,
     StagingClaimFacts,
     check_staging_claims,
 };

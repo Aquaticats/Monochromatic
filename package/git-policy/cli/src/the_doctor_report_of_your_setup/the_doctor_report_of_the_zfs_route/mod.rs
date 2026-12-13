@@ -176,6 +176,7 @@
 //!   the staging folder under the account's cache and the propagation of its
 //!   live bind.
 //!
+//! - `staging_claim_observations.rs` keeps missing and unreadable records distinct.
 //! - `staging_claim_checks.rs`:
 //!   the repository's staging claims against the staged folders and records
 //!   their names derive,
@@ -402,6 +403,9 @@ pub mod handler_checks;
 
 /// The staging folder and its live bind's propagation.
 pub mod staging_folder_checks;
+
+/// The evidence a claim and its staging record can supply.
+pub(crate) mod staging_claim_observations;
 
 /// The repository's staging claims and the staged forms no claim describes.
 pub mod staging_claim_checks;

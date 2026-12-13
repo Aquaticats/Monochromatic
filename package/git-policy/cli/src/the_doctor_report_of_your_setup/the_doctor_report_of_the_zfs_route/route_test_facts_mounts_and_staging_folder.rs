@@ -27,10 +27,8 @@ use super::route_test_facts_paths::{
     path_facts,
     root_directory,
 };
-use super::staging_claim_checks::{
-    CacheRecordNames,
-    StagingClaimFacts,
-};
+use super::staging_claim_checks::StagingClaimFacts;
+use super::staging_claim_observations::CacheRecordNames;
 use super::staging_folder_checks::StagingFolderFacts;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim::CLAIM_FOLDER;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_paths_and_modes::PathState;
