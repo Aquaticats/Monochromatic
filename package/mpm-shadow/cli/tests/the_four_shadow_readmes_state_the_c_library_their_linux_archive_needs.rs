@@ -133,7 +133,8 @@ const THE_RECORD: &str = "doc/decision/container-base-distro.md";
 /// ```ts
 /// const THE_MUSL_RECORD = 'doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md'
 /// ```
-const THE_MUSL_RECORD: &str = "doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md";
+const THE_MUSL_RECORD: &str =
+    "doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md";
 
 /// What:
 /// The two sentences of the release choice's record that the four READMEs' `musl` paragraphs rest on.
