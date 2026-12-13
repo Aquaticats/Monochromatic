@@ -568,14 +568,14 @@ fn a_source_below_the_mean_file_edge_says_gits_checkout_wrote_the_worktree() {
     }
     let kind: FilesystemKind =
         filesystem_kind(fixture.root.as_path()).unwrap_or(FilesystemKind::Other);
-    if the_smallest_mean_tracked_file(kind).is_none() {
+    let Some(edge) = the_smallest_mean_tracked_file(kind) else {
         eprintln!(
             "MEAN-FILE LIMIT CONTROL NOT RUN: {name} (the fixture root {} is on {kind:?}, whose filesystem the project's answer gives no mean-file edge, so a clean source there is cloned whatever its mean)",
             fixture.root.display()
         );
         remove(&fixture);
         return;
-    }
+    };
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     tracked(repo.as_path(), "one.txt", b"a byte\n");
     tracked(repo.as_path(), "two.txt", b"a byte\n");
@@ -591,13 +591,10 @@ fn a_source_below_the_mean_file_edge_says_gits_checkout_wrote_the_worktree() {
         line.contains("they average"),
         "the line names the mean it compared: {line}"
     );
+    // ZFS has a measured edge of its own. Check the value in its sentence so a number in a path cannot satisfy it.
     assert!(
-        line.contains(
-            git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_rung_limits::the_safest_mean_tracked_file()
-                .to_string()
-                .as_str()
-        ),
-        "and the edge a copy needs to be quicker: {line}"
+        line.contains(format!("a copy needs {edge} bytes a file or more").as_str()),
+        "the line gives the threshold for {kind:?}: {line}"
     );
     the_worktree_is_whole(
         &fixture,
