@@ -1,5 +1,5 @@
-//! Native Codex hook entry point;
-//! stdout contains only the host's JSON protocol.
+//! Native Codex hooks write only host JSON to stdout.
+//! An explicit --apply command prints a human-readable verification result.
 //! Dependency order is `budget.rs`,
 //! `limits.rs`,
 //! `protocol.rs` and this entry point.

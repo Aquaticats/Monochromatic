@@ -106,6 +106,10 @@ fn decimal(
         // Retain the setting name even when the integer parser rejects the value.
         return Err(io::Error::other(format!("{key} is empty or too large.")));
     };
+    if value == u64::MAX {
+        // systemd set pids.max to max for this decimal spelling in the isolated manager.
+        return Err(io::Error::other(format!("{key} must be finite. The maximum unsigned value means infinity.")));
+    }
     if value == 0 && key != "MemorySwapMax" {
         // Preserve zero as the supported way to disable swap.
         return Err(io::Error::other(format!("{key} must be positive.")));

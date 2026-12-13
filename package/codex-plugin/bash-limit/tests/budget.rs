@@ -144,7 +144,7 @@ fn refuses_missing_or_invalid_unit_settings() -> io::Result<()> {
     // TypeScript equivalent: `const invalid = [];`
     let mut invalid = Vec::new();
     // Scale the largest representable integer to exercise multiplication overflow.
-    let overflow = format!("{}T", u64::MAX);
+    let overflow = format!("{}T", u64::MAX - 1);
     for (key, value) in [
         ("MemoryMax", ""),
         ("MemoryMax", "0"),

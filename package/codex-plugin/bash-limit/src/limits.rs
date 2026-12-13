@@ -1,6 +1,6 @@
-//! Parent cgroup verification and once-per-session child creation.
+//! Verify the parent cgroup, initialize its child and apply explicit budget updates.
 
-/// Import the user unit reader and the budget it produces for both entry points.
+/// Import the user unit reader and the budget it produces for every entry point.
 use crate::budget;
 /// What:
 /// `use` imports standard-library modules;
@@ -156,6 +156,37 @@ fn check_controls(
     return Ok(());
 }
 
+/// Linux rounds byte limits to whole pages.
+/// Reject any such change before starting a slice or updating one in use.
+/// The per-command check uses the exact live byte counts and spawns no process.
+fn check_page_sizes(budget: &budget::Budget) -> io::Result<()> {
+    // Ask the local C library through its configuration tool so no architecture-specific size is assumed.
+    let page = Command::new("/usr/bin/getconf").arg("PAGESIZE").output()?;
+    if !page.status.success() {
+        // Keep a failed query distinct from a size configuration error.
+        return Err(io::Error::other(format!(
+            "getconf PAGESIZE failed. {}",
+            String::from_utf8_lossy(&page.stderr).trim()
+        )));
+    }
+    // Read a positive page size before testing divisibility.
+    let text = std::str::from_utf8(&page.stdout).map_err(io::Error::other)?;
+    let bytes = text.trim().parse::<u64>().map_err(io::Error::other)?;
+    if bytes == 0 {
+        return Err(io::Error::other("getconf PAGESIZE returned zero."));
+    }
+    for (key, value) in [("MemoryMax", budget.memory), ("MemorySwapMax", budget.swap)] {
+        // Whole pages include exactly zero pages for disabled swap.
+        if !value.is_multiple_of(bytes) {
+            return Err(io::Error::other(format!(
+                "{key} must be a multiple of the system page size ({bytes} bytes)."
+            )));
+        }
+    }
+    // Every size is representable in whole pages.
+    return Ok(());
+}
+
 /// Initialize the user-owned slice and child before per-command hooks run.
 /// TypeScript equivalent:
 /// `export function initialize(parent: string): void { /* may throw */ }`
@@ -165,6 +196,8 @@ pub fn initialize(parent: &Path) -> io::Result<()> {
     // One read per initialization keeps all four settings together.
     let expected = budget::read(name)?;
     if !parent.exists() {
+        // Validate the size before asking systemd to create any controls.
+        check_page_sizes(&expected)?;
         // Start only the configured slice; arguments are separate process values, not shell text.
         let status = Command::new("/usr/bin/systemctl")
             .args(["--user", "start", "--", name])
@@ -196,6 +229,8 @@ pub fn apply(name: &str) -> io::Result<()> {
     }
     // Parse every assignment before asking systemd to make any change.
     let desired = budget::read(name)?;
+    // Detect rounding before a live job could lose its previous allowance.
+    check_page_sizes(&desired)?;
     // Ask the manager for its live cgroup instead of reconstructing the UID and slice hierarchy.
     let query = Command::new("/usr/bin/systemctl")
         .args(["--user", "show", "--property=ControlGroup", "--value", "--", name])
