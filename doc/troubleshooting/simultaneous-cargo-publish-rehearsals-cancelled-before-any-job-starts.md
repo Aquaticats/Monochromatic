@@ -15,8 +15,7 @@ The workflow put rehearsals and uploads in the same `cargo-publish` concurrency 
 GitHub's default `queue: single` allows one pending run in a group.
 An arriving run replaces the pending one.
 The setting `cancel-in-progress: false` protects the running job only.
-GitHub documents both properties in
-`github/docs` at `data/reusables/actions/actions-group-concurrency.md`.
+GitHub records both in `github/docs` at `data/reusables/actions/actions-group-concurrency.md`.
 
 ## Repair and verification at 2026-12-13T12:25:50+00:00
 
