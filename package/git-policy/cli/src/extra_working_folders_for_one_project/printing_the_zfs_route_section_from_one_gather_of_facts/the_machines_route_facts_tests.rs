@@ -349,6 +349,32 @@ fn the_live_report_distinguishes_an_unreadable_binding_folder_from_no_bindings()
     assert!(after.contains("zfs: backup-coverage:"), "{after}");
 }
 
+/// The layout can name a dataset even when this process cannot see its live mount.
+/// Files in a bare mount point must never supply the checkout's clone evidence.
+#[test]
+fn an_unproven_checkout_mount_keeps_underlying_records_out_of_doctor() {
+    let fixture = TheFixturesReaders::made("gather-covered-slot");
+    let common = common_directory_in(&fixture.checkout);
+    let home = home_folder(&common);
+    std::fs::create_dir_all(&home).expect("the covered folder");
+    let binding = home.join(binding_name(THE_SLOT));
+    std::fs::write(&binding, "covered bytes").expect("a file underneath the mount");
+    let pool = AScriptedPool::a_healthy_machine();
+    let mounts = fixture.the_table_it_wrote();
+    let active = std::fs::read(&fixture.places.mount_table).expect("the live rows");
+    std::fs::write(&fixture.places.mount_table, []).expect("hide only the live rows");
+    let empty = gathered(&fixture, &pool, &mounts).expect("the named layout");
+    let report = the_route_section(&empty);
+    assert!(empty.route.clones.is_empty(), "{report}");
+    assert!(report.contains("clone records: unknown:"), "{report}");
+    assert!(!report.contains("no managed worktree bindings"), "{report}");
+    std::fs::write(&fixture.places.mount_table, &active).expect("reveal the checkout");
+    let mounted = gathered(&fixture, &pool, &mounts).expect("the visible layout");
+    assert_eq!(mounted.route.clones.len(), 1);
+    assert!(the_route_section(&mounted).contains(&binding_name(THE_SLOT)));
+    assert_eq!(std::fs::read(&binding).expect("still present"), b"covered bytes");
+}
+
 /// A damaged file has to reach the report even when no dataset can be named.
 #[test]
 fn the_live_report_identifies_a_damaged_binding_by_its_slot() {
