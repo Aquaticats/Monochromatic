@@ -1,18 +1,12 @@
 //! What:
-//!  Controls of the backup coverage's answer:
-//!  it is unknown,
-//!  it names plan step 19,
-//!  and it says which arm of that step is missing rather than promising a
-//!  pass.
+//!  Controls for the backup line of the ZFS route report.
 //! Why:
-//!  a pass this tree cannot prove would tell a person their checkout is saved
-//!  when nobody has asked the backup job anything,
-//!  so the state is asserted whole
-//!  (`AGENTS.md` rules PKG and TCV).
+//!  The operator needs to check the active job and recover actual files.
+//!  A saved unit or a mounted disk alone proves neither coverage nor recovery.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(checkBackupCoverage()).toEqual({ kind: 'unknown', reason: expect.stringContaining('step 19') });
+//! expect(checkBackupCoverage().kind).toEqual('unknown');
 //! ```
 
 use super::check_backup_coverage;
@@ -32,20 +26,19 @@ fn the_backup_coverage_is_unknown() {
     );
 }
 
-/// The reason names the plan step and the arm that is missing,
-/// and what nobody has read.
+/// Give the operator the missing checks in terms of the installed job.
 #[test]
-fn the_reason_names_the_step_and_the_missing_arm() {
+fn the_reason_names_the_job_and_the_remaining_evidence() {
     let outcome: CheckOutcome = check_backup_coverage();
     let report: CheckReport = CheckReport::new(Check::BackupCoverage, outcome);
     let line: String = report.line();
-    assert!(
-        line.contains("step 19's backup coverage arm is not built"),
-        "{line}"
-    );
     for word in [
-        "which paths the configured backup job can see",
-        "crosses the ZFS boundary",
+        "systemctl --user cat kopia-snapshot-all.service",
+        "systemctl --user status kopia-snapshot-all.timer",
+        "policy show",
+        "snapshot list --all",
+        "oneFileSystem",
+        "checkout and its configuration",
         "origins still pinned",
     ] {
         assert!(line.contains(word), "{word} is in {line}");
