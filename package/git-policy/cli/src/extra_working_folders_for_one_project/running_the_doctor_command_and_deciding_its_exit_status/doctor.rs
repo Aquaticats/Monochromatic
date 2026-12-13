@@ -164,7 +164,7 @@ pub struct CheckoutViewpoint<'a> {
     pub git_dir: &'a Path,
     /// The repository's common Git directory,
     /// where the route's staging claims stand beside the copy journal.
-    pub common_dir: &'a Path,
+    pub(crate) common_dir: &'a Path,
 }
 
 /// What:

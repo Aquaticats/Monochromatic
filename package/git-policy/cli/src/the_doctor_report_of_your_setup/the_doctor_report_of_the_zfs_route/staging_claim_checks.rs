@@ -65,15 +65,15 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
 /// type StagedClaimEntry = { name: string; guid: DatasetGuid; reading: ClaimReading; record: StagedRecordEvidence };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct StagedClaimEntry {
+pub(crate) struct StagedClaimEntry {
     /// The claim file's name in the repository's claim folder.
-    pub name: String,
+    pub(crate) name: String,
     /// The GUID the name derives.
-    pub guid: DatasetGuid,
+    pub(crate) guid: DatasetGuid,
     /// What the read of the claim answered.
-    pub reading: ClaimReading,
+    pub(crate) reading: ClaimReading,
     /// What the read of the record beside the claim's folder answered.
-    pub record: StagedRecordEvidence,
+    pub(crate) record: StagedRecordEvidence,
 }
 
 /// What:
@@ -89,7 +89,7 @@ pub struct StagedClaimEntry {
 /// type ClaimReading = { kind: 'claim'; claim: StagingClaim } | { kind: 'refused'; refusal: ClaimRefusal } | { kind: 'gone' };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum ClaimReading {
+pub(crate) enum ClaimReading {
     /// The claim this route reads.
     Claim(StagingClaim),
     /// The file is there and its reader refused it.
@@ -117,7 +117,7 @@ pub enum ClaimReading {
 /// type StagedRecordEvidence = { kind: 'absent' } | { kind: 'record'; record: StagedFolderRecord } | { kind: 'refused'; refusal: StagedFolderRefusal } | { kind: 'unreadable'; said: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum StagedRecordEvidence {
+pub(crate) enum StagedRecordEvidence {
     /// No record file stands beside the folder.
     Absent,
     /// The record this route reads.
@@ -147,12 +147,12 @@ pub enum StagedRecordEvidence {
 /// type ClaimStranger = { name: string; why: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct ClaimStranger {
+pub(crate) struct ClaimStranger {
     /// The name as the claim folder listed it.
-    pub name: String,
+    pub(crate) name: String,
     /// Why the name is not one this route derives,
     /// in its reader's words.
-    pub why: String,
+    pub(crate) why: String,
 }
 
 /// What:
@@ -170,7 +170,7 @@ pub struct ClaimStranger {
 /// type CacheRecordNames = { kind: 'absent' } | { kind: 'listed'; orphans: string[] } | { kind: 'unproved'; said: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum CacheRecordNames {
+pub(crate) enum CacheRecordNames {
     /// The account's cache is not there,
     /// so no record stands.
     Absent,
@@ -205,13 +205,13 @@ pub enum CacheRecordNames {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct StagingClaimFacts {
     /// The claim folder the repository's common Git directory names.
-    pub folder: PathFacts,
+    pub(crate) folder: PathFacts,
     /// One entry per claim-shaped name under it.
-    pub claims: Vec<StagedClaimEntry>,
+    pub(crate) claims: Vec<StagedClaimEntry>,
     /// Every entry under it that no claim name derives.
-    pub strangers: Vec<ClaimStranger>,
+    pub(crate) strangers: Vec<ClaimStranger>,
     /// The record-shaped names under the account's cache.
-    pub cache_records: CacheRecordNames,
+    pub(crate) cache_records: CacheRecordNames,
 }
 
 /// What:
@@ -235,7 +235,7 @@ pub struct StagingClaimFacts {
 /// ```ts
 /// const outcome = checkStagingClaims(facts, staging, liveBoot); // pass | finding | unknown
 /// ```
-pub fn check_staging_claims(
+pub(crate) fn check_staging_claims(
     facts: &StagingClaimFacts,
     staging: &StagingFolderFacts,
     live_boot: &str,

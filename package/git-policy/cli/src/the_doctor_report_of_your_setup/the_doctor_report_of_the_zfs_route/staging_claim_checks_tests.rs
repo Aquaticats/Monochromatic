@@ -412,6 +412,36 @@ fn a_claim_matched_to_its_folder_and_record_passes() {
     assert!(detail.contains("nothing here settles one"), "{detail}");
 }
 
+/// A standing claim can be refreshed while the previous handler record
+/// still names this GUID. A doctor pass must not call those a match.
+#[test]
+fn a_different_attempt_or_identity_is_not_a_matched_staging_record() {
+    let mut older = a_record(LIVE_BOOT);
+    older.nonce = String::from("ffeeddccbbaa99887766554433221100");
+    assert_ne!(older.nonce, a_claim().nonce);
+    let mut other = a_record(LIVE_BOOT);
+    other.identity.inode += 1;
+    for record in [older, other] {
+        let facts = the_facts(
+            vec![a_claim_entry(
+                ClaimReading::Claim(a_claim()),
+                StagedRecordEvidence::Record(record),
+            )],
+            Vec::new(),
+            CacheRecordNames::Listed {
+                orphans: Vec::new(),
+            },
+        );
+        let (step, said) = a_finding(check_staging_claims(
+            &facts,
+            &a_staging(vec![a_staged_folder()]),
+            LIVE_BOOT,
+        ));
+        assert_eq!(step, "record", "{said}");
+        assert!(said.contains("different"), "{said}");
+    }
+}
+
 /// A record from another boot passes and is reported unchanged,
 /// because the design keeps it and it proves no bind of this boot.
 #[test]
