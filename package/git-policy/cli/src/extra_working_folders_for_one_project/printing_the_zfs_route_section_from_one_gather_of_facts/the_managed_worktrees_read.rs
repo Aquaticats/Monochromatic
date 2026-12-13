@@ -25,6 +25,11 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_facts_gathering::gather_clone_facts;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_facts_live_reads::LiveCloneFactsReads;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_facts_reads::CloneFactsRequest;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::CheckOutcome;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::mount_checks::{
+    MountCheckFacts,
+    check_checkout_mount,
+};
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::CloneFacts;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
 use std::collections::BTreeSet;
@@ -143,9 +148,6 @@ fn inspect_unbound(
             return;
         }
     };
-    if !rows.iter().any(|row| return row.mount_point == checkout) {
-        slots.unknown(format!("the mount table did not show the checkout {checkout:?}"));
-    }
     for name in names {
         registration_without_a_binding(common, parent, &folder.join(name), &mounted, slots);
     }
@@ -153,10 +155,22 @@ fn inspect_unbound(
 
 /// Read the live pool only when the account actually has clone bindings.
 pub(super) fn the_worktrees_read(
-    checkout: &Path,
-    rows: &[MountFacts],
+    mounts: &MountCheckFacts,
     cache: Result<PathBuf, String>,
 ) -> WorktreesRead {
+    let checkout = mounts.checkout_path.as_path();
+    let rows = mounts.rows.as_slice();
+    // A second row can cover the expected dataset even if the dataset itself is present.
+    if !matches!(check_checkout_mount(mounts), CheckOutcome::Pass { .. })
+        || rows.iter().filter(|row| return row.mount_point == checkout).count() != 1
+    {
+        return WorktreesRead {
+            clones: Vec::new(),
+            notes: vec![format!(
+                "clone records: unknown: the mount table did not prove a single visible checkout dataset at {checkout:?}. Check its mount and encryption key before reading bindings."
+            )],
+        };
+    }
     let common = checkout.join(".git");
     let parent = checkout.join(WORKTREES_PARENT_NAMES.iter().collect::<PathBuf>());
     let mut slots = names_in(checkout, &common);

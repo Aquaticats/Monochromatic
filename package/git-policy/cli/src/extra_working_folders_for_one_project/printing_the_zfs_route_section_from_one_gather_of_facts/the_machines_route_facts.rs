@@ -336,7 +336,7 @@ pub(crate) fn the_machines_route_facts(
         the_protection_of_the_covered_entry(layout.checkout.as_path(), reads.entry, &mut unread);
     let cancel_command = the_cancel_command();
     let backup = the_saved_backup_job(places, &mounts.rows);
-    let worktrees = the_worktrees_read(&layout.checkout, &mounts.rows, places.the_cache_or_why());
+    let worktrees = the_worktrees_read(&mounts, places.the_cache_or_why());
     let sanoid = the_sanoid_coverage_read(places, &mounts.rows, tree);
     // What:     the one record the route's boot gate reads, read at the path the places name.
     // Why:      A boot with no such record mounts no nested dataset, and the report answers that state from the gate's own reader.
