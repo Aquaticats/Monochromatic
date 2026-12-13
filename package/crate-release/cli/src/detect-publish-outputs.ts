@@ -105,11 +105,11 @@ export function outputFileText(pairs: readonly (readonly [
 ])[]): string {
   return pairs
     .map(function line([name, value]) {
-      if (
-        (name === '')
-        || name.includes('=')
-        || name.includes('\n')
-      )
+      /**
+       An equals sign separates the value and a line feed starts another output.
+       */
+      const hasDelimiter = name.includes('=') || name.includes('\n');
+      if ((name === '') || hasDelimiter)
         throw new CrateReleaseError(`The output name ${JSON.stringify(name)} cannot be written to an output file.`);
       if (value.includes('\n'))
         throw new CrateReleaseError(`The output ${name} holds a line break in its value, which an output file cannot carry.`);
