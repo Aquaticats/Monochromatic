@@ -18,6 +18,7 @@
 //! ```
 
 use super::{
+    EventIdentity,
     SweepPlaces,
     run_at,
     run_at_with_the_step,
@@ -156,7 +157,9 @@ fn a_boot_with_no_probe_record_is_refused_before_the_device() {
         fixture.path.join("store"),
         fixture.path.join("probe-record"),
     );
-    let Err(said): Result<String, String> = run_at_with_the_step(&places, &step.the_step()) else {
+    let Err(said): Result<String, String> =
+        run_at_with_the_step(&places, &step.the_step(), &EventIdentity::of(None, None))
+    else {
         panic!("a run with no probe record answered a report");
     };
     assert!(
@@ -201,7 +204,9 @@ fn a_shared_checkout_reaches_the_propagation_step_before_any_clone_is_read() {
         fixture.path.join("store"),
         fixture.path.join("probe-record"),
     );
-    let Err(said): Result<String, String> = run_at_with_the_step(&places, &step.the_step()) else {
+    let Err(said): Result<String, String> =
+        run_at_with_the_step(&places, &step.the_step(), &EventIdentity::of(None, None))
+    else {
         panic!("a run that reached this boot's probe record answered a report");
     };
     assert!(

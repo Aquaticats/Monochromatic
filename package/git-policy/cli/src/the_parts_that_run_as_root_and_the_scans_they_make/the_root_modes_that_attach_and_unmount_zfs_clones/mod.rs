@@ -369,6 +369,9 @@
 //! - `pass_budget_file.rs`:
 //!   the complete account read and replaced under the run claim.
 //!
+//! - `the_request_named_by_an_event.rs`:
+//!   the one local mount or unmount request the cost decision may look at.
+//!
 //! - `pass_budget.rs`:
 //!   the elapsed pass time rule applied before a mark is removed.
 //!
@@ -917,6 +920,9 @@ pub(crate) mod pass_budget_record;
 
 /// The sweep folder's account of elapsed pass time.
 pub(crate) mod pass_budget_file;
+
+/// The named clone's possible unanswered request.
+pub(crate) mod the_request_named_by_an_event;
 
 /// The budget decision and the charge for a completed pass.
 pub(crate) mod pass_budget;

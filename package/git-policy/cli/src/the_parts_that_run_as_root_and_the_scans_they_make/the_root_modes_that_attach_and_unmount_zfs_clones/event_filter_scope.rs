@@ -108,7 +108,7 @@ pub fn decide_about_the_event(
 /// ```ts
 /// const dataset = beforeItsSnapshot('zpcachyos/nosnap/clones/one@auto-2026-11-27');
 /// ```
-fn before_its_snapshot(dataset: &str) -> &str {
+pub(super) fn before_its_snapshot(dataset: &str) -> &str {
     return match dataset.split_once(SNAPSHOT_MARKER) {
         Some((named, _snapshot)) => named,
         None => dataset,

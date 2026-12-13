@@ -45,6 +45,40 @@ pub(crate) struct PassLimit {
     pub(crate) period: Duration,
 }
 
+/// M3 measures the pass cost and waiting commands before a threshold is chosen.
+/// A build with no limit takes neither the clock nor the clone reading.
+pub(crate) const ACTIVE_LIMIT: Option<PassLimit> = None;
+
+/// What:
+///  Read the same boot clock in the handler and the report.
+/// Why:
+///  An adjustment of the wall clock cannot grant a new allowance or prolong a hold.
+///  Suspend counts toward expiry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const now = elapsedSinceBootIncludingSuspend();
+/// ```
+pub(crate) fn boot_time() -> Result<Duration, String> {
+    let mut now = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // SAFETY: the pointer is to one writable timespec for the duration of the call.
+    let result = unsafe { libc::clock_gettime(libc::CLOCK_BOOTTIME, &raw mut now) };
+    if result != 0 {
+        return Err(format!(
+            "the boot clock could not be read ({})",
+            std::io::Error::last_os_error()
+        ));
+    }
+    let seconds = u64::try_from(now.tv_sec)
+        .map_err(|error| return format!("invalid boot clock seconds ({error})"))?;
+    let nanos = u32::try_from(now.tv_nsec)
+        .map_err(|error| return format!("invalid boot clock nanoseconds ({error})"))?;
+    return Ok(Duration::new(seconds, nanos));
+}
+
 /// What:
 ///  A limit with the clock and the one question asked of this event.
 /// Why:

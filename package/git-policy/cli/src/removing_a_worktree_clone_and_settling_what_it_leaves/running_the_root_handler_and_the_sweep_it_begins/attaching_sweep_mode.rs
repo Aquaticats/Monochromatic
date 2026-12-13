@@ -46,10 +46,11 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     prepare,
 };
 use super::enumerating_clones_with_the_current_mounts::enumerate_clones;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::{
-    SweepsFolder,
-    run_a_merge_pass,
-};
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::{EventIdentity,SweepsFolder};
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::merge_pass::run_for_event;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::pass_budget::{ACTIVE_LIMIT,PassBudget,boot_time};
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::the_request_named_by_an_event::event_names_unanswered_request;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReceiptsFolder;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SLOT_IDENTITY_STORE_PATH;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_probe_record::probe_record_path;
@@ -126,10 +127,18 @@ impl SweepPlaces {
 /// a failed prerequisite,
 /// or the device.
 pub fn run_at(places: &SweepPlaces) -> Result<String, String> {
+    return run_for_history_event(places, &EventIdentity::of(None, None));
+}
+
+/// A filtered history event names at most one request that can override the cost rule.
+pub(super) fn run_for_history_event(
+    places: &SweepPlaces,
+    event: &EventIdentity,
+) -> Result<String, String> {
     // What: the propagation step one release run makes, which is the record place under `/run` and this boot's identifier.
     // Why: a mode takes the step as a value, so a control hands in its own and no run reads the step's places twice.
     let step: ThePropagationStep<'static> = ThePropagationStep::release()?;
-    return run_at_with_the_step(places, &step);
+    return run_at_with_the_step(places, &step, event);
 }
 
 /// What:
@@ -150,6 +159,7 @@ pub fn run_at(places: &SweepPlaces) -> Result<String, String> {
 fn run_at_with_the_step(
     places: &SweepPlaces,
     step: &ThePropagationStep<'_>,
+    event: &EventIdentity,
 ) -> Result<String, String> {
     let mounts: LiveCheckoutMounts = LiveCheckoutMounts;
     let table: LiveMountedDatasets = LiveMountedDatasets;
@@ -177,7 +187,23 @@ fn run_at_with_the_step(
         .as_str(),
     );
     // No failed prerequisite can take the claim or clear another trigger's request.
-    let report: String = run_a_merge_pass(&SweepsFolder::live(), || {
+    let pending = || {
+        return event_names_unanswered_request(
+            event,
+            &configuration.parent_dataset,
+            &reader,
+            &ReceiptsFolder::live(),
+            &facts.boot,
+        );
+    };
+    let budget = ACTIVE_LIMIT.map(|limit| {
+        return PassBudget {
+            limit,
+            unanswered: &pending,
+            now: &boot_time,
+        };
+    });
+    let report: String = run_for_event(&SweepsFolder::live(), budget.as_ref(), || {
         let run = enumerate_clones(
             &configuration,
             places.store.as_path(),
