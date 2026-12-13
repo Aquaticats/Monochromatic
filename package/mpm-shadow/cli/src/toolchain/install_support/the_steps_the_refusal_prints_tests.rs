@@ -1213,98 +1213,8 @@ const OWN_TOOL_ID: &str = "mpm-shadow";
 /// The tag prefix this repository's tags of that program carry.
 const OWN_TAG_PREFIX: &str = "monochromatic-mpm-shadow-v";
 
-/// The release workflow whose build jobs decide whether a release of this repository carries a `musl` build.
-const RELEASE_WORKFLOW: &str = "../../../.github/workflows/cargo-publish.yml";
-
-/// What:
-/// The four build jobs of `.github/workflows/cargo-publish.yml` that build this repository's shadow tools.
-/// Why:
-/// The clause the refusal prints for one of these tools is a fact about those matrices,
-/// and this control names the four jobs so a control that read the file and found none of them fails instead of
-/// passing silently.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const SHADOW_BUILD_JOBS = ['ss-build-binary', 'ms-build-binary', 'ps-build-binary', 'cgs-build-binary'];
-/// ```
-const SHADOW_BUILD_JOBS: [&str; 4] = [
-    "ss-build-binary",
-    "ms-build-binary",
-    "ps-build-binary",
-    "cgs-build-binary",
-];
-
-/// What:
-/// The targets one job of the workflow builds,
-/// read from the `include:` list of its `matrix:`.
-/// Why:
-/// The list is the whole answer to "does a release of that program carry a `musl` build",
-/// and reading the file is what keeps the refusal's sentence from going stale in silence.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function targetsOf(text: string, job: string): string[]
-/// ```
-fn targets_of(
-    text: &str,
-    job: &str,
-) -> Vec<String> {
-    let header: String = format!("  {job}:");
-    let mut inside: bool = false;
-    let mut targets: Vec<String> = Vec::new();
-    for line in text.lines() {
-        if line == header {
-            inside = true;
-            continue;
-        }
-        if !inside {
-            continue;
-        }
-        // What: the next job's own header ends this job's block.
-        // Why: the workflow writes every job at two spaces of indentation, so that is where a block ends.
-        if line.starts_with("  ") && !line.starts_with("   ") && line.ends_with(':') {
-            break;
-        }
-        if let Some(target) = line.trim_start().strip_prefix("- target: ") {
-            targets.push(target.trim().to_string());
-        }
-    }
-    return targets;
-}
-
-#[test]
-fn no_shadow_tool_release_carries_a_musl_build_which_is_what_the_refusal_cites() {
-    let path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join(RELEASE_WORKFLOW);
-    let text: String = fs::read_to_string(&path).expect("read the release workflow");
-    let mut found: usize = 0;
-    for job in SHADOW_BUILD_JOBS {
-        let targets: Vec<String> = targets_of(&text, job);
-        if targets.is_empty() {
-            continue;
-        }
-        found += 1;
-        let musl: Vec<&String> = targets
-            .iter()
-            .filter(|target| return target.contains("musl"))
-            .collect();
-        assert!(
-            musl.is_empty(),
-            "the job {job} of {RELEASE_WORKFLOW} now builds {musl:?}: the refusal's clause that a release of this \
-             repository's shadow tools carries no `musl` build has gone stale, so change that clause (and this \
-             control) in the same round"
-        );
-    }
-    // What: all four jobs were found, so a renamed job fails here instead of quietly leaving nothing to check.
-    // Why: a walk that read no matrix would report four clean ones.
-    assert_eq!(
-        found,
-        SHADOW_BUILD_JOBS.len(),
-        "every shadow tool's build job is still named in {RELEASE_WORKFLOW}"
-    );
-}
-
 /// The plan of this repository's own shadow,
-/// whose releases no `musl` target builds today.
+/// whose releases carry a `musl` archive only where a release job of it lists that target.
 fn own_plan() -> String {
     return format!(
         "{{\n  \"schemaVersion\": 1,\n  \"tools\": {{\n    \"{OWN_TOOL_ID}\": {{\n      \"request\": \"github:Aquaticats/Monochromatic@latest\",\n      \"route\": \"archive\",\n      \"bins\": [\"{OWN_TOOL_ID}\"],\n      \"options\": {{ \"tagPrefix\": \"{OWN_TAG_PREFIX}\" }}\n    }}\n  }}\n}}\n"
@@ -1312,7 +1222,7 @@ fn own_plan() -> String {
 }
 
 #[test]
-fn a_tool_this_repository_publishes_is_told_that_its_musl_build_is_a_build_from_a_checkout() {
+fn the_own_tool_on_musl_is_told_its_row_comes_from_a_release_that_lists_one() {
     let plan: String = own_plan();
     let lock: String = format!(
         "{{\"schemaVersion\":1,\"tools\":{{\"{OWN_TOOL_ID}\":{{\"request\":\"github:Aquaticats/Monochromatic@latest\",\"version\":\"0.2.7\",\"route\":\"archive\",\"bins\":[\"{OWN_TOOL_ID}\"],\"env\":{{}},\"options\":{{\"tagPrefix\":\"{OWN_TAG_PREFIX}\"}},\"artifacts\":{{\"linux-arm64\":{{\"url\":\"https://example.invalid/a.tar.gz\",\"sha256\":\"{sha}\"}},\"linux-x64\":{{\"url\":\"https://example.invalid/b.tar.gz\",\"sha256\":\"{sha}\"}}}}}}}}}}",
@@ -1322,59 +1232,59 @@ fn a_tool_this_repository_publishes_is_told_that_its_musl_build_is_a_build_from_
     let printed: String = fixture.refusal(MUSL_PLATFORM);
     // What: the fact that makes a `cargo:` request no step: this repository's crates are installed with compiling
     //  switched off, so a crate request never builds one from source (M-1).
-    // Why: the sentence offered `cargo:` as a step that ends the refusal for every tool.
+    // Why: the sentence offers `cargo:` as a registry form, and that form is not how one of these crates is built.
     assert!(
-        printed.contains("a `cargo:` request for one of this repository's crates never compiles"),
+        printed
+            .contains("This repository's shadow tools are never compiled from a `cargo:` request"),
         "the refusal says a cargo request never builds this repository's crates: {printed}"
     );
-    // What: the step that does work, with the command and the target it builds for.
-    // Why: a `musl` copy of this tool is built from a checkout, and no release archive is one; naming the target is
-    //  what makes the command runnable.
+    // What: where a `musl` row of this tool comes from, and the file whose build jobs decide it.
+    // Why: the project decided on 2026-12-13 that releases carry static `musl` archives, so a sentence saying no
+    //  release of this tool carries one is false; the workflow is what a reader has to know decides it.
     assert!(
-        printed.contains("`cargo build --release --target x86_64-unknown-linux-musl`"),
-        "the refusal prints the build from a checkout with this platform's target: {printed}"
+        printed.contains(
+            "a release of this tool carries a `musl` archive only where its build job in \
+             .github/workflows/cargo-publish.yml listed that platform's `musl` target"
+        ),
+        "the refusal says a musl archive comes from a release job that listed the target: {printed}"
+    );
+    // What: what an older release does, which decides whether the version step can work.
+    // Why: a release published before its job listed the target names no `musl` archive, so pinning that version is a
+    //  second refusal, and a sentence that promised a row to every pin would send a reader into it.
+    assert!(
+        printed.contains("pinning that version gives linux-x64-musl no row"),
+        "the refusal says an older release's pin gives this platform no row: {printed}"
     );
     assert!(
-        printed.contains("`target/x86_64-unknown-linux-musl/release/mpm-shadow`"),
-        "the refusal names the binary that build writes: {printed}"
+        printed.contains(
+            "a release that lists the target is the one the version step above installs from"
+        ),
+        "the refusal says the version step is what works once a release lists the target: {printed}"
     );
-    // What: where the claim about releases comes from, and how it stops being true.
-    // Why: a later release that does carry a `musl` asset must make the version step true again rather than
-    //  contradict the sentence, so the sentence names the job whose matrix decides it.
+    // What: the source fallback that is gone, which no arm of this sentence may print again.
+    // Why: `install` reads only this tool's version directory, so a build in a checkout's `target` folder gives the
+    //  machine no row, and offering it as one is the second refusal this round exists to remove.
     assert!(
-        printed.contains(".github/workflows/cargo-publish.yml"),
-        "the refusal names the workflow whose build job decides that: {printed}"
-    );
-    assert!(
-        printed.contains("where one does, that version step is"),
-        "the refusal says what becomes true once a release carries a `musl` build: {printed}"
-    );
-    // What: what the build is for, which the step did not say.
-    // Why: the entry stays refused until it is edited or deleted, so a step that read as one ending the refusal would
-    //  be the second refusal this round exists to remove.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // expect(printed).toContain('The entry stays refused until it is edited or deleted');
-    // expect(printed).toContain('does not end the refusal by itself');
-    // ```
-    assert!(
-        printed.contains("The entry stays refused until it is edited or deleted"),
-        "the refusal says the entry stays refused after the build: {printed}"
+        !printed.contains("cargo build --release"),
+        "the refusal prints no build from a checkout: {printed}"
     );
     assert!(
-        printed.contains("does not end the refusal by itself"),
-        "the refusal says the build does not end the refusal: {printed}"
+        !printed.contains("Build it from a checkout"),
+        "the refusal offers no build from a checkout as a step: {printed}"
     );
-    // What: the arm64 platform's own target, so the command is not written for one CPU only.
+    assert!(
+        printed.contains("A build from a checkout leaves this entry refused"),
+        "the refusal says why a build from a checkout settles nothing: {printed}"
+    );
+    // What: the arm64 platform's own sentence, so the platform is not written once for one CPU only.
     let arm: String = fixture.refusal("linux-arm64-musl");
     assert!(
-        arm.contains("`cargo build --release --target aarch64-unknown-linux-musl`"),
-        "the refusal prints the arm64 target on an arm64 platform: {arm}"
+        arm.contains("pinning that version gives linux-arm64-musl no row"),
+        "the refusal names the arm64 platform in the release sentence: {arm}"
     );
     assert!(
-        arm.contains("`target/aarch64-unknown-linux-musl/release/mpm-shadow`"),
-        "the refusal names the arm64 binary that build writes: {arm}"
+        !arm.contains("cargo build --release"),
+        "the arm64 refusal prints no build from a checkout either: {arm}"
     );
 }
 

@@ -32,13 +32,22 @@ so they cannot disagree about what is allowed.
 
 ## The C library the Linux archive needs
 
-The Linux archive of this tool is built on the Ubuntu 24.04 runner of its release job,
-so it is linked against glibc 2.39 and starts on a host with glibc 2.39 or newer,
-and no archive of it runs on a `musl` machine,
-because no build job of it names a `musl` target
+The two GNU Linux archives of this tool (`linux-x64` and `linux-arm64`)
+are built on the Ubuntu 24.04 runners of its release job,
+so they are linked against glibc 2.39 and start on a host with glibc 2.39 or newer
 (`doc/decision/container-base-distro.md`,
 section "Shipped release binaries keep their glibc floor",
 which records `ldd --version` in `docker.io/library/ubuntu:24.04` printing glibc 2.39).
+
+The project decided on 2026-12-13 that releases of this tool also carry static `musl` archives,
+for `linux-x64-musl` and `linux-arm64-musl`,
+beside those GNU archives.
+That release work and its verification are open,
+so a release carries a `musl` archive only where its build job listed that platform's `musl` target:
+a release published before its job did carries the GNU archives alone,
+and none of its archives starts on a `musl` machine
+(`package/mpm-shadow/cli/doc/the-findings-of-the-read-of-0.2.7-alpha.42-routed-and-what-a-musl-build-of-the-four-shadow-tools-would-take-2026-12-07.md`,
+section "Release candidates on both Linux architectures at 2026-12-13T00:55:14+00:00").
 
 ## Modes
 

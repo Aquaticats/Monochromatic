@@ -78,7 +78,8 @@ the parts after it depend on the arm the platform is in.
   written into the entry's `request`,
   then that `update` and an install;
   for a `-musl` platform of one of this repository's tools,
-  the build from a checkout;
+  the build from a checkout
+  (the section "What the `musl` arm says after the release choice of 2026-12-13" records what replaced it);
   the `cargo:` request with `cargo-binstall`;
   a `npm:`,
   `pipx:` or `go:` request,
@@ -265,3 +266,65 @@ as this page first said
 section "Four choices from the read-only rounds of 2026-12-07 on open tasks").
 The control `a_release_that_names_only_the_other_libraries_assets_leaves_both_musl_keys_empty`
 says that in its own doc instead of stating the glibc assumption as fact.
+
+## What the `musl` arm says after the release choice of 2026-12-13
+
+Added at 2026-12-13T07:22:28-05:00.
+Unapproved and non-final:
+the round that wrote it did the work and checked it;
+the owner declares completion.
+
+The project made the release choice at 2026-12-13T11:56:32+00:00
+(`package/mpm-shadow/cli/doc/the-findings-of-the-read-of-0.2.7-alpha.42-routed-and-what-a-musl-build-of-the-four-shadow-tools-would-take-2026-12-07.md`,
+section "Release candidates on both Linux architectures at 2026-12-13T00:55:14+00:00"):
+releases of the four shadow tools carry static `musl` archives beside the GNU ones,
+the release work and its verification are open,
+and the GNU archives,
+the checksum and attestation checks
+and the refusal of a missing archive stay.
+No release had shipped one when this section was written.
+
+`the_no_row_refusal` changed with it,
+in the arm for a `-musl` platform the lock records and one of this repository's tools publishes.
+The build from a checkout is gone from the arm for a `-musl` platform the lock records:
+`install` reads only this tool's version directory,
+so a program built in a checkout's `target` folder gives the machine no row
+and settles no refusal.
+The arm prints a fact instead of a step:
+a release of that tool carries a `musl` archive only where its build job in `.github/workflows/cargo-publish.yml`
+listed that platform's `musl` target,
+so a release published before its job did carries the GNU archives alone
+and a pin to that version gives the platform no row,
+while a release that lists the target is the one the version step above installs from.
+The sentence still says this repository's crates are never compiled from a `cargo:` request,
+which is the fact that keeps that registry form from being a build.
+
+The build-from-checkout sentence a Linux CPU the lock never records is told stays,
+in the arm for a platform no lock records:
+the lock records four platform ids,
+so no release can ever give such a host a row,
+and that arm already says the build leaves the entry refused.
+
+`src/toolchain/install_support/the_steps_the_refusal_prints_tests.rs`,
+`the_own_tool_on_musl_is_told_its_row_comes_from_a_release_that_lists_one`,
+carries every clause of the new sentence
+and forbids `cargo build --release` on both CPUs.
+The control that read the four shadow build matrices and failed when one gained a `musl` target
+was removed with the claim it guarded:
+the matrices gaining those targets is the state the four READMEs now describe.
+
+The four READMEs' "The C library the Linux archive needs" sections name the two GNU archives' glibc 2.39 floor,
+the two `musl` platforms a release is to carry static archives for,
+and the condition that makes the second paragraph true of a release:
+a `musl` archive exists only where that release's build job listed the platform's `musl` target,
+so a release published before its job did carries the GNU archives alone,
+and none of its archives starts on a `musl` machine.
+`package/mpm-shadow/cli/tests/the_four_shadow_readmes_state_the_c_library_their_linux_archive_needs.rs`
+holds the four together,
+accepts a matrix that carries the two `musl` targets,
+and reports a third `musl` target,
+a lost clause,
+a lost record path,
+and a README that keeps the old claim that no archive of the tool runs on a `musl` machine.
+The section still cites `doc/decision/container-base-distro.md` for the glibc floor,
+which the GNU archives keep.

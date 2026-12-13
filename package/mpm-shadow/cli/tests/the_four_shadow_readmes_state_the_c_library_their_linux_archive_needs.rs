@@ -1,20 +1,28 @@
 //! What:
-//! The check that each of the four shadow tools' READMEs states the C library its Linux release archive needs,
-//! and that the sentence still agrees with the release workflow and the decision it cites.
+//! The check that each of the four shadow tools' READMEs states the C libraries its Linux release archives need,
+//! and that the sentence still agrees with the release workflow and the records it cites.
 //! Why:
 //! The four tools' build jobs take `ubuntu-24.04` for `x86_64-unknown-linux-gnu` and `ubuntu-24.04-arm` for
 //! `aarch64-unknown-linux-gnu`,
-//! so every Linux archive they release is linked against glibc 2.39 and no archive of them runs on a `musl` machine.
+//! so the GNU Linux archives they release are linked against glibc 2.39,
+//! and the project decided on 2026-12-13 that releases also carry static `musl` archives for
+//! `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl`,
+//! with that release work and its verification still open.
 //! A person choosing one of the four tools needs that before installing,
 //! and four sentences written once drift apart:
 //! one README loses its floor,
 //! one names a floor another release raised,
-//! or a build job gains a `musl` target that makes "no archive of it runs on a `musl` machine" false.
+//! one keeps the claim that no archive of the tool runs on a `musl` machine,
+//! or one names a `musl` platform the other three do not.
 //! Each matrix entry is read as a target and the runner it is built on,
 //! and the runner is compared as a whole value:
 //! `ubuntu-24.04-arm` holds `ubuntu-24.04` inside itself,
 //! so a check for that substring passes while the `x86_64` runner has moved to `ubuntu-latest`,
 //! and the archive then links a newer glibc than the four READMEs name.
+//! A `musl` entry's runner sets no floor,
+//! so only the platform it is built for is checked:
+//! one of the two the four READMEs name,
+//! and no third `musl` target.
 //! An entry the reader cannot read is a finding rather than a line it steps over,
 //! so a matrix written in another shape (a one-line flow mapping,
 //! say) cannot carry a runner the check never sees.
@@ -38,10 +46,11 @@
 //! const inWorkspace = exists(repoRoot + '/.github/workflows/cargo-publish.yml')
 //! const readmes = theReadmes()
 //! const findings = theReadmeFindings({ own: readmes[0], siblings: readmes.slice(1), in_a_workspace_checkout: inWorkspace })
+//! const named = [...THE_LINUX_ARCHIVES.map(a => a.target), ...THE_MUSL_TARGETS]
 //! for (const job of THE_FOUR_BUILD_JOBS) {
 //!   for (const { target, runner } of theMatrixEntries(matrixBlock(workflow, job))) {
-//!     expect(THE_LINUX_ARCHIVES).toContainEqual({ target, runner })
-//!     expect(target).not.toContain('musl')
+//!     expect(named).toContain(target)
+//!     if (!target.includes('musl')) expect(THE_LINUX_ARCHIVES).toContainEqual({ target, runner })
 //!   }
 //! }
 //! expect(findings).toEqual([])
@@ -54,19 +63,45 @@ use std::fs;
 use std::path::PathBuf;
 
 /// What:
-/// The sentence every one of the four READMEs carries,
-/// as the clauses a check can name.
+/// The clauses every one of the four READMEs carries for the C libraries its Linux archives need,
+/// each as a phrase a check can name.
 /// Why:
 /// The four statements are one statement,
 /// and a clause is what a failure names so a reader knows which half of the sentence a document lost.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_CLAUSES = ['starts on a host with glibc 2.39 or newer', 'no archive of it runs on a `musl` machine']
+/// const THE_CLAUSES = [
+///   'start on a host with glibc 2.39 or newer',
+///   'static `musl` archives',
+///   '`linux-x64-musl` and `linux-arm64-musl`',
+///   "only where its build job listed that platform's `musl` target",
+///   'That release work and its verification are open',
+/// ]
 /// ```
-const THE_CLAUSES: [&str; 2] = [
-    "starts on a host with glibc 2.39 or newer",
+const THE_CLAUSES: [&str; 5] = [
+    "start on a host with glibc 2.39 or newer",
+    "static `musl` archives",
+    "`linux-x64-musl` and `linux-arm64-musl`",
+    "only where its build job listed that platform's `musl` target",
+    "That release work and its verification are open",
+];
+
+/// What:
+/// The two claims the four READMEs carried before the release choice,
+/// which may stand in none of them now.
+/// Why:
+/// Each says a `musl` archive of these tools cannot exist,
+/// which the decision of 2026-12-13 made false,
+/// and a README that puts one back tells a `musl` reader that no release of that tool will ever run there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_STALE_CLAIMS = ['no archive of it runs on a `musl` machine', 'because no build job of it names a `musl` target']
+/// ```
+const THE_STALE_CLAIMS: [&str; 2] = [
     "no archive of it runs on a `musl` machine",
+    "because no build job of it names a `musl` target",
 ];
 
 /// What:
@@ -82,6 +117,35 @@ const THE_CLAUSES: [&str; 2] = [
 /// ```
 const THE_FLOOR: &str = "glibc 2.39";
 const THE_RECORD: &str = "doc/decision/container-base-distro.md";
+
+/// What:
+/// The record of the release choice the four READMEs' `musl` paragraph rests on.
+/// Why:
+/// The paragraphs state a decision and a status,
+/// so each README links the page that holds both,
+/// and a page renamed or moved is a finding rather than a claim nobody can check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_MUSL_RECORD = 'package/mpm-shadow/cli/doc/the-findings-of-the-read-of-0.2.7-alpha.42-routed-and-what-a-musl-build-of-the-four-shadow-tools-would-take-2026-12-07.md'
+/// ```
+const THE_MUSL_RECORD: &str = "package/mpm-shadow/cli/doc/the-findings-of-the-read-of-0.2.7-alpha.42-routed-and-what-a-musl-build-of-the-four-shadow-tools-would-take-2026-12-07.md";
+
+/// What:
+/// The two sentences of the release choice's record that the four READMEs' `musl` paragraphs rest on.
+/// Why:
+/// The paragraphs state a decision and a status,
+/// so the page they cite has to keep both,
+/// and a page that lost one leaves the four READMEs citing a record that no longer says what they say.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_MUSL_DECISION = ['The project made the release choice at 2026-12-13T11:56:32+00:00', 'The release work and verification are open.']
+/// ```
+const THE_MUSL_DECISION: [&str; 2] = [
+    "The project made the release choice at 2026-12-13T11:56:32+00:00",
+    "The release work and verification are open.",
+];
 
 /// What:
 /// The four build jobs of the release workflow whose runners set these archives' floor.
@@ -101,7 +165,7 @@ const THE_FOUR_BUILD_JOBS: [&str; 4] = [
 ];
 
 /// What:
-/// The two Linux archives the four matrices build,
+/// The two GNU Linux archives the four matrices build,
 /// each as the target it is built for and the runner it is built on.
 /// Why:
 /// The floor sentence names one figure for both archives,
@@ -120,6 +184,19 @@ const THE_LINUX_ARCHIVES: [(&str, &str); 2] = [
     ("x86_64-unknown-linux-gnu", "ubuntu-24.04"),
     ("aarch64-unknown-linux-gnu", "ubuntu-24.04-arm"),
 ];
+
+/// What:
+/// The two `musl` targets the four READMEs state a static archive for.
+/// Why:
+/// A `musl` archive is released for the platforms the decision named and no other,
+/// so a third `musl` target in one of the four matrices is a platform no README prepares a reader for;
+/// the runner is not checked here because a static archive carries no glibc floor for it to break.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_MUSL_TARGETS = ['x86_64-unknown-linux-musl', 'aarch64-unknown-linux-musl']
+/// ```
+const THE_MUSL_TARGETS: [&str; 2] = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl"];
 
 /// What:
 /// The measurement `doc/decision/container-base-distro.md` records for the floor it names.
@@ -291,25 +368,6 @@ fn the_matrix_entries(block: &str) -> Vec<AMatrixEntry<'_>> {
 }
 
 /// What:
-/// The two runners the floor rests on,
-/// joined as one phrase a failure can print.
-/// Why:
-/// A finding names the runners a moved value should have been one of,
-/// and the list is read from the table so it cannot drift away from what is checked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const theRunnersTheFloorRestsOn = () => THE_LINUX_ARCHIVES.map(archive => archive.runner).join('` and `')
-/// ```
-fn the_runners_the_floor_rests_on() -> String {
-    let runners: Vec<&str> = THE_LINUX_ARCHIVES
-        .iter()
-        .map(|archive| return archive.1)
-        .collect();
-    return runners.join("` and `");
-}
-
-/// What:
 /// One build job's name and the matrix block its archives are built from.
 /// Why:
 /// A finding names the job whose matrix it read,
@@ -334,11 +392,11 @@ struct ABuildJobMatrix<'a> {
 
 /// What:
 /// Every finding one job's matrix gives:
-/// a runner outside the two the floor rests on,
-/// a target built on the other target's runner,
-/// a `musl` target,
+/// a target no README states an archive for,
+/// a `musl` target the four READMEs name no archive for,
+/// a GNU archive built on a runner other than the one its floor rests on,
 /// an entry written in a shape the reader cannot read,
-/// or one of the two Linux archives the floor is stated for missing from the matrix.
+/// or one of the two GNU archives the floor is stated for missing from the matrix.
 /// Why:
 /// One run of the control reports every state of that matrix instead of the first,
 /// and each line names the job and the value that broke the sentence.
@@ -352,10 +410,11 @@ struct ABuildJobMatrix<'a> {
 ///     if (word.startsWith('- ') && !word.startsWith('- target:')) findings.push(`the ${matrix.job} matrix holds the entry ${word}`)
 ///   }
 ///   for (const entry of entries) {
-///     if (entry.target.includes('musl')) findings.push(`the ${matrix.job} matrix names the ${entry.target} target`)
+///     if (THE_MUSL_TARGETS.includes(entry.target)) continue
+///     if (entry.target.includes('musl')) { findings.push(`the ${matrix.job} matrix names the ${entry.target} target, and the READMEs name musl archives for ${THE_MUSL_TARGETS.join(' and ')} alone`); continue }
 ///     const stated = THE_LINUX_ARCHIVES.find(a => a.target === entry.target)
 ///     if (stated && stated.runner !== entry.runner) findings.push(`that archive's floor is the ${stated.runner} runner`)
-///     if (!stated && !THE_LINUX_ARCHIVES.some(a => a.runner === entry.runner)) findings.push(`the ${entry.runner} runner is no runner the floor rests on`)
+///     if (!stated) findings.push(`the ${matrix.job} matrix names the ${entry.target} target, and the four READMEs state the C library of the ${THE_LINUX_ARCHIVES.map(a => a.target).join(' and ')} archives alone`)
 ///   }
 ///   for (const archive of THE_LINUX_ARCHIVES) if (!entries.some(e => e.target === archive.target)) findings.push(`the matrix builds the ${archive.target} archive`)
 ///   return findings
@@ -363,7 +422,12 @@ struct ABuildJobMatrix<'a> {
 /// ```
 fn the_matrix_findings(matrix: &ABuildJobMatrix<'_>) -> Vec<String> {
     let entries: Vec<AMatrixEntry<'_>> = the_matrix_entries(matrix.block);
-    let the_runners: String = the_runners_the_floor_rests_on();
+    let the_musl_targets: String = THE_MUSL_TARGETS.join("` and `");
+    let the_gnu_targets: String = THE_LINUX_ARCHIVES
+        .iter()
+        .map(|archive| return archive.0)
+        .collect::<Vec<&str>>()
+        .join("` and `");
     let mut findings: Vec<String> = Vec::new();
     for line in matrix.block.lines() {
         let word: &str = line.trim();
@@ -376,11 +440,19 @@ fn the_matrix_findings(matrix: &ABuildJobMatrix<'_>) -> Vec<String> {
         ));
     }
     for entry in &entries {
+        // What: a `musl` target the four READMEs name, which is no finding however its job is run.
+        // Why: a static `musl` archive carries no glibc floor, so the runner it is built on is not a fact the four
+        //  READMEs state; the platform it is built for is.
+        if THE_MUSL_TARGETS.contains(&entry.target) {
+            continue;
+        }
         if entry.target.contains("musl") {
             findings.push(format!(
-                "the `{}` matrix names the `{}` target, which makes `{}` false",
-                matrix.job, entry.target, THE_CLAUSES[1]
+                "the `{}` matrix names the `{target}` target, and the four READMEs name `musl` archives for `{the_musl_targets}` alone",
+                matrix.job,
+                target = entry.target
             ));
+            continue;
         }
         let stated_runner: Option<&str> = THE_LINUX_ARCHIVES
             .iter()
@@ -392,17 +464,10 @@ fn the_matrix_findings(matrix: &ABuildJobMatrix<'_>) -> Vec<String> {
                 matrix.job, entry.target, entry.runner, expected_runner
             )),
             Some(_) => {}
-            None => {
-                let known_runner: bool = THE_LINUX_ARCHIVES
-                    .iter()
-                    .any(|archive| return archive.1 == entry.runner);
-                if !known_runner {
-                    findings.push(format!(
-                        "the `{}` matrix names the `{}` runner for `{}`, and the floor rests on the `{the_runners}` runners",
-                        matrix.job, entry.runner, entry.target
-                    ));
-                }
-            }
+            None => findings.push(format!(
+                "the `{}` matrix names the `{}` target, and the four READMEs state the C library of the `{the_gnu_targets}` archives alone",
+                matrix.job, entry.target
+            )),
         }
     }
     for (target, _) in THE_LINUX_ARCHIVES {
@@ -450,10 +515,51 @@ struct TheShadowReadmes<'a> {
 }
 
 /// What:
+/// Every finding one document's text gives:
+/// a phrase of the floor paragraph or of the `musl` paragraph it lost,
+/// a record path it lost,
+/// or a claim the release decision made false that it kept.
+/// Why:
+/// The four READMEs are held to the same phrases,
+/// and the controls that prove this reading goes red read a text rather than a file,
+/// so one function answers both a fixture and a real document.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theSentenceFindings(document: string, text: string): string[] {
+///   const findings = []
+///   for (const clause of [THE_FLOOR, ...THE_CLAUSES, THE_RECORD, THE_MUSL_RECORD]) if (!text.includes(clause)) findings.push(`the document states ${clause}`)
+///   for (const claim of THE_STALE_CLAIMS) if (text.includes(claim)) findings.push(`the document still says ${claim}`)
+///   return findings
+/// }
+/// ```
+fn the_sentence_findings(
+    document: &str,
+    text: &str,
+) -> Vec<String> {
+    let mut findings: Vec<String> = Vec::new();
+    let mut clauses: Vec<&str> = vec![THE_FLOOR, THE_RECORD, THE_MUSL_RECORD];
+    clauses.extend(THE_CLAUSES);
+    for clause in clauses {
+        if !text.contains(clause) {
+            findings.push(format!("`{document}` states `{clause}`"));
+        }
+    }
+    for claim in THE_STALE_CLAIMS {
+        if text.contains(claim) {
+            findings.push(format!(
+                "`{document}` still says `{claim}`, which the release decision of 2026-12-13 made false"
+            ));
+        }
+    }
+    return findings;
+}
+
+/// What:
 /// Every finding the READMEs give:
 /// a document that is absent where this run should hold it,
-/// and a document that exists but lost the floor,
-/// a clause or the record's path.
+/// and a document that exists but lost a phrase of its two paragraphs,
+/// or kept a claim the release decision made false.
 /// Why:
 /// A renamed or moved sibling folder used to leave three of four READMEs checked and the run green,
 /// and a document that exists with a stale sentence is the drift a person reads before installing.
@@ -466,9 +572,7 @@ struct TheShadowReadmes<'a> {
 ///   for (const sibling of readmes.siblings) {
 ///     if (!exists(sibling) && readmes.in_a_workspace_checkout) findings.push(`this checkout holds ${sibling}`)
 ///   }
-///   for (const path of theDocumentsThatExist(readmes)) {
-///     for (const clause of [THE_FLOOR, ...THE_CLAUSES, THE_RECORD]) if (!readText(path).includes(clause)) findings.push(`${path} states ${clause}`)
-///   }
+///   for (const path of theDocumentsThatExist(readmes)) findings.push(...theSentenceFindings(path, readText(path)))
 ///   return findings
 /// }
 /// ```
@@ -498,19 +602,21 @@ fn the_readme_findings(readmes: &TheShadowReadmes<'_>) -> Vec<String> {
     for document in documents {
         let text: String = fs::read_to_string(document)
             .unwrap_or_else(|error| panic!("`{}` is read: {error}", document.display()));
-        for clause in [THE_FLOOR, THE_CLAUSES[0], THE_CLAUSES[1], THE_RECORD] {
-            if !text.contains(clause) {
-                findings.push(format!("`{}` states `{clause}`", document.display()));
-            }
-        }
+        findings.extend(the_sentence_findings(
+            &document.display().to_string(),
+            &text,
+        ));
     }
     return findings;
 }
 
 /// What:
-/// Each of the four READMEs states the floor and its two clauses and cites the record,
-/// the four matrices still build each Linux archive on the runner that fixes the floor,
-/// and the record still says what the statements rest on.
+/// Each of the four READMEs states the floor,
+/// the `musl` release decision and its clauses,
+/// and cites both records;
+/// the four matrices build each GNU archive on the runner that fixes the floor and each `musl` archive for one of the
+/// two platforms the READMEs name;
+/// and both records still say what the statements rest on.
 /// Why:
 /// This is the one file that holds all four sentences together;
 /// a run of it is what keeps one README's floor from drifting away from the three others'.
@@ -609,9 +715,37 @@ fn the_four_shadow_readmes_state_the_c_library_their_linux_archive_needs() {
             decision_file.display()
         ));
     }
+    // What: the release choice's record, which the four READMEs' `musl` paragraphs cite.
+    // Why: A citation of a page this checkout holds is checked against the page, and a crate unpacked on its own
+    //  carries neither the page nor the three sibling READMEs the citation stands in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const muslRecord = join(repositoryRoot(), THE_MUSL_RECORD)
+    // if (exists(muslRecord)) for (const clause of THE_MUSL_DECISION) if (!readText(muslRecord).includes(clause)) findings.push(`the record states ${clause}`)
+    // else if (in_a_workspace_checkout) findings.push(`this checkout holds ${muslRecord}`)
+    // ```
+    let musl_record_file: PathBuf = repository_root().join(THE_MUSL_RECORD);
+    if musl_record_file.exists() {
+        let musl_record: String = fs::read_to_string(&musl_record_file)
+            .unwrap_or_else(|error| panic!("`{}` is read: {error}", musl_record_file.display()));
+        for clause in THE_MUSL_DECISION {
+            if !musl_record.contains(clause) {
+                findings.push(format!(
+                    "`{}` records `{clause}`",
+                    musl_record_file.display()
+                ));
+            }
+        }
+    } else if in_a_workspace_checkout {
+        findings.push(format!(
+            "`{}` is the release choice's record the four READMEs cite, which this checkout holds",
+            musl_record_file.display()
+        ));
+    }
     // What: `assert!` stops the test with every line that failed, and passes when the list is empty.
     // Why: A red run has to name the document, the clause or the matrix, and a green one has to mean all four still
-    //  agree with the two files that decide them.
+    //  agree with the three files that decide them.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -619,7 +753,7 @@ fn the_four_shadow_readmes_state_the_c_library_their_linux_archive_needs() {
     // ```
     assert!(
         findings.is_empty(),
-        "the four READMEs and the records their floor rests on do not agree:\n{}",
+        "the four READMEs and the records their sentences rest on do not agree:\n{}",
         findings.join("\n")
     );
 }
@@ -779,20 +913,66 @@ fn the_floor_control_sees_the_aarch64_runner_moved_off_the_runner_the_floor_rest
 }
 
 /// What:
-/// The control that a matrix which gained a `musl` target is a finding.
+/// A `musl` target the four READMEs name no archive for:
+/// a third CPU's,
+/// which no release of these tools builds.
 /// Why:
-/// The four READMEs say no archive of any of the four tools runs on a `musl` machine,
-/// and the target that would make that false is the state this arm holds the reader to.
+/// The control that holds the reader to the two platforms the decision named needs a target that is neither of them,
+/// and a CPU word no other fixture uses keeps that control about the platform and not about the fixture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const block = aMatrixWith(theTwoRunnersTheFloorRestsOn()) + '        - target: x86_64-unknown-linux-musl\n          runner: ubuntu-24.04\n'
+/// const A_MUSL_TARGET_THE_READMES_DO_NOT_NAME = 'riscv64gc-unknown-linux-musl'
+/// ```
+const A_MUSL_TARGET_THE_READMES_DO_NOT_NAME: &str = "riscv64gc-unknown-linux-musl";
+
+/// What:
+/// The control that a matrix carrying both `musl` targets the four READMEs name is no finding.
+/// Why:
+/// The project decided on 2026-12-13 that releases of the four tools carry static `musl` archives,
+/// so the matrices gaining those two rows is the state the READMEs describe and not a state they contradict;
+/// a control that could only go red on that addition would fail the release work for doing what was decided.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const block = aMatrixWith(theTwoRunnersTheFloorRestsOn()) + `        - target: ${THE_MUSL_TARGETS[0]}\n          runner: ${THE_LINUX_ARCHIVES[0].1}\n        - target: ${THE_MUSL_TARGETS[1]}\n          runner: ${THE_LINUX_ARCHIVES[1].1}\n`
+/// expect(theMatrixFindings({ job, block })).toEqual([])
+/// ```
+#[test]
+fn the_control_accepts_a_matrix_that_carries_both_musl_targets() {
+    let matrix: String = format!(
+        "{}        - target: {}\n          runner: {}\n        - target: {}\n          runner: {}\n",
+        a_matrix_with(&the_two_runners_the_floor_rests_on()),
+        THE_MUSL_TARGETS[0],
+        THE_LINUX_ARCHIVES[0].1,
+        THE_MUSL_TARGETS[1],
+        THE_LINUX_ARCHIVES[1].1
+    );
+    let findings: Vec<String> = the_matrix_findings(&ABuildJobMatrix {
+        job: THE_FOUR_BUILD_JOBS[0],
+        block: &matrix,
+    });
+    assert!(
+        findings.is_empty(),
+        "a matrix of the two GNU archives and the two `musl` archives the READMEs name is no finding: {findings:?}"
+    );
+}
+
+/// What:
+/// The control that a matrix which gained a `musl` target the four READMEs name no archive for is a finding.
+/// Why:
+/// The four READMEs prepare a reader for `musl` archives of two CPUs alone,
+/// so a third `musl` platform that a release builds is one no README warns a reader about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const block = aMatrixWith(theTwoRunnersTheFloorRestsOn()) + `        - target: ${A_MUSL_TARGET_THE_READMES_DO_NOT_NAME}\n          runner: ${THE_LINUX_ARCHIVES[0].1}\n`
 /// expect(theMatrixFindings({ job, block })).toHaveLength(1)
 /// ```
 #[test]
-fn the_floor_control_sees_a_musl_target_added_to_a_matrix() {
+fn the_floor_control_sees_a_musl_target_the_readmes_name_no_archive_for() {
     let matrix: String = format!(
-        "{}        - target: x86_64-unknown-linux-musl\n          runner: {}\n",
+        "{}        - target: {A_MUSL_TARGET_THE_READMES_DO_NOT_NAME}\n          runner: {}\n",
         a_matrix_with(&the_two_runners_the_floor_rests_on()),
         THE_LINUX_ARCHIVES[0].1
     );
@@ -803,11 +983,75 @@ fn the_floor_control_sees_a_musl_target_added_to_a_matrix() {
     assert_eq!(
         findings.len(),
         1,
-        "a matrix of the two archives that gained a `musl` target is one finding: {findings:?}"
+        "a matrix of the two GNU archives that gained a third CPU's `musl` target is one finding: {findings:?}"
     );
     assert!(
-        findings[0].contains("x86_64-unknown-linux-musl") && findings[0].contains(THE_CLAUSES[1]),
-        "the finding names the target that was added and the clause it makes false: {findings:?}"
+        findings[0].contains(A_MUSL_TARGET_THE_READMES_DO_NOT_NAME)
+            && findings[0].contains(THE_MUSL_TARGETS[0])
+            && findings[0].contains(THE_FOUR_BUILD_JOBS[0]),
+        "the finding names the target that was added, the two platforms the READMEs name and the job: {findings:?}"
+    );
+}
+
+/// What:
+/// The sentence a control hands the reading,
+/// made of every clause and record path it requires,
+/// with no stale claim in it.
+/// Why:
+/// The control below adds one stale claim to this text,
+/// so the one finding it reports is the claim and not a clause the fixture never carried.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aSentenceOfEveryClause = () => [THE_FLOOR, ...THE_CLAUSES, THE_RECORD, THE_MUSL_RECORD].join(' ')
+/// ```
+fn a_sentence_of_every_clause() -> String {
+    let mut clauses: Vec<&str> = vec![THE_FLOOR, THE_RECORD, THE_MUSL_RECORD];
+    clauses.extend(THE_CLAUSES);
+    return clauses.join(" ");
+}
+
+/// What:
+/// The control that the stale claim that no archive of a tool runs on a `musl` machine is a finding,
+/// and that the same sentence without it is none.
+/// Why:
+/// The claim was true while no build job named a `musl` target,
+/// and the release decision made it false,
+/// so a README that keeps it tells a `musl` reader that no release of that tool will ever run there;
+/// a check nobody has seen go red proves nothing about the claim it forbids.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theSentenceFindings(document, aSentenceOfEveryClause())).toEqual([])
+/// const stale = aSentenceOfEveryClause() + ' ' + THE_STALE_CLAIMS[0]
+/// expect(theSentenceFindings(document, stale)).toHaveLength(1)
+/// ```
+#[test]
+fn the_floor_control_sees_the_claim_that_no_archive_of_the_tool_runs_where_none_can_exist() {
+    // What: the document name the two readings are reported under, which is the file a red run sends its reader to.
+    // Why: the reading takes a name rather than a path, so the control can hand it a text alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const document = 'README.md'
+    // ```
+    let document: &str = "README.md";
+    let clean: String = a_sentence_of_every_clause();
+    let findings: Vec<String> = the_sentence_findings(document, &clean);
+    assert!(
+        findings.is_empty(),
+        "a sentence of every clause and with no stale claim is no finding: {findings:?}"
+    );
+    let stale: String = format!("{clean} {}", THE_STALE_CLAIMS[0]);
+    let findings: Vec<String> = the_sentence_findings(document, &stale);
+    assert_eq!(
+        findings.len(),
+        1,
+        "a sentence of every clause that keeps the stale claim is one finding: {findings:?}"
+    );
+    assert!(
+        findings[0].contains(THE_STALE_CLAIMS[0]) && findings[0].contains(document),
+        "the finding quotes the claim it forbids and names the document: {findings:?}"
     );
 }
 
