@@ -51,16 +51,19 @@ Separating registration from declaration exposed `error[E0614]` at the two calls
 `Ty::kind()` returns the function identifier by value on this nightly.
 Dropping the dereferences let the experimental build finish.
 The formatter still flagged the declaration.
-The unit tests passed, and Codex stopped the compiler driver build during the UI test.
+The unit tests passed,
+and Codex stopped the compiler driver build during the UI test.
 That test exited with an error and supplied no verdict on the rule.
 
-The [choice to wait for Dylint][wait]
-rules out shipping that local patch.
+The [choice to wait for Dylint][wait] rules out shipping that local patch.
 Commit `61188628d8` restored the plugin.
-Codex compared its directory with `1599d8dafd`, removed the experimental debug libraries
-and their dependency file after checking their hashes, then ran the package build again.
+Codex compared its directory with `1599d8dafd`,
+removed the experimental debug libraries
+and their dependency file after checking their hashes,
+then ran the package build again.
 It exited 101 on the macro and left the debug libraries absent.
-When upstream fixes registration, check both call sites and run the UI test against that build.
+When upstream fixes registration,
+check both call sites and run the UI test against that build.
 
 [wait]: ../planning/monochromatic-lint-who-provides-the-dylint-driver-and-what-a-skipped-rule-returns.md
 
