@@ -324,6 +324,16 @@ fn the_live_report_recognizes_an_ordinary_registration_without_a_clone() {
     let section = the_route_section(&facts);
     assert!(section.contains(&format!("ordinary Git worktree `{THE_SLOT}`")), "{section}");
     assert!(!section.contains("zfs: clone-state:"), "{section}");
+    // Git's --relative-paths anchors each pointer at the folder that holds it.
+    std::fs::write(
+        registration.join("gitdir"),
+        format!("../../../.claude/worktrees/{THE_SLOT}/.git\n"),
+    )
+    .expect("a relative reverse pointer");
+    std::fs::write(&pointer, "gitdir: ../../../.git/worktrees/ordinary\n")
+        .expect("a relative forward pointer");
+    let relative = the_route_section(&gathered(&fixture, &pool, &mounts).expect("relative paths"));
+    assert!(relative.contains(&format!("ordinary Git worktree `{THE_SLOT}`")), "{relative}");
     std::fs::write(&pointer, "gitdir: elsewhere\n").expect("change only the worktree pointer");
     let changed = the_route_section(&gathered(&fixture, &pool, &mounts).expect("the changed facts"));
     assert!(!changed.contains("ordinary Git worktree"), "{changed}");
