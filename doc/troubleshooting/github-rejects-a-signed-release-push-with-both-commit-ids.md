@@ -81,6 +81,20 @@ These are fixture results.
 The evidence for the original failure is a live run.
 A second live collision has not been induced.
 
+### Run the next release at 2026-12-13T10:13:54+00:00
+
+Codex checked the [next signed update][next-update] and its [publish run][next-publish].
+The update produced `1784a7d614` and the release published both Linux archives.
+There was no stale head in that run.
+The fixtures remain the evidence for recovery from the changed branch.
+The release package's 133 checks passed at `876a5467fc`,
+including the stale-head comparison,
+the second branch movement and the order of Git reads.
+Review is open.
+
+[next-update]: https://github.com/Aquaticats/Monochromatic/actions/runs/49095004634
+[next-publish]: https://github.com/Aquaticats/Monochromatic/actions/runs/49095117769
+
 ## Verified workarounds
 
 With the old tool,
