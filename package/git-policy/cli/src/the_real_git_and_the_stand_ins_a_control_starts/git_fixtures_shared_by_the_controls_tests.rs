@@ -86,7 +86,13 @@ fn settling_keeps_removes_and_accepts_a_tree_that_is_gone() {
 #[test]
 fn the_fixture_root_is_not_the_system_temporary_directory() {
     let root: PathBuf = fixture_root();
-    if std::env::var_os(FIXTURE_ROOT_VARIABLE).is_none() {
+    if let Some(requested) = std::env::var_os(FIXTURE_ROOT_VARIABLE) {
+        assert_eq!(
+            root.parent(),
+            Some(std::path::Path::new(&requested)),
+            "the selected fixture root must hold this process's fixtures"
+        );
+    } else {
         // The build output above `test-fixtures` is shared by every checkout that builds here, and a moved root cannot
         //  satisfy this assertion, which is why only this one is inside the arm without the variable.
         assert!(
