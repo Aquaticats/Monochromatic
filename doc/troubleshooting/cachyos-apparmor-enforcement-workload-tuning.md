@@ -5511,8 +5511,8 @@ It used `owner` and `pux,` on the absolute path of this one file relative to the
 temp/agent/terminal-exec-without-system-dispatcher-2026-12-13/consumer/node_modules/.bin/xdg-terminal-exec
 ```
 
-`apparmor_parser --replace --skip-cache` loaded the rule and reported
-`Failed to create cache: gio-launch-desktop`.
+The parser loaded the rule with `apparmor_parser --replace --skip-cache`.
+It reported `Failed to create cache: gio-launch-desktop`.
 The updater entry then followed each KDE setting through the generated command.
 The terminals and updater were stand-ins.
 Codex removed the temporary file and ran
