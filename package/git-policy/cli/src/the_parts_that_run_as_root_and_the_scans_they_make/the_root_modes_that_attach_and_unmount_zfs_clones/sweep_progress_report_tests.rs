@@ -30,6 +30,10 @@ use super::{
     sweep_progress,
     window_line,
 };
+use crate::converting_the_main_checkout::single_owner_claim_record::{
+    ClaimRecord,
+    encode,
+};
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use std::fs;
 use std::os::unix::fs::{
@@ -196,6 +200,39 @@ fn a_swapped_or_writable_directory_is_reported_without_repair() {
             & 0o7777,
         writable
     );
+}
+
+#[test]
+fn a_claim_from_another_pid_namespace_distinguishes_an_age_hold_from_a_live_process() {
+    let folder = folder("sweep-held-on-age");
+    let ClaimAnswer::Held(claim) = take_the_run_claim(&folder) else {
+        panic!("take the claim");
+    };
+    let path = claim.path().to_owned();
+    claim.release().expect("release the original claim");
+    let pid = i64::from(std::process::id());
+    let contents = encode(&ClaimRecord::Owned {
+        pid,
+        birth: String::from("unused in another namespace"),
+        namespace: Some(String::from("pid:[not-this-namespace]")),
+        forced_act_since: None,
+    });
+    fs::write(&path, &contents).expect("a fresh claim in another namespace");
+    let fresh = sweep_progress(&folder, None).join("\n");
+    assert!(fresh.contains("another PID namespace"), "{fresh}");
+    assert!(fresh.contains("by age"), "{fresh}");
+    assert!(fresh.contains(&pid.to_string()), "{fresh}");
+    assert!(!fresh.contains("holds this claim"), "{fresh}");
+    let file = fs::File::open(&path).expect("hold the claim");
+    file.set_modified(std::time::SystemTime::now() + RULE.period)
+        .expect("a time ahead of the reading clock");
+    let ahead = sweep_progress(&folder, None).join("\n");
+    assert!(ahead.contains("owner is unknown"), "{ahead}");
+    assert!(ahead.contains("another PID namespace"), "{ahead}");
+    assert!(ahead.contains("ahead"), "{ahead}");
+    assert!(ahead.contains("Leave the claim in place"), "{ahead}");
+    assert!(!ahead.contains("rm --"), "{ahead}");
+    assert_eq!(fs::read_to_string(path).expect("unchanged claim"), contents);
 }
 
 #[test]
