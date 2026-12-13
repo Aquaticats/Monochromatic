@@ -78,6 +78,26 @@ Its first case plants such a state with the real Cargo and shows a bare `cargo b
 The case beside it asks the step the tasks run for the program of these sources from the same state.
 Both pass on the branch that fixed this.
 
+### Real Git package builds checked at 2026-12-13T06:13:18+00:00
+
+Codex checked the OVH Kubernetes task logs for issue #6446.
+The command was `mise run //package/git-policy/cli:native:build`.
+The task invoked `node bin/native-build-fresh.ts` and Cargo compiled `monochromatic-git-policy-cli`
+from `package/git-policy/cli` at both revisions.
+
+- At `f535e6bb85` the clean step reported `Removed 0 files`.
+  The build succeeded and named `package/git-policy/cli/target/debug/monochromatic-git-policy-cli`.
+- At `1ea95502cb` a run pointing at `/work/git-tests` refused the other target directory and exited 1.
+- At `813889af86` the task used the package target.
+  It removed 697 files before compiling and reported success at the package path.
+  The selected host tests passed (670 passed and 11,716 skipped) as did both Clippy tasks.
+
+A comparison with `git diff` found the same build step and helpers at both successful revisions
+and at `711c8ca4e1`.
+These runs cover the real crate and the refusal on the worker.
+The fixture remains the proof that the wrong binary can be reused with misleading source timestamps.
+The check is unapproved.
+
 ## Verified workarounds
 
 - Run a build that compiles this crate whatever its state says.
