@@ -709,4 +709,60 @@ but the [Dylint failure][dylint-91] left the closure check incomplete.
 [publish-91]: https://github.com/Aquaticats/Monochromatic/actions/runs/49088583217
 [dylint-91]: ../../../../doc/troubleshooting/dylint-linting-call-to-declare-lint-misses-the-trailing-comma.md
 
+## Reading a live managed slot beside ordinary worktrees at 2026-12-13T09:37:09+00:00
+
+Codex checked [Git 0.6.1-alpha.92][doctor-92].
+This evidence is unapproved.
+The workstation still has no new checkout dataset or backup policy from this work.
+
+The pod ran the changed code against a registration relative to its worktree
+and against a checkout whose mount it could not prove.
+Both tests failed on `f2b6a13627`.
+On `2920f65703` the selected 993 library tests and six binary tests passed.
+That left 11,410 and 1,592 tests outside the two selections.
+
+In the encrypted guest with OpenZFS 2.4.4,
+native Git 2.56.1 added ordinary worktrees with absolute and relative links beside the managed clone.
+The first build left the relative registration unresolved.
+The new build resolved the relative `gitdir` from the directory that contains it.
+The published binary found two ordinary registrations,
+one managed clone and no unresolved registration.
+It read the live binding at `phase=filled`,
+including claim generation 1 and the clone GUID.
+It also reported the same clone from the linked worktree.
+
+Nine per-clone checks passed.
+The holder check reported the guest's own mount namespace.
+This is evidence for a mounted dataset,
+not proof of another user of it or of the absence of other holders.
+The mount covered the entry whose immutable flag the boot check needed to read.
+The guest lacked the reconciliation unit and Sanoid configuration.
+Kopia coverage remained unknown.
+The checksums of the protected files,
+the registration and binding records and the Git configuration still matched.
+
+A disposable unreadable binding next to the intact one exposed a further defect.
+From each of the checkout,
+the managed clone and the relative worktree,
+`doctor` still found the good binding and both ordinary worktrees.
+It said it could not read the broken record but passed its registration and origin,
+assigned a lock finding and passed both plan checks without the GUID needed to look up the plan.
+Codex removed the test record and checked the protected files again.
+A fix for the dependent verdicts remains open in this release.
+
+The [first signed push][changed-92] stopped when a Cargo test comment reached the branch.
+The [next run][bump-92] signed `cd0406bb68`.
+The [binary workflow][publish-92] built and ran the smoke checks for Linux x86-64 and ARM64.
+Both archives matched their published digests and their attestations named the release commit and workflow.
+The installed x86-64 program matched the guest copy.
+The global install changed one tool and kept 59.
+The local install reused all 69.
+The committed lock in `145cf83785` matched the clean worktree resolution
+and preserved the separate working `rumdl` change outside that commit.
+
+[doctor-92]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.92
+[changed-92]: https://github.com/Aquaticats/Monochromatic/actions/runs/49092326033
+[bump-92]: https://github.com/Aquaticats/Monochromatic/actions/runs/49092505006
+[publish-92]: https://github.com/Aquaticats/Monochromatic/actions/runs/49092644398
+
 [backup-check]: ../../../../doc/troubleshooting/kopia-skips-the-checkout-and-an-explicit-snapshot-restores-no-files.md
