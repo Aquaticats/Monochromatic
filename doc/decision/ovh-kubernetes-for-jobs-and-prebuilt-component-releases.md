@@ -968,7 +968,6 @@ The 940.022 seconds from request through observed retirement add an estimated CA
 at CAD 0.68164 per hour.
 The running estimate before tax is CAD 16.2486.
 Actual billing remains unverified.
-Actual billing remains unverified.
 
 [frozen-probes]:
   ../../package/cargo-shadow/cli/doc/the-cost-of-asking-rustc-for-its-version-in-a-frozen-install-2026-12-13.md
@@ -976,6 +975,32 @@ Actual billing and owner review remain open.
 
 [cargo-replay]:
   ../../package/cargo-shadow/cli/doc/reading-a-group-of-base-lockfiles-during-cargo-install-and-update-2026-12-13.md
+
+## Reboot recovery and packed commits at 2026-12-13T19:40:16+00:00
+
+Codex requested a single hourly `c3-32` in BHS5 at 2026-12-13T19:23:20.952+00:00.
+The first run at `3242f11d42` passed 1,017 selected Git checks.
+Clippy found shadowed names and redundant matches in the probe and an implicit temporary directory in a Cargo test.
+The same worker reused the build directory for `8e06d43e36`.
+Both Clippy jobs and all 331 follow-up Git checks passed.
+The selections overlap.
+The workstation replayed the worker's 14,609,118-byte release test archive after checking its SHA-256.
+Cargo passed 1,593 tests with 30 excluded by the default selection.
+The source checkout and its siblings were available for those tests.
+The [reboot checks][reboot-work] used a disposable local kernel with ZFS and AppArmor.
+No OVH guest ran for this batch.
+
+The job exited successfully.
+The namespace disappeared before the pool deletion request at 2026-12-13T19:38:38.865+00:00.
+OVH reported no nodes,
+pools or persistent claims at 2026-12-13T19:39:42.941+00:00.
+A separate inventory confirmed those counts before Codex removed the temporary access files.
+At the recorded CAD 0.68164 per hour,
+981.989 seconds through observed retirement add an estimated CAD 0.1859.
+The running estimate before tax is CAD 16.4345.
+Actual billing and owner review remain open.
+
+[reboot-work]: ../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md
 
 ## Proposed agent guidance
 
