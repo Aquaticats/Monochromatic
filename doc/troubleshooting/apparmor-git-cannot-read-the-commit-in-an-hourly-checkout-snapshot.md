@@ -20,8 +20,8 @@ Granting individual reads exposed further failures.
 
 The previous local AppArmor include let Git read saved object files.
 Git also checked repository metadata to interpret the saved `HEAD`.
-The workstation's `/var/log/audit/audit.log` recorded `profile="git"` and `apparmor="DENIED"`
-on `HEAD`,
+In `/var/log/audit/audit.log` the events named `profile="git"` and `apparmor="DENIED"`.
+They covered `HEAD`,
 `config`,
 `packed-refs` and the `refs/` directory.
 The saved `HEAD` contained `ref: refs/heads/main`.

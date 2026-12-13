@@ -48,8 +48,8 @@ The installed build and the source at tag `v0.23.1` identified commit
   `m.Match(trimLeadingCurrentDir(path), e.IsDir())` still applies to each entry.
   The wildcard excluded all contents.
 - In the same file at lines 69 to 74 and 369,
-  `fp.OneFileSystem.OrDefault(false)` determines whether traversal requires
-  `e.Device().Dev == parent.Device().Dev`.
+  `fp.OneFileSystem.OrDefault(false)` permits crossing by default.
+  The enabled restriction requires `e.Device().Dev == parent.Device().Dev`.
   This cannot include anything excluded by a name filter.
 
 These facts explain the reproduced behavior.
@@ -92,7 +92,10 @@ Read each source by its full path.
 Take the newest `rootEntry.obj` by `endTime` for the intended source,
 then run `kopia snapshot restore "$object" "$HOME/unused-destination"` with a fresh destination.
 Verify the restored contents against the source.
-The IDs of all six earlier checkout snapshots stayed identical through the service command.
+Codex reran these commands in a fresh account at 2026-12-13T08:02:07+00:00.
+The newest checkout restore was empty and the neighboring file held the new bytes.
+In a separate run with prior history,
+all six checkout snapshot IDs stayed identical through the service command.
 The neighboring source advanced from one snapshot to two and its changed bytes matched.
 With just the wildcard in effect the checkout acquired a new empty snapshot through `--all`.
 With both rules the explicit request alone added an empty checkout snapshot.
