@@ -38,7 +38,6 @@ use crate::shadow_path_fixtures::{
     ARRIVAL_VARIABLE,
     OWN_VERSION,
     PASS_THROUGH_ARGUMENTS,
-    SHADOW_EXECUTABLE,
     SHADOW_FILE,
     TOOL,
     birth_of,
@@ -48,6 +47,7 @@ use crate::shadow_path_fixtures::{
     link_as_tool,
     run_bounded,
     scratch,
+    shadow_executable,
     write_real_script,
 };
 /// What:
@@ -186,7 +186,7 @@ fn marker_naming_a_tool(
 ///   const root = scratchFolder();
 ///   const shadowDir = join(root, 'shadow');
 ///   const realDir = join(root, 'real');
-///   copyProgram(SHADOW_EXECUTABLE, join(shadowDir, SHADOW_FILE));
+///   copyProgram(shadowExecutable(), join(shadowDir, SHADOW_FILE));
 ///   const link = linkAsTool(shadowDir);
 ///   writeRealScript(realDir);
 ///   const command = commandWithArguments(link, [shadowDir, realDir], args);
@@ -201,10 +201,7 @@ fn run_in_its_own_folder(
     let root: tempfile::TempDir = scratch();
     let shadow_folder: PathBuf = root.path().join("shadow");
     let real_folder: PathBuf = root.path().join("real");
-    copy_program(
-        Path::new(SHADOW_EXECUTABLE),
-        &shadow_folder.join(SHADOW_FILE),
-    );
+    copy_program(&shadow_executable(), &shadow_folder.join(SHADOW_FILE));
     // The link named after the tool is what a person's `PATH` holds,
     // and it starts the shadow under the name `cargo`.
     let link: PathBuf = link_as_tool(&shadow_folder);
@@ -275,10 +272,7 @@ fn a_marker_meant_for_this_process_after_a_script_execs_it_stops_it() {
     let shadow_folder: PathBuf = root.path().join("shadow");
     let real_folder: PathBuf = root.path().join("real");
     let scripts: PathBuf = root.path().join("scripts");
-    copy_program(
-        Path::new(SHADOW_EXECUTABLE),
-        &shadow_folder.join(SHADOW_FILE),
-    );
+    copy_program(&shadow_executable(), &shadow_folder.join(SHADOW_FILE));
     let link: PathBuf = link_as_tool(&shadow_folder);
     write_real_script(&real_folder);
     fs::create_dir_all(&scripts).expect("make the folder");
@@ -486,10 +480,7 @@ fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_cap_with_the_l
     let shadow_folder: PathBuf = root.path().join("shadow");
     let scripts: PathBuf = root.path().join("scripts");
     let real_folder: PathBuf = root.path().join("real");
-    copy_program(
-        Path::new(SHADOW_EXECUTABLE),
-        &shadow_folder.join(SHADOW_FILE),
-    );
+    copy_program(&shadow_executable(), &shadow_folder.join(SHADOW_FILE));
     let link: PathBuf = link_as_tool(&shadow_folder);
     write_real_script(&real_folder);
     fs::create_dir_all(&scripts).expect("make the folder");

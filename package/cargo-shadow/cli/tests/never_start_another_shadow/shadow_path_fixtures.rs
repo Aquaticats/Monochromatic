@@ -35,8 +35,16 @@ use std::time::{
     Instant,
 };
 
-/// The built shadow.
-pub(crate) const SHADOW_EXECUTABLE: &str = env!("CARGO_BIN_EXE_cargo-shadow");
+use crate::paths_of_a_replayed_build::{
+    built_executable,
+    scratch_root,
+};
+
+/// The built shadow,
+/// resolved while the test runs so a replayed archive uses the program nextest extracted.
+pub(crate) fn shadow_executable() -> PathBuf {
+    return built_executable();
+}
 
 /// The file name of the shadow program inside each folder of copies.
 pub(crate) const SHADOW_FILE: &str = "cargo-shadow";
@@ -119,7 +127,7 @@ pub(crate) fn copy_program(
 /// so the copy is a different file with a different identity text,
 /// as an older release would be.
 pub(crate) fn copy_of_another_version(target: &Path) {
-    let mut bytes: Vec<u8> = fs::read(SHADOW_EXECUTABLE).expect("read the shadow");
+    let mut bytes: Vec<u8> = fs::read(shadow_executable()).expect("read the shadow");
     let needle: &[u8] = OWN_VERSION.as_bytes();
     let mut other: Vec<u8> = needle.to_vec();
     let last: usize = other.len() - 1;
@@ -158,8 +166,7 @@ pub(crate) fn write_real_script(folder: &Path) {
 
 /// A scratch folder beside the build output.
 pub(crate) fn scratch() -> tempfile::TempDir {
-    std::fs::create_dir_all(env!("CARGO_TARGET_TMPDIR")).expect("make the scratch root");
-    return tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a scratch directory");
+    return tempfile::tempdir_in(scratch_root()).expect("make a scratch directory");
 }
 
 /// The command that starts a shadow link with a bare environment and the given `PATH`.
@@ -196,7 +203,7 @@ pub(crate) fn command_with_arguments(
         .join(":");
     let mut command: Command = Command::new(link);
     command.args(arguments);
-    command.current_dir(env!("CARGO_TARGET_TMPDIR"));
+    command.current_dir(scratch_root());
     // `env_clear()` drops every variable this test process inherited, so a marker of its own environment, or one
     // `mise` left, cannot reach the shadow: the only environment it sees is what the test adds afterwards.
     command.env_clear();

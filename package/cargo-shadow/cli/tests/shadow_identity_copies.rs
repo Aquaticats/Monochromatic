@@ -96,33 +96,36 @@ const SHADOW_CRATES: &[&str] = &["cargo-shadow", "mpm-shadow", "pnpm-shadow", "s
 
 /// What:
 /// `fn this_crate() -> PathBuf` gives this crate's own folder.
-/// It is the folder the test binary was built from.
+/// It is the folder this source is in.
 /// Why:
 /// Every path the check builds starts here,
-/// and cargo writes that folder into the binary at build time.
+/// and cargo writes the build machine's folder into the binary at build time.
+/// A nextest archive replayed under another root cannot rewrite those bytes,
+/// so the run-time value wins when nextest sets it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function thisCrate(): string { return manifestDirectory() }
 /// ```
 fn this_crate() -> PathBuf {
-    // What: `env!("CARGO_MANIFEST_DIR")` is a macro that reads one environment variable while the program is compiled
-    // and pastes its value in as a string literal, so nothing is read from the environment at run time.
-    // Why: The crate's folder is known when it is built; asking at run time could get another folder.
+    // What: `std::env::var_os("CARGO_MANIFEST_DIR")` reads the folder as operating-system text while the test runs,
+    // which is the remapped package's folder when nextest replays an archive.
+    // Why: `env!` pastes the build machine's folder into the binary, and a remap cannot change bytes already there.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const manifestDirectory: string = process.env.CARGO_MANIFEST_DIR ?? ""
     // ```
-    let folder: &str = env!("CARGO_MANIFEST_DIR");
-    // What: `PathBuf::from(...)` converts the string into the owning path type; no file is touched.
-    // Why: The caller joins names onto it, which the string type does not offer.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return pathFrom(folder)
-    // ```
-    return PathBuf::from(folder);
+    // What: The compiled-in value is the fallback for a run that was given no runtime value,
+    // such as a directly started test binary on the machine that built it.
+    // Why: A build machine's folder is still this crate's folder there.
+    let folder: PathBuf = match std::env::var_os("CARGO_MANIFEST_DIR") {
+        Some(folder) => PathBuf::from(folder),
+        None => PathBuf::from(env!("CARGO_MANIFEST_DIR")),
+    };
+    // What: The answer is already the owning path type; no file is touched.
+    // Why: The caller joins names onto it.
+    return folder;
 }
 
 /// What:

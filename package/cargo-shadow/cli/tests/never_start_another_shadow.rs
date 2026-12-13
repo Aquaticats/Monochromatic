@@ -18,6 +18,8 @@
 //! assert(outcome.kind === 'finished');
 //! ```
 
+mod paths_of_a_replayed_build;
+
 #[path = "never_start_another_shadow/a_copy_that_cannot_read_its_own_file.rs"]
 mod a_copy_that_cannot_read_its_own_file;
 #[path = "never_start_another_shadow/shadow_path_fixtures.rs"]
@@ -36,7 +38,6 @@ use std::process::Command;
 use shadow_path_fixtures::{
     ARRIVAL_VARIABLE,
     OWN_VERSION,
-    SHADOW_EXECUTABLE,
     SHADOW_FILE,
     TOOL,
     birth_of,
@@ -48,6 +49,7 @@ use shadow_path_fixtures::{
     link_as_tool,
     run_bounded,
     scratch,
+    shadow_executable,
     write_real_script,
 };
 
@@ -60,7 +62,7 @@ fn two_copies_of_different_versions_that_each_come_first_for_the_other_end_at_on
         root.path().join("second"),
         root.path().join("real"),
     );
-    copy_program(Path::new(SHADOW_EXECUTABLE), &first.join(SHADOW_FILE));
+    copy_program(&shadow_executable(), &first.join(SHADOW_FILE));
     copy_of_another_version(&second.join(SHADOW_FILE));
     let link: PathBuf = link_as_tool(&first);
     link_as_tool(&second);
@@ -94,7 +96,7 @@ fn two_copies_of_different_versions_that_each_come_first_for_the_other_end_at_on
 fn two_copies_with_no_real_tool_behind_them_end_at_once_with_a_not_found_status() {
     let root = scratch();
     let (first, second) = (root.path().join("first"), root.path().join("second"));
-    copy_program(Path::new(SHADOW_EXECUTABLE), &first.join(SHADOW_FILE));
+    copy_program(&shadow_executable(), &first.join(SHADOW_FILE));
     copy_of_another_version(&second.join(SHADOW_FILE));
     let link: PathBuf = link_as_tool(&first);
     link_as_tool(&second);
@@ -123,7 +125,7 @@ fn a_launcher_record_that_names_another_shadow_version_is_skipped() {
         root.path().join("launchers"),
         root.path().join("real"),
     );
-    copy_program(Path::new(SHADOW_EXECUTABLE), &first.join(SHADOW_FILE));
+    copy_program(&shadow_executable(), &first.join(SHADOW_FILE));
     copy_of_another_version(&second.join(SHADOW_FILE));
     let link: PathBuf = link_as_tool(&first);
     // The launcher is a program of its own with a record beside it that names the program it starts; only its record leads to the other shadow.
@@ -160,7 +162,7 @@ fn a_launcher_record_that_names_another_shadow_version_is_skipped() {
 fn a_launcher_record_that_names_a_real_tool_is_not_skipped() {
     let root = scratch();
     let (first, launchers) = (root.path().join("first"), root.path().join("launchers"));
-    copy_program(Path::new(SHADOW_EXECUTABLE), &first.join(SHADOW_FILE));
+    copy_program(&shadow_executable(), &first.join(SHADOW_FILE));
     let link: PathBuf = link_as_tool(&first);
     copy_program(Path::new("/usr/bin/true"), &launchers.join(TOOL));
     fs::write(
@@ -182,7 +184,7 @@ fn a_launcher_record_that_names_a_real_tool_is_not_skipped() {
 fn a_compiled_real_tool_still_runs_behind_the_shadow() {
     let root = scratch();
     let (first, real) = (root.path().join("first"), root.path().join("real"));
-    copy_program(Path::new(SHADOW_EXECUTABLE), &first.join(SHADOW_FILE));
+    copy_program(&shadow_executable(), &first.join(SHADOW_FILE));
     let link: PathBuf = link_as_tool(&first);
     // A genuine compiled program without the shadow's identity, standing in for the real tool.
     copy_program(Path::new("/usr/bin/true"), &real.join(TOOL));
@@ -204,7 +206,7 @@ fn a_script_that_starts_the_other_shadow_stops_on_arrival_with_a_message_and_a_n
         root.path().join("second"),
         root.path().join("scripts"),
     );
-    copy_program(Path::new(SHADOW_EXECUTABLE), &first.join(SHADOW_FILE));
+    copy_program(&shadow_executable(), &first.join(SHADOW_FILE));
     copy_of_another_version(&second.join(SHADOW_FILE));
     link_as_tool(&second);
     let link: PathBuf = link_as_tool(&first);
@@ -232,7 +234,7 @@ fn an_arrival_marker_left_for_the_direct_parent_stops_the_shadow_and_one_left_fo
  {
     let root = scratch();
     let (first, real) = (root.path().join("first"), root.path().join("real"));
-    copy_program(Path::new(SHADOW_EXECUTABLE), &first.join(SHADOW_FILE));
+    copy_program(&shadow_executable(), &first.join(SHADOW_FILE));
     let link: PathBuf = link_as_tool(&first);
     write_real_script(&real);
     let own_pid: u32 = std::process::id();
