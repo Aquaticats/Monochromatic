@@ -475,3 +475,50 @@ fn git_storage_names_in_branches_still_have_reference_locks() {
     );
     remove(root.as_path());
 }
+
+/// Saved files can have a lock's name without being Git locks.
+/// A job queue belongs to its worktree even when the walk reaches it from the common directory.
+/// Only those exact locations are private. Check identical paths below refs and elsewhere too.
+#[test]
+fn saved_files_and_linked_worktree_jobs_are_not_git_locks() {
+    use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::where_discarded_copies_live::SAVED_DIRECTORY;
+    use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
+        DATA_FOLDER,
+        WORKTREE_COPY_RECORD_FOLDER,
+    };
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::WORK_DIRECTORY;
+    let root = fixture("private-copies-and-queued-jobs");
+    let git = repository(root.as_path(), "repo").join(".git");
+    let mut expected = Vec::new();
+    let linked = Path::new(super::LINKED_WORKTREES_FOLDER).join("linked");
+    let mut private = vec![
+        PathBuf::from(WORKTREE_COPY_RECORD_FOLDER.current),
+        PathBuf::from(WORKTREE_COPY_RECORD_FOLDER.earlier),
+    ];
+    for stored in [SAVED_DIRECTORY, WORK_DIRECTORY] {
+        let tail = Path::new(stored).strip_prefix(DATA_FOLDER.current).expect("a data folder");
+        for name in [DATA_FOLDER.current, DATA_FOLDER.earlier] {
+            let relative = Path::new(name).join(tail);
+            if stored == WORK_DIRECTORY {
+                private.push(linked.join(&relative));
+            }
+            private.push(relative);
+        }
+    }
+    for relative in private {
+        for parent in [git.clone(), git.join("refs/heads"), git.join("other")] {
+            let folder = parent.join(&relative);
+            std::fs::create_dir_all(&folder).expect("a folder holding a saved file or a Git lock");
+            let lock = folder.join("topic.lock");
+            std::fs::write(&lock, b"").expect("a name that ends in .lock");
+            if parent != git {
+                expected.push(lock);
+            }
+        }
+    }
+    let found = walked(std::slice::from_ref(&git));
+    assert!(found.complete);
+    expected.sort();
+    assert_eq!(found.locks, expected, "only private copies and queues are outside the lock walk");
+    remove(root.as_path());
+}
