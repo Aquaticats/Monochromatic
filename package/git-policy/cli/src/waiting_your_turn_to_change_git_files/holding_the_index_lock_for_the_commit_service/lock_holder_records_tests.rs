@@ -393,3 +393,66 @@ fn a_folder_one_reading_cannot_empty_shrinks_with_each_pass_and_keeps_the_live_h
     .expect("the helper is collected once it ended");
     remove(root.as_path());
 }
+
+/// What:
+///  A full reading of records the sweep must keep cannot hide the next record forever.
+/// Why:
+///  In the checkout from issue 6923 a different machine wrote every record in the first reading.
+///  The sweep has to reach the local record behind them without removing any of those records.
+///  Use our own live process to fill the retained part regardless of the file system's listing order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const pass of attempts) sweep(root, []);
+/// expect(readdirSync(folder).sort()).toEqual(retained.sort());
+/// ```
+#[test]
+fn the_pass_after_a_full_reading_of_retained_records_reaches_a_finished_holder() {
+    let root: PathBuf = fixture("retained-holder-records");
+    let folder: PathBuf = folder_of(root.as_path());
+    std::fs::create_dir_all(folder.as_path()).expect("the record folder");
+    let alive: i64 = i64::from(std::process::id());
+    let own: String = identity_of_process(alive).expect("the running test's identity");
+    let keep: String = record_text(&[(SELF_KIND, alive, own)]);
+    for number in 0..RECORDS_ONE_READING_LEAVES {
+        std::fs::write(folder.join(number.to_string()), keep.as_bytes())
+            .expect("the retained record");
+    }
+    // Rewrite the last entry in place. Choosing by name could put it inside the initial reading.
+    let last: PathBuf = std::fs::read_dir(folder.as_path())
+        .expect("the listing")
+        .nth(MOST_ENTRIES_READ)
+        .expect("the entry beyond a full reading")
+        .expect("the name")
+        .path();
+    let mut ended: Child =
+        spawn_owned_quiet(Command::new("sleep").arg(HELPER_HOLD_SECONDS)).expect("a helper starts");
+    let gone: i64 = i64::from(ended.id());
+    let dead: String = identity_of_process(gone).expect("the helper's identity");
+    ended.kill().expect("the helper is ended");
+    wait_within(
+        ended,
+        Duration::from_secs(THE_CEILING_OF_THE_HELPERS_COLLECT),
+    )
+    .expect("the helper is collected");
+    std::fs::write(
+        last.as_path(),
+        record_text(&[(SELF_KIND, gone, dead)]).as_bytes(),
+    )
+    .expect("the last record");
+    sweep(root.as_path(), &[]);
+    assert!(
+        last.exists(),
+        "the first reading must stop before the last record"
+    );
+    assert_eq!(records_in(folder.as_path()), RECORDS_ONE_READING_LEAVES);
+    for _pass in 1..PASSES_AT_MOST {
+        sweep(root.as_path(), &[]);
+    }
+    assert!(
+        !last.exists(),
+        "the retained records must not hide the finished holder"
+    );
+    assert_eq!(records_in(folder.as_path()), MOST_ENTRIES_READ);
+    remove(root.as_path());
+}
