@@ -2449,6 +2449,71 @@ The [Dylint driver][dylint-gap] still could not run the closure rule.
 
 [dylint-gap]: ../../../../doc/troubleshooting/dylint-linting-call-to-declare-lint-misses-the-trailing-comma.md
 
+## Check the published claim and cancellation changes at 2026-12-13T02:13:29+00:00
+
+Codex checked [Git `0.6.1-alpha.86`][git86].
+These checks await owner review.
+The sweep time limit stays inactive while the allowance and accounting window remain undecided.
+
+### Check the downloads and installed programs
+
+[The rehearsal][git86-rehearsal] passed.
+[The release][git86-release] produced `955b9e0b35` with only the Git and fuzz manifests and locks changed.
+Native and wrapped Git both verified the commit signature with the public release key.
+GitHub also reported a valid signature.
+[The publication][git86-publish] passed the native x86-64 and ARM64 GNU smoke tests.
+Both archives matched the release digests and the published checksum file.
+Both GitHub attestations named the release commit and the `cargo-publish.yml` workflow.
+
+Codex generated the checkout lock in a clean worktree and verified the 69 tool rows.
+Only `cargo:monochromatic-git-policy-cli` moved.
+The committed lock in `ee768a33f1` matched that generated file byte for byte.
+The main checkout retained its separate local `rumdl` change.
+The frozen installs reported one install each,
+59 unchanged global tools and 68 unchanged checkout tools.
+The checkout's `current` link follows the global installation.
+Both paths and the running commit service matched the downloaded x86-64 executable byte for byte.
+All three launcher paths reported the new release and found this checkout.
+
+The `git` and `git//gpg` profiles remained in enforce mode.
+The [public keyring rules][keyring86] remained in the root-owned local include.
+The active audit file and its preceding rotation contained 5,611 events from 00:06 to 02:12 UTC.
+The only two AppArmor denials named another profile.
+
+### Check both ends of live event delivery
+
+Codex used the verified x86-64 release for the command,
+commit server and ZED history event handler in the encrypted OpenZFS fixture.
+The private tests distinguished the absent cache from an unreadable path.
+A pipe without a writer and a linked path returned a refusal.
+The account and root inspections preserved the owner records and receipts.
+An account can see the generation.
+Only root can read the protected ownership record.
+
+With no test overrides,
+an add and a removal took the registered tree count from 29 to 30 and back to 29.
+The root record advanced from `run.1910` to `run.1912` and then `run.1914`.
+Each answer matched the operation and request nonce.
+The check found all 28 original clones mounted with available keys.
+The original slot retained its mount ID and receipt.
+The extra dataset and Git worktree registration were gone.
+No unanswered request or further pass remained.
+Both `doctor` calls found receipts from this boot for all 28 clones.
+The account reported 178 empty staging folders at mode `0700` after removal,
+up from 177 under the [retention rule][retention].
+
+This fixture ran ZED for the live test.
+It lacked the boot reconciliation unit and the checked ZED enablement link.
+The root command without `HOME` reported the account staging check as unknown.
+This run establishes live behavior only.
+It does not establish an unattended boot of this release or readiness to move the workstation checkout.
+
+[git86]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.86
+[git86-rehearsal]: https://github.com/Aquaticats/Monochromatic/actions/runs/49053486486
+[git86-release]: https://github.com/Aquaticats/Monochromatic/actions/runs/49054081498
+[git86-publish]: https://github.com/Aquaticats/Monochromatic/actions/runs/49054201215
+[keyring86]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
+
 [git85]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.85
 [keyring84]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [git84]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.84
