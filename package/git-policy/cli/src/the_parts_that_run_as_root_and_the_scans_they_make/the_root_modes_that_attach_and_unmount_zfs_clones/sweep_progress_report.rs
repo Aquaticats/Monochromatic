@@ -89,7 +89,7 @@ fn claim_line(folder: &SweepsFolder) -> String {
     };
     let file = folder.run_claim_file(generation);
     let status = claim_status(&file, folder.owner).unwrap_or_else(|reason| {
-        return format!("The owner is unknown ({reason}). Leave the claim in place. Have an administrator check the record and the sweep service before retrying.");
+        return format!("The owner is unknown ({reason}). Leave the claim in place. Have an administrator check the record and the ZFS mount handler before retrying.");
     });
     return format!(
         "    Newest run claim {}.{generation}. {status}",
