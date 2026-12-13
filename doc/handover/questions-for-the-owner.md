@@ -2912,6 +2912,16 @@ it is for the owner to say whether the sentences are glossed.
 
 ## Veto open: the lock-holder records that already stand are drained by the wrapper's own pass (recorded 2026-12-05T01:44:46-05:00)
 
+At 2026-12-13T02:30:02+00:00 Codex reproduced the [retained records][held-window] on `0.6.1-alpha.86`.
+Reading the same 512 names could leave later records untouched indefinitely.
+The count divided by the bound describes a minimum number of passes to list every name in a stable directory.
+It cannot predict how many records Git can remove.
+`16024d92ff` resumes cleanup when there is no lock to judge,
+without changing the removal test or adding a separate command.
+The choice of ordinary cleanup remains open to objection.
+
+[held-window]: ../troubleshooting/git-lock-record-cleanup-stays-on-the-same-files.md
+
 This is a choice the coordinating session made itself,
 under your word that it makes the non-destructive choices you would likely have picked.
 Say so here to change it.

@@ -41,7 +41,19 @@ and reads the records among them.
 A pass therefore costs the bound's listing calls and never the folder's,
 whatever the folder holds.
 
-## How successive passes walk the whole folder
+## Progress with records the sweep must keep at 2026-12-13T02:30:02+00:00
+
+Codex checked [retained records](../../../../doc/troubleshooting/git-lock-record-cleanup-stays-on-the-same-files.md) on the released wrapper.
+The estimate in this measurement assumes every listed record can go.
+An entire group from a different machine reproduced the missing case.
+The wrapper reread the same group on every pass.
+The source repair at `16024d92ff` saves a position on the directory for cleanup alone on 64-bit Linux.
+A pass judging a Git lock starts at the beginning,
+and every pass uses the existing rule for removing a record.
+See the [specification](../SPEC.md) for limits on progress.
+This correction remains unapproved.
+
+## How successive passes walked a folder of ended local holders during the measurement
 
 A directory's entries come back in the file system's own order,
 which for the trees this repository runs on is the hash of the name and not the order anything was written in.

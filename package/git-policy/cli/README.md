@@ -6412,11 +6412,15 @@ It reads the Git directories by their own entries,
 skips the object store and the logs,
 starts no Git,
 and costs one walk of a Git directory's entries on a repository that holds no lock.
-The records of the processes this repository started are read once for the pass,
-as a bounded window of the folder's entries rather than the whole folder:
-the sweep that ends the pass removes the records of gone holders in that window,
-so later passes begin with the names that stood behind them and a folder of many records shrinks by one window per
-command that takes a lock.
+Each pass reads a bounded group of entries from the folder of process records.
+If it finds a Git lock,
+it judges the lock from the beginning of the folder.
+Otherwise cleanup on 64-bit Linux can resume from a position saved on the folder itself.
+The position never supplies evidence about a process.
+A pass keeps records that a live holder or standing lock needs,
+as well as records whose writers it cannot prove gone.
+A folder that refuses extended attributes can keep returning the same first group.
+Even with a saved position there is no guaranteed rate of removal.
 A record outside the window explains no lock of that pass,
 so such a lock keeps the wait and the line it always had.
 `SPEC.md`,

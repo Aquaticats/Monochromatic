@@ -570,6 +570,9 @@ that says the clone stands after the pool proved it gone).
   Met:
   the cost the bound answers (issue 6923),
   not a run of this finding's own state.
+  At 2026-12-13T02:30:02+00:00 Codex reproduced [retained records](../../../../doc/troubleshooting/git-lock-record-cleanup-stays-on-the-same-files.md).
+  The change at `16024d92ff` lets a cleanup reading advance past these records.
+  Proof about a lock still sees only the first bounded group.
   A person loses the clearing of an abandoned lock that a record outside the window explains,
   so the bounded wait.
 

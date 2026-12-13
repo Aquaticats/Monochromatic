@@ -17817,10 +17817,25 @@ the reading stops the folder's own listing at that many entries,
 sorts those names,
 and reads the records among them,
 and every lock and every standing line of the pass is judged against that one picture.
-The pass's last step removes the records of gone holders that its window listed,
-so the next pass's listing begins with the names that stood behind them:
-successive passes walk a folder larger than one window,
-and a folder a broken command filled shrinks by one window per command that takes a lock.
+The pass removes only records whose holders it can prove gone and whose PIDs no standing lock needs.
+If the pass found a lock,
+it always reads from the beginning.
+That also applies to every direct query for identities or proof of a finished writer.
+
+A pass without a lock candidate can continue cleaning up after the last full reading.
+On 64-bit Linux it keeps a directory position in the open record folder's
+`user.monochromatic.lock-holder-offset` extended attribute.
+It uses that position only to choose where to start listing names for cleanup.
+It never accepts a path or a claim about a process from the attribute.
+A short resumed reading tries to remove the position so another pass can start over.
+Other platforms and folders that cannot store a position may repeat the first reading.
+Concurrent readers can repeat a group,
+a crash can leave names until a later traversal,
+and a busy folder need never shrink.
+The [retained records][held-window] show why unknown holders stay.
+
+[held-window]: ../../../doc/troubleshooting/git-lock-record-cleanup-stays-on-the-same-files.md
+
 A record outside the window explains no lock of that pass,
 so such a lock keeps the bounded wait and the line it always had,
 which is the same answer a lock no record explains gets.
