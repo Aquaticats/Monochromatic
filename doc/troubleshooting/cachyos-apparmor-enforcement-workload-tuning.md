@@ -5332,7 +5332,8 @@ At 2026-12-13T13:40:50+00:00,
 Two processes tried to remove the same four links named `cargo`.
 The shadows share a private directory.
 In `package/search-shadow/cli/src/shadow_identity/start_name_directory.rs`,
-`sweep_abandoned` checks the account, folder identity and age before `clear_folder` retires old names.
+`sweep_abandoned` checks the account,
+folder identity and age before `clear_folder` retires old names.
 That includes names another shadow left behind.
 
 Codex kept this extra rule in `/etc/apparmor.d/local/lsb-release` for future calls to `lsb_release --all`.
@@ -5350,7 +5351,8 @@ It grants no permission to run Cargo or to write the link target.
 Codex mounted a disposable directory over the runtime folder in a private mount namespace,
 dropped privileges and ran the installed `lsb_release --all` through the installed search shadow.
 The old profile allowed removal of `find` and refused both `cargo` and a neighboring name.
-After the parser check and reload, `lsb-release` stayed in enforce mode.
+After the parser check and reload,
+`lsb-release` stayed in enforce mode.
 Only the neighboring name was still refused.
 A separate fixture with four abandoned Cargo links cleared all four with no new denial under that profile.
 All runs returned identical distribution information and empty standard error.
@@ -5358,7 +5360,8 @@ A fixture missing `SHELL` also triggered reads of `/etc/passwd` and `/etc/nsswit
 Setting the ordinary shell removed those extra requests without adding any permissions.
 
 The saved copy is `/etc/apparmor.d/local/lsb-release.before-cargo-start-link-2026-12-13`.
-To reverse the change, remove the added rule and reload `/etc/apparmor.d/lsb-release`.
+To reverse the change,
+remove the added rule and reload `/etc/apparmor.d/lsb-release`.
 Owner review remains open.
 
 ## Previewing Pacman’s Konsole rule at 2026-12-13T09:08:04-05:00
