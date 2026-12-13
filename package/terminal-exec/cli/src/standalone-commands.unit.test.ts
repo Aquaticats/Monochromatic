@@ -10,6 +10,7 @@ import {
   cp,
   mkdir,
   mkdtempDisposable,
+  readFile,
   symlink,
   writeFile,
 } from 'node:fs/promises';
@@ -25,8 +26,6 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-
-import manifest from '../package.json' with { type: 'json' };
 
 //region Only the installed files and a terminal stand-in are visible
 
@@ -65,9 +64,10 @@ async function launch({
   readonly command: string;
   readonly args: readonly string[];
 },) {
-  const commands: Readonly<Record<string, string>> = manifest.bin;
-  const target = commands[command];
-  if (target === undefined)
+  const metadata = await readFile(new URL('../package.json', import.meta.url,), 'utf8',);
+  const manifest = JSON.parse(metadata,) as { readonly bin?: Readonly<Record<string, unknown>>; };
+  const target = manifest.bin?.[command];
+  if (typeof target !== 'string')
     throw new Error(`package.json does not provide ${command}`,);
 
   await using home = await mkdtempDisposable(join(scratchRoot(), 'terminal-exec-standalone-',),);

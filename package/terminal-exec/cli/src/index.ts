@@ -41,7 +41,9 @@ const l = tagged({ tag: 'terminal-exec', },);
  @throws when the configured desktop has no usable terminal
  */
 async function main(): Promise<void> {
-  const options = parseArgs({ argv: process.argv.slice(2,), },);
+  /** A help or preview request must never fall through to terminal execution. */
+  const options = parseArgs({ argv: process.argv
+    .slice(2,), },);
   if (options === 'help') {
     console.log([
       'Usage: terminal-exec [options] [-- | -e] [command [arguments...]]',
@@ -54,13 +56,18 @@ async function main(): Promise<void> {
   if (options === 'unsupported-preview') {
     console.error(
       'terminal-exec: preview options (--print-* or --test) are unsupported. No command ran. '
-      + 'Use -- before the command to pass those options to it.',
+        + 'Use -- before the command to pass those options to it.',
     );
     process.exitCode = 1;
     return;
   }
 
-  const logger = tagged({ tag: main.name, l, },);
+  /** Keep the selected terminal in the diagnostics without recording the child command. */
+  const logger = tagged({
+    tag: main.name,
+    l,
+  },);
+  /** Resolve directly on both entry paths, without invoking another dispatcher. */
   const terminal = await resolveTerminal();
 
   if (terminal === NO_TERMINAL) {
