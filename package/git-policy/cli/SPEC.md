@@ -10409,7 +10409,8 @@ listed for ever.
 
 OpenZFS already returns the child's statistics and properties in the full listing reply.
 The sweep consumes them once for the first decision about that child.
-If the reader supplies only a name and cursor, the sweep asks for the identity by name.
+If the reader supplies only a name and cursor,
+the sweep asks for the identity by name.
 The listing never supplies an observation for another child,
 for a check made while holding a claim or for a second turn after releasing that claim.
 Those checks still read the pool at the point where they must make their decision.
@@ -10420,7 +10421,8 @@ The test `sweep_run::tests::a_listed_identity_answers_the_first_decision` runs t
 It checks the outcome and the number of identity calls.
 The OpenZFS implementation is [the full child listing][child-list-statistics].
 
-[child-list-statistics]: https://github.com/openzfs/zfs/blob/71a9f9578616a90c3c14bb59629fb4d31bfd68d1/module/zfs/zfs_ioctl.c#L2458-L2460
+[child-list-statistics]:
+  https://github.com/openzfs/zfs/blob/71a9f9578616a90c3c14bb59629fb4d31bfd68d1/module/zfs/zfs_ioctl.c#L2458-L2460
 
 One child is a clone this route attaches when all of these hold,
 checked in this order,

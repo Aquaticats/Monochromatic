@@ -107,7 +107,8 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_turn_context_and_outcome::SweepContext;
 
 /// What:
-///  Use the listing's first observation of this clone, or read it if only a name was supplied,
+///  Use the listing's first observation of this clone,
+///  or read it if only a name was supplied,
 ///  verify it,
 ///  and answer what its intent asked for.
 /// Why:

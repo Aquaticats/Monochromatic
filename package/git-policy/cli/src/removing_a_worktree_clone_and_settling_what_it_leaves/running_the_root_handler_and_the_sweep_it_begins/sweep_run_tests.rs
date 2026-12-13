@@ -3,14 +3,12 @@
 //!  a clone that refused does not stop the run,
 //!  a listing that stopped says where,
 //!  the counts and lines are the run's own,
-//!  and a listing that carries a child's own identity answers that child
-//!  without reading the pool again.
+//!  and an identity returned with a name saves a second read.
 //! Why:
 //!  One malformed clone must not leave every later clone unmounted,
 //!  a run that stopped mid-listing must not read as a finished one,
-//!  and a read the listing already made must not be made twice,
-//!  so all three are proved inside a user namespace where the fixtures are
-//!  root's.
+//!  and a read the listing already made must not be made twice.
+//!  The fixtures belong to root inside a user namespace.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -594,20 +592,12 @@ fn sweep_one_quiet_child(
 }
 
 /// What:
-///  A listing that carries the child's own identity answers that child's first
-///  decision without reading the pool again,
-///  while a listing that carries none has the reader answer it.
+///  The same child reaches the same outcome with or without a listed identity.
 /// Why:
-///  The read the sweep stops making is the one for the child the listing just
-///  gave,
-///  so the control shows both the read that stands and the read that is
-///  skipped:
-///  a run that reached its answer without asking proves nothing on its own
-///  about a build that stopped asking,
-///  and a listing without an observation must still be answered.
-///  The child asks for nothing,
-///  so its turn ends before any claim and no recheck can read the pool a second
-///  time.
+///  Without an identity the sweep must query the pool once.
+///  With one it can make its first decision directly.
+///  The child requests no action,
+///  so the counter cannot include a claim check.
 #[test]
 fn a_listed_identity_answers_the_first_decision() {
     if !in_a_root_namespace(

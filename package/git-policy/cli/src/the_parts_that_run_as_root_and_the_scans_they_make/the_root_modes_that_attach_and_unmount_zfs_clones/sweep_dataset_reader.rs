@@ -110,7 +110,7 @@ pub struct ListedChild {
     pub name: String,
     /// The cursor the next step is asked after.
     pub cursor: u64,
-    /// The observation in this reply, never a substitute for checking again under a claim.
+    /// A listed identity answers only the first check before any claim.
     pub identity: Option<DatasetIdentity>,
 }
 
