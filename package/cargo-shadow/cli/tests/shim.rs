@@ -1387,7 +1387,12 @@ fn cargo_update_locked_is_pnpm_install_frozen_lockfile_and_fails_naming_a_stale_
     let output = run_shadow(&world, &["update", "--locked"], "", 0);
 
     assert_eq!(output.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&output.stderr).contains(CRATE_DIR));
+    let message = String::from_utf8_lossy(&output.stderr);
+    assert!(message.contains(CRATE_DIR), "{message}");
+    // A nonzero status alone also occurs when Cargo cannot read the configuration.
+    // Identify the check that failed without promising that an update will repair it.
+    assert!(message.contains("cargo update --workspace --locked"), "{message}");
+    assert!(!message.contains("need an update to satisfy"), "{message}");
     assert_eq!(read_lock(&world), STALE);
 }
 
