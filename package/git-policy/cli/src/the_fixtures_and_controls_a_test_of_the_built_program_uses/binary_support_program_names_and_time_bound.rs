@@ -9,12 +9,15 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export const builtWrapper = () => process.env["NEXTEST_BIN_EXE_monochromatic-git-policy-cli"]; export const REAL_GIT = "/usr/bin/git"; export const TIME_BOUND_SECONDS = 5;
+//! export const builtWrapper = () => process.env["NEXTEST_BIN_EXE_monochromatic-git-policy-cli"];
+//! export const REAL_GIT = "/usr/bin/git";
+//! export const TIME_BOUND_SECONDS = 5;
 //! ```
 
 /// Resolve the binary once for the whole test process.
-/// Nextest exports the path it extracted, which can differ from the build path even on the same machine.
-/// A direct test executable has no nextest environment and uses Cargo's original path.
+/// Nextest exports the path it extracted,
+/// which can differ from the build path even on the same machine.
+/// Without that variable a direct test executable uses Cargo's original path.
 pub fn built_wrapper() -> &'static str {
     static EXECUTABLE: std::sync::LazyLock<String> =
         std::sync::LazyLock::new(|| {
