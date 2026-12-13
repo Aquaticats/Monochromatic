@@ -5284,3 +5284,44 @@ The parent directory dry run produced four other entries,
 no warning and no new denial on the old path.
 The permanent snapshot rules remain.
 This record is unapproved and a cold boot remains untested.
+
+## Allow the search wrapper inside `lsb_release` at 2026-12-13T12:14:30+00:00
+
+Codex reproduced the denials by running `/usr/bin/lsb_release --all` from a Git worktree.
+The host runs `find` from `.cache/search-shadow-bin`.
+Despite exit status zero and the expected distribution information,
+`/var/log/audit/audit.log` recorded four denials under `lsb-release` at 2026-12-13T12:11:45+00:00.
+The wrapper could neither read nor create the folders for its launch name.
+It could not read its process identity.
+The child could not open its starting directory.
+The execution permission added on 2026-11-28 remains necessary.
+
+Codex kept these rules in `/etc/apparmor.d/local/lsb-release` for future builds.
+The saved copy of the original is
+`/etc/apparmor.d/local/lsb-release.before-search-wrapper-start-directory-2026-12-13`.
+
+```text
+# /etc/apparmor.d/local/lsb-release
+# 2026-12-13. lsb_release runs find through search-shadow on this account's PATH.
+# Read the process identity and create only the per-call folder and the find link.
+owner @{PROC}/@{pid}/stat r,
+owner @{run}/user/@{uid}/monochromatic-shadow-start-names-@{uid}/ rw,
+owner @{run}/user/@{uid}/monochromatic-shadow-start-names-@{uid}/start-@{pid}-@{int}/ rw,
+owner @{run}/user/@{uid}/monochromatic-shadow-start-names-@{uid}/start-@{pid}-@{int}/find rw,
+# GNU find opens its starting directory to restore it. Allow only the checkout and worktree roots.
+owner @{HOME}/Monochromatic/ r,
+owner @{HOME}/Monochromatic/.claude/worktrees/*/ r,
+```
+
+The owner restriction also applies to the per-process entries in `/proc`.
+The rule for a worktree root permits reading the directory itself.
+It grants no access to files beneath it.
+The runtime path matches the names in `package/search-shadow/cli/src/shadow_identity/start_name_directory.rs`.
+Only the link named `find` is writable inside a start folder.
+
+Codex checked the syntax,
+reloaded just `lsb-release` and verified that it remained in enforce mode.
+The checkout and another worktree both produced byte-identical distribution information.
+The same audit query still found the four baseline denials and found none on either repeat.
+The result awaits owner review.
+Restoring the saved file and reloading `/etc/apparmor.d/lsb-release` reverses this change.
