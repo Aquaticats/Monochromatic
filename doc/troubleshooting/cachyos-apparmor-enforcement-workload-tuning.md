@@ -5493,3 +5493,32 @@ It does not explain GIO's original fallback.
 Owner review is open.
 
 [gio-probe]: glib-terminal-true-ignores-kde-default.md#verify-both-the-lookup-and-the-selected-terminal
+
+## GIO with the package command at 2026-12-13T10:30:02-05:00
+
+Codex installed the [launcher package](../../package/terminal-exec/cli/README.md) into a disposable project offline.
+The [GIO check][gio-probe] found the generated `xdg-terminal-exec`.
+Executing it through `gio-launch-desktop` failed with `EACCES`.
+Audit events `329944` and `329945` in `/var/log/audit/audit.log` report the denied execution.
+GIO returned success without starting a terminal.
+A direct shell invocation in the same fixture worked.
+
+Codex temporarily added the following rule to the previously absent `/etc/apparmor.d/local/gio-launch-desktop`.
+It used `owner` and `pux,` on the absolute path of this one file relative to the account home.
+
+```text
+# Temporary rule target relative to the account home
+temp/agent/terminal-exec-without-system-dispatcher-2026-12-13/consumer/node_modules/.bin/xdg-terminal-exec
+```
+
+`apparmor_parser --replace --skip-cache` loaded the rule and reported
+`Failed to create cache: gio-launch-desktop`.
+The updater entry then followed each KDE setting through the generated command.
+The terminals and updater were stand-ins.
+Codex removed the temporary file and ran
+`apparmor_parser --replace --skip-read-cache --write-cache --show-cache` on the original profile.
+The parser reported `Wrote cache`,
+`aa-status --json` reported `enforce` and events `330039` and `330040` confirmed the restored denial.
+The account bundle in `~/.local/bin` already matches the user executable rule.
+There is no persistent exception for project dependency directories.
+Owner review is open.
