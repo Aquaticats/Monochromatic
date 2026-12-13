@@ -60,8 +60,7 @@ It rereads the file before each Bash call and verifies the live parent controls 
 The active parent exposed `memory.max=25769803776`,
 `memory.swap.max=0`,
 `cpu.max=2400000 100000` and `pids.max=4096`.
-A shell in the original thread and commands in both disposable Codex sandbox modes
-joined `piwork3285273.slice/codex`.
+Both disposable Codex runs and the original thread joined `piwork3285273.slice/codex`.
 The [incident report](../troubleshooting/codex-hook-exit-127-missing-bash-limit.md) records the contrasting failures.
 
 The initial installation triggered two user service manager reloads.
@@ -112,8 +111,7 @@ The running `claude-code-bash` cgroup reports that memory limit.
 This is precedent for applying limits at the shell boundary;
 it does not change the separately authorized Pi worker memory budget.
 
-A disposable Codex sandbox successfully joined a separate test slice's child and reported
-`memory.max=4294967296`,
+A disposable Codex sandbox joined a separate test slice's child and reported `memory.max=4294967296`,
 `memory.swap.max=0`,
 `cpu.max=200000 100000`,
 and `pids.max=256` from its parent.
@@ -142,8 +140,8 @@ not a guarantee against operating-system scheduling delays.
 The native binary is installed at `$HOME/.local/libexec/codex-bash-limit`.
 `$HOME/.codex/hooks.json` contains trusted,
 enabled `SessionStart` and Bash `PreToolUse` hooks.
-The original user configuration is backed up under
-`$HOME/temp/agent/codex-bash-limit-install-20261013/`.
+The original backup was under `$HOME/temp/agent/codex-bash-limit-install-20261013/`.
+That temporary directory was absent at 2026-12-13T09:51:39-05:00.
 The persistent user slice definition is `$HOME/.config/systemd/user/piwork3285273.slice`.
 
 The running daemon accepted a configuration reload through its Unix WebSocket control socket.

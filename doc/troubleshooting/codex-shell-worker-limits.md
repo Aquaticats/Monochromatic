@@ -7,8 +7,7 @@ check the [missing limiter diagnosis](codex-hook-exit-127-missing-bash-limit.md)
 
 The December repair used Linux cgroup v2 and `codex-cli 0.177.4`.
 The October reports used `codex-cli 0.162.1` and nextest `0.9.148`.
-The local implementation is
-[`package/codex-plugin/bash-limit`](../../package/codex-plugin/bash-limit/README.md).
+The local implementation is [`package/codex-plugin/bash-limit`](../../package/codex-plugin/bash-limit/README.md).
 The [decision record](../decision/codex-shell-worker-limits.md) owns the accepted budgets and measurements.
 
 ## Native hook boundary
@@ -61,9 +60,8 @@ including restoration:
 Codex worker limits: Worker control pids.max must be 256; restore the systemd slice configuration.
 ```
 
-The baseline `package/codex-plugin/bash-limit/src/limits.rs:32` required the exact pair
-`("pids.max", "256")`;
-commit `561ac46f20` changes that pair to `("pids.max", "2048")`.
+The baseline `package/codex-plugin/bash-limit/src/limits.rs:32` required `("pids.max", "256")`.
+Commit `561ac46f20` changed that pair to `("pids.max", "2048")`.
 The check stayed exact after the increase.
 
 The existing `codex` child also had `pids.max=256`.
@@ -94,8 +92,7 @@ Source inspected:
 `codex-rs/core/src/tools/handlers/unified_exec/exec_command.rs`,
 functions `pre_tool_use_payload` and `with_updated_hook_input`.
 
-The [official hook documentation](https://learn.chatgpt.com/docs/hooks)
-describes command rewrites,
+The [official hook documentation](https://learn.chatgpt.com/docs/hooks) describes command rewrites,
 blocking exit status 2,
 and exact-definition trust.
 The host fixture in `tests/native_host.rs` independently exercises this boundary.
@@ -304,13 +301,10 @@ and its TypeScript workers held 38 and 102 threads.
 The enclosing slice retained `pids.max=256` and reported the cumulative counter `pids.events: max 60`.
 These observations are consistent with task pressure;
 they do not identify the failing allocation or establish an upstream defect.
-The earlier new-reference history fanout incident in
-[`cli-git-tag-push-eagain.md`](cli-git-tag-push-eagain.md)
-is not established as this incident's cause.
+The evidence does not establish [new-reference history fanout](cli-git-tag-push-eagain.md) as this incident's cause.
 
 The lint process was deliberately terminated with `SIGTERM`.
-The wrapper reported
-`[task-oxlint] failed to execute oxlint: Command was terminated with SIGTERM`.
+The wrapper reported `[task-oxlint] failed to execute oxlint: Command was terminated with SIGTERM`.
 That run is incomplete verification,
 not a passed check or proof of a hung linter.
 The slice then reported 23 tasks.
@@ -326,12 +320,12 @@ the interrupted invocation supplies no completed lint evidence.
 The explicit manifest eventually covered all 319 files with unchanged final source hashes.
 Completed groups and individual-file invocations reported 14,477 warnings and 495 errors in total.
 An individual invocation of `src/source-contribution-test-fixture.ts` reported
-`Finished in 396.2s on 1 file with 486 rules using 1 threads.`
+`Finished in 396.2s on 1 file with 486 rules using 1 threads.`.
 It produced 49 warnings and no errors.
 This establishes completed failing coverage,
 not a passed package check.
-The complete logs and source hashes are retained under
-`~/temp/agent/pi-lint-groups-20261014-zO6k2A/`.
+The logs and source hashes were saved under `~/temp/agent/pi-lint-groups-20261014-zO6k2A/`.
+That temporary directory was absent at 2026-12-13T09:51:39-05:00.
 
 A trial `GOMAXPROCS=2` invocation observed eight threads in the active TypeScript worker,
 compared with 38 in the earlier snapshot.
