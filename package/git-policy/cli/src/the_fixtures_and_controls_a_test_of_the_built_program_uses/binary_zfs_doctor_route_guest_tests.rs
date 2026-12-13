@@ -1220,8 +1220,8 @@ fn request_facts() -> Vec<RequestFacts> {
             }
             | IntentReading::Refused(_) => None,
         };
-        let dataset: DatasetGuid = DatasetGuid::parse(held.stats.dds_guid.to_string().as_str())
-            .expect("the clone's GUID");
+        let dataset: DatasetGuid =
+            DatasetGuid::parse(held.stats.dds_guid.to_string().as_str()).expect("the clone's GUID");
         let receipt = ReceiptsFolder::live().read(dataset).ok().flatten();
         requests.push(RequestFacts {
             clone: name,

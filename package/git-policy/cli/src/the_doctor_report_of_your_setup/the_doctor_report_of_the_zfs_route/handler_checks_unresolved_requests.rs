@@ -2,8 +2,11 @@
 //!  Every clone whose request no receipt of this boot answers.
 //! Why:
 //!  A late receipt can be genuine and still describe a different request.
-//!  Use the waiting command's test of dataset, nonce, operation and boot.
-//!  A matching refusal is also an answer. The caller still has to check what happened.
+//!  Use the waiting command's test of dataset,
+//!  nonce,
+//!  operation and boot.
+//!  A matching refusal is also an answer.
+//!  The caller still has to check what happened.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -17,7 +20,7 @@ use super::check_outcome::{
     finding,
     pass,
 };
-/// The waiting command's request, receipt and test for an answer.
+/// Types and comparison used by the waiting command.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     CloneMountReceipt,
     DatasetGuid,
@@ -30,7 +33,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 //region The unresolved requests
 
 /// What:
-///  A clone, the work its local property asks for and its latest receipt.
+///  The work a clone's property asks for and its latest receipt.
 /// Why:
 ///  The operation belongs to the request even when two requests share a nonce.
 ///  Keep the receipt intact so the report and the waiting caller use the same comparison.
@@ -45,7 +48,7 @@ pub struct RequestFacts {
     pub clone: String,
     /// The dataset identity read from the clone itself.
     pub dataset: DatasetGuid,
-    /// The local intent, absent when the clone asks for no work.
+    /// The local intent when the clone asks for work.
     pub intent: Option<MountIntent>,
     /// The latest receipt read under that identity.
     pub receipt: Option<CloneMountReceipt>,

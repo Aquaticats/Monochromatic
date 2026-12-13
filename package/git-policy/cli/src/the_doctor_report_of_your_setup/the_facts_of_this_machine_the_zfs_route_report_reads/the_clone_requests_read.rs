@@ -160,7 +160,8 @@ fn receipt_name(
 /// What:
 ///  The latest receipt in the handler's results folder for this clone.
 /// Why:
-///  A failed read leaves the request unproved, so name the clone in the check's unknown result.
+///  A failed read leaves the request unproved,
+///  so name the clone in the check's unknown result.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

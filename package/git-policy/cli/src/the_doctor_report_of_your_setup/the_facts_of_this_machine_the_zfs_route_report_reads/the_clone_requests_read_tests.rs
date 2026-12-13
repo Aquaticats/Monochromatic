@@ -115,8 +115,9 @@ fn a_clone_that_asks_answers_its_nonce_and_one_that_asks_nothing_answers_none() 
 #[test]
 fn an_unmount_receipt_cannot_answer_a_mount_under_the_same_nonce() {
     let receipts: ReceiptsFolder = the_receipts("opposite-operation");
-    let dataset: DatasetGuid = DatasetGuid::parse(&DatasetBuilder::clone().build().guid.to_string())
-        .expect("the fixture clone has a canonical GUID");
+    let dataset: DatasetGuid =
+        DatasetGuid::parse(&DatasetBuilder::clone().build().guid.to_string())
+            .expect("the fixture clone has a canonical GUID");
     let answer: CloneMountReceipt = CloneMountReceipt {
         dataset,
         operation: MountOperation::Unmount,
@@ -136,9 +137,16 @@ fn an_unmount_receipt_cannot_answer_a_mount_under_the_same_nonce() {
         assert!(unread.is_empty(), "{unread:?}");
         return check_unresolved_requests(&requests, LIVE_BOOT);
     };
-    assert!(matches!(report(MountOperation::Unmount), CheckOutcome::Pass { .. }));
+    assert!(matches!(
+        report(MountOperation::Unmount),
+        CheckOutcome::Pass { .. }
+    ));
     let outcome: CheckOutcome = report(MountOperation::Mount);
-    let CheckOutcome::Finding { detail, .. } = outcome else {
+    let CheckOutcome::Finding {
+        detail,
+        ..
+    } = outcome
+    else {
         panic!("the unmount receipt was counted as an answer to a mount: {outcome:?}");
     };
     assert!(detail.contains(CLONE_DATASET), "{detail}");

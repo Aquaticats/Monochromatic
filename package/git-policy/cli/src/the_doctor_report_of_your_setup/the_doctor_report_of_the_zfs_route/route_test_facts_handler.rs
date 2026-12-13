@@ -108,8 +108,9 @@ pub(crate) fn healthy_readiness() -> ReadinessFacts {
 
 /// One clone's request answered by a receipt of this boot.
 pub(crate) fn healthy_request() -> RequestFacts {
-    let dataset: DatasetGuid = DatasetGuid::parse(&DatasetBuilder::clone().build().guid.to_string())
-        .expect("the healthy fixture clone has a canonical GUID");
+    let dataset: DatasetGuid =
+        DatasetGuid::parse(&DatasetBuilder::clone().build().guid.to_string())
+            .expect("the healthy fixture clone has a canonical GUID");
     let nonce: RequestNonce = RequestNonce::parse("0123456789abcdef0123456789abcdef")
         .expect("the healthy request has a complete nonce");
     let operation: MountOperation = MountOperation::Unmount;
