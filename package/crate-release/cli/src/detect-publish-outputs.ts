@@ -31,7 +31,10 @@ export function publishStateOutputs(detection: PublishStateDetection): readonly 
   /**
    One pair per fact of every crate, then the two that report a failed crate.
    */
-  const pairs: [string, string][] = [];
+  const pairs: [
+    string,
+    string,
+  ][] = [];
   for (const [crate, state] of detection.crates) {
     pairs.push(
       [
@@ -64,14 +67,18 @@ export function publishStateOutputs(detection: PublishStateDetection): readonly 
       ],
     );
   }
+  /**
+   Both failure outputs describe the same crates in registry order.
+   */
+  const { failedCrates } = detection;
   pairs.push(
     [
       detectionOutputFields.failed,
-      String(detection.failedCrates.length > 0),
+      String(failedCrates.length > 0),
     ],
     [
       detectionOutputFields.errors,
-      detection.failedCrates.join(detectionErrorSeparator),
+      failedCrates.join(detectionErrorSeparator),
     ],
   );
   return pairs;
@@ -96,13 +103,14 @@ export function outputFileText(pairs: readonly (readonly [
   string,
   string,
 ])[]): string {
-  return pairs.map(function line([name, value]) {
-    if ((name === '') || name.includes('=') || name.includes('\n'))
-      throw new CrateReleaseError(`The output name ${JSON.stringify(name)} cannot be written to an output file.`);
-    if (value.includes('\n'))
-      throw new CrateReleaseError(`The output ${name} holds a line break in its value, which an output file cannot carry.`);
-    return `${name}=${value}\n`;
-  })
+  return pairs
+    .map(function line([name, value]) {
+      if ((name === '') || name.includes('=') || name.includes('\n'))
+        throw new CrateReleaseError(`The output name ${JSON.stringify(name)} cannot be written to an output file.`);
+      if (value.includes('\n'))
+        throw new CrateReleaseError(`The output ${name} holds a line break in its value, which an output file cannot carry.`);
+      return `${name}=${value}\n`;
+    })
     .join('');
 }
 

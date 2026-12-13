@@ -191,8 +191,13 @@ async function ensureCommit(commit: string): Promise<void> {
     cwd: root,
     capture: true,
   });
-  if (fetched.status !== 0)
-    throw new CrateReleaseError(`git fetch could not bring ${commit}: ${fetched.stderr.trim()}`);
+  if (fetched.status !== 0) {
+    /**
+     Git's explanation can include a trailing line break.
+     */
+    const { stderr } = fetched;
+    throw new CrateReleaseError(`git fetch could not bring ${commit}: ${stderr.trim()}`);
+  }
 }
 
 /**
@@ -236,7 +241,8 @@ async function indexListsVersion({
   });
   if (result.status !== 0)
     return false;
-  return result.stdout.split('\n')
+  return result.stdout
+    .split('\n')
     .some(function listsVersion(line) {
       if (line.trim() === '')
         return false;
@@ -316,8 +322,26 @@ async function writeFailedDetection({
     })),
     failedCrates: [...registry.keys()],
   };
-  await writeOutputs(outputFileText(publishStateOutputs(detection)));
+  /**
+   Each output must fit on one line before anything reaches the workflow.
+   */
+  const pairs = publishStateOutputs(detection);
+  await writeOutputs(outputFileText(pairs));
   console.error(`::error::${reason}`);
+}
+
+/**
+ Read the registry's UTF-8 text without depending on the selected event.
+
+ @param path - absolute registry path
+
+ @returns contents for the shared registry parser
+ */
+async function readRegistryText(path: string): Promise<string> {
+  return await readFile(
+    path,
+    'utf8',
+  );
 }
 
 /**
@@ -332,12 +356,7 @@ async function readRegistry(): Promise<Lookup<CrateRegistry>> {
         import.meta.dirname,
         '..',
       ),
-      readText: async function readText(path) {
-        return await readFile(
-          path,
-          'utf8',
-        );
-      },
+      readText: readRegistryText,
     }));
   }
   catch (error) {
@@ -386,7 +405,11 @@ async function execute(): Promise<number> {
     readManifestAtCommit,
     indexListsVersion,
   };
-  console.log(`detect: ${eventVariable}=${inputs.eventName} ${beforeShaVariable}=${inputs.beforeSha === '' ? '(none)' : inputs.beforeSha} ${inputCrateVariable}=${inputs.selectedCrate === '' ? '(none)' : inputs.selectedCrate} crates=${String(registry.value.size)}`);
+  /**
+   The event summary includes the size of the checked registry.
+   */
+  const { size } = registry.value;
+  console.log(`detect: ${eventVariable}=${inputs.eventName} ${beforeShaVariable}=${inputs.beforeSha === '' ? '(none)' : inputs.beforeSha} ${inputCrateVariable}=${inputs.selectedCrate === '' ? '(none)' : inputs.selectedCrate} crates=${String(size)}`);
   try {
     /**
      What the detection decided for the whole registry.
@@ -404,9 +427,17 @@ async function execute(): Promise<number> {
       if (state.note !== undefined)
         console.log(`::notice::${state.note}`);
     }
-    await writeOutputs(outputFileText(publishStateOutputs(detection)));
-    if (detection.failedCrates.length > 0)
-      console.error(`::error::${detectionFailedAnnotation} for ${detection.failedCrates.join(', ')}`);
+    /**
+     Validate every output before writing the file.
+     */
+    const pairs = publishStateOutputs(detection);
+    await writeOutputs(outputFileText(pairs));
+    /**
+     The annotation names the same crates the failure output lists.
+     */
+    const { failedCrates } = detection;
+    if (failedCrates.length > 0)
+      console.error(`::error::${detectionFailedAnnotation} for ${failedCrates.join(', ')}`);
     return 0;
   }
   catch (error) {

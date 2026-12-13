@@ -265,6 +265,16 @@ export function hasPrePushHead(beforeSha: string): boolean {
 //region The crates.io index
 
 /**
+ The sparse index groups longer names by two successive pairs of leading characters.
+ */
+const indexFolderWidth = 2;
+
+/**
+ Three-letter names occupy a separate index tree split by initial.
+ */
+const shortIndexNameLength = 3;
+
+/**
  The path of a crate inside the crates.io sparse index.
 
  A crate of four characters or more is filed under its first two characters and then the next two, so
@@ -285,21 +295,19 @@ export function indexPathOf(crate: string): string {
    The name as the index files it.
    */
   const name = crate.toLowerCase();
-  if (name.length === 1)
-    return `1/${name}`;
-  if (name.length === 2)
-    return `2/${name}`;
-  if (name.length === 3)
-    return `3/${name.slice(
+  if ((name.length > 0) && (name.length < shortIndexNameLength))
+    return `${String(name.length)}/${name}`;
+  if (name.length === shortIndexNameLength)
+    return `${String(shortIndexNameLength)}/${name.slice(
       0,
-      1
+      1,
     )}/${name}`;
   return `${name.slice(
     0,
-    2
+    indexFolderWidth,
   )}/${name.slice(
-    2,
-    4
+    indexFolderWidth,
+    indexFolderWidth + indexFolderWidth,
   )}/${name}`;
 }
 
@@ -352,22 +360,29 @@ export async function detectPublishState({
     }
   }
   /**
-   One state per crate, in the order the registry lists them.
+   Every reader now has the same pre-push commit when the event supplied one.
+   Each manifest can now be read independently.
+   Promise.all keeps the registry order even when a later read finishes first.
    */
-  const crates = new Map<string, CratePublishState>();
-  for (const [crate, entry] of registry) {
-    crates.set(crate, await detectCrateState({
+  const entries = await Promise.all([...registry].map(async function readCrate([crate, entry]) {
+    /**
+     A missing manifest records a failure for this crate alone.
+     */
+    const state = await detectCrateState({
       crate,
       manifest: manifestOf(entry),
       inputs,
       effects,
-    }));
-  }
+    });
+    return [
+      crate,
+      state,
+    ] as const;
+  }));
   return {
-    crates,
-    failedCrates: [...crates.keys()].filter(function failed(crate) {
-      return crates.get(crate)
-        ?.error !== undefined;
+    crates: new Map(entries),
+    failedCrates: entries.flatMap(function failed([crate, state]) {
+      return state.error === undefined ? [] : [crate];
     }),
   };
 }
@@ -612,7 +627,7 @@ async function publishesOnPush({
   readonly crate: string;
   readonly after: string;
   readonly effects: DetectionEffects;
-}): Promise<{ readonly publish: boolean; readonly note?: string }> {
+}): Promise<PublishDecision> {
   if (!cratesThatStayIdleForAnIndexedVersion.has(crate))
     return { publish: true };
   if (!goesToCratesIo(after))
