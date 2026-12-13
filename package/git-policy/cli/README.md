@@ -3025,23 +3025,26 @@ Its report says what was destroyed,
 what went with the head,
 what the origin cleanup did and what a person still has to do,
 in the same invocation.
-That folder is one `monochromatic-git-policy-cli-staging-<guid>` directory under your
-`~/.cache`,
-mode `0700`,
-made only after the `user-cache` pin check,
-and this release leaves it and its JSON record there once the unmount succeeds,
-because removing it needs the staging claim beside it and no release code writes one yet.
-`doctor` counts those folders where it prints the route's checks:
-its staging row says how many stand under the account's cache,
-and names any that is not the account's,
-is not mode `0700`,
-or holds an entry.
-Nothing removes them yet
-(issue 6678).
-A second removal of the same clone goes on with the folder it finds rather than making
-another.
-A removal that cancels itself and puts its clone back keeps the folder too,
-and its report says no staging claim stands to prove the wrapper made it.
+Before asking the handler to unmount a clone,
+Git prepares a private `~/.cache/monochromatic-git-policy-cli-staging-<guid>` folder.
+It records the folder identity and request in the common Git directory.
+A removal can finish an interrupted request in that same folder.
+Git leaves an older folder without a claim alone.
+
+Git removes the empty folder,
+record and claim only after it verifies the handler's answer and checks for mounts.
+An open file can force Git to put the clone back.
+Close the file before retrying removal.
+If cancellation has already restored the clone and you want to keep it,
+leave the files in place and check `git monochromatic-git-policy-cli doctor`.
+
+The `staging-claims` row compares each claim with the handler's record and the live folder.
+After a reboot the cache can have a different device number.
+Git keeps a folder whose identity has changed and reports the differing values.
+A matching folder from a previous boot can be cleared by another removal in that repository.
+Leave unexpected files,
+unreadable records and folders from releases that wrote no claim for administrator inspection.
+Ordinary forwarded commands do not run this cleanup.
 The staging check in `doctor` lists folders separately from the handler's regular record and temporary file.
 Only the exact record names derived from a dataset identifier receive this treatment.
 A link or a directory with the same suffix still appears in the check.

@@ -6662,24 +6662,15 @@ and the slot's per-slot claim is its first step and its last:
    which is the GUID the handler opens the folder for and files its receipt under,
    at mode `0700`,
    only after the `user-cache` pin check,
-   through
-   `making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup::create_the_staging_folder`
-   and the seam
-   `removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder`,
-   which both ways into this order call
-   (a fresh entry and an adopted plan).
-   A folder that already stands for the same clone is no second folder and no
-   refusal,
-   which is this record's own sentence for it,
-   and telling the wrapper's own leftover from an entry the account put there
-   needs the staging claim beside the folder,
-   which no release code writes yet,
-   so a run that meets its own folder goes on with it,
-   and that answer is the entry's own kind rather than a strict open of it:
-   a clone an interrupted removal left mounted on the folder covers its name,
-   and the open that crosses nothing refuses there,
-   so a name that holds a directory is the folder that stands and the handler
-   finishes the interrupted unmount from its record.
+   through `staging_claim_preparation::prepare_claim` in
+   `making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder`.
+   Fresh entries and adopted plans both call this through `removal_staging_folder`.
+   A retry reserves the existing claim for this GUID while checking the earlier owner's identity.
+   When that owner has exited or this command owns the claim,
+   it records the new nonce before publishing the intent.
+   A mounted clone can cover the folder name.
+   The handler finishes that unmount from its own record.
+   A folder without a claim never acquires one merely because the name matches.
    When the staging mount is clear,
    the handler checks its mount table for the worktree path before confirming completion.
    No mount there lets it report the finished unmount.
@@ -11859,11 +11850,8 @@ so the recovery refuses and its step word names the reader that answered,
 which is the whole answer the receipt a person reads carries;
 where no row names the folder,
 nothing is staged and the turn proceeds exactly as it did before.
-The wrapper creates the folder and the handler never does;
-only a cancellation removes it,
-so a removal that finishes leaves its staging folder,
-and the handler's record beside it,
-under the account's `~/.cache`.
+The wrapper creates the folder and settles its claim.
+The handler owns the staging record and the mount operations.
 The record is written before the first bind of every turn,
 and on a later turn it is
 replaced under the same rule.
@@ -11923,24 +11911,18 @@ so a removal on a pool stops at the folder step with that refusal until one does
 a person who needs one follows
 [the one-time cache setup](../../../doc/runbook/zfs-checkout-migration-and-boot-setup.md#record-the-checkout-accounts-cache-dataset-before-the-first-removal)
 as root before the removal.
-`removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder` is that creation's
-seam,
-and the removal's own step 5 is its one release caller:
-it makes the folder before it files the `unmount` request,
-on both ways into the order,
-so the handler's turn finds what it binds.
-This release's removal does not remove the folder after a clear receipt:
-that cleanup needs the staging claim beside the folder,
-which no release code writes yet,
-so an empty `0700` folder per removed clone and its JSON record stay under the account's `.cache`,
-and `doctor` counts those folders where it prints the route's checks:
-its staging row says how many stand under the account's cache,
-and names any that is not the account's,
-is not mode `0700`,
-or holds an entry
-(`src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/staging_folder_checks.rs`).
-Nothing removes them yet
-(issue 6678).
+Both paths into removal prepare the folder and its claim before publishing the `unmount` intent.
+At the end of a bound removal Git checks the staging claims in that repository.
+A separate attempt can complete even when an unreadable claim remains.
+No idle timer or forwarded command scans these claims.
+
+`git monochromatic-git-policy-cli doctor` reports the claims without settling them.
+The `staging-folder` row checks names,
+permissions and contents.
+The `staging-claims` row compares the claim,
+the parsed root record and the folder opened without crossing a mount.
+A changed device number is still an identity difference even if the inode and birth time agree.
+
 Cancellation opens the slot and the repository's staging claim folder as directories,
 refusing a link at either name.
 A named pipe cannot make either open wait for a writer.
@@ -11950,23 +11932,27 @@ staging folder and claim are all absent.
 When the lookup of any of these paths fails for another reason,
 cancellation keeps the state,
 names the path and reports the read error.
-A removal that cancels itself reads the same cleanup,
-finds no claim,
-and keeps the folder,
-its report saying that nothing proves the wrapper made it.
-Its cleanup reads the repository's claim,
-proves the owner dead,
-compares the folder's identity with the claim,
-stops at any mount row naming the folder path,
-lists the folder and keeps it when it holds any entry,
-and then removes it with one `rmdir`,
-unlinks the record beside it and releases the claim.
-It never deletes recursively,
-never changes a mode,
-and never removes a folder its claim does not describe.
-A folder whose claim names no folder is released with a notice.
-A folder from another boot is settled by the wrapper's own mount-table read and `rmdir`'s `EBUSY`,
-without a handler receipt.
+A cancellation saves the unmount receipt before a new mount request can replace it.
+After confirming the replacement mount,
+it checks that saved answer against the claim and the root record.
+On the current boot the request,
+namespace and boot must agree.
+A successful unmount or a verified reattachment can justify cleanup.
+A refusal before binding proves no such outcome.
+An earlier boot retires its namespaces,
+so that case needs no live receipt.
+
+Cleanup reserves the individual claim and checks its owner,
+the pinned cache and the folder identity.
+It reads the entire mount table,
+rejects a covering mount or any directory entry,
+then checks the claim,
+record and live identity again before one `rmdir`.
+It never removes a tree or changes permissions.
+A matching root-owned temporary copy from a previous boot can be retired with the record.
+An unfamiliar temporary file keeps the evidence.
+Only a claim with no folder,
+pending preparation or record can be released on absence alone.
 
 #### The deadline
 
