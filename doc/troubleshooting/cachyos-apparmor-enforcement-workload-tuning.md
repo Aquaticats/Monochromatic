@@ -4945,3 +4945,51 @@ The count of matching denials stayed at six.
 This check installed no key in the account's regular keyring.
 Codex checked the current boot.
 Cold boot and owner review remain open.
+
+## Verify Git with an older public keybox at 2026-12-13T00:04:10+00:00
+
+While verifying the Git release commit `4890b67321`,
+both Git entry points returned `VALIDSIG`.
+The audit log still showed `apparmor="DENIED" operation="mknod"` for `git//gpg` creating `pubring.kbx.tmp`.
+Copying the public keybox into a fresh private verifier folder reproduced both denials.
+
+GnuPG 2.4.9 tries maintenance when registering an available keybox.
+The test is in `g10/keydb.c` at lines 754 to 768 and `kbx/keybox-update.c` at lines 667 to 695
+of upstream tag `gnupg-2.4.9`.
+A keybox whose last maintenance was at least three hours ago gets a temporary copy.
+This keybox still carried the timestamp 2026-12-12T20:57:03+00:00 even after the copy.
+When the routine finds no change to keep,
+it removes the temporary file in `keybox_compress`.
+It can also try replacement when keys have changed.
+Verification has no reason to replace this keybox.
+
+Codex made this owner rule permanent in the `git//gpg` include.
+
+```text
+# /etc/apparmor.d/local/git_gpg
+owner @{HOME}/temp/agent/verify-monochromatic-release-signatures-????-??-??-??????/pubring.kbx.tmp w,
+```
+
+A directory watch could see events but could not name even the control file.
+Codex temporarily logged allowed operations on just that rule.
+For each Git entry point,
+`/var/log/audit/audit.log` recorded creation,
+opening for writing and removal.
+The `open` mask was `wc`,
+so the permanent rule grants only `w`.
+It leaves the public keybox read-only and does not grant a backup or other temporary name.
+The rule applies only to the disposable signature folders.
+To undo this change,
+remove the `pubring.kbx.tmp` rule and reload `/etc/apparmor.d/git`.
+
+The temporary parse printed `Failed to create cache: observe-gpg` with `--skip-cache`.
+The permanent reload with `--replace --skip-read-cache --write-cache --show-cache` wrote the cache.
+The root-owned include at mode `0644` now has SHA-256
+`e0434d1471951f9d1e5ad3557979d19a6af2044930a10be31d7ac27bbba5e13a`.
+Both profiles remained in enforce mode.
+With the permanent rule,
+both Git entry points returned the expected signature again,
+the public keybox stayed byte-identical and the temporary file was gone.
+The repeat fixture still had only the two initial denials.
+The check covers the running boot.
+Owner review and a future boot remain open.
