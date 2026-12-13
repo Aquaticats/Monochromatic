@@ -399,3 +399,48 @@ fn a_failed_or_partial_mount_table_keeps_the_entire_staging_record() {
     );
     assert!(!fixture.folder.exists());
 }
+
+/// Another process can replace an empty directory while the mount table is read.
+/// The held descriptor still describes the old directory after the change.
+#[test]
+fn a_folder_replaced_during_the_mount_check_keeps_both_folders() {
+    let fixture = fixture("cleanup-replaced-while-reading-mounts");
+    let old = fixture.cache_path.join("original");
+    let move_the_folder = || {
+        std::fs::rename(&fixture.folder, &old)?;
+        std::fs::create_dir(&fixture.folder)?;
+        return Ok(Vec::new());
+    };
+    let outcome = clean_up_staging_folder(&request(&fixture, &move_the_folder));
+    assert!(
+        matches!(outcome, CleanupOutcome::Kept { .. }),
+        "{outcome:?}"
+    );
+    assert!(old.is_dir() && fixture.folder.is_dir());
+    assert!(fixture.record.exists() && fixture.claim_path.exists());
+}
+
+/// A retry can change the claim's nonce without changing the staging folder.
+/// Only the process that proved the new claim can release it.
+#[test]
+fn a_claim_renewed_during_the_mount_check_stays_with_its_folder() {
+    let fixture = fixture("cleanup-renewed-while-reading-mounts");
+    let mut renewed = read_claim(&fixture.claims, guid())
+        .expect("the original claim is readable")
+        .expect("the original claim exists");
+    renewed.nonce = renewed.nonce.chars().rev().collect();
+    let renew_the_claim = || {
+        write_claim(&fixture.claims, &renewed).expect("the retry replaces the claim");
+        return Ok(Vec::new());
+    };
+    let outcome = clean_up_staging_folder(&request(&fixture, &renew_the_claim));
+    assert!(
+        matches!(outcome, CleanupOutcome::Kept { .. }),
+        "{outcome:?}"
+    );
+    assert!(fixture.folder.is_dir() && fixture.record.exists());
+    assert_eq!(
+        read_claim(&fixture.claims, guid()).expect("the renewed claim remains readable"),
+        Some(renewed)
+    );
+}
