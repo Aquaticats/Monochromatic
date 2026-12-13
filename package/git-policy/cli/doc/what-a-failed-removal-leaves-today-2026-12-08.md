@@ -148,6 +148,14 @@ leaves the journal's count higher than the folders that stand.
 
 ## What one speaking command decodes in `failed`
 
+These counts describe 2026-12-08.
+At 2026-12-13T03:54:50+00:00,
+Codex recorded the change to the retry in `fd3c0f842c`.
+It too selects `subvolume-delete-` names before opening files.
+The notice and retry still read the candidates separately.
+See the [retry measurements](../../../../doc/troubleshooting/git-status-opens-unrelated-failed-jobs.md).
+Owner review remains open.
+
 The folder holds 1439 records on this machine (relink 1123,
 push 125,
 review 83,
