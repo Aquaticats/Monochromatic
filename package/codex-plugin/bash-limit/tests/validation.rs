@@ -126,7 +126,7 @@ fn refuses_arguments_that_are_not_utf8() -> io::Result<()> {
     ];
     for arguments in cases {
         // Lend the raw argument list and a JSON event body to the native binary.
-        let output = support::invoke_os(arguments, "{}", &[])?;
+        let output = support::invoke_os(arguments, "{}", std::path::Path::new(env!("CARGO_TARGET_TMPDIR")))?;
         // The shared denial check proves the blocking exit and the empty success stream.
         denied(&output);
         // Decode the diagnostic, replacing invalid bytes only in the test's own reading.
@@ -169,6 +169,11 @@ fn refuses_an_unreachable_slice_start() -> io::Result<()> {
     // Use the disposable parent; the absent `.slice` child is what makes the start arm run.
     let parent = support::fixture()?;
     let absent = parent.join("codex-fixture-missing.slice");
+    // A configured but absent unit reaches systemctl with the user bus disconnected.
+    fs::copy(
+        support::unit_path(&parent)?,
+        parent.join(".config/systemd/user/codex-fixture-missing.slice"),
+    )?;
     let path = absent.to_str().ok_or_else(|| {
         return io::Error::other("fixture path encoding");
     })?;
@@ -176,7 +181,7 @@ fn refuses_an_unreachable_slice_start() -> io::Result<()> {
     let output = support::invoke_os(
         &[OsStr::new("--initialize"), OsStr::new(path)],
         "",
-        &["DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR"],
+        &parent,
     )?;
     // The shared denial check proves the blocking exit and the empty success stream.
     denied(&output);
@@ -245,8 +250,17 @@ fn initialization_preserves_controls() -> io::Result<()> {
         return io::Error::other("fixture path encoding");
     })?;
     fs::remove_dir_all(parent.join("codex"))?;
-    fs::write(parent.join("cpu.max"), "400000 100000\n")?;
-    for _iteration in [0, 1] {
+    // Increase the configured and running CPU budgets together.
+    support::write_budget(
+        &parent,
+        support::LEGACY_MEMORY_GIB,
+        support::LEGACY_SWAP_MIB,
+        support::LEGACY_CPUS * 2,
+        support::LEGACY_TASKS,
+    )?;
+    // Remember exactly what initialization must preserve.
+    let cpu = fs::read_to_string(parent.join("cpu.max"))?;
+    for _phase in ["create", "reuse"] {
         // Pass separate native arguments, without invoking a shell for the hook itself.
         let output = support::invoke(&["--initialize", path], "")?;
         assert!(output.status.success(), "{output:?}");
@@ -255,7 +269,7 @@ fn initialization_preserves_controls() -> io::Result<()> {
         assert!(parent.join("codex").is_dir());
         assert_eq!(
             fs::read_to_string(parent.join("cpu.max"))?,
-            "400000 100000\n"
+            cpu
         );
     }
     fs::remove_dir_all(parent)?;

@@ -108,6 +108,9 @@ fn installed_host_rewrites_commands() -> io::Result<()> {
         .args(["--no-daemon", "app-server", "--listen", "stdio://"])
         .env("CODEX_BASH_LIMIT_HOST_FIXTURE", "1")
         .env("CODEX_HOME", &home)
+        // The host has a fresh home and finds the unit only through the separate config path.
+        .env("HOME", &home)
+        .env("XDG_CONFIG_HOME", parent.join(".config"))
         .current_dir(&parent)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
