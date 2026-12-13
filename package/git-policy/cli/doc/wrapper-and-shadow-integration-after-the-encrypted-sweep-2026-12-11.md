@@ -2638,6 +2638,50 @@ It does not establish which process checked the missing path in the historical f
 
 [removal-race]: https://github.com/Aquaticats/Monochromatic/issues/6648
 
+## Check the published failed job and lock fixes at 2026-12-13T04:12:27+00:00
+
+Codex checked [Git `0.6.1-alpha.88`][git88].
+This record awaits owner review.
+
+- The lock walk treated a displaced `Cargo.lock` as a held Git lock.
+  The reproduction at `2be3dbbe91` failed before `9dca66c0e6`.
+  Private queue storage must also be skipped outside `refs`.
+  The name of a branch can include the same folder names.
+  The control at `cc56e57265` exposed that distinction and `4f6de32192` kept real ref locks visible.
+- The review name at `5859b42599` contained a removal record.
+  The repair at `fd3c0f842c` checks the job kind in the filename before reading the record.
+  The claim at `9c4f0f8d46` crossed its deadline.
+  Commit `c2aee5e647` rechecked the held item before the rename and on refusal.
+  In a disposable worker each of the four reversions failed its control.
+- [The rehearsal][rehearse88] ran at `caa8b222b7`.
+  The release parent `f887f3c9cf` also removed a re-export outside the folder index.
+  [The release][dispatch88] created `abc4d36e43`,
+  changing just the Git and fuzz manifests and lockfiles.
+  System Git and the wrapper verified its signature.
+  GitHub reported `valid`.
+  [The publisher][publish88] passed both native GNU smoke tests.
+  Both archives matched the listed files,
+  checksums and release digests.
+  GitHub CLI verified both provenance statements and Codex checked the subjects,
+  source commit and workflow.
+- The clean lock matched `c83de3832e`.
+  The unrelated `rumdl` change stayed in the working directory.
+  The global install changed one tool and reused 59.
+  The repository reused all 69.
+  Both installations and the live commit service at PID 3467146 matched the published x86-64 file.
+- The [published comparison][failed-jobs-88] covers the failed queue on a disposable tree.
+  Of 1,436 generated records only 43 names needed metadata reads.
+  On both Btrfs and ZFS the displaced lock fixture kept all 516 foreign holders and retired all 509 ended local holders
+  by the third invocation.
+  With a real ref lock each of the six invocations preserved all 1,025 original holders.
+  Neither arm used the live checkout's queue.
+
+[git88]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.88
+[rehearse88]: https://github.com/Aquaticats/Monochromatic/actions/runs/49063674788
+[dispatch88]: https://github.com/Aquaticats/Monochromatic/actions/runs/49064191519
+[publish88]: https://github.com/Aquaticats/Monochromatic/actions/runs/49064285185
+[failed-jobs-88]: ../../../../doc/troubleshooting/git-status-opens-unrelated-failed-jobs.md
+
 ## Check the lock record release at 2026-12-13T03:20:39+00:00
 
 Codex checked [Git `0.6.1-alpha.87`][git87].
