@@ -213,6 +213,10 @@ fn a_bad_claim_and_a_link_in_place_of_a_budget_leave_the_mark_visible() {
     symlink(&mark, &budget).expect("the budget is a link");
     let report = sweep_progress(&folder, Some(RULE)).join("\n");
     assert!(report.contains("owner is unknown"), "{report}");
+    assert!(report.contains(path.to_string_lossy().as_ref()), "{report}");
+    assert!(report.contains("Leave the claim in place"), "{report}");
+    assert!(!report.contains("remove it"), "{report}");
+    assert!(!report.contains("rm --"), "{report}");
     assert!(
         report.contains(&format!("{NAME} window is unknown")),
         "{report}"
