@@ -1711,10 +1711,12 @@ which named the path twice
   an unknown slice,
   a kernel before 5.14),
   the run goes on in a process group of its own and prints one line naming the missing capability.
-  The deadline a scope is given is on that list too,
-  because it is the one property a run asks for that an old manager refuses:
-  `systemd.scope(5)` says of `RuntimeMaxSec=` "Added in version 244",
-  and a manager older than that refuses a property no setter of a scope knows
+  Both `systemd-run` and the user manager need to understand the scope deadline.
+  A version 237 launcher rejected the setting even with a version 259 manager.
+  Other settings such as `MemoryMax=` also depend on the systemd version.
+  See the [property list and Ubuntu results][scope-versions].
+  `systemd.scope(5)` dates `RuntimeMaxSec=` to version 244.
+  An older manager refuses a property no setter of a scope knows
   (`src/core/dbus-unit.c` at v243,
   "Cannot set property %s,
   or unknown property.
@@ -1849,13 +1851,14 @@ in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`
   The runs after it in that process start no launcher at all.
   A byte is the command starting:
   its exit status and its words are the run's answer,
-  the run prints one line saying those words were the command's and that it ran once,
+  the warning quotes the matching line and says the command itself printed those words and ran once,
   and nothing is started again.
   A channel still open after the launcher ended,
   and a channel that could not be made at all,
   is a start that cannot be told:
-  the run ends with that first start's status and one line saying what happened and what to run again,
-  since a second run might run the command twice.
+  the run keeps the first status, quotes the line and says its source is uncertain.
+  Check whether the command changed anything before repeating it.
+  Only a confirmed refusal before launch is remembered and used to select the process group.
   Every other failure of a start does what it did,
   including a start that ran the program and then failed.
   What the marker costs is measured:
@@ -5208,6 +5211,7 @@ and the `69` ending rests on the controls above.
 [pnpm-resolution]: https://pnpm.io/settings/dependency-resolution
 [pnpm-update]: https://pnpm.io/cli/update
 [pnpm-install]: https://pnpm.io/cli/install
+[scope-versions]: doc/what-dash-and-the-user-manager-did-with-the-same-stale-lockfile-2026-12-13.md
 [profile-timeout]: ../../../doc/troubleshooting/cargo-shadow-checkout-target-reported-as-profile-listing-timeout.md
 [reused-claim]: ../../../doc/troubleshooting/cargo-shadow-reused-inode-matches-a-trash-claim.md
 

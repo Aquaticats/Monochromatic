@@ -137,8 +137,27 @@ A process that leaves that group can escape cleanup.
 
 In the two tests that intentionally supply these words,
 the same release's warning text can wrongly say `this host refused it`.
-The tests in `2327f4f6f4` require the message to distinguish the command's own line,
-a line of uncertain origin and a confirmed refusal before launch.
+
+## Checking the warning and the pipe at 2026-12-13T07:15:52+00:00
+
+Codex ran 15 tests in the scope start and deadline refusal modules on `259.5-0ubuntu3.4`.
+The filter excluded 1,491 others.
+All three new checks in `2327f4f6f4` caught misleading attribution.
+The diagnostic change in `102bb50bcd` passed those checks.
+It names a refusal only if the pipe ended without a start byte.
+Otherwise it quotes the matching line and distinguishes the command's words from a line of uncertain origin.
+The first result still stands in both cases.
+
+A fourth failure was in the dash test.
+After dash closed descriptor 3, `ls -l /proc/self/fd` reused it for `/proc/706/fd`.
+The old assertion counted the directory as the pipe.
+That left 11 of 15 passing before the message change and 14 of 15 afterwards.
+The test in `dba039fa15` first detects the deliberately inherited pipe by its kernel link target,
+then checks that the marker removes all copies in the command.
+All 15 passed.
+Removing only the close on the disposable worker made the dash test fail.
+The listing showed `3 -> pipe:[189489453]` and `4 -> /proc/1114/fd`.
+The worker restored the source and checked it against Git.
 
 [capture]: cargo-check-before-and-after-the-dash-fix-on-ubuntu-2026-12-13.json
 [original]: the-scope-starts-mark-and-the-descriptor-a-posix-shell-can-name-2026-12-01.md

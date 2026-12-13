@@ -35,7 +35,14 @@ The crate's own binary was put on `PATH` as `cargo`,
 first,
 with the real cargo behind it,
 and run in shadow mode over a copy of the tree whose `Cargo.lock` no longer satisfied its manifests.
-What it printed:
+Correction at 2026-12-13T07:15:07+00:00 by Codex, pending review.
+The excerpt keeps the shadow's warning, which describes a possible lock error.
+Issue 6875 records `duplicate key` as the original final Cargo error.
+The failed and successful invocations used different fixtures.
+The [matched rerun][matched-dash] preserves the complete output for the same valid manifest and stale lockfile.
+The excerpt is historical evidence only.
+
+[matched-dash]: what-dash-and-the-user-manager-did-with-the-same-stale-lockfile-2026-12-13.md
 
 ```text
 cargo-shadow: snapshotted 1 lockfiles
@@ -165,7 +172,8 @@ and what was measured:
 `every_descriptor_the_marker_line_names_is_one_a_posix_shell_may_name`;
 - a real dash runs the line,
  writes the byte,
-and the command holds no descriptor at that number:
+and the command no longer holds the mark pipe
+(the [matched rerun][matched-dash] explains why the directory listing itself may reuse the number):
 `the_line_runs_under_dash_and_writes_the_byte`;
 - the number the run asks for is the number it gets:
 `a_channel` answers a start with no mark when `F_DUPFD` answers a higher number,
@@ -334,14 +342,12 @@ on two machines.
 - The `F_DUPFD` refusal at a small `RLIMIT_NOFILE` is read from `man 2 fcntl` and from the code path,
 not measured:
 no machine of this round was given a limit of 9.
-- Two of the six mark tests failed on the Ubuntu 26.04 machine,
-that machine's *user* manager refuses `RuntimeMaxSec=`
-(`Unknown assignment: RuntimeMaxSec=30s`,
-and `Cannot set property RuntimeMaxUSec, or unknown property`),
-so the run took its weaker process-group path there.
-That is a property of that machine's manager and not of the mend;
-the same tests pass on this workstation and on Fedora 44.
-It is filed nowhere by this round.
+- Two mark tests failed in the original Ubuntu 26.04 run.
+  Correction at 2026-12-13T07:15:07+00:00 by Codex, pending review.
+  Attributing those failures to the user manager went beyond the evidence.
+  The controls themselves can emit both messages.
+  Both [Ubuntu managers][matched-dash] accepted the deadline and passed the selected controls.
+  The original cause is unknown.
 - The two controls for the two ways a mark cannot be written were not run on the rented machines:
 they were added after both machines were destroyed,
 and they run on this workstation (bash,

@@ -190,12 +190,15 @@ Input:
 a caller that leaves descriptor 9 open when it starts the shadow,
 which is an ordinary shell idiom (`( flock 9; cargo build ) 9>/path/to/lock`),
 on a host whose manager refuses `RuntimeMaxSec=` on a scope.
-The README says that is every systemd before 244 (`README.md:1509` and `:1516`;
-AlmaLinux 8.10 with systemd 239 is one of the four hosts the round measured,
-`README.md:1584`),
-and the round's own page records an Ubuntu 26.04 user manager (systemd 259 client) refusing it too
-(`doc/the-scope-starts-mark-and-the-descriptor-a-posix-shell-can-name-2026-12-01.md:337` to `:344`,
-"filed nowhere by this round").
+The README dates the scope deadline to systemd 244.
+The release measured AlmaLinux 8.10 with systemd 239.
+The original report attributed two Ubuntu 26.04 failures to its systemd 259 user manager.
+Correction by Codex at 2026-12-13T07:15:07+00:00, pending review.
+The [matched check][matched-manager] showed two Ubuntu 26.04 managers accepting the setting.
+The old messages alone cannot identify the emitter.
+The input here remains hypothetical on that Ubuntu image.
+
+[matched-manager]: what-dash-and-the-user-manager-did-with-the-same-stale-lockfile-2026-12-13.md
 
 What happens:
 `F_DUPFD` answers 10 where 9 is held (I ran it:

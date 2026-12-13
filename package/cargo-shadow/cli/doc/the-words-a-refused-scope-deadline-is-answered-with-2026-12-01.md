@@ -71,7 +71,12 @@ line 1409.
 
 ## What this capture does not show
 
-It does not show a manager older than systemd 244 refusing `RuntimeMaxSec=` itself.
+Codex added a [real launcher check][matched-launcher] at 2026-12-13T07:15:07+00:00, pending review.
+Ubuntu's version 237 launcher rejected the assignment while the version 259 manager accepted it from a newer client.
+
+[matched-launcher]: what-dash-and-the-user-manager-did-with-the-same-stale-lockfile-2026-12-13.md
+
+This capture does not show a manager older than systemd 244 refusing `RuntimeMaxSec=` itself.
 No such manager was run for this round,
 in a container or on a rented machine,
 so the two sentences are matched from the v243 source alone.
