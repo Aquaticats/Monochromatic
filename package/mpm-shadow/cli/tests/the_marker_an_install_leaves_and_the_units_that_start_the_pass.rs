@@ -119,9 +119,11 @@ fn the_earlier_path_unit_text(marker: &Path) -> String {
     return path_unit_text(marker).expect("the fixture's marker is a path a unit file carries");
 }
 
-/// What: the action for this one store, after a successful pass only.
-/// Why: repeated successful installs must leave room to start another pass,
-/// while repeated failures with a marker must still stop the watcher.
+/// What:
+/// The action for this store after a successful pass.
+/// Why:
+/// A burst of successful installs must leave room for another pass.
+/// Repeated failures with a marker must still stop the watcher.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,8 +141,8 @@ const AFTER_SUCCESS: &str = "ExecStartPost=systemctl --user reset-failed %n\n";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const theEarlierServiceUnitText = (scope: Scope): string =>
-///   serviceUnitText(scope, exposureLink(scope)).split('ExecStartPost=')[0]
+/// const service = serviceUnitText(scope, exposureLink(scope))
+/// return service.endsWith(afterSuccess) ? service.slice(0, -afterSuccess.length) : service
 /// ```
 fn the_earlier_service_unit_text(scope: &Scope) -> String {
     let service = service_unit_text(scope, &exposure_link(scope))
