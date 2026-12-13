@@ -373,9 +373,8 @@ The observed gaps followed the doubling schedule from 250 ms through 16 seconds
 and then held at 30 seconds for two consecutive attempts.
 With its matching server the new client retired the stale request without changing the control mount.
 
-The release checks at `522b7c80dc`
-cover the two waiting operations and the recovery after a full wait.
-The commit that recorded them replaced the running workstation service on the next commit path.
+The [release checks][retry-measurement] cover both operations and recovery after a full wait.
+Committing those results at `522b7c80dc` replaced the running workstation service.
 `service status` answered on the same socket and the previous process had exited.
 
 [retry-measurement]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
