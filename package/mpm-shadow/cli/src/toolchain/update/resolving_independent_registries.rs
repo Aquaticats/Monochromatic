@@ -126,7 +126,11 @@ fn run_groups(
     on_caller: impl FnOnce(),
     caller_has_work: bool,
 ) {
-    let local = if caller_has_work { None } else { groups.pop_last() };
+    let local = if caller_has_work {
+        None
+    } else {
+        groups.pop_last()
+    };
     thread::scope(|scope| {
         for (registry, jobs) in groups {
             let started = thread::Builder::new().spawn_scoped(scope, move || {
@@ -152,7 +156,9 @@ pub(super) fn first_pass(
     plan: &[Declaration],
     only: Option<&BTreeSet<String>>,
 ) -> Vec<Resolved> {
-    let selected = plan.iter().filter(|tool| return !is_left_out(only, &tool.id));
+    let selected = plan
+        .iter()
+        .filter(|tool| return !is_left_out(only, &tool.id));
     let mut lists = ReleaseLists::for_tools(selected);
     let client = ctx.http.for_parallel_lookups();
     let mut slots: Vec<Option<Resolved>> = plan.iter().map(|_| return None).collect();
@@ -172,7 +178,11 @@ pub(super) fn first_pass(
             });
             continue;
         }
-        let job = Lookup { tool, locked, slot };
+        let job = Lookup {
+            tool,
+            locked,
+            slot,
+        };
         if client.is_none() || matching_pin(tool, locked).is_some() {
             ordinary.push(job);
             continue;
@@ -203,7 +213,12 @@ pub(super) fn first_pass(
         match slot {
             Some(answer) => results.push(answer),
             // A refused spawn never ran the worker. No completed or failed request is repeated.
-            None => results.push(resolve_one(ctx, tool, find_tool(ctx.tools, &tool.id), &mut lists)),
+            None => results.push(resolve_one(
+                ctx,
+                tool,
+                find_tool(ctx.tools, &tool.id),
+                &mut lists,
+            )),
         }
     }
     return results;

@@ -327,7 +327,9 @@ fn resolve_origin(
             );
         }
         Origin::Npm(name) => return super::update_registry::resolve_npm(ctx.http, &name, wanted),
-        Origin::Cargo(name) => return super::update_registry::resolve_crate(ctx.http, &name, wanted),
+        Origin::Cargo(name) => {
+            return super::update_registry::resolve_crate(ctx.http, &name, wanted);
+        }
         Origin::Pipx(name) => {
             return super::update_registry::resolve_pypi(ctx.http, declaration, &name, wanted);
         }

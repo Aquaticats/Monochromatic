@@ -231,7 +231,8 @@ fn a_scoped_npm_package_is_requested_with_an_escaped_slash() {
 #[test]
 fn registry_failures_name_the_url_and_the_reason() {
     let rig = Rig::new();
-    let missing = resolve_npm(rig.context().http, "wrangler", None).expect_err("the fake answers 404");
+    let missing =
+        resolve_npm(rig.context().http, "wrangler", None).expect_err("the fake answers 404");
     assert_eq!(
         missing,
         ResolveError::Failed("https://registry.npmjs.org/wrangler: HTTP 404".to_string())
@@ -248,7 +249,8 @@ fn registry_failures_name_the_url_and_the_reason() {
     rig.http
         .fail("https://pypi.org/pypi/slopo/json", "no route to host");
     let declaration = rig.tool("pipx:slopo").declaration;
-    let down = resolve_pypi(rig.context().http, &declaration, "slopo", None).expect_err("network down");
+    let down =
+        resolve_pypi(rig.context().http, &declaration, "slopo", None).expect_err("network down");
     assert_eq!(
         down,
         ResolveError::Failed("https://pypi.org/pypi/slopo/json: no route to host".to_string())
@@ -331,7 +333,8 @@ fn a_wheel_bootstrap_records_the_wheel_url_and_hash_for_the_four_linux_platforms
         "https://pypi.org/pypi/slopo/json",
         b"{\"info\": {\"version\": \"1.0.0\"}, \"urls\": []}",
     );
-    let error = resolve_pypi(rig.context().http, &declaration, "slopo", None).expect_err("no wheel");
+    let error =
+        resolve_pypi(rig.context().http, &declaration, "slopo", None).expect_err("no wheel");
     assert!(
         error.message().contains("no pure-Python wheel"),
         "{error:?}"
