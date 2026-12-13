@@ -11869,7 +11869,8 @@ or holds an entry
 (`src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/staging_folder_checks.rs`).
 Nothing removes them yet
 (issue 6678).
-Only a missing account record, staging folder and claim together establish that no staged state remains.
+Cancellation reports no staged state only when the account record,
+staging folder and claim are all absent.
 When the lookup of any of these paths fails for another reason,
 cancellation keeps the state,
 names the path and reports the read error.
