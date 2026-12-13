@@ -7,6 +7,32 @@ said on 2026-11-04 for reviews and mutation runs,
 and on 2026-11-23 for gates and passes before a merge;
 recorded 2026-11-23T18:24:26-05:00.
 
+## Performance and rare regressions at 2026-12-13T15:34:09+00:00
+
+The owner gave the wrapper and shadow work discretion to take a performance improvement
+when an accompanying defect is unlikely to arise in normal operation.
+This qualifies the earlier direction to hold every regression for repair.
+The decision depends on both the gain and the cost if the defect occurs.
+An unlikely defect may still matter.
+
+Codex's application of that discretion is to compare ordinary use with a control,
+name the specific exception and what a caller would lose,
+and keep a cheap fallback when it preserves the gain.
+For instance,
+sharing the compiler's version during a frozen Cargo install saved repeated probes.
+Forcing a directory could also make a bad setting pass.
+The [configuration controls][compiler-cost] distinguish the two effects.
+Testing a way to keep the configured directory takes priority over rejecting reuse outright.
+
+[compiler-cost]: ../../package/cargo-shadow/cli/doc/the-cost-of-asking-rustc-for-its-version-in-a-frozen-install-2026-12-13.md
+
+## Release timing at 2026-12-13T14:25:15+00:00
+
+The [release timing rule](../../AGENTS.md#when-to-release) applies to authorized dispatches.
+Group changes already planned for the component.
+A milestone or a critical fix can justify an earlier release.
+The aim is to conserve GitHub Actions compute even where the runs have no charge.
+
 ## What the owner said
 
 On 2026-11-23,
