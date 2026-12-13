@@ -17,52 +17,65 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## ZFS checkout readiness at 2026-12-13T08:00:55+00:00
+## Start here for the wrapper and shadows at 2026-12-13T15:36:40+00:00
 
-Codex checked the merged wrapper and shadows in disposable environments.
-The [integration record][wrapper-checks] distinguishes the failed whole run from the passing focused checks.
-The [guest record][checkout-checks] lists the live checks and the limits of the rollback rehearsal.
+Codex checked the installed tools and the source changes with contributions from Pi on DeepSeek.
+This is a working handover.
+Owner review remains open.
 
-- Keep the [mount check first][owner-answers].
-  Verify Sanoid coverage for a new checkout dataset before relying on it.
-  The [snapshot check](../runbook/zfs-sanoid-coverage-and-the-space-guard.md) restored 38,835 saved working paths.
-  The [account's Kopia job][checkout-policy] intentionally excludes the checkout.
-  Its latest saved checkout was from November 9.
-  The [guest rehearsal][checkout-checks] restored the checkout and configuration with the origin still pinned.
-  Current off-machine protection and coverage of a replacement dataset remain unverified.
-  The published doctor's backup line still reports unknown.
-- Codex checked the published wrapper and handler on an encrypted guest with live ZED.
-  See the [integration record][wrapper-checks] for the overlapping claims,
-  restart during removal and separate ordering tests.
-  Waiting adds and removals and a later command recovered a lost event in the guest.
-  The published client followed the [retry intervals][lost-retry] through the 30-second ceiling.
-  The [pass time trials][pass-cost] covered ordinary commands and a listing larger than the sweep limit.
-  The allowance and window went to the owner separately.
-  Ordinary builds have no limit pending those choices.
-  Codex verified the bounded listing and the cancellation and ownership reports in the encrypted guest.
-  Both the account and root left the inspected records intact.
-  The [published handler and client][wrapper-checks] restored all 28 encrypted mounts on a guest reboot.
-  The checkout and cache device numbers changed.
-  A live add and removal passed with the existing records.
-- The workstation wrapper and commit service run `0.6.1-alpha.90`.
-  Codex matched the executable at `/proc/3669048/exe` to the installed wrapper by SHA-256.
-  The [integration record][wrapper-checks] separates the encrypted reboot on `.86` from the saved lock tests.
-  On both Btrfs and ZFS,
-  `.88` reached the ended records past a saved `Cargo.lock` and kept all foreign records.
-  A real ref lock still protected every record.
-  The [cold startup](../troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md) check
-  passed three encrypted guest boots with the revised probe.
-  The previous build passed its interleaved controls too after two unattended failures.
-  Keep the startup deadline and refusal checks on the workstation.
-  Codex verified the [approved dataset check][trusted-dataset] on a [changed device number][device-refusal].
-  The published service also refused an unbindable checkout and recovered on a private mount.
-  Keep an older record without enough evidence blocked after a device change.
-  The owner decides release qualification and chooses the migration and reboot windows.
-  Use the [setup runbook][checkout-page] for the current checks and rollback procedure.
-- The [cancellation and retry checks][snapshot-loss] passed in the guest.
-  Both ends protected [clones with private mount copies][private-loss] in the encrypted guest.
-- Measure storage on the workstation pool only once the checkout is on its own dataset.
+### Keep checkout recovery separate from deployment
 
+- Git on the workstation and its commit service are at `0.6.1-alpha.97`.
+  The [published checks][wrapper-checks] include the service handoff and the encrypted guest.
+  They do not establish that the workstation's root handler has changed.
+  Use the [migration runbook][checkout-page] before a workstation change.
+  The owner chooses the migration and reboot windows.
+- Keep the [checkout mount check first][owner-answers].
+  After a device number change keep refusing older records without [trusted dataset evidence][trusted-dataset].
+  The [reboot checks][device-refusal] and [guest restore][checkout-checks] describe the tested conditions.
+  Retain the [startup checks](../troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md)
+  and the [private mount][private-loss] and [snapshot checks][snapshot-loss].
+- The commit server handles [lost notifications][lost-retry] with a 30 second retry ceiling.
+  The [sweep allowance][wrapper-checks] is one second in a minute starting with the first charge.
+  A running pass finishes.
+  After the allowance is spent a waiting clone without an answer can still get one.
+  Other work stays marked for an eligible event after expiry.
+  No timer wakes an idle machine for this.
+- Before relying on a replacement dataset,
+  verify [Sanoid coverage](../runbook/zfs-sanoid-coverage-and-the-space-guard.md).
+  The [Kopia job][checkout-policy] excludes the checkout.
+  Current off-machine coverage remains unverified and doctor reports unknown.
+  Measure storage on the workstation pool once the checkout has its own dataset.
+
+### Carry the shadow changes to the next milestone
+
+- The pins in `toolchain.lock.json` are Cargo `0.1.5-alpha.48`,
+  mpm `0.2.7-alpha.48`,
+  pnpm `0.1.3-alpha.10` and search `0.2.3-alpha.12`.
+  Install the [published archives][shadow-archives].
+  Keep the native install and dispatch checks on both Linux architectures and both C libraries.
+- The [grouped base reads][grouped-reader] and portable Cargo test paths are in source.
+  The installed Cargo release predates them.
+  Codex matched all 1,569 default test names to passing results using one release archive.
+  One required a focused rerun with the shared test synchronized across the four packages.
+  The 30 default exclusions include child helpers and a manual measurement.
+  Keep a matching checkout including the sibling shadows for replay on a host with delegated control groups.
+- Continue the [compiler cache check][compiler-cache] on fresh installs.
+  Compare with the grouped reader on its own,
+  including a control with explicit build settings.
+  The measured CPU saving is worth pursuing.
+  A blanket environment override hid a real configuration error.
+  Follow the [performance decision][judgment] when weighing the remaining risks.
+- No release is running for this batch.
+  Keep the source changes together under [the release timing rule](../../AGENTS.md#when-to-release).
+  The [OVH cluster][compute] was empty at 2026-12-13T15:33:04+00:00.
+  The [Dylint failure][dylint-blocker] is separate from the passing Clippy check.
+
+[judgment]: ../decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md
+[shadow-archives]: ../decision/static-musl-release-archives-of-the-four-shadow-tools.md
+[grouped-reader]: ../../package/cargo-shadow/cli/doc/reading-a-group-of-base-lockfiles-during-cargo-install-and-update-2026-12-13.md
+[compiler-cache]: ../../package/cargo-shadow/cli/doc/the-cost-of-asking-rustc-for-its-version-in-a-frozen-install-2026-12-13.md
+[dylint-blocker]: ../troubleshooting/dylint-linting-call-to-declare-lint-misses-the-trailing-comma.md
 [lost-retry]: ../decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md
 [private-loss]: ../troubleshooting/git-zfs-removal-deletes-snapshots-while-a-private-copy-is-mounted.md
 [snapshot-loss]: ../troubleshooting/git-zfs-removal-reports-snapshot-loss-before-any-delete.md
@@ -123,14 +136,13 @@ and each stays in force until the owner changes it.
   "Build them ahead,
   unwired (Recommended)"
   (`doc/decision/zfs-route-later-pieces-built-ahead-unwired-and-up-to-64-rounds-at-once.md`).
-- A branch may not make anything `main` does well worse.
-  The owner waived it once,
-  for one case:
-  `doc/decision/cli-git-zfs-dirty-main-restore-fallback-proof-window-and-slot.md`,
-  "The merge bar is waived for an add above the warning's count".
-- The merge bar,
-  restated on 2026-11-25 and unchanged:
-  a branch merges into `main` when its round has ended and its report is read,
+- Preserve what `main` does well.
+  Use [judgment on a rare regression][judgment] when the measured performance gain warrants it.
+  Record the affected case and the consequence.
+  The [dirty checkout exception](../decision/cli-git-zfs-dirty-main-restore-fallback-proof-window-and-slot.md)
+  concerns the cost of an add above the warning count.
+- The merge process remains in force.
+  A branch merges into `main` when its round has ended and its report is read,
   and no gate,
   pass,
   review or mutation run holds a merge;
@@ -139,7 +151,8 @@ and each stays in force until the owner changes it.
   Sonnet passes run only at a release,
   over everything merged since the last one
   (`doc/decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md`).
-- An alpha release of any package may be bumped and dispatched unasked;
+- Authorization to dispatch an alpha still follows [the release timing rule](../../AGENTS.md#when-to-release).
+  An alpha may be dispatched without a new request and
   any other release is asked each time
   (the same record,
   "Release dispatches,
