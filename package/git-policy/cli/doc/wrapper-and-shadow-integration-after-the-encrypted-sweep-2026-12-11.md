@@ -2364,6 +2364,62 @@ The installed release is [alpha.85][git85].
 
 [measured-charge]: ../../../../doc/planning/cli-git-zfs-lost-last-event-triggers-design.md
 
+## Check the newest claim and the end of a listing at 2026-12-13T01:49:11+00:00
+
+Codex compared the released handler with the revised report on the encrypted guest.
+The release counted 4,096 of 4,096 children when 4,097 existed.
+The revised build called them listed children,
+said that the total was unknown and gave the reason the listing stopped.
+Both completed the same 27 attachments and 4,069 refusals.
+The run removed only the temporary children,
+restored the published handler and checked the original 28 mounts against their receipts.
+
+### Distinguish the owner evidence
+
+The report inherited a writer's advice to remove an unreadable claim.
+It also described a claim from another PID namespace as a live process.
+The controls in `a3fb90c74c` and `bb8c08d5db` failed before `066f20ffdc`.
+The report and writer now share the same observations and give advice for their own operations.
+The 42 selected ownership and sweep controls passed on the workstation.
+
+The guest isolated the sweep and receipt directories in a private mount namespace.
+The test build with an allowance recorded 1,019 ms in 21 passes before holding the next attempt.
+The candidate at `4b7cee8729` read the saved window and reported the limit inactive.
+The account could see the newest generation and the pending mark.
+Only root could read the claim.
+Root saw a released record,
+a malformed record,
+a recent claim from another PID namespace and one dated ahead of the clock.
+Only the recent one was held by age.
+The uncertain cases kept the claim and named it without advice to delete it.
+Every inspection preserved the bytes,
+inodes and modification and change times of the private records.
+The guest's external sweep records and receipts matched their original checksums.
+
+### Refuse cleanup without evidence
+
+The disposable OVH checkout restored the old fallback for a failed mount read.
+Nextest reported `Removed { record: true, claim: true }` when the table was missing.
+Restoring the guard in `75c6aa264d` kept the folder and records.
+The checks also cover an empty table,
+a partial final row and a malformed row after real rows.
+A complete table with no covering mount permits the expected cleanup.
+
+The released cancellation command followed a link to an unrelated folder's pointer.
+When the same slot held a named pipe with no writer,
+the command stayed blocked until the control stopped it.
+The build at `d8c6406f00` refused both names with exit 1 and named the folder.
+Each run also distinguished an absent name and a real empty directory.
+The target file,
+requests,
+slot names and mount receipt stayed intact.
+
+The pod denied an unprivileged user namespace with `unshare: Operation not permitted`.
+All 32 affected sweep cases passed by their complete names on the host.
+The busy staged unmount passed there too in the 94 selected cancellation and file checks.
+At `d8c6406f00` the pod passed 945 selected tests and both Clippy configurations.
+These checks leave release qualification open.
+
 [git85]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.85
 [keyring84]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [git84]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.84
