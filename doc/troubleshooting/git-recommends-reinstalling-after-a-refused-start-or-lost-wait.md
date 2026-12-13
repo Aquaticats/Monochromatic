@@ -1,0 +1,63 @@
+# Git recommends reinstalling after a refused process start or a lost result
+
+## Symptom
+
+At 2026-12-13T04:58:09+00:00 Codex reproduced this with the published
+`monochromatic-git-policy-cli 0.6.1-alpha.89` and system Git `2.56.1`.
+This record is open for owner review.
+
+When the system could not create a process,
+the last line of `git --version` said to reinstall Git or the wrapper.
+When the wrapper could not collect a Git it had started,
+the same line ended with `no Git command ran`.
+System Git had written its version to standard output.
+The trace showed that child exit successfully.
+
+## Root cause
+
+In `entry_run_forwarded_actions.rs` the caller interpreted every error from `run_real_git` as a failed start.
+`run_real_git_naming` could return an error from either `spawn_retrying` or `wait`.
+The same advice appeared after an unsuccessful process replacement
+and an unsuccessful command sent through the SSH relay.
+The file and executable checks did not address the operating system's process limit.
+
+## Verification at 2026-12-13T05:00:36+00:00
+
+Codex ran the installed x86-64 binary in a private home outside a repository.
+The normal version query started system Git once and printed both versions.
+`strace` injected `EAGAIN` only into process creation in a separate run.
+After 15 refusals the wrapper exited 2 without a Git child.
+The [budget check][start-plan] distinguishes a thread start from the child starts.
+Another run injected `ECHILD` into the wrapper's first `wait4`.
+The wrapper exited 2 and the child exited 0.
+
+The two built binary controls at `a6e8a99d08` reached the intended operation and failed on the advice.
+`a_version_start_refused_for_lack_of_processes_names_the_limit` saw the reinstall suggestion.
+`a_version_wait_failure_keeps_the_output_and_never_denies_the_start` saw the denial after the output.
+The conditions were injected in disposable fixtures.
+These checks do not measure the frequency of either error in real work.
+
+## Verified workarounds
+
+For a refused process start,
+check the user,
+service and container task limits.
+The [record of a real refusal][task-limit] shows how to identify the scope.
+When the limit no longer blocks process creation,
+the version query can run again.
+
+If the process started and the result was lost,
+check whether it is still running and inspect the affected files or remote before repeating a command.
+
+## What does not work
+
+Reinstalling an executable cannot recover the status of a child that already ran.
+A failed wait alone gives no evidence that a mutating command had no effect.
+
+## Upstream filing artifact
+
+The message comes from this repository.
+No external report was filed.
+
+[start-plan]: ../planning/cli-git-spawn-and-sync-reduction.md
+[task-limit]: ./run-wrapper-pids-max-refuses-fork-and-threads.md
