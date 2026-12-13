@@ -121,6 +121,46 @@ The first available candidate was `konsole`.
 Changing the KDE default again would leave this lookup unchanged.
 The tray itself supports a fix through the dispatcher, so it gets no warning on startup.
 
+### Does GLib need configuration?
+
+No GLib setting needs changing for this launch.
+Codex checked the running tray and repeated the lookup in an isolated session at `2026-12-13T09:30:23-05:00`.
+The tray had loaded `/usr/lib/libgio-2.0.so.0.9000.2`.
+Its own `PATH` now finds `~/.local/bin/xdg-terminal-exec`.
+Pacman reported zero altered files among the 741 files in `glib2` and 238 in `gsettings-desktop-schemas`.
+The `glib2` package does not list a terminal dispatcher as a dependency.
+The [terminal lookup][gio] uses a compiled list.
+The corresponding `meson.options` offers no terminal selection option.
+
+The account and the unmodified defaults agree on the GNOME settings
+`org.gnome.desktop.default-applications.terminal` with `exec='xdg-terminal-exec'` and `exec-arg='--'`.
+The installed schema labels both keys as ignored.
+
+```xml
+<!-- /usr/share/glib-2.0/schemas/org.gnome.desktop.default-applications.gschema.xml:57-58,68-69 (excerpts) -->
+DEPRECATED: This key is deprecated and ignored.
+The default terminal is handled in GIO.
+
+DEPRECATED: This key is deprecated and ignored.
+The default terminal and how to invoke it is handled in GIO.
+```
+
+Codex traced `execve` while calling `GioUnix.DesktopAppInfo.launch` on the installed `arch-update.desktop`.
+Each test had a disposable home with OdyTTY selected in KDE, an in-memory GSettings backend
+and harmless stand-ins for the updater and available terminal names.
+
+- With `odytty` and `konsole` available, the default settings gave `konsole -e arch-update`.
+- Changing the GNOME keys to `odytty` and `--sentinel` and reading them back gave the same command.
+  Setting `TERMINAL=odytty` also left it unchanged.
+- Adding `xdg-terminal-exec` to the same search path gave `xdg-terminal-exec arch-update`.
+  The dispatcher chooses the terminal and its execution flag.
+- With only `odytty` available as a terminal, GIO returned
+  `g-io-error-quark: Unable to find terminal required for application (0)`.
+
+The installed GLib behaved as its source predicts.
+The account's dispatcher supplies the KDE preference lookup.
+A process using a different `PATH` can still miss it.
+
 ### Why installing the old repository launcher alone would fail
 
 A disposable home with no `XDG_CONFIG_HOME` exposed a separate bug in the repository dispatcher.
