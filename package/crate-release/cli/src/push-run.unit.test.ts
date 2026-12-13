@@ -614,6 +614,22 @@ await describe({
           },
         }),
         it({
+          name: 'checks the live branch before retrying a GitHub refusal that names both commit IDs',
+          fn: async () => {
+            // GitHub answered the mutation in run 49092326033 while a Cargo test comment reached main.
+            const moved = objectName(movedFrom);
+            const current = objectName(movedFrom + 1);
+            const message = `is at ${moved} but expected ${checkout}`;
+            const refusal = { ...stale, stdout: JSON.stringify({ errors: [{ message }] }), stderr: `gh: ${message}` };
+            const result = await record({ commitAnswers: [refusal, created], heads: [refAnswer(current)] });
+            expect(result.status).toBe(0);
+            expect(result.sends.map(function headOf(send) {
+              return send.expectedHeadOid;
+            })).toEqual([checkout, current]);
+            expect(result.sends.at(-1)?.fileChanges).toEqual(result.sends[0]?.fileChanges);
+          },
+        }),
+        it({
           name: 'prints the base, the new head, the comparison and the decision when it sends again',
           fn: async () => {
             const moved = objectName(3);
