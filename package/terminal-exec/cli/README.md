@@ -11,16 +11,15 @@ On Windows,
 
 ## Motivation
 
-The reference `xdg-terminal-exec` shell script ignores desktop environment settings.
-On KDE Plasma,
- users configure their default terminal in System Settings,
-which writes `TerminalService` to `$XDG_CONFIG_HOME/kdeglobals`.
-The launcher reads both KDE and XDG settings under `$HOME/.config` when
-`XDG_CONFIG_HOME` is unset, empty or relative.
-The reference script does not read `kdeglobals`,
- falling back to scanning all `.desktop` entries
-with `Categories=TerminalEmulator`:
- often selecting the wrong one.
+On Plasma, choosing a default terminal in **System Settings** sets `TerminalService` in `kdeglobals`.
+The reference `xdg-terminal-exec` script checks desktop-specific and generic XDG lists,
+then scans terminal desktop entries.
+A distribution can supply its own list.
+The script can select a different terminal from the one Plasma shows.
+
+This launcher checks KDE when the XDG lists contain no explicit terminal IDs.
+It reads user configuration under `$HOME/.config` when `XDG_CONFIG_HOME` is unset, empty or relative.
+Leave explicit IDs out if the launcher should follow future Plasma changes.
 
 On Windows,
  no equivalent of `xdg-terminal-exec` exists at all.
@@ -58,6 +57,22 @@ terminal-specific consequences of selecting an existing instance remain the term
 # Command syntax.
 terminal-exec [options] [--] [command [args...]]
 ```
+
+### GIO desktop launches on Linux
+
+The package exposes a command named `terminal-exec`.
+For a `Terminal=true` desktop entry, GLib `2.90.2` looks for the exact name `xdg-terminal-exec`
+in the launching process's `PATH`.
+The account installation makes the same bundle available under both names.
+Check the tray's environment independently of an interactive shell.
+
+**Do not use `--print-id` or `--print-cmd` as a preview with this launcher.**
+These are reference implementation options.
+This launcher ignores unknown options and can start the supplied command.
+The [GIO troubleshooting guide][gio] includes a test that substitutes harmless executables
+for the updater and terminals and checks whether a change in KDE changes the terminal.
+
+[gio]: ../../../doc/troubleshooting/glib-terminal-true-ignores-kde-default.md
 
 ### Options
 
