@@ -5391,9 +5391,12 @@ Owner review is open.
 ## Launching the default terminal with KDE at 2026-12-13T09:24:14-05:00
 
 Codex exercised [the Konsole override](konsole-launches-with-odytty-as-default.md) through `kstart`.
-Even when `kstart --application org.kde.konsole` returned zero, the terminal probe never started.
-In `/var/log/audit/audit.log`, event `325763` recorded an execution denial on the resolved `index.mjs`.
-Allowing that file reached the terminal probe, but a Winetricks version probe still produced no warning.
+Even when `kstart --application org.kde.konsole` returned zero,
+the terminal probe never started.
+In `/var/log/audit/audit.log`,
+event `325763` recorded an execution denial on the resolved `index.mjs`.
+Allowing that file reached the terminal probe,
+but a Winetricks version probe still produced no warning.
 Event `325832` recorded the separate `terminal-warning.ts` execution denial.
 
 The previously absent `/etc/apparmor.d/local/kstart` now contains the following root-owned override.
@@ -5429,10 +5432,14 @@ Reloading each changed parent profile with `apparmor_parser --replace --skip-rea
 reported `Wrote cache`.
 Both profiles remain in enforce mode.
 In the private session the old desktop identifier reached the OdyTTY probe.
-Winetricks printed its version and the warning reached stderr, the notification collector and the private log.
-After the test permissions were removed, a direct `kstart` invocation of `/usr/bin/konsole`
+Winetricks printed its version and the warning reached stderr,
+the notification collector and the private log.
+After the test permissions were removed,
+a direct `kstart` invocation of `/usr/bin/konsole`
 still produced a blocked record with the test argument redacted.
 
-When removing one of these launchers, remove its name from the local override as well.
-When neither remains, remove the override if unchanged and reload `/etc/apparmor.d/kstart` with the same options.
+When removing one of these launchers,
+remove its name from the local override as well.
+When neither remains,
+remove the override if unchanged and reload `/etc/apparmor.d/kstart` with the same options.
 Owner review remains open.
