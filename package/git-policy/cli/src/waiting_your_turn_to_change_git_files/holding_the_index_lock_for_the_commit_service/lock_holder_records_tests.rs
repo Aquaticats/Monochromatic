@@ -406,6 +406,7 @@ fn a_folder_one_reading_cannot_empty_shrinks_with_each_pass_and_keeps_the_live_h
 /// for (const pass of attempts) sweep(root, []);
 /// expect(readdirSync(folder).sort()).toEqual(retained.sort());
 /// ```
+#[cfg(all(target_os = "linux", target_pointer_width = "64"))]
 #[test]
 fn the_pass_after_a_full_reading_of_retained_records_reaches_a_finished_holder() {
     let root: PathBuf = fixture("retained-holder-records");

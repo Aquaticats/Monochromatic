@@ -343,6 +343,64 @@ fn looked(
 }
 
 /// What:
+///  A cleanup position past an uncomparable record must never help clear a Git lock.
+/// Why:
+///  The next record for the same PID proves a local writer ended.
+///  Using that record alone would lose the lock.
+///  Only removing the conflicting evidence may change the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// skipForCleanup(otherMachine); expect(clearAbandonedLocks().standing).toContain(lock);
+/// remove(otherMachine); expect(clearAbandonedLocks().cleared).toHaveLength(1);
+/// ```
+#[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+#[test]
+fn a_cleanup_position_past_a_foreign_record_cannot_help_clear_a_git_lock() {
+    use super::abandoned_locks::clear_abandoned_locks;
+    use super::lock_holder_record_reads::{
+        identities_recorded,
+        proved_gone_writer,
+    };
+    use super::next_holder_records_for_cleanup::next_names;
+
+    let common: PathBuf = a_git_directory("cleanup-position-and-lock-evidence");
+    let folder: PathBuf = folder_of(common.as_path());
+    let (pid, ended) = dead_holder();
+    let foreign: String = with_machine(ended.as_str(), ANOTHER_MACHINE);
+    let name: &str = "index.lock";
+    plant(common.as_path(), name, pid, &[ended.clone(), ended.clone()]);
+    let lock: PathBuf = common.join(name);
+    let beside: PathBuf = pid_file_beside(lock.as_path());
+    let first = next_names(folder.as_path(), 1).expect("one bounded cleanup reading");
+    let [retained] = first.as_slice() else {
+        panic!("expected one record from the first reading");
+    };
+    let other: PathBuf = folder.join(retained);
+    std::fs::write(
+        other.as_path(),
+        record_text(&[("child", pid, foreign.clone())]),
+    )
+    .expect("another machine recorded the same number");
+    let records: Vec<String> = identities_recorded(common.as_path(), pid);
+    assert!(records.contains(&foreign) && records.contains(&ended));
+    assert!(proved_gone_writer(common.as_path(), pid).is_none());
+    let roots = std::slice::from_ref(&common);
+    let held = clear_abandoned_locks(roots);
+    assert!(held.cleared.is_empty());
+    assert_eq!(held.standing, std::slice::from_ref(&lock));
+    assert!(lock.exists() && beside.exists() && other.exists());
+    let resumed = next_names(folder.as_path(), 1).expect("the cleanup position is unchanged");
+    assert_eq!(resumed.len(), first.len());
+    assert_ne!(resumed, first);
+    std::fs::remove_file(other).expect("remove just the conflicting record");
+    let cleared = clear_abandoned_locks(roots);
+    assert!(cleared.cleared_any());
+    assert!(!lock.exists() && !beside.exists());
+    remove(common.as_path());
+}
+
+/// What:
 ///  A lock whose PID file names a number no live process has,
 ///  and whose record is a process of this boot that ended,
 ///  is cleared.
