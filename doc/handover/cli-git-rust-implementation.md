@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## ZFS checkout readiness at 2026-12-12T20:08:54+00:00
+## ZFS checkout readiness at 2026-12-13T00:14:28+00:00
 
 Codex checked the merged wrapper and shadows in disposable environments.
 The [integration record][wrapper-checks] distinguishes the failed whole run from the passing focused checks.
@@ -34,9 +34,9 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
   See the [integration record][wrapper-checks] for the overlapping claims,
   restart during removal and separate ordering tests.
   Waiting adds and removals and a later command recovered a lost event in the guest.
-  Check the [default intervals][lost-retry] in the published binary.
+  The published client followed the [retry intervals][lost-retry] through the 30-second ceiling.
   The sweep budget remains open.
-- The installed workstation wrapper reports `0.6.1-alpha.84`.
+- The installed workstation wrapper and commit service run `0.6.1-alpha.85`.
   The [integration record][wrapper-checks] covers both unattended boots and removal recovery.
   The [cold startup](../troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md) check
   passed three encrypted guest boots with the revised probe.
@@ -7269,9 +7269,7 @@ and reading the space guard's effective settings for the scope comparison
 (the Sanoid configuration comparison itself now runs from `the_sanoid_coverage_read`),
 the wrapper reading the handler's progress file to give up early,
 whose `gives_up` has no caller outside its own file,
-`worktree_clone_forced_removal/the_progress_file_reads.rs:176`;
-the [automatic retry through the commit server][lost-retry],
-whose default build needs release checks of event loss and the timeout message.
+`worktree_clone_forced_removal/the_progress_file_reads.rs:176`.
 Open work also includes the settle that would destroy what a failed add made,
 which `SPEC.md` records as not built,
 under its heading "The add that registers a ZFS clone before it fills the slot",

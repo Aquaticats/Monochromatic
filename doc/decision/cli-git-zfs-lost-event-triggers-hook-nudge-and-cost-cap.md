@@ -362,8 +362,21 @@ A 15-second ceiling doubles the passes.
 Other outstanding requests and larger checkouts can cost more.
 This decision leaves the budget for sweeps with no waiting request separate.
 
-Codex recorded the choice.
-The release build and its installation still need verification.
+## Published client and the cap at 2026-12-13T00:14:28+00:00
+
+Codex checked the Linux x86-64 Git release `0.6.1-alpha.85` against a running `0.6.1-alpha.84` server.
+A disposable checkout held a superseded request which the old server could not retry.
+In each gap an ordinary Git command at nine tenths of the gap left the attempt count unchanged.
+Leaving the guest idle past the gap also left the count unchanged.
+The next command claimed one attempt.
+The observed gaps followed the doubling schedule from 250 ms through 16 seconds
+and then held at 30 seconds for two consecutive attempts.
+With its matching server the new client retired the stale request without changing the control mount.
+
+The release checks at `522b7c80dc`
+cover the two waiting operations and the recovery after a full wait.
+The commit that recorded them replaced the running workstation service on the next commit path.
+`service status` answered on the same socket and the previous process had exited.
 
 [retry-measurement]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
 [mount-wait]: ../planning/cli-git-zfs-step-22-guest-half-measurements.md
