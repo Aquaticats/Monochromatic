@@ -186,6 +186,49 @@ fn run_reports_exit_codes_and_signals() {
     remove(root.as_path());
 }
 
+/// An executable that worked just before the start can still fail because of the caller's
+/// resources, an update in progress or the size of this command. Reinstalling it fixes none of those.
+#[test]
+fn the_failed_start_explains_what_the_os_refused() {
+    let git = Path::new("/a folder/git");
+    for (errno, hint) in [
+        (libc::EMFILE, "ulimit -n"),
+        (libc::ENFILE, "system-wide"),
+        (libc::ENOMEM, "memory"),
+        (libc::E2BIG, "arguments"),
+        (libc::ETXTBSY, "writing"),
+        (libc::EACCES, "permission"),
+        (libc::EIO, "system error"),
+    ] {
+        let cause = std::io::Error::from_raw_os_error(errno);
+        let system_message = cause.to_string();
+        let message = GitRunFailure::BeforeStart(cause).explanation(git);
+        assert!(message.contains("/a folder/git"), "{message}");
+        assert!(message.contains(&system_message), "{message}");
+        assert!(message.contains("no Git command ran"), "{message}");
+        assert!(message.contains(hint), "{message}");
+        assert!(!message.contains("reinstall"), "{message}");
+    }
+    for errno in [libc::ENOENT, libc::ENOEXEC] {
+        let cause = std::io::Error::from_raw_os_error(errno);
+        let message = GitRunFailure::BeforeStart(cause).explanation(git);
+        assert!(message.contains("reinstall"), "{message}");
+        assert!(message.contains("ls -l '/a folder/git'"), "{message}");
+    }
+}
+
+/// Once the command has started, even a resource error describes the wait.
+/// Running a push again may repeat an operation that already succeeded.
+#[test]
+fn a_lost_wait_never_recommends_the_start_remedy_for_the_same_os_error() {
+    let cause = std::io::Error::from_raw_os_error(libc::EMFILE);
+    let message = GitRunFailure::AfterStart(cause).explanation(Path::new("/usr/bin/git"));
+    assert!(message.contains("started"), "{message}");
+    assert!(message.contains("before repeating"), "{message}");
+    assert!(!message.contains("ulimit"), "{message}");
+    assert!(!message.contains("no Git command ran"), "{message}");
+}
+
 /// A program that cannot be started is an error for both forwarding forms,
 ///  never a fake exit code.
 /// The body runs in a child,
