@@ -65,6 +65,9 @@ export async function everyArm({
   },);
   await theFailingBoots({ chosen, },);
   await theStopsPassInARealShutdown({ chosen, },);
-  await migrateAndRollBack({ chosen, },);
+  await migrateAndRollBack({
+    chosen,
+    bootPlan: 'reboot',
+  },);
   await removeThePlan({ chosen, },);
 }

@@ -261,7 +261,10 @@ const steps: readonly MigrationStep[] = [
     commands: [
       ...requireLoadedCheckout(checkoutPath,),
       ...saveBootPlan,
-      'apt-get --option Acquire::Retries=2 --yes install jq lsof rsync > /root/step19-migration-packages.log 2>&1',
+      // The cached kernel image can run offline with these programs already installed.
+      'if ! command -v jq >/dev/null || ! command -v lsof >/dev/null || ! command -v rsync >/dev/null; then',
+      '  apt-get --option Acquire::Retries=2 --yes install jq lsof rsync > /root/step19-migration-packages.log 2>&1',
+      'fi',
       // The page's step 1: a holder is a session to end first, so a holder stops the page rather than being forced.
       'if lsof +D /home/zfs-step19-migration/Monochromatic > /dev/null 2>&1; then echo "a process holds the checkout"; exit 1; fi',
       'echo "STEP19-MIGRATION no-holder"',
@@ -427,9 +430,11 @@ const steps: readonly MigrationStep[] = [
 ];
 
 /**
- Run the page's steps in its order.
+ Run the migration alone with the installed handler or as part of the reboot tests.
 
- @param chosen - the run's guest and log folder
+ @param chosen - guest and log folder for this run
+
+ @param bootPlan - use the reboot harness only for a run that exercises the reboot fixtures
 
  @returns every step's log, in the order the steps ran
 
@@ -442,8 +447,10 @@ const steps: readonly MigrationStep[] = [
  */
 export async function migrateAndRollBack({
   chosen,
+  bootPlan = 'installed',
 }: {
   readonly chosen: GuestFacts;
+  readonly bootPlan?: 'installed' | 'reboot';
 },): Promise<readonly string[]> {
   /**
    Reserve the disposable home before changing any installed units.
@@ -452,7 +459,20 @@ export async function migrateAndRollBack({
   /**
    The boot plan the page will replace and read back.
    */
-  const installed = await installThePlan({ chosen, },);
+  const installed = bootPlan === 'reboot'
+    ? await installThePlan({ chosen, },)
+    : await guest({
+      chosen,
+      script: [
+        ...shellHeader,
+        // No replacement here. A standalone run must preserve any unrecognized service files.
+        `${installedProgram} monochromatic-git-policy-cli zfs-root write-boot-units --checkout ${checkoutPath}`,
+        'systemctl daemon-reload',
+        ...requireLoadedCheckout(checkoutPath,),
+      ].join('\n',),
+      log: 'guest-step19-migration-existing-checkout.log',
+      timeoutMilliseconds: migrationStepTimeoutMilliseconds,
+    },);
   return await runTheSteps({
     chosen,
     remaining: steps,
