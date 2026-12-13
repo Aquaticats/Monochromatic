@@ -2217,6 +2217,54 @@ The unmodified receipts passed before and after both checks.
 This control deliberately repeated a nonce and establishes no frequency of that condition.
 
 [wrong-operation]: ../../../../doc/troubleshooting/git-zfs-doctor-counted-an-unmount-receipt-for-a-mount.md
+## Holding duplicates while admitting an unanswered clone at 2026-12-13T00:59:51+00:00
+
+Codex tested Git at `6e231ad6f2`.
+The threshold remains undecided and the installed release stays at [alpha.85][git85].
+The measurements use disposable builds inside the OpenZFS 2.4.4-1 guest.
+
+- The public request check keeps its typed fields because the external guest control and `doctor` share it.
+  The old scalar fields are gone.
+  A first fixture failed when the real receipt publisher rejected a non-UUID boot name.
+  Valid distinct boot IDs passed all 43 selected host tests.
+  On OVH both Clippy modes and all 357 selected library and source checks passed after restoring the production source.
+- The worker produced optimized controls from one checkout using the same build cache.
+  Each copy matched its digest at the guest.
+  The controls used the shipping root entry name and event environment.
+  The first exploratory namespace inherited the guest receipt directory.
+  Its receipt recorded a namespace-local mount ID.
+  A pass in the original namespace restored the correct IDs and every one of the 28 mounts matched its receipt.
+  The comparisons then mounted separate receipt and sweep directories inside each private namespace.
+- A one millisecond allowance per hour admitted a first pass,
+  charged 50 milliseconds and held a duplicate with status 2.
+  The mark and budget had root ownership and mode `0644`.
+  A parent event,
+  a missing child and a nested name also held.
+  An unrelated dataset was filtered out before admission.
+  With the matching receipt moved away,
+  the build without the exception held and left it missing.
+  The build with the exception admitted the same event,
+  replaced the receipt and raised the original window's charge to 99 milliseconds.
+  The next repeat held.
+  The build without any budget ran and consumed the mark.
+- Across 588 interleaved held events for the same clone,
+  the seven rounds gave a median ratio of 1.0077 for reading the request and receipt versus omitting the exception,
+  with a range from 0.9993 to 1.0429.
+  Identical builds ranged from 0.9274 to 1.0570.
+  These runs did not distinguish the added read from ordinary variation.
+- Another 240 invocations compared held,
+  filtered and full passes in five interleaved rounds.
+  Identical controls ranged from 0.9360 to 1.0675.
+  A held event with the exception took a median 0.5701 of a full invocation,
+  ranging from 0.5587 to 0.5774.
+  A full invocation cost 63.8595 times the same binary dropping an out-of-scope event,
+  ranging from 61.1016 to 64.1091.
+  The held event still pays for the compatibility gate.
+  No timing arm changed the saved charge.
+
+The guest still needs the wait comparison with real adds and removals.
+The per-pass budget and the separately chosen 30 second maximum command retry delay govern different work.
+
 [git85]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.85
 [keyring84]: ../../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [git84]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.84
