@@ -363,6 +363,9 @@
 //!   the route-wide run claim of one event-driven pass,
 //!   taken without waiting.
 //!
+//! - `pass_budget_record.rs`:
+//!   the boot clock window charged when a pass finishes.
+//!
 //! - `merge_pass.rs`:
 //!   the taker:
 //!   one pass under the claim,
@@ -902,6 +905,10 @@ pub mod run_claim;
 
 /// Every line the device answers with.
 pub mod merge_lines;
+
+/// The window of completed passes and its one-line record.
+#[cfg(test)]
+mod pass_budget_record;
 
 /// The taker:
 /// one pass,
