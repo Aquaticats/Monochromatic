@@ -30,6 +30,7 @@ use super::staging_claim::{
     ClaimRefusal,
     StagingClaim,
 };
+use super::mounts_that_keep_the_staging_folder::staging_mount_refusal;
 use super::staging_claim_file::read_claim;
 use super::staging_folder_name::{
     staging_claim_name,
@@ -38,7 +39,7 @@ use super::staging_folder_name::{
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
-use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{MountFacts, MOUNTINFO_PATH};
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use std::ffi::OsString;
 use std::path::{
@@ -140,19 +141,6 @@ fn claim_kept(refusal: ClaimRefusal) -> CleanupOutcome {
     return kept("claim", refusal.message());
 }
 
-/// Whether a mount row names the folder's path.
-fn a_mount_covers(
-    mounts: &[MountFacts],
-    path: &Path,
-) -> bool {
-    for facts in mounts {
-        if facts.mount_point == path {
-            return true;
-        }
-    }
-    return false;
-}
-
 /// One identity mismatch in words.
 fn moved(
     fields: &[StagedFolderField],
@@ -248,26 +236,8 @@ pub fn clean_up_staging_folder(request: &CleanupRequest<'_>) -> CleanupOutcome {
         );
     }
     let path: PathBuf = request.cache_path.join(name.as_str());
-    let rows = match (request.mounts)() {
-        Ok(rows) => rows,
-        Err(error) => {
-            return kept(
-                "mount-table",
-                format!(
-                    "could not check every mount in {MOUNTINFO_PATH} ({error}). Leave {} and its records in place until the mount table can be read and retry cancellation",
-                    path.display()
-                ),
-            );
-        }
-    };
-    if a_mount_covers(&rows, path.as_path()) {
-        return kept(
-            "mount",
-            format!(
-                "a row of this process's mount table names {}, so the folder carries a mount and is kept and reported",
-                path.display()
-            ),
-        );
+    if let Some((step, reason)) = staging_mount_refusal((request.mounts)(), path.as_path()) {
+        return kept(step, reason);
     }
     match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names(&folder) {
         Ok(names) if names.is_empty() => {}

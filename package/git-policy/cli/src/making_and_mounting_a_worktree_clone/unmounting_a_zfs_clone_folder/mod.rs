@@ -102,6 +102,9 @@
 //!   the staging folder and its record,
 //!   the bind and its.
 //! - `user_cache_pin_home_and_cache.rs`
+//! - `mounts_that_keep_the_staging_folder.rs`:
+//!   covering mounts and unreadable mount evidence that leave staging names in place.
+//!
 //! - `staging_cleanup.rs`:
 //!   The wrapper's cleanup of one staging folder:
 //!   the claim read,
@@ -222,6 +225,9 @@ pub mod staging_claim_text;
 
 /// The claim file written atomically and read back within its bound.
 pub mod staging_claim_file;
+
+/// A read failure or a covering mount that keeps a claimed folder.
+mod mounts_that_keep_the_staging_folder;
 
 /// The wrapper's rmdir-only cleanup and the folder's creation.
 pub mod staging_cleanup;
