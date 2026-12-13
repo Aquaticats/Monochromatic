@@ -16,8 +16,7 @@ For a release containing a versioned directory,
 `link_stable_programs` adds a relative link to its program at the root of the staged version.
 The [launcher investigation][launcher] explains why repository launch records need that name.
 
-A fresh checkout has a separate first installer in
-`package/monorepo-task/core-exec/src/mpm-shadow-lock-install.ts`.
+The first installer lives in `package/monorepo-task/core-exec/src/mpm-shadow-lock-install.ts`.
 Before `dd8cd249fb` it wrote the completion marker without adding the entry.
 The global exposure for an undeclared shadow is a direct symbolic link.
 The search in `package/mpm-shadow/cli/src/toolchain/launcher_source.rs` found only the nested program.
