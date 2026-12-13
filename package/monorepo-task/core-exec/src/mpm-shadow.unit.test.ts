@@ -10,6 +10,7 @@ import {
 import {
   chmodSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -160,11 +161,14 @@ function writeExecutable(
 }
 
 /**
- A release archive of the stand-in, built with `tar` the way releases are: one top folder holding `mpm-shadow`.
+ A stand-in release archive, normally one top folder holding `mpm-shadow`.
+ The flat and occupied layouts exercise the entry point at the version folder's root.
 
  @param directory - Scratch folder to build in
 
  @param version - Version the stand-in inside reports
+
+ @param layout - Where to put the program relative to the archive root
 
  @returns The archive's bytes
 
@@ -177,16 +181,20 @@ function buildArchive(
   {
     directory,
     version,
+    layout = 'release',
   }: {
     readonly directory: string;
     readonly version: string;
+    readonly layout?: 'release' | 'flat' | 'occupied';
   },
 ): Uint8Array {
   /**
    Name of the top folder, as in `monochromatic-mpm-shadow-<version>-<target>.tar.gz`.
    */
   const top = `monochromatic-mpm-shadow-${version}-test`;
-  writeExecutable({ path: join(directory, 'pkg', top, 'mpm-shadow',), content: lockedStub(version,), },);
+  const member = layout === 'release' ? top : TOOL_DIRECTORY_NAME;
+  const program = layout === 'flat' ? member : join(member, TOOL_DIRECTORY_NAME,);
+  writeExecutable({ path: join(directory, 'pkg', program,), content: lockedStub(version,), },);
   /**
    Where the archive goes.
    */
@@ -194,7 +202,7 @@ function buildArchive(
   /**
    The `tar` run.
    */
-  const made = spawnSync('tar', ['--create', '--gzip', '--file', archive, '--directory', join(directory, 'pkg',), top,],);
+  const made = spawnSync('tar', ['--create', '--gzip', '--file', archive, '--directory', join(directory, 'pkg',), member,],);
   expect(made.status,).toBe(0,);
   return new Uint8Array(readFileSync(archive,),);
 }
@@ -867,6 +875,23 @@ await describe({
           },
         },),
         it({
+          name: 'keeps a program already at the archive root as a regular file',
+          fn: async () => {
+            using directory = makeDirectory();
+            const bytes = buildArchive({ directory: directory.path, version: LOCKED_VERSION, layout: 'flat', },);
+            await using served = await serve(bytes,);
+            const { root, pathDirectory, dataHome, toolDirectory, } = makeRepository({
+              directory: directory.path,
+              options: { url: served.url, sha256: sha256Hex(bytes,), row: true, staleLink: false, },
+            },);
+            const run = await runEntry({ root, pathDirectory, dataHome, args: ['install',], environment: {}, },);
+
+            expect(run.exitCode,).toBe(0,);
+            expect(run.stdout.trim(),).toBe(`locked ${LOCKED_VERSION} ran: install`,);
+            expect(lstatSync(join(toolDirectory, CURRENT_LINK_NAME, TOOL_DIRECTORY_NAME,),).isFile(),).toBe(true,);
+          },
+        },),
+        it({
           name: 'finds the installed copy on the next run and downloads nothing again',
           fn: async () => {
             using directory = makeDirectory();
@@ -1065,6 +1090,26 @@ await describe({
             // A reported failure is one line, not a stack trace.
             expect(run.stderr,).not.toContain('\n    at ',);
             expect(existsSync(toolDirectory,),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'refuses an occupied stable entry without publishing or leaving the staged archive',
+          fn: async () => {
+            using directory = makeDirectory();
+            const bytes = buildArchive({ directory: directory.path, version: LOCKED_VERSION, layout: 'occupied', },);
+            await using served = await serve(bytes,);
+            const { root, pathDirectory, dataHome, toolDirectory, } = makeRepository({
+              directory: directory.path,
+              options: { url: served.url, sha256: sha256Hex(bytes,), row: true, staleLink: false, },
+            },);
+            const run = await runEntry({ root, pathDirectory, dataHome, args: ['install',], environment: {}, },);
+
+            expect(run.exitCode,).toBe(1,);
+            expect(run.stdout,).toBe('',);
+            expect(run.stderr,).toContain(`cannot create the stable ${TOOL_DIRECTORY_NAME} entry`,);
+            expect(run.stderr,).toContain(served.url,);
+            expect(run.stderr,).toContain('EEXIST',);
+            expect(readdirSync(toolDirectory,),).toEqual([],);
           },
         },),
         it({
