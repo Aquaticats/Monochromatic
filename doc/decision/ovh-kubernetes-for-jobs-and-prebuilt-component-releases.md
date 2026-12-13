@@ -593,6 +593,30 @@ The provider's invoice determines the charge.
 [worker-git-tests]:
   ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
 
+## Check Git process results at 2026-12-13T05:20:05+00:00
+
+Codex checked this run and its retirement.
+The record awaits owner review.
+
+- The free BHS5 cluster accepted a `c3-32` worker request at 2026-12-13T05:05:07.767+00:00.
+  The worker built the Git wrapper and passed 341 selected tests at `5b2ccc8f3c`.
+  The same pod kept the compiler outputs for the reporting changes at `c69efdedff`.
+  It passed all 26 tests in the second selection.
+  Both revisions passed Clippy with and without the test switches.
+  The [command checks][worker-git-outcomes] used local process tracing and disposable homes.
+- The job `wrapper-package-tests` finished with exit status zero.
+  Codex requested namespace removal at 2026-12-13T05:18:51.937+00:00.
+  The namespace was gone and the worker had no other application workloads at 2026-12-13T05:19:03.588+00:00.
+  OVH accepted pool deletion at 2026-12-13T05:19:04.310+00:00.
+  At 2026-12-13T05:20:05.058+00:00 the cluster was ready with zero nodes and zero pools.
+  The temporary credential directory was empty after removal.
+
+The 897.291 second interval at CAD 0.68164 per hour gives an upper estimate of CAD 0.1699.
+The running estimate is CAD 12.4389 before tax.
+The provider's invoice determines the charge.
+
+[worker-git-outcomes]: ../troubleshooting/git-recommends-reinstalling-after-a-refused-start-or-lost-wait.md
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
