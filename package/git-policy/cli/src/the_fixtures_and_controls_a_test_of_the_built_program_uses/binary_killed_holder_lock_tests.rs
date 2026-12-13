@@ -895,6 +895,35 @@ fn every_lock_file_a_killed_command_can_leave_is_cleared_on_the_same_proof() {
     super::commit::remove_settled(&fixture);
 }
 
+/// The same dead process can explain the numbers beside a saved file and a Git lock.
+/// A status must clear the reference lock and preserve both saved files byte for byte.
+#[test]
+fn a_dead_holder_only_clears_the_reference_lock_beside_a_saved_pair() {
+    use git_policy_cli::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::where_discarded_copies_live::SAVED_DIRECTORY;
+
+    let (fixture, repo) = staged_fixture("saved-files-with-a-lock-and-pid-suffix");
+    let (pid, identity) = a_dead_holder();
+    let saved = format!("{SAVED_DIRECTORY}/kept/topic.lock");
+    let reference = format!("refs/heads/{saved}");
+    let record = "one-dead-holder";
+    plant_lock(&repo, &saved, pid, None, record);
+    plant_lock(&repo, &reference, pid, Some(&identity), record);
+    let copy = repo.join(".git").join(&saved);
+    let sidecar = pid_file_of(&copy);
+    let copy_bytes = std::fs::read(&copy).expect("a saved file");
+    let sidecar_bytes = std::fs::read(&sidecar).expect("a saved file named like a PID file");
+    let (after, _) = after_running(&fixture, &repo, &["status", "--short"], &reference);
+    assert_eq!(after.code, Some(0), "{}", after.said);
+    assert!(!after.lock_stands, "the reference lock stood: {}", after.said);
+    assert!(!pid_file_of(&repo.join(".git").join(&reference)).exists());
+    assert_eq!(std::fs::read(&copy).expect("keep the saved copy"), copy_bytes);
+    assert_eq!(
+        std::fs::read(&sidecar).expect("keep the saved PID file"),
+        sidecar_bytes
+    );
+    super::commit::remove_settled(&fixture);
+}
+
 /// What:
 ///  A lock whose record names a process that still runs is kept,
 ///  and the words name the lock and what a person can do.
