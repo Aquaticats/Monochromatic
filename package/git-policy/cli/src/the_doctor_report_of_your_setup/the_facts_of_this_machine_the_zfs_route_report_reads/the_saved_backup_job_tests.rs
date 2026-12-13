@@ -37,15 +37,15 @@ fn a_missing_or_relative_home_cannot_name_the_service() {
     let mut places = TheRoutePlaces::under(root.as_path());
     for home in [None, Some("relative".into())] {
         places.home = home;
-        assert_eq!(the_saved_backup_job(&places, &[]), BackupJobFacts::NoHome);
+        assert!(the_saved_backup_job(&places, &[]).is_none());
     }
     places.home = Some(root.join(std::ffi::OsStr::from_bytes(b"account-\xff")));
     assert!(matches!(
         the_saved_backup_job(&places, &[]),
-        BackupJobFacts::AccountFiles {
+        Some(BackupJobFacts {
             snapshot: SavedLine::Unrecognized,
             ..
-        }
+        })
     ));
 }
 
@@ -117,15 +117,15 @@ fn the_mount_check_uses_the_exact_row_and_keeps_coverage_unknown() {
         let facts = the_saved_backup_job(&places, &rows);
         assert_eq!(
             facts,
-            BackupJobFacts::AccountFiles {
+            Some(BackupJobFacts {
                 snapshot: SavedLine::Present,
                 mount_check: SavedLine::Present,
                 mount_seen,
-            }
+            })
         );
         let CheckOutcome::Unknown {
             reason,
-        } = check_backup_coverage(&facts)
+        } = check_backup_coverage(facts.as_ref())
         else {
             panic!("saved files do not prove a restore");
         };

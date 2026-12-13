@@ -23,7 +23,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 /// The backup coverage answers unknown.
 #[test]
 fn the_backup_coverage_is_unknown() {
-    let outcome: CheckOutcome = check_backup_coverage(&BackupJobFacts::NoHome);
+    let outcome: CheckOutcome = check_backup_coverage(None);
     assert!(
         matches!(outcome, CheckOutcome::Unknown { .. }),
         "{outcome:?}"
@@ -33,7 +33,7 @@ fn the_backup_coverage_is_unknown() {
 /// Give the operator the missing checks in terms of the installed job.
 #[test]
 fn the_reason_names_the_job_and_the_remaining_evidence() {
-    let outcome: CheckOutcome = check_backup_coverage(&BackupJobFacts::NoHome);
+    let outcome: CheckOutcome = check_backup_coverage(None);
     let report: CheckReport = CheckReport::new(Check::BackupCoverage, outcome);
     let line: String = report.line();
     for word in [
@@ -55,7 +55,7 @@ fn the_reason_names_the_job_and_the_remaining_evidence() {
 fn the_line_reports_under_the_backup_coverage_name() {
     let report: CheckReport = CheckReport::new(
         Check::BackupCoverage,
-        check_backup_coverage(&BackupJobFacts::NoHome),
+        check_backup_coverage(None),
     );
     assert!(
         report.line().starts_with("zfs: backup-coverage: unknown: "),
@@ -72,14 +72,14 @@ fn each_unknown_names_the_file_and_the_failed_check() {
         (SavedLine::Unreadable, "Could not read"),
         (SavedLine::Unrecognized, "unfamiliar command"),
     ] {
-        let facts = BackupJobFacts::AccountFiles {
+        let facts = BackupJobFacts {
             snapshot: line,
             mount_check: SavedLine::Present,
             mount_seen: Some(true),
         };
         let CheckOutcome::Unknown {
             reason,
-        } = check_backup_coverage(&facts)
+        } = check_backup_coverage(Some(&facts))
         else {
             panic!("no evidence of a restore");
         };
@@ -91,14 +91,14 @@ fn each_unknown_names_the_file_and_the_failed_check() {
         (SavedLine::Unreadable, "Could not read"),
         (SavedLine::Unrecognized, "unrecognized"),
     ] {
-        let facts = BackupJobFacts::AccountFiles {
+        let facts = BackupJobFacts {
             snapshot: SavedLine::Present,
             mount_check: line,
             mount_seen: Some(false),
         };
         let CheckOutcome::Unknown {
             reason,
-        } = check_backup_coverage(&facts)
+        } = check_backup_coverage(Some(&facts))
         else {
             panic!("no evidence of a restore");
         };

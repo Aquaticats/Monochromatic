@@ -254,7 +254,8 @@ pub struct RouteFacts {
     /// as its own grammar states it.
     pub cancel_command: CancelCommandFacts,
     /// The saved Kopia job and any local evidence for its mount check.
-    pub backup: BackupJobFacts,
+    /// Absent when the caller has no absolute home directory.
+    pub backup: Option<BackupJobFacts>,
     /// Sanoid's coverage comparison as the coverage folder answered it,
     /// with the corrections below its line.
     pub sanoid: SanoidReport,
@@ -387,7 +388,7 @@ pub fn route_checks(facts: &RouteFacts) -> Vec<CheckReport> {
         boot_setup: &facts.boot_setup,
         checkout_record: &facts.checkout_record,
         cancel_command: &facts.cancel_command,
-        backup: &facts.backup,
+        backup: facts.backup.as_ref(),
         sanoid: &facts.sanoid,
     }));
     return reports;

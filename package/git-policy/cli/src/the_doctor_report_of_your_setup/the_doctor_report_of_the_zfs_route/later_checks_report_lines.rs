@@ -74,7 +74,7 @@ pub struct LaterCheckFacts<'a> {
     /// as its own grammar states it.
     pub cancel_command: &'a CancelCommandFacts,
     /// Saved backup job and caller's view of its required mount.
-    pub backup: &'a BackupJobFacts,
+    pub backup: Option<&'a BackupJobFacts>,
     /// Sanoid's coverage comparison as the coverage folder answered it.
     pub sanoid: &'a SanoidReport,
 }

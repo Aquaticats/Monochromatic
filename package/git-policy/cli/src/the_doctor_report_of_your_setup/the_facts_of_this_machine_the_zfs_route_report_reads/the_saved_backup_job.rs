@@ -82,14 +82,8 @@ fn saved_line(
 pub(crate) fn the_saved_backup_job(
     places: &TheRoutePlaces,
     rows: &[MountFacts],
-) -> BackupJobFacts {
-    let Some(home) = places
-        .home
-        .as_deref()
-        .filter(|home| return home.is_absolute())
-    else {
-        return BackupJobFacts::NoHome;
-    };
+) -> Option<BackupJobFacts> {
+    let home = places.home.as_deref().filter(|home| return home.is_absolute())?;
     let program = home.join(KOPIA);
     let snapshot: SavedLine = match program.to_str() {
         Some(path) => saved_line(
@@ -112,11 +106,11 @@ pub(crate) fn the_saved_backup_job(
                 .any(|row| return row.mount_point == Path::new(MOUNT_PATH)),
         )
     };
-    return BackupJobFacts::AccountFiles {
+    return Some(BackupJobFacts {
         snapshot,
         mount_check,
         mount_seen,
-    };
+    });
 }
 
 /// Disposable account files and mount rows stay out of the installed program.

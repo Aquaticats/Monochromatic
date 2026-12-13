@@ -22,7 +22,7 @@ pub(crate) const MOUNT_PATH: &str = "/mnt/pcloud";
 /// What the bounded read of one saved file establishes about a literal line.
 /// A different job might work just as well.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum SavedLine {
+pub(crate) enum SavedLine {
     /// The expected line appears under the service section.
     Present,
     /// There is no file at this particular path.
@@ -36,18 +36,13 @@ pub enum SavedLine {
 /// Evidence from the account's default unit folder and this process's mount table.
 /// Neither is the service manager's view of the job.
 #[derive(Debug, Eq, PartialEq)]
-pub enum BackupJobFacts {
-    /// No absolute home was available to name the account's folder.
-    NoHome,
-    /// What the saved service and its mount check say.
-    AccountFiles {
-        /// The job that takes snapshots of scheduled sources.
-        snapshot: SavedLine,
-        /// The command the saved drop-in runs before the snapshot.
-        mount_check: SavedLine,
-        /// A missing answer means there were no usable rows to check.
-        mount_seen: Option<bool>,
-    },
+pub struct BackupJobFacts {
+    /// The job that takes snapshots of scheduled sources.
+    pub(crate) snapshot: SavedLine,
+    /// The command the saved drop-in runs before the snapshot.
+    pub(crate) mount_check: SavedLine,
+    /// A missing answer means there were no usable rows to check.
+    pub(crate) mount_seen: Option<bool>,
 }
 
 /// The checks that need the operator's account and a separate restore destination.
@@ -80,12 +75,12 @@ fn checked_mount(
 }
 
 /// Describe the local evidence without treating another configuration as a failure.
-fn saved_job(facts: &BackupJobFacts) -> String {
-    let BackupJobFacts::AccountFiles {
+fn saved_job(facts: Option<&BackupJobFacts>) -> String {
+    let Some(BackupJobFacts {
         snapshot,
         mount_check,
         mount_seen,
-    } = facts
+    }) = facts
     else {
         return String::from("No absolute home directory to check the saved Kopia job.");
     };
@@ -107,7 +102,8 @@ fn saved_job(facts: &BackupJobFacts) -> String {
 }
 
 /// Only the operator can confirm policy and restore actual files.
-pub fn check_backup_coverage(facts: &BackupJobFacts) -> CheckOutcome {
+/// A missing observation means the account's home could not be named.
+pub fn check_backup_coverage(facts: Option<&BackupJobFacts>) -> CheckOutcome {
     return unknown(format!("{} {VERIFY}", saved_job(facts)));
 }
 
