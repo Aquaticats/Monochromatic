@@ -147,21 +147,11 @@ use crate::checks::{
 /// import { LockSnapshot } from 'crate/crates';
 /// ```
 use crate::crates::LockSnapshot;
-/// What:
-/// `use crate::git_base::LockBaseRead;` imports what a read of the base's lockfile answered,
-/// and `use crate::git_base::crate_root_spelled_for_a_person;` imports the one spelling of a crate root for a line a person
-/// reads.
-/// Why:
-/// `verify_added_since_base_outcome` tells a lockfile the base does not hold apart from a read that did not answer,
-/// and the refusal names the crate root of a crate whose folder is the catalog root instead of printing it blank.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { LockBaseRead, crateRootSpelledForAPerson } from 'crate/git_base';
-/// ```
+/// The callback and the Git reader share the same comparison and refusal paths.
 use crate::git_base::{
     LockBaseRead,
-    crate_root_spelled_for_a_person,
+    ReadBaseLockfiles,
+    base_lockfile_texts,
 };
 /// What:
 /// `use crate::lockfile::{LockedVersion, added_versions, registry_versions};` imports `LockedVersion`,
@@ -608,28 +598,21 @@ pub fn verify_added_since_base_outcome(
     // ```
     now: i64,
 ) -> Result<CheckOutcome, BaseComparisonFailure> {
-    let mut base_sources: Vec<String> = Vec::new();
-    // What: `unreadable` collects the crate roots whose read of the base's lockfile did not answer.
-    // Why: such a read is answered as a failure that says what happened, which the install step words as an operational failure, and it must never be checked as a lockfile the base does not hold.
-    let mut unreadable: Vec<String> = Vec::new();
-    for snapshot in snapshots {
-        // `match`: picks the arm whose pattern fits the value.
-        match read_base_lock(&snapshot.crate_dir) {
-            // `LockBaseRead::Text(...)`: the base holds that lockfile, and this is its text.
-            LockBaseRead::Text(text) => base_sources.push(text),
-            // `LockBaseRead::Absent`: the base holds no lockfile for that crate root, which reads as the empty text.
-            LockBaseRead::Absent => base_sources.push(String::new()),
-            // `LockBaseRead::Unreadable`: the read did not answer, and the line printed beside it says why.
-            LockBaseRead::Unreadable => unreadable.push(format!(
-                "cargo-shadow: the lockfile of the verification base could not be read for the crate root {}, so no version new since the base was checked against the release-age and trust policy; the warning above says what happened to that read",
-                crate_root_spelled_for_a_person(&snapshot.crate_dir)
-            )),
-        }
-    }
-    if !unreadable.is_empty() {
-        // `Err(...)`: builds the success or the failure variant of a `Result`.
-        return Err(BaseComparisonFailure::Unreadable(unreadable.join("\n")));
-    }
+    return verify_group_since_base(snapshots, &read_base_lock, settings, registry, now);
+}
+
+/// Compare exactly the requested snapshots with the corresponding base lockfiles.
+/// A failure to read any one root stops the comparison before registry access.
+pub(crate) fn verify_group_since_base(
+    snapshots: &[LockSnapshot],
+    reader: &dyn ReadBaseLockfiles,
+    settings: &Settings,
+    registry: &dyn Registry,
+    now: i64,
+) -> Result<CheckOutcome, BaseComparisonFailure> {
+    let roots: Vec<&str> = snapshots.iter().map(snapshot_root).collect();
+    let base_sources: Vec<String> =
+        base_lockfile_texts(reader, &roots).map_err(BaseComparisonFailure::Unreadable)?;
     let current: Vec<String> = snapshots.iter().map(LockSnapshot::source_text).collect();
     // `.map_err(...)`: converts the callee's error into this function's error type.
     let versions: Vec<LockedVersion> =
@@ -664,6 +647,11 @@ pub fn verify_added_since_base_outcome(
 /// ```
 /// `#[path]` keeps its file beside this one and named for what it holds,
 /// so each module declares its own controls and the crate root's list stays a list of subjects.
+/// Borrow the spelling that discovery used, including the catalog root.
+fn snapshot_root(snapshot: &LockSnapshot) -> &str {
+    return &snapshot.crate_dir;
+}
+
 #[cfg(test)]
 #[path = "verify_tests.rs"]
 mod verify_tests;

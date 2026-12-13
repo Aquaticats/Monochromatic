@@ -23,7 +23,7 @@ use crate::update::{
 };
 /// Imports the verification an install runs on the lockfiles it leaves.
 use crate::verify::{
-    verify_added_since_base_outcome,
+    verify_group_since_base,
     verify_locked_entries_outcome,
 };
 
@@ -64,7 +64,7 @@ pub(crate) fn verify_update(
         let reader = factory().map_err(other)?;
         // Borrow `&*reader`: lends the value without copying or giving it away.
         // `.map_err(...)`: converts the callee's error into this function's error type.
-        return verify_added_since_base_outcome(
+        return verify_group_since_base(
             snapshots,
             &*reader,
             request.settings,

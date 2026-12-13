@@ -137,7 +137,7 @@ pub use crate::install_stale_roots::{
 /// `use crate::install_verify::{LockBaseReader, PolicyJudge, base_reader, verification_scope};` and the four verification calls
 /// (`is_verified`,
 /// `mark_verified`,
-/// `verify_added_since_base_outcome`,
+/// `verify_group_since_base`,
 /// `verify_locked_entries_outcome`).
 /// Why:
 /// The frozen path verifies the lockfiles it finds,
@@ -145,7 +145,7 @@ pub use crate::install_stale_roots::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { LockBaseReader, PolicyJudge, base_reader, verification_scope, is_verified, mark_verified, verify_added_since_base_outcome, verify_locked_entries_outcome } from 'crate/install_verify';
+/// import { LockBaseReader, PolicyJudge, base_reader, verification_scope, is_verified, mark_verified, verify_group_since_base, verify_locked_entries_outcome } from 'crate/install_verify';
 /// ```
 use crate::install_verify::base_reader;
 /// The helpers split out of this file before it,
@@ -208,7 +208,7 @@ use crate::lockfile::LockedVersion;
 /// ```
 use crate::registry::Registry;
 /// What:
-/// `use crate::verify::{BaseComparisonFailure, is_verified, mark_verified, verify_added_since_base_outcome, verify_locked_entries_outcome};`
+/// `use crate::verify::{BaseComparisonFailure, is_verified, mark_verified, verify_group_since_base, verify_locked_entries_outcome};`
 /// imports the two verifications a frozen install runs,
 /// the remembered pass they read and write,
 /// and the two ways the comparison with the base can fail.
@@ -219,13 +219,13 @@ use crate::registry::Registry;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { is_verified, mark_verified, verify_added_since_base_outcome, verify_locked_entries_outcome } from 'crate/verify';
+/// import { is_verified, mark_verified, verify_group_since_base, verify_locked_entries_outcome } from 'crate/verify';
 /// ```
 use crate::verify::{
     BaseComparisonFailure,
     is_verified,
     mark_verified,
-    verify_added_since_base_outcome,
+    verify_group_since_base,
     verify_locked_entries_outcome,
 };
 /// What:
@@ -432,7 +432,7 @@ pub fn install_rust_lockfiles(request: &InstallRequest) -> Result<InstallReport,
                 // Borrow `&pending`: lends the value without copying or giving it away.
                 // `.map_err(...)`: converts the callee's error into this function's error type.
                 // Typed binding: `found: CheckOutcome`.
-                let found: CheckOutcome = verify_added_since_base_outcome(
+                let found: CheckOutcome = verify_group_since_base(
                     &pending,
                     &*read_base,
                     request.settings,

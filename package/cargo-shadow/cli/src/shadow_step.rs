@@ -166,7 +166,7 @@ use crate::constants::{
     WARNING_LEAD,
 };
 /// What:
-/// `use crate::git_base::{explicit_base_from_environment, git_lock_reader_at, resolve_trust_base};` imports `base_from_environment`,
+/// `use crate::git_base::{explicit_base_from_environment, git_lockfiles_at, resolve_trust_base};` imports `base_from_environment`,
 /// `git_base_lock_reader` from another module of this crate so this file can name them unqualified.
 /// Why:
 /// `base_from_environment` is used by `lock_base_reader`;
@@ -178,7 +178,7 @@ use crate::constants::{
 /// ```
 use crate::git_base::{
     explicit_base_from_environment,
-    git_lock_reader_at,
+    git_lockfiles_at,
     resolve_trust_base,
 };
 /// What:
@@ -760,7 +760,7 @@ pub fn trust_base_setup(
                 );
                 // `Ok(...)`: builds the success or the failure variant of a `Result`.
                 // Borrow `&root`: lends the value without copying or giving it away.
-                Ok(git_lock_reader_at(&root, commit))
+                Ok(git_lockfiles_at(&root, commit))
             }
             // `Err(...)`: builds the success or the failure variant of a `Result`.
             // `.clone()`: an independent owned copy.

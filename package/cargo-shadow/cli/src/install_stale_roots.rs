@@ -96,24 +96,8 @@ use crate::crates::{
 /// import { Claim } from 'crate/file_owner';
 /// ```
 use crate::file_owner::Claim;
-/// What:
-/// `use crate::git_base::LockBaseRead;` imports what a read of the base's lockfile answered,
-/// and `use crate::git_base::crate_root_spelled_for_a_person;` imports the one spelling of a crate root for a line a person
-/// reads.
-/// Why:
-/// The baseline this file builds from those reads may rest on a lockfile the base holds,
-/// or on none;
-/// it may not rest on a read that did not answer,
-/// and the refusal names the crate root of a crate whose folder is the catalog root instead of printing it blank.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { LockBaseRead, crateRootSpelledForAPerson } from 'crate/git_base';
-/// ```
-use crate::git_base::{
-    LockBaseRead,
-    crate_root_spelled_for_a_person,
-};
+/// An unreadable base must stop a local repair before it sets any release aside.
+use crate::git_base::base_lockfile_texts;
 /// What:
 /// `use crate::install::{InstallReport, InstallRequest};` imports what an install is asked and what it answers.
 /// Why:
@@ -535,33 +519,8 @@ pub(crate) fn update_stale_roots(
             // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
             // Typed binding: `reader: LockBaseReader`.
             let reader: LockBaseReader = base_reader(request)?;
-            // `let mut`: a binding that may change.
-            // Typed binding: `texts: Vec<String>`.
-            // Constructor `Vec::new()`: an empty owned collection or a boxed value.
-            let mut texts: Vec<String> = Vec::new();
-            // What: `unreadable` collects the crate roots whose read of the base's lockfile did not answer.
-            // Why: a baseline that rests on such a read would move a refused release aside against a base nobody read, and write a lockfile for it.
-            let mut unreadable: Vec<String> = Vec::new();
-            for dir in request.crate_dirs {
-                // `match`: picks the arm whose pattern fits the value.
-                match reader(dir) {
-                    // `LockBaseRead::Text(...)`: the base holds that lockfile, and this is its text.
-                    LockBaseRead::Text(text) => texts.push(text),
-                    // `LockBaseRead::Absent`: the base holds no lockfile for that crate root, which reads as the empty text.
-                    LockBaseRead::Absent => texts.push(String::new()),
-                    // `LockBaseRead::Unreadable`: the read did not answer, and the line printed beside it says why.
-                    LockBaseRead::Unreadable => unreadable.push(format!(
-                        "cargo-shadow: the lockfile of the verification base could not be read for the crate root {}, so no version new since the base was checked against the release-age and trust policy; the warning above says what happened to that read",
-                        crate_root_spelled_for_a_person(dir)
-                    )),
-                }
-            }
-            if !unreadable.is_empty() {
-                // What: `io_message(text)` wraps an error text as `InstallError::Io`, which the update reports as an operational failure.
-                // Why: the update cannot go on from a base nobody read, and its own error type has no variant for a read of the base.
-                return Err(io_message(unreadable.join("\n")));
-            }
-            texts
+            let roots: Vec<&str> = request.crate_dirs.iter().map(String::as_str).collect();
+            base_lockfile_texts(&*reader, &roots).map_err(io_message)?
         } else {
             // Constructor `Vec::new()`: an empty owned collection or a boxed value.
             Vec::new()

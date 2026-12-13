@@ -103,6 +103,15 @@ pub(crate) use crate::git_base_resolution::run_git;
 /// The environment variable that names the base revision.
 pub const BASE_VARIABLE: &str = "CARGO_SHADOW_TRUST_BASE";
 
+/// The group of base lockfiles a comparison needs, after filtering remembered passes.
+#[path = "git_base_lockfiles.rs"]
+mod git_base_lockfiles;
+pub use git_base_lockfiles::ReadBaseLockfiles;
+pub(crate) use git_base_lockfiles::{
+    base_lockfile_texts,
+    git_lockfiles_at,
+};
+
 /// The base used when the variable is absent or empty.
 pub const DEFAULT_BASE: &str = "HEAD";
 
