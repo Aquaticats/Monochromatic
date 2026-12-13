@@ -1151,7 +1151,7 @@ fn m6_interruption_and_cleanup() {
             DatasetGuid::parse(c.guid.as_str()).expect("guid"),
         ),
     );
-    let no_mounts = || return Vec::new();
+    let no_mounts = || return Ok(Vec::new());
     let cleanup = clean_up_staging_folder(&CleanupRequest {
         cache: &cache_file,
         cache_path: Path::new(CACHE),

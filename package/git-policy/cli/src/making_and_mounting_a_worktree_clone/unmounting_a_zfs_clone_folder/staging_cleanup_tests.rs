@@ -17,7 +17,7 @@ use super::{
     clean_up_staging_folder,
     make_staging_folder,
 };
-use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{MountFacts, MOUNTINFO_PATH, read_staging_mounts};
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_identity::StagedFolderIdentity;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim::StagingClaim;
@@ -93,7 +93,7 @@ fn fixture(name: &str) -> Fixture {
 /// with the mount rows the arm wants.
 fn request<'a>(
     fixture: &'a Fixture,
-    mounts: &'a dyn Fn() -> Vec<MountFacts>,
+    mounts: &'a dyn Fn() -> std::io::Result<Vec<MountFacts>>,
 ) -> CleanupRequest<'a> {
     return CleanupRequest {
         cache: &fixture.cache,
@@ -111,7 +111,7 @@ fn request<'a>(
 #[test]
 fn an_empty_claimed_folder_is_removed() {
     let fixture = fixture("cleanup-allowed");
-    let no_mounts = || return Vec::new();
+    let no_mounts = || return Ok(Vec::new());
     let outcome: CleanupOutcome = clean_up_staging_folder(&request(&fixture, &no_mounts));
     assert_eq!(
         outcome,
@@ -130,7 +130,7 @@ fn an_empty_claimed_folder_is_removed() {
 fn a_folder_that_holds_a_file_is_kept() {
     let fixture = fixture("cleanup-holds-file");
     std::fs::write(fixture.folder.join("sentinel"), b"keep me").expect("the sentinel is written");
-    let no_mounts = || return Vec::new();
+    let no_mounts = || return Ok(Vec::new());
     let outcome: CleanupOutcome = clean_up_staging_folder(&request(&fixture, &no_mounts));
     assert!(
         matches!(outcome, CleanupOutcome::Kept { ref step, .. } if step == "holds-entries"),
@@ -147,7 +147,7 @@ fn a_folder_a_mount_names_is_kept() {
     let fixture = fixture("cleanup-mount");
     let row = |path: PathBuf| {
         return move || {
-            return vec![MountFacts {
+            return Ok(vec![MountFacts {
                 mount_id: 9,
                 parent_id: 1,
                 root: PathBuf::from("/"),
@@ -157,7 +157,7 @@ fn a_folder_a_mount_names_is_kept() {
                 source: String::from("pool/cache"),
                 mount_options: Vec::new(),
                 super_options: Vec::new(),
-            }];
+            }]);
         };
     };
     let mounts = row(fixture.folder.clone());
@@ -180,7 +180,7 @@ fn a_folder_whose_identity_moved_is_kept() {
         .expect("the claim is there");
     claim.identity.inode += 1;
     write_claim(&claims, &claim).expect("the moved claim is written");
-    let no_mounts = || return Vec::new();
+    let no_mounts = || return Ok(Vec::new());
     let outcome: CleanupOutcome = clean_up_staging_folder(&request(&fixture, &no_mounts));
     assert!(
         matches!(outcome, CleanupOutcome::Kept { ref step, .. } if step == "identity"),
@@ -195,7 +195,7 @@ fn a_folder_whose_identity_moved_is_kept() {
 fn a_claim_without_a_folder_is_released() {
     let fixture = fixture("cleanup-no-folder");
     std::fs::remove_dir(fixture.folder.as_path()).expect("the fixture folder is removed");
-    let no_mounts = || return Vec::new();
+    let no_mounts = || return Ok(Vec::new());
     let outcome: CleanupOutcome = clean_up_staging_folder(&request(&fixture, &no_mounts));
     assert_eq!(outcome, CleanupOutcome::ReleasedNoFolder);
     assert!(!fixture.claim_path.exists());
@@ -206,7 +206,7 @@ fn a_claim_without_a_folder_is_released() {
 fn a_folder_without_a_claim_is_kept() {
     let fixture = fixture("cleanup-no-claim");
     std::fs::remove_file(fixture.claim_path.as_path()).expect("the fixture claim is removed");
-    let no_mounts = || return Vec::new();
+    let no_mounts = || return Ok(Vec::new());
     let outcome: CleanupOutcome = clean_up_staging_folder(&request(&fixture, &no_mounts));
     assert!(
         matches!(outcome, CleanupOutcome::Kept { ref step, .. } if step == "claim"),
@@ -223,7 +223,7 @@ fn a_folder_whose_owner_lives_is_kept() {
     // so its token names a live owner.
     let owner = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner()
         .expect("this process's owner token");
-    let no_mounts = || return Vec::new();
+    let no_mounts = || return Ok(Vec::new());
     let mut request = request(&fixture, &no_mounts);
     let token = owner.token();
     request.owner_token = Some(token.as_str());
@@ -340,4 +340,62 @@ fn a_link_at_the_folders_name_is_refused() {
         refused.is_err(),
         "a link is not the folder this route made: {refused:?}"
     );
+}
+
+/// A failed inspection must preserve all three names even when the claimed folder is empty.
+#[test]
+fn a_failed_or_partial_mount_table_keeps_the_entire_staging_record() {
+    let fixture = fixture("cleanup-mount-read-refused");
+    let table = fixture.cache_path.join("injected-mountinfo");
+    let rows = || return read_staging_mounts(&table);
+    let live = std::fs::read(MOUNTINFO_PATH).expect("the kernel's own table");
+    assert!(live.ends_with(b"\n"));
+    let claim = std::fs::read(&fixture.claim_path).expect("the fixture's claim");
+    let record = std::fs::read(&fixture.record).expect("the fixture's record");
+    let mut missing_end = live.clone();
+    missing_end.pop();
+    let mut skipped = live.clone();
+    skipped.extend_from_slice(b"truncated mount row\n");
+    for sample in [None, Some(Vec::new()), Some(missing_end), Some(skipped)] {
+        if let Some(bytes) = sample {
+            std::fs::write(&table, bytes).expect("supply the unreadable table");
+        }
+        let outcome = clean_up_staging_folder(&request(&fixture, &rows));
+        match outcome {
+            CleanupOutcome::Kept {
+                step,
+                said,
+            } => {
+                assert_eq!(step, "mount-table");
+                assert!(said.contains(MOUNTINFO_PATH), "{said}");
+                assert!(
+                    said.contains(fixture.folder.to_string_lossy().as_ref()),
+                    "{said}"
+                );
+            }
+            other => panic!("no proof that the folder is clear of mounts: {other:?}"),
+        }
+        assert!(fixture.folder.is_dir());
+        assert_eq!(
+            std::fs::read(&fixture.claim_path).expect("claim retained"),
+            claim
+        );
+        assert_eq!(
+            std::fs::read(&fixture.record).expect("record retained"),
+            record
+        );
+    }
+    std::fs::write(&table, live).expect("supply every kernel row");
+    let settled = clean_up_staging_folder(&request(&fixture, &rows));
+    assert!(
+        matches!(
+            settled,
+            CleanupOutcome::Removed {
+                record: true,
+                claim: true
+            }
+        ),
+        "{settled:?}"
+    );
+    assert!(!fixture.folder.exists());
 }
