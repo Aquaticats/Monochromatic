@@ -493,6 +493,14 @@ mod update_resolve_tests;
 #[cfg(test)]
 mod update_tests;
 
+/// The controls of one `update`'s first pass over independent registries:
+/// the three package registries answer at the same time,
+/// one service takes its lookups in plan order and one at a time,
+/// every answer locks under the tool that asked for it,
+/// and an exact request asks no registry.
+#[cfg(test)]
+mod independent_registries_share_the_first_pass_tests;
+
 /// The unit tests of the CI detection and of `install` resolving or refusing a plan that is ahead of the lock.
 #[cfg(test)]
 mod sync_resolve_tests;
