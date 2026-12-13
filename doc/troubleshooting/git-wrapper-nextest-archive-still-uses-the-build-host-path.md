@@ -90,6 +90,21 @@ cargo-nextest nextest run --archive-file "$ARCHIVE" --workspace-remap . --no-fai
   A 36-byte candidate failed.
   A 35-byte candidate let the same four affected tests run.
 
+## Replaying the release sources at 2026-12-13T10:42:35+00:00
+
+Codex checked the fixtures at `aec053fe2a` on top of release `0.6.1-alpha.94`.
+Clippy passed with the test switches enabled.
+The archive held 42 files and its SHA-256 matched after the transfer.
+
+The worker passed 62 of 66 selected tests.
+All four failures reported that the run needed `strace`.
+With the same archive and a private runtime directory on the host,
+all 17 selected tests passed.
+Codex matched each failed name with its passing host result.
+The two lists shared 13 names and covered 70 distinct tests.
+The worker's executable path was absent on the host.
+This check did not run every archived test or simulate a missing tracer by declaring it unavailable.
+
 ## Verified workarounds
 
 The [Btrfs guest run](../../package/git-policy/cli/doc/btrfs-controls-in-a-guest-2026-11-30.md)
