@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## Start here for the wrapper and shadows at 2026-12-13T16:14:53+00:00
+## Start here for the wrapper and shadows at 2026-12-13T16:31:13+00:00
 
 Codex checked the installed tools and the source changes with contributions from Pi on DeepSeek.
 This is a working handover.
@@ -27,9 +27,13 @@ Owner review remains open.
 
 - Git on the workstation and its commit service are at `0.6.1-alpha.97`.
   The [published checks][wrapper-checks] include the service handoff and the encrypted guest.
-  They do not establish that the workstation's root handler has changed.
-  Use the [migration runbook][checkout-page] before a workstation change.
-  The owner chooses the migration and reboot windows.
+  The [workstation check][checkout-page] found the checkout still on shared home storage.
+  The dedicated datasets and root handler are absent.
+  The installed doctor exits zero here while saying it could answer no route check.
+  Finish proving the empty mount directory and rollback in the guest.
+  Before the switch inventory other work and push the participating changes.
+  The owner chooses when to close sessions for the move and separately chooses any reboot.
+  The agent checks for open files and runs the authorized migration in that window.
 - Keep the [checkout mount check first][owner-answers].
   After a device number change keep refusing older records without [trusted dataset evidence][trusted-dataset].
   The [reboot checks][device-refusal] and [guest restore][checkout-checks] describe the tested conditions.
@@ -45,8 +49,14 @@ Owner review remains open.
 - Before relying on a replacement dataset,
   verify [Sanoid coverage](../runbook/zfs-sanoid-coverage-and-the-space-guard.md).
   The [Kopia job][checkout-policy] excludes the checkout.
-  Current off-machine coverage remains unverified and doctor reports unknown.
+  The latest checked local snapshot matched its Git tree.
+  Current off-machine coverage remains unverified.
   Measure storage on the workstation pool once the checkout has its own dataset.
+
+- The [live removal test][wrapper-checks] for issue 6648 is recorded under
+  **Remove a merged worktree while the real service is removing it**.
+  Keep the service race separate from a fresh request with no matching folder or registration.
+  The cause of the original report remains unknown.
 
 ### Carry the shadow changes to the next milestone
 
@@ -6505,6 +6515,7 @@ Its second pass runs ("Rounds running").
 slow under load,
 removed the worktree and then failed with "is not a working tree" (issue 6648);
 nothing was lost.
+The [real service exercise][wrapper-checks] at 2026-12-13T02:37:50+00:00 distinguishes the timing cases.
 
 #### What `cargo-shadow`'s alpha.16 round did, and its alpha.17
 
@@ -9901,8 +9912,8 @@ and a copy that ended always leaves its record.
       issue 6446 (`fec9e4e9de`) put a new build step into the release build that has never run on the real crate,
       so the next alpha's dry run is its first real run and is watched as that;
       issue 6902 is filed for an `mvm` run that ends 0 when its destroy could not confirm the machine gone;
-      issue 6648 (`dd2c082445`) stays open for a command whose own plan finds neither registration nor folder,
-      which the specification leaves to Git on purpose;
+      issue 6648 (`dd2c082445`) recorded a case with neither registration nor folder,
+      which the [live check][wrapper-checks] at 2026-12-13T02:37:50+00:00 confirmed still goes to Git,
       issue 6441 (`1536588c0d`) is closed without a ZFS clone made;
       issues 6420 (`191242ba0e`),
       6298 (`f450724577`) and 6445 (`782d52e4e4`) each narrow a window they do not close,

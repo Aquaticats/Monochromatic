@@ -453,11 +453,12 @@ This host ships kernel headers only,
 and `/usr/src/linux-cachyos` carries no `fs/inode.c`,
 so the file system code was read from that release tree and not from the machine's own patched file.
 
-One `zfs --version` call printed `zfs_version_kernel() failed: Permission denied` before its version line,
-because it tries to open `/dev/zfs`,
-which this account may not.
-No ZFS state was read or changed by it;
-the module version above comes from `modinfo`.
+One `zfs --version` call printed `zfs_version_kernel() failed: Permission denied` before its version line.
+That run used `modinfo` for the module version.
+Its message alone did not establish which access failed.
+At 2026-12-13T16:20:53+00:00 the [audit log](cachyos-apparmor-enforcement-workload-tuning.md)
+identified a denied read of `/sys/module/zfs/version` on a repeat.
+A rule for that file restored the running version check.
 
 ### The harness
 

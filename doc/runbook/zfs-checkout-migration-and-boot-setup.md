@@ -77,6 +77,45 @@ A reboot is the owner's,
 who chooses the moment before one,
 by the same record's section "The moments everything stops".
 
+## Workstation check at 2026-12-13T16:26:22+00:00
+
+Codex checked the live layout without moving the checkout.
+These readings are unapproved.
+Repeat them during the maintenance window.
+
+- `zpool status -x` reported healthy pools.
+  The checkout and all 28 linked worktrees were on the home dataset.
+  The encryption key was available.
+  The [module version check][versions] returned userspace `2.4.4-1` and running module `2.4.5-1`.
+- The installed `0.6.1-alpha.97` doctor exited zero but said
+  `zfs route: no check could be answered`.
+  The checkout dataset,
+  clone container,
+  configuration,
+  root handler and slot identity store were absent.
+  The manager reported `not-found` for the propagation and reconciliation services.
+  The enabled `zfs-mount.service` had succeeded and `zfs-zed.service` was disabled.
+- A real add ran Git's checkout and copied 300,450 ignored entries.
+  The source held 700,256,927 tracked bytes.
+  This measures the fallback used for that checkout,
+  without a clone.
+- The live tree occupied 241,788,958,208 allocated bytes in one pass.
+  A separate pass measured 312,865,433,346 apparent bytes.
+  Both finished without reporting unreadable entries.
+  The home dataset had 2,776,905,277,440 bytes available at the second read.
+  The checkout was active during both reads.
+- The home snapshot at `2026-12-13T16:00:03+00:00` held commit `352d63efbe`.
+  Reading its saved Git tree and reading that commit in the live repository gave identical listings
+  for all 38,898 entries.
+  Codex compared the saved copies of `AGENTS.md` and `package/git-policy/cli/Cargo.toml` too.
+  This checks a local snapshot and a sample of the working files.
+  It leaves the [full restoration and backup limits](zfs-sanoid-coverage-and-the-space-guard.md) unchanged.
+- Processes including Codex and editor tools had working directories inside the checkout.
+  This was a sample from `/proc`.
+  Check all open files after sessions close.
+
+[versions]: ../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
+
 ## Before anything
 
 Check for a [changed ZFS device number][changed-device] before scheduling the move.
