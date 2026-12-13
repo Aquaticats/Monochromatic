@@ -23,9 +23,11 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { logger, } from '@monochromatic-dev/logger-core/ts';
 
-import { parseConfigFiles, } from '../dist/final/node/launch.mjs';
+import {
+  flushTerminalLogs,
+  parseConfigFiles,
+} from '../dist/final/node/launch.mjs';
 
 /**
  Directory whose TypeScript sources are scanned.
@@ -352,7 +354,7 @@ await describe({
         const config = await parseConfigFiles({ paths: [unreadable,], },);
         expect(config.entryIds,).toEqual([],);
 
-        await logger.flush();
+        await flushTerminalLogs();
 
         /**
          Debug messages naming the unreadable path.

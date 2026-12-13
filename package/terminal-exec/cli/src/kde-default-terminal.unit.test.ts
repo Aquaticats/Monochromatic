@@ -9,6 +9,8 @@ import { execFile, } from 'node:child_process';
 import {
   mkdir,
   mkdtemp,
+  readdir,
+  readFile,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -54,6 +56,7 @@ function entry(expression: string,): string {
     '[Desktop Entry]',
     'Type=Application',
     'Categories=TerminalEmulator;',
+    'X-TerminalArgExec=--',
     `Exec=node --print ${expression}`,
     '',
   ].join('\n',);
@@ -103,10 +106,13 @@ async function chosenTerminal({
     relative: { XDG_CONFIG_HOME: 'relative', },
     custom: { XDG_CONFIG_HOME: configHome, },
   };
-  const { stdout, } = await run(process.execPath, [CLI,], {
+  const secret = 'private-argument-for-the-child-only';
+  const logs = join(home, 'logs',);
+  const { stdout, stderr, } = await run(process.execPath, [CLI, '--', secret,], {
     cwd: home,
     env: {
       HOME: home,
+      MONOCHROMATIC_LOG_DIRECTORY: logs,
       PATH: dirname(process.execPath,),
       XDG_CURRENT_DESKTOP: 'KDE',
       XDG_CONFIG_DIRS: join(home, 'etc',),
@@ -116,7 +122,14 @@ async function chosenTerminal({
     },
     encoding: 'utf8',
   },);
-  return stdout.trimEnd().slice(stdout.trimEnd().lastIndexOf('\n',) + '\n'.length,);
+  const records = (await readdir(logs, { recursive: true, },)).filter(path => path.endsWith('.log.jsonl',));
+  const diagnosticText = await Promise.all(records.map(async path => await readFile(join(logs, path,), 'utf8',)),);
+  const diagnostics = diagnosticText.join('\n',);
+  expect(diagnostics,).toContain('resolved terminal',);
+  expect(diagnostics,).not.toContain(secret,);
+  expect(stderr,).not.toContain(secret,);
+  expect(stdout,).not.toContain(secret,);
+  return stdout.trimEnd();
 }
 
 //endregion Child environments keep both KDE and XDG resolution independent of the host

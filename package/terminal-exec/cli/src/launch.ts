@@ -45,6 +45,19 @@ const l = tagged({
 },);
 
 /**
+ Drain this bundle's diagnostics before a consumer reads the log files.
+ The caller's own logger can belong to a different module instance.
+
+ @example
+ ```ts
+ await flushTerminalLogs();
+ ```
+ */
+export async function flushTerminalLogs(): Promise<void> {
+  await l.flush();
+}
+
+/**
  Resolves the preferred terminal emulator via {@link resolveTerminal} and
  launches it as a detached process, building the final argv through
  {@link buildCommand}.
