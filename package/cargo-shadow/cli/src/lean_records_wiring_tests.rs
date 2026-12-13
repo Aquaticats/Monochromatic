@@ -174,7 +174,7 @@ struct Task {
 /// const repositoryRoot = (): string => resolve(import.meta.dirname, '../../..');
 /// ```
 fn repository_root() -> PathBuf {
-    return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    return crate::test_scratch::crate_folder().join("../../..");
 }
 
 /// What:

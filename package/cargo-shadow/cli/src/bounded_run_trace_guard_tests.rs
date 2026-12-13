@@ -166,7 +166,7 @@ fn a_computed_trace_text_exists_in_a_test_build_only() {
 #[test]
 fn every_production_source_that_writes_a_trace_event_is_read() {
     // What: the `src` folder of the crate this test binary was built from.
-    let root: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src");
+    let root: PathBuf = crate::test_scratch::crate_folder().join("src");
     // What: the sources below it that write an event, held so the failure below can name them all.
     let mut writers: Vec<PathBuf> = Vec::new();
     for relative in source_tree_files(&root).expect("read the source tree") {

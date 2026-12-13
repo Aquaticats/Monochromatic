@@ -276,7 +276,7 @@ fn places_that_read_the_list_as_text(folder: &Path) -> Vec<String> {
 /// What:
 /// `fn source_folder()` answers the `src` folder of the crate this test binary was built from.
 /// Why:
-/// Cargo compiles this file with `CARGO_MANIFEST_DIR` set to the crate's folder,
+/// Nextest sets `CARGO_MANIFEST_DIR` to the package in the checkout under test,
 /// so the scan starts where the source is whatever directory the tests run from.
 ///
 /// In TS you'd write (pseudocode):
@@ -284,10 +284,7 @@ fn places_that_read_the_list_as_text(folder: &Path) -> Vec<String> {
 /// const sourceFolder = (): string => join(process.env.CARGO_MANIFEST_DIR!, 'src');
 /// ```
 fn source_folder() -> PathBuf {
-    // What: `env!(...)` reads one environment variable while the program is compiled and pastes its value in as a string
-    // literal.
-    // Why: the crate's folder is known when it is built, and `src` is joined onto it.
-    return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src");
+    return crate::test_scratch::crate_folder().join("src");
 }
 
 /// `#[test]` makes `the_scan_sees_a_text_read_of_the_list_where_a_fixture_puts_it` the positive control of the scan below:

@@ -101,14 +101,14 @@ const SUPPORT_FILE: &str = "lean_test_support.rs";
 /// `fn source_root() -> PathBuf` is the `src` folder of the crate this test binary was built from.
 /// Why:
 /// The guard reads the sources beside its own module,
-/// and `CARGO_MANIFEST_DIR` is the folder cargo built this crate in.
+/// and nextest can point it to a different checkout when replaying an archive.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const sourceRoot = (): string => join(import.meta.dirname, '.');
 /// ```
 fn source_root() -> PathBuf {
-    return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src");
+    return crate::test_scratch::crate_folder().join("src");
 }
 
 /// What:

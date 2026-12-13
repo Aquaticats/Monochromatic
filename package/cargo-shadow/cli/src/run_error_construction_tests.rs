@@ -27,6 +27,9 @@
 /// Why:
 /// A guard that listed the files itself would stop reading a folder a later split adds.
 use crate::test_scratch::source_tree_files::source_tree_files;
+
+/// Locate the checkout selected for this test run.
+use crate::test_scratch::crate_folder;
 /// What:
 /// `fs` is the file system's own functions.
 /// Why:
@@ -76,28 +79,6 @@ const DEFINITION_START: &str = "pub enum RunError";
 /// const SOURCE_FOLDER = 'src'
 /// ```
 const SOURCE_FOLDER: &str = "src";
-
-/// What:
-/// `fn crate_folder() -> PathBuf` answers the folder of the crate this test binary was built from.
-/// Why:
-/// Cargo compiles this file with `CARGO_MANIFEST_DIR` set to that folder,
-/// so the walk starts where the source is whatever directory the tests run from.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const crateFolder = (): string => process.env.CARGO_MANIFEST_DIR!
-/// ```
-fn crate_folder() -> PathBuf {
-    // What: `env!(...)` reads one environment variable while the program is compiled and pastes its value in as a string
-    // literal, which `PathBuf::from` owns.
-    // Why: the crate's folder is known when it is built, and every path below is joined onto it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return process.env.CARGO_MANIFEST_DIR
-    // ```
-    return PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-}
 
 /// What:
 /// `fn the_variants_of_the_run_error() -> Vec<String>` is the name of every variant the enum declares,

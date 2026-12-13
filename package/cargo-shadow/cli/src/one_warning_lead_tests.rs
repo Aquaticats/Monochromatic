@@ -26,6 +26,9 @@
 /// A guard that listed the files itself would stop reading a folder a later split adds,
 /// which is how the lean guard went blind to 18 files on 2026-11-27.
 use crate::test_scratch::source_tree_files::source_tree_files;
+
+/// Locate the checkout selected for this test run.
+use crate::test_scratch::crate_folder;
 /// What:
 /// `fs` is the file system's own functions.
 /// Why:
@@ -107,23 +110,6 @@ const DEFINITION_START: &str = "pub(crate) const WARNING_LEAD";
 /// const SOURCE_FOLDERS = ['src', 'tests']
 /// ```
 const SOURCE_FOLDERS: [&str; 2] = ["src", "tests"];
-
-/// What:
-/// `fn crate_folder()` answers the folder of the crate this test binary was built from.
-/// Why:
-/// Cargo compiles this file with `CARGO_MANIFEST_DIR` set to that folder,
-/// so the walk starts where the source is whatever directory the tests run from.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function crateFolder(): string { return process.env.CARGO_MANIFEST_DIR! }
-/// ```
-fn crate_folder() -> PathBuf {
-    // What: `env!(...)` reads one environment variable while the program is compiled and pastes its value in as a string
-    // literal.
-    // Why: the crate's folder is known when it is built, and every path below is joined onto it.
-    return PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-}
 
 /// What:
 /// `fn lines_the_definition_owns(lines)` answers the line numbers of the constant's own definition,

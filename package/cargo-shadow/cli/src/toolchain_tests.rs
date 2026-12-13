@@ -11,8 +11,7 @@ use crate::toolchain::{
 /// read with `serde_json` alone (not the function
 /// under test) so the tests follow the lock instead of a hand-kept date.
 fn pinned() -> String {
-    let lock_path =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../toolchain.lock.json");
+    let lock_path = crate::test_scratch::crate_folder().join("../../../toolchain.lock.json");
     let lock =
         std::fs::read_to_string(&lock_path).expect("read the repository's toolchain.lock.json");
     let parsed: serde_json::Value =

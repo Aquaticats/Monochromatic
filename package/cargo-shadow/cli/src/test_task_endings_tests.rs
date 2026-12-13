@@ -266,15 +266,14 @@ struct Ran {
 /// function theTestTasksScript(): string  // reads mise.toml and slices out the run = ''' ... ''' value
 /// ```
 fn the_test_tasks_script() -> String {
-    // What:     `PathBuf::from(env!("CARGO_MANIFEST_DIR"))` is this package's folder, baked in at compile time; `join`
-    //           appends the file's name to it.
+    // What: Read the task from the checkout nextest chose for this run.
     // Why:      The task lives beside this crate's manifest, and a test's working directory is not that folder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const file = path.join(PACKAGE_DIR, 'mise.toml');
     // ```
-    let file: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("mise.toml");
+    let file: PathBuf = crate::test_scratch::crate_folder().join("mise.toml");
     // What:     `fs::read_to_string(&file)` reads the whole file as UTF-8 and `expect` panics with our message on any error.
     // Why:      A control that could not read the task would assert against nothing.
     //

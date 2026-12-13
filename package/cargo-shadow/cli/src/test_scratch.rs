@@ -130,6 +130,22 @@ use std::path::{
     PathBuf,
 };
 
+/// What:
+/// `crate_folder()` locates the package whose source and tasks the tests should read.
+/// Why:
+/// Nextest supplies the remapped checkout when running an archive on a different machine.
+/// A test executable run directly can still use the path Cargo recorded when building it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const crateFolder = (): string => process.env.CARGO_MANIFEST_DIR ?? directoryAtBuildTime;
+/// ```
+pub(crate) fn crate_folder() -> PathBuf {
+    return std::env::var_os("CARGO_MANIFEST_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| return PathBuf::from(env!("CARGO_MANIFEST_DIR")));
+}
+
 /// The directory test scratch is created in:
 /// `test-scratch` in the build directory of the running test executable
 /// (three levels above it,
@@ -145,7 +161,7 @@ pub(crate) fn scratch_root() -> PathBuf {
     });
     let root: PathBuf = target
         .unwrap_or_else(|| {
-            return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target");
+            return crate_folder().join("target");
         })
         .join("test-scratch");
     std::fs::create_dir_all(&root).expect("make the scratch root");
