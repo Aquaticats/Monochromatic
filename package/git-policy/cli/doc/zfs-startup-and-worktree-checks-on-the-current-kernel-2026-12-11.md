@@ -661,4 +661,52 @@ The shutdown and start were in the same boot.
 This rehearsal did not restore the root identity records over the live store,
 replace any trusted folder or authorize a workstation migration.
 
+## Reading the saved backup job at 2026-12-13T08:53:58+00:00
+
+Codex checked [Git 0.6.1-alpha.91][doctor-91].
+This record is unapproved.
+The [backup exclusion][backup-check] remains in place on the workstation.
+
+The test build of `doctor` reported an absent service before the guest had one.
+With an account's saved `kopia-snapshot-all.service` and `60-keep-trying.conf`,
+both the test build and the downloaded executable reported a mount at `/mnt/pcloud`.
+The real service precondition returned zero as that account.
+In a private mount namespace with a traversable parent and a mount only at `/mnt/pcloud/rclone`,
+the child check passed and the service's parent check returned 32.
+Both builds identified the missing parent mount.
+A rehearsal with an inaccessible parent first failed the child check with `Permission denied`.
+That rehearsal did not test the mount distinction.
+
+The report kept coverage unknown in both cases.
+It named the commands for the effective service,
+the timer,
+the policy and the snapshots.
+It did not start a backup.
+The saved unit and drop-in,
+both lockfiles and two private clone files kept their SHA-256 values.
+The origin still named the live clone.
+This release still had no per-clone facts in the live report.
+
+The [release workflow][bump-91] signed `4821400953`.
+The [binary workflow][publish-91] smoke-tested both Linux architectures.
+The alpha skipped crates.io.
+Both downloaded archives passed the checksum list and `gh attestation verify`.
+Their attestation subjects,
+source commit and workflow matched.
+The installed x86-64 executable matched the extracted one.
+The global frozen install changed one tool and retained 59.
+The local frozen install reused all 69.
+The committed lock at `3ea712a1d6` matched a clean resolution and retained the separate working `rumdl` edit locally.
+
+The OVH run passed 869 selected library tests and six binary tests,
+plus Clippy with test switches.
+Formatting passed.
+The changed lines drew no lint errors,
+but the [Dylint failure][dylint-91] left the closure check incomplete.
+
+[doctor-91]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.91
+[bump-91]: https://github.com/Aquaticats/Monochromatic/actions/runs/49088447124
+[publish-91]: https://github.com/Aquaticats/Monochromatic/actions/runs/49088583217
+[dylint-91]: ../../../../doc/troubleshooting/dylint-linting-call-to-declare-lint-misses-the-trailing-comma.md
+
 [backup-check]: ../../../../doc/troubleshooting/kopia-skips-the-checkout-and-an-explicit-snapshot-restores-no-files.md

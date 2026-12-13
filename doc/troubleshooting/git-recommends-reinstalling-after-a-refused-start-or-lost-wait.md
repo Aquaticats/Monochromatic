@@ -106,6 +106,25 @@ check whether it is still running and inspect the affected files or remote befor
 Reinstalling an executable cannot recover the status of a child that already ran.
 A failed wait alone gives no evidence that a mutating command had no effect.
 
+## Inspecting the path at 2026-12-13T08:53:58+00:00
+
+Codex checked the startup advice in Git `0.6.1-alpha.91`.
+The check is unapproved.
+The shared formatter now ends the options with `ls -l --` before the quoted executable.
+The direct control passed it `-git's tool;run`.
+GNU `ls` 9.12 returned 2 without the terminator and listed that file with it.
+Both regression tests failed on `4068cd4958` and passed on `b89d2b96be`.
+The source check no longer carries the exceptions for the two old locations of this advice.
+
+The ordinary launcher joins each relative `PATH` folder to its current directory.
+The executable name it gave the formatter was absolute.
+Codex forced one `ENOENT` with `strace` on the call to real Git under a folder named `-git's tool;run`.
+With that fixture as the only real Git candidate,
+both `.90` and `.91` exited 2.
+Replaying the printed `ls` in `/bin/sh` listed exactly the intended file in both runs.
+The source control protects a relative operand.
+It does not show an option-parsing failure in the ordinary launcher's output.
+
 ## Upstream filing artifact
 
 The message comes from this repository.
