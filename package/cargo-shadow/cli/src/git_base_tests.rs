@@ -55,6 +55,10 @@ use crate::constants::{
 /// or a call from a folder below the repository root.
 const SYSTEM_GIT: &str = "/usr/bin/git";
 
+/// Tests for a grouped read that share the real Git fixtures in this module.
+#[path = "git_base_lockfiles_in_a_group_tests.rs"]
+mod git_base_lockfiles_in_a_group_tests;
+
 fn git(
     directory: &Path,
     arguments: &[&str],
