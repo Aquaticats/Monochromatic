@@ -79,6 +79,29 @@ The original namespace retained its mount ID,
 dataset and protected file contents.
 Reversing the two mount rows in the source test checks that printed order does not decide the answer.
 
+### Check the fix at 2026-12-13T11:22:09+00:00
+
+Codex verified the failure and the repair in a disposable guest.
+This result awaits owner review.
+
+The first regression check at `28470f736f` failed on the covered folder.
+At `25343c2d00` the follow-up with a different directory of the same name also failed.
+The published `0.6.1-alpha.95` binary passed both cases on OpenZFS `2.4.4-1`.
+
+- The bind of the staging directory onto itself passed.
+  A bind of a different directory with the same name gave `unknown`.
+- A shared mount was still a propagation finding.
+  With a private clone stacked on the bind the folder became `unknown`,
+  and the two private mount rows passed the propagation check.
+- A neighbouring invalid name was still a finding.
+  Moving the clone back restored the original passing directory.
+  Its device,
+  inode and mode agreed.
+  The mount ID and source outside the test namespace and the protected file checksums agreed too.
+
+The [guest record](../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md)
+separates the original observation from the released result.
+
 ## Verified workarounds
 
 Use `findmnt` on the exact directory named by `clone-state`.
