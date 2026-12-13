@@ -85,7 +85,12 @@ impl ReadBaseLockfiles for GitLockfiles {
         }
         let mut command = Command::new("git");
         command
-            .args(["cat-file", "--batch=%(objecttype) %(objectsize)", "--buffer", "-Z"])
+            .args([
+                "cat-file",
+                "--batch=%(objecttype) %(objectsize)",
+                "--buffer",
+                "-Z",
+            ])
             .current_dir(&self.root);
         let bound = Bound {
             limit: self.limit,

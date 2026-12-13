@@ -55,21 +55,35 @@ fn a_group_of_base_lockfiles_uses_one_blob_reader_and_checks_an_absence() {
     std::fs::create_dir(&unusual).expect("unusual crate root");
     std::fs::write(unusual.join(LOCKFILE_NAME), ODD_BODY).expect("binary contents");
     git(&catalog, &["add", "--", ODD_ROOT]);
-    git(&work, &["commit", "--quiet", "--message", "add the other root"]);
+    git(
+        &work,
+        &["commit", "--quiet", "--message", "add the other root"],
+    );
     let commit: String = git(&work, &["rev-parse", "HEAD"]);
     let trace = root.path().join("git-trace");
     let _heard: String = the_same_test_in_a_child(
         Duration::from_secs(180),
         &[
-            (FIXTURE_FOLDER_VARIABLE, work.to_str().expect("checkout path")),
+            (
+                FIXTURE_FOLDER_VARIABLE,
+                work.to_str().expect("checkout path"),
+            ),
             (BASE_COMMIT_VARIABLE, &commit),
             ("GIT_TRACE", trace.to_str().expect("trace path")),
             ("PATH", "/usr/bin:/bin"),
         ],
     );
     let calls: String = std::fs::read_to_string(trace).expect("trace of Git builtins");
-    assert_eq!(calls.matches("built-in: git ls-tree ").count(), 1, "{calls}");
-    assert_eq!(calls.matches("built-in: git cat-file ").count(), 1, "{calls}");
+    assert_eq!(
+        calls.matches("built-in: git ls-tree ").count(),
+        1,
+        "{calls}"
+    );
+    assert_eq!(
+        calls.matches("built-in: git cat-file ").count(),
+        1,
+        "{calls}"
+    );
     assert_eq!(calls.matches("built-in: git show ").count(), 1, "{calls}");
     assert!(calls.contains("not here/Cargo.lock"), "{calls}");
 }
