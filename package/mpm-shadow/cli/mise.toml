@@ -62,8 +62,15 @@ description = "Start the mpm-shadow release on GitHub and print the run URL: `--
 run = "node ../../crate-release/cli/bin/dispatch-release.ts --crate monochromatic-mpm-shadow"
 
 [tasks."release:wait"]
-description = "Follow the release run that `release` printed, then the cargo-publish run it started, then check crates.io and the GitHub release: `-- <run URL or id> <version>`"
-run = "node ../../crate-release/cli/bin/await-release.ts --crate monochromatic-mpm-shadow"
+description = "Follow the release run that `release` printed, then the cargo-publish run it started, then check crates.io and the GitHub release: `-- <run URL or id> <version>`; the release must hold all four Linux archives (gnu and static musl on x86_64 and aarch64) and their sha256sums file, which this task checks for presence, not contents"
+run = """
+node ../../crate-release/cli/bin/await-release.ts --crate monochromatic-mpm-shadow \
+  --asset-template '{crate}-{version}-x86_64-unknown-linux-gnu.tar.gz' \
+  --asset-template '{crate}-{version}-aarch64-unknown-linux-gnu.tar.gz' \
+  --asset-template '{crate}-{version}-x86_64-unknown-linux-musl.tar.gz' \
+  --asset-template '{crate}-{version}-aarch64-unknown-linux-musl.tar.gz' \
+  --asset-template '{crate}-{version}-sha256sums.txt'
+"""
 
 [tasks.publish]
 description = "Fallback local publish. Canonical path is .github/workflows/cargo-publish.yml (OIDC Trusted Publishing); the very first version of a crate must be published once with a personal API token (doc/runbook/publish-crate-first-time.md)."
