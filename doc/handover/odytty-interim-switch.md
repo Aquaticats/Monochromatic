@@ -100,8 +100,8 @@ The same checks passed through the installed system `xdg-terminal-exec` in `xdg-
 Its read-only `--print-id --print-cmd` probe against the real host configuration selects `odytty.desktop`.
 
 That result belongs to Bazzite's system command and the AppImage entry.
-At `2026-12-13T09:45:58-05:00` Codex verified the CachyOS account launcher with
-`io.unfinished_works.odytty.desktop`.
+At `2026-12-13T09:45:58-05:00` Codex verified the CachyOS account launcher.
+It selected `io.unfinished_works.odytty.desktop`.
 The repository command ignores the reference script's print options and can launch the requested command.
 Use the [isolated GIO check][gio] for this installation.
 

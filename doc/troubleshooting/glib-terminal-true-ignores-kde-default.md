@@ -57,8 +57,8 @@ Exec=arch-update
 ```
 
 The running tray had loaded `/usr/lib/libgio-2.0.so.0.9000.2` from `glib2 2.90.2-1.1`.
-GLib [reads the flag][flag] and [passes the launch environment's search path][launch]
-to `prepend_terminal_to_vector`.
+GLib [reads the flag][flag].
+It [passes the search path][launch] to `prepend_terminal_to_vector`.
 
 ```c
 // gio/gdesktopappinfo.c:2019 (excerpt)
@@ -172,8 +172,8 @@ There is no evidence that a working `~/.local/bin/xdg-terminal-exec` was removed
 
 The [OdyTTY switch record](../handover/odytty-interim-switch.md) at `2026-11-02T22:05:13-05:00`
 recorded a graphical test and `--print-id --print-cmd` selecting `odytty.desktop`.
-The [saved NVMe files][archive] under `/mnt/encrypted/old-nvme-live-files-2026-11-28`
-explain how that worked.
+The [saved NVMe files][archive] explain how that worked.
+The archive is now under `/mnt/encrypted/old-nvme-live-files-2026-11-28`.
 
 - Both saved deployments under `root/ostree/deploy/*/deploy/*` identify themselves in `usr/lib/os-release`
   as Bazzite testing builds `45.20261112.2` and `45.20261115.2`.
@@ -195,8 +195,9 @@ explain how that worked.
 #### The CachyOS installation
 
 The retained `/var/log/pacman.log` starts at `2026-11-16T20:30:16-05:00`.
-It records installation of GLib, `xdg-utils`, Cachy-Update, Konsole and Plasma
-at lines 106, 618, 1150, 1336 and 1355.
+Line 106 records GLib.
+Lines 618 and 1150 record `xdg-utils` and Cachy-Update.
+Lines 1336 and 1355 record Konsole and Plasma.
 Line 1862 records a request to install OdyTTY.
 The local package database dates its installation to `2026-11-16T21:21:15-05:00`.
 It supplies `/usr/bin/odytty` and `/usr/share/applications/io.unfinished_works.odytty.desktop`.
@@ -204,6 +205,7 @@ The old `odytty.desktop` is absent.
 
 `pacman --query --list xdg-utils` shows that `xdg-utils 1.2.1-2` supplies `xdg-open`
 and no `xdg-terminal-exec`.
+The `glib2` file list includes `gio` and `gsettings` but no dispatcher.
 Neither `glib2` nor `odytty` declares the dispatcher as a dependency.
 `pacman --sync --info xdg-terminal-exec` identified a separate package in `extra`, version `0.14.4-1`.
 The local database had no such package and the retained log had no matching transaction.
@@ -440,9 +442,8 @@ test -x "$HOME/.local/bin/terminal-exec" &&
 The installed links on this account point directly to the same bundle.
 A caller must see both the link and its Node interpreter.
 A process started with a different `PATH` can still miss either one.
-The [previous resolver defect][resolver]
-would also matter after discovery.
-It was fixed separately.
+The [previous resolver defect][resolver] only affected the repository command after discovery.
+The corrected command reads `$HOME/.config/kdeglobals` when `XDG_CONFIG_HOME` is unset.
 
 ### Verify both the lookup and the selected terminal
 
@@ -492,8 +493,21 @@ It cannot prove a different desktop process inherited the correct search path.
   Another recognized terminal can win, or the launch can fail entirely.
 - Copying the AppImage-era list cannot restore its missing desktop entry.
   A stale explicit list can also take precedence over the repository launcher's KDE lookup.
-- Using the reference script's print options against a different implementation is not a supported probe.
+- **The reference script's print flags can start a real command with this launcher.**
+  The [repository parser](../../package/terminal-exec/cli/src/cli.ts) skips unrecognized options.
+  In the isolated fixture `--print-id --print-cmd -- arch-update` reached the terminal stand-in
+  with `-e arch-update` for both KDE choices.
   Inspect the final `execve` with stand-ins.
+
+  ```ts
+  // package/terminal-exec/cli/src/cli.ts:110-114
+  if (arg.startsWith('-',)) {
+    l.debug('ignoring unknown option',);
+    i++;
+    continue;
+  }
+  ```
+
 - The theory that this GLib predates support for `xdg-terminal-exec` is contradicted by the installed trace,
   the [candidate list][names] and the [upstream test][test].
 

@@ -1,9 +1,9 @@
 # terminal-exec
 
 Cross-platform terminal emulator launcher.
-On Linux/FreeBSD,
- implements the proposed [Default Terminal Execution Specification][term-spec]
-with a KDE `kdeglobals` fallback.
+On Linux and FreeBSD,
+it implements the proposed [Default Terminal Execution Specification][term-spec].
+It also reads KDE's `kdeglobals` as a fallback.
 
 [term-spec]: https://gitlab.freedesktop.org/terminal-wg/specifications/-/merge_requests/3
 On Windows,
@@ -115,8 +115,7 @@ Config files are read in descending priority order:
 `$XDG_CONFIG_HOME` first,
  then each `$XDG_CONFIG_DIRS` entry,
  then `$XDG_DATA_DIRS`.
-The first file naming an entry ID decides that ID's execarg default and
- its exclusion marker,
+The first file naming an entry ID decides that ID's execarg default and its exclusion marker,
 so a file under `/etc/xdg` or `/usr/share` never overrides your own setting.
 
 Use the desktop-entry filename installed on the target system.

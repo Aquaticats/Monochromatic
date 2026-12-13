@@ -155,8 +155,8 @@ in `/usr/share/applications/io.unfinished_works.odytty.desktop:15,19`.
 - Double Commander `1.2.11-1` now uses `xdg-terminal-exec` for `RunInTerminalStayOpenCmd`,
   `RunInTerminalCloseCmd` and `JustRunTerminal` in `~/.config/doublecmd/doublecmd.xml:177-181`.
   Its existing shell commands and pause behavior are unchanged.
-- Kate `26.12.0-1.1` uses `executable=xdg-terminal-exec` in
-  `~/.config/kate/externaltools/Run%20Shell%20Script.ini:6`.
+- Kate `26.12.0-1.1` uses `executable=xdg-terminal-exec`.
+  The setting is in `~/.config/kate/externaltools/Run%20Shell%20Script.ini:6`.
   This leaves the tool's existing shell quoting and script execution behavior in place.
 - Shelly `3.4.3-1` has `TerminalForUpdate` set to `xdg-terminal-exec` in `~/.config/shelly/settings.json:55`.
   `UseUiForUpdate` stays enabled.
