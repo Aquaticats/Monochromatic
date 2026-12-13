@@ -691,6 +691,35 @@ The running estimate is CAD 12.8595 before tax.
 
 [worker-mpm-burst]: ../troubleshooting/mpm-shadow-successful-installs-stop-the-cleanup-watcher.md
 
+## Checking shadow identities and Git's backup report at 2026-12-13T08:45:07+00:00
+
+Codex used one BHS5 `c3-32` for Git and all four shadows.
+This record is unapproved.
+The invoice is outstanding.
+
+- The node request command began at 2026-12-13T08:13:25.970+00:00.
+  The pod shared its checkout and Cargo build directory across changes.
+  The cached builds could run offline.
+- In the pod's checkout a comment added to search's `shadow_identity/elf_section.rs`
+  made pnpm's comparison fail.
+  After restoring those bytes and checking the diff,
+  the comparison passed for pnpm, search, Cargo and mpm.
+  Search also passed its six process name tests.
+  The combined step failed on the separate Git control,
+  which then ran separately and caught the old placeholder.
+- On `b89d2b96be` the pod passed the selected 869 Git library tests,
+  six binary tests and Clippy with the test switches.
+  The checked binary reached the ZFS guest with the same SHA-256.
+  That guest alone supplied the live clone and mount tests.
+- The namespace was gone with no workload left on the node at 2026-12-13T08:42:39.667+00:00.
+  OVH accepted pool removal at 2026-12-13T08:42:40.672+00:00.
+  At 2026-12-13T08:43:39.361+00:00 the free cluster was ready with zero nodes and pools.
+  Kubernetes also reported zero persistent claims at 2026-12-13T08:44:36.184+00:00.
+  Codex removed this job's local credentials and records and checked the empty private directory.
+
+Counting the full 1,813.391 seconds from command start at CAD 0.68164 per hour adds about CAD 0.3434.
+The running estimate is CAD 13.2029 before tax.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
