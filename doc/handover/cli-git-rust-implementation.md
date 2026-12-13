@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## ZFS checkout readiness at 2026-12-13T02:20:35+00:00
+## ZFS checkout readiness at 2026-12-13T07:37:14+00:00
 
 Codex checked the merged wrapper and shadows in disposable environments.
 The [integration record][wrapper-checks] distinguishes the failed whole run from the passing focused checks.
@@ -43,9 +43,12 @@ The [guest record][checkout-checks] lists the live checks and the limits of the 
   The [published handler and client][wrapper-checks] restored all 28 encrypted mounts on a guest reboot.
   The checkout and cache device numbers changed.
   A live add and removal passed with the existing records.
-- The workstation wrapper and commit service run `0.6.1-alpha.87`.
-  The [integration record][wrapper-checks] separates its lock tests from the encrypted reboot on `.86`.
-  Check the case where saved Cargo files keep the lock walk on its first group.
+- The workstation wrapper and commit service run `0.6.1-alpha.90`.
+  Codex matched the executable at `/proc/3669048/exe` to the installed wrapper by SHA-256.
+  The [integration record][wrapper-checks] separates the encrypted reboot on `.86` from the saved lock tests.
+  On both Btrfs and ZFS,
+  `.88` reached the ended records past a saved `Cargo.lock` and kept all foreign records.
+  A real ref lock still protected every record.
   The [cold startup](../troubleshooting/git-zfs-start-probe-timeout-reports-no-step.md) check
   passed three encrypted guest boots with the revised probe.
   The previous build passed its interleaved controls too after two unattended failures.

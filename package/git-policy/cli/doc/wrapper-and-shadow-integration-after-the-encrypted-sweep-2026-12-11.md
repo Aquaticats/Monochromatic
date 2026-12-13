@@ -2644,7 +2644,7 @@ Codex checked [Git `0.6.1-alpha.88`][git88].
 This record awaits owner review.
 
 - The lock walk treated a displaced `Cargo.lock` as a held Git lock.
-  The reproduction at `2be3dbbe91` failed before `9dca66c0e6`.
+  The reproduction at `9dca66c0e6` failed before the fix in `2be3dbbe91`.
   Private queue storage must also be skipped outside `refs`.
   The name of a branch can include the same folder names.
   The control at `cc56e57265` exposed that distinction and `4f6de32192` kept real ref locks visible.
@@ -2820,7 +2820,9 @@ The encrypted reboot evidence applies to `.86`.
   A linked holder directory received no writes.
   Each ordinary directory received one.
   A separate test reproduced a remaining obstacle on the workstation.
-  A saved `Cargo.lock` can make cleanup read the first group over and over.
+  In `.87` a saved `Cargo.lock` could make cleanup read the first group over and over.
+  The displaced lock check with [Git `0.6.1-alpha.88`][git88] verified recovery on both file systems.
+  A genuine lock under `refs` still protected every record.
 
 ### Measure the installed command
 
