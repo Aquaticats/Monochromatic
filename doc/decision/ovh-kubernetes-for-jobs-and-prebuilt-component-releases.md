@@ -642,7 +642,8 @@ The running estimate is CAD 12.5354 before tax.
 ## Cargo under Ubuntu's shell and user manager at 2026-12-13T06:58:04+00:00
 
 Codex recorded these checks for [Cargo's scope start tests][worker-cargo-dash].
-The cost is an estimate before tax, pending the bill.
+The cost is an estimate before tax,
+pending the bill.
 
 - At 2026-12-13T06:44:12.954+00:00 OVH accepted the `c3-32` request in BHS5.
   The Kubernetes worker built the parent and fixed programs,
@@ -676,7 +677,8 @@ The estimate excludes tax and awaits the bill.
   Removing the close in an isolated copy made the dash control catch the pipe leak.
   The worker verified the restored source before the broader tests.
 - Clippy passed.
-  The debug library run passed 1,283 controls, failed 193 and excluded 30.
+  The debug library run passed 1,283 controls,
+  failed 193 and excluded 30.
   Replaying the same archive provides the facilities absent from the pod.
   The Kubernetes job's success records orderly shutdown only.
 - At 2026-12-13T07:19:34.055+00:00 the namespace was gone with no application workload remaining.

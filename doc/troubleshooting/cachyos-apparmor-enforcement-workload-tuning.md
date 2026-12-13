@@ -5187,7 +5187,10 @@ owner /root/fixture/rust-catalog.toml r,
 
 Codex reloaded only the Git profile with `apparmor_parser --replace --skip-read-cache --write-cache`.
 It stayed in enforce mode.
-Git initialized the same directory, committed the manifest, source and lockfile, and listed all three.
+Git initialized the same directory,
+committed the manifest,
+source and lockfile,
+and listed all three.
 `strace` on `git hash-object -w -- rust-catalog.toml` showed `link` returning zero in the object store.
 No capability grant was needed.
 The names belong to this fixture alone.

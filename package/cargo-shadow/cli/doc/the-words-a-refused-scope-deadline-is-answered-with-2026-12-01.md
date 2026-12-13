@@ -71,7 +71,8 @@ line 1409.
 
 ## What this capture does not show
 
-Codex added a [real launcher check][matched-launcher] at 2026-12-13T07:15:07+00:00, pending review.
+Codex added a [real launcher check][matched-launcher] at 2026-12-13T07:15:07+00:00,
+pending review.
 Ubuntu's version 237 launcher rejected the assignment while the version 259 manager accepted it from a newer client.
 
 [matched-launcher]: what-dash-and-the-user-manager-did-with-the-same-stale-lockfile-2026-12-13.md

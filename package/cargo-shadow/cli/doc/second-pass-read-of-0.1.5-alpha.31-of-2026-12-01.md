@@ -193,7 +193,8 @@ on a host whose manager refuses `RuntimeMaxSec=` on a scope.
 The README dates the scope deadline to systemd 244.
 The release measured AlmaLinux 8.10 with systemd 239.
 The original report attributed two Ubuntu 26.04 failures to its systemd 259 user manager.
-Correction by Codex at 2026-12-13T07:15:07+00:00, pending review.
+Correction by Codex at 2026-12-13T07:15:07+00:00,
+pending review.
 The [matched check][matched-manager] showed two Ubuntu 26.04 managers accepting the setting.
 The old messages alone cannot identify the emitter.
 The input here remains hypothetical on that Ubuntu image.

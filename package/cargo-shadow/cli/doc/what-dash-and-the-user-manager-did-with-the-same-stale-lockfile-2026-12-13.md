@@ -33,30 +33,41 @@ The message's count of three source files is incorrect.
   The kernel was `7.0.0-28-generic` and systemd was `259.5-0ubuntu3`.
   Put each binary on `PATH` as `cargo` ahead of the same Rust `nightly-2026-12-11` installation.
 - In a disposable Git repository create an edition 2024 library called `dash-control`,
-  version `0.1.0`, with no dependencies and an empty `[workspace]` in `package/sample/fixture/Cargo.toml`.
+  version `0.1.0`,
+  with no dependencies and an empty `[workspace]` in `package/sample/fixture/Cargo.toml`.
   Generate `Cargo.lock` with real Cargo offline.
-  Commit the manifest, lockfile and library source.
+  Commit the manifest,
+  lockfile and library source.
   Change only the manifest version to `0.1.1`.
   Supply the repository's `rust-catalog.toml` from the fixed tree.
 - Restore this same starting tree at the same path before each invocation.
   Run `cargo check --offline --manifest-path package/sample/fixture/Cargo.toml`.
-  The [capture][capture] keeps the command, binary identity, input hashes, output, exit status and diff for each.
+  The [capture][capture] keeps the command,
+  binary identity,
+  input hashes,
+  output,
+  exit status and diff for each.
   The Git configuration warning is common to the runs.
-  The starting commit was identical. Only the successful runs reached lockfile comparison.
+  The starting commit was identical.
+  Only the successful runs reached lockfile comparison.
 
 ## What changed under dash
 
 The parent asked the shell to redirect to descriptor 200.
 The shell printed `sh: 1: Syntax error: Bad fd number`.
-The install failed, the shadow added `--locked` and Cargo exited 101.
+The install failed,
+the shadow added `--locked` and Cargo exited 101.
 Its last line names `package/sample/fixture/Cargo.lock`.
 It ends with `because --locked was passed to prevent this`.
 The raw capture preserves the complete absolute path.
 The stale lockfile stayed intact.
 
 The change to descriptor 9 let the same command finish with exit 0.
-Only the version in the lockfile changed, to `0.1.1`.
-The published `0.1.5-alpha.46`, with the [subsequent descriptor choice][free], produced the same bytes.
+Only the version in the lockfile changed,
+to `0.1.1`.
+The published `0.1.5-alpha.46`,
+with the [subsequent descriptor choice][free],
+produced the same bytes.
 A separate direct check with real Cargo and `--offline --locked` on the stale input exited 101.
 
 ## Which process reads the deadline
@@ -64,7 +75,8 @@ A separate direct check with real Cargo and `--offline --locked` on the stale in
 The worker's nonprivileged pod had a read-only control group mount and no user manager.
 Codex replayed its checksummed nextest archive under the guest's user manager,
 then under the original report's `259.5-0ubuntu3.4` in a rootless Ubuntu container.
-Both ran all eight selected mark tests, filtering out 1,369 others.
+Both ran all eight selected mark tests,
+filtering out 1,369 others.
 The dash control ran in both.
 Neither run reproduced the two reported test failures.
 
@@ -95,32 +107,53 @@ There is no preserved trace identifying who emitted the old lines.
 
 - For a bounded command,
   `src/bounded_run_start.rs` calls the launcher in `src/control_group.rs`.
-  It sets the slice, requests delegation, forwards available limits from `src/inherited_limits.rs`,
+  It sets the slice,
+  requests delegation,
+  forwards available limits from `src/inherited_limits.rs`,
   and adds the command deadline with its cleanup allowance.
   The Ubuntu edition of `systemd.resource-control(5)` dates `Slice=` to 208,
-  `CPUQuota=` to 213, `Delegate=` to 218, `TasksMax=` to 227, `IOWeight=` to 230 and `MemoryMax=` to 231.
+  `CPUQuota=` to 213,
+  `Delegate=` to 218,
+  `TasksMax=` to 227,
+  `IOWeight=` to 230 and `MemoryMax=` to 231.
   `systemd.scope(5)` dates the scope's `RuntimeMaxSec=` to 244.
   Both tested versions accepted these settings together.
-  The manager reported `app.slice`, delegation, one CPU second per second, weight 5, 512 MiB and 76 tasks.
+  The manager reported `app.slice`,
+  delegation,
+  one CPU second per second,
+  weight 5,
+  512 MiB and 76 tasks.
 - The `0.1.5-alpha.46` trace on the patch release showed four real calls with `RuntimeMaxSec=1810s`.
-  These were a locked workspace update, an unlocked update and two locked metadata reads.
+  These were a locked workspace update,
+  an unlocked update and two locked metadata reads.
   Each trace ended in the user's separate Cargo check.
-- For cleanup, `src/lean_command.rs` installs the service rendered by `src/lean_service_units.rs`.
+- For cleanup,
+  `src/lean_command.rs` installs the service rendered by `src/lean_service_units.rs`.
   `systemd.service(5)` dates **service** `RuntimeMaxSec=` to 229.
   `systemd.unit(5)` dates `StartLimitIntervalSec=` to 229 and lists
-  `Description=`, `Documentation=` and `WantedBy=` from 201.
+  `Description=`,
+  `Documentation=` and `WantedBy=` from 201.
   The resource settings have the same dates as for the scope.
   Both tested managers loaded the generated unit after `cargo-shadow lean service-install --no-enable`.
-  It stayed disabled and inactive, with the start limit off, runtime 5 h 30 min, quota 200%,
-  memory 4 GiB, 512 tasks and I/O weight 5.
-  These versions also accepted `Type=simple`, the working directory, environment and executable,
-  `Restart=always`, a one minute restart delay, `Nice=15` and `IOSchedulingClass=idle`.
+  It stayed disabled and inactive,
+  with the start limit off,
+  runtime 5 h 30 min,
+  quota 200%,
+  memory 4 GiB,
+  512 tasks and I/O weight 5.
+  These versions also accepted `Type=simple`,
+  the working directory,
+  environment and executable,
+  `Restart=always`,
+  a one minute restart delay,
+  `Nice=15` and `IOSchedulingClass=idle`.
   Their manuals give no first version for this last group.
   The checks leave kernel enforcement and untested versions open.
 
 ## What a real refusal looks like
 
-A second launcher, Ubuntu's `systemd-run` from `237-3ubuntu10`,
+A second launcher,
+Ubuntu's `systemd-run` from `237-3ubuntu10`,
 talked to the same `259.5-0ubuntu3.4` user manager.
 A delegated scope with `/bin/true` exited 0 without the deadline.
 Adding only `RuntimeMaxSec=30s` gave `Unknown assignment: RuntimeMaxSec=30s` and exit 1.
@@ -131,7 +164,8 @@ The released shadow met the same refusal during the offline check.
 It made one launcher attempt.
 It named the missing containment and quoted `Unknown assignment: RuntimeMaxSec=1810s`.
 The warning ended with ``a recovery of this run waits for `cargo-shadow acknowledge` ``.
-It used a process group for the remaining work, updated the lock once and exited 0.
+It used a process group for the remaining work,
+updated the lock once and exited 0.
 A process that leaves that group can escape cleanup.
 
 In the two tests that intentionally supply these words,
@@ -148,7 +182,8 @@ Otherwise it quotes the matching line and distinguishes the command's words from
 The first result still stands in both cases.
 
 A fourth failure was in the dash test.
-After dash closed descriptor 3, `ls -l /proc/self/fd` reused it for `/proc/706/fd`.
+After dash closed descriptor 3,
+`ls -l /proc/self/fd` reused it for `/proc/706/fd`.
 The old assertion counted the directory as the pipe.
 That left 11 of 15 passing before the message change and 14 of 15 afterwards.
 The test in `dba039fa15` first detects the deliberately inherited pipe by its kernel link target,
@@ -167,11 +202,14 @@ Across the following runs every selected name has a passing result.
 
 - In Kubernetes 1,283 passed and 193 failed.
   The pod had no delegated scope.
-  Its image also lacked dash, strace and a machine identity.
-- Under the Ubuntu user manager, 163 of 171 scope tests passed.
+  Its image also lacked dash,
+  strace and a machine identity.
+- Under the Ubuntu user manager,
+  163 of 171 scope tests passed.
   The eight others included five needing a C compiler.
 - The workstation passed those eight tests and the other 22 failures from the pod.
-  A disposable home, a private runtime directory and the real user manager supplied the required facilities.
+  A disposable home,
+  a private runtime directory and the real user manager supplied the required facilities.
   The Ubuntu and workstation runs consumed the same archive,
   SHA-256 `7101c59e0b752941ddf5eeb34c574945c78e572e73a009bae1c327c5624a0dc7`.
 

@@ -35,8 +35,10 @@ The crate's own binary was put on `PATH` as `cargo`,
 first,
 with the real cargo behind it,
 and run in shadow mode over a copy of the tree whose `Cargo.lock` no longer satisfied its manifests.
-Correction at 2026-12-13T07:15:07+00:00 by Codex, pending review.
-The excerpt keeps the shadow's warning, which describes a possible lock error.
+Correction at 2026-12-13T07:15:07+00:00 by Codex,
+pending review.
+The excerpt keeps the shadow's warning,
+which describes a possible lock error.
 Issue 6875 records `duplicate key` as the original final Cargo error.
 The failed and successful invocations used different fixtures.
 The [matched rerun][matched-dash] preserves the complete output for the same valid manifest and stale lockfile.
@@ -343,7 +345,8 @@ on two machines.
 not measured:
 no machine of this round was given a limit of 9.
 - Two mark tests failed in the original Ubuntu 26.04 run.
-  Correction at 2026-12-13T07:15:07+00:00 by Codex, pending review.
+  Correction at 2026-12-13T07:15:07+00:00 by Codex,
+  pending review.
   Attributing those failures to the user manager went beyond the evidence.
   The controls themselves can emit both messages.
   Both [Ubuntu managers][matched-dash] accepted the deadline and passed the selected controls.

@@ -1856,7 +1856,8 @@ in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`
   A channel still open after the launcher ended,
   and a channel that could not be made at all,
   is a start that cannot be told:
-  the run keeps the first status, quotes the line and says its source is uncertain.
+  the run keeps the first status,
+  quotes the line and says its source is uncertain.
   Check whether the command changed anything before repeating it.
   Only a confirmed refusal before launch is remembered and used to select the process group.
   Every other failure of a start does what it did,
