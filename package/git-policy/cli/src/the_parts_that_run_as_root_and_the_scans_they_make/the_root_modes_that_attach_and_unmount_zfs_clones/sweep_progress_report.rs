@@ -195,3 +195,7 @@ fn window_state(
         rule.allowance.saturating_sub(window.spent).as_millis()
     );
 }
+
+#[cfg(test)]
+#[path = "sweep_progress_report_tests.rs"]
+mod tests;
