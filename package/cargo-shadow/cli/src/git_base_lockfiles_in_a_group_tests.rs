@@ -14,11 +14,11 @@ use super::{
     repository_whose_catalog_is_below_the_top,
 };
 use crate::constants::LOCKFILE_NAME;
+use crate::git_base::git_base_lockfiles::git_lockfiles_within;
 use crate::git_base::{
     LockBaseRead,
     git_lockfiles_at,
 };
-use crate::git_base::git_base_lockfiles::git_lockfiles_within;
 use crate::test_scratch::probe_test_in_a_child::{
     is_the_child,
     the_same_test_in_a_child,
@@ -112,8 +112,11 @@ fn a_group_that_reaches_its_bound_refuses_every_root_without_retrying_the_stalle
     }
     let root = crate::test_scratch::scratch();
     let program = root.path().join("git");
-    std::fs::write(&program, A_STAND_IN_GIT_THAT_ANSWERS_SHOW_AND_NEVER_ANSWERS_LS_TREE)
-        .expect("write the stand-in");
+    std::fs::write(
+        &program,
+        A_STAND_IN_GIT_THAT_ANSWERS_SHOW_AND_NEVER_ANSWERS_LS_TREE,
+    )
+    .expect("write the stand-in");
     std::fs::set_permissions(
         &program,
         std::os::unix::fs::PermissionsExt::from_mode(0o755),
@@ -124,7 +127,10 @@ fn a_group_that_reaches_its_bound_refuses_every_root_without_retrying_the_stalle
         Duration::from_secs(180),
         &[
             ("PATH", &path),
-            (STAND_IN_FOLDER_VARIABLE, root.path().to_str().expect("stand-in path")),
+            (
+                STAND_IN_FOLDER_VARIABLE,
+                root.path().to_str().expect("stand-in path"),
+            ),
         ],
     );
     assert!(heard.contains("git cat-file --batch"), "{heard}");

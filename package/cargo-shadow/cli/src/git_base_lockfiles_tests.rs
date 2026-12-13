@@ -75,8 +75,13 @@ impl ReadBaseLockfiles for WrongCount {
 fn a_mismatch_between_the_answer_count_and_the_requested_roots_refuses_the_comparison() {
     let roots = ["one", "two"];
     for count in [roots.len() - 1, roots.len() + 1] {
-        let problem = base_lockfile_texts(&WrongCount { count }, &roots)
-            .expect_err("cannot identify the missing or extra reply");
+        let problem = base_lockfile_texts(
+            &WrongCount {
+                count,
+            },
+            &roots,
+        )
+        .expect_err("cannot identify the missing or extra reply");
         assert!(problem.contains("no versions were checked"), "{problem}");
     }
 }

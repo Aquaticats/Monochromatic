@@ -48,7 +48,11 @@ pub(crate) fn git_lockfiles_at(
     root: &Path,
     commit: &str,
 ) -> Box<dyn ReadBaseLockfiles> {
-    return git_lockfiles_within(root, commit, Duration::from_secs(crate::git_refs::GIT_CALL_SECONDS));
+    return git_lockfiles_within(
+        root,
+        commit,
+        Duration::from_secs(crate::git_refs::GIT_CALL_SECONDS),
+    );
 }
 
 /// Share the real deadline path with the stalled-child control.
