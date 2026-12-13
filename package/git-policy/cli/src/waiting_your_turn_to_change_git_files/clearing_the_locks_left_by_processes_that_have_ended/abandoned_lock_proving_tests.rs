@@ -343,6 +343,75 @@ fn looked(
 }
 
 /// What:
+///  Moving a record directory and putting another one at the same path keeps the new files.
+/// Why:
+///  The saved picture tells us about records in the original folder.
+///  A same-named file in another folder could name a live holder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const seen = readHolders(); replaceDirectory(); sweep(seen); expect(replacement.exists()).toBe(true);
+/// ```
+#[test]
+fn a_pass_that_read_a_finished_holder_cannot_remove_a_record_in_a_replacement_folder() {
+    use super::lock_holder_record_reads::RecordedHolders;
+    let (pid, ended) = dead_holder();
+    let contents: String = record_text(&[("child", pid, ended)]);
+    for read in [RecordedHolders::for_cleanup_only, RecordedHolders::read] {
+        let root: PathBuf = a_git_directory("replacement-record-folder");
+        let folder: PathBuf = folder_of(root.as_path());
+        let record: PathBuf = folder.join("record");
+        std::fs::write(&record, contents.as_bytes()).expect("the finished holder's record");
+        let seen: RecordedHolders = read(root.as_path());
+        assert!(seen.proved_gone(pid).is_some());
+        std::fs::rename(&folder, root.join("original")).expect("move the original folder");
+        std::fs::create_dir(&folder).expect("the replacement folder");
+        let replacement = b"new owner of the same file name";
+        std::fs::write(&record, replacement).expect("the new record");
+        seen.sweep(&[]);
+        assert_eq!(
+            std::fs::read(&record).expect("keep the replacement"),
+            replacement
+        );
+        remove(root.as_path());
+    }
+}
+
+/// What:
+///  A symbolic link in place of the record folder cannot supply evidence or select files for cleanup.
+/// Why:
+///  A pass in one repository has no authority over another repository's records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// linkRecords(elsewhere); expect(provedGone(pid)).toBeUndefined(); sweep(); expect(saved).toBe(true);
+/// ```
+#[test]
+fn a_link_to_another_record_folder_supplies_neither_proof_nor_cleanup_names() {
+    use super::lock_holder_record_reads::RecordedHolders;
+    let root: PathBuf = a_git_directory("linked-record-folder");
+    let folder: PathBuf = folder_of(root.as_path());
+    let other: PathBuf = root.join("other");
+    let (pid, ended) = dead_holder();
+    let contents: String = record_text(&[("child", pid, ended)]);
+    let record: PathBuf = other.join("record");
+    std::fs::rename(&folder, &other).expect("save the real folder");
+    std::fs::write(&record, contents.as_bytes()).expect("a record in the other folder");
+    std::os::unix::fs::symlink(&other, &folder).expect("link to the other folder");
+    let proof: RecordedHolders = RecordedHolders::read(root.as_path());
+    assert!(
+        proof.proved_gone(pid).is_none(),
+        "the linked directory proves nothing"
+    );
+    RecordedHolders::for_cleanup_only(root.as_path()).sweep(&[]);
+    assert_eq!(
+        std::fs::read(&record).expect("keep the other record"),
+        contents.as_bytes()
+    );
+    remove(root.as_path());
+}
+
+/// What:
 ///  A cleanup position past an uncomparable record must never help clear a Git lock.
 /// Why:
 ///  The next record for the same PID proves a local writer ended.
