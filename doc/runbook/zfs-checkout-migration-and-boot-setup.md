@@ -4,8 +4,7 @@ Codex verified the [checkout switch and recovery][covered-checkout] in disposabl
 at 2026-12-13T16:48:07+00:00 with the published Git `0.6.1-alpha.97`.
 The workstation still needs a maintenance window.
 The instructions remain open for review.
-The rehearsals started on 2026-11-27 with the `migration` step in
-`package/git-policy/cli/e2e/zfs-step-19-guest.ts`.
+The `migration` step in `package/git-policy/cli/e2e/zfs-step-19-guest.ts` first ran on 2026-11-27.
 
 [covered-checkout]: ../troubleshooting/git-zfs-migration-leaves-the-original-checkout-writable-while-unmounted.md
 
@@ -173,10 +172,16 @@ The [host setup decision][who] records the division of work.
     test ! -e "$stage"
     test ! -L "$stage"
     sudo --non-interactive --validate
-    sudo --non-interactive lsof +D "$checkout" || test "$?" = 1
+    status=0
+    holders=$(sudo --non-interactive lsof +D "$checkout" 2>&1) || status=$?
+    printf '%s\n' "$holders"
+    test "$status" = 1
+    test -z "$holders"
     ```
 
-    Inspect the output.
+    At 2026-12-13T16:52:49+00:00 the guest check stopped for a file held open in the checkout
+    and for a missing directory with a warning.
+    It accepted an empty result after the holder closed.
     Stop for any holder or warning,
     including an unreadable path or a failed privilege check.
     Exit 1 can mean an empty selection or an error.
@@ -272,7 +277,7 @@ The 2026-11-27 rehearsal showed that mounting the copy at the final path hides t
 and trying to create the same dataset again fails.
 On 2026-12-13 a guest service reload also reattached a nested dataset with `canmount=on`.
 Record the nested dataset properties,
-arrange `noauto` as described in **Preserve nested mounts separately**,
+arrange `noauto` as described in **Write the units**,
 detach them and repeat the complete mount inventory before copying.
 Stop unless the checkout and its descendants are free of mounts.
 Restore the original properties on rollback.
@@ -443,7 +448,7 @@ Reload the manager and compare both dependencies with the saved answers.
 
 ```sh
 # doc/runbook/zfs-checkout-migration-and-boot-setup.md
-sudo systemctl daemon-reload
+sudo --non-interactive systemctl daemon-reload
 systemctl show --property=RequiresMountsFor reconcile-git-worktree-clone-mounts.service
 systemctl show --property=BindsTo checkout-propagation.service
 ```
@@ -470,6 +475,11 @@ detach the nested mounts first.
 Keep the copy for recovery.
 The staging path must be unused and empty if it exists.
 Check that `recovery` and the saved paths still name the run's root-only directory on the home dataset.
+If the shell closed,
+restore the path variables from the maintenance record,
+including `original="$recovery/original"` and `identity='%d:%i:%u:%g:%a'`.
+Start with `set -euo pipefail` outside the checkout.
+The initial unmounted-source checks in **Before anything** will refuse a mounted checkout.
 
 ```bash
 # doc/runbook/zfs-checkout-migration-and-boot-setup.md
@@ -522,7 +532,7 @@ The commands assume that account's checkout is at `$HOME/Monochromatic`.
     # doc/runbook/zfs-checkout-migration-and-boot-setup.md
     cd -- "$HOME"
     checkout="$HOME/Monochromatic"
-    sudo umount "$checkout"
+    sudo --non-interactive umount "$checkout"
     ```
 
     Stop on any error.
@@ -533,8 +543,8 @@ The commands assume that account's checkout is at `$HOME/Monochromatic`.
     ```bash
     # doc/runbook/zfs-checkout-migration-and-boot-setup.md
     stat --format='%F %d %i %u %a %n' "$HOME" "$checkout"
-    sudo ls --almost-all "$checkout"
-    sudo lsattr -d "$checkout"
+    sudo --non-interactive ls --almost-all "$checkout"
+    sudo --non-interactive lsattr -d "$checkout"
     ```
 
     Both paths must be directories on the home device and belong to the checkout account.
@@ -550,8 +560,8 @@ The commands assume that account's checkout is at `$HOME/Monochromatic`.
 
     ```bash
     # doc/runbook/zfs-checkout-migration-and-boot-setup.md
-    sudo chattr +i "$checkout"
-    sudo lsattr -d "$checkout"
+    sudo --non-interactive chattr +i "$checkout"
+    sudo --non-interactive lsattr -d "$checkout"
     ```
 
     Expect `i` among the attribute letters.
@@ -650,9 +660,9 @@ while the route is inactive.
 ```bash
 # doc/runbook/zfs-checkout-migration-and-boot-setup.md
 handler=/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets
-sudo install -D --mode=0755 --owner=root --group=root "$bin" "$handler" &&
+sudo --non-interactive install -D --mode=0755 --owner=root --group=root "$bin" "$handler" &&
   cmp "$bin" "$handler" &&
-  sudo ln --symbolic --force "$handler" /etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets
+  sudo --non-interactive ln --symbolic --force "$handler" /etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets
 ```
 
 The wrapper itself runs the root modes.
@@ -682,7 +692,7 @@ Two files carry the route's names for a person and for root:
   written by the wrapper's own mode rather than by hand:
 
     ```bash
-    sudo /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets \
+    sudo --non-interactive /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets \
       monochromatic-git-policy-cli zfs-root record-checkout --checkout /home/user/Monochromatic
     ```
 
@@ -827,7 +837,8 @@ The property read works independently of that repository.
 
 ```bash
 # Check the registered checkout dataset without mounting it or loading a key.
-sudo zfs get -H -o property,value encryptionroot,keystatus,mounted zpcachyos/ROOT/cos/home/monochromatic-git-checkout
+sudo --non-interactive zfs get -H -o property,value encryptionroot,keystatus,mounted \
+  zpcachyos/ROOT/cos/home/monochromatic-git-checkout
 git monochromatic-git-policy-cli doctor
 ```
 
@@ -889,8 +900,8 @@ The parent must exist and any encryption key it passes to the source must be ava
 
 ```bash
 # Check the existing parent and look for the dedicated child and its snapshots.
-sudo zfs list -H -o name,canmount,mountpoint,keystatus zpcachyos/nosnap
-sudo zfs list -H -r -t filesystem,snapshot -o name,mounted zpcachyos/nosnap
+sudo --non-interactive zfs list -H -o name,canmount,mountpoint,keystatus zpcachyos/nosnap
+sudo --non-interactive zfs list -H -r -t filesystem,snapshot -o name,mounted zpcachyos/nosnap
 ```
 
 Leave the parent and its other children alone.
@@ -909,9 +920,9 @@ Also give the probe its own Sanoid section to exclude it from automatic snapshot
 
 ```bash
 # The child inherits encryption from the parent. Neither command mounts it.
-sudo zfs create -o mountpoint=legacy -o canmount=off -o com.sun:auto-snapshot=false \
+sudo --non-interactive zfs create -o mountpoint=legacy -o canmount=off -o com.sun:auto-snapshot=false \
   zpcachyos/nosnap/git-worktree-probe &&
-  sudo zfs snapshot zpcachyos/nosnap/git-worktree-probe@ready
+  sudo --non-interactive zfs snapshot zpcachyos/nosnap/git-worktree-probe@ready
 ```
 
 Both commands should exit successfully without output.
@@ -924,12 +935,12 @@ Keep the source during rollback until its origin and every boot consumer have be
 
 ```bash
 # Read the properties, the exact snapshot and the result of exercising it.
-sudo zfs get -H -o property,value mountpoint,canmount,com.sun:auto-snapshot,keystatus,mounted \
+sudo --non-interactive zfs get -H -o property,value mountpoint,canmount,com.sun:auto-snapshot,keystatus,mounted \
   zpcachyos/nosnap/git-worktree-probe
-sudo zfs list -H -t snapshot -o name zpcachyos/nosnap/git-worktree-probe@ready
-sudo /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets \
+sudo --non-interactive zfs list -H -t snapshot -o name zpcachyos/nosnap/git-worktree-probe@ready
+sudo --non-interactive /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets \
   monochromatic-git-policy-cli zfs-root start-probe
-sudo cat /run/git-worktree-clone-mount-probe/result
+sudo --non-interactive cat /run/git-worktree-clone-mount-probe/result
 ```
 
 Expect `legacy`,
@@ -982,7 +993,7 @@ so the command is the step for a nested dataset the inventory finds,
 and this host has none to run it on:
 
 ```bash
-sudo zfs set canmount=noauto <the nested dataset the inventory found>
+sudo --non-interactive zfs set canmount=noauto <the nested dataset the inventory found>
 ```
 
 One command writes the plan where systemd reads it,
@@ -992,7 +1003,7 @@ through the installed file and as root,
 because it writes inside `/etc/systemd/system`:
 
 ```bash
-sudo /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets \
+sudo --non-interactive /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets \
   monochromatic-git-policy-cli zfs-root write-boot-units --checkout /home/user/Monochromatic
 ```
 
@@ -1012,8 +1023,8 @@ and the one root mode that writes them".
 Load the units and enable the gate:
 
 ```bash
-sudo systemctl daemon-reload
-sudo systemctl enable --now reconcile-git-worktree-clone-mounts.service
+sudo --non-interactive systemctl daemon-reload
+sudo --non-interactive systemctl enable --now reconcile-git-worktree-clone-mounts.service
 store=/var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities
 stat --format='%F %u:%g %a %n' "$store" "$store/.parent"
 ```
@@ -1075,7 +1086,7 @@ read the order and check the startup probe as well as readiness and propagation.
 
 ```bash
 journalctl --boot --unit=reconcile-git-worktree-clone-mounts.service --unit=checkout-propagation.service
-sudo cat /run/git-worktree-clone-mount-probe/result
+sudo --non-interactive cat /run/git-worktree-clone-mount-probe/result
 cat /run/git-worktree-clone-mount-readiness/result
 cat /run/git-worktree-clone-mount-propagation/result
 ```
@@ -1096,7 +1107,12 @@ The [registry check][offline-clone] shows how to distinguish them and how to rec
 
 [offline-clone]: ../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md
 
-## What is still owed before this page is final
+## Deployment checks and guest evidence
+
+The [empty directory and rollback test][covered-checkout] at 2026-12-13T16:53:19+00:00
+used a separate account on an encrypted home dataset.
+Its checks replace the old test that ran Git in the exposed original directory.
+On the workstation the owner still chooses a maintenance window and any reboot.
 
 Codex repeated the migration and rollback on 2026-12-11T20:23:48-05:00.
 The migrated checkout passed the pool,
@@ -1166,7 +1182,7 @@ What the boot arms showed:
   Its line `STEP19-BOOT clone-attached=…` follows a boot that read `expect=healthy`,
   and there the gate attached the idle clone at the slot the driver named.
 
-Still owed:
+### Remaining checks on the workstation
 
 - The propagation step (`checkout_propagation`) is built,
   and it is called at the head of `boot-reconcile` and of the default sweep

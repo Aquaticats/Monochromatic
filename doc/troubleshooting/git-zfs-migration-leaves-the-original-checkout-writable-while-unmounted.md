@@ -86,6 +86,35 @@ The fixture and checks live in `package/git-policy/cli/e2e/step-19-guest-arms/`.
 Read `migration.ts`,
 `migration-checkout-switch.ts` and `migration-unmounted-entry.ts` together.
 
+## Check the written commands as the checkout account
+
+At 2026-12-13T16:53:19+00:00 Codex exercised the runbook's copy,
+switch and rollback commands in an offline guest with a dedicated account.
+The fixture used its own paths and pool name.
+The encrypted home had `acltype=posix`,
+`xattr=sa`,
+`normalization=formD` and `compression=zstd-3`.
+The ordinary account ran Git and used noninteractive sudo for the privileged steps.
+The tree included a hard link,
+an access entry for another user,
+ignored bytes and edits in both worktrees.
+
+- An open file and a nonexistent target each stopped the holder check.
+  Closing the file allowed a silent result for the real checkout.
+- Changing ignored bytes while preserving the length and timestamp gave `>fc........ .ignored`.
+  A second file in the destination gave `*deleting   .git/.copy-only` in the dry run.
+  Reading it after the check proved it was still present.
+  Restoring both inputs cleared the report.
+- The mounted copy preserved the hard link and the other account's access.
+  Rollback returned the original directory and linked files with their original inode numbers.
+  The edit made on the copy survived.
+  A write to its read-only mount failed with `Read-only file system`.
+  The home snapshot remained.
+- At 2026-12-13T16:54:10+00:00 the complete migration driver also passed with the stricter holder check.
+
+The account test stopped at rollback.
+The separate migration driver exercised the guest's boot configuration.
+
 ## Verified recovery
 
 Keep the original in a root-only directory on the same dataset.
