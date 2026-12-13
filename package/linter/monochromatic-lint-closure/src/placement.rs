@@ -190,9 +190,9 @@ fn function_definition<'tcx>(
     let TyKind::FnDef(definition, _) = callee_type.kind() else {
         return None;
     };
-    let kind: DefKind = cx.tcx.def_kind(definition);
+    let kind: DefKind = cx.tcx.def_kind(*definition);
     if matches!(kind, DefKind::Fn | DefKind::AssocFn) {
-        return Some(definition);
+        return Some(*definition);
     }
     return None;
 }
