@@ -5155,4 +5155,12 @@ installed the local file as root with mode `0644`,
 ran `apparmor_parser --skip-kernel-load --skip-cache`,
 then `apparmor_parser --replace --write-cache --skip-read-cache` on the parent profile.
 Each name appeared with `(enforce)` in `/sys/kernel/security/apparmor/profiles`.
-The Git include needs restoring from the saved bytes when the container is retired.
+At 2026-12-13T05:55:32+00:00 Codex stopped the rootless container and checked that Podman had removed it.
+After comparing the entire active Git include with the test copy,
+Codex restored its saved contents,
+checked the parser and reloaded the parent profile.
+The restored file matched the saved 12,044 bytes,
+was root owned with mode `0644` and appeared as `git (enforce)`.
+The Git wrapper then reported `0.6.1-alpha.90` and read the checkout status.
+The disposable checkout permissions are gone.
+The journal and container metadata reader rules remain.
