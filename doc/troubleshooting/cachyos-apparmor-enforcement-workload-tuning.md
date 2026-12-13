@@ -412,16 +412,13 @@ own evidence.
 
 After the proc repair,
 Git LFS produced an owner-matched `/proc/<pid>/mountinfo` denial.
-It also
-requested execution of this repository's own cached
+It also requested execution of this repository's cached build
 `.cache/wrapper-built-by-cargo-from-main-ee0cf2268b-2026-11-22/monochromatic-git-policy-cli`.
 At the time the active `git` command resolved through this exact owner-managed wrapper.
+Only that binary received inherit-exec permission.
 The grants were retired on 2026-12-13T03:08:29+00:00.
-Only that binary received
-inherit-exec permission;
-a rebuilt wrapper needs a new review,
-and third-party build output gets no
-general grant.
+A rebuilt wrapper needs a new review.
+Third-party build output gets no general grant.
 
 One read this profile does not grant,
 and the reading a round took instead of a new rule,
