@@ -211,3 +211,7 @@ pub(crate) fn base_lockfile_texts(
     }
     return Ok(texts);
 }
+
+#[cfg(test)]
+#[path = "git_base_lockfiles_tests.rs"]
+mod git_base_lockfiles_tests;
