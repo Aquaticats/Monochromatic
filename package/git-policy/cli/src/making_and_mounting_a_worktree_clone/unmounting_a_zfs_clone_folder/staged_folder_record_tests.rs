@@ -209,3 +209,42 @@ fn an_absent_record_is_nothing() {
         std::fs::File::open(root.as_path()).expect("the fixture folder opens");
     assert_eq!(read_record_text(&cache, guid()), Ok(None));
 }
+
+/// A completed duplicate from an old boot is safe to retire. A different
+/// request, a partial write and this boot's pending writer are not.
+#[test]
+fn temporary_recovery_proves_the_writer_and_the_same_old_record() {
+    use super::super::staging_calls_the_handles::BOOT_ID_PATH;
+    use super::{
+        matching_temporary,
+        names,
+    };
+    let root=crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("staging-record-interrupted-boot");
+    std::fs::create_dir_all(&root).expect("the cache");
+    let cache = std::fs::File::open(&root).expect("the held cache");
+    let (temporary, final_name) = names(guid());
+    let pending = root.join(temporary);
+    let published = root.join(final_name);
+    let writer = rustix::process::geteuid().as_raw();
+    let check = || return matching_temporary(&cache, guid(), writer);
+    write_record(&cache, &record()).expect("the older boot's record");
+    assert_eq!(check(), Ok(false));
+    std::fs::copy(&published, &pending).expect("the matching temporary file");
+    assert_eq!(check(), Ok(true));
+    assert!(matching_temporary(&cache, guid(), writer.wrapping_add(1)).is_err());
+    std::fs::write(&pending, b"partial").expect("a partial replacement");
+    assert!(check().is_err());
+    let mut current = record();
+    current.boot = std::fs::read_to_string(BOOT_ID_PATH)
+        .expect("the current boot")
+        .trim()
+        .to_owned();
+    write_record(&cache, &current).expect("the new attempt");
+    std::fs::copy(&published, &pending).expect("a temporary file on the same boot");
+    assert!(check().is_err());
+    std::fs::remove_file(&pending).expect("remove only the fixture copy");
+    std::os::unix::fs::symlink(&published, &pending)
+        .expect("a link cannot prove a second owned file");
+    assert!(check().is_err());
+    assert!(pending.is_symlink());
+}

@@ -295,6 +295,19 @@ fn clean_after_evidence(
     if let Err(reason) = prove(&claim) {
         return kept("record", reason);
     }
+    // The handler writes as root. An unproved temporary entry must not
+    // lose the claim or the published record needed to interpret it.
+    let check_pending = || {
+        return super::staged_folder_record::matching_temporary(
+            request.cache,
+            request.guid,
+            libc::uid_t::MIN,
+        );
+    };
+    let pending = match check_pending() {
+        Ok(stands) => stands,
+        Err(said) => return kept("temporary-record", said),
+    };
     if let Some(refusal) = recheck_the_staging_names(request, &claim, name.as_str()) {
         return refusal;
     }
@@ -309,6 +322,29 @@ fn clean_after_evidence(
                 "`rmdir` of {name} refused: {error}. The folder and its record are kept and reported."
             ),
         );
+    }
+    if pending {
+        // Reopen after rmdir. A replacement is not the file we checked.
+        match check_pending() {
+            Ok(false) => {}
+            Err(said) => {
+                return kept(
+                    "temporary-record",
+                    format!("The empty folder {name} was removed. {said}"),
+                );
+            }
+            Ok(true) => {
+                let temp = staging_temporary_name(request.guid);
+                if let Err(error) = remove_at(request.cache, std::ffi::OsStr::new(&temp), false) {
+                    return kept(
+                        "temporary-record",
+                        format!(
+                            "The empty folder {name} was removed but {temp} could not be unlinked ({error}). Keep the claim and check cache permissions"
+                        ),
+                    );
+                }
+            }
+        }
     }
     let record_name = OsString::from(staging_record_name(request.guid));
     if let Err(error) = remove_at(request.cache, record_name.as_os_str(), false) {

@@ -38,6 +38,48 @@ use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
 /// See "The staged-folder record" in `doc/planning/cli-git-zfs-staging-under-cache-design.md`.
 const STAGED_RECORD_MODE: u32 = 0o644;
 
+/// A reboot can leave the handler's temporary name beside an already
+/// settled record. Only unlink a complete copy proved to be from the same
+/// older boot. An unfinished write, another attempt and an active writer
+/// all keep the evidence. The caller separately checks the claim and folder.
+pub(super) fn matching_temporary(
+    cache: &std::fs::File,
+    guid: DatasetGuid,
+    writer: u32,
+) -> Result<bool, String> {
+    use super::staged_folder_record_text::record_from_text;
+    use super::staging_calls_the_handles::{BOOT_ID_PATH,is_boot_id};
+    use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
+    let (pending, final_name) = names(guid);
+    let Some(text) =
+        read_named_record(cache, pending, Some(writer)).map_err(|error| return error.message())?
+    else {
+        return Ok(false);
+    };
+    let published = read_named_record(cache, final_name, Some(writer))
+        .map_err(|error| return error.message())?;
+    if published.as_deref() != Some(text.as_str()) {
+        return Err(format!(
+            "{} differs from the published record. Keep both until the unfinished write can be checked",
+            staging_temporary_name(guid)
+        ));
+    }
+    let record = record_from_text(&text, guid).map_err(|error| return error.message())?;
+    let boot = read_plain_text(std::path::Path::new(BOOT_ID_PATH)).map_err(|error| {
+        return format!(
+            "could not read the boot ID for {} ({error})",
+            staging_temporary_name(guid)
+        );
+    })?;
+    if !is_boot_id(boot.trim()) || !is_boot_id(&record.boot) || boot.trim() == record.boot {
+        return Err(format!(
+            "{} may belong to a writer on this boot. Leave the staging files in place and check the handler",
+            staging_temporary_name(guid)
+        ));
+    }
+    return Ok(true);
+}
+
 /// The names a record is written under.
 fn names(guid: DatasetGuid) -> (OsString, OsString) {
     return (
@@ -152,7 +194,16 @@ pub(super) fn read_record_from(
     guid: DatasetGuid,
     writer: Option<u32>,
 ) -> Result<Option<String>, StagedFolderRefusal> {
-    let name: OsString = OsString::from(staging_record_name(guid));
+    return read_named_record(cache, OsString::from(staging_record_name(guid)), writer);
+}
+
+/// Both the final and the in-progress record require the same trusted
+/// writer, file kind, link count, permissions and byte limit.
+fn read_named_record(
+    cache: &std::fs::File,
+    name: OsString,
+    writer: Option<u32>,
+) -> Result<Option<String>, StagedFolderRefusal> {
     let file: std::fs::File =
         match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_file_at(cache, name.as_os_str()) {
             Ok(file) => file,
