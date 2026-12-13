@@ -255,7 +255,7 @@ impl GitRunFailure {
                 return format!(
                     "Check that the file exists and is executable with `ls -l {}`. \
                      If Git moved or was upgraded, repair the path or reinstall Git or the wrapper.",
-                    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(real_git.as_os_str().as_encoded_bytes())
+                    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(real_git.as_os_str().as_encoded_bytes())
                 );
             }
             _ => "Check the system error and correct its cause before trying again.",

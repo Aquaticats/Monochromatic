@@ -285,16 +285,6 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "a-folder-the-layout-rule-closes",
     ),
     (
-        "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_one_git_command_does_the_endings_a_running_command_becomes.rs",
-        2,
-        "an-option-or-its-value",
-    ),
-    (
-        "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/entry_run_forwarded_actions.rs",
-        1,
-        "an-option-or-its-value",
-    ),
-    (
         "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/entry_zfs_slot_commands.rs",
         4,
         "the-words-of-a-command",
