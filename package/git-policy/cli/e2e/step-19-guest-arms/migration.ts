@@ -66,6 +66,10 @@ import {
   restoreBootPlan,
   saveBootPlan,
 } from './migration-boot-plan.ts';
+import {
+  restoreTheOriginal,
+  switchToTheCopy,
+} from './migration-checkout-switch.ts';
 import { theUnmountedEntryStep, } from './migration-unmounted-entry.ts';
 import {
   migrationCheckout,
@@ -294,7 +298,8 @@ const steps: readonly MigrationStep[] = [
     name: 'create-the-datasets',
     section: 'Create the two datasets',
     commands: [
-      `zfs create -o mountpoint=${migrationStaging} -o snapdir=disabled ${migrationCheckoutDataset}`,
+      `zfs create -o canmount=noauto -o mountpoint=${migrationStaging} -o snapdir=disabled ${migrationCheckoutDataset}`,
+      `zfs mount ${migrationCheckoutDataset}`,
       `zfs create -o mountpoint=legacy -o canmount=off -o setuid=off -o devices=off -o snapdir=disabled ${migrationHomeDataset}/monochromatic-git-worktree-clone-datasets`,
       `zfs get -H -o property,value,source snapdir ${migrationCheckoutDataset} ${migrationHomeDataset}/monochromatic-git-worktree-clone-datasets`,
     ],
@@ -312,22 +317,20 @@ const steps: readonly MigrationStep[] = [
     name: 'verify-before-the-switch',
     section: 'Verify before the switch',
     commands: [
-      `git -C ${migrationCheckout} status --porcelain=v1 --untracked-files=all --ignored=matching > /root/step19-migration-source-status.txt`,
-      `git -C ${migrationStaging} status --porcelain=v1 --untracked-files=all --ignored=matching > /root/step19-migration-copy-status.txt`,
+      // An unchanged Git status cannot detect different bytes in an ignored file.
+      `rsync --archive --hard-links --acls --xattrs --numeric-ids --one-file-system --sparse --dry-run --checksum --itemize-changes --delete ${migrationCheckout}/ ${migrationStaging}/ > /root/step19-migration-differences.txt`,
+      'test ! -s /root/step19-migration-differences.txt',
+      `git --no-optional-locks -C ${migrationCheckout} status --porcelain=v1 --untracked-files=all --ignored=matching > /root/step19-migration-source-status.txt`,
+      `git --no-optional-locks -C ${migrationStaging} status --porcelain=v1 --untracked-files=all --ignored=matching > /root/step19-migration-copy-status.txt`,
       'diff --unified /root/step19-migration-source-status.txt /root/step19-migration-copy-status.txt',
       `git -C ${migrationStaging} fsck --no-progress --connectivity-only`,
       `git -C ${migrationCheckout} worktree list --porcelain > /root/step19-migration-source-worktrees.txt`,
       `git -C ${migrationStaging} worktree list --porcelain > /root/step19-migration-copy-worktrees.txt`,
-      // The source's list names the checkout path and the copy's names the staging folder, so the source's own copy of
-      // it is rewritten before the two are compared.
-      // The copy's `worktree list` reports the *source's* paths, because Git's
-      // registration for a linked worktree travels with the copy;
-      // so the two lists are compared by their HEADs and branch lines,
-      // and the registration's own path is printed as the fact it is.
-      `grep --invert-match "^worktree " /root/step19-migration-source-worktrees.txt > /root/step19-migration-source-worktree-heads.txt`,
-      `grep --invert-match "^worktree " /root/step19-migration-copy-worktrees.txt > /root/step19-migration-copy-worktree-heads.txt`,
-      'diff --unified /root/step19-migration-source-worktree-heads.txt /root/step19-migration-copy-worktree-heads.txt',
-      `cat /mnt/checkout-migration/.git/worktrees/linked/gitdir`,
+      // Only the first entry names the staging directory. All linked worktrees still name their original paths.
+      `sed '1s|^worktree ${migrationStaging}$|worktree ${migrationCheckout}|' /root/step19-migration-copy-worktrees.txt > /root/step19-renamed-worktrees.txt`,
+      'diff --unified /root/step19-migration-source-worktrees.txt /root/step19-renamed-worktrees.txt',
+      `cmp ${migrationCheckout}/.claude/worktrees/linked/.git ${migrationStaging}/.claude/worktrees/linked/.git`,
+      `cmp ${migrationCheckout}/.git/worktrees/linked/gitdir ${migrationStaging}/.git/worktrees/linked/gitdir`,
       'echo "STEP19-MIGRATION registration-names-the-source-path=true"',
 
       'echo "STEP19-MIGRATION verified=status-worktrees-and-fsck"',
@@ -336,31 +339,8 @@ const steps: readonly MigrationStep[] = [
   {
     name: 'switch-the-mounts',
     section: 'Switch the mounts at the same path',
-    commands: [
-      // The tree being replaced is a folder on the home dataset, not a mount of its own, so there is nothing to unmount
-      // here: the page's `umount` line answers "not mounted" and stops a run under `set -e`.
-      `zfs unmount ${migrationNested} || true`,
-      `zfs set mountpoint=${migrationCheckout} ${migrationCheckoutDataset}`,
-      // `zfs set mountpoint=` on a mounted dataset mounts it at the new path itself, so the page's own `zfs mount` here
-      // answers `filesystem already mounted`; it stays for the case where the dataset was unmounted first.
-      `zfs mount ${migrationCheckoutDataset} || true`,
-      `mount --make-rprivate ${migrationCheckout}`,
-      `findmnt --target ${migrationCheckout}`,
-      `test -f ${migrationCheckout}/.git/HEAD`,
-      'echo "STEP19-MIGRATION switched=yes"',
-    ],
-  },
-  {
-    name: 'protect-the-covered-entry',
-    section: 'Protect the covered entry',
-    commands: [
-      `zfs unmount ${migrationCheckout}`,
-      `chattr +i ${migrationCheckout}`,
-      `lsattr -d ${migrationCheckout}`,
-      `zfs mount ${migrationCheckoutDataset}`,
-      `mount --make-rprivate ${migrationCheckout}`,
-      'echo "STEP19-MIGRATION protected=yes"',
-    ],
+    commands: switchToTheCopy,
+    markers: ['STEP19-MIGRATION protected=yes', 'STEP19-MIGRATION switched=yes',],
   },
   {
     name: 'the-route-s-root-owned-files',
@@ -411,21 +391,15 @@ const steps: readonly MigrationStep[] = [
     commands: [
       ...restoreBootPlan,
       ...requireLoadedCheckout(checkoutPath,),
-      `zfs unmount ${migrationCheckout}`,
-      `zfs set mountpoint=${migrationStaging} ${migrationCheckoutDataset}`,
-      `zfs destroy ${migrationCheckoutDataset}`,
-      // The page's `zfs mount <home dataset>` line answers "filesystem already mounted": the home dataset was never
-      // unmounted, and the tree the migration moved is a folder on it.
-      `test -f ${migrationCheckout}/.git/HEAD`,
-      `git -C ${migrationCheckout} status --porcelain=v1 --untracked-files=all --ignored=matching | diff --unified /root/step19-migration-source-status.txt -`,
-      `lsattr -d ${migrationCheckout}`,
-      `chattr -i ${migrationCheckout}`,
-      `lsattr -d ${migrationCheckout}`,
+      ...restoreTheOriginal,
       `zfs list -H -o name -r ${migrationPool}`,
       ...requireLoadedCheckout(checkoutPath,),
       'echo "STEP19-MIGRATION rolled-back=yes"',
     ],
-    markers: ['STEP19-MIGRATION rolled-back=yes',],
+    markers: [
+      'STEP19-MIGRATION restored=original-and-linked-worktree preserved=copy-and-nested-dataset',
+      'STEP19-MIGRATION rolled-back=yes',
+    ],
   },
 ];
 
@@ -616,6 +590,10 @@ export async function layOutTheDisposableHome({
       `git -C ${migrationCheckout} add tracked.txt`,
       `git -C ${migrationCheckout} -c user.name=step19 -c user.email=step19@example.invalid commit --quiet -m 'the tree the migration moves'`,
       `git -C ${migrationCheckout} worktree add --quiet --detach .claude/worktrees/linked`,
+      `printf '/.ignored-local\\n' >> ${migrationCheckout}/.git/info/exclude`,
+      `printf 'ignored local copy\\n' > ${migrationCheckout}/.ignored-local`,
+      `printf 'uncommitted edit\\n' >> ${migrationCheckout}/tracked.txt`,
+      `printf 'linked edit\\n' >> ${migrationCheckout}/.claude/worktrees/linked/tracked.txt`,
       // Reloading the boot plan can start zfs-mount.service between layout and inventory.
       // Only an explicit mount should bring this fixture back after the initial unmount.
       `zfs create -o canmount=noauto -o mountpoint=${theNestedMountPath} ${migrationNested}`,

@@ -24,6 +24,7 @@ import {
   migrationCheckoutDataset,
   migrationHomePath,
 } from './migration-layout-names.ts';
+import { requireTheEmptyDirectory, } from './migration-checkout-switch.ts';
 
 //region The words this step prints
 
@@ -179,9 +180,7 @@ export function theUnmountedEntryStep(): {
       `ln --symbolic --force ${installedProgram} ${theWrapperPath}`,
       `zfs unmount ${migrationCheckout}`,
       `findmnt --target ${migrationCheckout}`,
-      `test -d ${migrationCheckout} && test ! -L ${migrationCheckout} || exit 1`,
-      `contents=$(find ${migrationCheckout} -mindepth 1 -maxdepth 1 -printf x -quit)`,
-      'test -z "$contents"',
+      ...requireTheEmptyDirectory,
       `echo "${readingMarker} empty-while-unmounted=${migrationCheckout}"`,
       `lsattr -d ${migrationCheckout}`,
       ...planted,
