@@ -19,6 +19,7 @@
 //! const boot = readText(BOOT_ID_PATH); // this boot's identifier
 //! ```
 
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 use std::ffi::OsString;
 use std::os::fd::AsRawFd;
 
@@ -84,7 +85,7 @@ pub(super) fn mount_namespace_pair() -> std::io::Result<(u64, u64)> {
     )?;
     let device: u64 = namespace_device(&held)?;
     let path = std::path::Path::new("/proc/self/fdinfo").join(held.as_raw_fd().to_string());
-    let details: String = std::fs::read_to_string(path)?;
+    let details: String = read_plain_text(&path)?;
     let inode: u64 = descriptor_inode(&details)?;
     return Ok((device, inode));
 }
