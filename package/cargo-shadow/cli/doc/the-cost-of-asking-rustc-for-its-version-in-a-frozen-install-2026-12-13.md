@@ -138,5 +138,29 @@ an existing target directory or a directory it cannot create.
 A changed toolchain or an ineligible root can still cause another compiler probe.
 The result here is specific to this command and these roots.
 
+## Checking the workstation's directory setting at 2026-12-13T16:14:53+00:00
+
+The workstation sets `build.build-dir` under Cargo home using `{workspace-path-hash}`.
+Codex checked the origin with `cargo config get build.build-dir --show-origin -Zunstable-options`.
+The sandbox let that configuration apply and mounted an empty disposable folder over the configured build tree.
+The first check on the grouped reader created no fingerprint files.
+A direct trace showed Cargo opening `.rustc_info.json` for writing and getting `ENOENT`.
+The parent folder for the workspace did not exist.
+Tracing the candidate found 44 such folders and 132 compiler calls.
+The candidate honored the setting even though it cost those probes.
+
+Codex created just the directories named by Cargo inside the disposable mount.
+The grouped reader then filled 44 cache files.
+The same six orders as the cold comparison gave the following results.
+
+- The repeat used 1.0080 of elapsed time (0.9614 to 1.0512) and 0.9998 of CPU time (0.9744 to 1.0352).
+- The candidate used 0.9804 of elapsed time (0.9651 to 1.0187) and 0.9841 of CPU time (0.9734 to 1.0134).
+
+The timings overlap the variation of the identical binary.
+There is no demonstrated warm speedup.
+Every fingerprint kept its contents and modification time,
+and all 18 commands matched the expected output and 44 verification records.
+The configuration file and lockfiles kept their checksums.
+
 [invalid]:
   ../../../../doc/troubleshooting/cargo-shadow-reports-a-configuration-failure-as-stale-lockfiles.md
