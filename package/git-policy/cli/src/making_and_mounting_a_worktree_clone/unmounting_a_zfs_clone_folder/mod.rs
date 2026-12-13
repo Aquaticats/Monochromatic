@@ -70,6 +70,8 @@
 //! - `staging_claim_text.rs`
 //! - `staging_claim_file.rs`
 //! - `staging_claim_preparation.rs` holds a private claim before an unmount intent is sent.
+//! - `staging_release_proof.rs` matches the root record and the unmount request.
+//! - `staging_claim_sweep.rs` checks the repository's own claims after a removal.
 //! - `unmount_checks.rs`:
 //!   The identity comparisons the unmount makes before any move:
 //!   the reopened slot's mount id,
@@ -238,6 +240,9 @@ pub(crate) mod staging_claim_preparation;
 
 /// Match a claimed folder with its root record, boot, namespace and unmount answer.
 pub(crate) mod staging_release_proof;
+
+/// Settle only the repository's claims, at the end of a bound removal.
+pub(crate) mod staging_claim_sweep;
 
 /// A recording implementation of the calls,
 /// never in the release build.

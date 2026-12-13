@@ -75,6 +75,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::request_budget::the_removals_request_budget;
 use monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice;
 use std::path::Path;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim_sweep::report_staging_after_removal;
 
 /// The status a removal that finished ends in,
 /// because the worktree is gone.
@@ -226,13 +227,15 @@ pub fn complete_the_bound_clones_removal(
         force,
         forced_arm,
     };
-    return match complete_the_removal(&input) {
+    let mut answer = match complete_the_removal(&input) {
         Ok(done) => TheRemovalAnswer {
             lines: done.text(),
             code: REMOVED_EXIT_CODE,
         },
         Err(stop) => the_answer_of_a_stop(stop),
     };
+    report_staging_after_removal(common_dir, recorded.clone_guid, &mut answer.lines);
+    return answer;
 }
 
 /// What:

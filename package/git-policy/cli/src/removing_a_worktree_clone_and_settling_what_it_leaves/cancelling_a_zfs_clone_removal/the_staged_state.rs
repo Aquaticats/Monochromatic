@@ -11,9 +11,9 @@
 //!  its "The act" and "Staging" sections).
 //!  The removal's own cleanup is step 9's:
 //!  a folder that holds anything or carries a mount is kept and reported,
-//!  the claim must name this clone and a dead owner,
+//!  the claim must name this clone and an ended command or this removing command,
 //!  and the folder's identity must match the claim's,
-//!  so this module judges nothing itself and only decides whether there is anything to settle at
+//!  so this module only decides whether there is any staging evidence.
 //!  A reversal overwrites the unmount receipt with a mount receipt. Preserve the
 //!  unmount answer while requesting the new mount and use it only after the
 //!  returned mount and the original claim have both been verified.
