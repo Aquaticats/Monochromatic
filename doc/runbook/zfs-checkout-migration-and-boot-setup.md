@@ -373,28 +373,73 @@ so the project decided an ordinary checkout mountpoint plus an immutable covered
 still allowed ordinary mounting,
 and survived a reboot with a manual import and key load).
 
-Unmount the checkout,
-set the flag on the entry the home underlay holds,
-and verify:
+Use the installation's maintenance window.
+Stop processes using the checkout and arrange for nested mounts to be down first.
+Work outside the tree as the account that owns the checkout.
+The commands assume that account's checkout is at `$HOME/Monochromatic`.
 
-```bash
-sudo umount /home/user/Monochromatic
-sudo chattr +i /home/user/Monochromatic
-sudo lsattr -d /home/user/Monochromatic
-```
+1.  Unmount the checkout during setup.
 
-Expect the flag in the output (`----i---------`).
-Verify again after every reimport,
-restore or rollback,
-never only here,
-and verify it while the checkout is unmounted:
-a mounted checkout makes the path another filesystem,
-and the flag read there is the dataset's,
-not the underlay's.
-The wrapper's `checkout_underlay_entry` verdict does this read in code and names the difference;
-`doctor` prints it as the `boot-protection` line of its `zfs route` section,
-which reads the entry at the checkout path and compares it with the account the folder above the checkout is on,
-a read the gather hands the check since `c0f49c2575` (merged 2026-12-06T10:19:46-05:00).
+    ```bash
+    # doc/runbook/zfs-checkout-migration-and-boot-setup.md
+    cd -- "$HOME"
+    checkout="$HOME/Monochromatic"
+    sudo umount "$checkout"
+    ```
+
+    Stop on any error.
+    The empty directory on the home dataset should now be visible.
+
+2.  Inspect the directory before changing any attribute.
+
+    ```bash
+    # doc/runbook/zfs-checkout-migration-and-boot-setup.md
+    stat --format='%F %d %i %u %a %n' "$HOME" "$checkout"
+    sudo ls --almost-all "$checkout"
+    sudo lsattr -d "$checkout"
+    ```
+
+    Both paths must be directories on the home device and belong to the checkout account.
+    Compare the inodes and permissions with the saved setup record.
+    The listing of the checkout path must be empty.
+    A different device,
+    a symbolic link,
+    unexpected contents or an unproved identity means stop and check the migration records.
+    A device match alone cannot rule out another bind of the same filesystem.
+
+3.  If the entry is correct and the flag is absent,
+    set it and check it again.
+
+    ```bash
+    # doc/runbook/zfs-checkout-migration-and-boot-setup.md
+    sudo chattr +i "$checkout"
+    sudo lsattr -d "$checkout"
+    ```
+
+    Expect `i` among the attribute letters.
+    The other letters depend on the filesystem.
+    If the operation fails or the flag is absent,
+    keep the checkout unmounted and resolve the failure before enabling automatic mounting.
+
+4.  If another Git repository on ZFS is available,
+    run `git monochromatic-git-policy-cli doctor` from that repository while the checkout is still unmounted.
+    Check the installed configuration names this checkout.
+    Expect `zfs: boot-protection: pass` and a separate `checkout-mount` finding.
+    The checkout path is empty at this point.
+    Running Git inside it fails to find a repository.
+    A repository on ext4 did not print the ZFS section in the [guest check][covered-entry].
+
+Check again before mounting after a reimport,
+restore or rollback.
+A rollback to a snapshot taken before the flag was set can remove it.
+Once mounted,
+the checkout hides the entry.
+A `boot-protection: finding: mount` then describes the limit of that read.
+A successful boot or clone attachment cannot prove the hidden flag.
+Use the migration rollback procedure if setup must be undone.
+Never clear the flag on a mounted checkout.
+
+[covered-entry]: ../troubleshooting/git-doctor-mistakes-a-mounted-checkout-for-proof-of-boot-protection.md
 
 ## The key provider the boot needs
 

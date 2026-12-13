@@ -25,7 +25,7 @@ came from `the_dataset_the_checkout_sits_on/underlay_entry_verdict.rs:72`.
 The guest used the installed `zfs-mount.service` and a separate import and key provider.
 A normal mount covers the directory before the Git gate runs.
 The sweep needs that mount to reach the worktrees.
-The match in `sweep_covered_entry.rs:123` under
+The match in `sweep_covered_entry.rs:130` under
 `package/git-policy/cli/src/the_parts_that_run_as_root_and_the_scans_they_make/`
 in `the_root_modes_that_attach_and_unmount_zfs_clones/` admits the mounted result.
 
