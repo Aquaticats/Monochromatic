@@ -21,17 +21,9 @@
 //!  this device decides how many passes run and who runs them,
 //!  never what a pass reads or writes,
 //!  which is why one closure is the whole of its dependency on the sweep.
-//!  The steps the design gives a taker that this file does not run are the
-//!  ones whose records are plan step 22's:
-//!  the budget read and the charge of a pass's own duration,
-//!  because the design puts `pass-budget` and its number in that step
-//!  (V12's first option,
-//!  "17.
-//! The merge device is built in step 19,
-//! the budget's number set in step
-//!  22").
-//!  The budget decision belongs between the claim and the mark's removal,
-//!  and a wiring round that lands step 22 inserts it there.
+//!  Only a holder reads the budget before removing the mark.
+//!  It charges each completed pass before releasing the claim.
+//!  A hold saves the mark and never supplies its own extra pass.
 //!  Everything the device could not read is a line its answer carries and never
 //!  a refusal (V7's first option),
 //! because the per-slot claim is what keeps two
@@ -42,6 +34,7 @@
 //! const answer = runAMergePass(folder, () => sweep()); // { line, refused }
 //! ```
 
+use super::pass_budget::{Admission,PassBudget};
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::merge_lines::{
     claim_not_released_line,
     device_unreadable_line,
@@ -93,7 +86,27 @@ pub fn run_a_merge_pass<F>(
 where
     F: FnMut() -> Result<String, String>,
 {
-    return run_a_merge_pass_seamed(folder, pass, &mut no_call, &mut no_call);
+    return run_for_event(folder, None, pass);
+}
+
+/// What:
+///  Run a delivery with the cost rule chosen for this build.
+/// Why:
+///  A build without a threshold is also the control for the measurement.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = runForEvent(folder, budget, enumerate);
+/// ```
+pub(crate) fn run_for_event<F>(
+    folder: &SweepsFolder,
+    budget: Option<&PassBudget<'_>>,
+    pass: F,
+) -> Result<String, String>
+where
+    F: FnMut() -> Result<String, String>,
+{
+    return run_with_a_claim(folder, budget, pass, &mut no_call, &mut no_call);
 }
 
 /// The call a taker makes where no seam was asked for:
@@ -119,6 +132,26 @@ fn no_call() {}
 /// ```
 pub fn run_a_merge_pass_seamed<F>(
     folder: &SweepsFolder,
+    pass: F,
+    after_the_first_attempt: &mut dyn FnMut(),
+    after_the_first_pass_release: &mut dyn FnMut(),
+) -> Result<String, String>
+where
+    F: FnMut() -> Result<String, String>,
+{
+    return run_with_a_claim(
+        folder,
+        None,
+        pass,
+        after_the_first_attempt,
+        after_the_first_pass_release,
+    );
+}
+
+/// The run claim encloses both the admission decision and the charge.
+fn run_with_a_claim<F>(
+    folder: &SweepsFolder,
+    budget: Option<&PassBudget<'_>>,
     mut pass: F,
     after_the_first_attempt: &mut dyn FnMut(),
     after_the_first_pass_release: &mut dyn FnMut(),
@@ -157,7 +190,9 @@ where
             }
         }
     };
-    let first: Result<String, String> = run_the_pass(folder, claim, &mut pass, &mut lines);
+    let Some(first) = run_the_pass(folder, budget, claim, &mut pass, &mut lines) else {
+        return Err(every_line(lines, String::new()));
+    };
     after_the_first_pass_release();
     let reading: MarkReading = the_mark_is_there(folder);
     if let MarkReading::Unreadable {
@@ -169,7 +204,7 @@ where
     if !reading.asks_for_a_pass() {
         return answered(lines, first);
     }
-    return one_more_pass(folder, &mut pass, lines, first);
+    return one_more_pass(folder, budget, &mut pass, lines, first);
 }
 
 /// What:
@@ -188,6 +223,7 @@ where
 /// ```
 fn one_more_pass<F>(
     folder: &SweepsFolder,
+    budget: Option<&PassBudget<'_>>,
     pass: &mut F,
     mut lines: Vec<String>,
     first: Result<String, String>,
@@ -197,8 +233,10 @@ where
 {
     return match take_the_run_claim(folder) {
         ClaimAnswer::Held(claim) => {
+            let Some(second) = run_the_pass(folder, budget, claim, pass, &mut lines) else {
+                return answered(lines, first);
+            };
             lines.push(extra_pass_line());
-            let second: Result<String, String> = run_the_pass(folder, claim, pass, &mut lines);
             if the_mark_is_there(folder).asks_for_a_pass() {
                 lines.push(mark_left_standing_line());
             }
@@ -226,7 +264,7 @@ where
 ///  the pass runs,
 ///  and the claim is given back.
 /// Why:
-///   The order is the taker's steps 4 to 6,
+///   The order is the taker's steps 3 to 6,
 ///  and the release is reported rather than logged,
 ///  because a claim that could not be given back is a line the answer carries.
 ///
@@ -236,18 +274,34 @@ where
 /// ```
 fn run_the_pass<F>(
     folder: &SweepsFolder,
+    budget: Option<&PassBudget<'_>>,
     claim: HeldRunClaim,
     pass: &mut F,
     lines: &mut Vec<String>,
-) -> Result<String, String>
+) -> Option<Result<String, String>>
 where
     F: FnMut() -> Result<String, String>,
 {
-    match remove_the_mark(folder) {
-        Ok(()) => {}
-        Err(reason) => lines.push(mark_not_removed_line(reason.as_str())),
-    }
-    let outcome: Result<String, String> = pass();
+    let decision = match budget {
+        Some(rule) => rule.admit(folder, lines),
+        None => Admission::Uncharged,
+    };
+    let outcome = match decision {
+        Admission::Held(reason) => {
+            lines.push(reason);
+            None
+        }
+        Admission::ChargeFrom(_) | Admission::Uncharged => {
+            if let Err(reason) = remove_the_mark(folder) {
+                lines.push(mark_not_removed_line(reason.as_str()));
+            }
+            let report = pass();
+            if let (Some(rule), Admission::ChargeFrom(started)) = (budget, decision) {
+                rule.finish(folder, started, lines);
+            }
+            Some(report)
+        }
+    };
     if let Err(reason) = claim.release() {
         lines.push(claim_not_released_line(reason.as_str()));
     }

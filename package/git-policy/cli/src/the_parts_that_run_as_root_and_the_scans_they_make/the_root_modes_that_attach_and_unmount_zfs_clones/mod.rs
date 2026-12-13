@@ -369,6 +369,9 @@
 //! - `pass_budget_file.rs`:
 //!   the complete account read and replaced under the run claim.
 //!
+//! - `pass_budget.rs`:
+//!   the elapsed pass time rule applied before a mark is removed.
+//!
 //! - `merge_pass.rs`:
 //!   the taker:
 //!   one pass under the claim,
@@ -910,12 +913,13 @@ pub mod run_claim;
 pub mod merge_lines;
 
 /// The window of completed passes and its one-line record.
-#[cfg(test)]
-mod pass_budget_record;
+pub(crate) mod pass_budget_record;
 
 /// The sweep folder's account of elapsed pass time.
-#[cfg(test)]
-mod pass_budget_file;
+pub(crate) mod pass_budget_file;
+
+/// The budget decision and the charge for a completed pass.
+pub(crate) mod pass_budget;
 
 /// The taker:
 /// one pass,
