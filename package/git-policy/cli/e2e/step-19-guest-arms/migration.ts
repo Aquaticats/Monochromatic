@@ -25,8 +25,8 @@
  fault plants none.
 
  After that reading and before the page's rollback, one step takes the page's own verification of the covered entry: the
- checkout is unmounted, `doctor` is started from the underlay folder, and the `boot-protection` line must be the pass of an
- unmounted, immutable entry; then the dataset is mounted again and the machine stands as the step found it. A run may
+ checkout is unmounted and the visible directory must be empty. Run `doctor` from a separate repository on the home
+ dataset to check the immutable flag. Mount the checkout again before the rollback. A run may
  plant one fault there, named by `STEP19_MIGRATION_UNMOUNTED_FAULT`: the flag is cleared with `chattr -i` before the reading
  and set back with `chattr +i` in the same step, and the line must answer `finding: immutable:`.
 

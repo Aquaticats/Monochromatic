@@ -1,7 +1,10 @@
 /**
- The runbook's own verification of the covered entry, taken where the flag can be read: `doc/runbook/zfs-checkout-migration-and-boot-setup.md`, "Protect the covered entry", whose words ask a person to verify the flag "while the checkout is unmounted" (line 322).
+ Check the folder left visible on the home dataset when the migrated checkout is unmounted.
+ It must be empty and immutable.
+ A protected directory can still contain a writable old Git repository.
 
- The migration's own steps have run by the time this one does, so the route's root-owned configuration names the migrated checkout, the units stand, and the checkout dataset is mounted at the path. This step unmounts it, starts the installed program's `doctor` from inside the checkout's own folder, and reads the `boot-protection` line: with the checkout unmounted the entry at the path is the underlay's own folder, so the line is the verdict that reads the flag, and it must be a pass naming `immutable true`. The dataset is then mounted again and the mount marked private, so the page's rollback meets the tree as the step found it.
+ Run the published doctor's boot check from a separate repository on the same ZFS filesystem.
+ Then remount the checkout privately for the rollback step in `doc/runbook/zfs-checkout-migration-and-boot-setup.md`.
 
  One planted fault shows the reading able to move, named by `STEP19_MIGRATION_UNMOUNTED_FAULT` in the driver's own environment: the flag is cleared with `chattr -i` before the reading and set back with `chattr +i` in the same step, whichever way the reading went, and the line must answer `finding: immutable:`. `chattr` runs in this guest and nowhere else.
 
@@ -19,6 +22,7 @@ import {
 import {
   migrationCheckout,
   migrationCheckoutDataset,
+  migrationHomePath,
 } from './migration-layout-names.ts';
 
 //region The words this step prints
@@ -174,12 +178,16 @@ export function theUnmountedEntryStep(): {
       `install --directory --mode=0755 ${theWrapperFolder}`,
       `ln --symbolic --force ${installedProgram} ${theWrapperPath}`,
       `zfs unmount ${migrationCheckout}`,
-      // `findmnt` exits one when the path holds no mount, which is the answer this step requires.
-      `findmnt --target ${migrationCheckout} || true`,
+      `findmnt --target ${migrationCheckout}`,
+      `test -d ${migrationCheckout} && test ! -L ${migrationCheckout} || exit 1`,
+      `contents=$(find ${migrationCheckout} -mindepth 1 -maxdepth 1 -printf x -quit)`,
+      'test -z "$contents"',
+      `echo "${readingMarker} empty-while-unmounted=${migrationCheckout}"`,
       `lsattr -d ${migrationCheckout}`,
       ...planted,
-      `cd ${migrationCheckout}`,
-      `test -f ${migrationCheckout}/.git/HEAD`,
+      `mkdir ${migrationHomePath}/check-boot-protection`,
+      `cd ${migrationHomePath}/check-boot-protection`,
+      'git init --quiet --initial-branch=main',
       `if PATH=${theWrapperFolder}:$PATH git monochromatic-git-policy-cli doctor > /dev/null 2> ${theReading}; then unmounted_status=0; else unmounted_status=$?; fi`,
       `cat ${theReading}`,
       'the_unmounted_reading_put_back() {',
@@ -208,10 +216,12 @@ export function theUnmountedEntryStep(): {
     markers: cleared
       ? [
         `${readingMarker} unmounted-entry=finding-immutable`,
+        `${readingMarker} empty-while-unmounted=${migrationCheckout}`,
         `${readingMarker} unmounted-entry=left-as-found`,
       ]
       : [
         `${readingMarker} unmounted-entry=pass-immutable-true checkout=${migrationCheckout}`,
+        `${readingMarker} empty-while-unmounted=${migrationCheckout}`,
         `${readingMarker} unmounted-entry=left-as-found`,
       ],
     log: `guest-step19-migration-unmounted-entry-${cleared ? theFlagIsCleared : 'no-fault'}.log`,
