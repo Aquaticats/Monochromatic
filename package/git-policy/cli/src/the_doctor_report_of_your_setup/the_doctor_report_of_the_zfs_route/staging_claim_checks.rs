@@ -41,6 +41,7 @@ use super::handler_checks_paths_and_modes::{
     PathState,
 };
 use super::staging_folder_checks::StagingFolderFacts;
+use std::collections::HashSet;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_error::StagedFolderRefusal;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_record_text::StagedFolderRecord;
@@ -316,6 +317,12 @@ pub(crate) fn check_staging_claims(
     let mut datasets: Vec<String> = Vec::new();
     let mut boots: Vec<String> = Vec::new();
     let mut other_boots: Vec<String> = Vec::new();
+    // Compare the two listings without walking every folder for every claim.
+    let folders: HashSet<&str> = staging
+        .folders
+        .iter()
+        .map(|folder| return folder.name.as_str())
+        .collect();
     for entry in &facts.claims {
         let claim_path: String = format!("{folder}/{}", entry.name);
         let claim: &StagingClaim = match &entry.reading {
@@ -359,11 +366,7 @@ pub(crate) fn check_staging_claims(
                 ),
             );
         }
-        if !staging
-            .folders
-            .iter()
-            .any(|listed| return listed.name == expected)
-        {
+        if !folders.contains(expected.as_str()) {
             return finding(
                 "folder",
                 format!(
@@ -400,6 +403,17 @@ pub(crate) fn check_staging_claims(
                 );
             }
             StagedRecordEvidence::Record(record) => {
+                if claim.nonce != record.nonce
+                    || claim.identity != record.identity
+                    || claim.guid != record.guid
+                {
+                    return finding(
+                        "record",
+                        format!(
+                            "{claim_path} and the handler record beside {expected_path} describe different removal attempts or folders. Keep both records. Check for an active removal and retry only after it finishes"
+                        ),
+                    );
+                }
                 matched += 1;
                 datasets.push(record.dataset.clone());
                 boots.push(record.boot.clone());
@@ -423,7 +437,7 @@ pub(crate) fn check_staging_claims(
     if let Some(why) = unproved.first() {
         return unknown(why.clone());
     }
-    let claimed: Vec<String> = facts
+    let claimed: HashSet<String> = facts
         .claims
         .iter()
         .map(|entry| return staging_folder_name(entry.guid))

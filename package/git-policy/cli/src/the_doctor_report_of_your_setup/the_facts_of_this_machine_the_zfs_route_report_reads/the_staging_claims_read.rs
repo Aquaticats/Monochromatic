@@ -63,6 +63,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     entry_names,
     open_folder,
 };
+use std::collections::HashSet;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -392,16 +393,23 @@ fn the_cache_names(
     names: Vec<OsString>,
     claims: &[StagedClaimEntry],
 ) -> (Vec<String>, Vec<StagedRecordEvidence>) {
+    // All valid staged names are ASCII. Ignore unrelated cache names
+    // before allocating their text and match each numeric GUID only once.
+    let claimed: HashSet<u64> = claims
+        .iter()
+        .map(|entry| return entry.guid.value())
+        .collect();
     let mut orphans: Vec<String> = Vec::new();
     for name in names {
-        let text: String = name.to_string_lossy().into_owned();
-        let Some(guid) = record_name_guid(text.as_str()) else {
+        let Some(text) = name.to_str() else {
             continue;
         };
-        if claims.iter().any(|entry| return entry.guid == guid) {
+        let Some(guid) = record_name_guid(text) else {
             continue;
+        };
+        if !claimed.contains(&guid.value()) {
+            orphans.push(String::from(text));
         }
-        orphans.push(text);
     }
     let records: Vec<StagedRecordEvidence> = claims
         .iter()
