@@ -430,7 +430,12 @@ fn a_staged_clone_hides_the_folders_permissions_and_entries() {
     let point = stage.to_str().expect("a fixture path");
     let bind = mount_row(bind_id, cache_id, &format!("/{name}"), point, "zfs", &parent.source, "");
     let clone = mount_row(clone_id, bind_id, "/", point, "zfs", CLONE_DATASET, "");
-    for rows in [format!("{clone}\n{bind}"), format!("{bind}\n{clone}")] {
+    std::fs::write(table, format!("{original}\n{bind}")).expect("the private bind alone");
+    let visible = gathered(&fixture, &pool, &mounts).expect("only a self-bind");
+    assert!(the_route_section(&visible).contains("staging-folder: finding:"));
+    let other = mount_row(bind_id, cache_id, &format!("/elsewhere/{name}"), point, "zfs", &parent.source, "");
+    let direct = mount_row(clone_id, cache_id, "/", point, "zfs", CLONE_DATASET, "");
+    for rows in [format!("{clone}\n{bind}"), format!("{bind}\n{clone}"), direct, other] {
         std::fs::write(table, format!("{original}\n{rows}")).expect("both mount rows");
         let facts = gathered(&fixture, &pool, &mounts).expect("the clone covering the bind");
         let report = the_route_section(&facts);

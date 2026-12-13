@@ -92,6 +92,14 @@ fn a_derived_folder_answers_its_mode_its_derivation_and_its_emptiness() {
             mode: 0o700,
         }
     );
+    let hidden = the_staging_facts(&places, AN_ACCOUNT, &[]);
+    assert_eq!(hidden.folders.len(), facts.folders.len());
+    for folder in hidden.folders {
+        assert!(matches!(
+            folder.state,
+            PathState::Unreadable { why } if why.contains("no mount rows")
+        ));
+    }
     let actual_folders = [empty, holding];
     assert_eq!(facts.folders.len(), actual_folders.len());
     let derived: &StagedFolder = facts

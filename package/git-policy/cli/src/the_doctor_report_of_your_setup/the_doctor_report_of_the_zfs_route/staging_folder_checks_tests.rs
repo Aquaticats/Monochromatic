@@ -281,6 +281,31 @@ fn a_shared_bind_is_a_finding_with_the_command() {
     assert!(detail.contains("mount --make-private"), "{detail}");
 }
 
+/// One unreadable folder must leave a finding for a different folder visible.
+#[test]
+fn a_covered_folder_does_not_hide_a_visible_fault() {
+    let mut hidden = folder(DERIVED, ACCOUNT, STAGING_FOLDER_MODE, true, true);
+    hidden.state = PathState::Unreadable {
+        why: String::from("a mount covers this path"),
+    };
+    let mut facts = with_folder(hidden);
+    facts.folders.push(folder(STAGING_PREFIX, ACCOUNT, STAGING_FOLDER_MODE, false, true));
+    assert!(matches!(
+        check_staging_folder(&facts),
+        super::CheckOutcome::Finding { field: "name", .. }
+    ));
+}
+
+/// A similarly named path inside a cache entry is outside the staging area.
+#[test]
+fn a_nested_mount_is_not_a_staging_path() {
+    let cache = PathBuf::from("/home/user/.cache");
+    let nested = cache.join("application").join(DERIVED);
+    let point = nested.to_str().expect("a fixture path");
+    let rows = parse_mount_table(bind_row(60, point, point, "shared:7").as_bytes());
+    assert!(staging_binds(&rows, &cache).is_empty());
+}
+
 /// A row outside the staging prefix is no staging bind.
 #[test]
 fn a_row_outside_the_prefix_is_no_staging_bind() {
