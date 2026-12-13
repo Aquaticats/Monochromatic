@@ -93,6 +93,44 @@ fn test_clone() -> DatasetGuid {
 }
 
 #[test]
+fn a_claim_directory_link_keeps_the_staging_files_and_names_the_folder() {
+    let home = fixture("staging-with-a-linked-claims-folder");
+    let common = fixture("staging-with-a-linked-repository");
+    let cache = home.join(".cache");
+    std::fs::create_dir(&cache).expect("the account cache");
+    let record = cache.join(staging_record_name(test_clone()));
+    let contents = b"leave the staging record alone";
+    std::fs::write(&record, contents).expect("the account record");
+    let claims = common.join(CLAIM_FOLDER);
+    std::fs::create_dir_all(claims.parent().expect("the claims have a parent"))
+        .expect("make the claim parent");
+    let target = fixture("an-unrelated-claims-directory");
+    std::os::unix::fs::symlink(&target, &claims).expect("a link to another folder");
+    let staged = LiveTheStagedFolder {
+        home: &home,
+        common_dir: &common,
+    };
+    match staged.settle(test_clone()) {
+        StagedSettlement::Retained {
+            step,
+            said,
+        } => {
+            assert_eq!(step, "claim-folder", "{said}");
+            assert!(said.contains(claims.to_string_lossy().as_ref()), "{said}");
+        }
+        answer => panic!("the folder named by a link is no proof: {answer:?}"),
+    }
+    assert!(claims.is_symlink());
+    assert_eq!(std::fs::read(record).expect("the record stays"), contents);
+    assert!(
+        std::fs::read_dir(target)
+            .expect("check the target")
+            .next()
+            .is_none()
+    );
+}
+
+#[test]
 fn only_missing_names_mean_there_is_no_staged_state() {
     let home = fixture("a-cache-that-is-a-file");
     let common = fixture("no-staging-claim");

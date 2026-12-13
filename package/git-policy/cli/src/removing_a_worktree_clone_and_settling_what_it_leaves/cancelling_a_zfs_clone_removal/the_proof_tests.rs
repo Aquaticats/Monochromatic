@@ -83,6 +83,35 @@ fn a_slot_name_the_rule_refuses_is_the_slots_first_refusal() {
 }
 
 #[test]
+fn a_link_to_the_original_slot_cannot_prove_the_slot_is_still_there() {
+    let (repository, checkout) = a_repository_with_its_pointer("proof-slot-is-a-link");
+    let pool = a_pool_carrying(&repository, MountOperation::Unmount);
+    let home = fixture("proof-home-slot-is-a-link");
+    let input = a_proof(&repository, &home, &checkout, &pool, SLOT);
+    super::the_proof_reads::read_the_records(&input).expect("the original slot and records agree");
+    let moved = repository
+        .slot_path
+        .with_file_name("folder-with-the-original-pointer");
+    std::fs::rename(&repository.slot_path, &moved).expect("move the slot aside");
+    std::os::unix::fs::symlink(&moved, &repository.slot_path).expect("a link to the intact slot");
+    match super::the_proof_reads::read_the_records(&input) {
+        Err(CancelRefusal::ThePointerIsNotOneGitdirLine {
+            slot,
+            said,
+        }) => {
+            assert_eq!(slot, SLOT);
+            assert!(
+                said.contains(repository.slot_path.to_string_lossy().as_ref()),
+                "{said}"
+            );
+        }
+        _ => panic!("the proof must refuse a link even though the pointer matches"),
+    }
+    assert!(moved.join(".git").is_file());
+    assert!(repository.slot_path.is_symlink());
+}
+
+#[test]
 fn a_slot_folder_with_no_pointer_is_a_damaged_pointer() {
     let (repository, checkout): (RemovalFixture, PathBuf) =
         a_repository_with_its_pointer("proof-no-pointer");
