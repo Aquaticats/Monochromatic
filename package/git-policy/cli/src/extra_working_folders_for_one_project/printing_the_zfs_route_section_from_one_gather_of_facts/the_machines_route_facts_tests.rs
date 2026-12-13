@@ -312,8 +312,11 @@ fn the_live_report_recognizes_an_ordinary_registration_without_a_clone() {
     let registration = common.join("worktrees").join("ordinary");
     std::fs::create_dir_all(&registration).expect("the registration");
     let pointer = slot.join(".git");
-    std::fs::write(registration.join("gitdir"), format!("{}\n", pointer.display())).expect("the reverse pointer");
-    std::fs::write(&pointer, format!("gitdir: {}\n", registration.display())).expect("the forward pointer");
+    std::fs::write(registration.join("commondir"), "../..\n").expect("the common directory");
+    std::fs::write(registration.join("gitdir"), format!("{}\n", pointer.display()))
+        .expect("the reverse pointer");
+    std::fs::write(&pointer, format!("gitdir: {}\n", registration.display()))
+        .expect("the forward pointer");
     let pool = AScriptedPool::a_healthy_machine();
     let mounts = fixture.the_table_it_wrote();
     let facts = gathered(&fixture, &pool, &mounts).expect("the machine's facts");
