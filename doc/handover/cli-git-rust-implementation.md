@@ -17,11 +17,13 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## Start here for the wrapper and shadows at 2026-12-13T17:32:48+00:00
+## Start here for the wrapper and shadows at 2026-12-13T17:51:16+00:00
 
 Codex checked the installed tools and the source changes with contributions from Pi on DeepSeek.
 This is a working handover.
 Owner review remains open.
+
+[zed-operator]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
 
 ### Keep checkout recovery separate from deployment
 
@@ -46,12 +48,17 @@ Owner review remains open.
   and five namespace tests on private workstation mounts.
   Recheck the final handler under confinement before packaging.
   Keep the daemon disabled on the workstation while cutover is pending.
-  The guest still denied some process reads and two packaged event scripts.
-  Resolve the handler's required access and confirm who starts the daemon at cutover.
-- An ordinary removal left a private empty directory and a root-owned record per clone in the account cache.
-  The released wrapper lacks the [staging claim writer][staging-record].
+  In a disposable guest the handler missed a privately mounted clone and the wrapper deleted a test snapshot.
+  A read rule alone still missed a process owned by a different account.
+  With the extra kernel permission the same test preserved the snapshot,
+  including when the process had disabled inspection by its own account.
+  Verify the installed permission set against private holders and the packaged scripts before deployment.
+  The [cutover assignment][zed-operator] gives the agent daemon startup and rollback during the chosen window.
+- An ordinary removal with the published client left a private directory and a root record per clone.
+  The candidate at `d9241605aa` now writes the [staging claim][staging-record] before the request.
+  Its 312 source checks passed.
   Keep older unproven folders and records.
-  Exercise the decided [cleanup rules][staging-rules] against the guest before carrying them to a release.
+  Connect the [cleanup rules][staging-rules] to verified replies and check cancellation and recovery in the guest.
 - Keep the [checkout mount check first][owner-answers].
   After a device number change keep refusing older records without [trusted dataset evidence][trusted-dataset].
   The [reboot checks][device-refusal] and [guest restore][checkout-checks] describe the tested conditions.
