@@ -5201,3 +5201,17 @@ The original SHA-256 was `51c9edc93620207b2d820fd153a51b0135705b6519ae961e7aeba5
 The kernel listed `git (enforce)`.
 Both `git --version` and `git status --short --branch` succeeded through the installed wrapper.
 The journal and container metadata reader rules remain.
+
+### Rechecking the published Cargo shadow at 2026-12-13T07:33:45+00:00
+
+Under the restored profile the isolated `git rev-parse HEAD` exited 128 and said
+`fatal: not a git repository (or any of the parent directories): .git`.
+Audit event `193770` recorded a denied read of `/root/fixture/.git/HEAD`.
+Codex reapplied the same owner rules for the published `0.1.5-alpha.47` check.
+The same read returned the fixture's commit.
+Both `cargo check --offline` runs succeeded and the audit file showed no further Git denial on that path.
+Codex immediately restored and reloaded the include,
+verified its original hash and `root:root` mode `0644`,
+and checked `git (enforce)`.
+Podman recorded removal of the container at 2026-12-13T07:35:14+00:00.
+The host retains no exception for this disposable checkout.

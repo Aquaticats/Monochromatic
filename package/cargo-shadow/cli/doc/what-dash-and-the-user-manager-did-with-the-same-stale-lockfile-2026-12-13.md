@@ -160,7 +160,7 @@ Adding only `RuntimeMaxSec=30s` gave `Unknown assignment: RuntimeMaxSec=30s` and
 This is [the launcher's form of refusal][refusal].
 No pre-244 manager ran here.
 
-The released shadow met the same refusal during the offline check.
+The released `0.1.5-alpha.46` met the same refusal during the offline check.
 It made one launcher attempt.
 It named the missing containment and quoted `Unknown assignment: RuntimeMaxSec=1810s`.
 The warning ended with ``a recovery of this run waits for `cargo-shadow acknowledge` ``.
@@ -219,6 +219,46 @@ The other control in `src/lean_proc_scan_tests.rs` deliberately withholds every 
 Its `should_panic` assertion checks that exact message.
 This count covers the selected library tests only.
 It excludes the 30 skipped entries and separate integration binaries.
+
+## Repeating the check with the published program at 2026-12-13T07:33:45+00:00
+
+Codex verified GitHub release `monochromatic-cargo-shadow-v0.1.5-alpha.47`.
+The release commit `2072189429` changed the version in the manifest and Cargo lock.
+In GitHub Actions run `49081843254` both native Linux jobs ran the program,
+verified the archive and attested the build.
+The downloads for `aarch64` and `x86_64` matched the SHA-256 list.
+For each archive,
+`gh attestation verify` returned one statement naming its digest,
+that commit and `cargo-publish.yml`.
+The alpha went to GitHub Releases only.
+
+The new lock row in `259c94007a` matches the clean checkout's `toolchain:update` output.
+The local `rumdl` edit stayed outside that commit.
+Even with a named tool,
+[install checks every row](../../../mpm-shadow/cli/README.md#adding-a-tool-with-install).
+It installed two tools and left 67 unchanged.
+That brought the shared `rumdl` to the working copy's `0.4.2`.
+Both the `cargo-shadow` and `cargo` launchers named `0.1.5-alpha.47`.
+The installed executable matched the extracted `x86_64` binary byte for byte.
+
+The container ran that binary twice with the same stale lock and `259.5-0ubuntu3.4` user manager.
+The `237-3ubuntu10` launcher refused the first deadline.
+The single warning began with
+`cargo-shadow: no delegated control group (systemd-run refused the scope deadline before the command started.`
+It quoted `Unknown assignment: RuntimeMaxSec=1810s` and named `cargo-shadow acknowledge`.
+The trace showed no command start through the scope.
+The `259.5-0ubuntu3.4` launcher accepted all four deadlines,
+passed through the shell marker each time and printed no such warning.
+
+Both traces showed the same locked update,
+unlocked update and two locked metadata reads.
+Each started the requested offline check exactly once and exited 0.
+The manifest already differed from Git before either run.
+Of the manifest,
+lockfile and source compared by checksum before and after each run,
+only the lockfile changed.
+Both lock patches had SHA-256 `3dda9cb59f99fc4b5c5feec7984130633af5e0919342ca3645ba9dff5086a60b`.
+These checks still leave the original Ubuntu failure unexplained.
 
 [capture]: cargo-check-before-and-after-the-dash-fix-on-ubuntu-2026-12-13.json
 [original]: the-scope-starts-mark-and-the-descriptor-a-posix-shell-can-name-2026-12-01.md
