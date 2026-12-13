@@ -63,17 +63,35 @@ terminal-exec [options] [--] [command [args...]]
 
 ### GIO desktop launches on Linux
 
-The package exposes a command named `terminal-exec`.
+**Both `terminal-exec` and `xdg-terminal-exec` start the same standalone Node launcher.**
+It resolves the terminal itself without calling a system dispatcher.
+The upstream executable and its system list are optional.
+A terminal with a usable desktop entry must still be available.
+If neither the entry nor any optional configuration provides a command flag,
+the built-in default is `-e`.
 For a `Terminal=true` desktop entry,
 GLib `2.90.2` looks for the exact name `xdg-terminal-exec` in the launching process's `PATH`.
-The account installation makes the same bundle available under both names.
+A project installation exposes both names in the project's bin directory.
+The desktop session may never search that directory.
+The account installation puts both names in `~/.local/bin`.
 Check the tray's environment independently of an interactive shell.
 
-**Do not use `--print-id` or `--print-cmd` as a preview with this launcher.**
-These are reference implementation options.
-This launcher ignores unknown options and can start the supplied command.
+Use `terminal-exec --help` for supported options.
+As launcher options,
+`--print-*` and `--test` return status `1` without executing the command.
+The upstream script implements those preview modes.
+Older builds of this launcher ignored the flags and could execute the supplied command.
+After the command name or a delimiter,
+those flags belong to the child.
+For example,
+`terminal-exec -- program --test` passes `--test` to `program`.
 The [GIO troubleshooting guide][gio] includes a test that substitutes harmless executables
 for the updater and terminals and checks whether a change in KDE changes the terminal.
+
+The [standalone command tests](src/standalone-commands.unit.test.ts) copy the built modules into a disposable home.
+Each test makes only Node and the name under test available on `PATH`.
+The terminal stand-in reports its arguments so the test can detect an unwanted launch.
+Run `mise run //package/terminal-exec/cli:buildAndTest` from the repository root.
 
 [gio]: ../../../doc/troubleshooting/glib-terminal-true-ignores-kde-default.md
 
@@ -131,6 +149,7 @@ Preserve those files and check for other consumers before removing any modules.
 
 ### Options
 
+- `--help` or `-h` prints usage and exits without opening a terminal.
 - `--app-id=VALUE`:
   set the terminal window app ID / class
 - `--title=VALUE`:
