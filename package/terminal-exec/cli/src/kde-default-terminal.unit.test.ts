@@ -78,7 +78,7 @@ async function chosenTerminal({
 }: {
   readonly config: 'unset' | 'empty' | 'relative' | 'custom';
   readonly override?: boolean;
-},): Promise<string | undefined> {
+},): Promise<string> {
   const home = await mkdtemp(join(scratchRoot(), 'terminal-exec-kde-',),);
   const system = join(home, 'system',);
   const user = join(home, 'user',);
@@ -116,7 +116,7 @@ async function chosenTerminal({
     },
     encoding: 'utf8',
   },);
-  return stdout.trimEnd().split('\n',).at(-1,);
+  return stdout.trimEnd().slice(stdout.trimEnd().lastIndexOf('\n',) + '\n'.length,);
 }
 
 //endregion Child environments keep both KDE and XDG resolution independent of the host

@@ -67,17 +67,27 @@ export function stripTrailingSlashes(dir: string,): string {
 }
 
 /**
- Resolve the account's configuration directory once per lookup for both
+ Resolve the account's configuration directory for both
  `xdg-terminals.list` and KDE's `kdeglobals`. A relative path would let the
  working directory choose which terminal executes the supplied command.
 
  @returns absolute XDG override or current user's default config directory
+
+ @example
+ ```ts
+ const preferences = join(userConfigDirectory(), 'kdeglobals')
+ ```
  */
 export function userConfigDirectory(): string {
-  const configured = process.env.XDG_CONFIG_HOME;
-  if (configured !== undefined && isAbsolute(configured,))
+  /** Only an absolute override is a valid XDG base directory. */
+  const configured = process.env
+    .XDG_CONFIG_HOME;
+  if ((configured !== undefined) && isAbsolute(configured,))
     return configured;
-  return join(homedir(), '.config',);
+  return join(
+    homedir(),
+    '.config',
+  );
 }
 
 /**

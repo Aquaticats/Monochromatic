@@ -92,7 +92,10 @@ export async function kdeTerminalService(): Promise<string | typeof NO_KDE_TERMI
   /**
    KDE's global settings file; source of the TerminalService key.
    */
-  const path = join(userConfigDirectory(), 'kdeglobals',);
+  const path = join(
+    userConfigDirectory(),
+    'kdeglobals',
+  );
 
   /**
    KDEGLOBALS_UNREADABLE when kdeglobals is missing or unreadable; the catch path is the only failure mode.
