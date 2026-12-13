@@ -915,6 +915,24 @@ The estimate for 1,143.738 seconds at CAD 0.68164 per hour is CAD 0.2166.
 The running estimate before tax is CAD 15.4485.
 Actual billing and owner review remain open.
 
+## Replaying the Cargo shadow tests across hosts at 2026-12-13T15:34:21+00:00
+
+Codex requested one `c3-32` worker in BHS5 at 2026-12-13T14:53:40.536+00:00.
+The worker ran the grouped base lockfile tests and Clippy.
+It kept the build directory between revisions and exported a release nextest archive.
+The workstation replayed the tests that require a user manager from the same archive.
+The [Cargo checks][cargo-replay] record the distinction between failed and passing runs.
+
+The test namespace was gone at 2026-12-13T15:31:29.570+00:00.
+OVH reported zero pools and nodes at 2026-12-13T15:32:31.035+00:00.
+The inventory at 2026-12-13T15:33:04.812+00:00 also showed zero persistent claims.
+Codex removed the temporary cluster access files.
+The estimate for 2,330.499 seconds at CAD 0.68164 per hour is CAD 0.4413.
+The running estimate before tax is CAD 15.8898.
+Actual billing and owner review remain open.
+
+[cargo-replay]: ../../package/cargo-shadow/cli/doc/reading-a-group-of-base-lockfiles-during-cargo-install-and-update-2026-12-13.md
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
