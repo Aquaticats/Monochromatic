@@ -1037,10 +1037,10 @@ fn the_floor_control_sees_the_claim_that_no_archive_of_the_tool_runs_where_none_
     // ```
     let document: &str = "README.md";
     let clean: String = a_sentence_of_every_clause();
-    let findings: Vec<String> = the_sentence_findings(document, &clean);
+    let clean_findings: Vec<String> = the_sentence_findings(document, &clean);
     assert!(
-        findings.is_empty(),
-        "a sentence of every clause and with no stale claim is no finding: {findings:?}"
+        clean_findings.is_empty(),
+        "a sentence of every clause and with no stale claim is no finding: {clean_findings:?}"
     );
     let stale: String = format!("{clean} {}", THE_STALE_CLAIMS[0]);
     let findings: Vec<String> = the_sentence_findings(document, &stale);
