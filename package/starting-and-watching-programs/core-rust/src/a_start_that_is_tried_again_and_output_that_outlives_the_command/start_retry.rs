@@ -32,8 +32,11 @@ use std::process::{
     ExitStatus,
     Output,
 };
-/// A span of time.
-use std::time::Duration;
+/// Requested sleeps use a duration. The actual interval uses the monotonic clock.
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// How long a refused start may wait in total,
 /// summed over its pauses.
@@ -69,14 +72,13 @@ pub trait RefusableStart<T> {
     fn start(&mut self) -> Result<T>;
 }
 
-/// The pauses of one run of refusals:
-/// how often the start was refused,
-/// how long the run has paused,
-/// and the next pause.
+/// Keep the time since the first refusal separate from the pauses charged to the budget.
 struct RefusalSchedule {
     /// How many times the start was refused so far.
     refusals: u32,
-    /// The sum of the pauses taken so far.
+    /// Set only on refusal. An immediate success needs no clock read.
+    first_refusal: Option<Instant>,
+    /// The sum of the pauses requested so far.
     paused: Duration,
     /// The pause that follows the next refusal.
     delay: Duration,
@@ -87,6 +89,7 @@ impl RefusalSchedule {
     const fn new() -> Self {
         return Self {
             refusals: 0,
+            first_refusal: None,
             paused: Duration::ZERO,
             delay: FIRST_PAUSE,
         };
@@ -97,10 +100,8 @@ impl RefusalSchedule {
     /// or the final error when the budget cannot hold that pause.
     /// Why:
     ///   The sleeping loop and the awaiting loop share one schedule,
-    /// so the two cannot drift apart:
-    /// the budget counts the pauses,
-    ///  which dominate the time a refused start takes,
-    /// and the final error keeps its kind and says how often the start was refused.
+    /// so they charge the same pauses even if the scheduler wakes one later.
+    /// The final error reports the time actually spent after the first refusal separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -112,13 +113,16 @@ impl RefusalSchedule {
         budget: Duration,
         error: Error,
     ) -> Result<Duration> {
+        let first_refusal = self.first_refusal.get_or_insert_with(Instant::now);
         self.refusals += 1;
         if self.paused + self.delay > budget {
             return Err(Error::new(
                 ErrorKind::WouldBlock,
                 format!(
-                    "{error}; the start was refused {} times over {} ms",
+                    "{error}. The start was refused {} times over {} ms after the first refusal. \
+                     Requested pauses totalled {} ms",
                     self.refusals,
+                    first_refusal.elapsed().as_millis(),
                     self.paused.as_millis()
                 ),
             ));
