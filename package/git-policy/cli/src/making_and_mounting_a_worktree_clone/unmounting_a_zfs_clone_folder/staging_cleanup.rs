@@ -72,7 +72,8 @@ pub struct CleanupRequest<'a> {
     /// The clone's GUID.
     pub guid: DatasetGuid,
     /// Only the command that just asked for this unmount can settle
-    /// its own claim. A sweep of another command's work requires death.
+    /// its own claim.
+    /// A sweep of another command's work requires death.
     pub finish_own_request: bool,
     /// The whole table in this process's namespace or the reason it could not be established.
     pub mounts: &'a dyn Fn() -> std::io::Result<Vec<MountFacts>>,
@@ -104,7 +105,8 @@ pub enum CleanupOutcome {
     /// The claim named a folder that was never made,
     /// which the sweep releases with a notice.
     ReleasedNoFolder,
-    /// Evidence remains. The step names any partial cleanup and what to inspect.
+    /// Evidence remains.
+    /// The step names any partial cleanup and what to inspect.
     Kept {
         /// The step that kept it.
         step: String,
@@ -173,7 +175,8 @@ pub fn clean_up_staging_folder(request: &CleanupRequest<'_>) -> CleanupOutcome {
     return settle_after_request(request, None);
 }
 
-/// A reversal can replace the answer with a mount receipt. Use the
+/// A reversal can replace the answer with a mount receipt.
+/// Use the
 /// unmount answer captured while it was still available.
 pub(crate) fn settle_after_request(
     request: &CleanupRequest<'_>,
@@ -184,8 +187,10 @@ pub(crate) fn settle_after_request(
     });
 }
 
-/// Keep the reservation on this claim while proving ownership, checking
-/// the record and removing the empty folder. A competing retry will keep
+/// Keep the reservation on this claim while proving ownership,
+/// checking
+/// the record and removing the empty folder.
+/// A competing retry will keep
 /// its standing request instead of swapping our evidence underneath us.
 fn clean_after_evidence(
     request: &CleanupRequest<'_>,

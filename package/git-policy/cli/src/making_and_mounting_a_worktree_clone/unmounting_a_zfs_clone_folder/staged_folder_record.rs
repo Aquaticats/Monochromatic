@@ -39,9 +39,13 @@ use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
 const STAGED_RECORD_MODE: u32 = 0o644;
 
 /// A reboot can leave the handler's temporary name beside an already
-/// settled record. Only unlink a complete copy proved to be from the same
-/// older boot. An unfinished write, another attempt and an active writer
-/// all keep the evidence. The caller separately checks the claim and folder.
+/// settled record.
+/// Only unlink a complete copy proved to be from the same
+/// older boot.
+/// An unfinished write,
+/// another attempt and an active writer
+/// all keep the evidence.
+/// The caller separately checks the claim and folder.
 pub(super) fn matching_temporary(
     cache: &std::fs::File,
     guid: DatasetGuid,
@@ -104,7 +108,8 @@ fn names(guid: DatasetGuid) -> (OsString, OsString) {
 /// ```
 ///
 /// # Errors
-/// The temporary file could not be created, given its required permissions or written,
+/// The temporary file could not be created,
+/// given its required permissions or written,
 /// the rename refused,
 /// or the folder could not be synced.
 pub fn write_record(
@@ -186,9 +191,11 @@ pub fn read_record_text(
     return read_record_from(cache, guid, None);
 }
 
-/// A report can describe a record with uncertain provenance. Deleting
+/// A report can describe a record with uncertain provenance.
+/// Deleting
 /// anything on its authority needs the handler's writer and file mode on
-/// the very descriptor whose contents are read, even in a user-owned cache.
+/// the very descriptor whose contents are read,
+/// even in a user-owned cache.
 pub(super) fn read_record_from(
     cache: &std::fs::File,
     guid: DatasetGuid,
@@ -198,7 +205,10 @@ pub(super) fn read_record_from(
 }
 
 /// Both the final and the in-progress record require the same trusted
-/// writer, file kind, link count, permissions and byte limit.
+/// writer,
+/// file kind,
+/// link count,
+/// permissions and byte limit.
 fn read_named_record(
     cache: &std::fs::File,
     name: OsString,

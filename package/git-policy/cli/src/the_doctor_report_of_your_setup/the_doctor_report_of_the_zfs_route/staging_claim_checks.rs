@@ -123,9 +123,11 @@ pub(crate) enum StagedRecordEvidence {
     Absent,
     /// The record this route reads.
     Record(StagedFolderRecord),
-    /// The record parses, but its saved folder identity no longer matches.
+    /// The record parses,
+    /// but its saved folder identity no longer matches.
     ChangedFolder {
-        /// The differing fields and both identities, suitable for a finding.
+        /// The differing fields and both identities,
+        /// suitable for a finding.
         detail: String,
     },
     /// The file is there and is not one this route reads.
@@ -167,7 +169,8 @@ pub(crate) struct ClaimStranger {
 /// Why:
 ///  A record no claim names is the one staged form a report can match only
 ///  from the cache's own listing,
-///  and a cache that could not be named, looked at or listed proves no record
+///  and a cache that could not be named,
+///  looked at or listed proves no record
 ///  absent,
 ///  which is a state the check reports as unknown rather than as a pass.
 ///

@@ -210,8 +210,10 @@ fn an_absent_record_is_nothing() {
     assert_eq!(read_record_text(&cache, guid()), Ok(None));
 }
 
-/// A completed duplicate from an old boot is safe to retire. A different
-/// request, a partial write and this boot's pending writer are not.
+/// A completed duplicate from an old boot is safe to retire.
+/// A different
+/// request,
+/// a partial write and this boot's pending writer are not.
 #[test]
 fn temporary_recovery_proves_the_writer_and_the_same_old_record() {
     use super::super::staging_calls_the_handles::BOOT_ID_PATH;
