@@ -15,7 +15,7 @@ use std::io;
 /// Import borrowed paths,
 /// unlike the owning `PathBuf` type.
 use std::path::Path;
-/// Import the subprocess builder used only for session initialization.
+/// Import the subprocess builder used for session initialization and explicit budget changes.
 use std::process::Command;
 
 /// What:
@@ -94,9 +94,10 @@ fn check_controls(
         if observed.trim() != expected.to_string() {
             // Preserve the expected and observed values when the running slice is stale.
             return Err(io::Error::other(format!(
-                "{} has {file}={:?}, expected {expected}. Check the unit and overrides, then run systemctl --user daemon-reload outside Codex.",
+                "{} has {file}={:?}, expected {expected}. Check the unit, then run codex-bash-limit --apply {} outside Codex.",
                 parent.display(),
-                observed.trim()
+                observed.trim(),
+                slice_name(parent)?
             )));
         }
     }
@@ -142,10 +143,11 @@ fn check_controls(
     {
         // Show both fields so the configured percentage can be checked against any kernel period.
         return Err(io::Error::other(format!(
-            "{} has cpu.max={:?}, expected CPUQuota={}%. Check the unit and overrides, then run systemctl --user daemon-reload outside Codex.",
+            "{} has cpu.max={:?}, expected CPUQuota={}%. Check the unit, then run codex-bash-limit --apply {} outside Codex.",
             parent.display(),
             cpu.trim(),
-            budget.cpu_percent
+            budget.cpu_percent,
+            slice_name(parent)?
         )));
     }
     // What: `Ok(())` returns successful completion without a payload.
@@ -180,4 +182,61 @@ pub fn initialize(parent: &Path) -> io::Result<()> {
     fs::create_dir_all(parent.join("codex"))?;
     // Complete setup without an output payload.
     return Ok(());
+}
+
+/// Update an already initialized Codex slice from the installed unit on an explicit user request.
+/// The ordinary hook paths never write limits.
+/// A runtime override avoids reloading the desktop's service manager and expires at reboot.
+/// The installed file supplies the same values to the next manager.
+pub fn apply(name: &str) -> io::Result<()> {
+    // Accept exactly one unit name. A path or a glob could select a different file or several units.
+    if !name.ends_with(".slice") || name.contains(['/', '*', '?', '[', ']']) {
+        // Refuse before constructing any path or calling systemctl.
+        return Err(io::Error::other("Pass one .slice name to --apply without a path or pattern."));
+    }
+    // Parse every assignment before asking systemd to make any change.
+    let desired = budget::read(name)?;
+    // Ask the manager for its live cgroup instead of reconstructing the UID and slice hierarchy.
+    let query = Command::new("/usr/bin/systemctl")
+        .args(["--user", "show", "--property=ControlGroup", "--value", "--", name])
+        .output()?;
+    if !query.status.success() {
+        // Retain the systemd client's explanation of an inaccessible user session.
+        return Err(io::Error::other(format!(
+            "systemctl could not locate {name}. Run --apply from your login terminal. {}",
+            String::from_utf8_lossy(&query.stderr).trim()
+        )));
+    }
+    // What: `from_utf8` lends text from the captured bytes and rejects invalid sequences.
+    // Why: Only the exact live cgroup reported by the manager may be changed.
+    // TypeScript equivalent: `const path = new TextDecoder('utf-8', { fatal: true }).decode(query.stdout);`
+    let path = std::str::from_utf8(&query.stdout).map_err(io::Error::other)?;
+    // The returned path is absolute within the kernel's cgroup hierarchy.
+    let Some(relative) = path.trim().strip_prefix('/') else {
+        // A stopped slice has no cgroup.
+        return Err(io::Error::other(format!("{name} is inactive. Start a Codex session first.")));
+    };
+    let parent = Path::new("/sys/fs/cgroup").join(relative);
+    // An unrelated slice must never become a target just because its file contains limits.
+    if slice_name(&parent)? != name || !parent.join("codex/cgroup.procs").is_file() {
+        // Require the membership destination created by this package.
+        return Err(io::Error::other(format!("{name} has no initialized Codex worker group.")));
+    }
+    // Pass normalized integer properties as distinct arguments. Never forward raw unit text.
+    let update = Command::new("/usr/bin/systemctl")
+        .args(["--user", "--runtime", "set-property", "--", name])
+        .arg(format!("MemoryMax={}", desired.memory))
+        .arg(format!("MemorySwapMax={}", desired.swap))
+        .arg(format!("CPUQuota={}%", desired.cpu_percent))
+        .arg(format!("TasksMax={}", desired.tasks))
+        .output()?;
+    if !update.status.success() {
+        // The caller should check actual values before resuming work.
+        return Err(io::Error::other(format!(
+            "systemctl could not apply the budget to {name}. Check the running controls. {}",
+            String::from_utf8_lossy(&update.stderr).trim()
+        )));
+    }
+    // Verify the live controls against a fresh read, including any edit made during the update.
+    return verify(&parent);
 }

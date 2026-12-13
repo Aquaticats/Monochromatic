@@ -84,7 +84,7 @@ fn run() -> io::Result<String> {
     let Some(mode_argument) = arguments.next() else {
         // Return the argument diagnostic.
         return Err(io::Error::other(
-            "Expected --hook or --initialize followed by the worker slice path.",
+            "Expected --hook or --initialize with the worker slice path, or --apply with the slice name.",
         ));
     };
     // Require a decodable mode before reading the path it selects.
@@ -92,7 +92,7 @@ fn run() -> io::Result<String> {
     // Require the independently configured parent path.
     let Some(parent_argument) = arguments.next() else {
         // Return a diagnostic naming the missing input.
-        return Err(io::Error::other("The worker slice path is required."));
+        return Err(io::Error::other("The worker slice path or name is required."));
     };
     // Require a decodable path, since every filesystem and shell step needs its text.
     let parent_text = argument_text(parent_argument)?;
@@ -103,8 +103,14 @@ fn run() -> io::Result<String> {
         // Why: Reject accidental or unsupported arguments.
         // TypeScript equivalent: `throw new Error('Unexpected argument.');`
         return Err(io::Error::other(
-            "Unexpected argument after the worker slice path.",
+            "Unexpected argument after the worker slice path or name.",
         ));
+    }
+    if mode == "--apply" {
+        // Only this manual operation can change the running budget.
+        limits::apply(&parent_text)?;
+        // Report success only after reading all the live controls back.
+        return Ok(format!("Applied and verified the budget for {parent_text}.\n"));
     }
     // What: `PathBuf::from` owns the supplied path rather than borrowing its text.
     // Why: Filesystem helpers require a path value.
@@ -126,7 +132,7 @@ fn run() -> io::Result<String> {
     }
     if mode != "--hook" {
         // Refuse an unknown operating mode.
-        return Err(io::Error::other("Expected --hook or --initialize."));
+        return Err(io::Error::other("Expected --hook, --initialize or --apply."));
     }
     // Read the host's complete JSON event; read errors propagate to the blocking exit.
     let input = io::read_to_string(io::stdin())?;
