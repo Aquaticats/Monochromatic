@@ -221,3 +221,21 @@ fn a_result_above_the_limit_is_refused() {
     let fitting: Vec<u8> = insert_delta(0, &[1]);
     assert_eq!(apply_delta(&base, &fitting, 1), Some(vec![1]));
 }
+
+/// Attempting to decode a distance wider than Git's file offset must
+/// delegate. The readable bytes after the prefix are not a substitute for
+/// the high bits. The short form also checks where the stream begins.
+#[test]
+fn an_offset_distance_must_fit_before_looking_up_its_base() {
+    use std::io::Write as _;
+    let mut pack=tempfile::tempfile().expect("a disposable pack");
+    let group_bits=7;
+    let full_groups=u64::BITS.div_ceil(group_bits);
+    let mut encoded=vec![0x80;usize::try_from(full_groups).expect("offset width")];
+    encoded.push(1);
+    let short=u64::try_from(encoded.len()).expect("offset after the long distance");
+    encoded.extend_from_slice(&[0x80,1]);
+    pack.write_all(&encoded).expect("both distance encodings");
+    assert_eq!(super::base_distance(&pack,short),Some(((1<<group_bits)+1,short+2)));
+    assert_eq!(super::base_distance(&pack,0),None);
+}
