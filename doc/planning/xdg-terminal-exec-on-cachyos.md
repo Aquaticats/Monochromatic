@@ -6,9 +6,10 @@ including after a future change.
 The account already provides the command GIO needs.
 A second implementation would give different callers different rules for choosing a terminal.
 
-Codex checked the account and tested the package in disposable homes through `2026-12-13T10:17:58-05:00`.
+Codex tested the reference script in disposable homes through `2026-12-13T10:17:58-05:00`.
+At `2026-12-13T10:31:31-05:00` Codex rechecked GIO after installing the refreshed account launcher.
 This is an unapproved recommendation.
-No package was installed and no preference was changed.
+The Arch package remains uninstalled and the KDE preference is unchanged.
 
 ## What a package installation would change
 
@@ -66,7 +67,10 @@ The [Cachy-Update instructions][readme] recommend the package and a user list to
 Writing `io.unfinished_works.odytty.desktop` there would do that even for our launcher.
 It would override future Plasma changes.
 The [safe GIO check][probe] verifies selection without running an update.
-The reference script's `--print-id` and `--print-cmd` options can start the supplied command with the account launcher.
+The account launcher now rejects the reference script's preview options before running anything.
+Older builds could start the supplied command.
+The [package][account] now supplies both names,
+so a fresh installation also works without the reference script.
 
 ## Ranking for this desktop
 

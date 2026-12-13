@@ -19,7 +19,7 @@ The installed launcher follows KDE when the XDG lists contain no explicit IDs.
 - [How to check that changing KDE changes the terminal](#verify-both-the-lookup-and-the-selected-terminal)
 
 Codex checked the installed software,
-snapshots and isolated reproductions through `2026-12-13T10:17:58-05:00`.
+snapshots and isolated reproductions through `2026-12-13T10:31:31-05:00`.
 Owner review remains open.
 See [the Konsole incident](konsole-launches-with-odytty-as-default.md) for the warning log,
 application overrides,
@@ -231,10 +231,10 @@ Logs alone cannot establish that no copy ever existed.
 The OdyTTY request itself lacks a corresponding installation line in this log.
 
 The repository also had a launcher.
-Its [package manifest](../../package/terminal-exec/cli/package.json) exposes just this name.
+At migration its [package manifest](../../package/terminal-exec/cli/package.json) exposed only `terminal-exec`.
 
 ```jsonc
-// package/terminal-exec/cli/package.json:9-11
+// package/terminal-exec/cli/package.json:9-11 before the GIO alias
 "bin": {
   "terminal-exec": "dist/final/node/index.mjs"
 }
@@ -243,7 +243,7 @@ Its [package manifest](../../package/terminal-exec/cli/package.json) exposes jus
 Both homes had the workspace command `node_modules/.bin/terminal-exec`.
 Neither exposed `xdg-terminal-exec` there.
 The workspace bin directory was outside the tray's search path.
-Even adding it would leave the name mismatch.
+Adding it at that point would still have left a name mismatch.
 The [migration runbook][migration] called for selective configuration restoration,
 but the procedure at the time had no check for this system command.
 The migration left the graphical session without the external dispatcher.
@@ -553,6 +553,16 @@ Its absence on CachyOS cannot explain this GIO fallback because no reference com
 
 On this account the [installed launcher](konsole-launches-with-odytty-as-default.md#follow-the-selected-terminal)
 is available under both names.
+The [package manifest](../../package/terminal-exec/cli/package.json) now supplies both from one build.
+
+```jsonc
+// package/terminal-exec/cli/package.json:9-12
+"bin": {
+  "terminal-exec": "dist/final/node/index.mjs",
+  "xdg-terminal-exec": "dist/final/node/index.mjs"
+}
+```
+
 The [repository resolver](../../package/terminal-exec/cli/src/resolve.ts) checks explicit XDG entries first
 and uses KDE when that list is empty.
 
@@ -593,6 +603,17 @@ AppArmor denied a copy under a disposable home with `EACCES`.
 The ordinary installation passed with the original GIO policy.
 The [AppArmor check][aa-check] records the temporary one-file rule and the denial after its removal.
 This was a separate test failure after selection.
+
+At `2026-12-13T10:29:52-05:00` Codex checked an offline project installation.
+It supplied both command names without the Arch package.
+GIO needed a [temporary AppArmor rule][isolated-pnpm] for the generated file in the disposable project.
+At `2026-12-13T10:31:31-05:00` the refreshed account copy passed under the original profile.
+Both the direct command and the updater desktop file followed the disposable KDE choice in both directions.
+Without the dispatcher,
+GIO picked the Konsole stand-in for both choices.
+Neither `/usr/bin/xdg-terminal-exec` nor `/usr/share/xdg-terminal-exec` existed.
+
+[isolated-pnpm]: cachyos-apparmor-enforcement-workload-tuning.md#gio-with-the-package-command-at-2026-12-13t103002-0500
 
 ### Verify both the lookup and the selected terminal
 
@@ -665,19 +686,17 @@ Each test started the dispatcher exactly once.
   or the launch can fail entirely.
 - Copying the AppImage-era list cannot restore its missing desktop entry.
   A stale explicit list can also take precedence over the repository launcher's KDE lookup.
-- **The reference script's print flags can start a real command with this launcher.**
-  The [repository parser](../../package/terminal-exec/cli/src/cli.ts) skips unrecognized options.
-  In the isolated fixture `--print-id --print-cmd -- arch-update` reached the terminal stand-in
-  with `-e arch-update` for both KDE choices.
-  Inspect the final `execve` with stand-ins.
+- **Older builds can run a command requested as a preview.**
+  Before the fix,
+  `--print-id --print-cmd -- arch-update` reached the terminal stand-in with `-e arch-update` for both KDE choices.
+  The [current parser](../../package/terminal-exec/cli/src/cli.ts) recognizes preview requests.
+  The installed commands return status `1` without starting the terminal or printing child arguments.
+  Use the [stand-in check](#verify-both-the-lookup-and-the-selected-terminal) to inspect the selected command.
 
   ```ts
-  // package/terminal-exec/cli/src/cli.ts:110-114
-  if (arg.startsWith('-',)) {
-    l.debug('ignoring unknown option',);
-    i++;
-    continue;
-  }
+  // package/terminal-exec/cli/src/cli.ts:88-89
+  if ((arg === '--test') || arg.startsWith('--print-',))
+    return 'unsupported-preview';
   ```
 
 - The theory that this GLib predates support for `xdg-terminal-exec` is contradicted by the installed trace,

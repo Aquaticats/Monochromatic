@@ -345,9 +345,19 @@ Of the helper's listed names,
 the tray's search path resolved only `konsole` at this check.
 The Konsole stub covers that request.
 The executable in `/usr/share/applications/cachyos-hello.desktop:7` is the absolute `/usr/bin/cachyos-hello`.
-There is no separate startup warning for Hello at this check.
-A launcher in the account's search path alone would miss that desktop entry.
-The account's autostart entry has `Hidden=true`.
+The account copy changes only that line to `Exec=cachyos-hello`,
+so menu and shell starts both reach the warning.
+The account's autostart entry still has `Hidden=true`.
+
+At `2026-12-13T10:31:55-05:00` Codex checked the installed warning on a private session bus.
+Two shell starts and a copy of the menu entry with `--version` reached the real application.
+All emitted stderr warnings,
+desktop notifications and sanitized `application-start` records.
+The private log replaced a high-entropy argument with `[redacted]`.
+Running the installed helper with `/usr/bin/true` produced a separate `konsole-blocked` record and notification.
+Its command line in the record was `["-e","bash","[redacted]"]`.
+The helper redirects stderr at line 102 and returned status `2`.
+No graphical maintenance operation was run.
 
 [hello-command]: https://github.com/CachyOS/CachyOS-Welcome/blob/c8f5ba4d09c5f0e3dff5b4bdca5ba197c554c7c0/src/gui.rs?plain=1#L40-L53
 [hello-helper]: https://github.com/CachyOS/CachyOS-Welcome/blob/c8f5ba4d09c5f0e3dff5b4bdca5ba197c554c7c0/src/scripts/terminal-helper?plain=1#L48-L104
@@ -537,7 +547,8 @@ sha256sum --check .local/state/konsole-launches/installed.sha256
 
 - To stop the warnings,
   remove only the corresponding links to `.terminal-launches/terminal-warning.ts` in `~/.local/bin`.
-  Remove `~/.local/share/applications/veracrypt.desktop` if undoing that entry.
+  For VeraCrypt or CachyOS Hello also remove the corresponding account override in `~/.local/share/applications`.
+  Its filename is `veracrypt.desktop` or `cachyos-hello.desktop`.
   The separate `konsole` link still blocks requests even if the system executable has been restored.
 - To undo the application routing,
   restore the settings in `before/`.
