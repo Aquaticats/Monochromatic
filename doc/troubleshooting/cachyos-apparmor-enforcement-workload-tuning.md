@@ -5114,3 +5114,45 @@ Codex compared the whole include against its saved contents plus this single exc
 The resulting include matched the saved contents byte for byte.
 Both reloads used `apparmor_parser --replace --skip-read-cache --write-cache --show-cache /etc/apparmor.d/git`,
 reported `Wrote cache` and left `git (enforce)` in the loaded profile list.
+
+## Rootless Podman and the cleanup watcher at 2026-12-13T05:31:16+00:00
+
+Codex applied the following local rules and checked the loaded profiles.
+The decision to keep the reads is subject to owner review.
+
+During a rootless CachyOS run of the `mpm-shadow` cleanup watcher,
+`/var/log/audit/audit.log` showed denied opens of `/run/systemd/container`.
+The container's mode `0644` file held `podman`.
+It appeared under the invoking account's filesystem UID.
+The host had no file there.
+For each reader in that audit,
+its own include under `/etc/apparmor.d/local/` now contains `owner /run/systemd/container r,`.
+The readers were `journalctl`,
+`systemd-journald`,
+`systemd-hwdb`,
+`systemd-update-utmp`,
+`systemd-update-done`,
+`systemd-nsresourced`,
+`systemd-remount-fs` and `systemd-userdbd`.
+
+Event `190748` denied `journalctl` a read of `/var/log/journal/system.journal`.
+The profile already covers the machine ID subdirectory.
+The container wrote its journal directly in the parent directory with mode `0640`.
+The additional permanent line in `local/journalctl` is `owner /var/log/journal/system.journal r,`.
+The reader printed the failed service's execution error after the reload.
+These reads serve subsequent container runs and confer no directory listing or write access.
+
+For the disposable Git checkout alone,
+events `190757` and `190764` refused creation of the metadata directory and its description.
+The temporary additions to `local/git` are `owner /root/work/.git/ rw,` and `owner /root/work/.git/** rwk,`.
+They cover the fixture's metadata and allow no execution.
+Git initialized the checkout and listed it with `git worktree list --porcelain`.
+The same binary's dry cleanup could then inspect the checkout.
+
+For each include,
+Codex checked the prior state,
+installed the local file as root with mode `0644`,
+ran `apparmor_parser --skip-kernel-load --skip-cache`,
+then `apparmor_parser --replace --write-cache --skip-read-cache` on the parent profile.
+Each name appeared with `(enforce)` in `/sys/kernel/security/apparmor/profiles`.
+The Git include needs restoring from the saved bytes when the container is retired.
