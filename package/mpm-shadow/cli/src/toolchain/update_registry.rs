@@ -14,16 +14,16 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // update-registry.ts
-//! export function resolveNpm(ctx: Context, name: string, wanted?: string): Resolution
-//! export function resolvePypi(ctx: Context, declaration: Declaration, name: string, wanted?: string): Resolution
-//! export function resolveCrate(ctx: Context, name: string, wanted?: string): Resolution
+//! export function resolveNpm(http: HttpGet, name: string, wanted?: string): Resolution
+//! export function resolvePypi(http: HttpGet, declaration: Declaration, name: string, wanted?: string): Resolution
+//! export function resolveCrate(http: HttpGet, name: string, wanted?: string): Resolution
 //! ```
 
 /// Imports `Value` from `serde_json`.
 use serde_json::Value;
 
-/// Imports `Context` from `super::context`.
-use super::context::Context;
+/// Imports only the HTTP client so a lookup never needs access to the installer.
+use super::http::HttpGet;
 /// Imports the model types the resolvers build.
 use super::model::{
     Artifact,
@@ -35,7 +35,7 @@ use super::update_resolve::{
     Resolution,
     ResolveError,
     by_name,
-    get_json,
+    registry_json,
     text_at,
 };
 
@@ -88,10 +88,10 @@ fn is_version(range: &str) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function resolveNpm(ctx: Context, name: string, wanted?: string): Resolution
+/// export function resolveNpm(http: HttpGet, name: string, wanted?: string): Resolution
 /// ```
 pub fn resolve_npm(
-    ctx: &Context,
+    http: &dyn HttpGet,
     name: &str,
     wanted: Option<&str>,
 ) -> Result<Resolution, ResolveError> {
@@ -104,7 +104,7 @@ pub fn resolve_npm(
         "accept".to_string(),
         "application/vnd.npm.install-v1+json".to_string(),
     )];
-    let document: Value = get_json(ctx, &url, &headers)?;
+    let document: Value = registry_json(http, &url, &headers)?;
     return match text_at(&document, &["dist-tags", tag]) {
         Some(version) => Ok(by_name(version)),
         None => Err(ResolveError::Failed(format!(
@@ -122,7 +122,7 @@ pub fn resolve_npm(
 /// is locked as it stands and needs no lookup;
 /// the request above is made only when nothing is wanted.
 pub fn resolve_crate(
-    ctx: &Context,
+    http: &dyn HttpGet,
     name: &str,
     wanted: Option<&str>,
 ) -> Result<Resolution, ResolveError> {
@@ -133,7 +133,7 @@ pub fn resolve_crate(
         "https://crates.io/api/v1/crates/{}",
         registry_path_name(name)?
     );
-    let document: Value = get_json(ctx, &url, &[])?;
+    let document: Value = registry_json(http, &url, &[])?;
     return match text_at(&document, &["crate", "max_stable_version"]) {
         Some(version) => Ok(by_name(version)),
         None => Err(ResolveError::Failed(format!(
@@ -155,10 +155,10 @@ pub fn resolve_crate(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function resolvePypi(ctx: Context, declaration: Declaration, name: string, wanted?: string): Resolution
+/// export function resolvePypi(http: HttpGet, declaration: Declaration, name: string, wanted?: string): Resolution
 /// ```
 pub fn resolve_pypi(
-    ctx: &Context,
+    http: &dyn HttpGet,
     declaration: &Declaration,
     name: &str,
     wanted: Option<&str>,
@@ -177,7 +177,7 @@ pub fn resolve_pypi(
         ),
         None => format!("https://pypi.org/pypi/{}/json", registry_path_name(name)?),
     };
-    let document: Value = get_json(ctx, &url, &[])?;
+    let document: Value = registry_json(http, &url, &[])?;
     let version: String = match wanted {
         Some(exact) => exact.to_string(),
         None => match text_at(&document, &["info", "version"]) {

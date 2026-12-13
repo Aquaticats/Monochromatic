@@ -188,19 +188,19 @@ fn npm_is_asked_at_registry_npmjs_org_directly_for_a_dist_tag_and_an_exact_versi
         b"{\"dist-tags\": {\"latest\": \"4.156.0\", \"next\": \"5.0.0-rc.1\"}}",
     );
     assert_eq!(
-        resolve_npm(&rig.context(), "wrangler", None)
+        resolve_npm(rig.context().http, "wrangler", None)
             .expect("resolved")
             .version,
         "4.156.0"
     );
     assert_eq!(
-        resolve_npm(&rig.context(), "wrangler", Some("next"))
+        resolve_npm(rig.context().http, "wrangler", Some("next"))
             .expect("resolved")
             .version,
         "5.0.0-rc.1"
     );
     assert_eq!(
-        resolve_npm(&rig.context(), "wrangler", Some("3.0.0"))
+        resolve_npm(rig.context().http, "wrangler", Some("3.0.0"))
             .expect("resolved")
             .version,
         "3.0.0"
@@ -221,7 +221,7 @@ fn a_scoped_npm_package_is_requested_with_an_escaped_slash() {
         b"{\"dist-tags\": {\"latest\": \"4.0.0\"}}",
     );
     assert_eq!(
-        resolve_npm(&rig.context(), "@cloudflare/wrangler", None)
+        resolve_npm(rig.context().http, "@cloudflare/wrangler", None)
             .expect("resolved")
             .version,
         "4.0.0"
@@ -231,7 +231,7 @@ fn a_scoped_npm_package_is_requested_with_an_escaped_slash() {
 #[test]
 fn registry_failures_name_the_url_and_the_reason() {
     let rig = Rig::new();
-    let missing = resolve_npm(&rig.context(), "wrangler", None).expect_err("the fake answers 404");
+    let missing = resolve_npm(rig.context().http, "wrangler", None).expect_err("the fake answers 404");
     assert_eq!(
         missing,
         ResolveError::Failed("https://registry.npmjs.org/wrangler: HTTP 404".to_string())
@@ -240,7 +240,7 @@ fn registry_failures_name_the_url_and_the_reason() {
         "https://registry.npmjs.org/wrangler",
         b"{\"dist-tags\": {}}",
     );
-    let no_tag = resolve_npm(&rig.context(), "wrangler", None).expect_err("no tag");
+    let no_tag = resolve_npm(rig.context().http, "wrangler", None).expect_err("no tag");
     assert!(
         no_tag.message().contains("no latest dist-tag"),
         "{no_tag:?}"
@@ -248,7 +248,7 @@ fn registry_failures_name_the_url_and_the_reason() {
     rig.http
         .fail("https://pypi.org/pypi/slopo/json", "no route to host");
     let declaration = rig.tool("pipx:slopo").declaration;
-    let down = resolve_pypi(&rig.context(), &declaration, "slopo", None).expect_err("network down");
+    let down = resolve_pypi(rig.context().http, &declaration, "slopo", None).expect_err("network down");
     assert_eq!(
         down,
         ResolveError::Failed("https://pypi.org/pypi/slopo/json: no route to host".to_string())
@@ -257,7 +257,7 @@ fn registry_failures_name_the_url_and_the_reason() {
         "https://crates.io/api/v1/crates/fd-find",
         b"<html>maintenance</html>",
     );
-    let html = resolve_crate(&rig.context(), "fd-find", None).expect_err("not JSON");
+    let html = resolve_crate(rig.context().http, "fd-find", None).expect_err("not JSON");
     assert!(
         html.message()
             .starts_with("https://crates.io/api/v1/crates/fd-find: the answer is not JSON"),
@@ -278,25 +278,25 @@ fn pypi_and_crates_io_give_their_newest_version_and_exact_ranges_need_no_lookup(
     );
     let declaration = rig.tool("pipx:slopo").declaration;
     assert_eq!(
-        resolve_pypi(&rig.context(), &declaration, "slopo", None)
+        resolve_pypi(rig.context().http, &declaration, "slopo", None)
             .expect("resolved")
             .version,
         "0.9.1"
     );
     assert_eq!(
-        resolve_pypi(&rig.context(), &declaration, "slopo", Some("0.8.0"))
+        resolve_pypi(rig.context().http, &declaration, "slopo", Some("0.8.0"))
             .expect("resolved")
             .version,
         "0.8.0"
     );
     assert_eq!(
-        resolve_crate(&rig.context(), "fd-find", None)
+        resolve_crate(rig.context().http, "fd-find", None)
             .expect("resolved")
             .version,
         "10.5.0"
     );
     assert_eq!(
-        resolve_crate(&rig.context(), "fd-find", Some("10.4.0"))
+        resolve_crate(rig.context().http, "fd-find", Some("10.4.0"))
             .expect("resolved")
             .version,
         "10.4.0"
@@ -323,7 +323,7 @@ fn a_wheel_bootstrap_records_the_wheel_url_and_hash_for_the_four_linux_platforms
     );
     let declaration = rig.tool("pipx:slopo").declaration;
     let resolution =
-        resolve_pypi(&rig.context(), &declaration, "slopo", Some("8.2.0")).expect("resolved");
+        resolve_pypi(rig.context().http, &declaration, "slopo", Some("8.2.0")).expect("resolved");
     assert_eq!(resolution.version, "8.2.0");
     assert_eq!(platforms(&resolution.artifacts), LINUX_PLATFORMS.to_vec());
     assert_eq!(row(&resolution.artifacts, "linux-x64").sha256, wheel_hash);
@@ -331,7 +331,7 @@ fn a_wheel_bootstrap_records_the_wheel_url_and_hash_for_the_four_linux_platforms
         "https://pypi.org/pypi/slopo/json",
         b"{\"info\": {\"version\": \"1.0.0\"}, \"urls\": []}",
     );
-    let error = resolve_pypi(&rig.context(), &declaration, "slopo", None).expect_err("no wheel");
+    let error = resolve_pypi(rig.context().http, &declaration, "slopo", None).expect_err("no wheel");
     assert!(
         error.message().contains("no pure-Python wheel"),
         "{error:?}"

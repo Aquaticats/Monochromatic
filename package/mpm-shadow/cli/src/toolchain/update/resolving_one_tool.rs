@@ -75,8 +75,18 @@ pub(super) fn resolve_one(
     current: Option<&LockedTool>,
     lists: &mut ReleaseLists,
 ) -> Resolved {
+    let answer = resolve_tool_for_update(ctx, declaration, current, lists);
+    return outcome_for(declaration, current, answer);
+}
+
+/// The result belongs to its original plan entry even when another lookup finishes first.
+pub(super) fn outcome_for(
+    declaration: &Declaration,
+    current: Option<&LockedTool>,
+    answer: Result<Resolution, ResolveError>,
+) -> Resolved {
     let id: String = declaration.id.clone();
-    match resolve_tool_for_update(ctx, declaration, current, lists) {
+    match answer {
         Ok(resolution) => {
             let kind: OutcomeKind = match current {
                 None => OutcomeKind::Added {

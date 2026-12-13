@@ -42,6 +42,7 @@ use super::context::Context;
 use super::http::{
     DEFAULT_MAX_DOWNLOAD_BYTES,
     DEFAULT_MAX_GET_BYTES,
+    HttpGet,
 };
 /// Imports the model types the resolvers build.
 use super::model::{
@@ -105,7 +106,17 @@ pub fn get_text(
     url: &str,
     headers: &[(String, String)],
 ) -> Result<String, ResolveError> {
-    let response = match ctx.http.get(url, headers, DEFAULT_MAX_GET_BYTES) {
+    return read_text(ctx.http, url, headers);
+}
+
+/// The registry clients need only the network seam.
+/// They use the same status checks and byte limit as the other resolvers.
+fn read_text(
+    http: &dyn HttpGet,
+    url: &str,
+    headers: &[(String, String)],
+) -> Result<String, ResolveError> {
+    let response = match http.get(url, headers, DEFAULT_MAX_GET_BYTES) {
         Ok(answered) => answered,
         Err(error) => return Err(ResolveError::Failed(error.to_string())),
     };
@@ -125,7 +136,16 @@ pub fn get_json(
     url: &str,
     headers: &[(String, String)],
 ) -> Result<Value, ResolveError> {
-    let text: String = get_text(ctx, url, headers)?;
+    return registry_json(ctx.http, url, headers);
+}
+
+/// Parses a response without borrowing any of the installer's mutable host state.
+pub(super) fn registry_json(
+    http: &dyn HttpGet,
+    url: &str,
+    headers: &[(String, String)],
+) -> Result<Value, ResolveError> {
+    let text: String = read_text(http, url, headers)?;
     return match serde_json::from_str(&text) {
         Ok(value) => Ok(value),
         Err(error) => Err(ResolveError::Failed(format!(
@@ -251,6 +271,14 @@ pub(in crate::toolchain) fn resolve_tool_for_update(
     lists: &mut ReleaseLists,
 ) -> Result<Resolution, ResolveError> {
     let resolution: Resolution = resolve_origin(ctx, declaration, current, lists)?;
+    return checked_version(declaration, resolution);
+}
+
+/// Every first pass and retry must apply the same check before forming an install path.
+pub(super) fn checked_version(
+    declaration: &Declaration,
+    resolution: Resolution,
+) -> Result<Resolution, ResolveError> {
     // The version becomes the name of the install directory, and a release tag may hold separators (`release/1.2`).
     if let Err(message) = check_version(&resolution.version) {
         return Err(ResolveError::Failed(format!(
@@ -287,10 +315,10 @@ fn resolve_origin(
                 lists,
             );
         }
-        Origin::Npm(name) => return super::update_registry::resolve_npm(ctx, &name, wanted),
-        Origin::Cargo(name) => return super::update_registry::resolve_crate(ctx, &name, wanted),
+        Origin::Npm(name) => return super::update_registry::resolve_npm(ctx.http, &name, wanted),
+        Origin::Cargo(name) => return super::update_registry::resolve_crate(ctx.http, &name, wanted),
         Origin::Pipx(name) => {
-            return super::update_registry::resolve_pypi(ctx, declaration, &name, wanted);
+            return super::update_registry::resolve_pypi(ctx.http, declaration, &name, wanted);
         }
         Origin::Conda(name) => {
             return super::update_android_conda::resolve_conda(ctx, &name, wanted);
