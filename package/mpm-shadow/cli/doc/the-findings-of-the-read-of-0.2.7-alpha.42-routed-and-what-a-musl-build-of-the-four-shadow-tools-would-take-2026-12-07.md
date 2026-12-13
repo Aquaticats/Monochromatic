@@ -23,6 +23,49 @@ and its section on the machine at the time is left out.
   and the question waits for the owner in `doc/handover/questions-for-the-owner.md`
   until the wrapper's split is finished.
 
+## Release candidates on both Linux architectures at 2026-12-13T00:55:14+00:00
+
+Codex tested the four shadow packages at `87c16a7cd8`.
+Their contents matched `6e231ad6f2` when the worker moved to the Git checks.
+The release choice remains open.
+This updates the build uncertainty in the December 7 findings.
+
+- `cargo-shadow` 0.1.5-alpha.46 and `mpm-shadow` 0.2.7-alpha.45 both linked the C dependency.
+  [The isolated C probe][musl-probe]
+  records the two failures and the passing cross-build environment.
+- `pnpm-shadow` 0.1.3-alpha.9 and `search-shadow` 0.2.3-alpha.11 passed the same checks.
+  The four locked release builds on each of `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl`
+  left the input lockfiles unchanged.
+- `readelf` found the requested machines and no interpreter or needed shared library.
+  The same checks detected both in the worker's `/usr/bin/printf`.
+  Each binary printed its own version.
+  The worker ran x86-64 directly and ARM64 under `qemu-aarch64-static` 11.1.4.
+- In a disposable home,
+  `cargo`, `mpm`, `pnpm` and `rg` forwarded a format string,
+  spaced words,
+  a path and shell punctuation byte for byte to a later `printf`.
+  The `rg` invocation named piped input with `-`.
+  The `grep` entry returned the same matching line as the real `grep`.
+  The package managers' own install operations and a native Alpine installation remain untested.
+
+[musl-probe]: ../../../../doc/troubleshooting/zig-cc-target-and-undefined-behavior-runtime-in-musl-shadow-builds.md
+
+The build jobs in `.github/workflows/cargo-publish.yml` check each component's publication state.
+Adding both musl targets costs two more build jobs per selected component,
+eight when all four qualify.
+The existing GNU jobs remain.
+A missing archive still requires explicit refusal.
+The platform detector in `package/monorepo-task/core-exec/src/mpm-shadow-lock-read.ts`
+already selects a distinct Linux platform for a musl loader.
+
+I rank static archives first because they passed the loader checks on both architectures.
+Try the existing native `musl-tools` jobs in rehearsal,
+verify the actual packages and attestations,
+and exercise installation from the generated lock before claiming support.
+Dynamic Alpine builds also offer a download but bind it to the installed loader and require a container build.
+Keeping GNU alone saves those jobs and leaves the checkout build as the only route on musl.
+No release workflow or lock changed in this experiment.
+
 ## The round's report
 
 Status:

@@ -227,20 +227,10 @@ None of them is on the split's path,
 and no round waits for any of them.
 
 - Whether the four shadow tools ship `musl` builds.
-  The session took "refuse a `musl` platform when no asset names `musl`" on the morning of 2026-12-07 and left "shipping a `musl` build" untaken
-  (section "Four choices from the read-only rounds of 2026-12-07 on open tasks").
-  The read of `mpm-shadow` 0.2.7-alpha.42 then showed what a `musl` person meets:
-  a refusal,
-  and no step that works but a build from a checkout,
-  since no release of the four carries a `musl` archive.
-  A round laid out the options with the facts that decide,
-  and ranked adding two `musl` legs to each tool's build first:
-  `package/mpm-shadow/cli/doc/the-findings-of-the-read-of-0.2.7-alpha.42-routed-and-what-a-musl-build-of-the-four-shadow-tools-would-take-2026-12-07.md`,
-  section "The question this round drafts for the coordinating session".
-  What is unproven:
-  no run has built `mpm-shadow` or `cargo-shadow` for `musl`,
-  and both link C code.
-  No run has met a `musl` machine installing these tools.
+  The December 7 choice still refuses an absent archive.
+  Codex built all four static binaries on both architectures and checked dispatch.
+  A release rehearsal and an installation using the generated lock still need a platform decision.
+  The release comparison is in the December 7 findings in `package/mpm-shadow/cli/doc/`.
 - Whether the cost rule's bound of three times real Git stands for a commit that corrects 20,000 files.
   The shape measured 2.9155,
   2.9507 and 2.8689 times real Git after the merge `1b06cb8a24`,
