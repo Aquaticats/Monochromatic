@@ -241,7 +241,10 @@ fn apply_rejects_unlimited_or_rounded_settings_before_the_manager_call() -> io::
     let path = support::unit_path(&parent)?;
     let original = fs::read_to_string(&path)?;
     // One byte is the smallest nonzero quantity and cannot fill a memory page.
-    let unaligned = original.replace("MemorySwapMax=0", "MemorySwapMax=1");
+    let unaligned = original.replace(
+        &format!("MemorySwapMax={}M", support::LEGACY_SWAP_MIB),
+        "MemorySwapMax=1",
+    );
     fs::write(&path, unaligned)?;
     let swap = support::invoke_os(&[mode, name], "", &parent)?;
     // The maximum unsigned value is systemd's numeric spelling of infinity.
@@ -255,5 +258,35 @@ fn apply_rejects_unlimited_or_rounded_settings_before_the_manager_call() -> io::
     denied(swap, "MemorySwapMax");
     denied(tasks, "TasksMax");
     // Both failed before reaching the unavailable bus.
+    return Ok(());
+}
+
+/// Read settings only from the right section and normalize binary sizes and plain bytes.
+#[test]
+fn reads_reordered_directives_and_binary_sizes() -> io::Result<()> {
+    // Exercise both ends of the suffix range without allocating the declared amounts.
+    let parent = support::fixture()?;
+    /// Binary step between each pair of adjacent suffixes.
+    const KIB: u64 = 1024;
+    /// Number of bytes in one tebibyte.
+    const TIB: u64 = KIB * KIB * KIB * KIB;
+    let unit = format!(
+        "[Unit]\nDescription=Worker budget\n# MemoryMax=0\n[Slice]\nTasksMax = {}\n\
+         MemorySwapMax=1K\nCPUQuota={}%\nMemoryMax=1T\n; comment\nCPUAccounting=yes\n",
+        support::LEGACY_TASKS,
+        support::LEGACY_CPUS * support::FULL_CPU_PERCENT
+    );
+    let path = support::unit_path(&parent)?;
+    fs::write(&path, &unit)?;
+    fs::write(parent.join("memory.max"), TIB.to_string())?;
+    fs::write(parent.join("memory.swap.max"), KIB.to_string())?;
+    let suffixed = run_both(&parent)?;
+    fs::write(&path, unit.replace("1K", &KIB.to_string()))?;
+    let bytes = run_both(&parent)?;
+    fs::remove_dir_all(parent)?;
+    for output in suffixed.into_iter().chain(bytes) {
+        assert!(output.status.success(), "{output:?}");
+    }
+    // Check both spellings against the same control files.
     return Ok(());
 }
