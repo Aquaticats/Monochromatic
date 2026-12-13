@@ -3644,11 +3644,32 @@ A `--dry-run` removes nothing and names the marker it would remove.
 No line calls that file a tool folder:
 it is a file at the store's root and no tool directory,
 and a run that read it as one would tell a person about a tool they do not have.
+Once a cleanup finishes successfully,
+the oneshot's `ExecStartPost=systemctl --user reset-failed %n` clears that service's start count.
+Systemd expands `%n` to the name of the running service,
+including its store and `.service` suffix.
+This keeps a burst of successful installs from exhausting the manager's allowance for new starts.
+It costs one `systemctl` call per successful pass.
+The install still just writes the marker.
+A failed pass skips this call,
+and a failed `systemctl` call is visible in the service's status.
+
+Updating the executable alone leaves the installed unit files unchanged.
+From the checkout,
+run `mpm-shadow service-install` to rewrite its pair.
+Use `mpm-shadow service-install --global` for the machine-wide pair.
+For units the user manager has already loaded,
+run `systemctl --user daemon-reload` to use the new text in the current session.
+If a watcher has already failed,
+check the journal before
+[resetting that pair](../../../doc/troubleshooting/mpm-shadow-successful-installs-stop-the-cleanup-watcher.md).
+A pending marker can trigger cleanup immediately.
+
 A pass that cannot even start,
 because `ExecStart=` names a path that is not there,
 leaves the marker where it is and is started again until the service's own start limit stops it:
-the manager's defaults are five starts in ten seconds,
-and nothing in either unit file types them.
+the manager used for the reproduction allowed five starts in ten seconds.
+The generated files inherit the manager's limits.
 The service then answers `Result=start-limit-hit` and the path unit `Result=unit-start-limit-hit` in the state
 `failed`,
 which `systemctl --user status mpm-shadow-prune-repo.service mpm-shadow-prune-repo.path` shows for a checkout's pair
