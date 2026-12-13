@@ -193,3 +193,34 @@ fn refuses_missing_or_invalid_unit_settings() -> io::Result<()> {
     // Return success only after checking both modes.
     return Ok(());
 }
+
+/// A manual update must validate the installed unit before contacting the manager.
+/// The disconnected fixture also shows that the ordinary hook modes need no live bus.
+#[test]
+fn apply_checks_the_named_user_unit_before_contacting_systemd() -> io::Result<()> {
+    // Use the fake home for every invocation, including path traversal attempts.
+    let parent = support::fixture()?;
+    // Borrow its unit name for the manual command.
+    let Some(name) = parent.file_name() else {
+        // Fail setup if the temporary directory carries no name.
+        return Err(io::Error::other("fixture unit missing"));
+    };
+    // What: `OsStr` borrows an operating-system string without forcing a UTF-8 conversion.
+    // Why: The caller chooses a single name while the helper owns the full file path.
+    // TypeScript equivalent: `const mode = '--apply';`
+    let mode = std::ffi::OsStr::new("--apply");
+    // A valid budget must reach the disconnected systemd client.
+    let unavailable = support::invoke_os(&[mode, name], "", &parent)?;
+    // An invalid budget must stop before the call to systemd.
+    fs::write(support::unit_path(&parent)?, "[Slice]\nMemoryMax=infinity\n")?;
+    let invalid = support::invoke_os(&[mode, name], "", &parent)?;
+    // Capture the traversal case separately so that a missing file is not mistaken for a name refusal.
+    let relative = std::ffi::OsStr::new("../other.slice");
+    let traversal = support::invoke_os(&[mode, relative], "", &parent)?;
+    fs::remove_dir_all(parent)?;
+    denied(unavailable, "systemctl");
+    denied(invalid, "MemoryMax");
+    denied(traversal, "slice name");
+    // Return only after each branch reported its own failure.
+    return Ok(());
+}
