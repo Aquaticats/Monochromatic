@@ -14,7 +14,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const service = spawn(SERVICE_PROGRAM, [...SERVICE_WORDS, '--journal', journal, '--path', socket]);
+//! const service = spawn(serviceExecutable(), [...SERVICE_WORDS, '--journal', journal, '--path', socket]);
 //! ```
 
 use crate::support_fixture_service::{
@@ -30,13 +30,6 @@ use std::process::{
     Command,
     Stdio,
 };
-
-/// The executable Cargo built for this test run,
-/// which is the wrapper and,
-/// started with the service mode words,
-/// the resident
-///  service.
-pub const SERVICE_PROGRAM: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-cli");
 
 /// What:
 ///  The command that starts the resident service of this build:
@@ -64,7 +57,7 @@ pub const SERVICE_PROGRAM: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-c
 ///  and the socket its own entries go to is a name nothing listens at,
 ///  so the native road reaches no journal either.
 pub fn service_command() -> Command {
-    let mut command: Command = Command::new(SERVICE_PROGRAM);
+    let mut command: Command = Command::new(service_executable());
     command
         .args(git_policy_cli::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::SERVICE_WORDS)
         .env_remove("XDG_RUNTIME_DIR")
@@ -81,8 +74,8 @@ pub fn service_command() -> Command {
 }
 
 /// The path of the executable that runs as the service when started with the service mode words.
-pub const fn service_executable() -> &'static str {
-    return SERVICE_PROGRAM;
+pub fn service_executable() -> &'static str {
+    return crate::support_program_names_and_time_bound::built_wrapper();
 }
 
 /// What:

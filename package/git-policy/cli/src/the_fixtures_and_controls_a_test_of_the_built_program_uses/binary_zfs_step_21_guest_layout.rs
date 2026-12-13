@@ -63,9 +63,6 @@ pub(super) const CHECKOUT_LEAF: &str = "monochromatic-git-checkout";
 /// The container's leaf name the design fixes beside it.
 pub(super) const CONTAINER_LEAF: &str = "monochromatic-git-worktree-clone-datasets";
 
-/// The wrapper program the driver built.
-pub(super) const WRAPPER: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-cli");
-
 /// The real Git the fixture commits with,
 /// never the wrapper's link.
 pub(super) const REAL_GIT: &str = "/usr/bin/git";

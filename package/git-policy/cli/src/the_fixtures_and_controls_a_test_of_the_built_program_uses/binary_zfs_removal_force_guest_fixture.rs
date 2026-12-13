@@ -73,10 +73,6 @@ pub(super) const SLOT: &str = "fix-flaky-test";
 /// which are the names a removal's report lists as destroyed.
 pub(super) const OWN_SNAPSHOT_PREFIX: &str = "arm-own-";
 
-/// The wrapper program the driver built,
-/// which every arm reaches through a `git` link so it runs as the person's `git`.
-pub(super) const WRAPPER: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-cli");
-
 /// The file Git writes a person's lock into under one registration,
 /// which is the lock design's own name.
 pub(super) const THE_LOCKS_FILE: &str = "locked";

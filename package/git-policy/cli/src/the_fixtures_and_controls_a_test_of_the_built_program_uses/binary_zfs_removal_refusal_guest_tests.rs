@@ -144,10 +144,6 @@ const NO_FORCE: &[&str] = &[];
 ///  which is what passes the states this removal answers for itself.
 const ONE_FORCE: &[&str] = &["--force"];
 
-/// The wrapper program the driver built,
-/// which the arm reaches through a `git` link so it runs as the person's `git`.
-const WRAPPER: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-cli");
-
 /// How long one wrapper command of this arm is given to answer.
 /// Why the wrapper's own answer ceiling:
 ///  the removal files one `unmount` request and waits for the handler's receipt,
@@ -211,7 +207,7 @@ fn wrapper_git(
     std::fs::create_dir_all(runtime.as_path()).expect("the wrapper's runtime folder");
     let link: PathBuf = bin.join("git");
     let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
-    std::os::unix::fs::symlink(WRAPPER, link.as_path()).expect("the wrapper's git link");
+    std::os::unix::fs::symlink(crate::support_program_names_and_time_bound::built_wrapper(), link.as_path()).expect("the wrapper's git link");
     let mut command: Command = Command::new(link.as_path());
     command
         .args(arguments)

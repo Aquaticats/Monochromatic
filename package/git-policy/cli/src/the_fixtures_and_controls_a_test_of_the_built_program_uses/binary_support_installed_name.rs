@@ -30,10 +30,6 @@ use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root
 };
 use std::path::PathBuf;
 
-/// The wrapper this control's guest built,
-/// which the link names.
-pub const BUILT_WRAPPER: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-cli");
-
 /// What:
 ///  The installed name's link to the built wrapper,
 ///  made fresh for this start.
@@ -59,7 +55,7 @@ pub fn installed_name(what: &str) -> PathBuf {
     std::fs::create_dir_all(folder.as_path()).expect("the installed name's folder");
     let link: PathBuf = folder.join(ZEDLET_START_NAME);
     let _removed: std::io::Result<()> = std::fs::remove_file(link.as_path());
-    std::os::unix::fs::symlink(BUILT_WRAPPER, link.as_path()).expect("the installed name's link");
+    std::os::unix::fs::symlink(crate::support_program_names_and_time_bound::built_wrapper(), link.as_path()).expect("the installed name's link");
     return link;
 }
 

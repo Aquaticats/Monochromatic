@@ -14,7 +14,6 @@
 
 use super::zfs_removal_force_guest_fixture::{
     Arm,
-    WRAPPER,
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::{
@@ -60,7 +59,7 @@ impl Arm {
         std::fs::create_dir_all(runtime.as_path()).expect("the wrapper's runtime folder");
         let link: PathBuf = bin.join("git");
         let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
-        std::os::unix::fs::symlink(WRAPPER, link.as_path()).expect("the wrapper's git link");
+        std::os::unix::fs::symlink(crate::support_program_names_and_time_bound::built_wrapper(), link.as_path()).expect("the wrapper's git link");
         return link;
     }
 

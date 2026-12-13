@@ -28,7 +28,7 @@ use crate::support_fixture_service_readiness::{
     wait_until_nothing_listens,
 };
 use crate::support_fixture_service_start::{
-    SERVICE_PROGRAM,
+    service_executable,
     journal_nobody_listens_at,
     spawn_for_the_process_lifetime,
 };
@@ -152,11 +152,11 @@ impl FixtureService {
         let mut command: Command = match launch.prefix.split_first() {
             Some((program, rest)) => {
                 let mut prefixed: Command = Command::new(program);
-                prefixed.args(rest).arg(SERVICE_PROGRAM).args(words);
+                prefixed.args(rest).arg(service_executable()).args(words);
                 prefixed
             }
             None => {
-                let mut plain: Command = Command::new(SERVICE_PROGRAM);
+                let mut plain: Command = Command::new(service_executable());
                 plain.args(words);
                 plain
             }

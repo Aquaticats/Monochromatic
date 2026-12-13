@@ -9,11 +9,24 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export const WRAPPER = "monochromatic-git-policy-cli"; export const REAL_GIT = "/usr/bin/git"; export const TIME_BOUND_SECONDS = 5;
+//! export const builtWrapper = () => process.env["NEXTEST_BIN_EXE_monochromatic-git-policy-cli"]; export const REAL_GIT = "/usr/bin/git"; export const TIME_BOUND_SECONDS = 5;
 //! ```
 
-/// The native executable Cargo built for this test run.
-pub const WRAPPER: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-cli");
+/// Resolve the binary once for the whole test process.
+/// Nextest exports the path it extracted, which can differ from the build path even on the same machine.
+/// A direct test executable has no nextest environment and uses Cargo's original path.
+pub fn built_wrapper() -> &'static str {
+    static EXECUTABLE: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
+        match std::env::var("NEXTEST_BIN_EXE_monochromatic-git-policy-cli") {
+            Ok(path) => return path,
+            Err(std::env::VarError::NotPresent) => {
+                return env!("CARGO_BIN_EXE_monochromatic-git-policy-cli").to_owned();
+            }
+            Err(error) => panic!("cannot read the Git wrapper path from nextest: {error}"),
+        }
+    });
+    return EXECUTABLE.as_str();
+}
 
 /// The real Git 2.56.0 executable installed in the verification image.
 pub const REAL_GIT: &str = "/usr/bin/git";

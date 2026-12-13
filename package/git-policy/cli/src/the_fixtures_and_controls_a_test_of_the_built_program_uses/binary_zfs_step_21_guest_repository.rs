@@ -20,7 +20,6 @@
 #![cfg(target_os = "linux")]
 
 use super::zfs_step_21_guest_fixture::Fixture;
-use super::zfs_step_21_guest_layout::WRAPPER;
 use super::zfs_sweep_guest::zfs_ignored;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness::{
     ReadinessRecord,
@@ -217,7 +216,7 @@ impl Fixture {
         .expect("the runtime folder's mode");
         let link: PathBuf = self.wrapper_git();
         let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
-        std::os::unix::fs::symlink(WRAPPER, link.as_path()).expect("the wrapper's link");
+        std::os::unix::fs::symlink(crate::support_program_names_and_time_bound::built_wrapper(), link.as_path()).expect("the wrapper's link");
     }
 
     /// One slot's binding record,

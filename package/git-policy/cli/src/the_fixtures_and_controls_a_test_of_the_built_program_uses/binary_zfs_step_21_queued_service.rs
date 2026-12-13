@@ -19,7 +19,6 @@
 #![cfg(target_os = "linux")]
 
 use super::zfs_step_21_guest_fixture::Fixture;
-use super::zfs_step_21_guest_layout::WRAPPER;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_path;
@@ -91,7 +90,7 @@ impl TheService {
         std::fs::create_dir_all(JOURNAL).expect("the journal folder");
         let log: std::fs::File = std::fs::File::create(SERVICE_LOG).expect("the service's log");
         let kept: std::fs::File = log.try_clone().expect("the second handle of the log");
-        let mut command_line: Command = Command::new(WRAPPER);
+        let mut command_line: Command = Command::new(crate::support_program_names_and_time_bound::built_wrapper());
         command_line
             .args([
                 "monochromatic-git-policy-cli",

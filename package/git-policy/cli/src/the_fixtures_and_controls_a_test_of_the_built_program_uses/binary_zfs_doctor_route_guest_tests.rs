@@ -33,7 +33,7 @@
 //! ```
 
 // The gate's install path, which the boot setup's finding names on a guest whose setup run never ran.
-use crate::support_program_names_and_time_bound::WRAPPER;
+use crate::support_program_names_and_time_bound::built_wrapper;
 use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::BOOT_GATE_UNIT_PATH;
 use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::{
     check_outcome::CheckOutcome,
@@ -582,7 +582,7 @@ fn install_the_handlers() {
     )
     .expect("the install folder");
     // Cargo names this build's wrapper even when the guest keeps the target outside the crate.
-    std::fs::copy(WRAPPER, EXECUTABLE_PATH).expect("the one executable");
+    std::fs::copy(built_wrapper(), EXECUTABLE_PATH).expect("the one executable");
     std::fs::set_permissions(EXECUTABLE_PATH, std::fs::Permissions::from_mode(0o755))
         .expect("the executable's mode");
     std::fs::create_dir_all(Path::new(ZEDLET_PATH).parent().expect("the zed.d folder"))

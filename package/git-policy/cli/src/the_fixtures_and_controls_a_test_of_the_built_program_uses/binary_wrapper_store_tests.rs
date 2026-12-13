@@ -27,7 +27,7 @@ use crate::support_fixture_directories::{
     fixture_in,
 };
 use crate::support_fixture_service::Fixture;
-use crate::support_program_names_and_time_bound::WRAPPER;
+use crate::support_program_names_and_time_bound::built_wrapper;
 use crate::support_wrapper_store_waiting_for_a_publisher::{
     PARTIAL_PREFIX,
     WaitClock,
@@ -600,10 +600,10 @@ fn a_copy_never_writes_through_a_leftover_partial_name() {
     let leftovers: Vec<PathBuf> =
         plant_aliasing_leftovers(store.as_path(), published.as_path(), RESERVE_ATTEMPTS - 1);
     let stored: PathBuf =
-        shared_copy(Path::new(WRAPPER), created.root.as_path()).expect("the copy is made");
+        shared_copy(Path::new(built_wrapper()), created.root.as_path()).expect("the copy is made");
     assert!(
         std::fs::read(&stored).expect("stored bytes")
-            == std::fs::read(WRAPPER).expect("built bytes"),
+            == std::fs::read(built_wrapper()).expect("built bytes"),
         "the stored copy is not the build"
     );
     assert!(
@@ -621,7 +621,7 @@ fn a_copy_never_writes_through_a_leftover_partial_name() {
         })
         .collect();
     expected.push(String::from("another-build"));
-    expected.push(content_name(Path::new(WRAPPER)).expect("the build's name"));
+    expected.push(content_name(Path::new(built_wrapper())).expect("the build's name"));
     expected.sort();
     assert_eq!(
         names_in(&store),
@@ -822,7 +822,7 @@ fn a_link_made_during_the_removal_keeps_the_copy() {
 #[test]
 fn a_stored_copy_that_vanishes_before_the_link_is_made_again() {
     let created: Fixture = fixture("store-vanish");
-    let built: &Path = Path::new(WRAPPER);
+    let built: &Path = Path::new(built_wrapper());
     let to: PathBuf = created.root.join("linked");
     let mut removals: usize = 0;
     link_stored(built, created.root.as_path(), to.as_path(), &mut |stored| {
@@ -863,7 +863,7 @@ fn a_stored_copy_that_vanishes_before_the_link_is_made_again() {
 #[test]
 fn a_copy_that_does_not_have_the_builds_name_is_not_published() {
     let created: Fixture = fixture("store-changed");
-    shared_copy(Path::new(WRAPPER), created.root.as_path())
+    shared_copy(Path::new(built_wrapper()), created.root.as_path())
         .expect("the build's name is read and its copy made");
     let changed: PathBuf = created.root.join("changed-build");
     std::fs::write(&changed, b"bytes the name was not read from").expect("changed build");
@@ -900,7 +900,7 @@ enum Linking {
 /// with a link that is removed again.
 fn linking_in(directory: &Path) -> Linking {
     let probe: PathBuf = directory.join(format!("link-probe-{}", std::process::id()));
-    let linked: std::io::Result<()> = std::fs::hard_link(WRAPPER, &probe);
+    let linked: std::io::Result<()> = std::fs::hard_link(built_wrapper(), &probe);
     if linked.is_ok() {
         std::fs::remove_file(&probe).expect("remove the probe link");
     }
@@ -923,14 +923,14 @@ fn assert_fixtures_follow_the_links_the_filesystem_allows(
     first: &Fixture,
     second: &Fixture,
 ) -> Linking {
-    let built_bytes: Vec<u8> = std::fs::read(WRAPPER).expect("built bytes");
+    let built_bytes: Vec<u8> = std::fs::read(built_wrapper()).expect("built bytes");
     let linking: Linking = linking_in(directory);
     match &linking {
         Linking::Built => {
             for fixture in [first, second] {
                 assert_eq!(
                     identity(&fixture.wrapper),
-                    identity(Path::new(WRAPPER)),
+                    identity(Path::new(built_wrapper())),
                     "not the built executable itself"
                 );
             }
@@ -938,7 +938,7 @@ fn assert_fixtures_follow_the_links_the_filesystem_allows(
         Linking::Stored => {
             let stored: PathBuf = directory
                 .join(STORE_DIRECTORY)
-                .join(content_name(Path::new(WRAPPER)).expect("name"));
+                .join(content_name(Path::new(built_wrapper())).expect("name"));
             assert!(
                 std::fs::read(&stored).is_ok_and(|bytes| {
                     return bytes == built_bytes;
@@ -955,7 +955,7 @@ fn assert_fixtures_follow_the_links_the_filesystem_allows(
             }
             assert_ne!(
                 identity(&stored),
-                identity(Path::new(WRAPPER)),
+                identity(Path::new(built_wrapper())),
                 "the stored copy cannot be the build"
             );
         }
@@ -1126,7 +1126,7 @@ fn scratch_on_another_filesystem(
 fn fixtures_on_another_filesystem_share_the_stored_copy_of_the_build() {
     let scratch: Scratch = match scratch_on_another_filesystem(
         other_filesystem_candidates().as_slice(),
-        Path::new(WRAPPER),
+        Path::new(built_wrapper()),
     ) {
         Ok(found) => found,
         Err(reasons) => {
@@ -1166,14 +1166,14 @@ fn a_scratch_directory_goes_with_its_control_and_a_missing_filesystem_is_a_reaso
         !directory.exists(),
         "a panicking control left its scratch directory"
     );
-    let built_directory: PathBuf = Path::new(WRAPPER)
+    let built_directory: PathBuf = Path::new(built_wrapper())
         .parent()
         .expect("the build's directory")
         .to_path_buf();
     let missing: PathBuf = created.root.join("no-such-directory");
     let candidates: Vec<PathBuf> = vec![missing.clone(), built_directory.clone()];
     let refused: Result<Scratch, String> =
-        scratch_on_another_filesystem(candidates.as_slice(), Path::new(WRAPPER));
+        scratch_on_another_filesystem(candidates.as_slice(), Path::new(built_wrapper()));
     let reasons: String = refused
         .err()
         .expect("neither candidate is another filesystem");
@@ -1545,7 +1545,7 @@ mod shared_by_a_run {
     use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace;
     use crate::support_fixture_directories::fixture;
     use crate::support_fixture_service::Fixture;
-    use crate::support_program_names_and_time_bound::WRAPPER;
+    use crate::support_program_names_and_time_bound::built_wrapper;
     use crate::wrapper_store::{
         STORE_DIRECTORY,
         content_name,
@@ -1648,7 +1648,7 @@ mod shared_by_a_run {
         std::fs::create_dir_all(&mount_point).expect("the folder the tmpfs stands at");
         // What: the size the tmpfs may not grow past, measured from the build it holds copies of.
         // Why: a bounded file system fails a runaway copy here instead of filling the host's memory.
-        let build_bytes: u64 = std::fs::metadata(WRAPPER)
+        let build_bytes: u64 = std::fs::metadata(built_wrapper())
             .expect("the built wrapper's size")
             .len();
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name::mount_a_tmpfs(
@@ -1688,7 +1688,7 @@ mod shared_by_a_run {
             );
         }
         let name: String =
-            content_name(Path::new(WRAPPER)).expect("the name the store writes the build under");
+            content_name(Path::new(built_wrapper())).expect("the name the store writes the build under");
         // What: every file under the run's root that the store names after the build.
         // Why: the number of them is what one run keeps, and where they are says which folder the store stood in.
         let kept: Vec<PathBuf> = stored_copies_under(run_root.as_path(), name.as_str());

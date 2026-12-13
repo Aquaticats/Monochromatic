@@ -97,10 +97,6 @@ const SLOT: &str = "fix-flaky-test";
 /// which the kill's removal planned and the arm destroys.
 const OWN_SNAPSHOT: &str = "sanoid-hourly-2026-11-27_03";
 
-/// The wrapper program the driver built,
-/// which the arm reaches through a `git` link so it runs as the person's `git`.
-const WRAPPER: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-cli");
-
 /// A process id no process can have on this kernel,
 /// which is the owner a plan of a killed removal records.
 const A_PID_NO_PROCESS_CAN_HAVE: i64 = 9_000_001;
@@ -151,7 +147,7 @@ fn the_wrapper() -> Command {
     std::fs::create_dir_all(runtime.as_path()).expect("the wrapper's runtime folder");
     let link: PathBuf = bin.join("git");
     let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
-    std::os::unix::fs::symlink(WRAPPER, link.as_path()).expect("the wrapper's git link");
+    std::os::unix::fs::symlink(crate::support_program_names_and_time_bound::built_wrapper(), link.as_path()).expect("the wrapper's git link");
     let mut command: Command = Command::new(link.as_path());
     command
         .env_clear()

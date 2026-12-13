@@ -190,28 +190,21 @@ fn started(
     );
 }
 
-/// The one executable the release archive holds,
-/// named as cargo built it for this test run.
-const RELEASE_BINS: &[&str] = &[env!("CARGO_BIN_EXE_monochromatic-git-policy-cli")];
-
-/// Neither executable names a CDDL library,
-/// and each listing is a real answer:
-/// the linker succeeded and named the C library every one of them carries.
+/// Check the release program for CDDL linkage only after the linker reports the expected C library.
 #[test]
 fn neither_executable_links_an_openzfs_cddl_library() {
-    for binary in RELEASE_BINS {
-        let (succeeded, listing) = dynamic_link_listing(binary);
-        assert!(succeeded, "ldd did not answer for {binary}: {listing}");
-        assert!(
-            listing.contains(C_LIBRARY),
-            "the listing of {binary} names no {C_LIBRARY}, so it is no answer about its links: {listing}"
-        );
-        let cddl: Vec<String> = cddl_libraries(listing.as_str());
-        assert!(
-            cddl.is_empty(),
-            "{binary} links OpenZFS's CDDL libraries, which must never be part of this release: {cddl:#?}"
-        );
-    }
+    let binary: &str = crate::support_program_names_and_time_bound::built_wrapper();
+    let (succeeded, listing) = dynamic_link_listing(binary);
+    assert!(succeeded, "ldd did not answer for {binary}: {listing}");
+    assert!(
+        listing.contains(C_LIBRARY),
+        "the listing of {binary} names no {C_LIBRARY}, so it is no answer about its links: {listing}"
+    );
+    let cddl: Vec<String> = cddl_libraries(listing.as_str());
+    assert!(
+        cddl.is_empty(),
+        "{binary} links OpenZFS's CDDL libraries, which must never be part of this release: {cddl:#?}"
+    );
 }
 
 /// The matcher reports a planted CDDL line and no line that merely mentions a name.
@@ -335,7 +328,7 @@ fn a_start_probe_that_is_not_root_is_refused_before_any_write() {
 #[test]
 fn the_wrapper_answers_its_own_help() {
     let (help_status, help) =
-        reported(RELEASE_BINS[0], &["monochromatic-git-policy-cli", "--help"]);
+        reported(crate::support_program_names_and_time_bound::built_wrapper(), &["monochromatic-git-policy-cli", "--help"]);
     assert_eq!(help_status, Some(0), "{help}");
     assert!(
         help.contains("Usage: git monochromatic-git-policy-cli"),
@@ -358,7 +351,7 @@ fn the_executable_starts_without_the_zfs_device() {
         return;
     }
     let (wrapper_status, wrapper_said) =
-        started(RELEASE_BINS[0], &["monochromatic-git-policy-cli", "--help"]);
+        started(crate::support_program_names_and_time_bound::built_wrapper(), &["monochromatic-git-policy-cli", "--help"]);
     assert_eq!(
         wrapper_status,
         Some(0),

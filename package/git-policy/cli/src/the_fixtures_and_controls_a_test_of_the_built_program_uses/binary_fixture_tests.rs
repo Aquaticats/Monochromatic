@@ -295,7 +295,7 @@ fn a_byte_copy_of_the_wrapper_shares_no_storage_with_the_built_executable() {
     let created: Fixture = fixture("copy-storage");
     let copy: PathBuf = created.root.join("byte-copy");
     crate::support_fixture_directories::copy_executable(
-        Path::new(crate::support_program_names_and_time_bound::WRAPPER),
+        Path::new(crate::support_program_names_and_time_bound::built_wrapper()),
         copy.as_path(),
     );
     match shared_extent_count(copy.as_path()) {
@@ -304,7 +304,7 @@ fn a_byte_copy_of_the_wrapper_shares_no_storage_with_the_built_executable() {
             0,
             "{} shares {shared} extents with {}",
             copy.display(),
-            crate::support_program_names_and_time_bound::WRAPPER
+            crate::support_program_names_and_time_bound::built_wrapper()
         ),
         None => eprintln!(
             "the filesystem under {} reports no extents; nothing to check",

@@ -27,7 +27,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::made_fixture_folder;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::remove_the_fixture;
 use crate::support_fixture_service::Fixture;
-use crate::support_program_names_and_time_bound::WRAPPER;
+use crate::support_program_names_and_time_bound::built_wrapper;
 use crate::support_resource_limits::ServiceLaunch;
 /// What:
 ///  `output_of_within_bound` is the crate's one way to run a command whose wait carries a ceiling of its own;
@@ -221,7 +221,7 @@ pub fn in_a_fixture_root_taking_any_name_within(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const root = madeFixtureFolder(directory, 'native-binary', name);
-/// linkBuiltWrapper(WRAPPER, join(root, 'wrapper', 'monochromatic-git-policy-cli'), storeRoot);
+/// linkBuiltWrapper(builtWrapper(), join(root, 'wrapper', 'monochromatic-git-policy-cli'), storeRoot);
 /// ```
 pub fn fixture_in(
     directory: &Path,
@@ -234,7 +234,7 @@ pub fn fixture_in(
         std::fs::create_dir(root.join(subdirectory)).expect("fixture directory");
     }
     let wrapper: PathBuf = root.join("wrapper/monochromatic-git-policy-cli");
-    link_built_wrapper(Path::new(WRAPPER), wrapper.as_path(), store_root);
+    link_built_wrapper(Path::new(built_wrapper()), wrapper.as_path(), store_root);
     std::os::unix::fs::symlink(&wrapper, root.join("bin/git")).expect("git-named link");
     return Fixture {
         root,

@@ -255,7 +255,7 @@ fn a_link_named_git_answers_the_bare_word_as_the_wrapper_and_writes_the_marker()
     let as_git: PathBuf = link.parent().expect("the link's folder").join("git");
     let _removed: std::io::Result<()> = std::fs::remove_file(as_git.as_path());
     std::os::unix::fs::symlink(
-        crate::support_installed_name::BUILT_WRAPPER,
+        crate::support_program_names_and_time_bound::built_wrapper(),
         as_git.as_path(),
     )
     .expect("the wrapper's own link");

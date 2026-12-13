@@ -116,9 +116,6 @@ const CHECKOUT_LEAF: &str = "monochromatic-git-checkout";
 /// The container's leaf name the design fixes.
 const CONTAINER_LEAF: &str = "monochromatic-git-worktree-clone-datasets";
 
-/// The wrapper program the driver built.
-const WRAPPER: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-cli");
-
 /// How long the arm waits for one phase of the add or for a mount.
 const WAIT: Duration = Duration::from_secs(60);
 
@@ -473,7 +470,7 @@ impl Fixture {
         std::fs::create_dir_all(self.home_folder().as_path()).expect("the home folder");
         let link: PathBuf = bin.join("git");
         let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
-        std::os::unix::fs::symlink(WRAPPER, link.as_path()).expect("the wrapper's git link");
+        std::os::unix::fs::symlink(crate::support_program_names_and_time_bound::built_wrapper(), link.as_path()).expect("the wrapper's git link");
     }
 
     /// Run one `zfs` command and answer its output.

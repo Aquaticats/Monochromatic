@@ -122,9 +122,6 @@ const CONTAINER_LEAF: &str = "monochromatic-git-worktree-clone-datasets";
 /// The desired-state property the add writes its mount request under.
 const DESIRED_STATE: &str = "org.monochromatic:git-worktree-clone-mount-desired-state";
 
-/// The wrapper program the driver built.
-const WRAPPER: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-cli");
-
 /// The real Git the control arm runs,
 /// never the wrapper's link.
 const REAL_GIT: &str = "/usr/bin/git";
@@ -510,7 +507,7 @@ impl Fixture {
         .expect("the runtime folder's mode");
         let link: PathBuf = self.wrapper_git();
         let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
-        std::os::unix::fs::symlink(WRAPPER, link.as_path()).expect("the wrapper's link");
+        std::os::unix::fs::symlink(crate::support_program_names_and_time_bound::built_wrapper(), link.as_path()).expect("the wrapper's link");
     }
 
     /// The environment every command runs with,
