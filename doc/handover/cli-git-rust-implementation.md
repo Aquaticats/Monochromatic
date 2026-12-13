@@ -17,13 +17,40 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## Start here for the wrapper and shadows at 2026-12-13T20:20:22+00:00
+## Start here for the wrapper and shadows at 2026-12-13T20:50:51+00:00
 
 Codex verified the installed Git and Cargo releases with contributions from Pi on DeepSeek.
 This handover is open for owner review.
 
 [zed-operator]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
 [snapshot-read]: ../troubleshooting/apparmor-git-cannot-read-the-commit-in-an-hourly-checkout-snapshot.md
+
+### Hand off outside the checkout at 2026-12-13T20:50:51+00:00
+
+The workstation is prepared for the owner to choose a maintenance window.
+It has not switched datasets.
+The published wrapper and handler passed the guest checks.
+The released `0.6.1-alpha.98` messages predate the recovery advice in `73208a8432`.
+For a stopped removal,
+use `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>` from the original checkout
+after all removal processes have ended.
+Two force flags can stop a shell holding the clone.
+Use no forced removal to prepare this switch.
+
+The original Codex process itself held the checkout.
+Changing directory in a single command leaves its parent where it was.
+Resume the session with its working root outside the checkout and start every migration command there.
+The user chooses when to close sessions and when the move can begin.
+Read the repository guidance,
+[checkout runbook][checkout-page] and [host setup decision][zed-operator] again before changing the workstation.
+Write the operation log outside both trees.
+If processes still hold the checkout,
+report their names and stop before changing mounts.
+Do not remove or commit unrelated work to obtain an empty status.
+Recheck registrations,
+open files and the snapshot before and after the move.
+Leave the old tree available for rollback.
+A reboot requires a separate owner decision.
 
 ### Prepare the workstation switch
 
@@ -38,8 +65,7 @@ This handover is open for owner review.
   The main checkout and 16 existing linked worktrees had local changes.
   One has unresolved merge entries.
   Do not finish those merges or discard edits.
-  The temporary lock verification tree holds only a generated lock change already in `8e4bf6f9cc`.
-  Retire it after the comparison.
+  The temporary verification and Pi worktrees have been retired.
   Recheck the remaining registrations and the current remote before the move.
   The account-level process inventory found 20 holders including Codex,
   the editor and its language services.
@@ -60,12 +86,10 @@ This handover is open for owner review.
   Removal then succeeded without force.
   On the changed device the mount returned but the cancellation reported an identity mismatch.
   The folder and its evidence stayed intact.
-  Correct the recovery text in the removal refusal,
-  cancellation and doctor.
-  Verify those commands in the current disposable guest before retiring it.
+  The [guest controls][checkout-checks] verified the printed recovery command.
+  The final sweep had no refusals and the guest and temporary service are gone.
   Keep older folders without a trusted claim in place.
-  See the [guest controls][checkout-checks],
-  [claim handling][staging-record],
+  See [claim handling][staging-record],
   [namespace reading][namespace-read] and [request reversal][reverse-request].
 - Keep the [checkout mount check first][owner-answers].
   After a device number change keep refusing older records without [trusted dataset evidence][trusted-dataset].

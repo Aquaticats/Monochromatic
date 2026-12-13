@@ -112,6 +112,37 @@ Repeat them during the maintenance window.
 
 [versions]: ../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 
+## Leave the checkout before starting the window
+
+At 2026-12-13T20:50:51+00:00 Codex verified all 29 registrations still used the home dataset.
+All their commits were reachable from the fetched remote history.
+There were 17 worktrees with local changes,
+including the checkout and one linked worktree with unresolved merge entries.
+Preserve the working files and indexes exactly.
+The account-level process sample found 20 holders.
+Codex,
+editor helpers,
+shells,
+Cargo and the Git service were among them.
+This sample could not inspect every process.
+It never replaces the privileged check in **Before anything**.
+
+A shell started by Codex can change its own working directory while Codex still holds the checkout.
+The owner can close the application and resume from an independent terminal outside both trees.
+Codex CLI `0.177.4` lists `codex resume --cd <DIR> <SESSION_ID>`.
+Use the session ID supplied at the handoff.
+The owner must also close other clients of the checkout before the move.
+For the new session,
+keep its starting directory outside the checkout.
+Recheck all holders from there before any switch.
+
+The [hourly checks][hourly-git] passed for the retained 19:00 and 20:00 UTC snapshots with Git enforcing.
+The new child will still need its own snapshot coverage.
+Those checks establish no off-machine backup.
+No reboot or checkout migration ran in this check.
+
+[hourly-git]: ../troubleshooting/apparmor-git-cannot-read-the-commit-in-an-hourly-checkout-snapshot.md
+
 ## Before anything
 
 Check for a [changed ZFS device number][changed-device] before scheduling the move.
