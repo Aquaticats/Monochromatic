@@ -125,6 +125,22 @@ A stale position can repeat work or leave a record for a later pass.
 A file system that refuses the attribute may keep revisiting the beginning.
 The [package specification][spec] describes the protection for locks and the limits on progress.
 
+### ZFS executable check at 2026-12-13T02:48:26+00:00
+
+Codex fetched the debug binary built at `f535e6bb85` on the OVH worker and compared its SHA-256 digest.
+It still identifies itself as `.86` before the version change.
+It ran through the `git` name on the workstation in two new repositories.
+With all records local,
+successive `status` calls left 514,
+3 and 0 original names.
+With a retained first group,
+the count of ended local records fell from 509 to 2 on the second call and to 0 on the third.
+All six calls kept all 516 records of the other machine byte for byte.
+The control for contradictory records of the same PID passed at `c6082330ae`.
+Git kept the lock until the fixture removed the foreign record.
+This measures reach and retention on this file system.
+It sets no pass count for another directory.
+
 ## What does not work
 
 Retrying `status` without a way past the retained names reproduced the same result six times.
