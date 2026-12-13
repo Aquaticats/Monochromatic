@@ -129,3 +129,7 @@ pub(super) fn names_in(checkout: &Path, common: &Path) -> SlotNames {
     }
     return slots;
 }
+
+#[cfg(test)]
+#[path = "the_names_in_the_clone_record_folder_tests.rs"]
+mod tests;
