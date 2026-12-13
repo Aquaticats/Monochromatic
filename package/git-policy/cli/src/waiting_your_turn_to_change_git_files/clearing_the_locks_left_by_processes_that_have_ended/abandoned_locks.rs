@@ -114,7 +114,8 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 const LINKED_WORKTREES_FOLDER: &str = "worktrees";
 
 /// Match a data path with either name of this program's folder.
-/// Both can exist at once. Looking at the spelling avoids opening either folder.
+/// Both can exist at once.
+/// Looking at the spelling avoids opening either folder.
 fn is_data_path(
     relative: &Path,
     current: &str,

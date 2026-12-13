@@ -478,7 +478,8 @@ fn git_storage_names_in_branches_still_have_reference_locks() {
 
 /// Saved files can have a lock's name without being Git locks.
 /// A job queue belongs to its worktree even when the walk reaches it from the common directory.
-/// Only those exact locations are private. Check identical paths below refs and elsewhere too.
+/// Only those exact locations are private.
+/// Check identical paths below refs and elsewhere too.
 #[test]
 fn saved_files_and_linked_worktree_jobs_are_not_git_locks() {
     use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::where_discarded_copies_live::SAVED_DIRECTORY;
