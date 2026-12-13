@@ -614,7 +614,7 @@
     },
     "cargo:monochromatic-git-policy-cli": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.6.1-alpha.85",
+      "version": "0.6.1-alpha.86",
       "route": "archive",
       "bins": [
         "monochromatic-git-policy-cli"
@@ -636,12 +636,12 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.85/monochromatic-git-policy-cli-0.6.1-alpha.85-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "814fc04de9d5fea8e16bf3f4fdce9fdaa6b5189d27066fb915102f8c7ea6be05"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.86/monochromatic-git-policy-cli-0.6.1-alpha.86-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "224837894e154272ac28beb181302d6b61066d7345a3680562a59bdc78f53c1c"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.85/monochromatic-git-policy-cli-0.6.1-alpha.85-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "e063e863c18a586b590c0bd79e6570876bb25359868d566996dd2573ca1f74a4"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.86/monochromatic-git-policy-cli-0.6.1-alpha.86-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "1645e782a2c5ab44fada923b15be1fbef29c89eaf868ea746d3667420480ac1f"
         }
       }
     },
@@ -1542,5 +1542,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:cd7fb2c42b9753e49bf56b679b5bdae89abb54742e926961a49caf525029bd51"
+  "digest": "sha256:e4597c896e403ee85027033fe3fa2c406efa886cfaa47f35b7b81149bc203438"
 }
