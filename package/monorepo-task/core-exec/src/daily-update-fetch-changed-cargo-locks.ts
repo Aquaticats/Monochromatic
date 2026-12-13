@@ -90,7 +90,7 @@ export async function fetchChangedCargoLocks({
       argv,
       label,
     },);
-    if ((outcome.exitCode === 0) && (outcome.timedOut === false)) {
+    if ((outcome.exitCode === 0) && (!outcome.timedOut)) {
       effects.log('the changed Cargo locks are available for the offline checks',);
       return;
     }
