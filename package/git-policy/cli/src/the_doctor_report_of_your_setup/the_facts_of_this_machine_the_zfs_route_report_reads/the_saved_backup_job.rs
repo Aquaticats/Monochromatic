@@ -83,7 +83,11 @@ pub(crate) fn the_saved_backup_job(
     places: &TheRoutePlaces,
     rows: &[MountFacts],
 ) -> BackupJobFacts {
-    let Some(home) = places.home.as_deref().filter(|home| return home.is_absolute()) else {
+    let Some(home) = places
+        .home
+        .as_deref()
+        .filter(|home| return home.is_absolute())
+    else {
         return BackupJobFacts::NoHome;
     };
     let program = home.join(KOPIA);

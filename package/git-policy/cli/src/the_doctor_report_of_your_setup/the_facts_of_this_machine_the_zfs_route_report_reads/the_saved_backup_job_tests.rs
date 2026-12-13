@@ -39,10 +39,7 @@ fn a_missing_or_relative_home_cannot_name_the_service() {
         places.home = home;
         assert_eq!(the_saved_backup_job(&places, &[]), BackupJobFacts::NoHome);
     }
-    places.home = Some(
-        root
-            .join(std::ffi::OsStr::from_bytes(b"account-\xff")),
-    );
+    places.home = Some(root.join(std::ffi::OsStr::from_bytes(b"account-\xff")));
     assert!(matches!(
         the_saved_backup_job(&places, &[]),
         BackupJobFacts::AccountFiles {
