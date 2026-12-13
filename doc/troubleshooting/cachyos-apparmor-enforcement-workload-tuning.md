@@ -2969,6 +2969,7 @@ These are apparmor.d's `torbrowser` and `torbrowser-tor`,
 not the `apparmor` package's `torbrowser.Browser.firefox` and `torbrowser.Tor.tor`,
 whose empty local files were left alone.
 `zfs` denying `/sys/module/zfs/version` once was seen and not granted.
+The [module version check](#reading-the-running-zfs-module-version-at-2026-12-13t1620530000) records the later grant.
 
 ### apparmor_parser on drafts in the scratch folder
 
@@ -5521,4 +5522,35 @@ The parser reported `Wrote cache`,
 `aa-status --json` reported `enforce` and events `330039` and `330040` confirmed the restored denial.
 The account bundle in `~/.local/bin` already matches the user executable rule.
 There is no persistent exception for project dependency directories.
+Owner review is open.
+
+### Reading the running ZFS module version at 2026-12-13T16:20:53+00:00
+
+Codex kept a permanent read rule in `/etc/apparmor.d/local/zfs`.
+The local file was absent before this change.
+A ZFS migration preflight needs both the installed command version and the module running in the kernel.
+The version can differ even when the pool is healthy.
+
+`zfs version` printed `zfs_version_kernel() failed: Permission denied` and only the user-space version.
+Audit events `331853`,
+`331874` and `331879` in `/var/log/audit/audit.log` named profile `zfs`,
+operation `open` and the denied read of `/sys/module/zfs/version`.
+The last event came from root.
+The packaged profile includes `local/zfs`.
+The local addition reads just that version file.
+
+```text
+# /etc/apparmor.d/local/zfs
+  @{sys}/module/zfs/version r,
+```
+
+The parser's `--skip-cache` check and reload applied the rule but warned `Failed to create cache: zfs`.
+Codex ran `sudo --non-interactive apparmor_parser --replace --skip-read-cache --write-cache /etc/apparmor.d/zfs`.
+The parser wrote the early boot cache.
+A second check with `--skip-kernel-load` reported a cache hit.
+The packaged profile kept its SHA-256 and the kernel reported `zfs (enforce)`.
+Both the checkout account and root got `zfs-2.4.4-1` and `zfs-kmod-2.4.5-1`.
+The read of the home dataset's key status still returned `available`.
+This does not test a reboot.
+To undo this change remove just that read from the local file and repeat the cache-writing reload.
 Owner review is open.
