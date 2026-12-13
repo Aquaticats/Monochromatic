@@ -161,7 +161,7 @@ fn the_ordered_removal(
         holders: Some(input.holders),
         forced_arm: Some(input.forced_arm),
     })
-    .map_err(|stop| return at_the_unmount(input, stop))?;
+    .map_err(|stop| return at_the_unmount(input.entry, input.cancelling, input.force, stop))?;
     // What: what this run did to the clone, which the sentence of a stop at the plan folder names:
     //       the entry unmounted it, or an earlier run had already taken it away.
     // Why:  the folder is opened before the two paths split and the sentence is read after that,

@@ -22,7 +22,8 @@
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::a_stops_first_act::the_stop_carrying_the_lines;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_names_and_states::the_names_destroyed;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_inputs::RemovalCompletion;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::RemovalEntry;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::{
     TheRemovalCancelling,
@@ -110,10 +111,12 @@ pub(crate) fn cancelled_at(the: &TheStopTheRemovalTakes<'_>) -> Option<RemovalSt
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// throw atTheUnmount(input, stop);
+/// throw atTheUnmount(entry, cancelling, force, stop);
 /// ```
 pub(crate) fn at_the_unmount(
-    input: &RemovalCompletion<'_>,
+    entry: &RemovalEntry<'_>,
+    cancelling: Option<&dyn TheRemovalCancelling>,
+    _force: RemovalForce,
     stop: RemovalStop,
 ) -> RemovalStop {
     // What: the acts the step already carried, and the step's own stop under them.
@@ -150,9 +153,9 @@ pub(crate) fn at_the_unmount(
         return stop;
     }
     let the: TheStopTheRemovalTakes<'_> = TheStopTheRemovalTakes {
-        cancelling: input.cancelling,
-        common_dir: input.entry.common_dir,
-        slot: input.entry.slot,
+        cancelling,
+        common_dir: entry.common_dir,
+        slot: entry.slot,
         plan: None,
         holders: &[],
         stop: TheStopPoint::InStaging,

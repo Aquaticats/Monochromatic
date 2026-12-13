@@ -15,7 +15,11 @@
 //! expect(cancelledAt({ cancelling: undefined, ... })).toBeUndefined();
 //! ```
 
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::RemovalEntry;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord;
 use super::{
+    at_the_unmount,
     TheStopTheRemovalTakes,
     cancelled_at,
 };
@@ -184,6 +188,62 @@ fn an_answer_that_cannot_cancel_names_the_stop_and_its_own_sentence() {
         stopped.message().contains("cancel-worktree-removal"),
         "a removal that could not put its clone back names the command that can"
     );
+}
+
+/// A fresh mount request must replace the refused unmount before an unrelated
+/// ZFS event can act on it. Keep the root scan in both cancellation reports.
+#[test]
+fn a_private_mount_before_the_move_reverses_the_request_and_keeps_the_scan() {
+    let entry = RemovalEntry {
+        common_dir: Path::new("repository.git"),
+        slot: "still-mounted",
+    };
+    let report = "another namespace holds the clone at its private mount";
+    for answer in [ScriptedAnswer::cancelling(), ScriptedAnswer::refusing()] {
+        let stop = RemovalStop::UnmountFailed {
+            step: String::from(RefusalWord::HolderHeld.word()),
+            said: String::from(report),
+        };
+        let outcome = at_the_unmount(&entry, Some(&answer), RemovalForce::none(), stop);
+        assert_eq!(
+            answer.asked.borrow().as_slice(),
+            [(String::from(entry.slot), 0, TheStopPoint::AtTheRootScan)].as_slice(),
+            "a refusal before staging needs a new mount request and destroys nothing"
+        );
+        let text = outcome.message();
+        assert!(
+            text.contains(report),
+            "the holder's location was lost: {text}"
+        );
+        let expected = answer.refuses.unwrap_or(THE_ANSWERS_LINES[0]);
+        assert!(
+            text.contains(expected),
+            "the reversal answer was lost: {text}"
+        );
+    }
+}
+
+/// A forced refusal stays on its own recovery path. A mismatched receipt
+/// does not prove a preflight refusal even if the message mentions a holder.
+#[test]
+fn a_forced_or_unproved_refusal_does_not_invent_a_cancellation() {
+    let entry = RemovalEntry {
+        common_dir: Path::new("repository.git"),
+        slot: "not-a-confirmed-refusal",
+    };
+    let answer = ScriptedAnswer::cancelling();
+    for (force, step) in [
+        (RemovalForce::of_count(1), RefusalWord::HolderHeld.word()),
+        (RemovalForce::none(), "answer-nonce"),
+    ] {
+        let stop = RemovalStop::UnmountFailed {
+            step: String::from(step),
+            said: String::from(RefusalWord::HolderHeld.word()),
+        };
+        let outcome = at_the_unmount(&entry, Some(&answer), force, stop);
+        assert!(matches!(outcome, RemovalStop::UnmountFailed { .. }));
+    }
+    assert!(answer.asked.borrow().is_empty());
 }
 
 #[test]
