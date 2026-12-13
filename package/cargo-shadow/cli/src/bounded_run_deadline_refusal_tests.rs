@@ -549,6 +549,7 @@ fn a_manager_that_refuses_the_deadline_ends_the_run_in_the_weaker_path() {
     assert!(
         notices[0].contains("RuntimeMaxSec=")
             && notices[0].contains(REFUSED_BY_THE_MANAGER)
+            && notices[0].contains("refused the scope deadline before the command started")
             && notices[0].contains("quiescence is not shown")
             && notices[0].contains("cargo-shadow acknowledge"),
         "the notice does not name the setting, the host's own words and what the weaker path cannot show: {}",

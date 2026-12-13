@@ -207,6 +207,13 @@ fn a_command_that_prints_the_launchers_words_runs_once() {
         said.len()
     );
     assert!(
+        said[0].contains(&sentence)
+            && said[0].contains("the command itself printed")
+            && !said[0].contains("this host refused it"),
+        "the notice blames the host for the command's own words or omits them: {}",
+        said[0]
+    );
+    assert!(
         said[0].contains("ran") && said[0].contains("once"),
         "the line does not say that the command ran once: {}",
         said[0]
@@ -339,6 +346,13 @@ fn a_start_whose_mark_cannot_be_read_runs_once_and_says_so() {
     assert!(
         said[0].contains("cannot be told"),
         "the line does not say that the start cannot be told: {}",
+        said[0]
+    );
+    assert!(
+        said[0].contains(crate::bounded_run_deadline_refusal::REFUSED_BY_THE_MANAGER)
+            && said[0].contains("cannot tell who printed")
+            && !said[0].contains("this host refused it"),
+        "the notice attributes a line whose source is unknown or omits it: {}",
         said[0]
     );
     assert!(
