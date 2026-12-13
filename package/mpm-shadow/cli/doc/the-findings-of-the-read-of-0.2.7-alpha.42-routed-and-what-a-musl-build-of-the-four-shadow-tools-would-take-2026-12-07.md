@@ -27,7 +27,14 @@ and its section on the machine at the time is left out.
 
 Codex tested the four shadow packages at `87c16a7cd8`.
 Their contents matched `6e231ad6f2` when the worker moved to the Git checks.
-The release choice remains open.
+The project made the release choice at 2026-12-13T11:56:32+00:00.
+Ship static x86-64 and ARM64 Linux musl archives for the Cargo,
+mpm,
+pnpm and search shadows after native rehearsals and installation checks.
+Keep the GNU archives,
+the checksum and attestation checks and refusal of a missing archive.
+Add both platforms to the generated lock for each component.
+The release work and verification are open.
 This updates the build uncertainty in the December 7 findings.
 
 - `cargo-shadow` 0.1.5-alpha.46 and `mpm-shadow` 0.2.7-alpha.45 both linked the C dependency.
