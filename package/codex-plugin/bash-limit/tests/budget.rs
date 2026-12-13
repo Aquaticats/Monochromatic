@@ -120,6 +120,10 @@ fn checks_cpu_share_independently_of_period() -> io::Result<()> {
         assert!(output.status.success(), "{output:?}");
     }
     for output in drifted {
+        // The installed helper's directory is outside PATH. The remedy must name the executable.
+        let diagnostic = String::from_utf8_lossy(&output.stderr);
+        let binary = monochromatic_codex_plugin_bash_limit::shell_quote(env!("CARGO_BIN_EXE_codex-bash-limit"));
+        assert!(diagnostic.contains(&format!("{binary} --apply ")), "{diagnostic}");
         denied(output, "cpu.max");
     }
     // Both the positive and negative controls ran.
