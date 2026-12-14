@@ -49,10 +49,10 @@ The installed command name is
 `setMaxCpuTemp` and the Cargo binary name is `set-max-cpu-temp`.
 
 The manual installation at `/usr/local/bin/setMaxCpuTemp` is temporary.
-After `mpm-shadow` can prefer system
+After `chromapm` can prefer system
 toolchains,
-move the executable to the path managed by `mpm` and update the systemd watcher and release commands.
-[Move setMaxCpuTemp to an mpm-managed installation](https://github.com/Aquaticats/Monochromatic/issues/6317)
+move the executable to the path managed by `chromapm` and update the systemd watcher and release commands.
+[Move setMaxCpuTemp to an chromapm-managed installation](https://github.com/Aquaticats/Monochromatic/issues/6317)
 
 ```bash
 # Monochromatic/

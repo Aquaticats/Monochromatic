@@ -34,22 +34,22 @@ const REPOSITORY_ROOT = resolve(
 
 /**
  Directories of Rust sources whose non-test files name the hosts the toolchain fetches from:
- the resolvers and installers of `mpm-shadow`,
+ the resolvers and installers of `chromapm`,
  and the file-enforcer core,
  which names no host today and is read so that a fetch added there is noticed.
  */
 const TOOLCHAIN_SOURCE_DIRECTORIES: readonly string[] = [
-  'package/mpm-shadow/cli/src/toolchain',
+  'package/chromapm/cli/src/toolchain',
   'package/file-enforcer/core-rust/src',
 ];
 
 /**
  Repository files, besides the Rust sources, that name hosts:
- the plan and the lock that `mpm-shadow` resolves and installs from.
+ the plan and the lock that `chromapm` resolves and installs from.
  */
 const TOOLCHAIN_DATA_FILES: readonly string[] = [
-  'toolchain.plan.jsonc',
-  'toolchain.lock.json',
+  'chromapm.plan.jsonc',
+  'chromapm.lock.json',
 ];
 
 /**

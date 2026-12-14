@@ -14,7 +14,7 @@ on:
         - monochromatic-lint
         - monochromatic-git-policy-cli
         - monochromatic-search-shadow
-        - monochromatic-mpm-shadow
+        - monochromatic-chromapm
         - monochromatic-xml-edit
         - monochromatic-dependency-catalog
         - monochromatic-browserslist
@@ -39,7 +39,7 @@ on:
     - 'package/linter/monochromatic-lint/Cargo.toml'
     - 'package/git-policy/cli/Cargo.toml'
     - 'package/search-shadow/cli/Cargo.toml'
-    - 'package/mpm-shadow/cli/Cargo.toml'
+    - 'package/chromapm/cli/Cargo.toml'
     - 'package/xml-edit/core-rust/Cargo.toml'
     - 'package/dependency-catalog/core-native/Cargo.toml'
     - 'package/browserslist/core-rust/Cargo.toml'
@@ -1065,7 +1065,7 @@ jobs:
 
   # monochromatic-search-shadow: the rg, grep and find shadow
   # (doc/planning/agent-search-io-throttle.md). The toolchain installs it with `cargo binstall`
-  # through mpm. 0.1.0 was published by hand on 2026-10-29 to bootstrap Trusted Publishing
+  # through the project tool installer. 0.1.0 was published by hand on 2026-10-29 to bootstrap Trusted Publishing
   # (doc/runbook/publish-crate-first-time.md) and carries no release archives, so binstall
   # compiles it from the registry source (about 9 s measured). From the version that adds
   # [package.metadata.binstall] to the crate's Cargo.toml on, the jobs below also build the
@@ -1423,13 +1423,7 @@ jobs:
           --notes "monochromatic-search-shadow v${VERSION}. ${crates_io_note}. Linux only (x86_64 and aarch64 gnu). Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
           --target "$SHA"
 
-  # monochromatic-mpm-shadow: the mpm shadow that deletes stale cached copies of the repository's own crates
-  # (doc/decision/mpm-toolchain-adoption.md, section on pruning the repository's own crates). The toolchain
-  # installs it with `cargo binstall` through mpm and links it as `mpm`. 0.1.0 is published by hand to
-  # bootstrap Trusted Publishing (doc/runbook/publish-crate-first-time.md); a dispatch with dry-run off then
-  # authenticates, skips the existing upload, builds the two Linux archives (the crate is Unix only: it reads
-  # exit signals through the Unix process extension) and creates one immutable release per version, shaped
-  # like the search-shadow release.
+  # Publish the chromapm archive for the locked installer.
 
   ms-detect:
     runs-on: ubuntu-latest
@@ -1449,7 +1443,7 @@ jobs:
       id: label
       uses: ./.github/actions/decide-whether-a-version-goes-to-crates-io
       with:
-        manifest-path: 'package/mpm-shadow/cli/Cargo.toml'
+        manifest-path: 'package/chromapm/cli/Cargo.toml'
 
     - name: Detect version bump
       id: detect
@@ -1459,7 +1453,7 @@ jobs:
         INPUT_CRATE: ${{ github.event.inputs.crate }}
       run: |
         set -euo pipefail
-        cargo_toml='package/mpm-shadow/cli/Cargo.toml'
+        cargo_toml='package/chromapm/cli/Cargo.toml'
         after=$(awk -F'"' '/^version = / { print $2; exit }' "$cargo_toml")
         before=''
         if [ -n "${BEFORE_SHA:-}" ] \
@@ -1481,7 +1475,7 @@ jobs:
           exit 1
         fi
         publish=false
-        if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$INPUT_CRATE" = 'monochromatic-mpm-shadow' ]; then
+        if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$INPUT_CRATE" = 'monochromatic-chromapm' ]; then
           publish=true
         elif [ "$EVENT_NAME" = 'push' ] && [ "$before" != "$after" ]; then
           publish=true
@@ -1519,14 +1513,14 @@ jobs:
     # Not cached: the cold build takes a few seconds (clap and serde_json are the only sizeable dependencies); a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
     - name: Build .crate package (verifies by compile)
       if: ${{ needs.ms-detect.outputs.goes_to_crates_io == 'true' }}
-      working-directory: package/mpm-shadow/cli
+      working-directory: package/chromapm/cli
       run: cargo package
 
     - name: Attest .crate provenance
       if: ${{ !inputs.dry-run && needs.ms-detect.outputs.goes_to_crates_io == 'true' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
-        subject-path: 'package/mpm-shadow/cli/target/package/monochromatic-mpm-shadow-${{ needs.ms-detect.outputs.version }}.crate'
+        subject-path: 'package/chromapm/cli/target/package/monochromatic-chromapm-${{ needs.ms-detect.outputs.version }}.crate'
 
     - name: Authenticate with crates.io (Trusted Publishing)
       if: ${{ !inputs.dry-run && needs.ms-detect.outputs.goes_to_crates_io == 'true' }}
@@ -1535,22 +1529,22 @@ jobs:
 
     - name: Publish (dry run)
       if: ${{ inputs.dry-run && needs.ms-detect.outputs.goes_to_crates_io == 'true' }}
-      working-directory: package/mpm-shadow/cli
+      working-directory: package/chromapm/cli
       run: cargo publish --dry-run --no-verify
 
     - name: Publish (skips if this version is already on crates.io)
       # Idempotent: skips when the version is already present, so re-runs never fail on a
       # duplicate upload, and a dispatch with dry-run off on 0.1.0 proves the OIDC route.
       if: ${{ !inputs.dry-run && needs.ms-detect.outputs.goes_to_crates_io == 'true' }}
-      working-directory: package/mpm-shadow/cli
+      working-directory: package/chromapm/cli
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
         VERSION: ${{ needs.ms-detect.outputs.version }}
       run: |
         set -euo pipefail
         if curl -sSf -H 'User-Agent: monochromatic-ci' \
-          "https://crates.io/api/v1/crates/monochromatic-mpm-shadow/${VERSION}" >/dev/null 2>&1; then
-          echo "::notice::monochromatic-mpm-shadow ${VERSION} already on crates.io; skipping publish."
+          "https://crates.io/api/v1/crates/monochromatic-chromapm/${VERSION}" >/dev/null 2>&1; then
+          echo "::notice::monochromatic-chromapm ${VERSION} already on crates.io; skipping publish."
         else
           cargo publish --no-verify
         fi
@@ -1576,7 +1570,7 @@ jobs:
         REPO: ${{ github.repository }}
       run: |
         set -euo pipefail
-        tag="monochromatic-mpm-shadow-v${VERSION}"
+        tag="monochromatic-chromapm-v${VERSION}"
         # A 404 means the tag is absent; any other failure (rate limit, outage) must fail
         # this job rather than read as "absent" and fail later at `gh release create`.
         if reply=$(gh api "repos/${REPO}/git/ref/tags/${tag}" 2>&1); then
@@ -1634,7 +1628,7 @@ jobs:
     # records; the release profile in Cargo.toml applies LTO and one codegen unit.
     - name: Build binary
       shell: bash
-      working-directory: package/mpm-shadow/cli
+      working-directory: package/chromapm/cli
       env:
         TARGET: ${{ matrix.target }}
       run: cargo build --release --locked --target "$TARGET"
@@ -1642,7 +1636,7 @@ jobs:
     # Each runner is native for its target, so the binary can run here. A build that
     # links but cannot start, or that reports another version than Cargo.toml, fails
     # before anything is packaged. Output format: `<bin name> <version>` (clap); the
-    # binary is `mpm-shadow`, the crate is `monochromatic-mpm-shadow`.
+    # binary is `chromapm`, the crate is `monochromatic-chromapm`.
     - name: Smoke-run the binary
       shell: bash
       env:
@@ -1650,8 +1644,8 @@ jobs:
         TARGET: ${{ matrix.target }}
       run: |
         set -euo pipefail
-        bin='mpm-shadow'
-        got=$("package/mpm-shadow/cli/target/${TARGET}/release/${bin}" --version)
+        bin='chromapm'
+        got=$("package/chromapm/cli/target/${TARGET}/release/${bin}" --version)
         want="${bin} ${VERSION}"
         printf 'got:  %s\nwant: %s\n' "$got" "$want"
         [ "$got" = "$want" ]
@@ -1667,13 +1661,13 @@ jobs:
         TARGET: ${{ matrix.target }}
       run: |
         set -euo pipefail
-        crate='monochromatic-mpm-shadow'
-        bin='mpm-shadow'
+        crate='monochromatic-chromapm'
+        bin='chromapm'
         stage_dir="${crate}-${VERSION}-${TARGET}"
         mkdir -p "dist/${stage_dir}/LICENSES"
-        cp "package/mpm-shadow/cli/target/${TARGET}/release/${bin}" "dist/${stage_dir}/"
-        cp package/mpm-shadow/cli/README.md "dist/${stage_dir}/"
-        cp package/mpm-shadow/cli/LICENSES/*.txt "dist/${stage_dir}/LICENSES/"
+        cp "package/chromapm/cli/target/${TARGET}/release/${bin}" "dist/${stage_dir}/"
+        cp package/chromapm/cli/README.md "dist/${stage_dir}/"
+        cp package/chromapm/cli/LICENSES/*.txt "dist/${stage_dir}/LICENSES/"
         archive="${stage_dir}.tar.gz"
         (cd dist && tar czf "${archive}" "${stage_dir}")
         archive_path="dist/${archive}"
@@ -1691,8 +1685,8 @@ jobs:
         ARCHIVE_PATH: ${{ steps.pkg.outputs.archive_path }}
       run: |
         set -euo pipefail
-        crate='monochromatic-mpm-shadow'
-        bin='mpm-shadow'
+        crate='monochromatic-chromapm'
+        bin='chromapm'
         stage_dir="${crate}-${VERSION}-${TARGET}"
         check_dir=$(mktemp -d)
         tar xzf "$ARCHIVE_PATH" -C "$check_dir"
@@ -1748,7 +1742,7 @@ jobs:
         VERSION: ${{ needs.ms-detect.outputs.version }}
       run: |
         set -euo pipefail
-        crate='monochromatic-mpm-shadow'
+        crate='monochromatic-chromapm'
         cd assets
         for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu; do
           test -f "${crate}-${VERSION}-${target}.tar.gz"
@@ -1766,17 +1760,17 @@ jobs:
         GOES_TO_CRATES_IO: ${{ needs.ms-detect.outputs.goes_to_crates_io }}
       run: |
         set -euo pipefail
-        tag="monochromatic-mpm-shadow-v${VERSION}"
+        tag="monochromatic-chromapm-v${VERSION}"
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
-          crates_io_note="crates.io: https://crates.io/crates/monochromatic-mpm-shadow/${VERSION}"
+          crates_io_note="crates.io: https://crates.io/crates/monochromatic-chromapm/${VERSION}"
         else
           crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
           --repo "$REPO" \
-          --title "mpm-shadow v${VERSION}" \
-          --notes "monochromatic-mpm-shadow v${VERSION}. ${crates_io_note}. Linux only (x86_64 and aarch64 gnu). Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
+          --title "chromapm v${VERSION}" \
+          --notes "monochromatic-chromapm v${VERSION}. ${crates_io_note}. Linux only (x86_64 and aarch64 gnu). Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
           --target "$SHA"
 
   # monochromatic-pnpm-shadow: the pnpm shadow that warns about dependency versions that are not catalog: or workspace:*
@@ -1784,7 +1778,7 @@ jobs:
   # (doc/handover/catalog-specifier-policy.md). 0.1.0 is published by hand to bootstrap Trusted Publishing
   # (doc/runbook/publish-crate-first-time.md); a dispatch with dry-run off then authenticates, skips the existing
   # upload, builds the two Linux archives (the crate is Unix only: it reads exit signals and replaces itself with pnpm
-  # through the Unix process extension) and creates one immutable release per version, shaped like the mpm-shadow release.
+  # through the Unix process extension) and creates one immutable release per version, shaped like the chromapm release.
 
   ps-detect:
     runs-on: ubuntu-latest
@@ -2478,7 +2472,7 @@ jobs:
   #   cargo-binstall refuses an archive that lacks any `[[bin]]` of the crate (a second `cli-git-service` bin
   #   added on 2026-11-01 turned the catalog-specifiers workflow red).
   #   `package/git-policy/cli/bin/native-release-bins.unit.test.ts` fails when this job, Cargo.toml,
-  #   releasable-crates.json and toolchain.lock.json list different executables.
+  #   releasable-crates.json and chromapm.lock.json list different executables.
   # - The crate links forbidden-strings by path in the repository and by version on crates.io once packaged, so the
   #   publish job waits until the required forbidden-strings release is in the crates.io index, which lets one push
   #   carry both version bumps.
@@ -2710,7 +2704,7 @@ jobs:
     #
     # The checks are `package/git-policy/cli/bin/native-release-smoke.ts`, tested beside it one route at a time: it
     # imports `node:`'s modules and its own sources only, so this job still installs nothing, and the Node it runs on is
-    # the one toolchain.lock.json pins rather than whatever the image carries, because the program is TypeScript. The
+    # the one chromapm.lock.json pins rather than whatever the image carries, because the program is TypeScript. The
     # shell body it replaces needed three pipes, which is one more than this file's `shell/no-pipe` ratchet allows
     # (issue 6706, `.github/workflows/monochromatic-lint.config.jsonc`).
     - name: Set up the pinned Node for the smoke step
@@ -3834,7 +3828,7 @@ jobs:
   # (doc/planning/cargo-shadow-update.md). 0.1.0 is published by hand to bootstrap Trusted Publishing
   # (doc/runbook/publish-crate-first-time.md); a dispatch with dry-run off then authenticates, skips the existing
   # upload, builds the two Linux archives (the crate is Unix only: it reads exit signals and replaces itself with cargo
-  # through the Unix process extension) and creates one immutable release per version, shaped like the mpm-shadow release.
+  # through the Unix process extension) and creates one immutable release per version, shaped like the chromapm release.
 
   cgs-detect:
     runs-on: ubuntu-latest
