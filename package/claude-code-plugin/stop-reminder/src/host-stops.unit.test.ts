@@ -1,6 +1,6 @@
 /**
  Real Stop envelopes and history shapes from offline Codex 0.177.4 and Claude Code 2.1.346.
- Exercise the same executable for both. A test-only preload answers Luna locally.
+ Exercise the same executable for both. A test-only preload answers Jev locally.
 
  @module
  */
@@ -71,7 +71,7 @@ function run({
     writeFileSync(transcript, `${history.map(row => JSON.stringify(row,),).join('\n',)}\n`,);
   const raw = execFileSync(process.execPath, [
     '--import',
-    join(import.meta.dirname, 'offline-luna.test-fixture.ts',),
+    join(import.meta.dirname, 'offline-judge.test-fixture.ts',),
     resolve(import.meta.dirname, '../bundle/node/index.mjs',),
   ], {
     input: JSON.stringify({
@@ -246,7 +246,7 @@ await describe({
           },), response({ type: 'function_call_output', call_id: status, output: 'Plan updated', },),);
           const result = run({ verdict, history, },);
           expect(result.decision,).toBe((status === 'pending') ? 'block' : undefined,);
-          expect(result.systemMessage,).toContain('Luna stop check failed',);
+          expect(result.systemMessage,).toContain('Jev stop check failed',);
         }
       },
     },),

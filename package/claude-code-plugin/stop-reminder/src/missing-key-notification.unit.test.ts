@@ -79,7 +79,7 @@ function attempts(home: string,): readonly string[] {
 //endregion Isolated hook process
 
 await describe({
-  name: 'missing Luna key, against the built hook',
+  name: 'missing Gateway key, against the built hook',
   children: [
     it({
       name: 'notifies once per session without exposing the reply, path or session name',

@@ -35,13 +35,18 @@ globalThis.fetch = async function answer(
    A test label cannot be confused with a credential from the host.
    */
   const choice = env.STOP_FIXTURE_VERDICT;
+  /**
+   Check the alias on the way out and return the version the live gateway serves.
+   */
+  const body = await request.text();
   if ((request.url !== 'https://api.llmgateway.io/v1/decisions')
-    || (await request.text()).includes('offline-only',))
+    || (!body.includes('"model":"typesafe/jev"',))
+    || body.includes('offline-only',))
     throw new TypeError('Unexpected gateway request',);
   if (choice === 'offline')
     throw new TypeError('test provider offline',);
   return Response.json({
-    model: 'openai/gpt-6-luna-decisions',
+    model: 'typesafe/jev-1.14.0',
     answers: [{
       type: 'choice',
       name: 'situation',

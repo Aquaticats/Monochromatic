@@ -138,8 +138,8 @@ function blocksFor(
   const env = {
     ...Object.fromEntries(Object.entries(process.env,)
       .filter(([key,],) => key !== 'MONOCHROMATIC_STOP_AUTO_CONTINUE'),),
-    // These cases pin the state-based releases, which are what remains when the Luna
-    // check is off or unavailable; the Luna path has its own suite and must never reach
+    // These cases pin the state-based releases, which are what remains when the model
+    // check is deliberately off; the model path has its own suite and must never reach
     // the gateway from here, whatever credential the ambient environment holds.
     MONOCHROMATIC_STOP_LUNA: 'off',
     ...(optedIn
@@ -283,7 +283,7 @@ function firstStopOutput(
 }
 
 /**
- Runs the built hook with the Luna check on but no way to reach the gateway.
+ Runs the built hook with the model check on but no way to reach the gateway.
 
  The credential is removed from the environment and the session directory has
  no mise project, so the check is unavailable; the output shows what a user
@@ -293,14 +293,14 @@ function firstStopOutput(
 
  @example
  ```ts
- unavailableLunaOutput();
+ unavailableJudgeOutput();
  ```
  */
-function unavailableLunaOutput(): { readonly decision?: string; readonly systemMessage?: string } {
+function unavailableJudgeOutput(): { readonly decision?: string; readonly systemMessage?: string } {
   /**
    Transcript with a tool call after the human turn, so state allows continuation.
    */
-  const transcript = join(SCRATCH, 'luna-unavailable.jsonl',);
+  const transcript = join(SCRATCH, 'judge-unavailable.jsonl',);
 
   writeFileSync(transcript, `${[HUMAN, TOOL,].join('\n',)}\n`,);
 
@@ -332,7 +332,7 @@ await describe({
     it({
       name: 'lets a completed reply pass quietly without a key or task list',
       fn: async () => {
-        const output = unavailableLunaOutput();
+        const output = unavailableJudgeOutput();
 
         expect(output.decision,).toBeUndefined();
         expect(output.systemMessage,).toBeUndefined();
