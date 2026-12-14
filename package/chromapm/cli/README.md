@@ -1115,108 +1115,108 @@ llama-cpu-cli \
   chromapm: `rustup which --toolchain nightly-2026-11-30 rustc` gave no answer within 0.5 s of this command starting it, so this command stopped waiting for it, ending it if it was still running, and the toolchain's parts could not be read. That is not an answer that the toolchain holds nothing: this command stops rather than act on an answer that never came, so nothing is installed, removed or written down on the strength of it. The bound is 0.5 s because that is about 14 times the slowest of 1,200 ordinary answers these two questions gave in a measurement taken for this release, on one machine, on 2026-11-30, so a machine whose ordinary answers are slower than that one's gets less room than 14 times. A busy machine, the first question after a boot, or a toolchain folder on a network file system can be slower than the measurement was. Run the command again when the machine is quieter, and if the same question still does not answer, run `rustup which --toolchain nightly-2026-11-30 rustc` yourself: what that prints, or the toolchain folders it reads, is then what to look at
   ```
 
-What each command does when that first question is ended is under its own bullet:
-`list` prints no report and exits 1,
-`install` starts no `rustup` and adds nothing for that row,
-and no command writes down that the toolchain holds no parts.
-An ended `rustup component list --installed` is the other state:
-the toolchain itself was read,
-so `list` prints its report,
-the row is drift,
-and its `drift` line carries that question's sentence after `its components and targets could not be read: `,
-which "The plan" describes beside the listing it names.
-A question the deadline ends is stopped and then waited for at most 300 ms:
-a program the kernel is holding inside a call acts on no signal until that call returns,
-so a wait for the program itself would be the silence the deadline exists to end.
-When the 300 ms run out the sentence adds a clause saying the program was still there,
-that a program the kernel is holding acts on no signal until its call returns,
-and that it may still be in the process table and ends when that call does.
-That state is reported and not waited for.
-The 300 ms rests on two measurements,
-both in the record this paragraph ends at.
-The first is of the program this wait really holds,
-the installed repository link check,
-stopped the way the launcher stops it,
-2,226 times on 2026-12-01:
-its stops took 0.2768 ms at the median and 26.1044 ms at the slowest,
-so 300 ms is 11.5 times the slowest of them.
-The second is of `sh` and `sleep` stand-ins,
-1,200 stops measured on 2026-11-30,
-600 of one that had closed both its pipes and 600 of one that had not,
-whose medians were 0.1830 ms and 0.1903 ms and whose slowest samples were 4.5965 ms and 5.8619 ms,
-and that measurement is what the bound was set from before the check itself was stopped;
-the real program's slowest stop is 15.9 times the stand-in's.
-The bound is below the question's own deadline,
-so an ended question still costs under 0.8 s.
-While a question whose pipes have closed is awaited before its deadline,
-the command asks the system whether the program has ended once a millisecond.
-Two counts of what that costs are in the record,
-and they differ because a pause of a millisecond really takes a little longer than a millisecond:
-by the grain alone it is a thousand asks a second,
-0.405 ms of this command's own CPU per second of waiting,
-and 500 asks and 0.203 ms in the whole 0.5 s a question may spend there;
-measured,
-the same loop made 911 to 925 asks a second,
-about 0.37 ms of CPU per second,
-and 458 asks and 0.185 ms in that whole deadline.
-One ask was measured at 0.4045 microseconds over 2,000 asks on 2026-11-30,
-and the rates came from ten rounds of three seconds at this grain.
-What that trades is the lag between a program ending and this command noticing it,
-which the grain makes one millisecond and a measured pause makes that little bit more.
-The three measurements,
-their commands and their figures are in the package's record `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
-The bound rests on a measurement of the two real questions,
-taken on 2026-11-30 in two runs of 300 rounds each:
-the slowest of the 1,200 answers was 34.559 ms,
-the slower question's median 21.081 ms,
-and the control `rustup --version` 12.928 ms and 12.572 ms at its two medians.
-0.5 s is 14 times that slowest answer,
-and it is below the 2 s at which the wait line prints,
-so neither question ever reaches a line that would say no deadline ends its wait.
-The full method,
-the ratios with their ranges,
-and what the measurement does not cover are in `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`.
-Every other program a toolchain command starts through that runner keeps no deadline and is waited for however long it needs,
-and its exit is waited for by the system's own blocking wait rather than by any timer,
-so a `cargo binstall`,
-a `tar`,
-a `rustup toolchain install` or a compile that takes minutes is not ended;
-one that never answers makes that command wait for ever,
-and the line below is the only word it gives.
-Two starts do not go through the runner and print no such line,
-which is what each needs:
-a launcher replaces itself with the program its record names (`src/toolchain/launcher/starting_it.rs`),
-and the check for the repository link to the 860 drive starts its own program under its own deadline (`src/toolchain/repository_link_cause.rs`).
-What such a wait says is one line on standard error once it has passed 2 s,
-naming the program and every argument it was started with:
+  What each command does when that first question is ended is under its own bullet:
+  `list` prints no report and exits 1,
+  `install` starts no `rustup` and adds nothing for that row,
+  and no command writes down that the toolchain holds no parts.
+  An ended `rustup component list --installed` is the other state:
+  the toolchain itself was read,
+  so `list` prints its report,
+  the row is drift,
+  and its `drift` line carries that question's sentence after `its components and targets could not be read: `,
+  which "The plan" describes beside the listing it names.
+  A question the deadline ends is stopped and then waited for at most 300 ms:
+  a program the kernel is holding inside a call acts on no signal until that call returns,
+  so a wait for the program itself would be the silence the deadline exists to end.
+  When the 300 ms run out the sentence adds a clause saying the program was still there,
+  that a program the kernel is holding acts on no signal until its call returns,
+  and that it may still be in the process table and ends when that call does.
+  That state is reported and not waited for.
+  The 300 ms rests on two measurements,
+  both in the record this paragraph ends at.
+  The first is of the program this wait really holds,
+  the installed repository link check,
+  stopped the way the launcher stops it,
+  2,226 times on 2026-12-01:
+  its stops took 0.2768 ms at the median and 26.1044 ms at the slowest,
+  so 300 ms is 11.5 times the slowest of them.
+  The second is of `sh` and `sleep` stand-ins,
+  1,200 stops measured on 2026-11-30,
+  600 of one that had closed both its pipes and 600 of one that had not,
+  whose medians were 0.1830 ms and 0.1903 ms and whose slowest samples were 4.5965 ms and 5.8619 ms,
+  and that measurement is what the bound was set from before the check itself was stopped;
+  the real program's slowest stop is 15.9 times the stand-in's.
+  The bound is below the question's own deadline,
+  so an ended question still costs under 0.8 s.
+  While a question whose pipes have closed is awaited before its deadline,
+  the command asks the system whether the program has ended once a millisecond.
+  Two counts of what that costs are in the record,
+  and they differ because a pause of a millisecond really takes a little longer than a millisecond:
+  by the grain alone it is a thousand asks a second,
+  0.405 ms of this command's own CPU per second of waiting,
+  and 500 asks and 0.203 ms in the whole 0.5 s a question may spend there;
+  measured,
+  the same loop made 911 to 925 asks a second,
+  about 0.37 ms of CPU per second,
+  and 458 asks and 0.185 ms in that whole deadline.
+  One ask was measured at 0.4045 microseconds over 2,000 asks on 2026-11-30,
+  and the rates came from ten rounds of three seconds at this grain.
+  What that trades is the lag between a program ending and this command noticing it,
+  which the grain makes one millisecond and a measured pause makes that little bit more.
+  The three measurements,
+  their commands and their figures are in the package's record `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
+  The bound rests on a measurement of the two real questions,
+  taken on 2026-11-30 in two runs of 300 rounds each:
+  the slowest of the 1,200 answers was 34.559 ms,
+  the slower question's median 21.081 ms,
+  and the control `rustup --version` 12.928 ms and 12.572 ms at its two medians.
+  0.5 s is 14 times that slowest answer,
+  and it is below the 2 s at which the wait line prints,
+  so neither question ever reaches a line that would say no deadline ends its wait.
+  The full method,
+  the ratios with their ranges,
+  and what the measurement does not cover are in `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`.
+  Every other program a toolchain command starts through that runner keeps no deadline and is waited for however long it needs,
+  and its exit is waited for by the system's own blocking wait rather than by any timer,
+  so a `cargo binstall`,
+  a `tar`,
+  a `rustup toolchain install` or a compile that takes minutes is not ended;
+  one that never answers makes that command wait for ever,
+  and the line below is the only word it gives.
+  Two starts do not go through the runner and print no such line,
+  which is what each needs:
+  a launcher replaces itself with the program its record names (`src/toolchain/launcher/starting_it.rs`),
+  and the check for the repository link to the 860 drive starts its own program under its own deadline (`src/toolchain/repository_link_cause.rs`).
+  What such a wait says is one line on standard error once it has passed 2 s,
+  naming the program and every argument it was started with:
 
   ```text
   chromapm: still waiting for `cargo binstall --no-confirm fd-find` to answer, 2.0 s after this command started it; no deadline ends that wait
   ```
 
-The 2 s comes from what an ordinary answer costs.
-The round that shipped the line measured it on 2026-11-28 with three arms interleaved in each of 40 rounds:
-this machine's `rustup 1.29.3` answering `--version` took 4.39 ms at the median and 45.61 ms at its slowest,
-and a stand-in answering `which` and `component list` took 12.85 ms and 12.63 ms at their medians
-and 26.58 ms and 26.28 ms at their slowest.
-So 2 s was 44 times the slowest answer a real `rustup` gave in that round,
-30 times the slowest sample of the two stand-in arms,
-and above the spread of the control arm,
-whose slowest sample was 10.4 times its median.
-This round then timed the two real questions,
-as above:
-2 s is 58 times the slowest of their 1,200 answers and 95 times the slower question's median.
-What that costs when `rustup` answers:
-20 to 116 ms for the whole `list` command with the row's components and targets declared,
-against 6 to 15 ms for a row that declares none and so asks only which toolchain the channel is,
-measured on 2026-11-27 in seven interleaved rounds run three times over,
-with this account's own `rustup 1.29.3`
-and a hard-linked copy of this machine's pinned toolchain,
-on a machine other sessions were loading;
-one question alone cost 4 to 31 ms at the median of those rounds.
-A cut-off for those other programs is not shipped:
-a crate that compiles for minutes would be ended,
-and an ended `cargo install` leaves a partial build.
+  The 2 s comes from what an ordinary answer costs.
+  The round that shipped the line measured it on 2026-11-28 with three arms interleaved in each of 40 rounds:
+  this machine's `rustup 1.29.3` answering `--version` took 4.39 ms at the median and 45.61 ms at its slowest,
+  and a stand-in answering `which` and `component list` took 12.85 ms and 12.63 ms at their medians
+  and 26.58 ms and 26.28 ms at their slowest.
+  So 2 s was 44 times the slowest answer a real `rustup` gave in that round,
+  30 times the slowest sample of the two stand-in arms,
+  and above the spread of the control arm,
+  whose slowest sample was 10.4 times its median.
+  This round then timed the two real questions,
+  as above:
+  2 s is 58 times the slowest of their 1,200 answers and 95 times the slower question's median.
+  What that costs when `rustup` answers:
+  20 to 116 ms for the whole `list` command with the row's components and targets declared,
+  against 6 to 15 ms for a row that declares none and so asks only which toolchain the channel is,
+  measured on 2026-11-27 in seven interleaved rounds run three times over,
+  with this account's own `rustup 1.29.3`
+  and a hard-linked copy of this machine's pinned toolchain,
+  on a machine other sessions were loading;
+  one question alone cost 4 to 31 ms at the median of those rounds.
+  A cut-off for those other programs is not shipped:
+  a crate that compiles for minutes would be ended,
+  and an ended `cargo install` leaves a partial build.
 - `chromapm store prune [--global] [--dry-run] [--lockfile <file>]...`:
   deletes the cargo tool versions and the version directories the `archive`,
   `cargo-git`,
