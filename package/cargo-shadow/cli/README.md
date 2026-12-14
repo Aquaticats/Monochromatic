@@ -13,6 +13,26 @@ Design and decisions:
 [`doc/decision/rust-dependency-catalog.md`](../../../doc/decision/rust-dependency-catalog.md),
  [`doc/planning/cargo-shadow-update.md`](../../../doc/planning/cargo-shadow-update.md).
 
+## The C library the Linux archive needs
+
+The versions here refer to published binaries.
+The workflow in this older checkout builds the two GNU targets.
+
+The two GNU Linux archives of this tool (`linux-x64` and `linux-arm64`)
+are built on the Ubuntu 24.04 runners of its release job,
+so they are linked against glibc 2.39 and start on a host with glibc 2.39 or newer
+(`doc/decision/container-base-distro.md`,
+section "Shipped release binaries keep their glibc floor",
+which records `ldd --version` in `docker.io/library/ubuntu:24.04` printing glibc 2.39).
+
+On Alpine and other musl systems,
+use the static `musl` archives for `linux-x64-musl` and `linux-arm64-musl`.
+The first release with both static archives is `0.1.5-alpha.48`.
+Older versions ship GNU archives only.
+If your lock selects one of those versions,
+run `chromapm update cargo:monochromatic-cargo-shadow` before installing.
+See [the published versions and checks](../../../doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md).
+
 ## Why it exists
 
 The catalog's `>=` ranges are raised by `catalog:tighten` and rendered into the manifests by `mise run sync:files`;
