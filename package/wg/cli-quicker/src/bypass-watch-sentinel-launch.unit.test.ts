@@ -216,11 +216,11 @@ await describe({
     },),
     it({
       name: 'hands a braced name, a whole bare name and a double dollar to the sentinel unchanged, with the expansion switched off in front of them',
-      fn: async ({ expect, }) => {
+      fn: async () => {
         /**
          The three forms `systemd-run` reads as a grammar of its own, one per sentinel argument.
          */
-        const forms = ['${NAME}', '$NAME', '$$',];
+        const forms = [`\${NAME}`, '$NAME', '$$',];
         const args = systemdRunArguments({
           identity: IDENTITY,
           scriptArguments: ['/app/bypass-watch-sentinel.mjs', ...forms,],
