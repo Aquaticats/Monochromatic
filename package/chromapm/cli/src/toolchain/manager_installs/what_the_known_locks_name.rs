@@ -312,11 +312,11 @@ pub fn named_installs(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // Err(error) if (namedByTheCaller) => throw new Error(`the --lockfile file ${file} cannot be read: ${error}; no manager install was removed`);
+            // Err(error) if (namedByTheCaller) => throw new Error(`the --lockfile file ${file} cannot be read: ${error}; restore the file or correct its --lockfile path and retry`);
             // ```
             Err(error) if named_by_the_caller => {
                 return Err(ToolchainError::failure(format!(
-                    "the --lockfile file {} cannot be read: {error}; no manager install was removed",
+                    "the --lockfile file {} cannot be read: {error}; restore the file or correct its --lockfile path and retry",
                     shown_in_a_sentence(file)
                 )));
             }
