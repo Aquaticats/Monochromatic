@@ -437,14 +437,13 @@ fn both_shapes_change_one_pass_and_no_more() {
     assert!(result.diagnostics.is_empty(), "{chain:?}");
 }
 
-/// A line the fix writes carries the indent the paragraph's first continuation line already has,
-///  so the lines of one paragraph are written at one depth.
+/// Standalone prose loses incidental indentation on both existing and newly inserted lines.
 #[test]
-fn a_line_the_fix_writes_takes_the_paragraphs_own_indent() {
+fn top_level_prose_aligns_existing_and_new_lines() {
     let source: &str = "Owns the record family, the managed lock's words and the finder of\n the pass, and the recipe too.\n";
     assert_eq!(
         fixed(source),
-        "Owns the record family,\n the managed lock's words and the finder of\n the pass,\n and the recipe too.\n"
+        "Owns the record family,\nthe managed lock's words and the finder of\nthe pass,\nand the recipe too.\n"
     );
 }
 
@@ -549,36 +548,65 @@ fn a_break_replaces_the_space_and_leaves_no_stray_indent() {
         fixed("Left,\nright, word here.\n"),
         "Left,\nright,\nword here.\n"
     );
-    // Only the one separating space is consumed from a longer run.
-    assert_eq!(
-        fixed("Sentence.   Next here.\n"),
-        "Sentence.\n  Next here.\n"
-    );
-    // A tab is not a space and is kept.
-    assert_eq!(
-        fixed("Sentence.\tNext here.\n"),
-        "Sentence.\n\tNext here.\n"
-    );
+    // Consume the whole separator when breaking ordinary prose.
+    assert_eq!(fixed("Sentence.   Next here.\n"), "Sentence.\nNext here.\n");
+    // A horizontal tab in this separator also has no structural role.
+    assert_eq!(fixed("Sentence.\tNext here.\n"), "Sentence.\nNext here.\n");
 }
 
-/// A continuation settled before breaks consumed their space has no break left to insert,
-///  so a second pass leaves it exactly as it is.
+/// Leave the nesting of existing quote and list continuations alone.
 #[test]
-fn a_continuation_carrying_the_older_stray_space_stays_as_it_is() {
+fn existing_container_indents_survive_prose_alignment() {
     for settled in [
         "> Personalitywise,\n>  she was clingy.\n",
         "- A list item,\n   with a comma.\n",
-        "Plain prose,\n with a comma.\n",
     ] {
         assert!(check(settled).is_empty(), "{settled}");
         assert_eq!(fixed(settled), settled);
     }
     assert_eq!(
         fixed("Old shape,\n with the stray space. And more."),
-        // The inserted line takes the indent the paragraph's first continuation line carries,
-        // so the paragraph's lines are written at one depth.
-        "Old shape,\n with the stray space.\n And more."
+        "Old shape,\nwith the stray space.\nAnd more."
     );
+}
+
+/// Ordinary tagged prose gets the same treatment as an untagged paragraph.
+/// The fixed helper checks that the output needs no second pass.
+#[test]
+fn top_level_prose_cleans_mixed_rule_lines_and_leading_whitespace() {
+    // The tag is part of the same root paragraph as its instructions.
+    assert_eq!(
+        fixed("TAG:\n First clause,\nsecond clause.   Third clause,\n  then the last.\n"),
+        "TAG:\nFirst clause,\nsecond clause.\nThird clause,\nthen the last.\n"
+    );
+    // Preserve the BOM and CRLF on both existing and inserted breaks.
+    assert_eq!(
+        fixed("\u{feff}  Intro,\r\n   déjà vu. Next.\r\n"),
+        "\u{feff}Intro,\r\ndéjà vu.\r\nNext.\r\n"
+    );
+    // Existing wraps need cleanup even when no new break is called for.
+    assert_eq!(fixed("  First line\n second line\n   third line.\n"), "First line\nsecond line\nthird line.\n");
+    // Blank lines and the spaces that signal a hard break belong to the source.
+    assert_eq!(fixed("Intro  \n body\n\n  Tail.\n"), "Intro  \nbody\n\nTail.\n");
+}
+
+/// A left shift cannot turn protected content into a new block or rewrite a literal.
+#[test]
+fn top_level_prose_protects_structural_and_literal_indentation() {
+    // Reparse controls include indented markers inside a paragraph that would interrupt it at column zero.
+    for source in [
+        "    An indented code block, with prose.\n",
+        "~~~txt\n  Text, in the fence.\n~~~\n",
+        "> A quotation,\n>   continued.\n",
+        "- An item,\n  - nested,\n    continued.\n",
+        "Lead text\n    # literal title\n",
+        "Lead text\n    - literal marker\n",
+        "In `one\n  two` there is literal spacing.\n",
+        "<pre>\n  literal spacing\n</pre>\n",
+    ] {
+        // Each input must survive exactly, including the bytes inside code.
+        assert_eq!(fixed(source), source, "{source:?}");
+    }
 }
 
 /// A paragraph that is one tag has no prose to break,
