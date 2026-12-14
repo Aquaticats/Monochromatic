@@ -1,8 +1,11 @@
 # Git wrapper and shadow work log from November 27, 2026
 
-This archive preserves the earlier session notes, decisions, measurements and open questions
+This archive preserves the earlier session notes,
+decisions,
+measurements and open questions
 as they appeared in the handover at commit `0cc47a2c76`.
-Names, paths and instructions reflect their dates.
+Names,
+paths and instructions reflect their dates.
 Use the [current handover](../handover/cli-git-rust-implementation.md) to resume work.
 
 ## The state at 2026-11-27T23:23:34-05:00

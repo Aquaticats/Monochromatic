@@ -4,7 +4,8 @@
 
 Run `cargo-shadow lean run --only toolchains --dry-run` in the checkout.
 A missing path below a remembered mount can freeze all compiler retirement.
-The same symptom can mean a pool is offline, a key is unloaded or a mount failed.
+The same symptom can mean a pool is offline,
+a key is unloaded or a mount failed.
 Resolve those conditions first.
 Keep a mount entry whenever the filesystem might return.
 
@@ -15,22 +16,30 @@ One removed worktree can therefore account for many unreadable pin checks.
 
 ## Verify any candidate separately
 
-1.  Confirm the expected pool, checkout and clone parent by ID.
+1.  Confirm the expected pool,
+    checkout and clone parent by ID.
     Check that the pool is online and the key is available.
     Confirm the checkout mount and inspect the full directory path.
-2.  Compare `git worktree list --porcelain`, live mounts, child datasets and
+2.  Compare `git worktree list --porcelain`,
+    live mounts,
+    child datasets and
     `git monochromatic-git-policy-cli doctor`.
     Require evidence of the exact completed removal.
     An absent folder alone proves nothing.
-    Keep all Git root records, live registrations and any pending requests.
-3.  With the cleanup service idle, save a copy of the mount history and its metadata.
+    Keep all Git root records,
+    live registrations and any pending requests.
+3.  With the cleanup service idle,
+    save a copy of the mount history and its metadata.
     Compare separate dry runs with the original state and a candidate that omits only the retired paths.
     Give each run a private `XDG_STATE_HOME` with its own `cargo-shadow` state directory.
-    Check which compilers would become eligible, including the pins in the remaining worktrees.
-4.  Recheck the saved digest, path ownership and mount state before replacing the record.
+    Check which compilers would become eligible,
+    including the pins in the remaining worktrees.
+4.  Recheck the saved digest,
+    path ownership and mount state before replacing the record.
     Keep every other line.
     Resume the existing service and inspect its journal.
-    To recover a deliberately reused path, merge the saved line with the latest mount history.
+    To recover a deliberately reused path,
+    merge the saved line with the latest mount history.
     Preserve any mounts learned in the meantime.
 
 ## Workstation check on December 14, 2026
@@ -43,7 +52,9 @@ The service retired the same five installations and reported 3.85 GiB.
 The recovery archive is 2,717,174,351 bytes.
 That figure is separate from the service's estimate of retired installations.
 
-The private records, two dry runs, SHA-256 and recovery archive are in
+The private records,
+two dry runs,
+SHA-256 and recovery archive are in
 `~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/ready/remembered/`.
 Use `nightlies/archive.sha256` and `nightlies/relative-entries` to verify any recovery.
 Extract to a private directory first and check for an existing installation before putting a version back.

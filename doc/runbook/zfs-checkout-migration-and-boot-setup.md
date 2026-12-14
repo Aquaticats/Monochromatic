@@ -263,29 +263,37 @@ The owner still chooses when to reboot.
 ### Git alpha.103 and the native package manager
 
 On 2026-12-14 at 15:02 UTC the workstation switched to [Git alpha.103][git-103].
-The main and account clients, the program listening on the main checkout's commit socket
+The main and account clients,
+the program listening on the main checkout's commit socket
 and the root event handler match the attested x86-64 GNU binary.
 Its SHA-256 is `ef4d8ada650082ed12489fa9c19d2004a47bdfbfcfb92de472c34e2202cbecf6`.
 The 15 packaged event scripts and their targets still match the cutover inventory.
 The daemon kept its process ID and AppArmor remained in enforce mode.
 
-Before any reversal, consult the checks in
+Before any reversal,
+consult the checks in
 `~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/`.
 The file `atomically-match-the-zed-provider-to-the-installed-client.record` describes the exchange.
 The root-owned sibling `.provider-before-0.6.1-alpha.103` retains alpha.101.
 It has SHA-256 `26e51b1cdb0c90d08ebb39cd900c7d35359d7f776a6ad519df5c138aa793ac66`.
-Check the release digests, ownership, event symlink, daemon, dataset IDs and requests again
+Check the release digests,
+ownership,
+event symlink,
+daemon,
+dataset IDs and requests again
 before considering an exchange.
 
 The detached checkout trial used commit `fc8cb2282c` under concurrent worktree updates.
 The foreground command ran from 15:03:22 to 15:03:58 UTC.
 The change times on the three completed queue records show when they entered `done`.
-The relink finished at 15:04:00, Cargo prewarming at 15:04:02 and trash removal at 15:05:05 UTC.
+The relink finished at 15:04:00,
+Cargo prewarming at 15:04:02 and trash removal at 15:05:05 UTC.
 These times establish the order under this load.
 The first ignored-file dry run crossed a disappearing trash entry.
 The second found 688 generated or inherited paths and no unexpected additions.
 The new launcher verified all 68 locked tools offline.
-Ordinary removal left 29 registered worktrees, no clone datasets and no outstanding staging claims or requests.
+Ordinary removal left 29 registered worktrees,
+no clone datasets and no outstanding staging claims or requests.
 Leave the root identity records in place.
 
 [git-103]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.103

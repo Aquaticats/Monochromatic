@@ -1,8 +1,10 @@
 # First publication of the former package manager
 
-This October 2026 release record preserves the original tags, measurements and commands from `8553a714ae`.
+This October 2026 release record preserves the original tags,
+measurements and commands from `8553a714ae`.
 The historical commands are retired.
-For the installed manager, see the [current release procedure](../runbook/publish-crate-first-time.md#chromapm).
+For the installed manager,
+see the [current release procedure](../runbook/publish-crate-first-time.md#chromapm).
 
 ## monochromatic-mpm-shadow 0.1.0
 

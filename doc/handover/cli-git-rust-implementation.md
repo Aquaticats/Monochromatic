@@ -16,15 +16,22 @@ For external compute use `beam` on spot capacity only.
 Do not provision OVH or on-demand instances.
 Earlier provider directions are historical.
 The worker for the earlier combined checks was released at 12:46 UTC.
-The provider and Kubernetes showed no remaining pools, nodes or volumes.
+The provider and Kubernetes showed no remaining pools,
+nodes or volumes.
 The cost and cleanup record is in `a209202e35`.
 
 ### One package manager in every checkout
 
-Use `chromapm.plan.jsonc`, `chromapm.lock.json` and `chromapm.env.json`.
+Use `chromapm.plan.jsonc`,
+`chromapm.lock.json` and `chromapm.env.json`.
 The owner extended the switch to all older worktrees at 13:02 UTC.
-Use only `chromapm`, including for a worktree that predates it.
-The public operations include `add`, `setup`, `store status`, `store prune`, `cache delete` and `prune`.
+Use only `chromapm`,
+including for a worktree that predates it.
+The public operations include `add`,
+`setup`,
+`store status`,
+`store prune`,
+`cache delete` and `prune`.
 Only an adjacent launch record selects a tool to start.
 
 The main checkout and account now use the signed `chromapm` `0.3.0-alpha.2` release.
@@ -82,7 +89,8 @@ Exercise both cases and the paths a manager links itself.
 
 All five installed versions are published.
 Both GNU Git archives and four Linux archives of each other tool passed checksums and attestations.
-The Cargo shadow now batches absent lock lookups, checks file identity before accepting a stamp
+The Cargo shadow now batches absent lock lookups,
+checks file identity before accepting a stamp
 and respects the offline and frozen switches.
 It hashes the workspace contents before reusing a pass on ZFS.
 A recent directory sweep opened one of 201 fixture directories.
@@ -90,7 +98,10 @@ Keep launch records tied to each worktree’s own lock.
 Use the latest signed release for each installed client and the matching Git event handler.
 The upstream Dylint issue remains separate.
 The owner requested the pending files committed and the seven original changes landed in
-`e003c0248d`, `899011e7de`, `5d8fe509f1`, `3f0d99c882` and `7e160b5752`.
+`e003c0248d`,
+`899011e7de`,
+`5d8fe509f1`,
+`3f0d99c882` and `7e160b5752`.
 
 [zed-operator]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
 [snapshot-read]: ../troubleshooting/apparmor-git-cannot-read-the-commit-in-an-hourly-checkout-snapshot.md
@@ -121,7 +132,8 @@ For rollback [withdraw the verified drop-in first][cancel-stop] while the mount 
 ### Installed Git release and parallel worktree checks
 
 The [published client and handler][deployed-git] are at `0.6.1-alpha.103`.
-The client in both scopes, the main commit service and the root handler match the signed x86-64 GNU archive.
+The client in both scopes,
+the main commit service and the root handler match the signed x86-64 GNU archive.
 The previous root handler is beside it at `.provider-before-0.6.1-alpha.103`.
 Its digest and the reversal instructions are in the private migration record above.
 Keep the original ZFS cutover record separately.
@@ -207,7 +219,8 @@ Keep the exemption narrow and check the upstream release before retrying.
 
 ### Check the installed shadows
 
-- `chromapm.lock.json` pins `chromapm` `0.3.0-alpha.2`, Cargo `0.1.5-alpha.51`,
+- `chromapm.lock.json` pins `chromapm` `0.3.0-alpha.2`,
+  Cargo `0.1.5-alpha.51`,
   pnpm `0.1.3-alpha.11` and search `0.2.3-alpha.13`.
   The [archive checks][shadow-archives] cover both Linux architectures and both C libraries.
 - Cargo includes the [grouped base reads][grouped-reader],
@@ -320,7 +333,9 @@ and each stays in force until the owner changes it.
 - Authorization to dispatch an alpha still follows [the release timing rule](../../AGENTS.md#when-to-release).
   The [dispatch decision][judgment] permits alpha releases without a new request.
   Ask before other releases.
-- This session covers the wrapper, the Pi driver, `chromapm` and Cargo.
+- This session covers the wrapper,
+  the Pi driver,
+  `chromapm` and Cargo.
 
 - Every run is kept moving:
   when one ends,
