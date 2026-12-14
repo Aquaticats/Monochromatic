@@ -1966,6 +1966,7 @@ fn the_other_store_s_previous_generation_pair_stays() {
         &machine_wide_path_text,
         &machine_wide_service_text,
     );
+    let log = fixture.write_stand_in_systemctl(0, "the stand-in agreed");
     let output =
         fixture.run_with_programs(&["setup", "--unit-directory", &units.display().to_string()]);
     assert_eq!(
@@ -2137,7 +2138,7 @@ fn a_working_executable_at_the_earlier_path_units_name_stays() {
     let units = fixture.directory.path().join("units-a-persons-program");
     fs::create_dir_all(&units).expect("make the unit folder");
     let theirs: PathBuf = units.join(THE_EARLIER_PATH_UNIT);
-    fs::write(&theirs, b"#!/bin/sh\necho the person's own watcher\n")
+    fs::write(&theirs, b"#!/bin/sh\necho \"the person's own watcher\"\n")
         .expect("plant the program the person put at that name");
     let ours: PathBuf = units.join(THE_EARLIER_SERVICE_UNIT);
     fs::write(&ours, the_earlier_service_unit_text(&fixture.repo_scope()))
