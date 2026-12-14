@@ -304,7 +304,7 @@ function unavailableLunaOutput(): { readonly decision?: string; readonly systemM
 
   writeFileSync(transcript, `${[HUMAN, TOOL,].join('\n',)}\n`,);
 
-  return JSON.parse(execFileSync('node', [BUNDLE,], {
+  return JSON.parse(execFileSync(process.execPath, [BUNDLE,], {
     input: JSON.stringify({
       session_id: 's',
       transcript_path: transcript,
