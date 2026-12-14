@@ -1,18 +1,64 @@
 # AGENTS.md machine-contract proposals from the 2026-10-31 measurement
 
-## Current counting rule, 2026-12-14T08:11:04-05:00
+## Counting rule in force, 2026-12-14T08:35:00-05:00
+
+The owner changed the unit in `RLM`.
+“Char counting of a rule (except leading tag and leading formatting) follows Grapheme clusters.”
+The owner then chose “Count interior spaces and line breaks,
+shorten the six (Recommended).
+Every rule will fit.
+Only the six and RLM need wording edits.”
+This supersedes the whitespace exemption in the December 14 measurement at 08:11:04.
+
+Both caps include equality.
+Skip the first three-character tag and colon,
+the separator before the body and indentation at the start of each line.
+In the remaining source,
+count whitespace-separated words and Unicode extended grapheme clusters.
+Keep internal spaces,
+line endings,
+inline Markdown syntax and any second occurrence of a tag.
+A CRLF pair is one cluster.
+Several code points can also form one cluster in a letter with an accent or an emoji sequence.
+
+In `d4f25154ba` Codex used the local `monochromatic-lint` package's `--fix` on [the source](../../AGENTS.md).
+Only `RLM`,
+`QRY`,
+`NLG`,
+`NHR`,
+`CM7`,
+`WC2` and `LCR` changed beyond leading indentation.
+Codex compared the indentation-only pass with the input one line at a time and by Pandoc CommonMark tree.
+The pass removed leading spaces from 1,342 lines without changing the tree.
+The second pass produced the same bytes.
+Codex ran `mise run sync:files`,
+checked the rendered source and generated copies with Pandoc and saw zero drift in `mise run check:files`.
+
+Codex counted all 304 tagged paragraphs with `Intl.Segmenter` in grapheme mode (ICU 78.3,
+Unicode 17).
+The tag count and the distinct tag count matched.
+Maxima were 37 words and 199 clusters.
+The accepted `SGO` wording measured 32 words and 191 clusters.
+A fixture containing accented letters and emoji passed at exactly 50 words and 200 clusters.
+The controls failed at 51 words or 201 clusters independently.
+A CRLF,
+indentation and embedded tag control also passed.
+This measurement used a separate script.
+Issue #566 covers the proposed permanent checker.
+This report cites no owner acceptance,
+rejection or requested edits for the resulting source revision.
+
+## Superseded whitespace count, 2026-12-14T08:11:04-05:00
 
 For the character limit the owner said
 “Update the 200 char rule to say TAG: and whitespace is exempt and 200 is inclusive.”
 For the word limit the owner added “Make 50 words inclusive too.”
-These instructions supersede proposal 1's earlier counting convention.
+At that point these instructions superseded proposal 1's counting convention.
 
 Codex updated [the source](../../AGENTS.md) and ran `mise run sync:files`.
-Count the rule body after the three-character tag and its colon.
-Allow up to 50 words and 200 non-whitespace characters.
-Both limits include equality.
-The character exclusion applies only to the leading tag.
-A tag quoted inside the body counts.
+That revision allowed 50 words and 200 non-whitespace characters after the tag and its colon.
+The limits included equality.
+A tag quoted inside the body counted.
 
 Codex checked all 303 root rule blocks against the tag count and the limits.
 The largest word count was 37 and the largest character count was 193.
