@@ -44,8 +44,10 @@ globalThis.fetch = async function answer(
    */
   const payload: unknown = JSON.parse(body,);
   if ((request.url !== 'https://api.llmgateway.io/v1/decisions')
-    || ((typeof payload) !== 'object') || (payload === null)
-    || (!('model' in payload)) || (payload.model !== 'typesafe/jev')
+    || ((typeof payload) !== 'object')
+    || (payload === null)
+    || (!('model' in payload))
+    || (payload.model !== 'typesafe/jev')
     || body.includes('offline-only',))
     throw new TypeError('Unexpected gateway request',);
   if (choice === 'offline')
