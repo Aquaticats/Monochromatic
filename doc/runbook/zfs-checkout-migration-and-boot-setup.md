@@ -150,6 +150,66 @@ Keep the post-boot checks separate from the live test.
 [git-99]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.99
 [sanoid-live]: zfs-sanoid-coverage-and-the-space-guard.md#workstation-coverage-on-2026-12-13
 
+### Published Git and ZFS timing at 2026-12-14T01:27:54+00:00
+
+Codex checked both GNU archives of [Git alpha.100][git-100] against `62b2bf858d`.
+File checksums,
+GitHub digests and the release workflow attestations matched.
+The x86-64 executable had SHA-256 `cc5738550f9c4ea5aab9427ceb72d1e0c294ef6796d5c8df0183566d8f439bf5`.
+The client in both scopes,
+the updated commit service and the installed ZED handler matched that file.
+
+The 15 packaged event files,
+their targets and the permanent AppArmor profiles matched the verified inventory.
+The daemon remained active and confined under its original PID during the exchange.
+The root-owned sibling `.provider-before-0.6.1-alpha.100` holds the verified alpha.99 executable.
+Never exchange them based on the filename alone.
+Compare both digests,
+the boot and dataset identities and the idle state first.
+The private record at `~/.local/state/monochromatic-dev/git-client-0.6.1-alpha.100-20261214T0034Z/` holds the checks,
+exact exchange command and reversal procedure.
+
+The published pair created and removed a detached worktree.
+Of 1,746 image candidates,
+eight had timestamps in the same second as the index.
+Their 2,506,448 bytes matched their Git LFS pointers.
+Both the explicit flag and `GIT_OPTIONAL_LOCKS=0` returned a clean status and preserved the index digest and timestamps.
+Removal without force took 0.817 seconds.
+
+The published add took about 47 seconds but left the timing log unchanged.
+The ZFS route returned before the ordinary checkout started its recorder.
+The post-release client built from `6d5010f318` ran by path for a second detached worktree.
+It still printed the package version alpha.100.
+The installed client,
+service and handler stayed at the published build.
+
+The new record showed 43,647.648 ms in the foreground.
+The mount took 113.462 ms.
+File and index preparation took 38,382.563 ms excluding nested steps.
+Git's `checkout-index` added 3,510.470 ms.
+All seven ZFS steps appeared once.
+The step total plus unassigned time differed from the reported total by 0.010 ms after rounding.
+The background cleanup,
+package link repair and tool preparation all finished with zero retries.
+The second clone held 143 Git LFS images written in the index's second.
+All 25,864,252 bytes matched.
+Removal without force took 0.917 seconds.
+
+Each trial returned matching mount and unmount receipts.
+Both private origins and both test datasets were gone after removal.
+The 29 existing registrations,
+the snapshots and the checkout's existing edits remained.
+Each fresh worktree inherited the committed `rumdl` version.
+Codex restored the owner's working version with a named frozen install and compared the executable and tool registry with their saved copies.
+
+The last report had 31 passes,
+five retained slot records,
+one covered directory and one unknown backup result.
+No request or staging claim remained.
+The owner still chooses the first reboot.
+
+[git-100]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.100
+
 ## What this page changes
 
 - Two sibling datasets under the home dataset:

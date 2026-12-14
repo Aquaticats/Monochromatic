@@ -17,9 +17,9 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## Start here for the wrapper and shadows at 2026-12-13T23:29:22+00:00
+## Start here for the wrapper and shadows at 2026-12-14T01:27:54+00:00
 
-Codex verified the installed Git and Cargo releases with contributions from Pi on DeepSeek.
+Codex verified Git and all four shadows with source reviews from Pi on DeepSeek.
 This handover is open for owner review.
 
 [zed-operator]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
@@ -29,7 +29,7 @@ This handover is open for owner review.
 
 The checkout is live at `/home/user/Monochromatic`.
 Do not run the migration again.
-The [cutover record][checkout-page] covers the three worktree trials,
+The [cutover record][checkout-page] covers the original worktree trials,
 space measurements and the rollback procedure.
 The private record is at `~/.local/state/monochromatic-dev/zfs-cutover-20261213T205526Z/`.
 Keep the original checkout in root custody and its separate home snapshot.
@@ -41,29 +41,44 @@ Leave these edits to their owners.
 
 The [event daemon][zed-operator] and the boot gate are enabled.
 The checkout mount is private and the live probe passed.
-All three mounts and their unmounts returned matching receipts under [enforcing profiles][guest-policy].
+The live mounts and their unmounts returned matching receipts under [enforcing profiles][guest-policy].
 The key helper and Cargo cleanup are running again.
 The Git service answered.
 The [guest switch and rollback][kept-tree] remain the recovery reference.
 For rollback [withdraw the verified drop-in first][cancel-stop] while the mount is active.
 
-### Installed Git release
+### Installed Git release and the pending timing change
 
-The [published client and handler][deployed-git] are at `0.6.1-alpha.99`.
-The x86-64 binary and the running commit service matched the attested download.
-The last real worktree removal succeeded on its first attempt with 118 verified same-second LFS images.
-The pool is healthy and the clone parent has no remaining child.
-The slot records for the three completed tests are deliberately retained.
+The [published client and handler][deployed-git] are at `0.6.1-alpha.100`.
+The x86-64 client in both scopes,
+the running service and the root handler matched the attested download.
+The saved handler beside it is alpha.99.
+Use the checks in `~/.local/state/monochromatic-dev/git-client-0.6.1-alpha.100-20261214T0034Z/` before any reversal.
+Preserve the cutover record separately.
 
-The Git-only lock update is complete at `56e138a98a`.
-Skip its immediate parent `4e5c1bf599` when selecting a checkout for installation.
-An editor refusal left that intermediate commit with the previous digest.
-A fresh worktree used the older committed `rumdl` pin in the shared tool directory.
-After the trial the frozen installer restored the working checkout's version.
-The binary and tool registry matched the pre-migration snapshot.
-The local `rumdl` edit remains uncommitted.
+`957b310c0a` pins Git and mpm.
+Only the checkout has an mpm-shadow pin.
+The global shadow command uses that store.
+The owner's separate `rumdl` update from 0.4.1 to 0.4.2 remains uncommitted.
+A new worktree can install the committed version in the shared store.
+After a disposable test,
+check the main checkout's pin and restore it with `mise run toolchain:install -- --frozen-lockfile rumdl` when needed.
+The last restoration matched the saved executable and registry byte for byte.
 
-[deployed-git]: ../runbook/zfs-checkout-migration-and-boot-setup.md#published-client-and-handler-verification
+Use [background status](../../package/git-policy/cli/README.md#checking-status-in-the-background) for callers that poll.
+Keep optional locks enabled in interactive shells.
+See the [published measurements][startup-cost] for the status speedup and why the compiler profile stayed unchanged.
+
+The installed release predates `6d5010f318`.
+It omits ZFS adds from the worktree timing log.
+The post-release candidate wrote one timing line on a real clone.
+Read the [timed add][deployed-git] before optimizing the file and index preparation.
+The measured clone and the released one both came out cleanly on the first removal without force.
+The pool is healthy,
+the parent has no children and the root records for five completed trials remain by design.
+
+[deployed-git]: ../runbook/zfs-checkout-migration-and-boot-setup.md#published-git-and-zfs-timing-at-2026-12-14t0127540000
+[startup-cost]: ../../package/git-policy/cli/doc/what-the-git-wrapper-and-launcher-spend-on-a-background-command-2026-12-14.md#the-published-executables-at-2026-12-14t0048520000
 
 ### Remaining workstation checks
 
@@ -126,11 +141,11 @@ The local `rumdl` edit remains uncommitted.
 ### Check the installed shadows
 
 - `toolchain.lock.json` pins Cargo `0.1.5-alpha.49`,
-  mpm `0.2.7-alpha.48`,
+  mpm `0.2.7-alpha.49`,
   pnpm `0.1.3-alpha.10` and search `0.2.3-alpha.12`.
   All four installed shadows reported the expected versions after the checkout switch.
   The earlier release rows in `8e4bf6f9cc` cover Cargo and the previous Git version.
-  The newer Git pin and archive evidence are recorded above.
+  The [Git and mpm lock update][deployed-git] and [published launcher checks][launcher-verified] cover both new releases.
   Keep the [archive checks][shadow-archives] on both Linux architectures and both C libraries.
   The independent local `rumdl` change remains outside the commit.
 - Cargo includes the [grouped base reads][grouped-reader],
@@ -141,10 +156,21 @@ The local `rumdl` edit remains uncommitted.
   The [performance decision][judgment] allows an unused private directory after a killed install.
 - No release is running.
   Keep planned changes together under [the release timing rule](../../AGENTS.md#when-to-release).
-  The [OVH worker][compute] was retired after the Git removal checks.
-  Nextest passed 146 focused tests and all 312 source checks.
-  The workstation passed six Btrfs tests and four slot tests.
+  The next planned release can include the ZFS timing change.
+  Check the five registry jobs at `c64f0ff529` when these tools next publish an archive-only version.
+  The relevant job should emit its notice and skip checkout and Rust setup.
+  Its binary builds and attestations must still run.
+- The [OVH worker][compute] was retired.
+  The provider reported no pools or nodes and Kubernetes showed no persistent claims.
+  A follow-up connection to the Kubernetes API timed out.
+  The cached host build passed 398 focused checks plus both Btrfs tests under the [fixture policy][filter-test].
+  Use a fresh run folder under `/mnt/encrypted/temp/agent/cli-git-btrfs-fixtures` for the latter.
+  A smudge filter that never started used to count as a pass.
+  The stronger test now checks both start and completion markers.
   The [Dylint failure][dylint-blocker] is separate from the passing Clippy check.
+
+[filter-test]: ../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md#the-btrfs-filter-deadline-control-at-2026-12-14t0116450000
+[launcher-verified]: ../../package/mpm-shadow/cli/doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md#published-launcher-verification-at-2026-12-14t0048520000
 
 [guest-policy]: ../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [namespace-read]: ../troubleshooting/apparmor-refuses-the-mount-namespace-of-a-zfs-removal.md
