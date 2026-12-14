@@ -26,8 +26,8 @@ The dated material below explains how the workflow evolved.
 The current commands and file names above supersede those recorded in the migration history.
 
 Status:
- accepted 2026-10-26 on the maintainer's direct instruction
- ("Migrate from Mise to <https://mpm.run> for the toolchain management part").
+accepted 2026-10-26 on the maintainer's direct instruction
+("Migrate from Mise to <https://mpm.run> for the toolchain management part").
 The earlier choice of package manager was superseded on 2026-12-14.
 Amended 2026-10-29 by [`file-enforcer-rust-rewrite.md`](file-enforcer-rust-rewrite.md) (accepted):
 `mpm.packages.toml` and `mpm.managers.toml` are deleted,
@@ -47,29 +47,29 @@ done at the Rust file-enforcer cutover (2026-10-31).
 ## Decision
 
 Meta Package Manager (`mpm`,
- the CLI behind [mpm.run](https://mpm.run),
- [kdeldycke/meta-package-manager](https://github.com/kdeldyde/meta-package-manager)) becomes the owner of
- toolchain management:
- the tool manifest,
- machine inventory,
- outdated detection,
- upgrade coordination,
- release-age cooldown,
- and SBOM export.
+the CLI behind [mpm.run](https://mpm.run),
+[kdeldycke/meta-package-manager](https://github.com/kdeldyde/meta-package-manager)) becomes the owner of
+toolchain management:
+the tool manifest,
+machine inventory,
+outdated detection,
+upgrade coordination,
+release-age cooldown,
+and SBOM export.
 Mise keeps only task running,
- `[env]`/`[vars]`,
- and secret injection;
- its `[tools]`,
- `mise.lock`,
- tool backends,
- and tool settings are removed.
+`[env]`/`[vars]`,
+and secret injection;
+its `[tools]`,
+`mise.lock`,
+tool backends,
+and tool settings are removed.
 
 Exact-pin install mechanics that MPM's adapters cannot express stay with focused repository providers
- driven by the typed tool plan,
- because MPM restore does not forward per-entry versions to every manager
- (`doc/troubleshooting/previous-tool-manager-manager-extensibility.md`).
+driven by the typed tool plan,
+because MPM restore does not forward per-entry versions to every manager
+(`doc/troubleshooting/previous-tool-manager-manager-extensibility.md`).
 This is the "MPM plus focused native providers" composition the vet recommended,
- not a two-executable substitution.
+not a two-executable substitution.
 
 ## Authorizing request and evidence base
 
@@ -156,7 +156,7 @@ This is the "MPM plus focused native providers" composition the vet recommended,
 ### Focused repository providers own
 
 The install mechanics MPM cannot express,
- invoked by the toolchain sync command from the same typed tool plan:
+invoked by the toolchain sync command from the same typed tool plan:
 
 - `cargo-binstall` installs for the `cargo:` tools
  (feature flags,
@@ -220,14 +220,14 @@ The maintainer confirmed the migration forks after the capability research lande
  not a raw `sdkmanager` invocation.
 
 The maintainer's "no pinning" wording is recorded as:
- declarations carry no `@version` pin syntax and keep floating requests,
- while `toolchain.lock.json` fixes the installed versions
- (the `mise install` against `mise.lock` semantics),
- so explicit pins install exactly.
- Sync semantics follow pnpm (maintainer 2026-10-26):
- the sync installs the locked versions the way `pnpm install` honors
- `pnpm-lock.yaml`,
- and re-resolving versions is a separate update action.
+declarations carry no `@version` pin syntax and keep floating requests,
+while `toolchain.lock.json` fixes the installed versions
+(the `mise install` against `mise.lock` semantics),
+so explicit pins install exactly.
+Sync semantics follow pnpm (maintainer 2026-10-26):
+the sync installs the locked versions the way `pnpm install` honors
+`pnpm-lock.yaml`,
+and re-resolving versions is a separate update action.
 
 ### Mise keeps
 
@@ -269,22 +269,22 @@ the second quoted in `package/mpm-shadow/cli/README.md`.
 ## Tool plan and generated artifacts
 
 Amended at the cutover:
- `mpm-shadow`,
+`mpm-shadow`,
 not file-enforcer,
 owns the toolchain policy and the lock.
- People edit `toolchain.plan.jsonc` (repository root;
+People edit `toolchain.plan.jsonc` (repository root;
 the machine-global one sits beside the global lock);
- `mpm-shadow update` is the only writer of `toolchain.lock.json`,
- `mpm-shadow install --lockfile-only --frozen-lockfile` is the offline drift gate,
- and `mpm.packages.toml` and `mpm.managers.toml` are deleted
- (`file-enforcer-rust-rewrite.md`,
+`mpm-shadow update` is the only writer of `toolchain.lock.json`,
+`mpm-shadow install --lockfile-only --frozen-lockfile` is the offline drift gate,
+and `mpm.packages.toml` and `mpm.managers.toml` are deleted
+(`file-enforcer-rust-rewrite.md`,
 "Toolchain (mpm-shadow)";
 `package/mpm-shadow/cli/README.md`).
- The TypeScript description that follows is the state before the cutover.
+The TypeScript description that follows is the state before the cutover.
 
 `file-enforcer` owned the typed toolchain policy
- (the `doc/planning/mise-removal-coverage.md` file-enforcer provisioning row),
- in `package/file-enforcer/core/src/toolchain/`:
+(the `doc/planning/mise-removal-coverage.md` file-enforcer provisioning row),
+in `package/file-enforcer/core/src/toolchain/`:
 
 - `toolchain.lock.json` (generated,
  committed):
@@ -305,8 +305,8 @@ the machine-global one sits beside the global lock);
  (`doc/troubleshooting/previous-tool-manager-manager-extensibility.md`).
 
 The sync entry point was `toolchain:sync`
- (with `bootstrap` and `prepare:android` kept as thin aliases so existing callers keep working);
- it is now `toolchain:install`,
+(with `bootstrap` and `prepare:android` kept as thin aliases so existing callers keep working);
+it is now `toolchain:install`,
 which runs `mpm-shadow install`.
 
 ## Migration
@@ -341,14 +341,14 @@ which runs `mpm-shadow install`.
 ## Machine-global scope (2026-10-28)
 
 The maintainer extended this decision to the machine-global toolchain
- (the `[tools]` slice of `~/.config/mise/config.toml`,
- 58 declarations):
- "Migrate my global toolchain management off mise to mpm.run too".
- The ownership split,
- version policy,
- and cutover semantics are unchanged;
- only the file locations differ
- (`doc/planning/chromapm-account-history.md` carries the shapes):
+(the `[tools]` slice of `~/.config/mise/config.toml`,
+58 declarations):
+"Migrate my global toolchain management off mise to mpm.run too".
+The ownership split,
+version policy,
+and cutover semantics are unchanged;
+only the file locations differ
+(`doc/planning/chromapm-account-history.md` carries the shapes):
 
 - The typed plan,
  `toolchain.lock.json`,
@@ -375,30 +375,30 @@ From lines 49092 to 49103 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  global tool environment "Repository only (Recommended)";
-  the owner is "migrating away from mise soon TM"
-  (the hint fix of 2026-11-03 removed a mise task name from a user-facing remedy).
-  Mise is a task runner here,
-  not a package or tool manager;
-  the repository's package managers are pnpm,
-  Cargo,
-  Gradle,
-  uv,
-  Bun,
-  npm,
-  Zig and the `mpm-shadow` toolchain wrapper.
+global tool environment "Repository only (Recommended)";
+the owner is "migrating away from mise soon TM"
+(the hint fix of 2026-11-03 removed a mise task name from a user-facing remedy).
+Mise is a task runner here,
+not a package or tool manager;
+the repository's package managers are pnpm,
+Cargo,
+Gradle,
+uv,
+Bun,
+npm,
+Zig and the `mpm-shadow` toolchain wrapper.
 
 ## Pruning the repository's own crates (2026-10-29)
 
 The maintainer decided that for anything provisioned through mpm that originates from the repository itself,
- meaning a package this repository owns,
- stale versions are deleted immediately after a new version is provisioned.
+meaning a package this repository owns,
+stale versions are deleted immediately after a new version is provisioned.
 This settles the "pruning is a later decision" note for those packages only;
- third-party tools and the old Mise installs stay parked as the rollback.
+third-party tools and the old Mise installs stay parked as the rollback.
 The maintainer then chose a shadow of `mpm` written in Rust with clap,
- following the `git` wrapper precedent,
- as the single owner of the rule,
- and removed the TypeScript prune from `toolchain:sync`.
+following the `git` wrapper precedent,
+as the single owner of the rule,
+and removed the TypeScript prune from `toolchain:sync`.
 
 - Owner:
  the crate `monochromatic-mpm-shadow` (`package/mpm-shadow/cli`,
