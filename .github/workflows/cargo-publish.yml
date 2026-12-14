@@ -2108,6 +2108,10 @@ jobs:
       id-token: write
       attestations: write
     steps:
+    # Both Windows linter builds in run 49328322648 failed to check out tracked files and symlinks with long paths.
+    - name: Let Git write long paths (Windows)
+      if: runner.os == 'Windows'
+      run: git config --global core.longpaths true
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
