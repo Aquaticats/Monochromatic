@@ -2475,7 +2475,20 @@ fn link_from_current(
     real_directory: &Path,
     link_directory: &Path,
 ) -> Output {
-    return Command::new(tool_directory.join(CURRENT_LINK_NAME).join(PROGRAM_NAME))
+    return link_from_program(
+        &tool_directory.join(CURRENT_LINK_NAME).join(PROGRAM_NAME),
+        real_directory,
+        link_directory,
+    );
+}
+
+/// Run the selected copy even if another install has moved `current` since it started.
+fn link_from_program(
+    program: &Path,
+    real_directory: &Path,
+    link_directory: &Path,
+) -> Output {
+    return Command::new(program)
         .arg("link")
         .arg(link_directory)
         // What:     `env_clear()` gives the command no inherited variable at all, and the two `env` calls put back
@@ -3362,5 +3375,80 @@ fn the_typed_refusals_stand_when_the_configuration_file_is_not_valid_text() {
         root.path(),
         &path_variable,
         &not_text,
+    );
+}
+
+/// Publish the newer version before the old process chooses a link target.
+/// The previous upgrade test only moved current after the link already existed.
+#[test]
+fn a_link_from_a_superseded_install_survives_removal_of_its_version() {
+    let fixture = installed_with(OLDER_VERSION);
+    let older = fixture
+        .tool_directory
+        .join(OLDER_VERSION)
+        .join(PROGRAM_NAME);
+    let newer = install_one_version(&fixture.tool_directory, NEWER_VERSION);
+    point_current_at(&fixture.tool_directory, NEWER_VERSION);
+    let linked = link_from_program(&older, &fixture.real_directory, &fixture.link_directory);
+    assert!(linked.status.success(), "{linked:?}");
+
+    let link = fixture.link_directory.join("rg");
+    let stable = fixture
+        .tool_directory
+        .join(CURRENT_LINK_NAME)
+        .join(PROGRAM_NAME);
+    assert_eq!(
+        fs::read_link(&link).expect("read the written target"),
+        stable
+    );
+    assert!(String::from_utf8_lossy(&linked.stdout).contains(&stable.display().to_string()));
+    remove_one_version(&fixture.tool_directory, OLDER_VERSION);
+    assert_eq!(
+        fs::canonicalize(&link).expect("follow the surviving link"),
+        fs::canonicalize(newer).expect("follow the newer release")
+    );
+    let search = run_through_the_link(&link, &fixture.link_directory, &fixture.real_directory);
+    assert!(search.status.success(), "{search:?}");
+    assert!(
+        String::from_utf8_lossy(&search.stdout).contains("shadowing rg at"),
+        "{search:?}"
+    );
+}
+
+/// An independent binary under the same folder still links to itself.
+#[test]
+fn a_private_copy_beside_the_installed_versions_keeps_its_own_path() {
+    let fixture = installed_with(NEWER_VERSION);
+    let private = fixture.tool_directory.join("private").join(PROGRAM_NAME);
+    crate::through_a_child_process::copy_program(Path::new(SHADOW_EXECUTABLE), &private);
+    let linked = link_from_program(&private, &fixture.real_directory, &fixture.link_directory);
+    assert!(linked.status.success(), "{linked:?}");
+    assert_eq!(
+        fs::read_link(fixture.link_directory.join("rg")).expect("read the written target"),
+        fs::canonicalize(private).expect("resolve the independent copy"),
+    );
+}
+
+/// Even an executable with the right name and layout may belong to a different tool.
+#[test]
+fn a_link_from_an_installed_version_ignores_an_unrelated_current_program() {
+    let fixture = installed_with(OLDER_VERSION);
+    let older = fixture
+        .tool_directory
+        .join(OLDER_VERSION)
+        .join(PROGRAM_NAME);
+    let newer = install_one_version(&fixture.tool_directory, NEWER_VERSION);
+    write_script(
+        newer.parent().expect("unpacked folder"),
+        PROGRAM_NAME,
+        "exit 1",
+    );
+    point_current_at(&fixture.tool_directory, NEWER_VERSION);
+
+    let linked = link_from_program(&older, &fixture.real_directory, &fixture.link_directory);
+    assert!(linked.status.success(), "{linked:?}");
+    assert_eq!(
+        fs::read_link(fixture.link_directory.join("rg")).expect("read the written target"),
+        fs::canonicalize(older).expect("resolve the installed copy"),
     );
 }
