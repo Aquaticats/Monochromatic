@@ -441,7 +441,7 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-cargo-shadow"
-version = "0.1.5-alpha.49"
+version = "0.1.5-alpha.50"
 dependencies = [
  "clap",
  "flate2",
