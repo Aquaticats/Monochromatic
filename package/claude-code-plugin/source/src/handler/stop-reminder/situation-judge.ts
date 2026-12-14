@@ -22,9 +22,6 @@
 
 import {
   ANSWER_COUNT,
-  MAX_EARLIER_STOP_CHARS,
-  MAX_EARLIER_TOTAL_CHARS,
-  MAX_MESSAGE_CHARS,
   OWNERSHIP_QUESTION,
   QUESTION_NAME,
   REQUESTED_MODEL,
@@ -33,7 +30,6 @@ import {
   type Situation,
   WORK_LABELS,
   type WorkLabel,
-  situationRequestBody,
   situationRequestBodyWithHistory,
 } from './situation-questions.ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
@@ -636,8 +632,18 @@ async function judgeSituation(
 
 //endregion Sender
 
+export {
+  MAX_EARLIER_STOP_CHARS,
+  MAX_EARLIER_TOTAL_CHARS,
+  MAX_MESSAGE_CHARS,
+  SERVED_MODEL,
+  SITUATIONS,
+  type Situation,
+  situationRequestBody,
+  situationRequestBodyWithHistory,
+} from './situation-questions.ts';
+
 export type {
-  Situation,
   SituationVerdict,
 };
 
@@ -647,7 +653,6 @@ export {
   JUDGE_DEADLINE_MS,
   DECISIONS_ENDPOINT,
   GATEWAY_KEY_ENV,
-  SERVED_MODEL,
   JUDGE_OFF_VALUES,
   JUDGE_SWITCH_ENV,
   GatewayKeyMissingError,
@@ -655,11 +660,5 @@ export {
   JudgeResponseError,
   JudgeUnavailableError,
   judgeEnabled,
-  MAX_EARLIER_STOP_CHARS,
-  MAX_EARLIER_TOTAL_CHARS,
-  MAX_MESSAGE_CHARS,
   parseSituationResponse,
-  SITUATIONS,
-  situationRequestBody,
-  situationRequestBodyWithHistory,
 };

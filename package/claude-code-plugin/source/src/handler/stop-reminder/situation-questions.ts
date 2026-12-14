@@ -119,7 +119,7 @@ export const WORK_LABELS: readonly WorkLabel[] = OWNERSHIP_QUESTION.choices
 /**
  Both questions have one ordered answer slot, including a declined question.
  */
-export const ANSWER_COUNT = [
+export const ANSWER_COUNT: number = [
   QUESTION_NAME,
   OWNERSHIP_QUESTION.name,
 ].length;
