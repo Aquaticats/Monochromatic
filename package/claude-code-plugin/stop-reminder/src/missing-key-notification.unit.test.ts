@@ -20,7 +20,7 @@ const BUNDLE = resolve(import.meta.dirname, '../bundle/node/index.mjs',);
 /** A failed delivery records its arguments too, so the next attempt can be distinguished from a suppressed one. */
 const RECORDER = [
   '#!/usr/bin/env node',
-  "require('node:fs').appendFileSync('calls', JSON.stringify(process.argv.slice(2)) + '\\n')",
+  String.raw`require('node:fs').appendFileSync('calls', JSON.stringify(process.argv.slice(2)) + '\n')`,
   "if (process.env.FAIL_DELIVERY) throw new Error('no desktop')",
 ].join('\n',);
 
@@ -51,6 +51,7 @@ function stop({
 },): string {
   return execFileSync(process.execPath, [BUNDLE,], {
     cwd: home,
+    stdio: ['pipe', 'pipe', 'pipe',],
     env: {
       HOME: home,
       PATH: home,

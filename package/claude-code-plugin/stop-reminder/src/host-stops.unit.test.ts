@@ -48,14 +48,18 @@ function feedback(reason: string,): readonly object[] {
 /** One process, without inherited credentials, a desktop or the real home. */
 function run({
   message = CLOSED,
+  ephemeral = false,
+  noReply = false,
   history = [START,],
   active = false,
   claude = false,
   verdict = 'off',
   max = '',
 }: {
-  readonly message?: string | null;
-  readonly history?: readonly object[] | null;
+  readonly message?: string;
+  readonly ephemeral?: boolean;
+  readonly noReply?: boolean;
+  readonly history?: readonly object[];
   readonly active?: boolean;
   readonly claude?: boolean;
   readonly verdict?: string;
@@ -63,8 +67,8 @@ function run({
 },): { readonly decision?: string; readonly reason?: string; readonly systemMessage?: string } {
   const home = mkdtempSync(join(root.path, 'case-',),);
   const transcript = join(home, 'history.jsonl',);
-  if (history !== null)
-    writeFileSync(transcript, history.map(row => JSON.stringify(row,),).join('\n',) + '\n',);
+  if (!ephemeral)
+    writeFileSync(transcript, `${history.map(row => JSON.stringify(row,),).join('\n',)}\n`,);
   const raw = execFileSync(process.execPath, [
     '--import',
     join(import.meta.dirname, 'offline-luna.test-fixture.ts',),
@@ -73,11 +77,11 @@ function run({
     input: JSON.stringify({
       cwd: home,
       session_id: 'fixture',
-      transcript_path: (history === null) ? null : transcript,
+      transcript_path: ephemeral ? null : transcript,
       hook_event_name: 'Stop',
       permission_mode: 'default',
       stop_hook_active: active,
-      last_assistant_message: message,
+      last_assistant_message: noReply ? null : message,
       ...(claude ? { background_tasks: [], } : { turn_id: TURN, model: 'fixture', }),
     },),
     encoding: 'utf8',
@@ -92,7 +96,7 @@ function run({
     },
     stdio: ['pipe', 'pipe', 'pipe',],
   },);
-  return JSON.parse(raw,);
+  return JSON.parse(raw,) as { readonly decision?: string; readonly reason?: string; readonly systemMessage?: string };
 }
 
 //endregion Host inputs
@@ -135,9 +139,9 @@ await describe({
     it({
       name: 'uses wording checks on an ephemeral first stop and releases a retry without history',
       fn: async () => {
-        expect(run({ history: null, message: HEDGE, },).decision,).toBe('block',);
-        expect(run({ history: null, message: HEDGE, active: true, },).decision,).toBeUndefined();
-        expect(run({ history: null, message: null, verdict: 'offline', },).decision,).toBeUndefined();
+        expect(run({ ephemeral: true, message: HEDGE, },).decision,).toBe('block',);
+        expect(run({ ephemeral: true, message: HEDGE, active: true, },).decision,).toBeUndefined();
+        expect(run({ ephemeral: true, noReply: true, verdict: 'offline', },).decision,).toBeUndefined();
         expect(run({ history: [{}], message: HEDGE, active: true, },).decision,).toBeUndefined();
       },
     },),

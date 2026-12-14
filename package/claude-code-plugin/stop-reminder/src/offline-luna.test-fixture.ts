@@ -5,6 +5,8 @@
  @module
  */
 
+import { env, } from 'node:process';
+
 /** Labels accepted by the deployed decision client. */
 const LABELS = [
   'announces_own_next_step',
@@ -15,9 +17,15 @@ const LABELS = [
   'work_closed',
 ] as const;
 
-/** A deterministic choice for real bundle tests that need the network boundary. */
-globalThis.fetch = async function answer(): Promise<Response> {
-  const choice = process.env.STOP_FIXTURE_VERDICT;
+// This process runs only the bundle. Reject unexpected destinations before returning a synthetic verdict.
+globalThis.fetch = async function answer(input, init,): Promise<Response> {
+  /** The same request object a network transport would receive. */
+  const request = new Request(input, init,);
+  /** A test label cannot be confused with a credential from the host. */
+  const choice = env.STOP_FIXTURE_VERDICT;
+  if ((request.url !== 'https://api.llmgateway.io/v1/decisions')
+    || (await request.text()).includes('offline-only',))
+    throw new TypeError('Unexpected gateway request',);
   if (choice === 'offline')
     throw new TypeError('test provider offline',);
   return Response.json({
@@ -27,7 +35,9 @@ globalThis.fetch = async function answer(): Promise<Response> {
       name: 'situation',
       choice,
       confidence: 1,
-      probabilities: LABELS.map(value => ({ value, probability: Number(value === choice,), })),
+      probabilities: LABELS.map(function score(value,) {
+        return { value, probability: Number(value === choice,), };
+      },),
     },],
   },);
 };
