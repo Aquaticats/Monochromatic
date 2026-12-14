@@ -503,7 +503,7 @@ The design and its measurements are in [`doc/planning/garage-bisync-run-on-file-
 and the choice of watcher in [`doc/decision/garage-file-sync-change-watcher.md`](../decision/garage-file-sync-change-watcher.md).
 
 1.  Install directory-watcher through the repository toolchain:
-     `mise run toolchain:install`.
+     `mise run chromapm:install`.
     Expected:
      `~/.local/share/monochromatic-dev/toolchain/bin/directory-watcher --version` prints `directory-watcher version v3.2.1`.
 2.  Copy the units and the watcher config:
@@ -543,8 +543,8 @@ and the choice of watcher in [`doc/decision/garage-file-sync-change-watcher.md`]
 `|@rclone` in the sync unit resolves the command through the account's default login shell on every start:
 `|` selects the shell and `@` enables login-shell startup.
 This was verified with systemd `262.1-1.fc45` and the account's Bash login shell.
-The mpm shadow manages the toolchain;
-the service follows the first `rclone` on the login shell's `PATH`.
+`chromapm` manages the toolchain.
+The service follows the first `rclone` on the login shell's `PATH`.
 The retired `%h/.local/share/mise/shims/rclone` path was replaced on `2026-11-07`;
 its failure and recovery are recorded in
 [the toolchain migration troubleshooting record](../troubleshooting/previous-tool-manager-toolchain-migration.md).

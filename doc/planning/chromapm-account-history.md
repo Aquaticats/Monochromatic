@@ -1,4 +1,24 @@
-# MPM global toolchain migration implementation spec
+# Account tool management
+
+## Current account setup
+
+The account plan and lock are `chromapm.plan.jsonc` and `chromapm.lock.json` in
+`~/.config/monochromatic-dev/toolchain/`.
+An existing configuration uses these commands from the checkout.
+
+```sh
+mise run chromapm:install:global -- --frozen-lockfile
+mise run chromapm:list:global
+```
+
+The default store is `~/.local/share/monochromatic-dev/toolchain-global/`.
+The project and account each own their links and lockfile.
+The [command reference](../../package/chromapm/cli/README.md) explains `--global`
+and the two cleanup watchers.
+The [October implementation record](../audit/account-tool-migration-2026-10-28.md)
+and the plan below preserve historical names and instructions.
+
+## Original implementation plan
 
 Note 2026-11-04T22:23:58-05:00:
 the program `cli-git-native` is renamed `monochromatic-git-policy-cli`,

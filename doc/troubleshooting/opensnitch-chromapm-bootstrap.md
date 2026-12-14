@@ -21,4 +21,15 @@ All 18 project archive entries for the five clients and the two account Git entr
 
 Keep the rule copy, commands and undo instructions in
 `~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/`.
-Remove the temporary allowance when the bootstrap is retired, after comparing it with that copy.
+
+## Withdrawal at 2026-12-14T15:40:18+00:00
+
+After both frozen installs, the temporary rule matched its saved copy byte for byte.
+The two release bootstrap allowances and nine rules for absent scratch programs were removed.
+The existing checkout rule now names `chromapm` at the build and launcher paths.
+The existing installed-tool rule already covered the active directories.
+Its description now names the current installer.
+OpenSnitch remained active.
+
+The private `rule-review` directory holds the original files, hashes and modes.
+A future bootstrap at a different path needs its own review.

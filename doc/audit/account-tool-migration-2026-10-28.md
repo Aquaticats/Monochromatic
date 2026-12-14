@@ -1,4 +1,7 @@
-# Global toolchain mpm migration close-out
+# Account tool migration on October 28, 2026
+
+This is the original account migration record.
+For current commands use [the account setup](../planning/chromapm-account-history.md#current-account-setup).
 
 Status:
  2026-10-28,
