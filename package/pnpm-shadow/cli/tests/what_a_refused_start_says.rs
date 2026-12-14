@@ -60,12 +60,14 @@ mod world;
 
 /// Imports the world builder and the builders of the programs these controls start.
 use crate::world::{
+    AVanishedShadow,
     PASS_THROUGH_ARGUMENTS,
     RUNNABLE_BUT_UNREADABLE_MODE,
     RUNNABLE_MODE,
     STAND_IN_EXIT_CODE,
     STAND_IN_MARKER,
     START_ARGUMENTS,
+    TOOL,
     VERSION_ARGUMENT,
     World,
     a_folder_holding,
@@ -73,6 +75,7 @@ use crate::world::{
     a_program_the_kernel_will_not_start,
     a_program_whose_loader_is_missing,
     a_script_naming,
+    a_shadow_that_vanished_behind_its_name,
     a_stand_in_for_the_real_tool,
     an_interpreter_this_account_may_not_run,
     make_world,
@@ -83,7 +86,15 @@ use crate::world::{
 };
 /// Imports the exit code the shadow answers for a program it found and could not start,
 /// so an expectation and the code cannot disagree.
-use pnpm_shadow::constants::EXEC_FAILED_EXIT_CODE;
+use pnpm_shadow::constants::{
+    EXEC_FAILED_EXIT_CODE,
+    SHADOWED_NAME,
+};
+/// The path lookup and the built program's versioned identity.
+use pnpm_shadow::shadow_identity::{
+    own_identity,
+    shadow_behind,
+};
 /// Imports the file-system module,
 /// which opens the program a test holds open for writing and reads the mode of another.
 /// Why:
@@ -692,4 +703,75 @@ fn the_pass_through_site_reports_an_executable_the_kernel_will_not_start() {
         "the real tool ran although the kernel refused the start: {}",
         stdout_of(&output)
     );
+}
+
+/// Check the same refusal in the pass-through and captured-output commands.
+/// No timing window is needed between searching PATH and opening the candidate.
+#[test]
+fn a_pnpm_that_is_a_shadow_behind_a_name_that_is_gone_is_refused_at_both_start_sites() {
+    let world: World = make_world();
+    let vanished: AVanishedShadow = a_shadow_that_vanished_behind_its_name(&world);
+    let program: PathBuf = vanished.entry.join(TOOL);
+    assert!(
+        shadow_behind(&program).is_none(),
+        "the search resolves this candidate, so it would pass it over and this control cannot reach its state: {}",
+        program.display()
+    );
+    assert!(
+        program.is_file(),
+        "the system describes no file at the candidate, so this control cannot reach its state: {}",
+        program.display()
+    );
+    let mut path: Vec<PathBuf> = the_path_of(&world);
+    path.push(vanished.entry.clone());
+    // Keep the full first reply so the other start site must report identical words.
+    let mut said: Option<String> = None;
+    for arguments in START_ARGUMENTS {
+        let output: Output = run(&world, &path, arguments);
+        let stderr: String = stderr_of(&output);
+        let parts: Vec<String> = the_three_parts(&program, &stderr);
+        assert_eq!(
+            output.status.code(),
+            Some(EXEC_FAILED_EXIT_CODE),
+            "{stderr}"
+        );
+        // Count only in the cause. The repair may legitimately name the program again.
+        assert_eq!(
+            parts[0].matches(&program.display().to_string()).count(),
+            1,
+            "{stderr}"
+        );
+        let cause: String = format!(
+            "the program is or leads to {}, a shadow, so it was not started",
+            own_identity()
+        );
+        assert!(
+            parts[0].contains(&cause),
+            "the first part does not say the file is a shadow that was not started: {stderr}"
+        );
+        let before_the_shadows: String =
+            format!("put the real `{SHADOWED_NAME}` before the shadows on PATH");
+        assert!(
+            parts[1].contains(&before_the_shadows),
+            "the second part does not say to put the real tool first: {stderr}"
+        );
+        assert!(
+            parts[1].contains("remove the program on PATH that is or leads to a shadow"),
+            "the second part does not say to remove the shadow: {stderr}"
+        );
+        assert!(
+            stdout_of(&output).is_empty(),
+            "the program printed although the start was refused: {}",
+            stdout_of(&output)
+        );
+        if said.is_none() {
+            said = Some(stderr.clone());
+        } else {
+            assert_eq!(
+                Some(&stderr),
+                said.as_ref(),
+                "the two start sites printed different text for the same state"
+            );
+        }
+    }
 }

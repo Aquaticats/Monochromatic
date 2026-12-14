@@ -29,6 +29,8 @@
 /// import * as fs from 'node:fs';
 /// ```
 use std::fs;
+/// The test names its own open copy through its descriptor in procfs.
+use std::os::fd::AsRawFd;
 /// Imports two helpers:
 /// `PermissionsExt` adds `from_mode` to a set of permissions,
 /// so a mode such as `0o755` can be built,
@@ -703,4 +705,32 @@ pub(crate) fn the_path_of(world: &World) -> Vec<PathBuf> {
     // return [world.shadowFolder];
     // ```
     return vec![world.shadow_folder.clone()];
+}
+
+/// Removing the copy's name leaves the file accessible until the test drops this handle.
+pub(crate) struct AVanishedShadow {
+    pub(crate) entry: PathBuf,
+    _alive: fs::File,
+}
+
+/// Hold a readable shadow behind a name that the PATH search cannot resolve.
+/// A child can open the descriptor link after the original name has gone.
+pub(crate) fn a_shadow_that_vanished_behind_its_name(world: &World) -> AVanishedShadow {
+    let folder: PathBuf = a_folder_holding("vanishing", &world.root);
+    let the_copy: PathBuf = folder.join("pnpm-fell-off-its-name");
+    fs::copy(SHADOW_BINARY, &the_copy).expect("copy the built shadow");
+    fs::set_permissions(&the_copy, fs::Permissions::from_mode(RUNNABLE_MODE))
+        .expect("give the copy a mode this account may read and run");
+    let alive: fs::File = fs::File::open(&the_copy).expect("hold the copy open");
+    fs::remove_file(&the_copy).expect("take the copy's own name away");
+    // The kernel follows the descriptor directly. Canonicalization would need the
+    // original path, which is now missing. Neither changes during either command.
+    let entry: PathBuf = a_folder_holding("entry-vanished", &world.root);
+    let link: PathBuf = entry.join(TOOL);
+    let target: String = format!("/proc/{}/fd/{}", std::process::id(), alive.as_raw_fd());
+    symlink(&target, &link).expect("link the tool's name to the copy this test still holds");
+    return AVanishedShadow {
+        entry,
+        _alive: alive,
+    };
 }
