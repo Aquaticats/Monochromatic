@@ -81,6 +81,7 @@ fn record(
     path: &Path,
     owner: u32,
 ) -> Option<String> {
+    /// Per-file maximum before a distribution record is treated as unavailable.
     const LIMIT: u64 = 8 * 1024 * 1024;
     let metadata = path.symlink_metadata().ok()?;
     if !metadata.is_file()

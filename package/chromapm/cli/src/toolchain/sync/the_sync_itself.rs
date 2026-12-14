@@ -340,6 +340,13 @@ pub fn sync_tools(
             None => true,
         };
         if selected {
+            if ctx.scope.system_tools.contains_key(&tool.declaration.id) {
+                report.system_packages.push(tool.declaration.id.clone());
+                if let Some(warning) = super::super::system_packages::manager_precedence(ctx, tool)
+                {
+                    report.warnings.push(warning);
+                }
+            }
             entries.push(tool);
         }
     }

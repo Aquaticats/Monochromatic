@@ -17,6 +17,8 @@ use super::model::{
 };
 /// One scope with the selected directories for this invocation.
 use super::scope::Scope;
+/// Printable names for paths that may contain unusual bytes.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// Only clone the scope when we actually have an installed alternative.
 use std::borrow::Cow;
 /// The selected tools in deterministic order.
@@ -107,4 +109,64 @@ fn installed(
     candidates: &[&LockedTool],
 ) -> BTreeMap<String, PathBuf> {
     return linux::installed(root, candidates).unwrap_or_default();
+}
+
+/// The installed package can supply the exposed command even if a manager's own directory
+/// wins in the invoking shell. Preserve that program and name both paths.
+pub(super) fn manager_precedence(
+    context: &Context,
+    tool: &LockedTool,
+) -> Option<String> {
+    if !matches!(tool.declaration.route, Route::Pnpm | Route::Uv) {
+        return None;
+    }
+    let directory = context.scope.system_tools.get(&tool.declaration.id)?;
+    let path = context.env.path_variable()?;
+    for name in &tool.declaration.bins {
+        let Some(current) = std::env::split_paths(&path)
+            .map(|entry| return entry.join(name))
+            .find(|candidate| return super::layout::is_executable(candidate))
+        else {
+            continue;
+        };
+        let preferred = directory.join(primary(tool, name));
+        if current == context.scope.exposure_dir.join(name)
+            || current == preferred
+            || (current.canonicalize().ok().is_some_and(|actual| {
+                return preferred.canonicalize().ok().as_ref() == Some(&actual);
+            }))
+        {
+            continue;
+        }
+        return Some(format!(
+            "PATH reaches {} before the system package. The existing command is unchanged. Use {} directly or move its directory earlier on PATH.",
+            shown_in_a_sentence(&current),
+            shown_in_a_sentence(&preferred),
+        ));
+    }
+    return None;
+}
+
+/// A managed backup can still match the lock while the visible command leads to a changed
+/// system package. List the problem without repairing the link on a read-only command.
+pub(super) fn unverified_system_link(
+    context: &Context,
+    tool: &LockedTool,
+) -> bool {
+    if context
+        .scope
+        .system_tools
+        .contains_key(&tool.declaration.id)
+        || !eligible(tool)
+    {
+        return false;
+    }
+    let Some(root) = context.runner.system_root() else {
+        return false;
+    };
+    let directory = root.join("usr/bin");
+    return tool.declaration.bins.iter().any(|name| {
+        return std::fs::read_link(context.scope.exposure_dir.join(name))
+            .is_ok_and(|link| return link == directory.join(primary(tool, name)));
+    });
 }

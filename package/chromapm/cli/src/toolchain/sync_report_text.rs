@@ -54,6 +54,12 @@ pub fn format_sync_report(report: &SyncReport) -> String {
         report.unchanged.len(),
         report.failed.len()
     ));
+    if !report.system_packages.is_empty() {
+        text.push_str(&format!(
+            "chromapm install: using system packages for {}\n",
+            report.system_packages.join(", ")
+        ));
+    }
     for line in &report.reconciled {
         text.push_str(&format!("chromapm install: {line}\n"));
     }

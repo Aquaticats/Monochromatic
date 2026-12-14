@@ -162,6 +162,14 @@ pub fn run_status(
         else {
             continue;
         };
+        if super::system_packages::unverified_system_link(&context, tool) {
+            observation.in_sync = false;
+            observation.missing_parts.push(
+                "cannot verify the linked system package, run chromapm install --frozen-lockfile"
+                    .to_string(),
+            );
+            continue;
+        }
         if tool.declaration.route != Route::RustupToolchain {
             continue;
         }
@@ -189,6 +197,18 @@ pub fn run_status(
         }
     }
     let mut text: String = format_status(&observations);
+    if !selected.system_tools.is_empty() {
+        let ids: Vec<&str> = selected.system_tools.keys().map(String::as_str).collect();
+        text.push_str(&format!(
+            "chromapm list: matching system packages for {}\n",
+            ids.join(", ")
+        ));
+        for tool in &lock.tools {
+            if let Some(warning) = super::system_packages::manager_precedence(&context, tool) {
+                text.push_str(&format!("chromapm list: warning: {warning}\n"));
+            }
+        }
+    }
     for warning in older_lock_warnings(scope, &lock.tools, host.family) {
         text.push_str(&format!("chromapm list: warning: {warning}\n"));
     }
