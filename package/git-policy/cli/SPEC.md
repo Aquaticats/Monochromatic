@@ -9442,9 +9442,19 @@ of which the two that rewrite link layouts in place are the service's work whene
   and a clean or an install through them would delete or rewrite the files of the checkout they name,
   so the repair leaves them alone and the worktree's first build recompiles what it needs.
 - Toolchain:
-  when a launcher record under `.cache/toolchain-launchers` names a `toolchain.lock.json` other than the worktree's,
-  `mpm-shadow install --frozen-lockfile`,
-  with `MONOCHROMATIC_WORKTREE_ROOT` set to the worktree.
+  when a launcher record under `.cache/toolchain-launchers` names a toolchain lock other than the worktree's,
+  the install of the program that worktree's own lock belongs to,
+  with `MONOCHROMATIC_WORKTREE_ROOT` set to the worktree:
+  `chromapm install --frozen-lockfile` for a worktree that keeps `chromapm.lock.json`,
+  and `mpm-shadow install --frozen-lockfile` for one that keeps `toolchain.lock.json`.
+  A checkout made before the rename keeps the older lock and the older program,
+  and both layouts are live at once,
+  so the worktree is asked which names it holds rather than assumed into one of them.
+  Only the program that wrote a lock reads it,
+  so the worktree's own program is tried first and the other one after it,
+  and a worktree holding neither lock is installed by `chromapm`,
+  because it has nothing older than this release to keep:
+  a checkout renamed before its new program was installed is repaired by whichever program is there.
   The install is lock-constrained:
   it relinks what is installed and downloads the tools the worktree's lock names that are not
   installed yet.
@@ -9452,7 +9462,10 @@ of which the two that rewrite link layouts in place are the service's work whene
   told that an add can then download and can retire tool
   copies another checkout still links;
   both are accepted consequences.
-  The success line keeps mpm-shadow's own summary of what was installed.
+  The success line keeps the program's own summary of what was installed,
+  and both prefixes are read,
+  `chromapm install: ` and the `toolchain install: ` an older program prints,
+  so a repair of either layout reports the count in the words of the program that ran.
   The install writes a launcher and its record for each bin the worktree's own lock declares and touches no other name,
   so a record for a name that lock declares nowhere is a copy of an earlier release's layout:
   this repository's own checkout holds `cli-git-native.launch`,
@@ -9470,8 +9483,9 @@ of which the two that rewrite link layouts in place are the service's work whene
   read again against the lock as it is now,
   and put back when another command declared its name meanwhile or the bytes name this worktree's own lock;
   and the launcher goes only when it is the object the pass read beside the record,
-  because `mpm-shadow` places a launcher with a rename and an install that wrote its own is another object.
-  A person's `toolchain:update` and install landing between the classification and the removal therefore keeps
+  because the program places a launcher with a rename and an install that wrote its own is another object.
+  A person's own lock update and install of the worktree's layout landing between the classification and the removal
+  therefore keeps
   the record and launcher it wrote,
   and a repair that deleted them would discard what that command had just made.
   A pass killed between taking a record aside and removing or putting it back leaves it under a name nothing reads,
@@ -9486,6 +9500,8 @@ of which the two that rewrite link layouts in place are the service's work whene
   and a launcher with no record beside it runs no tool.
   A record's `lockFile` is compared with the worktree's own lock by the object the two names resolve to and not by
   their spelling:
+  a worktree renamed from one layout to the other may hold both lock names for a while,
+  so a record naming either of them is this worktree's own,
   a link to the worktree,
   a path that walks into a directory and back out of it,
   and a bind mount of the same folder all name one file,
@@ -9520,9 +9536,10 @@ of which the two that rewrite link layouts in place are the service's work whene
   The add writes this tool in the same `relink` record,
   so the install is the service's work when a service answers and the add's own when none does.
   A failed install,
-  a timeout or a missing `mpm-shadow` never fails the add:
-  the line names the reason and
-  `mise run toolchain:install`.
+  a timeout or a missing program never fails the add:
+  the line names the reason and names the task the worktree's own layout has,
+  `mise run chromapm:install` in a checkout of this release and `mise run toolchain:install` in one older than the
+  rename.
   The worktree keeps the copied launchers until the repair runs,
   which is what the add itself left between the copy and the repair.
 - The `pnpm` the repair starts is the first one on the person's `PATH`,
@@ -9538,7 +9555,8 @@ of which the two that rewrite link layouts in place are the service's work whene
   and an add whose environment held no path at all records that it held none,
   so the service searches nowhere instead of searching its own:
   with no path,
-  the add selects the worktree's own `.cache/toolchain-bin/mpm-shadow`.
+  the add selects the worktree's own link to the program its layout needs,
+  under `.cache/toolchain-bin`.
   An empty entry is recorded as it stands,
   because it means the working directory of whatever runs,
   which no record can name for another process,
