@@ -10,8 +10,10 @@ import {
 import {
   mkdtemp,
   rm,
+  truncate,
 } from 'node:fs/promises';
 import { join, resolve, } from 'node:path';
+import { transcriptBatches, } from './transcript-batches.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
@@ -319,6 +321,49 @@ await describe({
       ],
     },),
 
+
+    describe({
+      name: transcriptBatches.name,
+      children: [
+        it({
+          name: 'joins UTF-8 and newlines at every byte boundary without dropping an unterminated last row',
+          fn: async () => {
+            const rows = [HUMAN_LINE, '漢字', '🗂', BLOCK_LINE,];
+            const content = rows.join('\n',);
+            const path = await writeTranscriptFixture({ name: 'utf8.jsonl', content, },);
+            for (const chunkBytes of [Buffer.byteLength('x',), Buffer.byteLength('漢',), Buffer.byteLength(BLOCK_LINE,),]) {
+              const newestFirst: string[] = [];
+              for await (const batch of transcriptBatches({ path, chunkBytes, },)) {
+                for (const line of batch.newestFirst)
+                  newestFirst.push(line,);
+              }
+              expect(newestFirst,).toEqual(rows.toReversed(),);
+            }
+          },
+        },),
+        it({
+          name: 'discards an incomplete snapshot if the file shrinks between reads',
+          fn: async () => {
+            const path = await writeTranscriptFixture({
+              name: 'short-read.jsonl',
+              content: [HUMAN_LINE, BLOCK_LINE,].join('\n',),
+            },);
+            const chunks = transcriptBatches({ path, chunkBytes: Buffer.byteLength(BLOCK_LINE,), },);
+            const first = await chunks.next();
+            expect(first.done,).toBe(false,);
+            await truncate(path,);
+            let caught: unknown;
+            try {
+              await chunks.next();
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toHaveProperty('name', 'IncompleteTranscriptError',);
+          },
+        },),
+      ],
+    },),
 
     describe({
       name: 'readTranscriptTail over a transcript fixture',
