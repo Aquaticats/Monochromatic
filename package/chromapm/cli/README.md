@@ -4253,6 +4253,14 @@ and a directory early on `PATH` kept running a tool the plan had stopped linking
 `.postinstall-links.json` in the scope's launcher directory,
 and removes a recorded link the lock no longer declares.
 
+Before removing a command link,
+`install` reads `chromapm.lock.json` again.
+This protects commands and aliases that a second installer added while the first was still building.
+If the lock is missing,
+too large or unreadable,
+the link and its record stay in place.
+Restore the lock and run `install` again to finish cleanup.
+
 - A recorded link is removed only while it is still the symlink the record names.
   A regular file,
   a directory,

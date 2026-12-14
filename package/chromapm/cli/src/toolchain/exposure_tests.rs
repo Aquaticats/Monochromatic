@@ -392,12 +392,18 @@ fn the_farm_keeps_a_command_the_on_disk_lock_added_after_this_run_started() {
 fn an_unreadable_lock_stops_the_farm_from_removing_its_first_candidate() {
     let rig = Rig::new();
     fs::create_dir_all(&rig.scope.exposure_dir).expect("make the farm");
-    let path = rig.scope.exposure_dir.join(THE_LINK_A_ROW_NO_LONGER_DECLARES);
+    let path = rig
+        .scope
+        .exposure_dir
+        .join(THE_LINK_A_ROW_NO_LONGER_DECLARES);
     symlink("old-version", &path).expect("make a link the earlier lock did not declare");
     fs::write(&rig.scope.lock_file, b"{").expect("leave an incomplete lock");
 
     let outcome = rebuild_exposure(&rig.context(), &[]);
-    assert!(path.is_symlink(), "no readable lock proves the link is stale");
+    assert!(
+        path.is_symlink(),
+        "no readable lock proves the link is stale"
+    );
     assert!(outcome.report.links_removed.is_empty());
     assert!(outcome.error.is_some(), "report why the sweep stopped");
 }

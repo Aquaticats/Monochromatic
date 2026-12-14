@@ -517,12 +517,42 @@ fn the_sweep_keeps_a_path_the_on_disk_lock_declares_for_a_different_launcher() {
     else {
         panic!("the fixture declares an alias");
     };
-    let directory = rig.scope.root.join(link.link_dir.as_ref().expect("a folder"));
+    let directory = rig
+        .scope
+        .root
+        .join(link.link_dir.as_ref().expect("a folder"));
     let alias = a_link(&directory, &link.link_name, &launcher);
     link.link_name = "previous-alias".to_string();
 
     let notice = retire(&rig);
-    assert_eq!(fs::read_link(&alias).expect("keep the declared path"), launcher);
+    assert_eq!(
+        fs::read_link(&alias).expect("keep the declared path"),
+        launcher
+    );
     assert!(exists_at(&launcher) && exists_at(&record), "{notice:?}");
     assert!(notice.retired_links.is_empty(), "{notice:?}");
+}
+
+#[test]
+fn the_sweep_retains_the_link_and_launcher_until_the_lock_can_be_read() {
+    let rig = Rig::new();
+    let (launcher, record) = a_launcher(&rig, GONE, GONE_NAME);
+    let link = a_link(&rig.scope.link_dir, GONE_NAME, &launcher);
+    fs::write(&rig.scope.lock_file, b"{").expect("interrupt a lock write");
+
+    let blocked = retire(&rig);
+    assert_eq!(fs::read_link(&link).expect("keep the alias"), launcher);
+    assert!(exists_at(&launcher) && exists_at(&record), "{blocked:?}");
+    assert!(
+        blocked.retired_links.is_empty() && blocked.retired.is_empty(),
+        "{blocked:?}"
+    );
+    assert!(!blocked.warnings.is_empty(), "{blocked:?}");
+
+    fs::write(&rig.scope.lock_file, super::lock::render_lock(&rig.lock))
+        .expect("complete the lock");
+    let retried = retire(&rig);
+    assert_eq!(retried.retired_links.len(), 1, "{retried:?}");
+    assert_eq!(retried.retired.len(), 2, "{retried:?}");
+    assert!(!exists_at(&link) && !exists_at(&launcher) && !exists_at(&record));
 }
