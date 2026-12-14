@@ -24,7 +24,7 @@
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::Boundary;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::added_by_the_wrapper;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::{Creation, creation_for_removal};
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::RemovePlan;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::RegisteredWorktree;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedPlace;
@@ -233,7 +233,10 @@ pub(crate) fn examine_and_remove(
     operations: &dyn RemoveOperations,
     past: &mut Vec<String>,
 ) -> Examined {
-    if !added_by_the_wrapper(one.admin.as_path(), one.worktree.as_path()) {
+    if !matches!(
+        creation_for_removal(place.common_dir, &one.admin, &one.worktree),
+        Some(Creation::Ordinary)
+    ) {
         return Examined::Unproven;
     }
     let inside: Vec<&RegisteredWorktree> = worktrees_inside(one.worktree.as_path(), registered);
