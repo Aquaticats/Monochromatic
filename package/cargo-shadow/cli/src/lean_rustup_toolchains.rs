@@ -56,9 +56,12 @@ pub use self::pins::{
     pinned_name_naming,
 };
 
-/// Re-exports the path of rustup's fallback settings file,
+/// Re-exports the pin scan with its diagnostic rows and the path of rustup's fallback settings file,
 /// which the read takes as an input.
-pub(crate) use self::pins::fallback_settings_path;
+pub(crate) use self::pins::{
+    fallback_settings_path,
+    pins_and_blocked_folders,
+};
 
 /// Files,
 /// sets,

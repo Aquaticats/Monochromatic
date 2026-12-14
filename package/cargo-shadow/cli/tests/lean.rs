@@ -848,7 +848,11 @@ fn one_pass_names_both_folders_that_block_pin_checks() {
     let empty: PathBuf = world.root().join("old scratch: south");
     std::fs::create_dir(&empty).expect("empty scratch directory");
     record_mount_points(&world, &[&remembered]);
-    for workspace in [remembered.join("first"), remembered.join("second"), empty.join("third")] {
+    for workspace in [
+        remembered.join("first"),
+        remembered.join("second"),
+        empty.join("third"),
+    ] {
         add_keyed_tree(&world, &workspace);
     }
 
@@ -868,19 +872,35 @@ fn one_pass_names_both_folders_that_block_pin_checks() {
     assert_eq!(rows.len(), 2, "{printed}");
     for (folder, cause) in [(&remembered, "remembered mount"), (&empty, "empty folder")] {
         assert!(
-            rows.iter().any(|line| return line.contains(&format!("blocked by {cause} {folder:?}"))),
+            rows.iter()
+                .any(|line| return line.contains(&format!("blocked by {cause} {folder:?}"))),
             "{printed}"
         );
     }
     let blocked: usize = rows
         .iter()
-        .map(|line| return line.split_whitespace().next().expect("a count").parse::<usize>().expect("pin checks"))
+        .map(|line| {
+            return line
+                .split_whitespace()
+                .next()
+                .expect("a count")
+                .parse::<usize>()
+                .expect("pin checks");
+        })
         .sum();
     assert!(blocked >= 3, "{printed}");
-    assert!(printed.contains(&format!("retirement frozen by {blocked} ")), "{printed}");
+    assert!(
+        printed.contains(&format!("retirement frozen by {blocked} ")),
+        "{printed}"
+    );
     assert!(installed.is_dir());
     assert!(recorded_mount_points(&world).contains(&remembered.display().to_string()));
-    assert!(std::fs::read_dir(empty).expect("empty directory").next().is_none());
+    assert!(
+        std::fs::read_dir(empty)
+            .expect("empty directory")
+            .next()
+            .is_none()
+    );
     assert!(!started(&world).contains("toolchain uninstall"));
 }
 

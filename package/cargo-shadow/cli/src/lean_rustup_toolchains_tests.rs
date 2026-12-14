@@ -2021,7 +2021,7 @@ fn a_pin_file_that_is_not_confirmed_gone_is_a_file_that_could_not_be_read() {
     let empty: PathBuf = root.path().join("a-file-system-that-is-away");
     fs::create_dir_all(&empty).expect("an empty folder");
     let lock: PathBuf = empty.join("chromapm.lock.json");
-    match super::pins::pin_file_text(&lock) {
+    match super::pins::pin_file_text(&lock, &mut super::pins::PinScan::new()) {
         super::pins::PinText::NotRead(why) => assert!(
             why.contains(&empty.display().to_string()),
             "the answer names the folder that may be away: {why}"

@@ -15,12 +15,12 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function pinsInAncestorsOf(checkout: string, pins: Pins): void
-//! export function pinsInFoldersAbove(root: string, pins: Pins): void
+//! export function pinsInAncestorsOf(checkout: string, pins: PinScan): void
+//! export function pinsInFoldersAbove(root: string, pins: PinScan): void
 //! ```
 
 /// What:
-/// `use super::{Pins, pins_in, pins_in_directory};` imports the pin set,
+/// `use super::{PinScan, pins_in, pins_in_directory};` imports the pin set,
 /// the four pin files of one folder,
 /// and the two file names of one folder.
 /// Why:
@@ -29,10 +29,10 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Pins, pinsIn, pinsInDirectory } from './pin_sources.ts'
+/// import { PinScan, pinsIn, pinsInDirectory } from './pin_sources.ts'
 /// ```
 use super::{
-    Pins,
+    PinScan,
     pins_in,
     pins_in_directory,
 };
@@ -51,7 +51,7 @@ use std::path::{
 };
 
 /// What:
-/// `pub(in crate::lean_rustup_toolchains) fn pins_in_ancestors_of(checkout: &Path, pins: &mut Pins)` reads the two pin file names of every folder above a
+/// `pub(in crate::lean_rustup_toolchains) fn pins_in_ancestors_of(checkout: &Path, pins: &mut PinScan)` reads the two pin file names of every folder above a
 /// checkout,
 /// up to the root,
 /// and adds the names they pin.
@@ -65,11 +65,11 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function pinsInAncestorsOf(checkout: string, pins: Pins): void
+/// function pinsInAncestorsOf(checkout: string, pins: PinScan): void
 /// ```
 pub(in crate::lean_rustup_toolchains) fn pins_in_ancestors_of(
     checkout: &Path,
-    pins: &mut Pins,
+    pins: &mut PinScan,
 ) {
     // What: `checkout.ancestors().skip(1)` walks from the checkout's parent to `/`, which is the part of rustup's walk the
     // checkout's own root does not cover.
@@ -85,7 +85,7 @@ pub(in crate::lean_rustup_toolchains) fn pins_in_ancestors_of(
 }
 
 /// What:
-/// `pub(in crate::lean_rustup_toolchains) fn pins_in_folders_above(root: &Path, pins: &mut Pins)` reads every pin file of every folder above the workspace a
+/// `pub(in crate::lean_rustup_toolchains) fn pins_in_folders_above(root: &Path, pins: &mut PinScan)` reads every pin file of every folder above the workspace a
 /// keyed folder's ledger names,
 /// up to the folder that holds the project's `.git`.
 /// Why:
@@ -109,11 +109,11 @@ pub(in crate::lean_rustup_toolchains) fn pins_in_ancestors_of(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function pinsInFoldersAbove(root: string, pins: Pins): void { for (const above of foldersAbove(root)) pinsIn(above, pins); }
+/// function pinsInFoldersAbove(root: string, pins: PinScan): void { for (const above of foldersAbove(root)) pinsIn(above, pins); }
 /// ```
 pub(in crate::lean_rustup_toolchains) fn pins_in_folders_above(
     root: &Path,
-    pins: &mut Pins,
+    pins: &mut PinScan,
 ) {
     for above in folders_above(root) {
         pins_in(&above, pins);

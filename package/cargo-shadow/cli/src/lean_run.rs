@@ -274,15 +274,28 @@ pub fn run_lean(options: &RunOptions) -> i32 {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const pinned = pinnedBy(checkouts, join(rustupHome, 'settings.toml'), base, fallbackSettingsPath());
+    // const [pinned, blocked] = pinsAndBlockedFolders(checkouts, join(rustupHome, 'settings.toml'), base, fallbackSettingsPath());
     // ```
-    let pinned: Pins = crate::lean_rustup_toolchains::pinned_by(
-        &checkouts,
-        &rustup_home.join("settings.toml"),
-        base.as_deref(),
-        &crate::lean_rustup_toolchains::fallback_settings_path(),
-    );
-    for mechanism in run_order(&options.only) {
+    let (pinned, blocked): (Pins, Vec<String>) =
+        crate::lean_rustup_toolchains::pins_and_blocked_folders(
+            &checkouts,
+            &rustup_home.join("settings.toml"),
+            base.as_deref(),
+            &crate::lean_rustup_toolchains::fallback_settings_path(),
+        );
+    // What: report the shared mount observations once for the mechanisms that consult pins.
+    // Why: selecting both trees and toolchains must not repeat a potentially long list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const order = runOrder(options.only)
+    // if (order.includes('toolchains') || order.includes('trees')) say(summary, blocked)
+    // ```
+    let order: Vec<Mechanism> = run_order(&options.only);
+    if order.contains(&Mechanism::Toolchains) || order.contains(&Mechanism::Trees) {
+        say(&mut summary, blocked);
+    }
+    for mechanism in order {
         let context: RunContext = RunContext {
             options,
             deadline,

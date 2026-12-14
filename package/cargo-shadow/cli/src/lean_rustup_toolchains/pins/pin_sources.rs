@@ -13,27 +13,27 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function pinsIn(checkout: string, pins: Pins): void
-//! export function pinsInAncestorsOf(checkout: string, pins: Pins): void
-//! export function pinsInWorkspacesOf(base: string, pins: Pins): void
-//! export function pinsOfSettings(text: string, pins: Pins, file: string): void
+//! export function pinsIn(checkout: string, pins: PinScan): void
+//! export function pinsInAncestorsOf(checkout: string, pins: PinScan): void
+//! export function pinsInWorkspacesOf(base: string, pins: PinScan): void
+//! export function pinsOfSettings(text: string, pins: PinScan, file: string): void
 //! ```
 
 /// What:
-/// `use super::{PinFileReading, PinForm, PinText, Pins, pin_file_text, reading_of_rust_toolchain};` imports the reading of one
+/// `use super::{PinFileReading, PinForm, PinText, PinScan, pin_file_text, reading_of_rust_toolchain};` imports the reading of one
 /// pin file and the pin set it fills.
 /// Why:
 /// Every function here reads one of the two file names or one of the three records and hands what it found to the same set.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Pins, pinFileText, readingOfRustToolchain } from './pins.ts'
+/// import { PinScan, pinFileText, readingOfRustToolchain } from './pins.ts'
 /// ```
 use super::{
     PinFileReading,
     PinForm,
+    PinScan,
     PinText,
-    Pins,
     pin_file_text,
     reading_of_rust_toolchain,
 };
@@ -194,7 +194,7 @@ mod workspace_members;
 pub(crate) use self::workspace_members::pins_in_member_directories;
 
 /// What:
-/// `fn pins_in(checkout: &Path, pins: &mut Pins)` adds the toolchain names a checkout pins,
+/// `fn pins_in(checkout: &Path, pins: &mut PinScan)` adds the toolchain names a checkout pins,
 /// and names every pin file it could not read.
 /// Why:
 /// A pin file that is there and cannot be read may name any nightly.
@@ -203,11 +203,11 @@ pub(crate) use self::workspace_members::pins_in_member_directories;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function pinsIn(checkout: string, pins: Pins): void
+/// function pinsIn(checkout: string, pins: PinScan): void
 /// ```
 pub(super) fn pins_in(
     checkout: &Path,
-    pins: &mut Pins,
+    pins: &mut PinScan,
 ) {
     // What: a checkout whose whole folder is not confirmed gone is read before any of its pin files,
     // and the answer keeps every dated nightly.
@@ -224,11 +224,11 @@ pub(super) fn pins_in(
         ..
     } = absence_of(checkout)
     {
-        pins.not_read(
+        let reason: String = pins.explain(&not_confirmed);
+        pins.result.not_read(
             checkout,
             &format!(
-                "the folder of this checkout is not confirmed gone, so the pin files in it were not read: {}",
-                not_confirmed.why_not_confirmed().unwrap_or_default()
+                "the folder of this checkout is not confirmed gone, so the pin files in it were not read: {reason}"
             ),
         );
         return;
@@ -241,19 +241,19 @@ pub(super) fn pins_in(
     // const lock = join(checkout, TOOLCHAIN_LOCK_NAME);
     // ```
     let lock: PathBuf = checkout.join(TOOLCHAIN_LOCK_NAME);
-    match pin_file_text(&lock) {
+    match pin_file_text(&lock, pins) {
         PinText::Absent => {}
-        PinText::NotRead(why) => pins.not_read(&lock, &why),
+        PinText::NotRead(why) => pins.result.not_read(&lock, &why),
         PinText::Text(text) => match serde_json::from_str::<serde_json::Value>(&text) {
             Ok(value) => {
                 if let Some(version) = value
                     .pointer("/tools/rust/version")
                     .and_then(serde_json::Value::as_str)
                 {
-                    pins.add_from(version, &lock);
+                    pins.result.add_from(version, &lock);
                 }
             }
-            Err(error) => pins.not_read(&lock, &error.to_string()),
+            Err(error) => pins.result.not_read(&lock, &error.to_string()),
         },
     }
     // What: `checkout.join(".cache").join(TOOLCHAIN_ENVIRONMENT_NAME)` is the generated environment record, read the same way.
@@ -265,19 +265,19 @@ pub(super) fn pins_in(
     // const environmentFile = join(checkout, '.cache', TOOLCHAIN_ENVIRONMENT_NAME);
     // ```
     let environment_file: PathBuf = checkout.join(".cache").join(TOOLCHAIN_ENVIRONMENT_NAME);
-    match pin_file_text(&environment_file) {
+    match pin_file_text(&environment_file, pins) {
         PinText::Absent => {}
-        PinText::NotRead(why) => pins.not_read(&environment_file, &why),
+        PinText::NotRead(why) => pins.result.not_read(&environment_file, &why),
         PinText::Text(text) => match serde_json::from_str::<serde_json::Value>(&text) {
             Ok(value) => {
                 if let Some(named) = value
                     .get(TOOLCHAIN_VARIABLE)
                     .and_then(serde_json::Value::as_str)
                 {
-                    pins.add_from(named, &environment_file);
+                    pins.result.add_from(named, &environment_file);
                 }
             }
-            Err(error) => pins.not_read(&environment_file, &error.to_string()),
+            Err(error) => pins.result.not_read(&environment_file, &error.to_string()),
         },
     }
     pins_in_directory(checkout, pins);
@@ -303,7 +303,7 @@ pub(crate) fn fallback_settings_path() -> PathBuf {
 }
 
 /// What:
-/// `fn pins_in_workspaces_of(base: &Path, pins: &mut Pins)` reads the pin files of the workspace every keyed folder of the base
+/// `fn pins_in_workspaces_of(base: &Path, pins: &mut PinScan)` reads the pin files of the workspace every keyed folder of the base
 /// records,
 /// of every member directory its manifest names,
 /// and of every folder above it.
@@ -322,11 +322,11 @@ pub(crate) fn fallback_settings_path() -> PathBuf {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function pinsInWorkspacesOf(base: string, pins: Pins): void
+/// function pinsInWorkspacesOf(base: string, pins: PinScan): void
 /// ```
 pub(super) fn pins_in_workspaces_of(
     base: &Path,
-    pins: &mut Pins,
+    pins: &mut PinScan,
 ) {
     // What: `seen` holds the workspace roots already read, so one workspace's files are read once whatever number of trees it has.
     // Why: a checkout with forty keyed folders would otherwise have its lock read forty times in one pass.
@@ -352,12 +352,10 @@ pub(super) fn pins_in_workspaces_of(
     // ```
     let base_absent: Option<Absence> = crate::lean_mounts::absent_file_system_at(base);
     if let Some(absence) = &base_absent {
-        pins.not_read(
+        let reason: String = pins.explain(absence);
+        pins.result.not_read(
             base,
-            &format!(
-                "no ledger was read, so no pin file a ledger leads to was read: {}",
-                absence.why_not_confirmed().unwrap_or_default()
-            ),
+            &format!("no ledger was read, so no pin file a ledger leads to was read: {reason}"),
         );
     }
     // What: `absence_of(&base.join(KEYED_DIRECTORY))` asks whether the folder the ledgers live in may be the mount point of a file
@@ -385,12 +383,10 @@ pub(super) fn pins_in_workspaces_of(
             ..
         } = absence_of(&keyed)
     {
-        pins.not_read(
+        let reason: String = pins.explain(&absence);
+        pins.result.not_read(
             &keyed,
-            &format!(
-                "no ledger was read, so no pin file a ledger leads to was read: {}",
-                absence.why_not_confirmed().unwrap_or_default()
-            ),
+            &format!("no ledger was read, so no pin file a ledger leads to was read: {reason}"),
         );
     }
     // What: `folders_read(base.join(KEYED_DIRECTORY), pins)` lists one folder per toolchain, and the loop below stops at the shard
@@ -431,7 +427,7 @@ pub(super) fn pins_in_workspaces_of(
                         // ```ts
                         // pins.notRead(file, `the ledger of a keyed folder, so the pin files of its workspace were not read: ${why}`); continue;
                         // ```
-                        pins.not_read(
+                        pins.result.not_read(
                             &file,
                             &format!(
                                 "the ledger of a keyed folder, so the pin files of its workspace were not read: {why}"
@@ -462,7 +458,7 @@ pub(super) fn pins_in_workspaces_of(
 }
 
 /// What:
-/// `fn pins_in_directory(directory: &Path, pins: &mut Pins)` reads the two pin file names of one folder,
+/// `fn pins_in_directory(directory: &Path, pins: &mut PinScan)` reads the two pin file names of one folder,
 /// and names every one it could not read.
 /// Why:
 /// The two names are read the same way in the three places rustup's walk reaches them,
@@ -470,37 +466,37 @@ pub(super) fn pins_in_workspaces_of(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function pinsInDirectory(directory: string, pins: Pins): void
+/// function pinsInDirectory(directory: string, pins: PinScan): void
 /// ```
 fn pins_in_directory(
     directory: &Path,
-    pins: &mut Pins,
+    pins: &mut PinScan,
 ) {
     for (name, form) in [
         ("rust-toolchain", PinForm::Both),
         ("rust-toolchain.toml", PinForm::Toml),
     ] {
         let path: PathBuf = directory.join(name);
-        let text: String = match pin_file_text(&path) {
+        let text: String = match pin_file_text(&path, pins) {
             PinText::Absent => continue,
             PinText::NotRead(why) => {
-                pins.not_read(&path, &why);
+                pins.result.not_read(&path, &why);
                 continue;
             }
             PinText::Text(found) => found,
         };
         match reading_of_rust_toolchain(&text, form) {
-            PinFileReading::Pinned(channel) => pins.add_from(&channel, &path),
+            PinFileReading::Pinned(channel) => pins.result.add_from(&channel, &path),
             PinFileReading::Nothing => {}
             PinFileReading::NotRead {
                 why,
-            } => pins.not_read(&path, &why),
+            } => pins.result.not_read(&path, &why),
         }
     }
 }
 
 /// What:
-/// `fn pins_of_settings(text: &str, pins: &mut Pins, file: &Path)` adds what rustup's own settings file pins:
+/// `fn pins_of_settings(text: &str, pins: &mut PinScan, file: &Path)` adds what rustup's own settings file pins:
 /// its `default_toolchain` and the toolchain of every directory override.
 /// Why:
 /// The file is TOML and rustup reads it as TOML,
@@ -512,22 +508,23 @@ fn pins_in_directory(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function pinsOfSettings(text: string, pins: Pins, file: string): void
+/// function pinsOfSettings(text: string, pins: PinScan, file: string): void
 /// ```
 pub(super) fn pins_of_settings(
     text: &str,
-    pins: &mut Pins,
+    pins: &mut PinScan,
     file: &Path,
 ) {
     let Ok(document) = text.parse::<DocumentMut>() else {
-        pins.not_read(file, "it is not the TOML rustup reads its settings as");
+        pins.result
+            .not_read(file, "it is not the TOML rustup reads its settings as");
         return;
     };
     if let Some(default) = document
         .get("default_toolchain")
         .and_then(toml_edit::Item::as_str)
     {
-        pins.add_from(default, file);
+        pins.result.add_from(default, file);
     }
     let Some(overrides) = document
         .get("overrides")
@@ -537,13 +534,13 @@ pub(super) fn pins_of_settings(
     };
     for (_, value) in overrides.iter() {
         if let Some(name) = value.as_str() {
-            pins.add_from(name, file);
+            pins.result.add_from(name, file);
         }
     }
 }
 
 /// What:
-/// `fn folders_read(directory: &Path, pins: &mut Pins) -> Vec<PathBuf>` lists the subfolders of one folder of the base,
+/// `fn folders_read(directory: &Path, pins: &mut PinScan) -> Vec<PathBuf>` lists the subfolders of one folder of the base,
 /// and names the folder in the line that keeps every dated nightly when it could not be listed.
 /// Why:
 /// `directories_of` answers an empty list for a folder it could not list,
@@ -558,11 +555,11 @@ pub(super) fn pins_of_settings(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const foldersRead = (directory: string, pins: Pins): string[] => { const read = directoriesRead(directory); if ('notRead' in read) { pins.notRead(read.notRead.folder, read.notRead.why); return []; } return read.directories; };
+/// const foldersRead = (directory: string, pins: PinScan): string[] => { const read = directoriesRead(directory); if ('notRead' in read) { pins.notRead(read.notRead.folder, read.notRead.why); return []; } return read.directories; };
 /// ```
 fn folders_read(
     directory: &Path,
-    pins: &mut Pins,
+    pins: &mut PinScan,
 ) -> Vec<PathBuf> {
     // What: `directories_read(directory)` answers the subfolders, or the folder and why it could not be listed.
     // Why: only that answer tells a folder that is gone from one this user may not read.
@@ -589,7 +586,7 @@ fn folders_read(
 }
 
 /// What:
-/// `fn name_the_folder_the_pass_could_not_list(not_read: &NotRead, pins: &mut Pins)` adds the folder and its reason to the pin set's
+/// `fn name_the_folder_the_pass_could_not_list(not_read: &NotRead, pins: &mut PinScan)` adds the folder and its reason to the pin set's
 /// files that could not be read.
 /// Why:
 /// The line that keeps every dated nightly is written in one place,
@@ -599,11 +596,11 @@ fn folders_read(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const nameTheFolderThePassCouldNotList = (notRead: NotRead, pins: Pins): void => { pins.notRead(notRead.folder, notRead.why); };
+/// const nameTheFolderThePassCouldNotList = (notRead: NotRead, pins: PinScan): void => { pins.notRead(notRead.folder, notRead.why); };
 /// ```
 fn name_the_folder_the_pass_could_not_list(
     not_read: &NotRead,
-    pins: &mut Pins,
+    pins: &mut PinScan,
 ) {
-    pins.not_read(&not_read.folder, &not_read.why);
+    pins.result.not_read(&not_read.folder, &not_read.why);
 }
