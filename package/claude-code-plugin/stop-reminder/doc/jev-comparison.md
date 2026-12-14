@@ -55,7 +55,7 @@ The [cases](stop-judge-cases.json) give each distinct message,
 host state,
 expected situation and expected action.
 An absent `asked` means no question is pending or dismissed.
-An absent `running` means an empty task list on Claude Code and unknown job state on Codex.
+An absent `running` means no running job on Claude Code and unknown job state on Codex.
 `earlier` supplies synthetic context for a repeated Claude stop with a running shell task.
 The model sees only the message and the applicable earlier context.
 State and expected answers are never in the question.
@@ -90,12 +90,11 @@ Codex tested three alternatives on 20 examples.
 The best of those for Jev identified the speaker,
 separated quoted text from real commitments and checked the remaining scope.
 One of the next two passes missed a local fix that could proceed during a remote job.
-A targeted comparison of two clarifications led to the deployed wording in
-[`situation-judge.ts`][client].
+The next comparison selected the dependency rule in [`situation-judge.ts`][client].
 
 ### Reproduction and verification
 
-Use the [case file](stop-judge-cases.json) in a disposable home.
+Load the cases in a disposable home.
 For each entry call `situationRequestBodyWithHistory` with `message`
 and `earlier` as `earlierStops` (empty by default).
 Sort by the SHA-256 digest of each case name.
@@ -158,7 +157,7 @@ The label and the reason given to a blocked agent distinguish a useful prompt fr
 - Compare `openai/gpt-6-luna-decisions` and `typesafe/jev`.
   The Gateway catalogue and a successful response identify the latter as `typesafe/jev-1.14.0`.
   Check the serving ID before passing the answer through the existing choice and probability validation.
-  Only the expected model ID changes between arms.
+  Only the requested and expected model IDs change between arms.
 - Keep the same six alternatives,
   earlier-stop context rules and 0.60 and 0.90 action thresholds.
   Use `situationAction` and `stopRemindersDecision` from the shared source.
@@ -169,7 +168,7 @@ The label and the reason given to a blocked agent distinguish a useful prompt fr
   Assign each case a situation and host state before either provider sees it.
   The labels express the intended examples and have no independent human adjudication.
 - First repeat identical controls with alternating request order.
-  Include the previously missed announcements in the controls and keep them out of the scored set.
+  Include the previously missed announcements in the controls and keep them out of the original balanced sample.
   Pair the two models on each scored input.
   Run the set again in reverse order and swap which model answers first.
   Count each distinct reply once per pass.
