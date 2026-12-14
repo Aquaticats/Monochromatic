@@ -1,8 +1,7 @@
 //! What:
-//! The check that the four shadow crates carry one copy of the rule "a shadow never starts a shadow".
+//! The check that the three shadow crates carry one copy of the rule "a shadow never starts a shadow".
 //! Why:
 //! `cargo-shadow`,
-//! `chromapm`,
 //! `pnpm-shadow` and `search-shadow` share no dependency,
 //! so `src/shadow_identity.rs`,
 //! every file in `src/shadow_identity/` and the tests are byte-identical copies,
@@ -85,16 +84,15 @@ const LISTED_FILES: &[&str] = &[
 /// which is `package/<name>/cli`.
 /// Why:
 /// Every crate runs this one file,
-/// so the list names all four and the test skips the crate it is running in;
-/// a list of "the other three" cannot be written once for four crates.
+/// so the list names all three and the test skips the crate it is running in;
+/// a list of "the other two" cannot be written once for three crates.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const SHADOW_CRATES = ["cargo-shadow", "chromapm", "pnpm-shadow", "search-shadow"]
+/// const SHADOW_CRATES = ["cargo-shadow", "pnpm-shadow", "search-shadow"]
 /// ```
 const SHADOW_CRATES: &[&str] = &[
     "cargo-shadow",
-    "chromapm",
     "pnpm-shadow",
     "search-shadow",
 ];
@@ -135,7 +133,7 @@ fn this_crate() -> PathBuf {
 /// which is `package/` in this repository.
 /// Why:
 /// A sibling crate is named from here (`package/<name>/cli`),
-/// so the four names are relative to one known place.
+/// so the three names are relative to one known place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -164,7 +162,7 @@ fn packages_folder() -> PathBuf {
     let packages: Option<&Path> = shadow_folder.and_then(Path::parent);
     // What: `.expect("...")` takes the value out of the `Option`, and ends the program with the message when there is none.
     // `.to_path_buf()` copies the borrowed path into the owning form.
-    // Why: A folder that is not `package/<name>/cli` means this file runs where the four-crate rule does not hold,
+    // Why: A folder that is not `package/<name>/cli` means this file runs where the three-crate rule does not hold,
     // and a check that cannot find its siblings must say so instead of passing.
     //
     // In TS you'd write (pseudocode):
@@ -352,7 +350,7 @@ fn every_shadow_crate_carries_the_same_files_in_the_identity_folder() {
     let own_crate: PathBuf = this_crate();
     let packages: PathBuf = packages_folder();
     // What: `fs::canonicalize` returns the one absolute path a name really is, with no `.`, no `..` and no symbolic link left.
-    // Why: The crate this file runs in is also one of the four names, and the resolved paths are how that name is recognised as itself.
+    // Why: The crate this file runs in is also one of the three names, and the resolved paths are how that name is recognised as itself.
     let own_resolved: PathBuf = fs::canonicalize(&own_crate)
         .unwrap_or_else(|error| panic!("resolve {}: {error}", own_crate.display()));
     // What: `files_under` gives every part of the rule in this crate's folder.
@@ -365,7 +363,7 @@ fn every_shadow_crate_carries_the_same_files_in_the_identity_folder() {
     // Why: Every crate but this one is a sibling to compare against, and this one is skipped inside the loop.
     for &crate_name in SHADOW_CRATES {
         // What: `packages.join(crate_name).join("cli")` builds that crate's folder, `package/<name>/cli`.
-        // Why: The four crates live in that one place, so the names above are all the check needs.
+        // Why: The three crates live in that one place, so the names above are all the check needs.
         let other: PathBuf = packages.join(crate_name).join("cli");
         // What: The sibling's folder is resolved the same way as this crate's.
         // Why: Two spellings of one folder must not be compared as two crates, and a missing folder must be reported.
