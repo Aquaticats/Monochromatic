@@ -80,17 +80,24 @@ fn a_group_of_base_lockfiles_uses_one_blob_reader_and_checks_an_absence() {
         ],
     );
     let calls: String = std::fs::read_to_string(trace).expect("trace of Git builtins");
+    // The batch reads both lockfiles of this group, and the one root it answered missing for is settled by one
+    // `ls-tree` over that path, so no root costs a read of its own.
     assert_eq!(
         calls.matches("built-in: git ls-tree ").count(),
         1,
-        "{calls}"
+        "the one absence of this group was not settled by one git ls-tree over the paths the batch answered missing for: {calls}"
     );
     assert_eq!(
         calls.matches("built-in: git cat-file ").count(),
         1,
         "{calls}"
     );
-    assert_eq!(calls.matches("built-in: git show ").count(), 1, "{calls}");
+    assert_eq!(
+        calls.matches("built-in: git show ").count(),
+        0,
+        "a root whose lockfile the base does not hold was confirmed by a git show of its own: {calls}"
+    );
+    // The one `ls-tree` names the absent root's path, so the absence was asked about that path and not guessed.
     assert!(calls.contains("not here/Cargo.lock"), "{calls}");
 }
 

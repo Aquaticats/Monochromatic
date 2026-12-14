@@ -176,13 +176,103 @@ fn a_group_of_roots_the_base_does_not_hold_costs_one_git_process() {
         "a group of crate roots the base does not hold was not read by one cat-file: {calls}"
     );
     assert_eq!(
-        calls.matches("built-in: git show ").count(),
-        0,
-        "the group started a git show per absent crate root instead of proving the absence in the batch: {calls}"
+        calls.matches("built-in: git ls-tree ").count(),
+        1,
+        "the absences of the group were not settled by one git ls-tree over every path the batch answered missing for: {calls}"
     );
     assert_eq!(
-        calls.matches("built-in: git ls-tree ").count(),
+        calls.matches("built-in: git show ").count(),
         0,
-        "the group started a git ls-tree per absent crate root instead of proving the absence in the batch: {calls}"
+        "the group started a git show per absent crate root instead of settling every absence with one ls-tree: {calls}"
+    );
+}
+
+/// What:
+/// A stand-in for a `git` that answers every `cat-file` request with `missing`, and answers no `ls-tree` and no
+/// `show` at all:
+/// each request line is echoed back with the missing marker,
+/// and the two other subcommands end at once with status 128.
+/// It is not a capture of any program, and it stands for a Git whose object store cannot be read at all.
+/// Why:
+/// A batch that answers `missing` for every root, behind a question about the base that cannot be answered,
+/// must leave every root unreadable rather than turn it into an absence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_STAND_IN_GIT_WHOSE_ABSENCE_QUESTION_CANNOT_ANSWER =
+///   '#!/bin/sh\nif [ "$1" = cat-file ]; then\n  tr "\\0" "\\n" | while IFS= read -r name; do printf "%s missing\\000" "$name"; done\n  exit 0\nfi\nprintf "fatal: unable to read the object store of the stand-in\\n" >&2\nexit 128\n';
+/// ```
+const A_STAND_IN_GIT_WHOSE_ABSENCE_QUESTION_CANNOT_ANSWER: &str = "#!/bin/sh\nif [ \"$1\" = cat-file ]; then\n  tr '\\0' '\\n' | while IFS= read -r name; do printf '%s missing\\000' \"$name\"; done\n  exit 0\nfi\nprintf 'fatal: unable to read the object store of the stand-in\\n' >&2\nexit 128\n";
+
+/// The folder the stand-in of the control below is written in.
+const STAND_IN_FOLDER_VARIABLE: &str = "CARGO_SHADOW_ABSENT_ROOTS_STAND_IN";
+
+/// A group the batch answered `missing` for, behind an `ls-tree` that did not answer, keeps the individual
+/// reader's answer at every root:
+/// a read that did not answer is never an absence.
+/// Why:
+/// The batch's `missing` reply means "the commit holds no such path" and "the object could not be read" alike,
+/// and reading either as an absence puts every version of that lockfile under the release-age and trust check.
+#[test]
+fn a_group_whose_absence_question_does_not_answer_is_unreadable_at_every_root() {
+    let roots = ["one", "two", "three"];
+    if is_the_child() {
+        let folder: PathBuf = PathBuf::from(
+            std::env::var_os(STAND_IN_FOLDER_VARIABLE).expect("the stand-in's folder"),
+        );
+        let answers: Vec<LockBaseRead> =
+            git_lockfiles_at(&folder, "the-base").read_lockfiles(&roots);
+        let mut expected: Vec<LockBaseRead> = Vec::new();
+        for _root in &roots {
+            expected.push(LockBaseRead::Unreadable);
+        }
+        assert_eq!(
+            answers, expected,
+            "a root the batch answered missing for, behind a question that did not answer, was read as an absent lockfile"
+        );
+        return;
+    }
+    let root: tempfile::TempDir = scratch();
+    let program: PathBuf = root.path().join("git");
+    std::fs::write(
+        &program,
+        A_STAND_IN_GIT_WHOSE_ABSENCE_QUESTION_CANNOT_ANSWER,
+    )
+    .expect("write the stand-in");
+    std::fs::set_permissions(
+        &program,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("make the stand-in executable");
+    // What:     `path` is the search path the child gets: the stand-in's folder first, then this process's own.
+    // Why:      The reader starts `git` by name, so the first match is the stand-in and every other program the
+    //           read starts is still found.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const path = `${folder}:${process.env.PATH}`;
+    // ```
+    let path: String = format!(
+        "{}:{}",
+        root.path().display(),
+        std::env::var("PATH").unwrap_or_default()
+    );
+    let heard: String = the_same_test_in_a_child(
+        Duration::from_secs(180),
+        &[
+            ("PATH", path.as_str()),
+            (
+                STAND_IN_FOLDER_VARIABLE,
+                root.path().to_str().expect("the stand-in's folder"),
+            ),
+        ],
+    );
+    assert!(
+        heard.contains("the lockfile of the verification base could not be read for"),
+        "the run does not say that the base's lockfile could not be read: {heard}"
+    );
+    assert!(
+        heard.contains("not treated as absent"),
+        "the run does not say that the lockfile is not an absent one: {heard}"
     );
 }
