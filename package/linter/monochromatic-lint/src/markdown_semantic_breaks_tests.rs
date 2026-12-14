@@ -609,6 +609,7 @@ fn top_level_prose_protects_structural_and_literal_indentation() {
         "Lead text\n    # literal title\n",
         "Lead text\n    - literal marker\n",
         "In `one\n  two` there is literal spacing.\n",
+        "x `a\n  b` y `c\n  d` z\n",
         "<pre>\n  literal spacing\n</pre>\n",
     ] {
         // Each input must survive exactly, including the bytes inside code.
@@ -661,6 +662,74 @@ fn new_prose_wraps_cannot_expose_footnotes_or_table_delimiters() {
         fixed("Ordinary,    [^note] follows.\n"),
         "Ordinary,\n[^note] follows.\n"
     );
+}
+
+/// Aligning a paragraph must not expose a footnote whose label contains escaped brackets.
+#[test]
+fn escaped_footnote_labels_keep_their_margin_on_old_and_new_lines() {
+    for label in [r"a\]b", r"a\[b", r"a\\", r"a\\\]b", r"a\[\]b"] {
+        // The four spaces hide a definition on an existing line.
+        let existing: String = format!("Intro\n    [^{label}]: inner\n");
+        assert_eq!(fixed(&existing), format!("Intro\n    [^{label}]:\ninner\n"));
+        // A new wrap before the label would have the same effect.
+        let inserted: String = format!("Intro,    [^{label}]: inner\n");
+        assert_eq!(fixed(&inserted), format!("Intro,    [^{label}]:\ninner\n"));
+    }
+    // Ordinary footnote references remain ordinary text.
+    assert_eq!(
+        fixed("Intro,\n    [^a\\]b] reference\n"),
+        "Intro,\n[^a\\]b] reference\n"
+    );
+}
+
+/// An indented document opener is prose even when it resembles a metadata fence.
+#[test]
+fn initial_toml_delimiter_cannot_move_to_the_margin() {
+    for text in [" +++\nkey = 1\n+++\n", "\u{feff}  +++\r\nkey = 1\r\n+++\r\n"] {
+        assert_eq!(fixed(text), text);
+    }
+    assert_eq!(fixed(" +++ text\n"), "+++ text\n");
+}
+
+/// What:
+/// Run alignment through the actual MDX parser and editor.
+/// Why:
+/// An import or export at the start of an MDX block can turn prose into JavaScript.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function alignMdx(source: string): string;
+/// ```
+fn align_mdx(source: &str) -> String {
+    let context: MarkdownSource = MarkdownSource::new(String::from("prose.mdx"), String::from(source), true).expect("MDX");
+    let mut fixes: Vec<Fix> = Vec::new();
+    for finding in semantic_line_breaks(&context, Severity::Error) {
+        fixes.push(finding.fix.expect("whitespace fix"));
+    }
+    return apply_fixes(source, &fixes).expect("MDX edits").source;
+}
+
+/// Module keywords at a block start keep significant indentation in MDX.
+/// Plain Markdown and ordinary words starting with the same letters still align.
+#[test]
+fn mdx_module_keywords_do_not_turn_prose_into_code() {
+    for source in [
+        " export of data stays disabled.\n",
+        "  import of data stays disabled.\n",
+        "Paragraph.\n\n export your work.\n",
+        "\u{feff} export\tthis report.\r\n",
+        " import\tthis report.\n",
+        " export\nmore data.\n",
+    ] {
+        assert_eq!(align_mdx(source), source, "{source:?}");
+    }
+    let paragraph: &str = " export of data stays disabled.\n";
+    assert_eq!(fixed(paragraph), paragraph.trim_start());
+    for word in ["imported", "exporter"] {
+        let source: String = format!("  {word} text.\n");
+        assert_eq!(align_mdx(&source), source.trim_start());
+    }
+    assert_eq!(align_mdx("export const count = 1\n\n  Text.\n"), "export const count = 1\n\nText.\n");
 }
 
 /// An existing fragment join owns its following indentation.
