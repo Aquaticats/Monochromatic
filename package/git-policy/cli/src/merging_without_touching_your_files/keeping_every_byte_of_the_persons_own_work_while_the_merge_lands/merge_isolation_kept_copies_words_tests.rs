@@ -152,6 +152,14 @@ fn the_holder_of_this_process(
 /// function theNameNeverReachesTheLine(): string[];
 /// ```
 fn the_name_never_reaches_the_line(directory: &std::path::Path) -> Vec<String> {
+    // The helper has to inherit the configured fixture path before checking any descriptor.
+    // A file created on a different mount can make the holder check inconclusive.
+    if let Some(root) = std::env::var_os(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE,
+    ) && !directory.starts_with(&root)
+    {
+        return vec![String::from("the helper ignored the configured fixture root")];
+    }
     let mut failures: Vec<String> = Vec::new();
     // What: the copy the sentence names, written where only this fixture reads it.
     // Why:  the scan answers for one open file, and the file has to be this control's own.
