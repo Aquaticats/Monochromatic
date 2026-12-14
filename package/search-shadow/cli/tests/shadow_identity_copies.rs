@@ -1,8 +1,7 @@
 //! What:
-//! The check that the four shadow crates carry one copy of the rule "a shadow never starts a shadow".
+//! The check that the three shadow crates carry one copy of the rule "a shadow never starts a shadow".
 //! Why:
 //! `cargo-shadow`,
-//! `chromapm`,
 //! `pnpm-shadow` and `search-shadow` share no dependency,
 //! so `src/shadow_identity.rs`,
 //! the files in `src/shadow_identity/` and the tests are byte-identical copies,
@@ -35,9 +34,9 @@ const COPIED_FILES: &[&str] = &[
     "tests/shadow_identity_copies.rs",
 ];
 
-/// The other shadow crates,
+/// The three shadow crates,
 /// as folders beside this package's folder (`package/<name>/cli`).
-const OTHER_SHADOW_CRATES: &[&str] = &["cargo-shadow", "chromapm", "pnpm-shadow"];
+const SHADOW_CRATES: &[&str] = &["cargo-shadow", "pnpm-shadow", "search-shadow"];
 
 #[test]
 fn every_shadow_crate_carries_the_same_copy_of_the_identity_rule() {
@@ -51,7 +50,7 @@ fn every_shadow_crate_carries_the_same_copy_of_the_identity_rule() {
         .to_path_buf();
     for file in COPIED_FILES {
         let own: String = fs::read_to_string(own_crate.join(file)).expect("read this crate's copy");
-        for other in OTHER_SHADOW_CRATES {
+        for other in SHADOW_CRATES {
             let path: PathBuf = packages.join(other).join("cli").join(file);
             let copy: String = fs::read_to_string(&path)
                 .unwrap_or_else(|error| panic!("read {}: {error}", path.display()));

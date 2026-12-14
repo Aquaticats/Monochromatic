@@ -29,12 +29,11 @@
 //! Anything started further down (a script the real tool runs,
 //! which may call the shadow again) has another process in between and passes.
 //!
-//! This module is one of four byte-identical copies,
+//! This module is one of three byte-identical copies,
 //! one per shadow crate (`cargo-shadow`,
-//! `chromapm`,
 //! `pnpm-shadow`,
 //! `search-shadow`),
-//! because the four crates share no dependency and a crates.io footprint that stays small is the owner's decision
+//! because the three crates share no dependency and a crates.io footprint that stays small is the owner's decision
 //! (`doc/planning/one-release-each-batch-2026-11.md`,
 //! "What the owner decided").
 //! Each crate's own `tests/shadow_identity_copies.rs` fails when the copies differ,
