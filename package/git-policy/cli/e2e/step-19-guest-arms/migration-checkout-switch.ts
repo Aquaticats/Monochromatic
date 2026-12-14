@@ -16,13 +16,19 @@ import {
 
 //region Original checkout and empty mount directory
 
-/** Private to root even when the entire home dataset is mounted. */
+/**
+ Private to root even when the entire home dataset is mounted.
+ */
 const recovery = `${migrationHomePath}/.before-checkout-migration`;
 
-/** This entry receives the original checkout and gives it back on rollback. */
+/**
+ This entry receives the original checkout and gives it back on rollback.
+ */
 const original = `${recovery}/original`;
 
-/** Files left out by ordinary Git status must survive on both sides of the exchange. */
+/**
+ Files left out by ordinary Git status must survive on both sides of the exchange.
+ */
 const verifyTheFiles: readonly string[] = [
   `grep --fixed-strings --line-regexp 'ignored local copy' ${migrationCheckout}/.ignored-local`,
   `grep --fixed-strings --line-regexp 'uncommitted edit' ${migrationCheckout}/tracked.txt`,
@@ -32,7 +38,9 @@ const verifyTheFiles: readonly string[] = [
   'diff --unified /root/step19-migration-source-worktrees.txt /root/step19-current-worktrees.txt',
 ];
 
-/** Refuse a missing entry, a different mount, an inode swap or a single hidden file. */
+/**
+ Refuse a missing entry, a different mount, an inode swap or a single hidden file.
+ */
 export const requireTheEmptyDirectory: readonly string[] = [
   `test "$(findmnt --noheadings --output SOURCE --target ${migrationCheckout})" = ${migrationHomeDataset}`,
   `test -d ${migrationCheckout} && test ! -L ${migrationCheckout} || exit 1`,
@@ -67,7 +75,9 @@ const prepareDirectoryExchange: readonly string[] = [
   'fi',
 ];
 
-/** Once for cutover and once in the opposite direction after proving both identities. */
+/**
+ Once for cutover and once in the opposite direction after proving both identities.
+ */
 const exchange: readonly string[] = [
   `if test -x ${recovery}/exchange; then`,
   `  ${recovery}/exchange ${original} ${migrationCheckout}`,
@@ -80,8 +90,10 @@ const exchange: readonly string[] = [
 
 //region The switch
 
-/** Only an explicit mount attaches the copy, after the immutable directory passes inspection. */
-export const switchToTheCopy: readonly string[] = [
+/**
+ Only an explicit mount attaches the copy, after the immutable directory passes inspection.
+ */
+const switchToTheCopy: readonly string[] = [
   `test "$(findmnt --noheadings --output SOURCE --mountpoint ${migrationStaging})" = ${migrationCheckoutDataset}`,
   `test "$(findmnt --noheadings --output SOURCE --target ${migrationCheckout})" = ${migrationHomeDataset}`,
   `test "$(zfs get -H -o value mounted ${migrationNested})" = no`,
@@ -111,11 +123,26 @@ export const switchToTheCopy: readonly string[] = [
   'echo "STEP19-MIGRATION switched=yes"',
 ];
 
+/**
+ Both markers belong with the commands that establish the new checkout and protect the original.
+ */
+export const theCheckoutSwitchStep = {
+  name: 'switch-the-mounts',
+  section: 'Switch the mounts at the same path',
+  commands: switchToTheCopy,
+  markers: [
+    'STEP19-MIGRATION protected=yes',
+    'STEP19-MIGRATION switched=yes',
+  ],
+} as const;
+
 //endregion The switch
 
 //region The rollback
 
-/** Restore the directory, keep the staged dataset, and prove work in each is still in its own place. */
+/**
+ Restore the directory, keep the staged dataset, and prove work in each is still in its own place.
+ */
 export const restoreTheOriginal: readonly string[] = [
   `test "$(findmnt --noheadings --output SOURCE --mountpoint ${migrationCheckout})" = ${migrationCheckoutDataset}`,
   `printf 'work after the switch\\n' > ${migrationCheckout}/only-on-the-copy`,

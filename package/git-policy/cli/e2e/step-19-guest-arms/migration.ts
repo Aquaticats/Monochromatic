@@ -68,7 +68,7 @@ import {
 } from './migration-boot-plan.ts';
 import {
   restoreTheOriginal,
-  switchToTheCopy,
+  theCheckoutSwitchStep,
 } from './migration-checkout-switch.ts';
 import { theUnmountedEntryStep, } from './migration-unmounted-entry.ts';
 import {
@@ -341,12 +341,7 @@ const steps: readonly MigrationStep[] = [
       'echo "STEP19-MIGRATION verified=status-worktrees-and-fsck"',
     ],
   },
-  {
-    name: 'switch-the-mounts',
-    section: 'Switch the mounts at the same path',
-    commands: switchToTheCopy,
-    markers: ['STEP19-MIGRATION protected=yes', 'STEP19-MIGRATION switched=yes',],
-  },
+  theCheckoutSwitchStep,
   {
     name: 'the-route-s-root-owned-files',
     section: "Write the route's root-owned files",
