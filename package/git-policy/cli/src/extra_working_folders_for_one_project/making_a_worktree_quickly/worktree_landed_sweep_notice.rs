@@ -31,6 +31,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     HandedOverWorktree,
     LandedSweep,
 };
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::UNVERIFIED_CREATION;
 use std::path::Path;
 
 /// The prefix every line of this program carries.
@@ -250,7 +251,7 @@ pub fn landed_sweep_lines(sweep: &LandedSweep) -> Vec<String> {
     }
     for unproven in &sweep.unproven {
         lines.push(format!(
-            "{PREFIX}left the worktree {} in place, though its branch {} is now on {}, because nothing records that this program made it and the files Git ignores in it may be yours. Read what is there, then remove it with `{}`.",
+            "{PREFIX}left the worktree {} in place, though its branch {} is now on {}, because {UNVERIFIED_CREATION}. Check those files before running `{}`.",
             unproven.worktree.display(),
             unproven.branch,
             sweep.landed_branch,

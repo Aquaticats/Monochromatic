@@ -30,7 +30,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitOutput,
     GitRequest,
 };
-use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::added_by_the_wrapper;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::{UNVERIFIED_CREATION, added_by_the_wrapper};
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_commits::{
     KeptCommits,
     keep_held_commits,
@@ -244,7 +244,7 @@ pub(crate) fn remove_the_worktree_of(
             item,
             target.as_path(),
             Some(registration.admin.as_path()),
-            "nothing records that this program made it, so the files Git ignores in it may be yours",
+            UNVERIFIED_CREATION,
             kept.said.as_slice(),
         );
     }

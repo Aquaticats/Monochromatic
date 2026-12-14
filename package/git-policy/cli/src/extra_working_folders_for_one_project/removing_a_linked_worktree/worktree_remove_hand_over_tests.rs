@@ -1393,6 +1393,45 @@ fn the_service_removes_the_worktree_a_record_names_and_a_gone_one_is_done() {
 }
 
 /// What:
+///  The creation record still exists but names another worktree when the service checks it.
+/// Why:
+///  The service must leave the checkout in place and its saved notice must say which proof failed.
+#[test]
+fn a_record_naming_another_path_keeps_the_worktree_and_explains_the_mismatch() {
+    let linked: Linked = a_repository_with_a_linked_worktree("hand-over-mismatched-record");
+    let item: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    let table: PathBuf = an_empty_process_table(linked.root.as_path());
+
+    // What: change the file in place after the request, leaving the registration directory alone.
+    // Why: a replaced registration would stop the service before the creation check.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFile(join(common, "worktrees", "topic", addedRecordName), otherPath)
+    // ```
+    let marker: PathBuf = linked.common.join("worktrees").join("topic").join(
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::ADDED_RECORD_NAME,
+    );
+    std::fs::write(&marker, b"some-other-worktree\n").expect("a mismatched creation record");
+    let verdict: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
+    assert!(
+        matches!(&verdict, Verdict::Failed(words) if words.contains("could not verify its creation record")),
+        "{verdict:?}"
+    );
+    assert!(linked.worktree.join("tracked.txt").is_file());
+    assert_eq!(
+        std::fs::read(marker).expect("the original evidence"),
+        b"some-other-worktree\n"
+    );
+    let notices: Vec<String> = kept_notice_texts(linked.common.as_path());
+    assert_eq!(notices.len(), 1, "{notices:?}");
+    assert!(notices[0].contains("worktree registration"), "{notices:?}");
+    assert!(notices[0].contains("may be yours"), "{notices:?}");
+    assert!(!notices[0].contains("nothing records"), "{notices:?}");
+    remove(linked.root.as_path());
+}
+
+/// What:
 ///  A worktree Git would keep is refused with Git's own sentence,
 ///  and nothing of it is changed.
 /// Why:

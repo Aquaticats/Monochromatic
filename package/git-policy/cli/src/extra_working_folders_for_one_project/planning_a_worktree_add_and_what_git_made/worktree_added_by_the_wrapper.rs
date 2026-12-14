@@ -13,9 +13,10 @@
 //!  a registration writes its copy owner only when Git refused an existing destination
 //!  (`worktree_add_binding.rs`),
 //!  and the ignored-state copy removes its journal when the copy finishes.
-//!  So the add writes this record,
+//!  The ordinary add writes this record,
 //!  one small file beside the registration,
 //!  and every automatic removal asks for it first.
+//!  A successful ZFS clone returns before this step and keeps separate dataset and binding records.
 //!  Which registration that is,
 //! and that it is this repository's worktree at this path,
 //!  is proved by `worktree_registration_proof.rs`.
@@ -49,6 +50,19 @@ const TAG: &str = "worktreeAddedByTheWrapper";
 ///  the directory belongs to Git,
 ///  and a person reading it should know which program put the file there.
 pub const ADDED_RECORD_NAME: &str = "monochromatic-git-policy-cli-worktree-added";
+
+/// What:
+///  The reason a merge and its service give when the registration cannot prove this wrapper created that path.
+/// Why:
+///  A missing record,
+///  one that cannot be read and one naming a different path all give the same answer.
+///  A ZFS clone can also have its own identity record without this proof.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unverifiedCreation = "the wrapper could not verify its creation record for this path …"
+/// ```
+pub(crate) const UNVERIFIED_CREATION: &str = "the wrapper could not verify its creation record for this path in Git's worktree registration. Files ignored by Git may be yours";
 
 /// What:
 ///  Write the record that this repository's wrapper made the worktree at `worktree`.

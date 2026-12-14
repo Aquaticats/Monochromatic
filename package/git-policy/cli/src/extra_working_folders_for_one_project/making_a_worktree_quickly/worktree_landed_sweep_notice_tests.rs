@@ -278,7 +278,13 @@ fn an_unproven_worktree_says_the_ignored_files_may_be_the_persons() {
     assert_eq!(lines.len(), 1, "{lines:?}");
     let line: &str = lines[0].as_str();
     assert!(line.contains("/a worktree/theirs"), "{line}");
+    assert!(
+        line.contains("could not verify its creation record"),
+        "{line}"
+    );
+    assert!(line.contains("worktree registration"), "{line}");
     assert!(line.contains("may be yours"), "{line}");
+    assert!(!line.contains("nothing records"), "{line}");
     assert!(
         line.contains("git worktree remove -- '/a worktree/theirs'"),
         "{line}"
