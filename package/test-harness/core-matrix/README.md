@@ -157,7 +157,10 @@ because its musl libc cannot load the glibc Node builds.
 
 The runner installs only Node;
 package-specific tests install tools such as `sops` and `age` themselves,
-using the same mise bootstrap.
+from the release each one's row of the mounted lock records,
+checking the archive against that row's SHA-256.
+A checkout that holds neither lock file name fails the install at the `jq` read
+rather than fetching a version it resolved ad hoc.
 
 ### `host:`: direct execution
 
