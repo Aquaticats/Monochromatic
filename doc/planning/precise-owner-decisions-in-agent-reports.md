@@ -1,51 +1,53 @@
-# Say what the owner decided about the result
+# Report what the owner said about each revision
 
-## Proposed wording, 2026-12-14T08:01:56-05:00
+## Proposed replacement for SGO, 2026-12-14T08:06:42-05:00
 
-Codex checked the current [rule](../../AGENTS.md#who-declares-completion) and its history.
-This is a proposal.
-The owner has not selected wording in this record.
-
-Replace `SGO` in place under “Who declares completion”.
+Codex checked [the current rule](../../AGENTS.md#who-declares-completion) and its history.
+The owner requested one rule and more precise wording.
+This proposal cites no owner acceptance or rejection of this revision.
 
 ```text
 # AGENTS.md
 SGO:
- Only the owner declares work complete,
- final or approved.
-Docs and reports must state who did and checked what,
- open items and the owner's decision on the result or "No owner decision recorded."
+ Docs and reports must name who did and checked each task,
+ results and steps left.
+For each revision,
+ quote the owner's acceptance,
+ rejection or requested edits,
+ or say this report cites none.
 ```
 
-The existing word “unapproved” can suggest a rejection,
-a lack of authorization to do the work or a review still to come.
-Those are different claims.
-An instruction to run a comparison authorizes the work.
-Only an owner decision about the result establishes acceptance or rejection.
+Use the existing tag and heading.
+The normalized rule has 196 characters and 33 words including the tag.
+It names the evidence for acceptance,
+rejection or a request for edits.
+Agents report the owner's words without assigning those outcomes themselves.
 
-The proposed wording keeps the original limit on declaring completion.
-It requires attribution,
-evidence and open items even when the owner has made no recorded decision.
-The replacement has 199 characters and 34 words including the tag after whitespace normalization.
+## How it reads in a report
 
-## Examples
+Suppose an agent ran a check and received a request to revise a draft.
 
-- “Codex ran the comparison and verified both CLIs.
-  Four test cases still missed a continuation.
-  No owner decision recorded.”
-- “The owner requested changes to the wording on quoted examples.”
-- “The owner accepted the model switch.
-  No owner decision recorded on the measurement report.”
+“Codex checked the proposed wording against the rule length limit.
+The owner said ‘No,
+must be one rule.’
+Codex replaced the three-rule draft with a single rule.
+This report cites no owner acceptance,
+rejection or requested edits for the single-rule draft.”
 
-Only say a review is pending when someone requested or scheduled one.
-A missing decision alone does not show that anyone read,
-declined or was expected to review the report.
+Avoid calling a report “unapproved”.
+Such a label could imply that the owner rejected it,
+that nobody authorized the work,
+or that a review is pending.
+State only what this report cites for the named revision.
+Permission to run a comparison does not approve the report.
+Acceptance of a design does not approve a later account of it.
+[The layout decision record](../decision/cli-git-zfs-runtime-layout-checker.md) makes that distinction.
 
-## Why preserve the owner’s role
+## Scope of the change
 
-Commit `0d4e8b05a8` introduced the rule after a maintainer acted on a research record
-an agent had marked complete.
-Commit `9f73f42083` narrowed the scope to docs and reports to preserve attribution within one rule.
-The proposed edit keeps that scope.
-If adopted,
-regenerate the copies of `AGENTS.md` owned by [file-enforcer](../../file-enforcer.config.jsonc).
+Commit `0d4e8b05a8` introduced the rule after a maintainer acted on an agent's declaration of completion.
+Commit `9f73f42083` preserved attribution within one rule covering docs and reports.
+The first draft here left the scope of “No owner decision recorded” unspecified.
+The owner declined to split the rule.
+Keep the examples in the proposal and replace only `SGO` if adopted.
+The [file-enforcer configuration](../../file-enforcer.config.jsonc) identifies the generated copies.
