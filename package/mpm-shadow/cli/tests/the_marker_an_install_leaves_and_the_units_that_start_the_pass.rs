@@ -101,25 +101,6 @@ const THE_EARLIER_PATH_UNIT: &str = "mpm-shadow-prune.path";
 const THE_EARLIER_SERVICE_UNIT: &str = "mpm-shadow-prune.service";
 
 /// What:
-/// The text an earlier release wrote at the earlier path unit's name,
-/// for the store whose marker is `marker`.
-/// Why:
-/// The control plants what that release wrote and not a copy of it,
-/// so the retirement's comparison and the control's expectation are the same writer's text;
-/// the module's history shows this text unchanged since the pair was first written
-/// (`7cf8087d80`),
-/// with only the escaping of the value it holds revised (`6f6c87310b`),
-/// and the value here is written by that same writer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const theEarlierPathUnitText = (marker: string): string => pathUnitText(marker)
-/// ```
-fn the_earlier_path_unit_text(marker: &Path) -> String {
-    return path_unit_text(marker).expect("the fixture's marker is a path a unit file carries");
-}
-
-/// What:
 /// The action for this store after a successful pass.
 /// Why:
 /// A burst of successful installs must leave room for another pass.
@@ -132,25 +113,155 @@ fn the_earlier_path_unit_text(marker: &Path) -> String {
 const AFTER_SUCCESS: &str = "ExecStartPost=systemctl --user reset-failed %n\n";
 
 /// What:
-/// The text an earlier release wrote at the earlier service unit's name,
-/// for `scope`'s store.
+/// The path unit's whole text exactly as the release whose comments named `mpm-shadow` wrote it,
+/// with `<marker>` standing where that release wrote the store's marker.
 /// Why:
-/// Earlier units ended at the cleanup command.
-/// Keep the deployed text without the action a successful pass now takes,
-/// so copying a current file cannot teach the retirement code to delete somebody else's edit.
+/// The retirement judges a file by comparing its bytes with a text this build makes,
+/// so a control that plants a text derived from today's writer holds only that today's writer agrees with itself:
+/// the earlier release's comment lines named `mpm-shadow service-install` and `mpm-shadow prune --toolchain`,
+/// and this build has since renamed both.
+/// These bytes are copied from that release's own writer,
+/// found with `git log --follow -- package/mpm-shadow/cli/src/toolchain/the_units_that_start_the_pass.rs`
+/// at the commit before the rename (`95c7a5d8b8`),
+/// whose history shows the pair's text unchanged from the commit that first wrote it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const service = serviceUnitText(scope, exposureLink(scope))
-/// return service.endsWith(afterSuccess) ? service.slice(0, -afterSuccess.length) : service
+/// const THE_PATH_UNIT_AN_EARLIER_RELEASE_WROTE = '# A marker an install leaves in the store starts the cleanup pass of that store.\n# Written and enabled by `mpm-shadow service-install`; see `mpm-shadow prune --toolchain`.\n[Path]\nPathExists=<marker>\n\n[Install]\nWantedBy=default.target\n'
+/// ```
+const THE_PATH_UNIT_AN_EARLIER_RELEASE_WROTE: &str = "\
+# A marker an install leaves in the store starts the cleanup pass of that store.
+# Written and enabled by `mpm-shadow service-install`; see `mpm-shadow prune --toolchain`.
+[Path]
+PathExists=<marker>
+
+[Install]
+WantedBy=default.target
+";
+
+/// What:
+/// The service unit's whole text exactly as that same release wrote it,
+/// with `<directory>` standing where a checkout's `WorkingDirectory=` line goes
+/// (nothing at all for the machine-wide pair) and `<command>` where its `ExecStart=` line's value goes.
+/// Why:
+/// The retirement reads the file's own `ExecStart=` value and rebuilds the lines around it,
+/// so only the comment lines and the shape of the two settings have to be the earlier release's,
+/// and the value a control plants is written by the same grammar the fixture uses elsewhere.
+/// These bytes come from the same writer and the same commit as the path unit's text above.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SERVICE_UNIT_AN_EARLIER_RELEASE_WROTE = '# The cleanup pass of one store, started by the marker an install leaves in it.\n# Written and enabled by `mpm-shadow service-install`; one pass runs, prints to the journal, and ends.\n[Service]\nType=oneshot\n<directory>ExecStart=<command>\n'
+/// ```
+const THE_SERVICE_UNIT_AN_EARLIER_RELEASE_WROTE: &str = "\
+# The cleanup pass of one store, started by the marker an install leaves in it.
+# Written and enabled by `mpm-shadow service-install`; one pass runs, prints to the journal, and ends.
+[Service]
+Type=oneshot
+<directory>ExecStart=<command>
+";
+
+/// What:
+/// The program the earlier release's farm link was named after,
+/// which its two unit files' `ExecStart=` line named.
+/// Why:
+/// The service a control plants has to name a program that release could have written,
+/// and today's farm link carries `chromapm`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_PROGRAM_AN_EARLIER_RELEASE_EXPOSED = 'mpm-shadow'
+/// ```
+const THE_PROGRAM_AN_EARLIER_RELEASE_EXPOSED: &str = "mpm-shadow";
+
+/// What:
+/// The text the earlier release wrote at a legacy path unit's name,
+/// for the store whose marker is `marker`.
+/// Why:
+/// A control plants what that release wrote rather than a copy of today's text,
+/// so the retirement's comparison is against the bytes a person's disk holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theEarlierPathUnitText = (marker: string): string => THE_PATH_UNIT_AN_EARLIER_RELEASE_WROTE.replace('<marker>', asASingleValueCarriesIt(marker))
+/// ```
+fn the_earlier_path_unit_text(marker: &Path) -> String {
+    let written_marker: String = as_a_single_value_carries_it(&marker.display().to_string());
+    return THE_PATH_UNIT_AN_EARLIER_RELEASE_WROTE.replace("<marker>", &written_marker);
+}
+
+/// What:
+/// The text that release wrote at a legacy service unit's name for `scope`'s store,
+/// ending at its cleanup command,
+/// which is the older of the two shapes it wrote.
+/// Why:
+/// The unsuffixed pair was written before the action a successful pass appends existed,
+/// so a control that plants the newer shape at that name plants a file no release wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theEarlierServiceUnitText = (scope: Scope): string => theEarlierServiceUnitTextWith(scope, '')
 /// ```
 fn the_earlier_service_unit_text(scope: &Scope) -> String {
-    let service = service_unit_text(scope, &exposure_link(scope))
-        .expect("the fixture's farm link is a path a unit file carries");
-    return service
-        .strip_suffix(AFTER_SUCCESS)
-        .unwrap_or(&service)
-        .to_owned();
+    return the_earlier_service_unit_text_with(scope, "");
+}
+
+/// What:
+/// The text that release wrote at a legacy service unit's name once it appended the action a successful pass takes.
+/// Why:
+/// The store-suffixed names that release wrote carried both shapes,
+/// and a control about that pair plants the newer one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theEarlierServiceUnitTextThatClearsTheStartLimit = (scope: Scope): string => theEarlierServiceUnitTextWith(scope, AFTER_SUCCESS)
+/// ```
+fn the_earlier_service_unit_text_that_clears_the_start_limit(scope: &Scope) -> String {
+    return the_earlier_service_unit_text_with(scope, AFTER_SUCCESS);
+}
+
+/// What:
+/// That release's service text for `scope`,
+/// with `appended` after its cleanup command.
+/// Why:
+/// The two shapes differ only in that tail,
+/// so one builder keeps the comment lines and the settings from drifting between them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theEarlierServiceUnitTextWith(scope: Scope, appended: string): string {
+///   const directory = scope.kind === 'repo' ? `WorkingDirectory=${asASingleValueCarriesIt(scope.root)}\n` : ''
+///   const arguments = scope.kind === 'repo' ? 'prune --toolchain' : 'prune --global --toolchain'
+///   const program = asACommandWordCarriesIt(join(scope.exposureDir, THE_PROGRAM_AN_EARLIER_RELEASE_EXPOSED))
+///   return THE_SERVICE_UNIT_AN_EARLIER_RELEASE_WROTE.replace('<directory>', directory).replace('<command>', `${program} ${arguments}`) + appended
+/// }
+/// ```
+fn the_earlier_service_unit_text_with(
+    scope: &Scope,
+    appended: &str,
+) -> String {
+    let directory: String = match scope.kind {
+        ScopeKind::Repo => format!(
+            "WorkingDirectory={}\n",
+            as_a_single_value_carries_it(&scope.root.display().to_string())
+        ),
+        ScopeKind::Global => String::new(),
+    };
+    let arguments: &str = match scope.kind {
+        ScopeKind::Repo => "prune --toolchain",
+        ScopeKind::Global => "prune --global --toolchain",
+    };
+    let program: PathBuf = scope
+        .exposure_dir
+        .join(THE_PROGRAM_AN_EARLIER_RELEASE_EXPOSED);
+    let command: String = format!(
+        "{} {arguments}",
+        as_a_command_word_carries_it(&program.display().to_string())
+    );
+    return THE_SERVICE_UNIT_AN_EARLIER_RELEASE_WROTE
+        .replace("<directory>", &directory)
+        .replace("<command>", &command)
+        + appended;
 }
 
 /// What:
@@ -562,6 +673,43 @@ impl Fixture {
         // ```ts
         // chmodSync(program, 0o755);
         // ```
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&program, fs::Permissions::from_mode(0o755))
+            .expect("make the stand-in executable");
+        return log;
+    }
+
+    /// What:
+    /// Writes a stand-in `systemctl` that agrees with `enable` and `start` and refuses every `stop`,
+    /// and answers the log file it records every call in.
+    /// Why:
+    /// A stop that the manager refuses must leave the install finished rather than refuse it,
+    /// because the store's own pair is written and enabled by the time the stop is asked;
+    /// this standing in for a manager whose record of an earlier unit has gone is the cheapest way to hold that.
+    /// The stand-in reads its own third word as the verb,
+    /// because the first two are always `--user --no-ask-password`,
+    /// and its words say it is a stand-in.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// writeStandInSystemctlThatRefusesStops(): string
+    /// ```
+    fn write_stand_in_systemctl_that_refuses_stops(&self) -> PathBuf {
+        let log = self.directory.path().join("systemctl-refusing-stops.log");
+        let program = self.directory.path().join("programs").join("systemctl");
+        let body = format!(
+            "#!/bin/sh\n\
+             # A stand-in for systemctl, written by the test that puts it first on PATH.\n\
+             printf '%s\\n' \"$*\" >> {log}\n\
+             if [ \"$3\" = stop ]; then\n\
+             echo 'the stand-in refused the stop' >&2\n\
+             exit 1\n\
+             fi\n\
+             echo 'the stand-in agreed'\n\
+             exit 0\n",
+            log = log.display(),
+        );
+        fs::write(&program, body).expect("write the stand-in systemctl that refuses stops");
         use std::os::unix::fs::PermissionsExt;
         fs::set_permissions(&program, fs::Permissions::from_mode(0o755))
             .expect("make the stand-in executable");
@@ -1650,6 +1798,634 @@ fn an_earlier_pair_that_cannot_be_removed_makes_the_install_refuse() {
         units.join("chromapm-prune-repo.path").is_file()
             && units.join("chromapm-prune-repo.service").is_file(),
         "the store's own pair was written before the removal was tried: {}",
+        text(&stdout_and_stderr(&output))
+    );
+}
+
+/// What:
+/// Plants one pair an earlier release of this program wrote in `units` under `path_unit_name`,
+/// with the enable link a manager makes for that path unit,
+/// and answers the three paths it planted.
+/// Why:
+/// Four controls plant such a pair,
+/// and the link's name is the path unit's own,
+/// so the two folders and the three names are made once here rather than in each control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function plantALegacyPair(units: string, pathUnitName: string, pathText: string, serviceText: string): [string, string, string]
+/// ```
+fn plant_a_legacy_pair(
+    units: &Path,
+    path_unit_name: &str,
+    path_unit_text: &str,
+    service_text: &str,
+) -> (PathBuf, PathBuf, PathBuf) {
+    // What: `symlink(target, name)` makes a symbolic link, which is the shape `systemctl --user enable` leaves
+    //  in a target's wants folder.
+    // Why: the retirement removes that link only when it points at the pair's own path unit,
+    //  which is the state an earlier release's own enable call made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // symlinkSync(target, name)
+    // ```
+    use std::os::unix::fs::symlink;
+    fs::create_dir_all(units).expect("make the unit folder");
+    let path_unit: PathBuf = units.join(path_unit_name);
+    fs::write(&path_unit, path_unit_text).expect("plant the path unit an earlier release wrote");
+    // What: `Path::new(name).with_extension("service")` returns a path whose last dot's tail is `service`,
+    //  which is the name `systemd` starts when that path unit fires;
+    //  its sibling `set_extension` changes an owned path in place, and this name is one to read once.
+    // Why: a pair's two names differ only in that suffix.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const serviceUnitName = pathUnitName.replace(/\.[^.]*$/, '.service')
+    // ```
+    let service_unit: PathBuf = units.join(Path::new(path_unit_name).with_extension("service"));
+    fs::write(&service_unit, service_text).expect("plant the service an earlier release wrote");
+    let wants: PathBuf = units.join("default.target.wants");
+    fs::create_dir_all(&wants).expect("make the folder `enable` links a unit into");
+    let enable_link: PathBuf = wants.join(path_unit_name);
+    symlink(Path::new("..").join(path_unit_name), &enable_link)
+        .expect("plant the enable link a manager made for that path unit");
+    return (path_unit, service_unit, enable_link);
+}
+
+/// What:
+/// The control that the install of a store retires the pair that store's own earlier generation wrote,
+/// whose names carry the program's earlier name,
+/// with the enable link a manager made for its path unit.
+/// Why:
+/// This program wrote its units under the name `mpm-shadow`
+/// and named each store's pair `mpm-shadow-prune-repo` and `mpm-shadow-prune-global`,
+/// so an account that ran it holds a pair whose name is neither the earlier unsuffixed one nor this build's.
+/// Left in place, that path unit keeps starting the earlier program's pass beside this store's new pair,
+/// and on a machine where the earlier farm link has gone it fails on every trigger.
+/// The text planted here is the newer of the two shapes that generation wrote,
+/// which ended at the action a successful pass appends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [pathUnit, service, link] = plantALegacyPair(units, 'mpm-shadow-prune-repo', earlierPathText, earlierServiceText)
+/// install('repo'); expect(existsSync(pathUnit)).toBe(false); expect(stdout).toContain(pathUnit)
+/// expect(existsSync(units + '/chromapm-prune-repo.path')).toBe(true)
+/// ```
+#[test]
+fn a_previous_generation_store_suffixed_pair_is_retired_by_its_own_store_s_install() {
+    let fixture = Fixture::new();
+    fixture.plant_the_exposure_link();
+    let units = fixture
+        .directory
+        .path()
+        .join("units-previous-generation-suffixed");
+    let (earlier_path_unit, earlier_service_unit, earlier_enable_link) = plant_a_legacy_pair(
+        &units,
+        "mpm-shadow-prune-repo.path",
+        &the_earlier_path_unit_text(&fixture.marker()),
+        &the_earlier_service_unit_text_that_clears_the_start_limit(&fixture.repo_scope()),
+    );
+    let output = fixture.run_with_programs(&[
+        "setup",
+        "--no-enable",
+        "--unit-directory",
+        &units.display().to_string(),
+    ]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the install that retires the earlier generation's pair ends 0: {}",
+        text(&output.stderr)
+    );
+    for (what, path) in [
+        ("the earlier program's path unit", &earlier_path_unit),
+        ("the earlier program's service", &earlier_service_unit),
+        (
+            "the enable link a manager made for it",
+            &earlier_enable_link,
+        ),
+    ] {
+        assert!(
+            !path.exists(),
+            "{what} is gone from {}: {}",
+            units.display(),
+            text(&stdout_and_stderr(&output))
+        );
+        assert!(
+            text(&output.stdout).contains(&path.display().to_string()),
+            "the report names {what} it removed: {}",
+            text(&output.stdout)
+        );
+    }
+    assert!(
+        text(&output.stdout).contains(&format!(
+            "it watched {}, which this install's own pair watches from now on",
+            fixture.store().display()
+        )),
+        "the line names the store that pair watched: {}",
+        text(&output.stdout)
+    );
+    assert!(
+        units.join("chromapm-prune-repo.path").is_file()
+            && units.join("chromapm-prune-repo.service").is_file(),
+        "this store's own pair stands beside the removals: {}",
+        text(&stdout_and_stderr(&output))
+    );
+}
+
+/// What:
+/// The control that the install of one store never removes the pair the other store's earlier generation wrote.
+/// Why:
+/// One scope's install writes one store's pair,
+/// so a checkout's install that removed `mpm-shadow-prune-global` would take away the machine-wide store's only
+/// watcher,
+/// and its line would promise a pass that nothing starts.
+/// The pair planted here is the older of the two shapes that generation wrote,
+/// which ended at its cleanup command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [pathUnit, service] = plantALegacyPair(units, 'mpm-shadow-prune-global', earlierPathText, earlierServiceText)
+/// install('repo'); expect(readFileSync(pathUnit)).toBe(earlierPathText); expect(stdout).not.toContain('mpm-shadow-prune-global')
+/// ```
+#[test]
+fn the_other_store_s_previous_generation_pair_stays() {
+    let fixture = Fixture::new();
+    fixture.plant_the_exposure_link();
+    let units = fixture
+        .directory
+        .path()
+        .join("units-previous-generation-of-the-other-store");
+    let machine_wide_marker: PathBuf = fixture.global_store().join("an-install-finished");
+    let machine_wide_path_text: String = the_earlier_path_unit_text(&machine_wide_marker);
+    let machine_wide_service_text: String = the_earlier_service_unit_text(&fixture.global_scope());
+    let (machine_wide_path_unit, machine_wide_service_unit, _link) = plant_a_legacy_pair(
+        &units,
+        "mpm-shadow-prune-global.path",
+        &machine_wide_path_text,
+        &machine_wide_service_text,
+    );
+    let output =
+        fixture.run_with_programs(&["setup", "--unit-directory", &units.display().to_string()]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the checkout's install ends 0 beside the other store's pair: {}",
+        text(&output.stderr)
+    );
+    assert_eq!(
+        fs::read_to_string(&machine_wide_path_unit).expect("read the other store's path unit"),
+        machine_wide_path_text,
+        "the other store's path unit is there, byte for byte"
+    );
+    assert_eq!(
+        fs::read_to_string(&machine_wide_service_unit)
+            .expect("read the other store's service unit"),
+        machine_wide_service_text,
+        "the other store's service unit is there, byte for byte"
+    );
+    let asked: String = fs::read_to_string(&log).expect("read what the stand-in was asked");
+    assert_eq!(
+        asked,
+        "--user --no-ask-password enable --no-reload chromapm-prune-repo.path\n\
+         --user --no-ask-password start chromapm-prune-repo.path\n",
+        "the checkout's install asks for its own path unit and never for the other store's: {asked}"
+    );
+    let said: String = text(&output.stdout);
+    assert!(
+        !said.contains("mpm-shadow-prune-global"),
+        "the report says nothing about the other store's pair, and removed nothing there: {said}"
+    );
+}
+
+/// What:
+/// The control that a pair an earlier release wrote with no enable link leaves no watch for this command to stop.
+/// Why:
+/// The stop is asked for a name whose enable link this install removed,
+/// which is the proof that a manager had that unit;
+/// an account that wrote an earlier release's pair with `--no-enable` has the files and no such link,
+/// so a stop there would be an ask about a unit nothing here can claim, and the manager would answer one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(units + '/mpm-shadow-prune.path', earlierPathText); writeFileSync(units + '/mpm-shadow-prune.service', earlierServiceText)
+/// install('repo'); expect(readFileSync(log, 'utf8')).toBe('--user --no-ask-password enable --no-reload chromapm-prune-repo.path\n--user --no-ask-password start chromapm-prune-repo.path\n')
+/// ```
+#[test]
+fn a_pair_with_no_enable_link_leaves_no_watch_to_stop() {
+    let fixture = Fixture::new();
+    fixture.plant_the_exposure_link();
+    let units = fixture
+        .directory
+        .path()
+        .join("units-a-pair-with-no-enable-link");
+    fs::create_dir_all(&units).expect("make the unit folder");
+    fs::write(
+        units.join(THE_EARLIER_PATH_UNIT),
+        the_earlier_path_unit_text(&fixture.marker()),
+    )
+    .expect("plant the path unit an earlier release wrote");
+    fs::write(
+        units.join(THE_EARLIER_SERVICE_UNIT),
+        the_earlier_service_unit_text(&fixture.repo_scope()),
+    )
+    .expect("plant the service an earlier release wrote");
+    let log = fixture.write_stand_in_systemctl(0, "the stand-in agreed");
+    let output =
+        fixture.run_with_programs(&["setup", "--unit-directory", &units.display().to_string()]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the command ends 0 with a pair it removed and no link beside it: {}",
+        text(&output.stderr)
+    );
+    assert!(
+        !units.join(THE_EARLIER_PATH_UNIT).exists(),
+        "the pair itself still goes: {}",
+        text(&stdout_and_stderr(&output))
+    );
+    let asked: String = fs::read_to_string(&log).expect("read what the stand-in was asked");
+    assert_eq!(
+        asked,
+        "--user --no-ask-password enable --no-reload chromapm-prune-repo.path\n\
+         --user --no-ask-password start chromapm-prune-repo.path\n",
+        "the command enabled this store's path unit and asked the manager for nothing else: {asked}"
+    );
+}
+
+/// What:
+/// The control that the pair this build writes under the current names is never judged as an earlier release's.
+/// Why:
+/// An install of a store writes that store's pair and then judges the names an earlier release used,
+/// so a judgement that reached the current names would remove the pair the same run had just written,
+/// or refuse the install over a file it wrote itself.
+/// The two files planted here are the current writers' own text,
+/// which is the state a second install of the same store meets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(units + '/chromapm-prune-repo.path', pathUnitText(marker)); writeFileSync(units + '/chromapm-prune-repo.service', serviceUnitText(scope, link))
+/// install('repo'); expect(existsSync(...)).toBe(true); expect(stdout).not.toContain('removed ')
+/// ```
+#[test]
+fn the_pair_of_the_current_template_is_not_retired() {
+    let fixture = Fixture::new();
+    fixture.plant_the_exposure_link();
+    let units = fixture.directory.path().join("units-current-pair-only");
+    fs::create_dir_all(&units).expect("make the unit folder");
+    let scope = fixture.repo_scope();
+    let path_unit = units.join("chromapm-prune-repo.path");
+    let service_unit = units.join("chromapm-prune-repo.service");
+    fs::write(
+        &path_unit,
+        path_unit_text(&fixture.marker())
+            .expect("the fixture's marker is a path a unit file carries"),
+    )
+    .expect("plant the path unit this build writes");
+    fs::write(
+        &service_unit,
+        service_unit_text(&scope, &exposure_link(&scope))
+            .expect("the fixture's farm link is a path a unit file carries"),
+    )
+    .expect("plant the service this build writes");
+    let output = fixture.run_with_programs(&[
+        "setup",
+        "--no-enable",
+        "--unit-directory",
+        &units.display().to_string(),
+    ]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the install ends 0 over the pair it writes itself: {}",
+        text(&output.stderr)
+    );
+    assert!(
+        path_unit.is_file() && service_unit.is_file(),
+        "the current pair is still there: {}",
+        text(&stdout_and_stderr(&output))
+    );
+    let said: String = text(&output.stdout);
+    assert!(
+        !said.contains("removed "),
+        "the install removed nothing, so the current names are no earlier release's: {said}"
+    );
+}
+
+/// What:
+/// The control that a working program a person put at the earlier path unit's name stays where it is,
+/// with the file of this tool's pair beside it.
+/// Why:
+/// The retirement is a judgement of bytes and never of a name alone,
+/// so a name a person occupies with a program of their own is theirs even when it is the very name an earlier release
+/// used;
+/// and the service of the pair stays with it,
+/// because a pair with one file removed is half a unit no manager can start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(theirs, '#!/bin/sh\necho the person\'s own watcher\n', { mode: 0o755 })
+/// install('repo'); expect(execFileSync(theirs, { encoding: 'utf8' })).toBe("the person's own watcher\n")
+/// ```
+#[test]
+fn a_working_executable_at_the_earlier_path_units_name_stays() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let fixture = Fixture::new();
+    fixture.plant_the_exposure_link();
+    let units = fixture.directory.path().join("units-a-persons-program");
+    fs::create_dir_all(&units).expect("make the unit folder");
+    let theirs: PathBuf = units.join(THE_EARLIER_PATH_UNIT);
+    fs::write(&theirs, b"#!/bin/sh\necho the person's own watcher\n")
+        .expect("plant the program the person put at that name");
+    let ours: PathBuf = units.join(THE_EARLIER_SERVICE_UNIT);
+    fs::write(&ours, the_earlier_service_unit_text(&fixture.repo_scope()))
+        .expect("plant the service an earlier release wrote");
+    // What: `Permissions::from_mode(0o755)` sets the three execute bits a program needs,
+    //  whose sibling mode `0o644` would leave the file readable and refuse to start it.
+    // Why: the person's file is a program, and a control that could not run it would say nothing about a working one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(theirs, 0o755)
+    // ```
+    fs::set_permissions(&theirs, fs::Permissions::from_mode(0o755))
+        .expect("make the person's program executable");
+    let output = fixture.run_with_programs(&[
+        "setup",
+        "--no-enable",
+        "--unit-directory",
+        &units.display().to_string(),
+    ]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the install ends 0 over the person's program: {}",
+        text(&output.stderr)
+    );
+    // What: `Command::new(&theirs).output()` starts the person's program and collects what it printed.
+    // Why: the control's subject is a program that still works, so it runs it rather than trusting the execute bit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ran = spawnSync(theirs, [], { encoding: 'utf8' })
+    // ```
+    let ran = Command::new(&theirs)
+        .output()
+        .expect("run the program the person left at the earlier name");
+    assert!(
+        ran.status.success(),
+        "the person's program still starts: {}",
+        text(&ran.stderr)
+    );
+    assert_eq!(
+        text(&ran.stdout),
+        "the person's own watcher\n",
+        "the person's program still does what they made it do"
+    );
+    assert!(
+        ours.is_file(),
+        "this tool's own file of the pair stays with it: {}",
+        text(&stdout_and_stderr(&output))
+    );
+    assert!(
+        text(&output.stdout).contains(&format!("left {} where it is", theirs.display())),
+        "the report names the program it left: {}",
+        text(&output.stdout)
+    );
+}
+
+/// What:
+/// The control that a line a person added to the later generation's service keeps its whole pair where it is.
+/// Why:
+/// The pair named for a store is judged the same way as the earlier unsuffixed one,
+/// so a file a person edited is theirs and takes its pair's other file with it;
+/// a judgement that removed the path unit because its own text matched would leave the person's edit as half a unit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const handEdited = earlierServiceTextWithReset + 'Nice=19\n'; writeFileSync(service, handEdited)
+/// install('repo'); expect(readFileSync(service, 'utf8')).toBe(handEdited); expect(existsSync(pathUnit)).toBe(true)
+/// ```
+#[test]
+fn a_line_a_person_added_to_the_previous_generation_suffixed_pair_keeps_it() {
+    let fixture = Fixture::new();
+    fixture.plant_the_exposure_link();
+    let units = fixture
+        .directory
+        .path()
+        .join("units-previous-generation-hand-edited");
+    fs::create_dir_all(&units).expect("make the unit folder");
+    let path_unit: PathBuf = units.join("mpm-shadow-prune-repo.path");
+    let service_unit: PathBuf = units.join("mpm-shadow-prune-repo.service");
+    fs::write(&path_unit, the_earlier_path_unit_text(&fixture.marker()))
+        .expect("plant the path unit an earlier release wrote");
+    let hand_edited: String = format!(
+        "{}Nice=19\n",
+        the_earlier_service_unit_text_that_clears_the_start_limit(&fixture.repo_scope())
+    );
+    fs::write(&service_unit, &hand_edited).expect("plant the service a person added a line to");
+    let output = fixture.run_with_programs(&[
+        "setup",
+        "--no-enable",
+        "--unit-directory",
+        &units.display().to_string(),
+    ]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the install ends 0 over the person's file: {}",
+        text(&output.stderr)
+    );
+    assert_eq!(
+        fs::read_to_string(&service_unit).expect("the edited file is still there"),
+        hand_edited,
+        "the line the person added is still there, byte for byte"
+    );
+    assert!(
+        path_unit.is_file(),
+        "this tool's own file of that pair stays with the file the person edited: {}",
+        text(&stdout_and_stderr(&output))
+    );
+    assert!(
+        text(&output.stdout).contains(&format!("left {} where it is", service_unit.display())),
+        "the report names the file it left: {}",
+        text(&output.stdout)
+    );
+}
+
+/// What:
+/// The control that the command enables and starts this store's path unit and then stops both watches an earlier
+/// release left running.
+/// Why:
+/// The retirement unlinks the files of both earlier generations,
+/// and a manager keeps a loaded path unit watching until the unit stops,
+/// so a command that only unlinked them would leave three path units watching one store's marker and a pass running
+/// twice per install.
+/// The exact sequence is read from the stand-in's log,
+/// because the enable, the start and the two stops are the whole of what a manager sees.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// plantALegacyPair(units, 'mpm-shadow-prune.path', ...); plantALegacyPair(units, 'mpm-shadow-prune-repo.path', ...)
+/// install('repo'); expect(readFileSync(log, 'utf8')).toBe('--user --no-ask-password enable --no-reload chromapm-prune-repo.path\n--user --no-ask-password start chromapm-prune-repo.path\n--user --no-ask-password stop mpm-shadow-prune.path\n--user --no-ask-password stop mpm-shadow-prune-repo.path\n')
+/// ```
+#[test]
+fn the_command_stops_the_watches_an_earlier_release_left_running() {
+    let fixture = Fixture::new();
+    fixture.plant_the_exposure_link();
+    let units = fixture
+        .directory
+        .path()
+        .join("units-stops-the-earlier-watches");
+    plant_a_legacy_pair(
+        &units,
+        THE_EARLIER_PATH_UNIT,
+        &the_earlier_path_unit_text(&fixture.marker()),
+        &the_earlier_service_unit_text(&fixture.repo_scope()),
+    );
+    plant_a_legacy_pair(
+        &units,
+        "mpm-shadow-prune-repo.path",
+        &the_earlier_path_unit_text(&fixture.marker()),
+        &the_earlier_service_unit_text_that_clears_the_start_limit(&fixture.repo_scope()),
+    );
+    let log = fixture.write_stand_in_systemctl(0, "the stand-in agreed");
+    let output =
+        fixture.run_with_programs(&["setup", "--unit-directory", &units.display().to_string()]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the command ends 0 when the stand-in agrees: {}",
+        text(&output.stderr)
+    );
+    let asked: String = fs::read_to_string(&log).expect("read what the stand-in was asked");
+    assert_eq!(
+        asked,
+        "--user --no-ask-password enable --no-reload chromapm-prune-repo.path\n\
+         --user --no-ask-password start chromapm-prune-repo.path\n\
+         --user --no-ask-password stop mpm-shadow-prune.path\n\
+         --user --no-ask-password stop mpm-shadow-prune-repo.path\n",
+        "the command enables and starts this store's path unit and then stops the two watches an earlier release \
+         left: {asked}"
+    );
+    let said: String = text(&output.stdout);
+    for name in [THE_EARLIER_PATH_UNIT, "mpm-shadow-prune-repo.path"] {
+        assert!(
+            said.contains(&format!(
+                "stopped the watch an earlier release started as {name}"
+            )),
+            "the report says it stopped {name}: {said}"
+        );
+    }
+}
+
+/// What:
+/// The control that a run which asks for no enabling asks no manager even when it retires a watch,
+/// and names the command that ends that watch by hand.
+/// Why:
+/// `--no-enable` promises that this tool's only manager calls are not made,
+/// and a stop is such a call:
+/// a run that stopped a unit anyway would change what runs on a person's machine after they asked it not to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// plantALegacyPair(units, 'mpm-shadow-prune.path', ...); install('repo', '--no-enable')
+/// expect(existsSync(log)).toBe(false); expect(stdout).toContain('`systemctl --user stop mpm-shadow-prune.path`')
+/// ```
+#[test]
+fn a_run_that_asks_for_no_enable_stops_no_watch_an_earlier_release_left() {
+    let fixture = Fixture::new();
+    fixture.plant_the_exposure_link();
+    let units = fixture
+        .directory
+        .path()
+        .join("units-no-enable-over-a-watch");
+    plant_a_legacy_pair(
+        &units,
+        THE_EARLIER_PATH_UNIT,
+        &the_earlier_path_unit_text(&fixture.marker()),
+        &the_earlier_service_unit_text(&fixture.repo_scope()),
+    );
+    let log = fixture.write_stand_in_systemctl(0, "the stand-in agreed");
+    let output = fixture.run_with_programs(&[
+        "setup",
+        "--no-enable",
+        "--unit-directory",
+        &units.display().to_string(),
+    ]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the run wrote the two files and asked for nothing: {}",
+        text(&output.stderr)
+    );
+    assert!(
+        !log.exists(),
+        "`--no-enable` asked the manager nothing, and a stop would have been a call the stand-in recorded"
+    );
+    assert!(
+        text(&output.stdout).contains(&format!("`systemctl --user stop {THE_EARLIER_PATH_UNIT}`")),
+        "the report names the command that ends a watch an earlier release left: {}",
+        text(&output.stdout)
+    );
+}
+
+/// What:
+/// The control that a manager which refuses the stop leaves the install finished,
+/// with this store's pair enabled and a sentence naming the command a person runs by hand.
+/// Why:
+/// By the time the stop is asked the two files are written and this store's path unit is enabled,
+/// so a refusal of a call about a unit the manager no longer knows must not undo that work nor read as a failure of
+/// the install.
+/// A manager whose record of the earlier unit has gone answers exactly this way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// plantALegacyPair(units, 'mpm-shadow-prune.path', ...); install('repo')
+/// expect(output.status.code).toBe(0); expect(stdout).toContain('the stand-in refused the stop')
+/// ```
+#[test]
+fn a_manager_that_refuses_the_stop_leaves_the_install_finished() {
+    let fixture = Fixture::new();
+    fixture.plant_the_exposure_link();
+    let units = fixture.directory.path().join("units-a-refused-stop");
+    plant_a_legacy_pair(
+        &units,
+        THE_EARLIER_PATH_UNIT,
+        &the_earlier_path_unit_text(&fixture.marker()),
+        &the_earlier_service_unit_text(&fixture.repo_scope()),
+    );
+    let log = fixture.write_stand_in_systemctl_that_refuses_stops();
+    let output =
+        fixture.run_with_programs(&["setup", "--unit-directory", &units.display().to_string()]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "a stop the manager refuses does not undo the install: {}",
+        text(&stdout_and_stderr(&output))
+    );
+    let asked: String = fs::read_to_string(&log).expect("read what the stand-in was asked");
+    assert!(
+        asked.contains(&format!("stop {THE_EARLIER_PATH_UNIT}")),
+        "the command asked the manager to stop the watch an earlier release left: {asked}"
+    );
+    let said: String = text(&output.stdout);
+    assert!(
+        said.contains("the stand-in refused the stop"),
+        "the report carries the manager's own words: {said}"
+    );
+    assert!(
+        said.contains(&format!(
+            "a person ends it with `systemctl --user stop {THE_EARLIER_PATH_UNIT}`"
+        )),
+        "the report names the command that ends the watch by hand: {said}"
+    );
+    assert!(
+        units.join("chromapm-prune-repo.path").is_file()
+            && units.join("chromapm-prune-repo.service").is_file(),
+        "this store's own pair stands after the refused stop: {}",
         text(&stdout_and_stderr(&output))
     );
 }

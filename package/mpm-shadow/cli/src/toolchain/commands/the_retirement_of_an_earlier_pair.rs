@@ -1,21 +1,25 @@
 //! What:
-//! What a `setup` run does with the three names an earlier release of this tool wrote for one store:
-//! the enable link a manager made for its path unit,
+//! What a `setup` run does with the names two earlier releases of this program wrote for one store:
+//! the enable link a manager made for a path unit,
 //! the path unit,
 //! and the one-shot service.
 //! Why:
-//! The pair an earlier release wrote carried no store word,
-//! and this build writes one pair per store,
-//! so an account that ran an earlier release holds both pairs until the earlier one goes.
+//! The first of those releases wrote one pair per account, whose two names carried no store word,
+//! and the second wrote one pair per store under the program's own earlier name `mpm-shadow`;
+//! this build writes one pair per store under `chromapm`,
+//! so an account that ran either earlier release holds pairs until those go.
 //! Each name is judged before anything is removed and removed only when it holds exactly what that release wrote;
 //! a file a person edited,
-//! a link into their dotfiles folder and a folder standing at the name all stay where they are,
+//! a link into their dotfiles folder,
+//! a working program they put at the name and a folder standing there all stay where they are,
 //! and the install's report names each one it left with the reason it stayed.
+//! One scope's install retires the unsuffixed pair and its own store's suffixed pair,
+//! and never the other store's.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the-retirement-of-an-earlier-pair.ts
-//! export function retireTheEarlierPair(unitDirectory: string): TheRetirement
+//! export function retireTheEarlierPairs(unitDirectory: string, kind: ScopeKind): TheRetirement
 //! export function theLinesOfARetirement(retirement: TheRetirement, scope: Scope): string[]
 //! ```
 
@@ -45,20 +49,22 @@ use super::super::scope::{
 };
 /// Imports the builder that spells a printed command with the scope of the run that prints it.
 use super::super::the_command_a_remedy_prints::the_command;
-/// Imports the two names an earlier release wrote,
-/// which are the three paths this module judges.
+/// Imports the two names of the pair that carried no store word,
+/// and the two builders of this store's suffixed pair as that release named it.
 use super::super::the_units_that_start_the_pass::{
     THE_EARLIER_PATH_UNIT_NAME,
     THE_EARLIER_SERVICE_UNIT_NAME,
+    earlier_path_unit_name,
+    earlier_service_unit_name,
 };
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
-/// The judgement of each name the earlier pair was written at,
+/// The judgement of each name one pair an earlier release wrote stands at,
 /// which answers whether anything stands there,
-/// whether it is this tool's own writing,
+/// whether it is that release's own writing,
 /// or who else's it is.
 mod what_an_earlier_release_wrote_at_a_name;
 
@@ -73,47 +79,213 @@ use self::what_an_earlier_release_wrote_at_a_name::{
 };
 
 /// What:
-/// What the retirement of an earlier release's pair answers:
+/// A pair of names an earlier release of this program wrote for one store,
+/// together with whether that release appended the line a successful pass appends to the service of that pair.
+/// Why:
+/// Two generations of names stand on a person's disk at once,
+/// and they differ in their names alone rather than in how a file is judged,
+/// so one value carries each pair through the same walk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type APairAnEarlierReleaseWrote = { pathUnitName: string; serviceUnitName: string; aLineASuccessfulPassAppendsMayStand: boolean }
+/// ```
+struct APairAnEarlierReleaseWrote {
+    /// The path unit's file name in that pair,
+    /// which the enable link's own name and the report's lines are built from.
+    path_unit_name: String,
+    /// The one-shot service's file name in that pair,
+    /// which no link and no report line names on its own.
+    service_unit_name: String,
+    /// Whether the service of that pair can carry the line a successful pass appends.
+    /// The unsuffixed shape was written before that line existed and the suffixed one both with and without it.
+    a_line_a_successful_pass_appends_may_stand: bool,
+}
+
+/// What:
+/// One name this install removed,
+/// beside the store the unit at that name watched when it was a path unit.
+/// Why:
+/// Only a path unit's own `PathExists=` line names a store,
+/// so the report's line about a removal reads the store from the removal rather than from a name compared again.
+/// `None` is the sibling of `Some(store)` here:
+/// an enable link and a service name no store.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ARemoval = { file: string; watched: string | undefined }
+/// ```
+struct ARemoval {
+    /// The name this install removed.
+    file: PathBuf,
+    /// The store the removed path unit watched,
+    /// which is read back out of that unit's own `PathExists=` line.
+    watched: Option<PathBuf>,
+}
+
+/// What:
+/// What the retirement of an earlier release's pairs answers:
 /// the names it removed,
-/// the store the removed path unit watched,
-/// and the names it left where they are.
+/// the names it left where they are,
+/// and the path units whose enable links went with their files.
 /// Why:
 /// The install prints one line per name either way,
-/// and a person reading its output has to learn both what went and what stayed.
-/// `Vec<PathBuf>` is an owning list of owned paths,
-/// and its borrowed sibling `&[PathBuf]` would need a lifetime the caller does not have,
+/// and a manager keeps a loaded path unit watching until the unit stops,
+/// so the caller has to end the watch of every path unit whose enable link this install removed.
+/// `Vec<ARemoval>` and `Vec<(PathBuf, String)>` are owning lists,
+/// and their borrowed siblings would need a lifetime the caller does not have,
 /// because these are built here and read once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheRetirement = { removed: string[]; watched: string | undefined; kept: [string, string][] }
+/// type TheRetirement = { removed: ARemoval[]; kept: [string, string][]; watchesThatMayStillRun: string[] }
 /// ```
 pub(super) struct TheRetirement {
     /// The names this install removed,
     /// in the order it removed them.
-    removed: Vec<PathBuf>,
-    /// The store the removed earlier path unit watched,
-    /// which its `PathExists=` line spells.
-    /// `None` is the sibling of `Some` here:
-    /// the name may have been absent,
-    /// and the link and the service record no store at all.
-    watched: Option<PathBuf>,
+    removed: Vec<ARemoval>,
     /// The names it left where they are,
     /// each beside the reason it stayed.
     kept: Vec<(PathBuf, String)>,
+    /// The path units this install removed the enable link of,
+    /// which are the watches a manager may still hold.
+    watches_that_may_still_run: Vec<String>,
+}
+
+/// The methods of `TheRetirement`.
+impl TheRetirement {
+    /// What:
+    /// `fn the_watches_that_may_still_run(&self) -> &[String]` answers the path units whose enable link this install
+    /// removed.
+    /// Why:
+    /// The caller stops each of them once this store's own pair is enabled,
+    /// and `&[String]` borrows a list it only reads;
+    /// its owning sibling `Vec<String>` would copy names that are already here.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// theWatchesThatMayStillRun(): string[] { return this.watchesThatMayStillRun }
+    /// ```
+    pub(super) fn the_watches_that_may_still_run(&self) -> &[String] {
+        return &self.watches_that_may_still_run;
+    }
 }
 
 /// What:
-/// `fn retire_the_earlier_pair(unit_directory: &Path) -> Result<TheRetirement, ToolchainError>` judges the three
-/// names an earlier release of this tool wrote for one store,
+/// `fn retire_the_earlier_pairs(unit_directory: &Path, kind: ScopeKind) -> Result<TheRetirement, ToolchainError>`
+/// judges both pairs an earlier release of this program left in one unit folder,
+/// removes the names that hold exactly that release's own writing,
+/// and answers every removal and every name it left where it was.
+/// Why:
+/// The owner's answer of 2026-12-07 gives each store a pair whose name carries its store,
+/// so an account that ran an earlier release holds that release's pairs until they go;
+/// the retirement itself is this package's own design,
+/// which that answer neither states nor forbids.
+/// One scope's install writes one store's pair and retires the names that store used,
+/// so both pairs are walked in one place and the caller prints one report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function retireTheEarlierPairs(unitDirectory: string, kind: ScopeKind): TheRetirement {
+///   let all: TheRetirement = { removed: [], kept: [], watchesThatMayStillRun: [] }
+///   for (const pair of thePairsAnEarlierReleaseWrote(kind)) { const one = retireOnePair(unitDirectory, pair); all = merge(all, one) }
+///   return all
+/// }
+/// ```
+pub(super) fn retire_the_earlier_pairs(
+    unit_directory: &Path,
+    kind: ScopeKind,
+) -> Result<TheRetirement, ToolchainError> {
+    // What: the answer this call has built so far, and one pair's answer as each pair is walked.
+    // Why: one report is what the caller prints, and a removal that fails ends the whole walk.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let all: TheRetirement = { removed: [], kept: [], watchesThatMayStillRun: [] }
+    // ```
+    let mut all: TheRetirement = TheRetirement {
+        removed: Vec::new(),
+        kept: Vec::new(),
+        watches_that_may_still_run: Vec::new(),
+    };
+    for pair in the_pairs_an_earlier_release_wrote(kind) {
+        // What: `?` is the propagation operator:
+        //  it hands the failure to this function's caller and carries on with the value when there is none.
+        // Why: a removal that could not happen leaves a pair beside this store's own, and the install refuses.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const one = retireOnePair(unitDirectory, pair)   // throws on a removal that failed
+        // ```
+        let one: TheRetirement = retire_one_pair(unit_directory, &pair)?;
+        all.removed.extend(one.removed);
+        all.kept.extend(one.kept);
+        all.watches_that_may_still_run
+            .extend(one.watches_that_may_still_run);
+    }
+    // What: both pairs' removals, left names and watches, as one answer.
+    // Why: the caller prints one report and stops at most two watches.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return all
+    // ```
+    return Ok(all);
+}
+
+/// What:
+/// `fn the_pairs_an_earlier_release_wrote(kind: ScopeKind) -> [APairAnEarlierReleaseWrote; 2]` answers the two pairs
+/// one scope's install judges:
+/// the one whose names carried no store word,
+/// and the one whose names carried this program's earlier name and this store's word.
+/// Why:
+/// The unsuffixed pair was one per account,
+/// so it stands for whichever store wrote it last and both stores' installs retire it;
+/// the store-suffixed pair belongs to one store,
+/// so this scope's install retires its own and never the other store's,
+/// which that store's own install writes.
+/// The unsuffixed service was written before the line a successful pass appends existed,
+/// and the store-suffixed one both with and without it,
+/// so only the later pair can carry that line.
+/// An array rather than a `Vec`,
+/// because the count is two and the sibling `Vec<...>` would allocate for a list that never grows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const thePairsAnEarlierReleaseWrote = (kind: ScopeKind): APairAnEarlierReleaseWrote[] => [
+///   { pathUnitName: THE_EARLIER_PATH_UNIT_NAME, serviceUnitName: THE_EARLIER_SERVICE_UNIT_NAME, aLineASuccessfulPassAppendsMayStand: false },
+///   { pathUnitName: earlierPathUnitName(kind), serviceUnitName: earlierServiceUnitName(kind), aLineASuccessfulPassAppendsMayStand: true },
+/// ]
+/// ```
+fn the_pairs_an_earlier_release_wrote(kind: ScopeKind) -> [APairAnEarlierReleaseWrote; 2] {
+    // What: the two pairs, the one without a store word first.
+    // Why: the older name is listed first, so the report reads in the order the releases came.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [the unsuffixed pair, this store's suffixed pair]
+    // ```
+    return [
+        APairAnEarlierReleaseWrote {
+            path_unit_name: String::from(THE_EARLIER_PATH_UNIT_NAME),
+            service_unit_name: String::from(THE_EARLIER_SERVICE_UNIT_NAME),
+            a_line_a_successful_pass_appends_may_stand: false,
+        },
+        APairAnEarlierReleaseWrote {
+            path_unit_name: earlier_path_unit_name(kind),
+            service_unit_name: earlier_service_unit_name(kind),
+            a_line_a_successful_pass_appends_may_stand: true,
+        },
+    ];
+}
+
+/// What:
+/// `fn retire_one_pair(unit_directory: &Path, pair: &APairAnEarlierReleaseWrote) -> Result<TheRetirement,
+/// ToolchainError>` judges one pair's three names,
 /// removes the ones that hold exactly that release's own writing,
 /// and answers what it removed and what it left where it was.
 /// Why:
-/// The owner's answer of 2026-12-07 gives each store a pair whose name carries its store,
-/// so an account that ran an earlier release holds the earlier pair until it goes;
-/// the retirement itself is this package's own design,
-/// which that answer neither states nor forbids.
-/// A name is judged by comparing its bytes with the text this build's own writer makes of the values the file itself
+/// A name is judged by comparing its bytes with the text that release's own writer made of the values the file itself
 /// spells,
 /// so a file a person edited is theirs and stays.
 /// The three names go together or not at all,
@@ -123,29 +295,30 @@ pub(super) struct TheRetirement {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function retireTheEarlierPair(unitDirectory: string): TheRetirement {
+/// function retireOnePair(unitDirectory: string, pair: APairAnEarlierReleaseWrote): TheRetirement {
 ///   const judged = [theLink(file), thePathUnit(file), theService(file)]   // three AName values, nothing removed yet
 ///   const pairStays = judged[1].kind === 'somebody-elses' || judged[2].kind === 'somebody-elses'
 ///   // unlink each name that is 'ours', in the order link, path unit, service, only when the pair does not stay
 /// }
 /// ```
-pub(super) fn retire_the_earlier_pair(
-    unit_directory: &Path
+fn retire_one_pair(
+    unit_directory: &Path,
+    pair: &APairAnEarlierReleaseWrote,
 ) -> Result<TheRetirement, ToolchainError> {
-    // What: the enable link a manager made for the earlier path unit,
-    // and the two files of the earlier pair.
+    // What: the enable link a manager made for that pair's path unit,
+    // and the two files of the pair.
     // Why: `enable` links a unit into the wants folder of the target its `[Install]` section names,
     // and `WantedBy=default.target` is the one target either release's path unit names.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [enabledLink, earlierPathUnit, earlierServiceUnit] = [join(unitDirectory, 'default.target.wants', THE_EARLIER_PATH_UNIT_NAME), join(unitDirectory, THE_EARLIER_PATH_UNIT_NAME), join(unitDirectory, THE_EARLIER_SERVICE_UNIT_NAME)]
+    // const [enabledLink, pathUnit, serviceUnit] = [join(unitDirectory, 'default.target.wants', pair.pathUnitName), join(unitDirectory, pair.pathUnitName), join(unitDirectory, pair.serviceUnitName)]
     // ```
     let enabled_link: PathBuf = unit_directory
         .join("default.target.wants")
-        .join(THE_EARLIER_PATH_UNIT_NAME);
-    let path_unit: PathBuf = unit_directory.join(THE_EARLIER_PATH_UNIT_NAME);
-    let service_unit: PathBuf = unit_directory.join(THE_EARLIER_SERVICE_UNIT_NAME);
+        .join(&pair.path_unit_name);
+    let path_unit: PathBuf = unit_directory.join(&pair.path_unit_name);
+    let service_unit: PathBuf = unit_directory.join(&pair.service_unit_name);
     // What: what stands at each of the three names,
     // judged before anything is removed.
     // Why: the link is judged against the path unit's own name and the pair is judged as one unit,
@@ -153,11 +326,15 @@ pub(super) fn retire_the_earlier_pair(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [link, pathUnit, service] = [theEnableLink(enabledLink), thePathUnit(earlierPathUnit), theService(earlierServiceUnit)]
+    // const [link, pathUnit, service] = [theEnableLink(enabledLink, pair.pathUnitName), thePathUnit(pathUnit), theService(serviceUnit, pair.aLineASuccessfulPassAppendsMayStand)]
     // ```
-    let link_judged: AName = what_an_earlier_release_wrote_at_the_enable_link(&enabled_link)?;
+    let link_judged: AName =
+        what_an_earlier_release_wrote_at_the_enable_link(&enabled_link, &pair.path_unit_name)?;
     let path_unit_judged: AName = what_an_earlier_release_wrote_at_the_path_unit(&path_unit)?;
-    let service_judged: AName = what_an_earlier_release_wrote_at_the_service_unit(&service_unit)?;
+    let service_judged: AName = what_an_earlier_release_wrote_at_the_service_unit(
+        &service_unit,
+        pair.a_line_a_successful_pass_appends_may_stand,
+    )?;
     // What: whether a file a person wrote at one of the two names keeps the whole pair where it is.
     // Why: the path unit and its service are one unit,
     // so a pair with one of the person's files in it keeps the other file and the link as well.
@@ -168,7 +345,7 @@ pub(super) fn retire_the_earlier_pair(
     // ```
     let the_pair_stays: bool = matches!(&path_unit_judged, AName::SomebodyElses { .. })
         || matches!(&service_judged, AName::SomebodyElses { .. });
-    // What: whether each of the three names holds exactly what this tool's writer makes of it.
+    // What: whether each of the three names holds exactly what that release's own writer makes of it.
     // Why: a name holding anything else is the reason the pair stays,
     // and these three tell which names to keep.
     //
@@ -253,25 +430,40 @@ pub(super) fn retire_the_earlier_pair(
         }
     }
     // What: the names this call removes,
-    // in the order it removes them.
+    // in the order it removes them,
+    // each beside the store its unit watched.
     // Why: the enable link goes first,
-    // so a manager that reloads after it finds no link to a file that is gone.
+    // so a manager that reloads after it finds no link to a file that is gone;
+    // and only the path unit's own `PathExists=` line names a store, so only its removal carries one.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const toRemove: string[] = []
-    // if (!thePairStays) { if (theLinkIsOurs) toRemove.push(enabledLink); if (thePathUnitIsOurs) toRemove.push(earlierPathUnit); if (theServiceIsOurs) toRemove.push(earlierServiceUnit) }
+    // const toRemove: ARemoval[] = []
+    // if (!thePairStays) {
+    //   if (theLinkIsOurs) toRemove.push({ file: enabledLink, watched: undefined })
+    //   if (thePathUnitIsOurs) toRemove.push({ file: pathUnit, watched })
+    //   if (theServiceIsOurs) toRemove.push({ file: serviceUnit, watched: undefined })
+    // }
     // ```
-    let mut to_remove: Vec<PathBuf> = Vec::new();
+    let mut to_remove: Vec<ARemoval> = Vec::new();
     if !the_pair_stays {
         if the_link_is_ours {
-            to_remove.push(enabled_link);
+            to_remove.push(ARemoval {
+                file: enabled_link,
+                watched: None,
+            });
         }
         if the_path_unit_is_ours {
-            to_remove.push(path_unit.clone());
+            to_remove.push(ARemoval {
+                file: path_unit,
+                watched: watched.clone(),
+            });
         }
         if the_service_is_ours {
-            to_remove.push(service_unit);
+            to_remove.push(ARemoval {
+                file: service_unit,
+                watched: None,
+            });
         }
     }
     // What: the names this call removed,
@@ -281,29 +473,19 @@ pub(super) fn retire_the_earlier_pair(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const removed: string[] = []
+    // const removed: ARemoval[] = []
     // ```
-    let mut removed: Vec<PathBuf> = Vec::new();
-    // What: which name of the three the earlier path unit is,
-    // so the store's line is said about that one and no other.
-    // Why: the two files are told apart by their names alone at this point,
-    // and only the path unit's line carries a store.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const thePathUnitName = THE_EARLIER_PATH_UNIT_NAME
-    // ```
-    let the_path_unit_name: &str = THE_EARLIER_PATH_UNIT_NAME;
-    for file in to_remove {
+    let mut removed: Vec<ARemoval> = Vec::new();
+    for removal in to_remove {
         // What: `fs::remove_file(...)` asks the kernel to unlink the name and answers a `Result`.
         // Why: one call is the whole of the removal,
         // and its failure is the sentence below.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const outcome = unlinkSync(file)
+        // const outcome = unlinkSync(removal.file)
         // ```
-        let outcome = fs::remove_file(&file);
+        let outcome = fs::remove_file(&removal.file);
         // What: what the removal answered,
         // read in three arms: it went,
         // it was not there,
@@ -314,9 +496,9 @@ pub(super) fn retire_the_earlier_pair(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (outcome.ok) removed.push(file)
+        // if (outcome.ok) removed.push(removal)
         // else if (outcome.code === 'ENOENT') continue
-        // else throw new Error(`cannot remove ${file}: ${outcome.message}`)
+        // else throw new Error(`cannot remove ${removal.file}: ${outcome.message}`)
         // ```
         match outcome {
             // What: the name went,
@@ -325,9 +507,9 @@ pub(super) fn retire_the_earlier_pair(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // case 'removed': removed.push(file)
+            // case 'removed': removed.push(removal)
             // ```
-            Ok(()) => removed.push(file),
+            Ok(()) => removed.push(removal),
             // What: the name was not there,
             // which is the state of an account that ran no earlier release.
             // Why: nothing to remove is nothing to say,
@@ -345,48 +527,42 @@ pub(super) fn retire_the_earlier_pair(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // default: throw new Error(`cannot remove ${file}, so this install leaves an earlier release's pair beside the store's own: ${error}`)
+            // default: throw new Error(`cannot remove ${removal.file}, so this install leaves an earlier release's pair beside the store's own: ${error}`)
             // ```
             Err(error) => {
                 return Err(ToolchainError::failure(format!(
                     "cannot remove {}, so this install leaves an earlier release's pair beside the store's own: \
                      {error}",
-                    shown_in_a_sentence(&file)
+                    shown_in_a_sentence(&removal.file)
                 )));
             }
         }
     }
-    // What: only the removed path unit names a store,
-    // so a path unit that stayed leaves the answer without one.
-    // Why: the report would otherwise name the store of a unit that still watches it,
-    // which is the line of a retirement that did not happen.
+    // What: the watch an earlier release started, when this pair's enable link went with its files.
+    // Why: a manager keeps a loaded path unit watching until the unit stops,
+    // so the caller has to end a watch whose link and files this install just removed;
+    // a name whose link was not there was enabled by nobody and started nothing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const watchedThatWent = removed.some((one) => basename(one) === thePathUnitName) ? watched : undefined
+    // const watchesThatMayStillRun = theLinkIsOurs && !thePairStays ? [pair.pathUnitName] : []
     // ```
-    let the_watched_store_that_went: Option<PathBuf> = if removed
-        .iter()
-        .any(|one| return one.file_name() == Some(the_path_unit_name.as_ref()))
-    {
-        watched
-    } else {
-        None
-    };
-    // What: the removals,
-    // the store they took away,
-    // and the names that stayed,
-    // which is the install's report of the retirement.
-    // Why: the caller prints one line per name rather than this function printing its own.
+    let mut watches_that_may_still_run: Vec<String> = Vec::new();
+    if the_link_is_ours && !the_pair_stays {
+        watches_that_may_still_run.push(pair.path_unit_name.clone());
+    }
+    // What: the removals, the names that stayed, and the watch this pair's link pointed at,
+    // which is this pair's answer.
+    // Why: the caller prints one line per name and stops that watch once this store's own pair is enabled.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { removed, watched: watchedThatWent, kept }
+    // return { removed, kept, watchesThatMayStillRun }
     // ```
     return Ok(TheRetirement {
         removed,
-        watched: the_watched_store_that_went,
         kept,
+        watches_that_may_still_run,
     });
 }
 
@@ -418,25 +594,20 @@ pub(super) fn the_lines_of_a_retirement(
     // const lines: string[] = []
     // ```
     let mut lines: Vec<String> = Vec::new();
-    for path in &retirement.removed {
-        // What: the store the retired pair watched,
-        // when this removed name is the earlier path unit.
-        // Why: the enable link and the service record no store,
-        // so a line for either of them that named one would name a store twice.
+    for removal in &retirement.removed {
+        // What: the line for one removed name, beside the store its unit watched.
+        // Why: only a removed path unit names a store,
+        // and the line for either of the pair's other names would name one twice if it did.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const watched = basename(path) === THE_EARLIER_PATH_UNIT_NAME ? retirement.watched : undefined
+        // lines.push(theLineOfARemoval(removal.file, removal.watched, scope))
         // ```
-        let watched: Option<&PathBuf> = if path
-            .file_name()
-            .is_some_and(|name| return name == THE_EARLIER_PATH_UNIT_NAME)
-        {
-            retirement.watched.as_ref()
-        } else {
-            None
-        };
-        lines.push(the_line_of_a_removal(path, watched, scope));
+        lines.push(the_line_of_a_removal(
+            &removal.file,
+            removal.watched.as_ref(),
+            scope,
+        ));
     }
     for (file, why) in &retirement.kept {
         lines.push(format!(
@@ -483,8 +654,8 @@ fn the_line_of_a_removal(
     // const head = `removed ${path}, left by an earlier release's pair, whose two names carried no store word`
     // ```
     let head: String = format!(
-        "chromapm setup: removed {}, left by an earlier release's pair, whose two names carried no \
-         store word",
+        "chromapm setup: removed {}, left by an earlier release of this program, whose names this build no \
+         longer writes",
         shown_in_a_sentence(path)
     );
     // What: the store the retired path unit watched,

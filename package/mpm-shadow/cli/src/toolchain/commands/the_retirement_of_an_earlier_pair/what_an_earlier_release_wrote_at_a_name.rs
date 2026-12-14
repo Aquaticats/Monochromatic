@@ -1,13 +1,16 @@
 //! What:
-//! What stands at each of the three names an earlier release of this tool wrote,
+//! What stands at each of the three names one pair an earlier release of this program wrote,
 //! judged before anything is removed:
 //! nothing at all,
 //! this tool's own writing,
 //! or somebody else's file.
 //! Why:
-//! Only a name that holds exactly what this tool's writer makes of it may be removed,
+//! Only a name that holds exactly what that earlier release's own writer made of it may be removed,
 //! and a file a person edited,
 //! a link into their dotfiles folder and a folder standing at the name are all somebody else's.
+//! The texts compared against are the ones that release wrote, not this build's:
+//! its comments named `mpm-shadow service-install` and its command line read `prune --toolchain`,
+//! so a comparison with today's comments would read every earlier file as a person's and keep it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,12 +40,14 @@ use std::path::{
 use super::super::super::error::ToolchainError;
 /// Imports the reader that turns a path a unit setting wrote back into the path it names.
 use super::super::super::the_unit_grammar_a_path_goes_into::the_path_a_single_value_spells;
-/// Imports the two names an earlier release wrote,
-/// and the two writers whose text a name is judged against.
+/// Imports the line a successful pass appends,
+/// and the two writers whose text a name is judged against:
+/// the texts the earlier release of this program made,
+/// which are the ones that stand on a person's disk at those names.
 use super::super::super::the_units_that_start_the_pass::{
-    THE_EARLIER_PATH_UNIT_NAME,
-    path_unit_text_from_its_setting,
-    service_unit_text_from_its_settings,
+    THE_LINE_A_SUCCESSFUL_PASS_APPENDS,
+    path_unit_text_an_earlier_release_wrote,
+    service_unit_text_an_earlier_release_wrote,
 };
 
 /// Imports the rule a path inside a printed sentence obeys,
@@ -50,7 +55,7 @@ use super::super::super::the_units_that_start_the_pass::{
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// What:
-/// What stands at one of the three names an earlier release wrote.
+/// What stands at one of the three names one pair an earlier release wrote.
 /// Why:
 /// The retirement answers three things per name,
 /// and all three are told before anything is removed,
@@ -67,8 +72,8 @@ pub(super) enum AName {
     /// Nothing stands at this name,
     /// which is the state of an account that ran no earlier release.
     NothingThere,
-    /// The name holds exactly what this tool's writer makes of it,
-    /// which is what every release since the pair was first written wrote there.
+    /// The name holds exactly what that release's own writer makes of it,
+    /// which is the text it wrote at every install that made this pair.
     Ours {
         /// The store the earlier path unit watched,
         /// when this name is that path unit.
@@ -291,16 +296,18 @@ pub(super) fn what_an_earlier_release_wrote_at_the_path_unit(
             why: String::from("it does not carry exactly one `PathExists=` line"),
         });
     };
-    // What: whether the file's bytes are the text this build's writer makes of that value.
+    // What: whether the file's bytes are the text that release made of that value.
     // Why: a line a person added,
     // removed or changed makes the two differ,
-    // and that difference is the whole test of whose file this is.
+    // and that difference is the whole test of whose file this is;
+    // the text compared against is that release's own,
+    // whose comment named `mpm-shadow service-install` and `mpm-shadow prune --toolchain`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (pathUnitTextFromItsSetting(marker) !== text) return { kind: 'somebody-elses', why: 'its lines are not the ones an earlier release wrote at that name' }
+    // if (pathUnitTextAnEarlierReleaseWrote(marker) !== text) return { kind: 'somebody-elses', why: 'its lines are not the ones an earlier release wrote at that name' }
     // ```
-    if path_unit_text_from_its_setting(written_marker) != text {
+    if path_unit_text_an_earlier_release_wrote(written_marker) != text {
         return Ok(AName::SomebodyElses {
             why: String::from("its lines are not the ones an earlier release wrote at that name"),
         });
@@ -344,19 +351,25 @@ pub(super) fn what_an_earlier_release_wrote_at_the_path_unit(
 }
 
 /// What:
-/// `fn what_an_earlier_release_wrote_at_the_service_unit(file: &Path) -> Result<AName, ToolchainError>` judges the
+/// `fn what_an_earlier_release_wrote_at_the_service_unit(file: &Path, a_line_a_successful_pass_appends_may_stand:
+/// bool) -> Result<AName, ToolchainError>` judges the
 /// name an earlier release wrote its one-shot service at.
 /// Why:
 /// The service's `ExecStart=` line and its optional `WorkingDirectory=` line are the two values the earlier pair's
 /// store and command were written into,
-/// so a file whose bytes are the text this build's writer makes of them is that release's.
+/// so a file whose bytes are the text that release made of them is that release's.
+/// That release wrote its store-suffixed service both with and without the line a successful pass appends,
+/// and its earlier unsuffixed service only without it,
+/// which the caller states:
+/// a judgement that read either shape as somebody else's kept every file of the other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function whatAnEarlierReleaseWroteAtTheServiceUnit(file: string): AName
+/// function whatAnEarlierReleaseWroteAtTheServiceUnit(file: string, aLineMayStand: boolean): AName
 /// ```
 pub(super) fn what_an_earlier_release_wrote_at_the_service_unit(
-    file: &Path
+    file: &Path,
+    a_line_a_successful_pass_appends_may_stand: bool,
 ) -> Result<AName, ToolchainError> {
     // What: the file's text,
     // when a plain file of this tool's kind stands at the name.
@@ -403,16 +416,33 @@ pub(super) fn what_an_earlier_release_wrote_at_the_service_unit(
     // const directory = theOneSettingIn('WorkingDirectory=', text)
     // ```
     let written_working_directory: Option<&str> = the_one_setting_in("WorkingDirectory=", &text);
-    // What: whether the file's bytes are the text this build's writer makes of those two values.
-    // Why: a line a person added,
-    // removed or changed makes the two differ.
+    // What: that release's text for these two values,
+    // and the same text with the line a successful pass appends.
+    // Why: that release wrote both shapes at a name this build retires,
+    // so a judgement that knew one of them kept every file of the other.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (serviceUnitTextFromItsSettings(directory, command) !== text) return { kind: 'somebody-elses', why: 'its lines are not the ones an earlier release wrote at that name' }
+    // const asWritten = serviceUnitTextAnEarlierReleaseWrote(directory, command)
+    // const withTheAppendedLine = asWritten + THE_LINE_A_SUCCESSFUL_PASS_APPENDS
     // ```
-    if service_unit_text_from_its_settings(written_working_directory, written_command_line) != text
-    {
+    let as_that_release_wrote_it: String =
+        service_unit_text_an_earlier_release_wrote(written_working_directory, written_command_line);
+    let with_the_line_a_successful_pass_appends: String =
+        format!("{as_that_release_wrote_it}{THE_LINE_A_SUCCESSFUL_PASS_APPENDS}");
+    // What: whether the file's bytes are one of the two texts that release made of those two values.
+    // Why: a line a person added,
+    // removed or changed makes every candidate differ,
+    // and that difference is the whole test of whose file this is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const matches = text === asWritten || (aLineMayStand && text === withTheAppendedLine)
+    // ```
+    let matches_a_text_that_release_wrote: bool = text == as_that_release_wrote_it
+        || (a_line_a_successful_pass_appends_may_stand
+            && text == with_the_line_a_successful_pass_appends);
+    if !matches_a_text_that_release_wrote {
         return Ok(AName::SomebodyElses {
             why: String::from("its lines are not the ones an earlier release wrote at that name"),
         });
@@ -432,18 +462,21 @@ pub(super) fn what_an_earlier_release_wrote_at_the_service_unit(
 }
 
 /// What:
-/// `fn what_an_earlier_release_wrote_at_the_enable_link(file: &Path) -> Result<AName, ToolchainError>` judges the name
-/// `systemctl --user enable` links the earlier path unit under.
+/// `fn what_an_earlier_release_wrote_at_the_enable_link(file: &Path, path_unit_name: &str) -> Result<AName,
+/// ToolchainError>` judges the name
+/// `systemctl --user enable` links an earlier release's path unit under.
 /// Why:
-/// The one link this tool may remove is the one a manager made into the same folder's path unit,
+/// The one link this tool may remove is the one a manager made into the same folder's path unit of that pair,
 /// and a link pointing anywhere else is a person's arrangement of their own files.
+/// The path unit's name is a parameter because two generations' names stand on a person's disk at once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function whatAnEarlierReleaseWroteAtTheEnableLink(file: string): AName
+/// function whatAnEarlierReleaseWroteAtTheEnableLink(file: string, pathUnitName: string): AName
 /// ```
 pub(super) fn what_an_earlier_release_wrote_at_the_enable_link(
-    file: &Path
+    file: &Path,
+    path_unit_name: &str,
 ) -> Result<AName, ToolchainError> {
     // What: what stands at the link's name,
     // without following it.
@@ -492,9 +525,9 @@ pub(super) fn what_an_earlier_release_wrote_at_the_enable_link(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const beside = join('..', THE_EARLIER_PATH_UNIT_NAME)
+    // const beside = join('..', pathUnitName)
     // ```
-    let beside_it: PathBuf = Path::new("..").join(THE_EARLIER_PATH_UNIT_NAME);
+    let beside_it: PathBuf = Path::new("..").join(path_unit_name);
     // What: the two other spellings the same target may carry:
     // the name alone and the path unit's whole path.
     // Why: `enable` writes the relative form,
@@ -503,15 +536,15 @@ pub(super) fn what_an_earlier_release_wrote_at_the_enable_link(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const byItsName = THE_EARLIER_PATH_UNIT_NAME; const byItsWholePath = join(dirname(dirname(file)), THE_EARLIER_PATH_UNIT_NAME)
+    // const byItsName = pathUnitName; const byItsWholePath = join(dirname(dirname(file)), pathUnitName)
     // ```
-    let by_its_name: PathBuf = PathBuf::from(THE_EARLIER_PATH_UNIT_NAME);
+    let by_its_name: PathBuf = PathBuf::from(path_unit_name);
     let Some(units) = file.parent().and_then(|wants| return wants.parent()) else {
         return Ok(AName::SomebodyElses {
             why: String::from("it stands in no folder"),
         });
     };
-    let by_its_whole_path: PathBuf = units.join(THE_EARLIER_PATH_UNIT_NAME);
+    let by_its_whole_path: PathBuf = units.join(path_unit_name);
     if target == beside_it || target == by_its_name || target == by_its_whole_path {
         // What: this tool's own link,
         // which records no store of its own.
