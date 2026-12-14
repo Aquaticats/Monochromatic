@@ -280,16 +280,6 @@ export function upgradeCommandOf(toolId: string,): string {
   return `mise run toolchain:update ${toolId}`;
 }
 
-/**
- The command that moves a lock holding the primary id to the newest release.
-
- @example
- ```ts
- log(`upgrade that lock with: ${UPGRADE_COMMAND}`,);
- ```
- */
-export const UPGRADE_COMMAND: string = upgradeCommandOf(PROGRAM_NAME,);
-
 //endregion The store: the version folders and what marks one finished
 
 //region Whether a path is there

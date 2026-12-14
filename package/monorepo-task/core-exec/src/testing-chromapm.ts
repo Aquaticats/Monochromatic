@@ -38,7 +38,6 @@ export {
   PROGRAM_NAME,
   TOOLCHAIN_BIN_LINK,
   type ToolchainLayout,
-  UPGRADE_COMMAND,
   upgradeCommandOf,
 } from './mpm-shadow-lock-layout.ts';
 export {

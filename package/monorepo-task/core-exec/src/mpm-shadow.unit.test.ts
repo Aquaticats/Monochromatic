@@ -55,7 +55,6 @@ import {
   type ToolchainLayout,
   toolchainRootOf,
   toolchainRootsOf,
-  UPGRADE_COMMAND,
   upgradeCommandOf,
   versionOf,
 } from '../dist/final/node/testing-chromapm.mjs';
@@ -862,7 +861,7 @@ await describe({
         // The old era writes and reads only its own.
         expect(LEGACY_LAYOUT.writeMarker,).toBe('.mpm-shadow-installed',);
         expect(LEGACY_LAYOUT.readMarkers,).toEqual(['.mpm-shadow-installed',],);
-        expect(UPGRADE_COMMAND,).toBe('mise run toolchain:update chromapm',);
+        expect(upgradeCommandOf(PROGRAM_NAME,),).toBe('mise run toolchain:update chromapm',);
         expect(upgradeCommandOf(LEGACY_PROGRAM_NAME,),).toBe('mise run toolchain:update mpm-shadow',);
       },
     },),
@@ -2661,7 +2660,7 @@ await describe({
           },
         },),
         it({
-          name: 'runs only its own program: a newer chromapm in the other era\'s store is passed over, and its own archive is fetched',
+          name: 'runs only its own program: a newer chromapm in the other era\'s store and on PATH is passed over, and its own archive is fetched',
           fn: async () => {
             using directory = makeDirectory();
             await using world = await fetchingWorld({
@@ -2685,18 +2684,28 @@ await describe({
               finished: true,
               layout: PRIMARY_LAYOUT,
             },);
+            // The other era's program, newer than the lock, is also first on PATH.
+            writeExecutable({
+              path: join(
+                pathDirectory,
+                PROGRAM_NAME,
+              ),
+              content: pathStub(PROGRAM_NAME,),
+            },);
 
             const run = await runEntry({
               root,
               pathDirectory,
               dataHome,
               args: ['list',],
-              environment: {},
+              environment: { PATH_STUB_VERSION: '9.0.0', },
             },);
 
+            // Its own archive for the locked version, not the newer copy of the other era (which would exit 99 from PATH).
             expect(run.exitCode,).toBe(0,);
             expect(run.stdout.trim(),).toBe(`locked ${LOCKED_VERSION} ran: list`,);
             expect(served.requests.length,).toBe(1,);
+            expect(run.stderr,).not.toContain('ran from PATH',);
             // Its own store takes the install, with its own marker, and the other era's store keeps what it had.
             /**
              Where the tree's own marker is.
