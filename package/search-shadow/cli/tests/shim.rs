@@ -3452,3 +3452,51 @@ fn a_link_from_an_installed_version_ignores_an_unrelated_current_program() {
         fs::canonicalize(older).expect("resolve the installed copy"),
     );
 }
+
+/// Linux keeps a running executable usable after its last name disappears.
+/// Start that same file by descriptor so current_exe sees the removed name
+/// without relying on scheduling two processes in a particular order.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_removed_link_writer_leaves_the_new_installations_links_alone() {
+    let fixture = installed_with(OLDER_VERSION);
+    let old_path = fixture
+        .tool_directory
+        .join(OLDER_VERSION)
+        .join(PROGRAM_NAME);
+    let old_file = fs::File::open(old_path).expect("keep an open descriptor to the old program");
+    let old_program = PathBuf::from(format!(
+        "/proc/{}/fd/{}",
+        std::process::id(),
+        old_file.as_raw_fd()
+    ));
+
+    let newer = install_one_version(&fixture.tool_directory, NEWER_VERSION);
+    point_current_at(&fixture.tool_directory, NEWER_VERSION);
+    let current = link_from_current(
+        &fixture.tool_directory,
+        &fixture.real_directory,
+        &fixture.link_directory,
+    );
+    assert!(current.status.success(), "{current:?}");
+    remove_one_version(&fixture.tool_directory, OLDER_VERSION);
+    let rg = fixture.link_directory.join("rg");
+    let before = fs::read_link(&rg).expect("the new install wrote the link");
+
+    let late = link_from_program(
+        &old_program,
+        &fixture.real_directory,
+        &fixture.link_directory,
+    );
+    assert_eq!(late.status.code(), Some(1), "{late:?}");
+    assert!(
+        String::from_utf8_lossy(&late.stderr).contains("current/search-shadow"),
+        "{late:?}"
+    );
+    assert!(late.stdout.is_empty(), "no link was created: {late:?}");
+    assert_eq!(fs::read_link(&rg).expect("keep the working link"), before);
+    assert_eq!(
+        fs::canonicalize(rg).expect("the link resolves"),
+        fs::canonicalize(newer).expect("the new program exists")
+    );
+}
