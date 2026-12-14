@@ -1,7 +1,7 @@
 # The toolchain names `cargo-shadow lean` retires and the ones it leaves alone.
 #
 # One name per line: `+` before a name lean retires, `-` before one it does not.
-# `package/mpm-shadow/cli` refuses to uninstall a name in the `+` arm and removes every other rustup
+# `package/chromapm/cli` refuses to uninstall a name in the `+` arm and removes every other rustup
 # toolchain with its row, so its own reader has to answer the same way about every line here.
 # A copy of this file sits beside `package/cargo-shadow/cli/src/lean_rustup_toolchains.rs`, which is the
 # program that does the retiring, and that crate's own control reads its copy.

@@ -4,7 +4,7 @@
  the released program and not a build of a worktree.
 
  This is what `native:install` runs, and it folds the coordinator's scratch script `~/temp/agent/upgrade-wrapper.ts` into
- the package. The steps are that script's: re-resolve the tool in `toolchain.lock.json`, print the lock diff, converge the
+ the package. The steps are that script's: re-resolve the tool in `chromapm.lock.json`, print the lock diff, converge the
  installed tools, refuse unless `git --version` names the release asked for, commit the lock with the release's name, and
  print the newest timing line and the service journal of the sample commit.
 
@@ -61,7 +61,7 @@ import {
 /**
  Seconds one toolchain step is given when the caller names none.
 
- No recorded run of `toolchain:update` or `toolchain:install` was timed, so this bound is not a measurement: it is long
+ No recorded run of `chromapm:update` or `chromapm:install` was timed, so this bound is not a measurement: it is long
  enough for a download or a compile of one crate tool on a busy host, and `--deadline-seconds` overrides it for a host
  that needs longer. What it must not be is absent, because a step that never answers would hold the install.
  */
@@ -202,7 +202,7 @@ async function runStep({
 
  @example
  ```ts
- await askGit({ repository: '/repo', args: ['diff', '--', 'toolchain.lock.json'] });
+ await askGit({ repository: '/repo', args: ['diff', '--', 'chromapm.lock.json'] });
  ```
  */
 async function askGit({
@@ -448,7 +448,7 @@ async function main(): Promise<number> {
   })).stdout;
   printLine(reported.trimEnd());
   if (!reported.includes(wrapperVersionLine({ version, }))) {
-    throw new NativeGateError(`${gitProgram} --version does not name ${version}, so the installed wrapper is not the release that was asked for. What it printed: ${reported.trim() || '(nothing)'}. Check that ${wrapperToolName} resolves to ${version} (mise run toolchain:install, or mise which ${wrapperToolName.slice('cargo:'.length)}) and that the wrapper's directory comes before any other ${gitProgram} on PATH.`);
+    throw new NativeGateError(`${gitProgram} --version does not name ${version}, so the installed wrapper is not the release that was asked for. What it printed: ${reported.trim() || '(nothing)'}. Check that ${wrapperToolName} resolves to ${version} (mise run chromapm:install, or mise which ${wrapperToolName.slice('cargo:'.length)}) and that the wrapper's directory comes before any other ${gitProgram} on PATH.`);
   }
   /**
    What the installed build says its root modes are, when this release's build can be asked at all.
@@ -479,7 +479,7 @@ async function main(): Promise<number> {
     })).stdout;
     printLine(modesReported.trimEnd());
     if (!modesReported.includes(rootModesVersionLine({ version, }))) {
-      throw new NativeGateError(`${gitProgram} ${rootModeWords.join(' ')} --version does not name ${version}, so this build does not answer the root modes. What it printed: ${modesReported.trim() || '(nothing)'}. Every release from ${rootModesFirstRelease} answers the words, so this build has lost the dispatch, or the wrapper on PATH is another release: check that the archive the lock names carries the root modes and that the wrapper on PATH is the release asked for (mise run toolchain:install, or mise which ${wrapperToolName.slice('cargo:'.length)}).`);
+      throw new NativeGateError(`${gitProgram} ${rootModeWords.join(' ')} --version does not name ${version}, so this build does not answer the root modes. What it printed: ${modesReported.trim() || '(nothing)'}. Every release from ${rootModesFirstRelease} answers the words, so this build has lost the dispatch, or the wrapper on PATH is another release: check that the archive the lock names carries the root modes and that the wrapper on PATH is the release asked for (mise run chromapm:install, or mise which ${wrapperToolName.slice('cargo:'.length)}).`);
     }
   } else {
     printLine(`${version} is before ${rootModesFirstRelease}, the first release whose build answers the root modes' words, so the words check is skipped: a build of ${version} cannot answer ${gitProgram} ${rootModeWords.join(' ')} --version at all, and this install keeps the checks that release can answer.`);

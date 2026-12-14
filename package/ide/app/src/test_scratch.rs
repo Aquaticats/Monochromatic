@@ -63,7 +63,7 @@ fn assumed_absent_above(directory: &Path) -> Option<String> {
     for ancestor in directory.ancestors() {
         for marker in [
             ".git",
-            "toolchain.plan.jsonc",
+            "chromapm.plan.jsonc",
             "node_modules/typescript/bin/tsc",
         ] {
             let found: PathBuf = ancestor.join(marker);

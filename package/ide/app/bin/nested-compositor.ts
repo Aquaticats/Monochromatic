@@ -1,10 +1,10 @@
 // The nested compositor every IDE check hosts the application in.
-// What: the name to spawn (resolved through PATH, where `mise run toolchain:install` installs the
+// What: the name to spawn (resolved through PATH, where `mise run chromapm:install` installs the
 // `cargo:monochromatic-nested-wayland-session` tool), a check that the resolved build is current, and how a check
 // ends the session it started.
 // Why: a build inside each worktree's target directory goes stale. A 0.1.1 copy kept running in several worktrees
 // after 0.1.2 made the window launch minimized, and every check run through it opened a visible window on the user's
-// desktop. The synced tool is one copy that `mise run toolchain:install` keeps current. Ending a session is the other
+// desktop. The synced tool is one copy that `mise run chromapm:install` keeps current. Ending a session is the other
 // half of starting one: a compositor that ignores its quit request must not hang a check, and a compositor that is
 // already going away closes its socket instead of replying, so every wait on it states a bound.
 import { spawnSync } from 'node:child_process';
@@ -72,7 +72,7 @@ export function readVersion(text: string): [number, number, number] | null {
 export function demandCurrentCompositor(): void {
   const result = spawnSync(compositor, ['--version'], { encoding: 'utf8' });
   if (result.error) {
-    throw new Error('The nested compositor is not on PATH (' + result.error.message + '). Run `mise run toolchain:install`'
+    throw new Error('The nested compositor is not on PATH (' + result.error.message + '). Run `mise run chromapm:install`'
       + ' so the cargo:monochromatic-nested-wayland-session tool is installed, and start the check through `mise run`.');
   }
   const version = readVersion(result.stdout);
@@ -81,7 +81,7 @@ export function demandCurrentCompositor(): void {
   const older = oldestCompositor.reduce<boolean | null>((verdict, part, index) => verdict ?? (version[index] === part ? null : (version[index] ?? 0) < part), null);
   if (older === true) {
     throw new Error('The nested compositor on PATH is ' + version.join('.') + ', older than ' + oldestCompositor.join('.')
-      + '. Older builds open a visible window on the host desktop. Run `mise run toolchain:install` to provision the locked tool version.');
+      + '. Older builds open a visible window on the host desktop. Run `mise run chromapm:install` to provision the locked tool version.');
   }
 }
 

@@ -247,21 +247,21 @@ jobs:
       uses: ./.github/actions/task-cli-setup
       with:
         install-dependencies: 'false'
-    - name: Install the Rust toolchain and cargo-about pinned in toolchain.lock.json
+    - name: Install the Rust toolchain and cargo-about pinned in chromapm.lock.json
       shell: bash
       run: |
         set -euo pipefail
-        toolchain=$(jq --raw-output '.tools.rust.version' toolchain.lock.json)
+        toolchain=$(jq --raw-output '.tools.rust.version' chromapm.lock.json)
         case "$toolchain" in
           nightly-????-??-?? | [0-9]*.[0-9]*.[0-9]*) ;;
-          *) echo "::error::Unexpected Rust version in toolchain.lock.json: '$toolchain'"; exit 1 ;;
+          *) echo "::error::Unexpected Rust version in chromapm.lock.json: '$toolchain'"; exit 1 ;;
         esac
-        binstall_url=$(jq --raw-output '.tools."cargo-binstall".artifacts."linux-x64".url' toolchain.lock.json)
-        binstall_sha256=$(jq --raw-output '.tools."cargo-binstall".artifacts."linux-x64".sha256' toolchain.lock.json)
-        about=$(jq --raw-output '.tools."cargo:cargo-about".version' toolchain.lock.json)
+        binstall_url=$(jq --raw-output '.tools."cargo-binstall".artifacts."linux-x64".url' chromapm.lock.json)
+        binstall_sha256=$(jq --raw-output '.tools."cargo-binstall".artifacts."linux-x64".sha256' chromapm.lock.json)
+        about=$(jq --raw-output '.tools."cargo:cargo-about".version' chromapm.lock.json)
         case "$binstall_url" in
           https://github.com/cargo-bins/cargo-binstall/releases/download/v*) ;;
-          *) echo "::error::Unexpected cargo-binstall archive in toolchain.lock.json: '$binstall_url'"; exit 1 ;;
+          *) echo "::error::Unexpected cargo-binstall archive in chromapm.lock.json: '$binstall_url'"; exit 1 ;;
         esac
         rustup toolchain install "$toolchain" --profile minimal --no-self-update
         echo "RUSTUP_TOOLCHAIN=$toolchain" >> "$GITHUB_ENV"
@@ -359,20 +359,20 @@ jobs:
         name: asset-desktop-notices
         path: notices
 
-    # The repository pins its Rust toolchain in toolchain.lock.json (a dated nightly, shared by every
+    # The repository pins its Rust toolchain in chromapm.lock.json (a dated nightly, shared by every
     # package). jq reads `.tools.rust.version` there so the release never drifts from what developers build with.
     # rustup comes with every runner image, which keeps one mechanism on every desktop platform.
     # The Windows GNU job installs the GNU HOST toolchain (<version>-x86_64-pc-windows-gnu): with the default MSVC
     # host, build scripts and proc macros would still be linked by Visual Studio's link.exe, and the job would not
     # build without Microsoft's toolchain. The host check at the end of this step enforces the match.
-    - name: Install the Rust toolchain pinned in toolchain.lock.json
+    - name: Install the Rust toolchain pinned in chromapm.lock.json
       shell: bash
       run: |
         set -euo pipefail
-        toolchain=$(jq --raw-output '.tools.rust.version' toolchain.lock.json)
+        toolchain=$(jq --raw-output '.tools.rust.version' chromapm.lock.json)
         case "$toolchain" in
           nightly-????-??-?? | [0-9]*.[0-9]*.[0-9]*) ;;
-          *) echo "::error::Unexpected Rust version in toolchain.lock.json: '$toolchain'"; exit 1 ;;
+          *) echo "::error::Unexpected Rust version in chromapm.lock.json: '$toolchain'"; exit 1 ;;
         esac
         if [ "$TARGET" = 'x86_64-pc-windows-gnu' ]; then
           toolchain="${toolchain}-x86_64-pc-windows-gnu"
@@ -996,20 +996,20 @@ jobs:
         persist-credentials: false
 
     # Cache key parts that are read from the repository, never copied into this file: the pinned Rust version
-    # from toolchain.lock.json (kept as the pinned version source), and the Android SDK component versions from the
+    # from chromapm.lock.json (kept as the pinned version source), and the Android SDK component versions from the
     # `android-sdk` tool's `options.androidPackages` row of the same lock, so the native cache key changes exactly
     # when a component does.
     - name: Read the cache key parts
       id: parts
       run: |
         set -euo pipefail
-        toolchain=$(jq --raw-output '.tools.rust.version' toolchain.lock.json)
-        components=$(jq --compact-output '.tools."android-sdk".options.androidPackages' toolchain.lock.json | sha256sum | cut -c1-16)
+        toolchain=$(jq --raw-output '.tools.rust.version' chromapm.lock.json)
+        components=$(jq --compact-output '.tools."android-sdk".options.androidPackages' chromapm.lock.json | sha256sum | cut -c1-16)
         case "$toolchain" in
-          '' | null) echo '::error::Could not read the Rust version from toolchain.lock.json.'; exit 1 ;;
+          '' | null) echo '::error::Could not read the Rust version from chromapm.lock.json.'; exit 1 ;;
         esac
         if [ -z "$components" ]; then
-          echo '::error::Could not read the Android components from toolchain.lock.json.'
+          echo '::error::Could not read the Android components from chromapm.lock.json.'
           exit 1
         fi
         echo "toolchain=$toolchain" >> "$GITHUB_OUTPUT"
@@ -1054,24 +1054,24 @@ jobs:
       with:
         install-dependencies: 'false'
     - name: Install the JDK
-      # toolchain.lock.json (repository root) is the source of truth for every tool version
-      # (doc/decision/mpm-toolchain-adoption.md): `tools.java` pins temurin-21.0.12+8.0.LTS and records
+      # chromapm.lock.json (repository root) is the source of truth for every tool version
+      # (doc/decision/chromapm-adoption.md): `tools.java` pins temurin-21.0.12+8.0.LTS and records
       # the vendor archives, which this step fetches and SHA-256 checks. The vendor archive replaces
       # the setup-java action, which would need an allow-list entry.
       shell: bash
       run: |
         set -euo pipefail
-        version=$(jq --raw-output '.tools.java.version' toolchain.lock.json)
+        version=$(jq --raw-output '.tools.java.version' chromapm.lock.json)
         case "$version" in
-          '' | null) echo '::error::No Java version in toolchain.lock.json.' >&2; exit 1 ;;
+          '' | null) echo '::error::No Java version in chromapm.lock.json.' >&2; exit 1 ;;
         esac
         case "${{ runner.os }}-${{ runner.arch }}" in
           Linux-X64) platform=linux-x64 ;;
           Linux-ARM64) platform=linux-arm64 ;;
           *) echo "unsupported runner ${{ runner.os }}-${{ runner.arch }}" >&2; exit 1 ;;
         esac
-        url=$(jq --raw-output --arg platform "$platform" '.tools.java.artifacts[$platform].url' toolchain.lock.json)
-        sum=$(jq --raw-output --arg platform "$platform" '.tools.java.artifacts[$platform].sha256' toolchain.lock.json)
+        url=$(jq --raw-output --arg platform "$platform" '.tools.java.artifacts[$platform].url' chromapm.lock.json)
+        sum=$(jq --raw-output --arg platform "$platform" '.tools.java.artifacts[$platform].sha256' chromapm.lock.json)
         install_dir="$RUNNER_TEMP/$version"
         mkdir -p "$install_dir"
         curl --fail --silent --show-error --location --output "$RUNNER_TEMP/jdk.tar.gz" "$url"
@@ -1081,46 +1081,46 @@ jobs:
         echo "$install_dir/bin" >> "$GITHUB_PATH"
         "$install_dir/bin/java" -version
     # Everything this step used to install by hand (the floating `nightly` channel, cargo-binstall, cargo-ndk
-    # and cargo-about) is converged at pinned versions by the step below, `toolchain:install`. That step also
+    # and cargo-about) is converged at pinned versions by the step below, `chromapm:install`. That step also
     # adds the `rustTargets` and `rustComponents` the lock declares to a toolchain already at the locked version,
-    # which mpm-shadow does from 0.2.7-alpha.7. An older one reported this toolchain unchanged and never reached
+    # which chromapm does from 0.2.7-alpha.7. An older one reported this toolchain unchanged and never reached
     # those rows (dry run 42521054342 failed with E0463, "can't find crate for `core`").
-    - name: Install the Rust toolchain pinned in toolchain.lock.json
+    - name: Install the Rust toolchain pinned in chromapm.lock.json
       shell: bash
       run: |
         set -euo pipefail
-        toolchain=$(jq --raw-output '.tools.rust.version' toolchain.lock.json)
+        toolchain=$(jq --raw-output '.tools.rust.version' chromapm.lock.json)
         case "$toolchain" in
           nightly-????-??-?? | [0-9]*.[0-9]*.[0-9]*) ;;
-          *) echo "::error::Unexpected Rust version in toolchain.lock.json: '$toolchain'"; exit 1 ;;
+          *) echo "::error::Unexpected Rust version in chromapm.lock.json: '$toolchain'"; exit 1 ;;
         esac
         rustup toolchain install "$toolchain" --profile minimal --no-self-update
         echo "RUSTUP_TOOLCHAIN=$toolchain" >> "$GITHUB_ENV"
         rustup run "$toolchain" rustc -Vv
 
-    # `prepare:android` is a thin alias of `toolchain:install`, which converges the toolchain to
-    # toolchain.lock.json and installs the SDK components the app builds against (the `android-sdk` tool's
+    # `prepare:android` is a thin alias of `chromapm:install`, which converges the toolchain to
+    # chromapm.lock.json and installs the SDK components the app builds against (the `android-sdk` tool's
     # `options.androidPackages` row: platform 37.0, build-tools 37.0.0, NDK 29.0.13846066, platform-tools).
     # Not cached: the components download in about 25 seconds, and restoring a cache of them (1.0 GB compressed)
     # took 17 seconds (dry runs 2026-10-15), so it saved 8 seconds for a fifth of the repository's cache budget.
     - name: Install the repository tools
       uses: ./.github/actions/repo-tools-setup
       with:
-        tools: mpm-shadow
+        tools: chromapm
     - name: Provision the toolchain and the Android SDK components
       run: task-run prepare:android
 
-    # `toolchain:install` links every locked tool (cargo-about for the APK's notices, cargo-ndk for build:native)
+    # `chromapm:install` links every locked tool (cargo-about for the APK's notices, cargo-ndk for build:native)
     # into the repository's exposure directory and prints it; locally `.config/mise/conf.d/20-env.toml` puts that
     # directory first on PATH, and CI, which calls the same task through task-run, has to say it itself. Without this
     # step both tools sit in the workspace unreachable by name and their steps fail.
     - name: Put the provisioned toolchain on PATH
       run: |
         set -euo pipefail
-        echo "$(mpm-shadow bin)" >> "$GITHUB_PATH"
+        echo "$(chromapm bin)" >> "$GITHUB_PATH"
 
     # `prepare:android` installs the lock's `androidPackages` (platform 37.0, build-tools 37.0.0, NDK 29.0.13846066,
-    # platform-tools) into the toolchain's own SDK, and `toolchain:install` writes the tool environment file from the
+    # platform-tools) into the toolchain's own SDK, and `chromapm:install` writes the tool environment file from the
     # lock's `env` blocks with each relative value made absolute. Locally mise reads that file; nothing in CI does, so
     # without this step Gradle and cargo-ndk find the runner image's preinstalled SDK at its own ANDROID_HOME instead:
     # another SDK, and an NDK that is not the locked one. The JDK and Rust steps above set JAVA_HOME and
@@ -1196,11 +1196,11 @@ jobs:
       run: |
         set -euo pipefail
         sdk="${ANDROID_HOME:-$HOME/Android/Sdk}"
-        # One owner of the version: the same `options.androidPackages` row of toolchain.lock.json that
+        # One owner of the version: the same `options.androidPackages` row of chromapm.lock.json that
         # drives the SDK install and the cache key.
-        build_tools=$(jq --raw-output '.tools."android-sdk".options.androidPackages[] | select(startswith("build-tools/")) | sub("^build-tools/"; "")' toolchain.lock.json)
+        build_tools=$(jq --raw-output '.tools."android-sdk".options.androidPackages[] | select(startswith("build-tools/")) | sub("^build-tools/"; "")' chromapm.lock.json)
         if [ -z "$build_tools" ]; then
-          echo '::error::Could not read the build-tools package from toolchain.lock.json.'
+          echo '::error::Could not read the build-tools package from chromapm.lock.json.'
           exit 1
         fi
         tools="${sdk}/build-tools/${build_tools}"
@@ -1661,19 +1661,19 @@ jobs:
         fetch-depth: 1
         persist-credentials: false
 
-    # The repository pins its Rust toolchain in toolchain.lock.json (a dated nightly shared by every
+    # The repository pins its Rust toolchain in chromapm.lock.json (a dated nightly shared by every
     # package): jq reads `.tools.rust.version` there so this workflow never drifts from what developers
     # build with. The GNU job installs the GNU HOST toolchain: with the default MSVC host, build scripts
     # and proc macros would still be linked by Visual Studio's link.exe, and the job would not prove a
     # build free of Microsoft's toolchain.
-    - name: Install the Rust toolchain pinned in toolchain.lock.json
+    - name: Install the Rust toolchain pinned in chromapm.lock.json
       id: toolchain
       run: |
         set -euo pipefail
-        version=$(jq --raw-output '.tools.rust.version' toolchain.lock.json)
+        version=$(jq --raw-output '.tools.rust.version' chromapm.lock.json)
         case "$version" in
           nightly-????-??-?? | [0-9]*.[0-9]*.[0-9]*) ;;
-          *) echo "::error::Unexpected Rust version in toolchain.lock.json: '$version'"; exit 1 ;;
+          *) echo "::error::Unexpected Rust version in chromapm.lock.json: '$version'"; exit 1 ;;
         esac
         if [ "$FLAVOR" = 'gnu' ]; then
           toolchain="${version}-x86_64-pc-windows-gnu"

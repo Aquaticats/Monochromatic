@@ -3,7 +3,7 @@
 
  Rationale: the image tasks of `package/terminal/app`, `package/music-player/desktop-app` and `package/ide/app` built an
  image only when none existed, so an image kept the Zig and `cargo-about` it was built with while
- `toolchain.lock.json` moved on. Each image now carries a label holding a digest of its build arguments (and the
+ `chromapm.lock.json` moved on. Each image now carries a label holding a digest of its build arguments (and the
  identities of the local images it starts from), and a task builds again whenever the label differs from the digest of the
  arguments the task would pass now.
  */

@@ -14,7 +14,7 @@ FROM mcr.microsoft.com/playwright:v1.65.0-noble@sha256:6e3fb709361521eb27161606e
 
 RUN apt-get update && apt-get install -y unzip && rm -rf /var/lib/apt/lists/*
 
-# bun comes from the release archive `toolchain.lock.json` records for it (`.tools.bun`), fetched and checked
+# bun comes from the release archive `chromapm.lock.json` records for it (`.tools.bun`), fetched and checked
 # against the SHA-256 in that row, the way package/mutation-test/cli/runtime/Containerfile installs node and pnpm.
 # The version and the two digests restate the lock row because this file has no COPY step to read the lock from,
 # and root-build-file-toolchain.unit.test.ts fails when they stop matching it. The installer script bun.sh serves is

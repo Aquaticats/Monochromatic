@@ -290,7 +290,7 @@ fn leaves_a_dangling_link_to_another_program_alone() {
 /// Why:
 /// The path a link should name is decided by where the program sits,
 /// so the test must build the layout the toolchain's install leaves
-/// (`package/mpm-shadow/cli/src/toolchain/install_archive.rs`,
+/// (`package/chromapm/cli/src/toolchain/install_archive.rs`,
 /// `link_stable_programs`),
 /// and it hands back the program's own path,
 /// the one `env::current_exe()` would answer.

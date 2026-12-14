@@ -2,7 +2,7 @@
 //! The check that the four shadow crates carry one copy of the rule "a shadow never starts a shadow".
 //! Why:
 //! `cargo-shadow`,
-//! `mpm-shadow`,
+//! `chromapm`,
 //! `pnpm-shadow` and `search-shadow` share no dependency,
 //! so `src/shadow_identity.rs`,
 //! the files in `src/shadow_identity/` and the tests are byte-identical copies,
@@ -37,7 +37,7 @@ const COPIED_FILES: &[&str] = &[
 
 /// The other shadow crates,
 /// as folders beside this package's folder (`package/<name>/cli`).
-const OTHER_SHADOW_CRATES: &[&str] = &["cargo-shadow", "mpm-shadow", "pnpm-shadow"];
+const OTHER_SHADOW_CRATES: &[&str] = &["cargo-shadow", "chromapm", "pnpm-shadow"];
 
 #[test]
 fn every_shadow_crate_carries_the_same_copy_of_the_identity_rule() {

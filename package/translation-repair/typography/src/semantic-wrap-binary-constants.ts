@@ -11,7 +11,7 @@ export const LINT_BINARY_NAME = 'monochromatic-lint';
 
 /**
  Version of the program this package is written against; the repository's
- `toolchain.lock.json` records the same one for `"cargo:monochromatic-lint"`
+ `chromapm.lock.json` records the same one for `"cargo:monochromatic-lint"`
  (the tool plan keeps the floating request for a tool the repository
  publishes), and `semantic-wrap-binary.unit.test.ts` holds the two together.
  */

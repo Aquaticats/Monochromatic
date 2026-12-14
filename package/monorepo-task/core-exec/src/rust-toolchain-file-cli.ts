@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 
 /**
- Writes `package/linter/monochromatic-lint-closure/rust-toolchain.toml` from `toolchain.lock.json`'s `rust` row: the
+ Writes `package/linter/monochromatic-lint-closure/rust-toolchain.toml` from `chromapm.lock.json`'s `rust` row: the
  compiler the Dylint library `rust/avoidable-closure` is built with, and the name its driver is filed under.
 
- The generator is one command, `mise run toolchain:rust-toolchain-file`, which `toolchain:update:daily` runs in the same
+ The generator is one command, `mise run chromapm:rust-toolchain-file`, which `chromapm:update:daily` runs in the same
  commit as the lock move. The control that fails when the two disagree is
  `rust-toolchain-file.unit.test.ts`; this program writes, and never decides whether the result is right.
 
  @example
  ```bash
- mise run toolchain:rust-toolchain-file
+ mise run chromapm:rust-toolchain-file
  ```
  */
 
@@ -76,7 +76,7 @@ async function writeToolchainFile({
 /**
  The lock's whole text.
  */
-const lockText = await readFile(join(repository, 'toolchain.lock.json',), 'utf8',);
+const lockText = await readFile(join(repository, 'chromapm.lock.json',), 'utf8',);
 
 /**
  The dated nightly the lock installs, which the file names.
@@ -91,4 +91,4 @@ const outcome = await writeToolchainFile({
   text: rustToolchainFileText({ channel, },),
 },);
 
-console.log(`toolchain:rust-toolchain-file: ${outcome} ${RUST_TOOLCHAIN_FILE_PATH} (channel ${channel})`,);
+console.log(`chromapm:rust-toolchain-file: ${outcome} ${RUST_TOOLCHAIN_FILE_PATH} (channel ${channel})`,);

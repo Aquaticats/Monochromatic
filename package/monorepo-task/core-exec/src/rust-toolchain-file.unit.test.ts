@@ -1,8 +1,8 @@
 /**
- Checks the Dylint library's generated toolchain file against `toolchain.lock.json`: the two agree, and the check fails
+ Checks the Dylint library's generated toolchain file against `chromapm.lock.json`: the two agree, and the check fails
  when they stop agreeing.
 
- Why a check and not only a generator: the lock moves every night (`toolchain:update:daily`), and a file that fell behind
+ Why a check and not only a generator: the lock moves every night (`chromapm:update:daily`), and a file that fell behind
  leaves `cargo dylint` building the library with a compiler that has no `rustc-dev`, which reads as a run that checks
  nothing. The cases below are the ways that can happen: an older channel, an absent file, and a lock row that stops
  installing a component the file names.
@@ -37,7 +37,7 @@ const repositoryRoot = fileURLToPath(new URL('../../../../', import.meta.url,),)
 /**
  The lock every tool version comes from.
  */
-const lockText = await readFile(join(repositoryRoot, 'toolchain.lock.json',), 'utf8',);
+const lockText = await readFile(join(repositoryRoot, 'chromapm.lock.json',), 'utf8',);
 
 /**
  The committed toolchain file, or `null` when it is not there.
@@ -72,7 +72,7 @@ await describe({
       },
     },),
     it({
-      name: 'names the dated nightly `toolchain.lock.json` installs, so the driver\'s name and the linter\'s compiler '
+      name: 'names the dated nightly `chromapm.lock.json` installs, so the driver\'s name and the linter\'s compiler '
         + 'probe agree without anyone exporting a toolchain',
       fn: function namesTheLockedChannel() {
         expect(lockedChannel,).toMatch(/^nightly-\d{4}-\d{2}-\d{2}$/u,);
@@ -115,7 +115,7 @@ await describe({
         const drift = rustToolchainFileDrift({ lockText, fileText: stale, },);
         expect(drift,).not.toBe(null,);
         expect(drift,).toContain(lockedChannel,);
-        expect(drift,).toContain('mise run toolchain:rust-toolchain-file',);
+        expect(drift,).toContain('mise run chromapm:rust-toolchain-file',);
       },
     },),
     it({

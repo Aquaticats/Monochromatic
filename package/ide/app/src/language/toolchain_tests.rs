@@ -81,16 +81,16 @@ impl Runner for Double {
 }
 
 /// A disposable worktree:
-///  `root` with a plan file and an installed `mpm-shadow` link in it.
+///  `root` with a plan file and an installed `chromapm` link in it.
 fn worktree(root: &Path) -> PathBuf {
     let program = root.join(PROGRAM);
     fs::create_dir_all(program.parent().expect("parent")).expect("directory");
-    fs::write(&program, "fixture mpm-shadow\n").expect("program");
+    fs::write(&program, "fixture chromapm\n").expect("program");
     fs::write(root.join(PLAN_FILE), "{}\n").expect("plan");
     return root.to_path_buf();
 }
 
-/// The pinned answer of `doc/planning/mpm-toolchain-migration.md`.
+/// The pinned answer of `doc/planning/chromapm-toolchain-migration.md`.
 fn answer(
     dirs: &[&str],
     bins: &[(&str, &str)],
@@ -174,7 +174,7 @@ fn a_project_in_a_toolchain_worktree_gets_the_directories_the_lookup_prints() {
 }
 
 #[test]
-fn the_lookup_is_only_the_worktrees_mpm_shadow_asked_for_its_bin_document() {
+fn the_lookup_is_only_the_worktrees_chromapm_asked_for_its_bin_document() {
     let base = crate::test_scratch::scratch().expect("directory");
     let root = worktree(base.path());
     let (state, seen) = resolve(&root, done(&answer(&[], &[]), ""));
@@ -268,7 +268,7 @@ fn an_answer_of_another_shape_fails_instead_of_guessing() {
 fn a_failed_run_quotes_the_lookup() {
     let base = crate::test_scratch::scratch().expect("directory");
     let root = worktree(base.path());
-    let stderr = "mpm-shadow: toolchain.lock.json is unreadable
+    let stderr = "chromapm: chromapm.lock.json is unreadable
 ";
     let (state, _) = resolve(&root, exited(stderr));
     let ToolchainState::Failed(Failed {
@@ -278,7 +278,7 @@ fn a_failed_run_quotes_the_lookup() {
         panic!("not failed: {state:?}");
     };
     assert!(
-        message.contains("toolchain.lock.json is unreadable"),
+        message.contains("chromapm.lock.json is unreadable"),
         "{message}"
     );
 }
@@ -294,7 +294,7 @@ fn a_failure_without_a_message_still_says_what_ended() {
     assert!(
         failed
             .message
-            .contains("`mpm-shadow bin --json` ended with exit status: 1"),
+            .contains("`chromapm bin --json` ended with exit status: 1"),
         "{}",
         failed.message
     );
@@ -311,7 +311,7 @@ fn a_run_that_timed_out_or_could_not_start_fails_and_a_refused_sandbox_does_not(
     };
     assert_eq!(
         failed.message,
-        "`mpm-shadow bin --json` did not finish within 10 s and was stopped"
+        "`chromapm bin --json` did not finish within 10 s and was stopped"
     );
     let (refused, seen) = resolve(
         &root,
@@ -345,7 +345,7 @@ fn a_worktree_without_the_installed_program_fails_with_the_install_remedy_and_ru
     assert!(state.serves_project());
     assert!(seen.is_empty(), "the lookup ran without a program");
     let remedy = state.advisory(base.path()).join("\n");
-    assert!(remedy.contains("mise run toolchain:install"), "{remedy}");
+    assert!(remedy.contains("mise run chromapm:install"), "{remedy}");
 }
 
 #[test]
