@@ -541,7 +541,8 @@ fn fetching_names(
 #[path = "../../../chromapm/cli/src/toolchain/verb_grammar.rs"]
 mod command_line;
 
-/// Read the commands and aliases Clap registers, including names declared by helper functions.
+/// Read the commands and aliases Clap registers,
+/// including names declared by helper functions.
 fn grammar_verbs() -> Grammar {
     return command_line::build_command()
         .get_subcommands()

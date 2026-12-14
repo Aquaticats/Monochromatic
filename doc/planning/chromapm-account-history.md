@@ -32,14 +32,14 @@ this repository switches its installed program and its settings file when it ins
 This record keeps the names of its time.
 
 Status:
- implementation plan for the machine-global slice of
- [`doc/decision/chromapm-adoption.md`](../decision/chromapm-adoption.md),
- requested by the maintainer 2026-10-28
- (`Migrate my global toolchain management off mise to mpm.run too`).
- Read that decision and
- [`doc/planning/previous-tool-manager-toolchain-migration.md`](previous-tool-manager-toolchain-migration.md)
- first;
- this file carries only what the global scope adds or changes.
+implementation plan for the machine-global slice of
+[`doc/decision/chromapm-adoption.md`](../decision/chromapm-adoption.md),
+requested by the maintainer 2026-10-28
+(`Migrate my global toolchain management off mise to mpm.run too`).
+Read that decision and
+[`doc/planning/previous-tool-manager-toolchain-migration.md`](previous-tool-manager-toolchain-migration.md)
+first;
+this file carries only what the global scope adds or changes.
 
 ## What moves and what stays
 
@@ -65,9 +65,9 @@ Stays with Mise:
  it manages no tools.
 
 There is no global `mise.lock`;
- the locked versions are the ones the Mise installs recorded
- (the `mise ls` active rows of the declarations),
- carried into `toolchain.lock.json` at seeding time.
+the locked versions are the ones the Mise installs recorded
+(the `mise ls` active rows of the declarations),
+carried into `toolchain.lock.json` at seeding time.
 
 ## Placement decisions (maintainer 2026-10-28)
 
@@ -272,16 +272,16 @@ each replacing something the old config expressed in Mise option syntax:
  as well as the worktree-relative spelling.
 
 Exposure names must be unique across one plan;
- the global plan declares `rustup` only on the `rustup` entry.
+the global plan declares `rustup` only on the `rustup` entry.
 
 ## Update resolution
 
 Existing resolvers cover npm,
- crates.io,
- PyPI,
- GitHub releases,
- and the node SHASUMS files.
- New resolution families:
+crates.io,
+PyPI,
+GitHub releases,
+and the node SHASUMS files.
+New resolution families:
 
 - `go` runtime:
  `https://go.dev/dl/?mode=json` latest linux-amd64 release.
@@ -294,9 +294,9 @@ Existing resolvers cover npm,
  (the nightly-date resolver's sibling).
 
 npm policy is unchanged:
- the registry `latest` dist-tag wins,
- so a publisher rollback can move a tool down in the update diff;
- `npm:@deepseek-ai/dsh` follows its declared `next` tag.
+the registry `latest` dist-tag wins,
+so a publisher rollback can move a tool down in the update diff;
+`npm:@deepseek-ai/dsh` follows its declared `next` tag.
 
 ## Cutover
 

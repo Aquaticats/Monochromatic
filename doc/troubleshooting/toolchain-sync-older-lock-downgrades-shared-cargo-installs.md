@@ -84,24 +84,24 @@ move the config modules into a config folder).
     "By default,
     binaries are installed to the global location `$CARGO_HOME/bin`".
 3.
- At 23:53:45 to 23:54:08 the translation session's worktree setup script (`finish-setup.ts`) ran a sync in
-    `/var/home/user/worktrees/tr-g245`,
-    whose `toolchain.lock.json` pins `monochromatic-git-policy-cli` 0.4.0 (main pins 0.4.4).
-    Measured afterwards:
-    `/home/user/.cargo/bin/cli-git-native` ctime 23:54:02,
-    `cargo-dylint` 23:53:45,
-    `dylint-link` 23:53:56,
-    `~/.cargo/.crates.toml` rewritten at 23:54:02 and listing
-    `monochromatic-git-policy-cli 0.4.0`,
-    `cargo-dylint 6.3.0` and `dylint-link 6.3.0`,
-    and `tr-g245/.cache/cli-git-bin/git` relinked at 23:54:08.
-    The binary's mtime read 2026-10-29 12:45:57,
-    the 0.4.0 archive's time,
-    which is why mtime alone made the file look untouched;
-    ctime showed the replacement.
+At 23:53:45 to 23:54:08 the translation session's worktree setup script (`finish-setup.ts`) ran a sync in
+`/var/home/user/worktrees/tr-g245`,
+whose `toolchain.lock.json` pins `monochromatic-git-policy-cli` 0.4.0 (main pins 0.4.4).
+Measured afterwards:
+`/home/user/.cargo/bin/cli-git-native` ctime 23:54:02,
+`cargo-dylint` 23:53:45,
+`dylint-link` 23:53:56,
+`~/.cargo/.crates.toml` rewritten at 23:54:02 and listing
+`monochromatic-git-policy-cli 0.4.0`,
+`cargo-dylint 6.3.0` and `dylint-link 6.3.0`,
+and `tr-g245/.cache/cli-git-bin/git` relinked at 23:54:08.
+The binary's mtime read 2026-10-29 12:45:57,
+the 0.4.0 archive's time,
+which is why mtime alone made the file look untouched;
+ctime showed the replacement.
 4.
- Wrapper 0.4.0 predates the `rulesFile` array,
-    so it rejects main's configuration before any policy runs.
+Wrapper 0.4.0 predates the `rulesFile` array,
+so it rejects main's configuration before any policy runs.
 
 The sync already knows it is replacing a shared install and says so,
 `package/file-enforcer/core/src/toolchain/sync.ts:143-144`:

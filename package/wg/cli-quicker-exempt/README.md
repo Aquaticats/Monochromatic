@@ -6,15 +6,15 @@ Marks sockets from selected cgroups so policy routing can keep application traff
 
 `wg-quicker` installs a dedicated bypass table and an `ip rule` matching an exemption mark.
 This loader applies that mark to sockets created in Ghostty,
- Steam,
- Helium,
- Pale Moon,
- Firefox release,
- Firefox Nightly,
- ChatGPT,
- Interpreter,
- Qure,
- and OdyTTY cgroups without enumerating their destination IPs.
+Steam,
+Helium,
+Pale Moon,
+Firefox release,
+Firefox Nightly,
+ChatGPT,
+Interpreter,
+Qure,
+and OdyTTY cgroups without enumerating their destination IPs.
 
 It also moves update traffic out of the tunnel by process,
 and covers Pi,
@@ -25,7 +25,7 @@ See [Update traffic policy](#update-traffic-policy).
 ## How it works
 
 For each cgroup,
- the Rust loader:
+the Rust loader:
 
 1. creates a one-entry `BPF_MAP_TYPE_ARRAY` containing the socket mark;
 2. loads `BPF_PROG_TYPE_CGROUP_SOCK_ADDR` programs for TCP connect and UDP sendmsg,
@@ -54,16 +54,16 @@ wg-quicker-exempt detach <cgroup-dir>...
 ```
 
 List Ghostty,
- Steam,
- Helium,
- Pale Moon,
- Firefox release,
- Firefox Nightly,
- ChatGPT,
- Interpreter,
- Qure,
- OdyTTY
- and `pi-<name>.service` targets without attaching:
+Steam,
+Helium,
+Pale Moon,
+Firefox release,
+Firefox Nightly,
+ChatGPT,
+Interpreter,
+Qure,
+OdyTTY
+and `pi-<name>.service` targets without attaching:
 
 ```sh
 wg-quicker-exempt list-targets <uid>
@@ -85,8 +85,8 @@ wg-quicker-exempt attach 100 \
 ```
 
 Root or equivalent BPF,
- network-administration,
- and cgroup attach capabilities are required.
+network-administration,
+and cgroup attach capabilities are required.
 
 ## Update traffic policy
 
@@ -120,7 +120,8 @@ the update-host list is enforced by `wg-quicker`'s route watcher
   `outdated`,
   their `:global` forms,
   and the aliases `bootstrap` and `prepare:android`),
-  `chromapm add`, `install` and `i`,
+  `chromapm add`,
+  `install` and `i`,
   `update` with or without `-g`,
   pnpm's own aliases `up` and `upgrade` of `update`,
   `outdated`,
@@ -1052,13 +1053,13 @@ because dropping to another user needs root.
 
 Canonical cgroup path bytes are encoded as chunked hexadecimal path components.
 This mapping is injective and avoids dots,
- which bpffs reserves for future extensions.
+which bpffs reserves for future extensions.
 It also avoids collisions from replacing slashes with a delimiter.
 
 A new four-link set is created under the tool's staging directory.
 First attach renames the completed staging directory into place.
 Replacement uses `renameat2(RENAME_EXCHANGE)`,
- then removes only the four old link pins.
+then removes only the four old link pins.
 A failed attach removes partial new pins and leaves the prior complete set active.
 
 Attach and detach hold `/run/wg-quicker-exempt.lock` through the full lifecycle mutation.
@@ -1085,8 +1086,8 @@ so a stream that never sends a newline cannot fill memory either.
 because a child that speaks in time proves nothing about the one that never speaks.
 A candidate creates all links before the parent writes transition state and sends `COMMIT`.
 The child records a commit marker,
- the parent validates and stops the prior holder,
- then finalizes active state.
+the parent validates and stops the prior holder,
+then finalizes active state.
 Recovery retains the prior holder if an uncommitted candidate died
 and adopts a live committed candidate after interruption.
 
@@ -1102,10 +1103,10 @@ and the bounded wait that follows covers the group as well.
 `keeper_process_tests.rs` runs a session leader with a child of its own and proves the group is empty afterwards,
 which fails when only the leader is signalled.
 Detach checks PID,
- process start time,
- full command,
- mark,
- and canonical cgroup before sending `SIGTERM`.
+process start time,
+full command,
+mark,
+and canonical cgroup before sending `SIGTERM`.
 
 ## Platform support
 
@@ -1114,33 +1115,33 @@ A compile-time error rejects big-endian targets rather than producing incorrectl
 
 The raw ABI has compile-time size and offset assertions for every `bpf_attr` arm used by the loader.
 The instruction tests verify stack-store width and offset,
- null lookup control flow,
- helper ID,
- and helper-result verdicts.
+null lookup control flow,
+helper ID,
+and helper-result verdicts.
 
 ## Linux 7.1 SELinux regression
 
 Kernel `7.1.3-ogc5.1.fc44.x86_64` was observed returning `EINVAL` from `BPF_OBJ_PIN` after map creation,
- program load,
- and link
+program load,
+and link
 creation all succeeded.
 The same failure affected maps,
- programs,
- and links at root and nested bpffs paths.
+programs,
+and links at root and nested bpffs paths.
 
 Upstream commit `28254722a459938d97150d3b0712b81e06d0645e` moves the SELinux `SBLABEL_MNT` check before
 inode security-state initialization.
 Kernel `7.2.0-ogc6.1.fc44.x86_64` was observed pinning all four links successfully.
 The loader reports the affected regression commit when `BPF_OBJ_PIN` returns `EINVAL`,
- then automatically uses its
+then automatically uses its
 crash-recoverable descriptor keeper.
 See [`doc/troubleshooting/linux-bpffs-selinux-object-pin-einval.md`](../../../doc/troubleshooting/linux-bpffs-selinux-object-pin-einval.md).
 
 ## Verification
 
 Run unprivileged unit,
- build,
- and lint checks:
+build,
+and lint checks:
 
 ```sh
 mise run //package/wg/cli-quicker-exempt:buildAndTest
@@ -1148,16 +1149,16 @@ mise run //package/wg/cli-quicker-exempt:buildAndTest
 
 Privileged ignored tests use disposable cgroups.
 They cover all four protocols,
- process-exit persistence,
- repeated attach,
- exact detach,
- partial-link rollback,
- failed
+process-exit persistence,
+repeated attach,
+exact detach,
+partial-link rollback,
+failed
 candidate replacement,
- pre-transition parent death,
- committed and uncommitted transition recovery,
- removed cgroups,
- and wrong-owner cleanup retention.
+pre-transition parent death,
+committed and uncommitted transition recovery,
+removed cgroups,
+and wrong-owner cleanup retention.
 Fallback-specific debug functional tests inject same typed `BPF_OBJ_PIN EINVAL` boundary,
 so every kernel exercises descriptor-keeper behavior deterministically.
 Separate public-CLI lifecycle coverage uses current kernel's native pin path.

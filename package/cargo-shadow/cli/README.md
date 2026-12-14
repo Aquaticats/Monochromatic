@@ -8,10 +8,10 @@ that keeps every `Cargo.lock` satisfying its manifests under the trust policy in
 It also holds the repository's Rust catalog tools (`install`,
 `update`),
 which used to be the TypeScript package
- `package/dependency-catalog/cli-rust-update`.
+`package/dependency-catalog/cli-rust-update`.
 Design and decisions:
 [`doc/decision/rust-dependency-catalog.md`](../../../doc/decision/rust-dependency-catalog.md),
- [`doc/planning/cargo-shadow-update.md`](../../../doc/planning/cargo-shadow-update.md).
+[`doc/planning/cargo-shadow-update.md`](../../../doc/planning/cargo-shadow-update.md).
 
 ## The C library the Linux archive needs
 
@@ -39,11 +39,11 @@ through cargo's own resolver,
 past the release-age and trust policy.
 pnpm solves the same problem with `verifyDepsBeforeRun: install` (its default):
 "Automatically runs install if `node_modules` is not up to date"
- ([pnpm settings][pnpm-build],
+([pnpm settings][pnpm-build],
 read 2026-11-03),
 and with `frozenLockfile`,
 which defaults to true in CI when a lockfile is present
- ([pnpm settings][pnpm-store],
+([pnpm settings][pnpm-store],
 read 2026-11-03).
 The shadow does both for `Cargo.lock`.
 
@@ -127,7 +127,7 @@ one of the nine files this crate carries byte for byte with the other two shadow
 ## What the shadow does before cargo
 
 For a command that resolves dependencies it runs the install step for the Cargo workspace that holds the working directory
- (`-C <dir>` and `--manifest-path` move that place),
+(`-C <dir>` and `--manifest-path` move that place),
 and then runs the real cargo with the arguments as typed.
 The step edits no argument of its own accord;
 the one place the shadow adds an option to your command is the `--locked` described below for an operational failure.
@@ -248,7 +248,8 @@ so it resolves nothing when nothing changed.
 After a pass,
 the step saves a SHA-256 digest and file identity for the lock and each workspace manifest
 (members and path dependencies) in `.cache/cargo-shadow/stamps/`.
-An in-place rewrite can retain the same timestamps, inode and size on ZFS.
+An in-place rewrite can retain the same timestamps,
+inode and size on ZFS.
 Reading the bytes catches that edit without starting Cargo.
 The first run after an upgrade rechecks a stamp that lacks digests.
 That stamp certifies one thing:
@@ -256,7 +257,7 @@ the lockfile satisfies its manifests.
 It says nothing about the policy,
 so a call takes the fast path only when the stamp is fresh and the policy check of the same mode,
 the same settings and the same base revision has passed for this exact lockfile text
- (a remembered pass under `.cache/cargo-shadow/verified/`).
+(a remembered pass under `.cache/cargo-shadow/verified/`).
 Otherwise the policy check runs again and only the staleness check (a cargo call) is skipped.
 A missing stamp,
 an unreadable file or any difference runs the authoritative check again.
@@ -504,7 +505,7 @@ never block:
 `remove` (`rm`).
 After a successful run the shadow reads the nearest `Cargo.toml` (or the `--manifest-path` one) and warns on standard error about each dependency that is not `workspace = true`,
 `path` or `git`,
- the way `pnpm-shadow` warns about specifiers that are not `catalog:`.
+the way `pnpm-shadow` warns about specifiers that are not `catalog:`.
 The warning names `mise run sync:files`,
 which adopts the literal into `rust-catalog.toml`.
 
@@ -551,7 +552,7 @@ the way `pnpm-shadow` does.
 The owner's rule (2026-11-03):
 `cargo update` under the shadow behaves like `pnpm update`,
 pnpm's own policy-aware command
- ([pnpm update][pnpm-update],
+([pnpm update][pnpm-update],
 [pnpm install][pnpm-install],
 read 2026-11-03);
 cargo's resolver never chooses freely.
@@ -690,11 +691,11 @@ There is no `--reconcile` and no `verify` command,
 because pnpm has neither.
 pnpm 12.16.1 checks every entry already in the lockfile against `minimumReleaseAge` and `trustPolicy` whenever it installs,
 frozen or not,
- unless `trustLockfile` is set,
+unless `trustLockfile` is set,
 and remembers a passing lockfile by its hash
- (`pnpm11/installing/deps-installer/src/install/mutateModules.ts:314-343`,
+(`pnpm11/installing/deps-installer/src/install/mutateModules.ts:314-343`,
 `verifyLockfileResolutionsCache.ts`;
- [pnpm dependency resolution settings][pnpm-resolution]).
+[pnpm dependency resolution settings][pnpm-resolution]).
 `cargo-shadow install --frozen-lockfile` follows both settings of `trustLockfile`,
 which `rust-catalog.toml` carries with pnpm's name (default false):
 
@@ -764,7 +765,7 @@ resolves without the cutoff and then holds every crate that is not exempt to it,
 setting its young releases aside or refusing.
 After a floor raise the order is the pnpm one:
 edit the catalog (`cargo-shadow update` and `mise run catalog:tighten`),
- render the manifests (`mise run sync:files`),
+render the manifests (`mise run sync:files`),
 then any cargo command,
 or `cargo-shadow install`,
 makes the lockfiles satisfy them.
@@ -4579,7 +4580,7 @@ in the mise environment on a development machine.
 Containers do not have it:
 the podman builds of `package/ide/app`,
 `package/music-player/desktop-app` (and its Alpine and Windows GNU variants) and `package/terminal/app` run the image's own cargo,
- so a lockfile is not checked there and a stale one would be rewritten by cargo.
+so a lockfile is not checked there and a stale one would be rewritten by cargo.
 Run a cargo command on the host first,
 or `cargo-shadow install`,
 before building in a container.
@@ -5124,7 +5125,7 @@ mise run //package/cargo-shadow/cli:test || [ $? -eq 69 ]
 The repository's root `test` task does not accept it:
 its package fanout names every package whose task ended non-zero as a failed package
 (`mise.toml`,
-  the `test:packages` task),
+the `test:packages` task),
 so on a host without a user manager a root run names `//package/cargo-shadow/cli:test` as failed,
 where before it passed with the tests that need a scope never executed.
 

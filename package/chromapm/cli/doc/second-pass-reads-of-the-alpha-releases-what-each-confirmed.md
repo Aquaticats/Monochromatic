@@ -31,8 +31,10 @@ Neither musl executable required a dynamic loader.
 
 The release rehearsal passed 1,475 active Rust tests including the focused rerun.
 The lock transition preserved 67 project rows and 59 account rows before selected updates.
-The current installer reads a single lock, writes a single completion marker and uses
-`pnpm` and `uv` in the plan, lock and manager records.
+The current installer reads a single lock,
+writes a single completion marker and uses
+`pnpm` and `uv` in the plan,
+lock and manager records.
 The preceding release's coexistence experiment below is historical.
 Upgrade the whole set of worktrees before enabling cleanup with the new installation.
 
@@ -867,24 +869,24 @@ Each line below was an `eprintln!` in `0.2.7-alpha.20`
 (line numbers are the release's),
 and each now goes through `notices::say`:
 
-  `src/toolchain/runner.rs:339-341`,
-  `say_on_standard_error`:
-  the wait line.
-  It ended an install in the two stream states above.
-  The line numbers name that release;
-  after the split of 2026-11-30 by commit `48aa903362`,
-  the writer lives in `waiting_for_a_program.rs` of that folder.
-  `src/toolchain/commands/what_every_verb_prints.rs:112`,
-  `warn_older_locks`:
-  the older-lock warning that `install --lockfile-only`,
-  `update`,
-  `outdated`
-  and `bin` print and then succeed.
-  Measured at the user boundary on a machine-global scope whose lock pins
-  `0.2.7-alpha.19` while `0.2.7-alpha.20` is installed:
-  `bin --global` on alpha.20 wrote its 215 bytes of JSON on standard output,
-  then met `ENOSPC` on the warning and ended `SIGABRT`;
-  this branch's build exits 0 with the same JSON and no warning.
+`src/toolchain/runner.rs:339-341`,
+`say_on_standard_error`:
+the wait line.
+It ended an install in the two stream states above.
+The line numbers name that release;
+after the split of 2026-11-30 by commit `48aa903362`,
+the writer lives in `waiting_for_a_program.rs` of that folder.
+`src/toolchain/commands/what_every_verb_prints.rs:112`,
+`warn_older_locks`:
+the older-lock warning that `install --lockfile-only`,
+`update`,
+`outdated`
+and `bin` print and then succeed.
+Measured at the user boundary on a machine-global scope whose lock pins
+`0.2.7-alpha.19` while `0.2.7-alpha.20` is installed:
+`bin --global` on alpha.20 wrote its 215 bytes of JSON on standard output,
+then met `ENOSPC` on the warning and ended `SIGABRT`;
+this branch's build exits 0 with the same JSON and no warning.
 - `src/toolchain/archive_staging.rs:493`:
   the warning that a policy refused the one-exchange publish,
   after which the install goes on in two renames and succeeds.
@@ -959,25 +961,25 @@ The release's behaviour is right and the record named the wrong commands.
 Measured on 2026-11-28T06:46:53-05:00 with the released `0.2.7-alpha.20`,
 on a fixture whose plan and lock declare one `rust` row:
 
-  a bin of 160 bytes:
-  `install --lockfile-only`,
-  `install --frozen-lockfile`,
-  `list`,
-  `update`,
-  `outdated` and `bin` exit 0;
-  `verify-archive` exits 2 for an absent artifact,
-  which is its own refusal.
-  a bin of 161 bytes:
-  `install --lockfile-only`,
-  `install --frozen-lockfile`,
-  `list`,
-  `update`,
-  `outdated` and `verify-archive` exit 2 with the plan
-  refusal and nothing on standard output;
-  `bin` exits 0 and prints the exposure folder,
-  and `prune --toolchain --dry-run` fails on the fixture's absent `.git`
-  rather than on the plan,
-  so neither of those two reads the plan.
+a bin of 160 bytes:
+`install --lockfile-only`,
+`install --frozen-lockfile`,
+`list`,
+`update`,
+`outdated` and `bin` exit 0;
+`verify-archive` exits 2 for an absent artifact,
+which is its own refusal.
+a bin of 161 bytes:
+`install --lockfile-only`,
+`install --frozen-lockfile`,
+`list`,
+`update`,
+`outdated` and `verify-archive` exit 2 with the plan
+refusal and nothing on standard output;
+`bin` exits 0 and prints the exposure folder,
+and `prune --toolchain --dry-run` fails on the fixture's absent `.git`
+rather than on the plan,
+so neither of those two reads the plan.
 
 The record's L-4 section said `list`,
 `update`,
@@ -1466,30 +1468,30 @@ Every other report of the release was measured the same day on a fixture of the
 repository's own plan and lock,
 with standard output `/dev/full` and with a file as the control arm:
 
-  `bin`:
-  134 on the release,
-  0 on this build;
-  a file:
-  0 on both.
-  `bin --json`:
-  134 on the release,
-  0 on this build;
-  a file:
-  0 on both.
-  `list` with drift:
-  134 on the release,
-  1 on this build;
-  a file:
-  1 on both,
-  so the drift verdict is the command's own again.
-  `prune`:
-  134 on the release,
-  0 on this build;
-  a file:
-  0 on both.
-  `--version`:
-  0 on both,
-  because clap's writer already dropped the answer.
+`bin`:
+134 on the release,
+0 on this build;
+a file:
+0 on both.
+`bin --json`:
+134 on the release,
+0 on this build;
+a file:
+0 on both.
+`list` with drift:
+134 on the release,
+1 on this build;
+a file:
+1 on both,
+so the drift verdict is the command's own again.
+`prune`:
+134 on the release,
+0 on this build;
+a file:
+0 on both.
+`--version`:
+0 on both,
+because clap's writer already dropped the answer.
 
 Changed:
 `src/notices.rs` is the one writer of a report,
@@ -1625,7 +1627,7 @@ and one more that no control covered.
 Each now has a control that goes red under it,
 and each red was run:
 
-  a deleted `left.sort()`:
+a deleted `left.sort()`:
 the rebuild now reads the folder's entries through
 `in_the_order_it_is_read`,
 which a test build can set to name order or its reverse,
@@ -1633,11 +1635,11 @@ and `a_sync_names_each_kept_temporary_link_once_in_name_order_after_the_removals
 plants the reverse.
 With the sort deleted it fails:
 `the kept lines come in name order, whichever order the directory listed the names in`.
-  a reserve narrowed to this machine's 70-byte suffix:
+a reserve narrowed to this machine's 70-byte suffix:
 `the_reserve_is_the_widest_temporary_name_a_run_can_write` derives the widest
 name from each field's type and from the kernel's own boot identifier.
 With the reserve at 70 it fails with `left: 70` against `right: 95`.
-  a name limit of 255 bytes written in place of `statvfs`:
+a name limit of 255 bytes written in place of `statvfs`:
 `the_name_limit_comes_from_the_file_system_and_not_from_a_number_written_here`
 plants 143 bytes (the limit `README.md` names for eCryptfs)
 and refuses one byte past it.
@@ -1645,8 +1647,8 @@ With 255 written in place of the file system's answer it fails with
 `one byte past the planted limit is refused`.
 The plant had to move behind the question first:
 its first shape answered before `statvfs` was asked,
-  and the hard-coded 255 passed.
-  a bound of 600 ms passed at `ProcessRunner::run`:
+and the hard-coded 255 passed.
+a bound of 600 ms passed at `ProcessRunner::run`:
 `the_shipped_runner_is_silent_for_a_program_that_answers_inside_the_bound`
 starts the shipped runner on a fixture whose answer takes about a second,
 and reads its standard error.
@@ -1655,9 +1657,9 @@ With `Duration::from_millis(600)` at that call it fails with
 while `the_shipped_runner_names_a_program_whose_answer_passes_the_bound` stays
 green,
 which is the read's point.
-  a `say` that panicked on every kind but `ENOSPC` and `EPIPE`:
+a `say` that panicked on every kind but `ENOSPC` and `EPIPE`:
 the seven error numbers above.
-  a failed rebuild that dropped the kept names it reached:
+a failed rebuild that dropped the kept names it reached:
 `a_run_that_fails_a_removal_still_names_the_temporary_link_it_kept` plants a kept
 name and an orphan whose removal the kernel refuses,
 with the folder in name order so the kept name is judged first.

@@ -1,9 +1,9 @@
 # @monochromatic-dev/monorepo-task-core-exec
 
 CLI utilities for mise task orchestration:
- a command executor with `allowFailure` support,
+a command executor with `allowFailure` support,
 a file append helper,
- a make-style dependency checker,
+a make-style dependency checker,
 a `tsc` wrapper that filters `node_modules` diagnostics,
 an `oxlint` wrapper that augments diagnostics while preserving every finding and exit status,
 the pull-or-build step for the Playwright container image,
@@ -83,7 +83,7 @@ mise run buildAndTest -- package/monorepo-task/core-exec/src/build-and-test.unit
 
 Wraps command execution to work around task runner limitations where tasks with
 `allowFailure: true` can't be dependencies.
- Controls exit codes while preserving all output and errors.
+Controls exit codes while preserving all output and errors.
 
 ```sh
 # Exit with the command's exit code
@@ -110,7 +110,7 @@ The `--` separator is required to distinguish script flags from command argument
 ### task-append
 
 Appends text lines to a file.
- Validates that the target file exists and has write permissions before appending.
+Validates that the target file exists and has write permissions before appending.
 
 ```sh
 # Append a single line
@@ -127,18 +127,18 @@ task-append "new line" -t output.md
 
 Make-style dependency checker that replaces mise's built-in `depends`.
 Runs the command only when dependencies are stale,
- and collapses command output
+and collapses command output
 (hidden on success,
- shown on failure).
+shown on failure).
 
 Both `-s` and `-o` accept file globs or `sh:` prefixed shell commands.
 `sh:` commands must output a parseable timestamp on stdout
 (`Infinity`,
- `-Infinity`,
- unix epoch,
- or ISO 8601).
+`-Infinity`,
+unix epoch,
+or ISO 8601).
 Non-zero exit codes are errors,
- not silent staleness signals.
+not silent staleness signals.
 
 Nothing waits forever.
 Every `sh:` item and `sh:` time strategy is ended after `--query-timeout-seconds` (default 60),
@@ -146,7 +146,7 @@ and the command after `--` is ended after `--command-timeout-seconds` (default 3
 a provisional value).
 Both accept fractions of a second.
 An ended child is a failure with exit code 1,
- and the message names the bound and the option that changes it.
+and the message names the bound and the option that changes it.
 The child runs in its own process group and the whole group is killed,
 so a pipeline leaves no member behind.
 The glob reads of `-s` and `-o` run inside task-depends itself and have no bound of their own.
@@ -181,27 +181,27 @@ filters out diagnostics originating from `node_modules/` paths.
 
 **Incremental cache cleanup.
 ** The shared tsconfig sets `composite: true`,
- which implies `incremental: true`.
+which implies `incremental: true`.
 This is intentional;
- `composite` provides valuable constraints
+`composite` provides valuable constraints
 (rootDir defaults to the tsconfig directory,
- all source files must be matched by `include`,
+all source files must be matched by `include`,
 and `declaration` defaults to true).
 However,
- tsc's `--build` mode has a cache invalidation bug
+tsc's `--build` mode has a cache invalidation bug
 ([#2666](https://github.com/nicolo-ribaudo/tc39-proposal-structs/issues/2666))
 where stale `.tsbuildinfo` files cause false negatives after dependency updates.
 To work around this,
- `task-tsc` deletes all `dist/**/*.tsbuildinfo` files
+`task-tsc` deletes all `dist/**/*.tsbuildinfo` files
 before each invocation,
- forcing a clean check every time.
+forcing a clean check every time.
 
 **`node_modules` diagnostic filtering.
 ** JSR packages ship `.ts` source files instead of `.d.ts` declarations.
 TypeScript's resolver prefers `.ts` siblings over `.js` exports,
 and `skipLibCheck` only covers `.d.ts` files.
 This causes `tsc --build` to type-check JSR package source under the consumer's tsconfig,
- producing false positives
+producing false positives
 (e.g. `noUncheckedIndexedAccess` violations in `@jsr/zod__zod`).
 The wrapper drops diagnostic lines whose file path contains `/node_modules/`
 along with their continuation lines (indented context lines),
@@ -285,15 +285,18 @@ The bootstrap checks `.cache/toolchain-bin/chromapm` and the complete version fo
 below the project and account install roots.
 A completed version has a regular `.chromapm-installed` marker.
 The newest version at or above the lock wins.
-When a newer version runs, the diagnostic names the lock and the command that updates it.
+When a newer version runs,
+the diagnostic names the lock and the command that updates it.
 
-If no installed copy qualifies, the task fetches the locked archive for this platform,
+If no installed copy qualifies,
+the task fetches the locked archive for this platform,
 checks the SHA-256 and publishes a complete installation.
 A platform without an archive row can use a sufficiently recent executable from PATH.
 A failed checksum stops the command before it starts the downloaded program.
 
 The task passes the arguments and exit status through.
-Its own diagnostics go to standard error, so consumers of `bin --json` can read standard output directly.
+Its own diagnostics go to standard error,
+so consumers of `bin --json` can read standard output directly.
 
 ```sh
 task-chromapm install --lockfile-only --frozen-lockfile --offline
@@ -624,7 +627,7 @@ task-oxlint src/
 ```
 
 Several behaviors differ from invoking `oxlint` directly.
- They are intentional;
+They are intentional;
 this list exists so they are not mistaken for bugs.
 
 **`--fix` loops until the tree reaches a fixpoint instead of running one pass.
@@ -674,9 +677,9 @@ but their diagnostics and exit status still pass through unchanged.
 **`OXLINT_THREADS` overrides thread count.
 **
 When set,
- the wrapper injects `--threads <value>`.
- oxlint ignores `RAYON_NUM_THREADS`,
- so this env var is the only way to pin threads without editing every call site.
+the wrapper injects `--threads <value>`.
+oxlint ignores `RAYON_NUM_THREADS`,
+so this env var is the only way to pin threads without editing every call site.
 
 **A crashed analysis child fails the run.
 ** Oxlint's type-aware pass runs helper programs beside itself:
@@ -705,12 +708,12 @@ environment prerequisites like container image builds.
 **`depends` always re-runs.
 ** Mise's `depends` field unconditionally re-executes every listed task on every invocation.
 A `podman build` that takes 30 seconds runs before every test,
- even when the image already exists.
+even when the image already exists.
 Mise does offer `sources`/`outputs` for staleness checking,
- but these only work with files;
+but these only work with files;
 they cannot check whether a container image,
- a system package,
- or a running service exists.
+a system package,
+or a running service exists.
 
 **`sources`/`outputs` is file-only.
 ** Mise's staleness detection compares file modification times and metadata hashes.
@@ -719,16 +722,16 @@ This works for source-to-artifact builds but cannot express conditions like
 "is this service healthy" (`curl --fail http://localhost:8080/health`).
 `task-depends` accepts `sh:` prefixed shell commands in both `-s` and `-o`.
 Commands must output a parseable timestamp (`Infinity`,
- `-Infinity`,
+`-Infinity`,
 unix epoch seconds/ms,
- or ISO 8601).
- Non-zero exit codes are treated as errors,
+or ISO 8601).
+Non-zero exit codes are treated as errors,
 preventing silent misinterpretation when commands fail unexpectedly.
 
 **`depends` output is noisy.
 **
 When a depended-on task runs,
- its full stdout/stderr streams into the parent task's output.
+its full stdout/stderr streams into the parent task's output.
 For long-running builds this drowns out the actual task output.
 `task-depends` captures the command's output and only shows it when the command fails,
 keeping the happy path clean.
@@ -736,13 +739,13 @@ keeping the happy path clean.
 ### Staleness model
 
 Everything resolves to timestamps.
- Stale when `strategy(sources) > strategy(outputs)`.
+Stale when `strategy(sources) > strategy(outputs)`.
 
 **File globs** resolve to file modification times.
 Empty globs contribute no timestamps;
- the aggregation strategy returns `-Infinity`
+the aggregation strategy returns `-Infinity`
 ("no information"),
- which means empty sources never trigger and empty outputs always trigger.
+which means empty sources never trigger and empty outputs always trigger.
 
 **`sh:` commands** must output a parseable timestamp on stdout:
 
@@ -752,9 +755,9 @@ Empty globs contribute no timestamps;
 - ISO 8601 date string
 
 Non-zero exit codes throw an error.
- To handle command failures gracefully,
+To handle command failures gracefully,
 use the shell gate pattern:
- `sh:command && echo Infinity || echo -Infinity`.
+`sh:command && echo Infinity || echo -Infinity`.
 
 **Aggregation strategies** reduce multiple timestamps per side to one value:
 
@@ -832,16 +835,16 @@ js `child_process` with `shell: true`).
    log staleness decision details to stderr
 
 Strategies:
- `newest`,
- `oldest`,
- `mean`,
- `median`,
- or `sh:command`.
+`newest`,
+`oldest`,
+`mean`,
+`median`,
+or `sh:command`.
 
 ### task-tsc
 
 No flags of its own.
- All arguments are forwarded directly to `tsc`.
+All arguments are forwarded directly to `tsc`.
 Defaults to `--build` when no arguments are provided.
 
 ### task-playwright-image
@@ -857,8 +860,8 @@ every argument is passed to `chromapm`.
 ### task-oxlint
 
 No flags of its own;
- all arguments are forwarded to `oxlint`.
- The wrapper prepends `--format=default` unless an explicit `--format`/`-f` is present,
+all arguments are forwarded to `oxlint`.
+The wrapper prepends `--format=default` unless an explicit `--format`/`-f` is present,
 and reads the `OXLINT_THREADS` env var to inject `--threads <value>`.
 
 ## The push-checks plan

@@ -55,7 +55,7 @@ auto_install = true
 ```
 
 `lint:markdown` runs Node,
- but Mise provisions the active toolset before task
+but Mise provisions the active toolset before task
 execution rather than limiting provisioning to executables referenced by the task.
 The first pass is in `src/cli/run.rs:807-808` at Mise tag `v2026.9.12`:
 
@@ -65,7 +65,7 @@ let previewed_tools = if !self.skip_tools {
 ```
 
 After task preparation,
- `src/cli/run.rs:895-899` performs the task-specific pass:
+`src/cli/run.rs:895-899` performs the task-specific pass:
 
 ```rust
 // Step 3: Install tools needed by tasks
@@ -198,7 +198,7 @@ Ok(Some(
 Its matcher accepts the requested text exactly or with a host-triple suffix
 (`src/plugins/core/rust.rs:1093-1101`).
 The matcher entered the project in merged PR #10876,
- commit
+commit
 `251906b9833b6e9d0b4d2918cc73d6db8d5fded1`:
 
 ```rust
@@ -214,7 +214,7 @@ fn rustup_component_installed(installed: &BTreeSet<String>, component: &str) -> 
 ```
 
 For requested `llvm-tools-preview`,
- neither branch matches installed
+neither branch matches installed
 `llvm-tools-x86_64-unknown-linux-gnu`.
 The satisfaction check therefore logs the precise false negative:
 
@@ -224,11 +224,11 @@ DEBUG rust@nightly-2026-09-12 missing rustup component(s): llvm-tools-preview
 
 Mise calls `rustup toolchain install ... --component llvm-tools-preview`.
 Rustup resolves it to the already-installed `llvm-tools`,
- reports `unchanged`,
+reports `unchanged`,
 and returns successfully.
 Mise then runs its second task-install pass,
- makes the same comparison,
- and
+makes the same comparison,
+and
 launches the same no-op install again.
 
 This is not caused by the global `rust = "latest"` declaration.
@@ -248,7 +248,7 @@ Mise tag `v2026.9.12` and current `main` commit
 in the Root cause section.
 Source inspection therefore indicates that updating from 2026.9.5 to 2026.9.12
 will not remove this behavior;
- the 2026.9.12 executable was not installed for a
+the 2026.9.12 executable was not installed for a
 second runtime reproduction.
 
 ## Verification
@@ -287,11 +287,11 @@ The fixture runtime is
 Its private Mise data directory contains the normal Rust install-marker symlink
 to a fixture Cargo bin directory.
 The executable named `rustup` returns `default` for `show profile`,
- returns
+returns
 `llvm-tools-x86_64-unknown-linux-gnu` plus the other required components for
 `component list --installed`,
- logs `toolchain install`,
- and performs no
+logs `toolchain install`,
+and performs no
 installation.
 The fixture's `rustc` executable returns a fixed version string.
 
@@ -349,7 +349,7 @@ INFO  rust@nightly-2026-09-12 [1/3] install
 
 `mise run --dry-run lint:markdown -- README.md` also reports
 `rust@nightly-2026-09-12 ⇢ would install`,
- proving the false missing state
+proving the false missing state
 without invoking rustup's installer.
 
 ### Clean catalog
@@ -391,7 +391,7 @@ $ mise run --skip-tools lint:markdown -- README.md
 
 Change the managed source `mise.no-env.toml` from `llvm-tools-preview` to
 `llvm-tools`,
- then regenerate `mise.toml` with the repository's file-enforcer
+then regenerate `mise.toml` with the repository's file-enforcer
 workflow.
 Do not edit generated `mise.toml` directly.
 `file-enforcer.config.ts:719-721` owns that generated destination:
@@ -414,7 +414,7 @@ rust = { version = "nightly", components = "clippy,rust-src,llvm-tools" }
 The state-disposable A/B probe verified that this is the only changed input and that the
 alias form produces no install attempt.
 Rustup's manifest maps `llvm-tools` to the same `llvm-tools-preview` package,
- so
+so
 the installed tools do not change.
 
 Tradeoff:
@@ -436,10 +436,10 @@ output.
 
 Tradeoff:
 `--skip-tools` bypasses provisioning for every configured tool,
- not only Rust.
+not only Rust.
 It is safe only when all executables required by the task are already available.
 It is a one-invocation bypass,
- not a fix for the project configuration.
+not a fix for the project configuration.
 
 ## What does not work
 
@@ -494,11 +494,11 @@ The two-hunk diff against Mise tag `v2026.9.12` is recorded in
 
 The source-level test runs through Mise's `test` task in a disposable Fedora 44
 container limited to 8 GiB RAM and 2 CPUs,
- with one Cargo build job.
+with one Cargo build job.
 The container has no ambient credentials and mounts only the disposable clone,
 a Cargo cache,
- the selected Rust toolchain,
- and the Mise executable.
+the selected Rust toolchain,
+and the Mise executable.
 
 The container recipe and focused task config are recorded as
 [mise-rust-preview-component-reinstall.Containerfile](mise-rust-preview-component-reinstall.Containerfile)
@@ -563,7 +563,7 @@ test result: FAILED. 0 passed; 1 failed; 4529 filtered out
 ```
 
 Restore the tag and apply the complete fix patch,
- then repeat the bounded command:
+then repeat the bounded command:
 
 ```bash
 git -C "$PROTO" apply --reverse --unidiff-zero "$RED_PATCH"
@@ -580,12 +580,12 @@ test result: ok. 1 passed; 0 failed; 4529 filtered out
 The regression test separately preserves matching when rustup returns the
 canonical `llvm-tools-preview-<host>` form.
 It rejects an empty installed set,
- an unrelated installed component,
- and a
+an unrelated installed component,
+and a
 misleading `llvm-tools-extra-<host>` prefix for the new alias path.
 Existing negative assertions continue rejecting `rustfmt`,
- `rust`,
- and `llvm`.
+`rust`,
+and `llvm`.
 
 The prototype deliberately maps only the observed rustup rename.
 A generic rule that strips `-preview` from every component was rejected because
@@ -595,19 +595,19 @@ The prototype covers the bare `llvm-tools-preview` spelling used by this
 project.
 It does not claim support for a raw target-qualified request such as
 `llvm-tools-preview-x86_64-unknown-linux-gnu`,
- which was not part of the
+which was not part of the
 reproduction.
 
 ## Upstream filing decision
 
 A content search of `.out-of-scope/` for `mise`,
- `rust`,
- `rustup`,
+`rust`,
+`rustup`,
 `llvm-tools`,
- and `component` found no exemption matching this incident.
+and `component` found no exemption matching this incident.
 Completed GitHub issue and pull-request searches for `llvm-tools-preview`,
 `rust component repeatedly installs`,
- and the exact debug message found no
+and the exact debug message found no
 matching report.
 Web and Radius searches of Mise Discussions found related component reports but
 no report for this alias mismatch.
@@ -670,7 +670,7 @@ The six filing constraints all pass:
 
 Decision:
 keep a fileable GitHub Discussion draft,
- but do not post it automatically.
+but do not post it automatically.
 The repository explicitly uses Discussions for bug intake.
 
 ## GitHub Discussion draft

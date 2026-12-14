@@ -463,7 +463,8 @@ pub(super) fn lock_named_by_record(path: &Path) -> Option<PathBuf> {
 ///   A worktree whose own link to the toolchain program is missing still has the launcher the install wrote,
 ///  and the program that launcher names is the one the machine-wide install holds,
 ///  so the repair can start a program this worktree already has rather than reporting none.
-///  The path is the one the record carries, never a path this library builds:
+///  The path is the one the record carries,
+///  never a path this library builds:
 ///  where an install puts its programs is the program's own answer.
 ///
 /// In TS you'd write (pseudocode):

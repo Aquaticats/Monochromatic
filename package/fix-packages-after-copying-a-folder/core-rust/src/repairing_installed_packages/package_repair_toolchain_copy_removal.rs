@@ -23,7 +23,8 @@ use super::launcher_records::{
     CopyOfAnEarlierLayout,
     declared_launcher_names,
 };
-/// Import the one lock file name, the launcher directory and the log tag.
+/// Import the one lock file name,
+/// the launcher directory and the log tag.
 use super::names_and_bounds::{
     CHROMAPM_LOCK_FILE,
     LAUNCHERS,

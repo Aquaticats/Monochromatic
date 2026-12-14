@@ -39,29 +39,29 @@ and later entries follow the same shape.
 ### `bin` first run prompts for a download directory and exits 0 on EOF
 
 Surface:
- the first `bin` invocation during `toolchain:sync` staging on a machine with
- no `bin` configuration.
+the first `bin` invocation during `toolchain:sync` staging on a machine with
+no `bin` configuration.
 
 Emitting tool and message:
- `bin` (marcosnils/bin 0.29.4) prompts `Pick a default download dir:` and,
- on EOF,
- prints `⨯ Error loading config file Invalid input`
- while exiting 0 with nothing installed.
- An empty `$HOME/.bin/config.json` also silently shadows
- `$XDG_CONFIG_HOME/bin/config.json`,
- which the same resolution order explains
- (`BIN_CONFIG`,
- `$HOME/.bin/config.json`,
- `$XDG_CONFIG_HOME/bin/config.json`,
- `$HOME/.config/bin/config.json`).
+`bin` (marcosnils/bin 0.29.4) prompts `Pick a default download dir:` and,
+on EOF,
+prints `⨯ Error loading config file Invalid input`
+while exiting 0 with nothing installed.
+An empty `$HOME/.bin/config.json` also silently shadows
+`$XDG_CONFIG_HOME/bin/config.json`,
+which the same resolution order explains
+(`BIN_CONFIG`,
+`$HOME/.bin/config.json`,
+`$XDG_CONFIG_HOME/bin/config.json`,
+`$HOME/.config/bin/config.json`).
 
 Workaround:
- the sync pre-seeds `{"default_path": ..., "bins": {}}` at the configuration
- path `bin` resolves
- (`seedBinConfig` in `package/file-enforcer/core/src/toolchain/providers.ts:206`).
- Tradeoff:
- an existing configuration file is left alone,
- so an empty `$HOME/.bin/config.json` still wins and a human must remove it.
+the sync pre-seeds `{"default_path": ..., "bins": {}}` at the configuration
+path `bin` resolves
+(`seedBinConfig` in `package/file-enforcer/core/src/toolchain/providers.ts:206`).
+Tradeoff:
+an existing configuration file is left alone,
+so an empty `$HOME/.bin/config.json` still wins and a human must remove it.
 
 `package/file-enforcer/core/src/toolchain` is not in the working tree;
 the newest commit touching
@@ -83,76 +83,76 @@ no file in the working tree carries it now.
 ### `bin install` prompts for an asset on multi-file archives
 
 Surface:
- `bin install` of a source whose release archive holds more than one file.
+`bin install` of a source whose release archive holds more than one file.
 
 Emitting tool and message:
- `bin` (marcosnils/bin 0.29.4) prompts
- `Showing 7 assets out of 7. Select an option`
- and exits 1 on EOF.
- It also re-downloads the release asset on every invocation.
+`bin` (marcosnils/bin 0.29.4) prompts
+`Showing 7 assets out of 7. Select an option`
+and exits 1 on EOF.
+It also re-downloads the release asset on every invocation.
 
 Workaround:
- one `bin install` per primary binary with `-n` fallback globs
- (`bin install <release-tag-url> -n '<asset>/**/<bin>'`),
- and the single-binary payload routing rule sends multi-binary or whole-tree
- payloads to the `archive` provider instead.
- Tradeoff:
- `bin` covers only single-binary payloads,
- and one archive holding several tools needs several `-n` fallbacks.
+one `bin install` per primary binary with `-n` fallback globs
+(`bin install <release-tag-url> -n '<asset>/**/<bin>'`),
+and the single-binary payload routing rule sends multi-binary or whole-tree
+payloads to the `archive` provider instead.
+Tradeoff:
+`bin` covers only single-binary payloads,
+and one archive holding several tools needs several `-n` fallbacks.
 
 ### MPM 8.2.0 drops restore versions for configuration-defined managers
 
 Surface:
- `mpm restore` of a versioned entry through a trusted local manager definition.
+`mpm restore` of a versioned entry through a trusted local manager definition.
 
 Emitting tool and message:
- `mpm` 8.2.0 warns
- `Configuration-defined managers do not support version pinning. Letting the package manager choose the version.`
- on each such entry
- (`doc/troubleshooting/previous-tool-manager-manager-extensibility.md`).
+`mpm` 8.2.0 warns
+`Configuration-defined managers do not support version pinning. Letting the package manager choose the version.`
+on each such entry
+(`doc/troubleshooting/previous-tool-manager-manager-extensibility.md`).
 
 Workaround:
- only `--version` literals or package ids carrying the pin survive,
- so `mpm.managers.toml` bakes each `cargo:` pin into a `--version` argument
- and npm tools stay provider-owned at the repository boundary
- (`package/file-enforcer/core/src/toolchain/mpm-manifest.ts`).
- Definitions belong under `[mpm.overrides.<id>]` in 8.2.0;
- the `[mpm.managers.<id>]` path of the 7.6.1 record is historical.
- Tradeoff:
- one definition cannot forward each restore entry's version field,
- so the pin lives in the generated definition and in `toolchain.lock.json`.
+only `--version` literals or package ids carrying the pin survive,
+so `mpm.managers.toml` bakes each `cargo:` pin into a `--version` argument
+and npm tools stay provider-owned at the repository boundary
+(`package/file-enforcer/core/src/toolchain/mpm-manifest.ts`).
+Definitions belong under `[mpm.overrides.<id>]` in 8.2.0;
+the `[mpm.managers.<id>]` path of the 7.6.1 record is historical.
+Tradeoff:
+one definition cannot forward each restore entry's version field,
+so the pin lives in the generated definition and in `toolchain.lock.json`.
 
 ### The taplo lock row carried a blake3 digest
 
 Surface:
- seeding `toolchain.lock.json` artifact provenance from `mise.lock`.
+seeding `toolchain.lock.json` artifact provenance from `mise.lock`.
 
 Emitting tool and message:
- the `mise.lock` taplo row for `linux-x64` recorded
- `checksum = "blake3:4871fab0e60275a1eb46e7190726e144f56c9a9527f59b0d1da5a042baead8e2"`
- while its sibling rows recorded `sha256` digests.
+the `mise.lock` taplo row for `linux-x64` recorded
+`checksum = "blake3:4871fab0e60275a1eb46e7190726e144f56c9a9527f59b0d1da5a042baead8e2"`
+while its sibling rows recorded `sha256` digests.
 
 Workaround:
- `toolchain.lock.json` records the SHA-256 of the same artifact bytes
- (computed 2026-10-26),
- so every artifact row is a checkable SHA-256
- (`package/file-enforcer/core/src/toolchain/plan.artifacts.ts:12`).
- Tradeoff:
- the digests no longer match `mise.lock` row for row,
- so comparing the two records needs the artifact bytes.
+`toolchain.lock.json` records the SHA-256 of the same artifact bytes
+(computed 2026-10-26),
+so every artifact row is a checkable SHA-256
+(`package/file-enforcer/core/src/toolchain/plan.artifacts.ts:12`).
+Tradeoff:
+the digests no longer match `mise.lock` row for row,
+so comparing the two records needs the artifact bytes.
 
 ### Stale Mise shims shadow unprovisioned tools
 
 Surface:
- running a repository task on a machine that still carries the old Mise shim
- directory on `PATH` before `toolchain:sync` has populated
- `.cache/toolchain-bin`
- (observed 2026-10-26 mid-sync,
- `mise run lint:monochromatic-lint`).
+running a repository task on a machine that still carries the old Mise shim
+directory on `PATH` before `toolchain:sync` has populated
+`.cache/toolchain-bin`
+(observed 2026-10-26 mid-sync,
+`mise run lint:monochromatic-lint`).
 
 Emitting tool and message:
- `mise` shim resolution,
- which then exits non-zero:
+`mise` shim resolution,
+which then exits non-zero:
 
 ```text
 mise ERROR No version is set for shim: monochromatic-lint
@@ -161,16 +161,16 @@ mise use -g cargo:monochromatic-lint@0.1.0
 ```
 
 Workaround:
- run `mise run toolchain:sync` first,
- which links every declared binary into `.cache/toolchain-bin`;
- that directory precedes the shim directories in the generated `_.path`.
- Alternatively drop the retired shim directory from `PATH`.
- Tradeoff:
- until the sync completes,
- tasks on such machines resolve through the retired shims and fail with this
- diagnostic instead of a missing-binary error;
- the exposure directory is also rebuilt during a sync,
- so tasks racing a running sync can see the same window.
+run `mise run toolchain:sync` first,
+which links every declared binary into `.cache/toolchain-bin`;
+that directory precedes the shim directories in the generated `_.path`.
+Alternatively drop the retired shim directory from `PATH`.
+Tradeoff:
+until the sync completes,
+tasks on such machines resolve through the retired shims and fail with this
+diagnostic instead of a missing-binary error;
+the exposure directory is also rebuilt during a sync,
+so tasks racing a running sync can see the same window.
 
 ### Rclone's user service still called a retired Mise shim, 2026-11-07T10:40:29-05:00
 
@@ -254,14 +254,14 @@ with no newly established upstream defect.
 ### `mpm` warns "Unrecognized Linux distribution" on Bazzite
 
 Surface:
- any `mpm` invocation on Bazzite
- (a Fedora Kinoite derivative,
- `/etc/os-release` reports `NAME="Bazzite"`,
- observed 2026-10-26 with mpm 8.2.0).
+any `mpm` invocation on Bazzite
+(a Fedora Kinoite derivative,
+`/etc/os-release` reports `NAME="Bazzite"`,
+observed 2026-10-26 with mpm 8.2.0).
 
 Emitting tool and message:
- `mpm`,
- printed before the command output while still exiting 0:
+`mpm`,
+printed before the command output while still exiting 0:
 
 ```text
 Unrecognized Linux distribution: Environment:
@@ -269,51 +269,51 @@ Unrecognized Linux distribution: Environment:
 ```
 
 Workaround:
- none is required;
- the toolchain's routes never rely on `mpm`'s platform-manager adapters,
- and `mpm installed`,
- `mpm outdated`,
- `mpm sbom`,
- and `mpm restore` all work.
- Tradeoff:
- `mpm`'s brew,
- dnf,
- and similar system adapters stay unavailable on unrecognized derivatives,
- so a future route that needs one must extend `mpm`'s platform map or
- call the manager directly.
+none is required;
+the toolchain's routes never rely on `mpm`'s platform-manager adapters,
+and `mpm installed`,
+`mpm outdated`,
+`mpm sbom`,
+and `mpm restore` all work.
+Tradeoff:
+`mpm`'s brew,
+dnf,
+and similar system adapters stay unavailable on unrecognized derivatives,
+so a future route that needs one must extend `mpm`'s platform map or
+call the manager directly.
 
 ### Leftover Mise plugins keep `mise self-update` in the toolchain pass
 
 Surface:
- `mise self-update` or `mise plugins update` on a machine that still holds
- pre-cutover Mise plugins after the toolchain cutover
- (observed 2026-10-27 with the `cmake` vfox plugin set that the removed root
- `cmake = "latest"` declaration pulled in).
+`mise self-update` or `mise plugins update` on a machine that still holds
+pre-cutover Mise plugins after the toolchain cutover
+(observed 2026-10-27 with the `cmake` vfox plugin set that the removed root
+`cmake = "latest"` declaration pulled in).
 
 Emitting tool and message:
- `mise` 2026.10.20,
- which updates installed plugins unless `--no-plugins`:
+`mise` 2026.10.20,
+which updates installed plugins unless `--no-plugins`:
 
 ```text
 mise ERROR Failed to update plugins: cmake, vfox-cmake, vfox-jdx-vfox-cmake
 ```
 
- The plugin update's forced checkout then collides with the `git` wrapper's
- `linked-worktree-only` policy
- (`doc/troubleshooting/mise-plugin-update-linked-worktree-guard.md`).
+The plugin update's forced checkout then collides with the `git` wrapper's
+`linked-worktree-only` policy
+(`doc/troubleshooting/mise-plugin-update-linked-worktree-guard.md`).
 
 Workaround:
- remove the unused plugins
- (`mise plugins uninstall --yes cmake vfox-cmake vfox-jdx-vfox-cmake`,
- applied 2026-10-27),
- or pass `mise self-update --no-plugins`.
- Tradeoff:
- the recorded rollback path reinstalls plugins on demand,
- and a worktree still declaring a plugin-backed tool
- (the pre-cutover `tr-*` worktrees carry `cmake = "latest"`)
- resurrects them,
- which brings the failure back while the exposed `git` wrapper predates
- `monochromatic-git-policy-cli` 0.2.9.
+remove the unused plugins
+(`mise plugins uninstall --yes cmake vfox-cmake vfox-jdx-vfox-cmake`,
+applied 2026-10-27),
+or pass `mise self-update --no-plugins`.
+Tradeoff:
+the recorded rollback path reinstalls plugins on demand,
+and a worktree still declaring a plugin-backed tool
+(the pre-cutover `tr-*` worktrees carry `cmake = "latest"`)
+resurrects them,
+which brings the failure back while the exposed `git` wrapper predates
+`monochromatic-git-policy-cli` 0.2.9.
 
 ### The trial's cmake and slopo Mise warnings came from the retired `[tools]` block, checked 2026-11-10
 

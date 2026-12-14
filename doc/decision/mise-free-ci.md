@@ -33,8 +33,8 @@ developer task system and the pinned-tool source of truth;
 still read for version pins,
 but mise itself is never executed in CI.
 Moved on 2026-10-26:
- the pinned-tool source of truth is now `toolchain.lock.json`
- (`doc/decision/chromapm-adoption.md`) and `mise.lock` is retired.
+the pinned-tool source of truth is now `toolchain.lock.json`
+(`doc/decision/chromapm-adoption.md`) and `mise.lock` is retired.
 
 ## Scope
 

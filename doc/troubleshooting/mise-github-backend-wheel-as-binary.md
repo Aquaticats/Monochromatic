@@ -8,17 +8,17 @@
 >  (`doc/troubleshooting/previous-tool-manager-toolchain-migration.md`).
 
 Diagnosed 2026-10-02 against `mise 2026.10.0 linux-x64 (2026-10-02)` on Bazzite 44 (glibc 2.43),
- linux-x64.
- Source excerpts come from `jdx/mise` `main` at
- `b1b8d3e4aed6a0a610fdd1d845df11da470afd08` (2026-10-02),
- cited as repo-relative paths with line numbers.
- Release under test:
- `openinterpreter/openinterpreter` tag `rust-v0.0.55`.
+linux-x64.
+Source excerpts come from `jdx/mise` `main` at
+`b1b8d3e4aed6a0a610fdd1d845df11da470afd08` (2026-10-02),
+cited as repo-relative paths with line numbers.
+Release under test:
+`openinterpreter/openinterpreter` tag `rust-v0.0.55`.
 
 ## Symptom
 
 `mise use -g github:openinterpreter/openinterpreter` reports success,
- then every plausible command name is missing:
+then every plausible command name is missing:
 
 ```bash
 # terminal transcript (verbatim)
@@ -33,7 +33,7 @@ bash: command not found: interpreter
 ```
 
 Three more surface patterns produce the same state,
- one diagnostic per pattern:
+one diagnostic per pattern:
 
 - `mise which interpreter` prints
   `mise ERROR interpreter is not a mise bin. Perhaps you need to install it first.`
@@ -50,25 +50,25 @@ Three more surface patterns produce the same state,
   `openai_codex_cli_bin-0.0.55-py3-none-manylinux_2_17_x86_64.whl`.
 
 Trigger surface:
- any `mise use`/`mise install` of `github:openinterpreter/openinterpreter` with default tool options
- on linux-x64,
- at any version,
- because the release publishes a platform-tagged `.whl` alongside
- `open-interpreter-package-*-unknown-linux-musl` tarballs
- and asset scoring depends only on asset names.
+any `mise use`/`mise install` of `github:openinterpreter/openinterpreter` with default tool options
+on linux-x64,
+at any version,
+because the release publishes a platform-tagged `.whl` alongside
+`open-interpreter-package-*-unknown-linux-musl` tarballs
+and asset scoring depends only on asset names.
 
 ## Root cause
 
 The call chain is:
- asset scoring picks the wheel,
- format detection classifies it `Raw`,
- the `Raw` install path copies it as an "executable" with a cleaned name,
- and shims expose that name.
+asset scoring picks the wheel,
+format detection classifies it `Raw`,
+the `Raw` install path copies it as an "executable" with a cleaned name,
+and shims expose that name.
 
 ### Step 1: libc scoring prefers the `manylinux` wheel over the musl package
 
 The picker's target libc defaults to `gnu` on Linux
- (`src/backend/asset_matcher.rs:220-228`):
+(`src/backend/asset_matcher.rs:220-228`):
 
 ```rust
         let target_libc = libc.unwrap_or_else(|| {
@@ -81,7 +81,7 @@ The picker's target libc defaults to `gnu` on Linux
 ```
 
 `LIBC_PATTERNS` maps `manylinux` to `Gnu` and `musl` to `Musl`
- (`src/backend/asset_matcher.rs:181-189`):
+(`src/backend/asset_matcher.rs:181-189`):
 
 ```rust
         (
@@ -95,7 +95,7 @@ The picker's target libc defaults to `gnu` on Linux
 ```
 
 `score_libc_match` then swings the ranking by 35 points
- (`src/backend/asset_matcher.rs:551-563`):
+(`src/backend/asset_matcher.rs:551-563`):
 
 ```rust
     fn score_libc_match(&self, asset: &str) -> i32 {
@@ -114,11 +114,11 @@ The picker's target libc defaults to `gnu` on Linux
 ```
 
 So `openai_codex_cli_bin-0.0.55-py3-none-manylinux_2_17_x86_64.whl` scores `+25`
- while `open-interpreter-package-x86_64-unknown-linux-musl.tar.zst` scores `-10`.
- Format scoring only narrows the gap:
- `score_format_preferences` gives the zstd tarball `+12` and the wheel `0`
- (`src/backend/asset_matcher.rs:589-627`),
- whose comment states wheels are deliberately unbonused:
+while `open-interpreter-package-x86_64-unknown-linux-musl.tar.zst` scores `-10`.
+Format scoring only narrows the gap:
+`score_format_preferences` gives the zstd tarball `+12` and the wheel `0`
+(`src/backend/asset_matcher.rs:589-627`),
+whose comment states wheels are deliberately unbonused:
 
 ```rust
         // `.whl` and `.gem` are intentionally NOT in this list: both have
@@ -129,8 +129,8 @@ So `openai_codex_cli_bin-0.0.55-py3-none-manylinux_2_17_x86_64.whl` scores `+25`
 ```
 
 Nothing keeps the wheel out of the candidate set.
- `is_non_executable_asset` exists for exactly that job and names its purpose
- (`src/backend/asset_matcher.rs:702-725`):
+`is_non_executable_asset` exists for exactly that job and names its purpose
+(`src/backend/asset_matcher.rs:702-725`):
 
 ```rust
 /// Assets that cannot become a runnable tool through mise's normal extraction
@@ -158,12 +158,12 @@ fn is_non_executable_asset(asset: &str) -> bool {
 ```
 
 `whl` and `gem` are absent from that list,
- so a wheel stays auto-selectable.
+so a wheel stays auto-selectable.
 
 ### Step 2: `.whl` is classified `Raw`, so neither extraction nor magic detection runs
 
 `install_artifact` picks the format by file name only
- (`src/backend/static_helpers.rs:678-685`):
+(`src/backend/static_helpers.rs:678-685`):
 
 ```rust
     let format = if let Some(format_opt) = lookup_with_fallback(opts, "format") {
@@ -176,8 +176,8 @@ fn is_non_executable_asset(asset: &str) -> bool {
 ```
 
 `ExtractionFormat::from_file_name` falls back to `Raw` for unknown extensions
- (`crates/mise-util/src/file.rs:2058-2072`),
- and the `ExtractionFormat` variant list carries no `whl` serialization:
+(`crates/mise-util/src/file.rs:2058-2072`),
+and the `ExtractionFormat` variant list carries no `whl` serialization:
 
 ```rust
     pub fn from_file_name(filename: &str) -> Self {
@@ -192,8 +192,8 @@ fn is_non_executable_asset(asset: &str) -> bool {
 ```
 
 A content-based detector exists and would have recognized the wheel as a zip
- (`crates/mise-util/src/file.rs:2083-2103`),
- but `install_artifact` never calls it:
+(`crates/mise-util/src/file.rs:2083-2103`),
+but `install_artifact` never calls it:
 
 ```rust
     pub fn detect(path: &Path, filename: &str) -> Result<Self> {
@@ -211,8 +211,8 @@ A content-based detector exists and would have recognized the wheel as a zip
 ### Step 3: the `Raw` path chmods the wheel executable and strips its platform tag
 
 With `format == Raw`,
- `install_artifact` takes the plain-copy arm and renames the file
- (`src/backend/static_helpers.rs:724-755`):
+`install_artifact` takes the plain-copy arm and renames the file
+(`src/backend/static_helpers.rs:724-755`):
 
 ```rust
         } else {
@@ -226,20 +226,20 @@ With `format == Raw`,
 ```
 
 `clean_binary_name` (`src/backend/static_helpers.rs:1404`) delegates to
- `strip_platform_token_suffix` (`src/backend/static_helpers.rs:1518-1557`),
- which cuts a trailing suffix only when every `-`/`_`-separated token is a
- platform or version token and the suffix holds both an OS and an arch token.
- For `openai_codex_cli_bin-0.0.55-py3-none-manylinux_2_17_x86_64.whl` the suffix
- `manylinux_2_17_x86_64.whl` tokenizes to `manylinux`,
- `2`,
- `17`,
- `x86`,
- `64.whl`,
- and all five pass because `is_platform_or_version_token` accepts any
- digit-initial token
- (`src/backend/platform_tokens.rs:29-45`),
- while `is_os_token` accepts the `manylinux` prefix
- (`src/backend/platform_tokens.rs:47-52`):
+`strip_platform_token_suffix` (`src/backend/static_helpers.rs:1518-1557`),
+which cuts a trailing suffix only when every `-`/`_`-separated token is a
+platform or version token and the suffix holds both an OS and an arch token.
+For `openai_codex_cli_bin-0.0.55-py3-none-manylinux_2_17_x86_64.whl` the suffix
+`manylinux_2_17_x86_64.whl` tokenizes to `manylinux`,
+`2`,
+`17`,
+`x86`,
+`64.whl`,
+and all five pass because `is_platform_or_version_token` accepts any
+digit-initial token
+(`src/backend/platform_tokens.rs:29-45`),
+while `is_os_token` accepts the `manylinux` prefix
+(`src/backend/platform_tokens.rs:47-52`):
 
 ```rust
 pub(super) fn is_platform_or_version_token(token: &str) -> bool {
@@ -256,32 +256,32 @@ pub(super) fn is_os_token(token: &str) -> bool {
 ```
 
 The trailing `.whl` rides along with the cut,
- which is why the installed file is named
- `openai_codex_cli_bin-0.0.55-py3-none`
- rather than keeping its extension.
+which is why the installed file is named
+`openai_codex_cli_bin-0.0.55-py3-none`
+rather than keeping its extension.
 
 ### Step 4: mise shims the fake binary and reports success
 
 Bin discovery (`src/backend/github.rs:1982` `discover_bin_paths`) finds the single file in the
- install root,
- so the shim directory gains
- `~/.local/share/mise/shims/openai_codex_cli_bin-0.0.55-py3-none`,
- `mise use` prints `✓ installed 1 tool`,
- and no `interpreter`,
- `i`,
- or `openinterpreter` command exists at any version.
- Note `openinterpreter` is never an upstream command name:
- `install.sh:10-11` defaults `COMMAND_NAME` to `interpreter` and
- `ALIAS_COMMAND_NAMES` to `i`.
+install root,
+so the shim directory gains
+`~/.local/share/mise/shims/openai_codex_cli_bin-0.0.55-py3-none`,
+`mise use` prints `✓ installed 1 tool`,
+and no `interpreter`,
+`i`,
+or `openinterpreter` command exists at any version.
+Note `openinterpreter` is never an upstream command name:
+`install.sh:10-11` defaults `COMMAND_NAME` to `interpreter` and
+`ALIAS_COMMAND_NAMES` to `i`.
 
 ## Verification
 
 Version under test:
- `mise 2026.10.0 linux-x64 (2026-10-02)`,
- `github:openinterpreter/openinterpreter@rust-v0.0.55`,
- glibc host.
- The harness runs mise against disposable `MISE_DATA_DIR`/`MISE_CACHE_DIR`,
- so no global tool state or `~/.config/mise/config.toml` is touched.
+`mise 2026.10.0 linux-x64 (2026-10-02)`,
+`github:openinterpreter/openinterpreter@rust-v0.0.55`,
+glibc host.
+The harness runs mise against disposable `MISE_DATA_DIR`/`MISE_CACHE_DIR`,
+so no global tool state or `~/.config/mise/config.toml` is touched.
 
 ```bash
 # /var/home/user/temp/agent/mise-verify: disposable fixture
@@ -323,13 +323,13 @@ mise exec 'github:openinterpreter/openinterpreter@rust-v0.0.55' -- i --version
 ### Narrow asset selection with `matching` (verified)
 
 Status (2026-10-02):
- applied to `~/.config/mise/config.toml` as the live global entry,
- with
- `mise uninstall` of the wheel install,
- `mise install`,
- and `mise reshim`;
- `interpreter --version` and `i --version` both print `interpreter 0.0.55`
- from the shims.
+applied to `~/.config/mise/config.toml` as the live global entry,
+with
+`mise uninstall` of the wheel install,
+`mise install`,
+and `mise reshim`;
+`interpreter --version` and `i --version` both print `interpreter 0.0.55`
+from the shims.
 
 ```toml
 # ~/.config/mise/config.toml
@@ -338,8 +338,8 @@ Status (2026-10-02):
 ```
 
 Then `mise install github:openinterpreter/openinterpreter`.
- Verified end to end in the disposable fixture of Verification:
- `interpreter` and `i` both run and print `interpreter 0.0.55`.
+Verified end to end in the disposable fixture of Verification:
+`interpreter` and `i` both run and print `interpreter 0.0.55`.
 
 Tradeoffs:
 
@@ -390,14 +390,14 @@ Tradeoffs:
 ### Upstream filing decision
 
 `.out-of-scope/` checked first:
- the directory holds `bun-install.md`,
- `cargo-workspace.md`,
- `claude-code-upstream-bugs.md`,
- and other unrelated entries,
- with no mise,
- asset-selection,
- or packaging exemption,
- so no exemption applies.
+the directory holds `bun-install.md`,
+`cargo-workspace.md`,
+`claude-code-upstream-bugs.md`,
+and other unrelated entries,
+with no mise,
+asset-selection,
+or packaging exemption,
+so no exemption applies.
 
 1.  **Is it really upstream's fault?**
     Yes for the wheel-as-binary gap.
@@ -450,29 +450,29 @@ Tradeoffs:
     oversight.
 
 Decision:
- do not file.
- The ban in `CONTRIBUTING.md` is dispositive,
- and the consumer-side `matching` workaround solves the user-facing problem
- regardless of upstream movement.
+do not file.
+The ban in `CONTRIBUTING.md` is dispositive,
+and the consumer-side `matching` workaround solves the user-facing problem
+regardless of upstream movement.
 
 ### Duplicate search
 
 Run 2026-10-02 with `gh search issues --repo jdx/mise`:
- `'whl wheel asset'`,
- `'github backend wrong asset autodetect'`,
- `'wheel manylinux'`,
- `'github backend musl'` (all empty),
- `'whl'` and `'wheel'` (only Python packaging threads such as `#2969`).
- Positive control:
- the same harness returns hits for `'install'` and `'wheel'`,
- so empty multi-term results mean no match.
- Nearest neighbor is `#13700` "Wrong binary installed for
- `aqua:domcyrus/rustnet`" (closed),
- the mirror-image case where the aqua backend preferred a gnu binary over the
- registry-pinned musl one;
- different backend,
- different mechanism,
- not a duplicate.
+`'whl wheel asset'`,
+`'github backend wrong asset autodetect'`,
+`'wheel manylinux'`,
+`'github backend musl'` (all empty),
+`'whl'` and `'wheel'` (only Python packaging threads such as `#2969`).
+Positive control:
+the same harness returns hits for `'install'` and `'wheel'`,
+so empty multi-term results mean no match.
+Nearest neighbor is `#13700` "Wrong binary installed for
+`aqua:domcyrus/rustnet`" (closed),
+the mirror-image case where the aqua backend preferred a gnu binary over the
+registry-pinned musl one;
+different backend,
+different mechanism,
+not a duplicate.
 
 ### Draft (do not file as-is)
 

@@ -132,7 +132,7 @@ Splitting that string on spaces would corrupt quoted paths and arguments.
 
 Interpolate the shared parser,
 end the body with the marker comment,
- and read both of its
+and read both of its
 sources:
 
 ```toml
@@ -147,30 +147,30 @@ execFileSync('./target/release/monochromatic-nested-wayland-session', args, { st
 ```
 
 `usageArgWords()` returns mise's `usage_args` value when its usage parser ran,
- and otherwise the
+and otherwise the
 words mise appended to the end of the script,
- which land in the marker comment.
- Reading
+which land in the marker comment.
+Reading
 `parseUsageArgs(process.env.usage_args ?? '')` alone is retired:
- mise skips its own parser for
+mise skips its own parser for
 `-h`/`--help` after `--`,
- so that shape sees nothing and the task runs with no arguments at all.
+so that shape sees nothing and the task runs with no arguments at all.
 `root-task-shared-shapes.unit.test.ts` rejects it.
 The words come back exactly as mise wrote them:
- a trailing space,
- a tab,
- U+00A0,
- U+FEFF,
- U+3000,
- U+2003,
- a vertical tab or a form feed.
+a trailing space,
+a tab,
+U+00A0,
+U+FEFF,
+U+3000,
+U+2003,
+a vertical tab or a form feed.
 A word holding a line feed,
- a carriage return,
- U+2028 or U+2029 is refused and named,
- the last word included.
+a carriage return,
+U+2028 or U+2029 is refused and named,
+the last word included.
 Text after the marker that is not mise's paste is refused as the body's own code.
- The marker,
- its recovery and the words
+The marker,
+its recovery and the words
 it refuses together with the words it keeps are recorded in
 [mise inline task arguments](mise-inline-task-arguments-land-in-the-script.md).
 

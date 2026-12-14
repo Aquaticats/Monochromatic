@@ -20,7 +20,9 @@
 use super::names_and_bounds::LONGEST_LOCK;
 /// Import the log tag.
 use super::names_and_bounds::TAG;
-/// Import the one lock file name, the launcher directory, the program's name,
+/// Import the one lock file name,
+/// the launcher directory,
+/// the program's name,
 /// and the record extension.
 use super::names_and_bounds::{
     CHROMAPM_LOCK_FILE,
@@ -150,8 +152,10 @@ fn names_declared_by(lock_file: &Path) -> Option<HashSet<String>> {
 ///  which for the toolchain program is the machine-wide install's own
 ///  `chromapm/current/chromapm`,
 ///  so a worktree whose link under `.cache/toolchain-bin` is missing still has a program to repair it with.
-///  A record that cannot be read, or one that names a program another install has deleted since,
-///  answers nothing, which leaves the repair reporting the command a person runs.
+///  A record that cannot be read,
+///  or one that names a program another install has deleted since,
+///  answers nothing,
+///  which leaves the repair reporting the command a person runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -26,8 +26,10 @@ use super::launcher_records::{
     installed_program_of,
     launchers_of,
 };
-/// Import the program's own name, the variable it is started with,
-/// the summary prefix it prints an install's counts after, the log tag,
+/// Import the program's own name,
+/// the variable it is started with,
+/// the summary prefix it prints an install's counts after,
+/// the log tag,
 /// and where a worktree keeps its own link to it.
 use super::names_and_bounds::{
     CHROMAPM_PROGRAM,
@@ -154,7 +156,9 @@ fn install_summary(stdout: &[u8]) -> Option<String> {
 /// type Install = { program: string; command: ToolCommand; destination: string; limits: ToolLimits };
 /// ```
 pub(super) struct Install {
-    /// The program the search path, the worktree's own link, or the launcher record resolved.
+    /// The program the search path,
+    /// the worktree's own link,
+    /// or the launcher record resolved.
     pub(super) program: PathBuf,
     /// What it is started with and where.
     pub(super) command: ToolCommand,
@@ -335,7 +339,8 @@ fn prepare_install_on_a_caller_thread(
 ///  the worktree's own link,
 ///  or the installed program the worktree's launcher record names.
 /// Why:
-///   The add or the service runs one program, and a worktree offers it in three places:
+///   The add or the service runs one program,
+///  and a worktree offers it in three places:
 ///  the person's search path,
 ///  the link this checkout exposes,
 ///  and the launcher the copy carried,

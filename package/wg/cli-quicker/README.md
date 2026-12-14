@@ -181,7 +181,7 @@ ip -4 rule show | grep 'suppress_prefixlength 0 proto 201'
 Before creating an interface,
 `wg-quicker` uses iproute2 JSON rule output to reject IVPN Desktop's exact split-tunnel rule
 (`fwmark 0xca6c`,
- table `17`).
+table `17`).
 This fail-closed preflight applies in every table mode because externally marked application traffic can override
 routing supplied outside automatic mode too.
 IVPN inverse split tunneling marks ordinary non-DNS application traffic for a physical table and otherwise
@@ -415,15 +415,15 @@ Only `up` generates peer prefixes.
 `wg-quicker-exempt` companion.
 When `up` does not find this key,
 it warns that Ghostty,
- Steam,
- Helium,
- Pale Moon,
- Firefox release,
- Firefox Nightly,
- ChatGPT,
- Interpreter,
- Qure,
- OdyTTY and Pi will use the tunnel and instructs the user to add
+Steam,
+Helium,
+Pale Moon,
+Firefox release,
+Firefox Nightly,
+ChatGPT,
+Interpreter,
+Qure,
+OdyTTY and Pi will use the tunnel and instructs the user to add
 `ExemptMark = 100` under `[Interface]`,
 then bring the interface down and up again so application exemptions attach.
 The warning is non-fatal;
@@ -466,7 +466,7 @@ No environment variable names the executable or the watched user:
 because setting either before `sudo` pointed the process watch at a stand-in program or at another user,
 which is a switch for a policy that has none.
 The watched desktop UID comes from `SUDO_UID`,
- then the non-root effective UID.
+then the non-root effective UID.
 Direct root execution without a sudo identity fails instead of watching root's app slice.
 
 The Rust watcher installs inotify on user's existing `app.slice` before its first scan,
@@ -529,7 +529,7 @@ and marks that slice.
 See [Update traffic policy](#update-traffic-policy).
 
 On `up`,
- application bypass routing:
+application bypass routing:
 
 - claims a free route table after checking IPv4 and IPv6 routes and rules;
 - chooses a free positive rule preference that runs before every existing positive-priority rule;
@@ -565,7 +565,7 @@ See
 for the diagnosed upgrade failure and verified recovery.
 
 On `down`,
- persisted state identifies the exact watcher,
+persisted state identifies the exact watcher,
 rules,
 and routes to remove.
 Teardown deletes only persisted route fingerprints,
@@ -1153,7 +1153,10 @@ and a test fails if one appears in either wg package.
    `wg-quicker-exempt`'s root watcher moves a process that is an update entry point into the exempt slice,
    so it and its later children inherit the socket mark.
    The entry points are `mise run` of a toolchain task that fetches,
-   `chromapm install`, `add`, `update` and `outdated`, including their short forms,
+   `chromapm install`,
+   `add`,
+   `update` and `outdated`,
+   including their short forms,
    and `node` running the TypeScript `chromapm` launcher (`package/monorepo-task/core-exec/src/chromapm.ts` or its built entry),
    which downloads the locked `chromapm` archive when no installed copy is new enough.
    A process is recognized by the file name of its resolved executable (`mise`,

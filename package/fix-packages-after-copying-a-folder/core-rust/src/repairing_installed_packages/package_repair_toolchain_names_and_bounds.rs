@@ -14,7 +14,8 @@
 //!  `package_repair_toolchain.rs` would otherwise pass the file-size limit,
 //!  and every other file of this module reads these names,
 //!  so they live in the one file the rest may use without any file using it back.
-//!  One program owns this repair's lock, and one name is that program's own.
+//!  One program owns this repair's lock,
+//!  and one name is that program's own.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

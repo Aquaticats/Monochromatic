@@ -2,8 +2,8 @@
 
 Test matrix runner.
 Runs test files across a cartesian product of OS,
- user context,
- and JS runtime
+user context,
+and JS runtime
 using podman containers or directly on the host.
 
 ## Usage
@@ -19,10 +19,10 @@ await matrix({
 
 This replaces manual container orchestration loops with a single function call.
 The package handles container lifecycle,
- prerequisite installation,
+prerequisite installation,
 runtime setup,
- user creation,
- and result collection via `describe`/`it`
+user creation,
+and result collection via `describe`/`it`
 from `@monochromatic-dev/test-harness-core`.
 
 ## API
@@ -31,7 +31,7 @@ from `@monochromatic-dev/test-harness-core`.
 
 Generates a cartesian product of `files x os x user x runtime`,
 filters out excluded combinations,
- and executes each via the appropriate backend.
+and executes each via the appropriate backend.
 
 All combinations run concurrently by default.
 Each combination is fully isolated (separate container or separate process),
@@ -94,7 +94,7 @@ capped at `concurrency` (default 4) simultaneous executions via `p-limit`.
 This is safe because each combination runs in its own isolated environment.
 
 For large matrices,
- increase or decrease `concurrency` to match available resources:
+increase or decrease `concurrency` to match available resources:
 
 ```ts
 await matrix({
@@ -111,8 +111,8 @@ await matrix({
 
 Runs test files inside ephemeral podman containers.
 Handles prerequisite installation,
- runtime installation,
- and user creation.
+runtime installation,
+and user creation.
 
 ```ts
 await matrix({
@@ -165,13 +165,13 @@ rather than fetching a version it resolved ad hoc.
 
 Runs test files directly on the host machine.
 No container,
- no prerequisite installation,
- no user creation.
+no prerequisite installation,
+no user creation.
 The specified runtime must already be installed and available on PATH.
 
 The `user` axis still generates combinations (for labeling and matrix completeness)
 but does not affect execution;
- the process runs as the current user.
+the process runs as the current user.
 Use `exclude` to filter out inapplicable user combinations.
 
 ```ts
@@ -211,7 +211,7 @@ await matrix({
 ```
 
 This runs 5 combinations:
- 1 host (user/bun) + 4 container (2 OS x 2 users).
+1 host (user/bun) + 4 container (2 OS x 2 users).
 
 ## Supported distros
 
@@ -236,7 +236,7 @@ The package manager is detected from the distro name:
 
 A distro name becomes the image reference `<distro>:latest`
 (`ubuntu` runs `ubuntu:latest`,
- `fedora:39` runs `fedora:39`).
+`fedora:39` runs `fedora:39`).
 `cachyos` is the exception:
 it runs the CachyOS image for the host CPU level,
 chosen once when `matrix()` starts (see "CachyOS base image selection").

@@ -44,7 +44,7 @@ and in the `$'...'` form where a line break or a byte that is no text would leav
 and leaves a backslash and a backtick as they are.
 Its own doc states the design this round had to work with:
 
-  So the sentence rule is stated once and applied where a line becomes bytes.
+So the sentence rule is stated once and applied where a line becomes bytes.
 
 That sentence is why a line written by the notice writer is already shown,
 and why the guard below has to treat "the writer escapes the whole line" as a route.

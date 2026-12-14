@@ -855,16 +855,16 @@ and a request a FUSE
 		/* Only fatal signals may interrupt this */
 ```
 
-  The call under that line is `wait_event_killable(req->waitq, ...)`,
-  so `SIGKILL` would end the stand-in instead of leaving it held.
-  The one FUSE wait that is genuinely uninterruptible is a page fault on a page under
-  writeback (`fuse_page_mkwrite` calls `folio_wait_writeback`,
-  which waits with
-  `TASK_UNINTERRUPTIBLE`),
-  and reaching it takes a FUSE server that stalls writeback
-  while a second thread of the victim writes the same page.
-  This round did not build that,
-  and says so rather than implying it did.
+The call under that line is `wait_event_killable(req->waitq, ...)`,
+so `SIGKILL` would end the stand-in instead of leaving it held.
+The one FUSE wait that is genuinely uninterruptible is a page fault on a page under
+writeback (`fuse_page_mkwrite` calls `folio_wait_writeback`,
+which waits with
+`TASK_UNINTERRUPTIBLE`),
+and reaching it takes a FUSE server that stalls writeback
+while a second thread of the victim writes the same page.
+This round did not build that,
+and says so rather than implying it did.
 
 One record in this repository reached the same limit earlier:
 the repository's `doc/troubleshooting/sigkill-does-not-end-a-process-in-uninterruptible-sleep.md`

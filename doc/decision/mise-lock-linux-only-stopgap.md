@@ -18,10 +18,10 @@ and the MPM cutover removed the lockfile and the setting.
 and `mise.lock` recorded URL and checksum entries only for those platforms.
 Bare `mise lock` with the then-released mise 2026.10.19 exited 0.
 Carried over on 2026-10-26:
- `mise.lock` is retired in `doc/decision/chromapm-adoption.md`,
- and its replacement `toolchain.lock.json` inherits the same Linux-only
- artifact rows;
- resolving macOS and Windows artifact URLs and checksums remains open work.
+`mise.lock` is retired in `doc/decision/chromapm-adoption.md`,
+and its replacement `toolchain.lock.json` inherits the same Linux-only
+artifact rows;
+resolving macOS and Windows artifact URLs and checksums remains open work.
 Both the setting and `mise.lock` are gone now:
 commit `a5cdc3158d` removed the tool and lockfile settings,
 and commit `4cb480344f` deleted the lockfile.

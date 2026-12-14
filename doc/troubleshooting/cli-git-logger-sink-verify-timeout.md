@@ -11,7 +11,7 @@ The investigation is concluded.
 On 2026-11-08 the consequence of that deadline was fixed:
 a verify that runs past the limit no longer retires its sink,
 so the quoted line now reports a wait,
- not a loss.
+not a loss.
 See "A deadline no longer costs a sink its records" below.
 Sections written before that date describe the behavior as it was.
 
@@ -32,26 +32,26 @@ logger internal error: sink verification failed for entry 3: Timed out after 500
 ```
 
 Git itself still completes,
- and commits land normally.
+and commits land normally.
 Long tool calls that budget tightly around `git`
- can still time out because the hook path waits out the verify window first.
+can still time out because the hook path waits out the verify window first.
 
 ## Emitter
 
 `@monochromatic-dev/logger-core`,
- from `package/logger/core/src/sink-probe-watch.ts`:
- `watchOneProbe` runs each sink's `verify()` under `withHostTimeout`
- with `verifyTimeoutMs` (5000 ms).
+from `package/logger/core/src/sink-probe-watch.ts`:
+`watchOneProbe` runs each sink's `verify()` under `withHostTimeout`
+with `verifyTimeoutMs` (5000 ms).
 Until 2026-11-08 a timed-out verify reported the quoted diagnostic
- and then dropped that sink,
- so the records it would carry were lost for that process.
+and then dropped that sink,
+so the records it would carry were lost for that process.
 The quoted text is now the deadline report,
- which leaves the probe running and says that the sink's records are held:
+which leaves the probe running and says that the sink's records are held:
 a positive answer received later still attaches the sink and replays them.
 A verifier that rejects,
- throws,
- or reports its backend unavailable still drops its sink,
- as it should.
+throws,
+or reports its backend unavailable still drops its sink,
+as it should.
 
 ## Working diagnosis
 
@@ -66,17 +66,17 @@ The 2026-10-04 source trace identifies the Node default entry as the file sink,
 but does not establish which verification operation exceeded its deadline.
 A timeout also does not prove an operation is permanently hung.
 This is a separate incident from
- [module-logger-quickjs-console](module-logger-quickjs-console.md),
- whose sink failures came from a QuickJS host without timers.
+[module-logger-quickjs-console](module-logger-quickjs-console.md),
+whose sink failures came from a QuickJS host without timers.
 
 ## Also seen under host load in `mise` / `node` runs
 
 The same emitter fires outside the cli-git hook surface:
- plain `mise run //package/...:test:unit` and `node <file>.unit.test.ts`
- runs printed the identical line during a session where the host was
- swapping under concurrent mutation-test containers
- (`free -m` showed 39 GiB used and 30 GiB swap used),
- and the line vanished once the host load dropped.
+plain `mise run //package/...:test:unit` and `node <file>.unit.test.ts`
+runs printed the identical line during a session where the host was
+swapping under concurrent mutation-test containers
+(`free -m` showed 39 GiB used and 30 GiB swap used),
+and the line vanished once the host load dropped.
 
 On 2026-10-06 one `git commit` printed the line once,
 in a session where other work had held the host's load average at about 35 to 60 an hour before
@@ -173,16 +173,16 @@ the timer still won the race and the sink was retired,
 and because `verifyAndApply` discarded the late answer,
 nothing distinguished a loaded host from a wedged backend.
 `AGENTS.md` rules `NHR` and `SLW` say load is normal here,
- and slowness under it is our defect.
+and slowness under it is our defect.
 
 Reproduction on 2026-11-08,
- without synthetic load and without touching real log state
- (the scripts are local diagnostics under `${HOME}/temp/agent/logger-sink/repro/`):
+without synthetic load and without touching real log state
+(the scripts are local diagnostics under `${HOME}/temp/agent/logger-sink/repro/`):
 a throwaway destination was given to the shipped default sinks,
 the process logged one record,
 then blocked its own loop for six seconds with `Atomics.wait`
 (a kernel sleep,
- no CPU) so the 5000 ms timer expired,
+no CPU) so the 5000 ms timer expired,
 then logged and flushed.
 
 Before the fix the run printed the quoted line and wrote no log file at all,
@@ -209,22 +209,22 @@ it never was a statement about how fast a probe must be,
 only how long startup waits before logging proceeds.
 
 What a reader can now tell from the line,
- per `AGENTS.md` rule `DGT`:
+per `AGENTS.md` rule `DGT`:
 which sink missed the wait (`file sink (entry 3)`),
 that its records are kept rather than dropped,
 that the rest of logging continues,
 and the one option that changes the wait.
 A verifier that rejects or throws keeps its own report,
- which now also names the sink and counts the records it takes with it.
+which now also names the sink and counts the records it takes with it.
 
 Guards:
 `package/logger/core/src/create-logger.unit.test.ts` covers a late positive answer receiving the held records,
- a blocked loop writing the file sink's record,
- a late negative answer dropping its records without a failure report,
- a log call not throwing while a verdict is outstanding,
- and the report text.
+a blocked loop writing the file sink's record,
+a late negative answer dropping its records without a failure report,
+a log call not throwing while a verdict is outstanding,
+and the report text.
 `package/logger/core.fuzz` folds the same rules into its reference model,
- so its campaign and the real logger agree again.
+so its campaign and the real logger agree again.
 
 What this does not establish:
 which operation exceeded the deadline in the original 2026-09-25 and 2026-09-26 reports,
@@ -434,14 +434,14 @@ not an applied change to agent instructions.
 
 Rechecked on 2026-11-08 with
 `mise run //:lint:monochromatic-lint -- doc/troubleshooting/cli-git-logger-sink-verify-timeout.md`,
- which passed,
+which passed,
 and with a `pandoc --from=gfm` render whose headings,
- fenced blocks,
- and diagnostic text were inspected.
+fenced blocks,
+and diagnostic text were inspected.
 
 The original check used the task name of its day,
 `mise run lint:markdown -- doc/troubleshooting/cli-git-logger-sink-verify-timeout.md`,
- which passed.
+which passed.
 Sätteri 0.10.5 rendered the document to HTML;
 headings,
 code spans,

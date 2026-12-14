@@ -10,14 +10,14 @@ so `pnpm` is 12.3.4 at `~` and 11.21.0 in the workspace
 >  (`doc/troubleshooting/previous-tool-manager-toolchain-migration.md`).
 
 mise 2026.7.0,
- `pnpm = "latest"` in both `~/.config/mise/config.toml` and this repo's `mise.toml`,
- `mise.lock`
+`pnpm = "latest"` in both `~/.config/mise/config.toml` and this repo's `mise.toml`,
+`mise.lock`
 committed at the repo root.
 Running `mise upgrade` from the home directory installs pnpm 12.3.4 and repoints the global tool,
- while every
+while every
 command run inside the workspace keeps resolving pnpm 11.21.0.
 The two versions differ by a major release,
- so behavior diverges by working directory.
+so behavior diverges by working directory.
 
 Note 2026-11-09T16:55:17-05:00:
 `package/git-policy/cli/src/native/markdown_linter_config.rs` is now
@@ -34,7 +34,7 @@ cd <repo root>  && mise current pnpm   # 11.21.0
 ```
 
 The installs directory shows both,
- with `latest` pointing at the newer one:
+with `latest` pointing at the newer one:
 
 ```text
 ~/.local/share/mise/installs/pnpm/
@@ -54,12 +54,12 @@ The practical form of the symptom is a version-specific failure or message that 
 user believes is installed.
 Here it was pnpm 11's `ERR_PNPM_IGNORED_BUILDS` and its rewriting of `pnpm-workspace.yaml`
 (`doc/troubleshooting/pnpm-allow-builds-workspace-rewrite.md`),
- which pnpm 12.3.4 handles differently.
+which pnpm 12.3.4 handles differently.
 
 ## Root cause
 
 `mise.lock` at the repo root pins the concrete version,
- and lockfile resolution short-circuits the registry
+and lockfile resolution short-circuits the registry
 lookup that `latest` would otherwise perform.
 
 `mise.lock:958`
@@ -72,7 +72,7 @@ backend = "aqua:pnpm/pnpm"
 
 Lockfiles are on by default.
 From mise's own settings documentation (`settings.toml:1332`,
- the `[lockfile]` entry):
+the `[lockfile]` entry):
 
 ```text
 When unset (the default), lockfiles are enabled (same as `true`) but there is no conflict with `locked` mode.
@@ -81,7 +81,7 @@ When unset (the default), lockfiles are enabled (same as `true`) but there is no
 `mise settings lockfile` prints `true` here.
 
 When a lockfile entry exists,
- resolution returns it immediately and never consults the backend for what `latest`
+resolution returns it immediately and never consults the backend for what `latest`
 currently means.
 From the mise source at tag `v2026.7.0`:
 
@@ -97,7 +97,7 @@ From the mise source at tag `v2026.7.0`:
 ```
 
 The pin is scoped to the config file that declares the tool,
- not to the machine.
+not to the machine.
 Each config file gets its own lockfile path:
 
 `src/toolset/mod.rs:697`
@@ -109,7 +109,7 @@ Each config file gets its own lockfile path:
 ```
 
 mise's settings documentation states the naming rule directly:
- `mise.toml` pairs with `mise.lock`,
+`mise.toml` pairs with `mise.lock`,
 `.config/mise.toml` with `.config/mise.lock`.
 
 `~/.config/mise/config.toml` has no `config.lock` beside it:
@@ -121,12 +121,12 @@ mise's settings documentation states the naming rule directly:
 ```
 
 So the global `pnpm = "latest"` re-resolves against the registry on every upgrade,
- while the repo's
+while the repo's
 `pnpm = "latest"` is answered from `mise.lock` before any registry lookup happens.
 
 `mise upgrade` only touches the configs active in the directory it runs in.
 Its own help text says so,
- in the description of the flag that narrows it further:
+in the description of the flag that narrows it further:
 
 ```text
       --local
@@ -137,43 +137,43 @@ Its own help text says so,
 ```
 
 and,
- for the lockfile side:
+for the lockfile side:
 
 ```text
 This will update mise.lock if it is enabled, see https://mise.en.dev/configuration/settings.html#lockfile
 ```
 
 Run from `~`,
- the only active config is the global one,
- which has no lockfile:
- `latest` resolves to 12.3.4,
- that
+the only active config is the global one,
+which has no lockfile:
+`latest` resolves to 12.3.4,
+that
 version is installed,
- and the repo's `mise.lock` is never opened.
+and the repo's `mise.lock` is never opened.
 The filesystem timestamps corroborate this:
- `~/.config/mise/config.toml` and
+`~/.config/mise/config.toml` and
 `~/.local/share/mise/installs/pnpm/12.3.4/` are both stamped at the time of the upgrade,
- while the repo's
+while the repo's
 `mise.lock` retains an earlier timestamp and shows no modification in `git status`.
 
 This is not a defect.
 Pinning is what a lockfile is for,
- and a per-project pin surviving a global upgrade is the intended outcome.
+and a per-project pin surviving a global upgrade is the intended outcome.
 The surprise is only that "I upgraded pnpm" is a per-config statement,
- not a per-machine one.
+not a per-machine one.
 
 ## Verification
 
 Versions under test:
- mise 2026.7.0 (`linux-x64`,
- released 2026-07-02),
- mise source at tag `v2026.7.0`;
- pnpm
+mise 2026.7.0 (`linux-x64`,
+released 2026-07-02),
+mise source at tag `v2026.7.0`;
+pnpm
 11.21.0 and 12.3.4 as installed by mise.
 
 Confirm the split resolution and that the pin,
- not the config,
- decides:
+not the config,
+decides:
 
 ```bash
 mise --version                      # 2026.7.0 linux-x64
@@ -188,7 +188,7 @@ cd <repo root> && mise current pnpm # 11.21.0
 ```
 
 Confirm what would move the repo pin,
- without moving it:
+without moving it:
 
 ```bash
 mise upgrade --dry-run pnpm
@@ -197,50 +197,50 @@ mise upgrade --dry-run pnpm
 ```
 
 Works cleanly:
- a tool with no `mise.lock` entry,
- or a config directory with no lockfile,
- resolves `latest`
+a tool with no `mise.lock` entry,
+or a config directory with no lockfile,
+resolves `latest`
 against the registry on every upgrade.
 That is why the home directory tracks 12.3.4.
 
 Fails to propagate,
- by design:
- any `mise upgrade` invocation whose active configs exclude the repo's `mise.toml`.
+by design:
+any `mise upgrade` invocation whose active configs exclude the repo's `mise.toml`.
 Running it from `~` is the case observed here.
 
 ## Verified workarounds
 
 Move the repo pin deliberately,
- from inside the repo:
+from inside the repo:
 
 ```bash
 mise upgrade pnpm      # rewrites the mise.lock entry to the newly resolved version
 ```
 
 Tradeoff:
- `mise.lock` is a committed file,
- so this is a repository-wide change that lands in a commit and moves
+`mise.lock` is a committed file,
+so this is a repository-wide change that lands in a commit and moves
 every contributor and CI runner onto pnpm 12,
- the Rust rewrite.
+the Rust rewrite.
 That is a major-version migration to schedule,
- not a side effect to accept while chasing a version mismatch.
+not a side effect to accept while chasing a version mismatch.
 `mise upgrade --dry-run pnpm` shows the move first.
 
 Leave the pin and treat the two versions as intentional.
 Tradeoff:
- commands behave differently by working directory,
- which is exactly the confusion this document exists to
+commands behave differently by working directory,
+which is exactly the confusion this document exists to
 resolve;
- anyone comparing a failure inside the repo against a run from `~` needs `mise current pnpm` in both
+anyone comparing a failure inside the repo against a run from `~` needs `mise current pnpm` in both
 places before trusting the comparison.
 
 Pin the global config too,
- by creating `~/.config/mise/config.lock`,
- if the goal is that `mise upgrade` at `~`
+by creating `~/.config/mise/config.lock`,
+if the goal is that `mise upgrade` at `~`
 stops silently tracking new majors.
 Tradeoff:
- global tools then need explicit upgrades,
- which is more maintenance than most home-directory setups
+global tools then need explicit upgrades,
+which is more maintenance than most home-directory setups
 want.
 
 ## What does not work
@@ -271,8 +271,8 @@ want.
 `.out-of-scope/` holds no exemption covering mise or tool-version pinning.
 
 No duplicate search was run and nothing is drafted,
- because there is nothing to file:
- constraint 1 fails at the
+because there is nothing to file:
+constraint 1 fails at the
 first step.
 Walking the six constraints:
 
@@ -302,9 +302,9 @@ Walking the six constraints:
     Not applicable.
 
 Decision:
- file nothing.
+file nothing.
 The durable value is this document plus the `mise current` check it names,
- not a tracker entry.
+not a tracker entry.
 
 ## Explicit requests can miss a configured lock binding
 

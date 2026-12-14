@@ -1,20 +1,20 @@
 # The package repair a worktree add runs, and what it costs the add
 
 What:
- the three repairs an add runs once the new worktree is filled,
- the measured time each takes,
- and the two changes that stop the add waiting for the Cargo repair's clone and for the relinking
- of pnpm's and the toolchain's copied state.
+the three repairs an add runs once the new worktree is filled,
+the measured time each takes,
+and the two changes that stop the add waiting for the Cargo repair's clone and for the relinking
+of pnpm's and the toolchain's copied state.
 Why:
- a traced add spent a third of its wall time in the repair,
- almost all of it inside one workspace's build-directory clone,
- while the two other repairs finished first,
- and a second trace showed 49.6 s of `pnpm install` and 11.8 s of `mpm-shadow install`
- (which runs `pnpm list --global` eleven times) inside the add.
+a traced add spent a third of its wall time in the repair,
+almost all of it inside one workspace's build-directory clone,
+while the two other repairs finished first,
+and a second trace showed 49.6 s of `pnpm install` and 11.8 s of `mpm-shadow install`
+(which runs `pnpm list --global` eleven times) inside the add.
 Status:
- measured on 2026-11-11 from the owner's trace of 2026-11-10T18:00:41Z,
- changed on branch `fix/git-policy-cli-worktree-add-package-repair-off-the-waiting-path`
- and on branch `perf/git-policy-cli-worktree-add-package-tools-off-the-waiting-path`.
+measured on 2026-11-11 from the owner's trace of 2026-11-10T18:00:41Z,
+changed on branch `fix/git-policy-cli-worktree-add-package-repair-off-the-waiting-path`
+and on branch `perf/git-policy-cli-worktree-add-package-tools-off-the-waiting-path`.
 Future sessions read this before moving any of the three repairs,
 and before measuring an add again.
 
@@ -507,14 +507,14 @@ whose control counted 24 object names for 1000 hand-overs of one path before the
 ## The pnpm relink and the toolchain install are the service's work
 
 What:
- the two repairs that rewrite a copied layout in place,
- what the add still does for them,
- and what one measured pair of adds says they cost.
+the two repairs that rewrite a copied layout in place,
+what the add still does for them,
+and what one measured pair of adds says they cost.
 Why:
- neither run reads the worktree's files.
+neither run reads the worktree's files.
 `pnpm install --offline --frozen-lockfile` relinks `node_modules` for the new depth,
 `mpm-shadow install --frozen-lockfile` rebuilds the toolchain links and launchers for the new
- checkout,
+checkout,
 and each is a whole program run through the shadow of the tool it repairs,
 so an add that waits for them queues behind every other add on the same disk.
 The owner's trace of the installed release `0.6.1-alpha.8`

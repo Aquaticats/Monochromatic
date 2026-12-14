@@ -19,13 +19,13 @@ Rolling back to GitHub LFS is not supported for now;
 the "Restore" section records what that means.
 
 Bridges tried,
- so this is not an unconsidered handoff:
+so this is not an unconsidered handoff:
 deploy,
- dry-run,
- and secret rotation are all wired as mise tasks and run headless
+dry-run,
+and secret rotation are all wired as mise tasks and run headless
 once wrangler is authenticated,
 so they are scripted,
- not manual clicks.
+not manual clicks.
 The single step that cannot be done headless is the first `wrangler login`:
 minting a scoped Cloudflare API token through the `cf` CLI failed
 (`403 Unauthorized` on `tokens/permission-groups`),
@@ -97,7 +97,7 @@ Prerequisites for a fresh machine and a fresh checkout:
      the output table lists the email `an@aquati.cat`.
 
 The Worker is `monochromatic-lfs`,
- the R2 bucket is `monochromatic-lfs`,
+the R2 bucket is `monochromatic-lfs`,
 and the public Worker URL is `https://monochromatic-lfs.aquaticat.workers.dev`.
 If the bucket does not exist yet (full recreate),
 create it once with `cf r2 buckets create --name monochromatic-lfs`
@@ -342,14 +342,14 @@ A blank `LFS_WRITE_TOKEN` used to be worse than an absent one:
 so a blank one matched an empty Basic-auth password and let anyone upload objects.
 It now refuses absent and blank secrets alike
 (deployed 2026-10-01,
- Worker version `b0009f5d-9b00-4719-bbb4-1b6e5902867f`),
+Worker version `b0009f5d-9b00-4719-bbb4-1b6e5902867f`),
 so a blank secret fails closed and every push gets `401`.
 That is still a silent breakage,
 so supply the value by shell redirection from a private file
 and verify the live Worker before trusting the rotation.
 The failure mode,
- its measurements,
- and its source trace are recorded in `doc/troubleshooting/wrangler-secret-put-empty-stdin.md`.
+its measurements,
+and its source trace are recorded in `doc/troubleshooting/wrangler-secret-put-empty-stdin.md`.
 
 1.  Generate a token into a private file with no trailing newline,
     so the value never reaches terminal scrollback or shell history.
@@ -463,12 +463,12 @@ a machine without a `clients` row can no longer push.
 ### Configure a clone to push new images
 
 Downloads are anonymous,
- so only machines that add images need this.
+so only machines that add images need this.
 Each machine holds its own token in a private file,
 and only the clones a person names point a helper at that file:
- no Git config value holds a credential,
- a URL holds none,
- and nothing global or system-wide is set
+no Git config value holds a credential,
+a URL holds none,
+and nothing global or system-wide is set
 (the incident that ended the old practice is `doc/troubleshooting/lfs-credential-in-url.md`).
 
 1.  Add the machine,

@@ -11,15 +11,15 @@ Declaring `rust = { version = "...", components = "rust-src" }` in a mise config
 does nothing for a toolchain mise has already installed.
 The component is added only when mise installs the toolchain for the first time.
 For a version that was already present before the declaration,
- mise treats the
+mise treats the
 tool as installed,
- skips the backend install step,
- and the `--component` argument
+skips the backend install step,
+and the `--component` argument
 is never passed to rustup.
 The symptom that surfaced this:
- JetBrains (RustRover / IntelliJ Rust) keeps
+JetBrains (RustRover / IntelliJ Rust) keeps
 showing "Standard library:
- Download via Rustup" because the std sources are
+Download via Rustup" because the std sources are
 missing from the toolchain the IDE follows.
 
 ## Symptom
@@ -40,20 +40,20 @@ missing from the toolchain the IDE follows.
   never added.
 
 The inverse also holds and is the tell:
- a rolling channel (`nightly`,
- `stable`)
+a rolling channel (`nightly`,
+`stable`)
 that mise reinstalls on `mise upgrade` does pick up the declared component,
 because the reinstall re-enters the install path.
- So the same declaration
+So the same declaration
 "works" for nightly and "does nothing" for a pinned,
- already-present stable.
+already-present stable.
 
 ## Root cause
 
 mise's rust backend passes `--component` to rustup in exactly one place:
- the
+the
 backend install routine.
- From the clone of `jdx/mise` at commit `310e325`
+From the clone of `jdx/mise` at commit `310e325`
 (`src/plugins/core/rust.rs:213`):
 
 ```rust
@@ -83,11 +83,11 @@ let components = rt
 
 The question is whether `install_version_` runs at all for an already-installed
 version.
- It does not.
- The decision to skip is in the generic backend layer,
- not
+It does not.
+The decision to skip is in the generic backend layer,
+not
 the rust backend.
- `is_version_installed` keys solely on the install path
+`is_version_installed` keys solely on the install path
 existing (`src/backend/mod.rs:1294`):
 
 ```rust
@@ -113,51 +113,51 @@ file::make_symlink(&cargo_home().join("bin"), &tv.install_path())?;
 ```
 
 So once `~/.local/share/mise/installs/rust/<ver>` exists,
- mise considers the
+mise considers the
 version installed and never calls the backend install routine again,
- regardless
+regardless
 of whether the declared `components` list changed.
- There is no
+There is no
 "declared components differ from installed components,
- reconcile" step anywhere;
+reconcile" step anywhere;
 `components` are only recorded into the lockfile
 (`src/plugins/core/rust.rs:66` `lockfile_options`),
- not enforced against an
+not enforced against an
 existing install.
 
 Concretely on this machine:
- `rust = { version = "latest", components = "rust-src" }`
+`rust = { version = "latest", components = "rust-src" }`
 in the repo root config resolves `latest` to `1.96.0`,
- which was installed
+which was installed
 before the `components` key was added.
- mise sees the install-path symlink,
- skips
+mise sees the install-path symlink,
+skips
 install,
- and `rust-src` is never added to `1.96.0`.
- nightly,
- declared in
+and `rust-src` is never added to `1.96.0`.
+nightly,
+declared in
 `package/forbidden-strings/cli.fuzz/mise.toml`,
- is a rolling channel mise reinstalls
+is a rolling channel mise reinstalls
 on upgrade,
- so it did receive `rust-src`.
+so it did receive `rust-src`.
 
 Earlier framing that was wrong:
- this is not "mise failing to auto-update.
+this is not "mise failing to auto-update.
 "
 mise's `enter` hook does run `mise install` and `mise upgrade`,
- but `install`
+but `install`
 only installs missing tools and `upgrade` only re-resolves and reinstalls when
 the resolved version changes (or for rolling channels).
- Neither reconciles the
+Neither reconciles the
 component set of a version that is already present at its resolved number.
 
 The skip is enforced at every install-decision filter,
- and each keys on
+and each keys on
 `is_version_installed`,
- so each independently sees the symlink and treats the
+so each independently sees the symlink and treats the
 version as done.
- `mise install` with no tool args is the path the user hits;
- it
+`mise install` with no tool args is the path the user hits;
+it
 filters through `ToolRequestSet::missing_tools`
 (`src/toolset/tool_request_set.rs:48`):
 
@@ -178,21 +178,21 @@ Ok(tv) => backend.is_version_installed(config, &tv, false),
 
 The shell `enter` hook and shim refresh use a second filter
 (`Toolset::list_missing_versions`,
- `src/toolset/mod.rs:163`),
- and even a tool
+`src/toolset/mod.rs:163`),
+and even a tool
 that reaches `install_version` returns early at its is-installed guards
 (`src/backend/mod.rs:1791` and `:1803`).
- That same `is_version_installed` is the
+That same `is_version_installed` is the
 predicate behind the read-only commands (`mise ls`,
- `current`,
- `where`,
+`current`,
+`where`,
 `uninstall`,
- `doctor`,
- `venv`),
- so "installed" cannot be redefined to mean
+`doctor`,
+`venv`),
+so "installed" cannot be redefined to mean
 "installed with the declared components" without those commands wrongly
 reporting the toolchain absent.
- That split is what makes the fix span several
+That split is what makes the fix span several
 sites rather than one (see "Prototype").
 
 ## Verification
@@ -207,7 +207,7 @@ sites rather than one (see "Prototype").
   `components` declaration.
 
 Failure,
- as observed this session before remediation:
+as observed this session before remediation:
 
 ```console
 $ rustup component list --toolchain 1.96.0 | grep rust-src
@@ -221,7 +221,7 @@ rust 1.96.0                                       # the version the IDE follows
 ```
 
 mise does not reinstall,
- so the declared component is never reapplied:
+so the declared component is never reapplied:
 
 ```console
 $ mise install rust
@@ -233,7 +233,7 @@ rust  1.96.0 (symlink)   .../mise.toml  latest
 ```
 
 Contrast (works):
- the rolling nightly mise reinstalled on `mise upgrade` carries
+the rolling nightly mise reinstalled on `mise upgrade` carries
 the declared component:
 
 ```console
@@ -244,12 +244,12 @@ rust-src (installed)
 ## Verified workarounds
 
 Current toolchain:
- `mise run toolchain:install` runs the tool plan's `rustup component add` list
- after the Rust toolchain install
- (`doc/planning/previous-tool-manager-toolchain-migration.md`,
- section `Provider rules`),
- and the `rustup component add` recipe stays the manual fix for a toolchain
- that is already present.
+`mise run toolchain:install` runs the tool plan's `rustup component add` list
+after the Rust toolchain install
+(`doc/planning/previous-tool-manager-toolchain-migration.md`,
+section `Provider rules`),
+and the `rustup component add` recipe stays the manual fix for a toolchain
+that is already present.
 
 1.  Add the component to the already-installed toolchain directly with rustup:
 
@@ -342,10 +342,10 @@ Current toolchain:
 ## Upstream filing audit
 
 Walking the five constraints.
- Constraints 1 to 3 and 5 hold,
- but constraint 4
+Constraints 1 to 3 and 5 hold,
+but constraint 4
 fails on direct maintainer evidence,
- so the decision is do not file.
+so the decision is do not file.
 
 1.  **Is it really upstream's fault?
     ** Yes.
@@ -412,43 +412,43 @@ fails on direct maintainer evidence,
     feasibility was never the blocker.
 
 Decision:
- do not file.
- The gate fails at constraint 4 on concrete maintainer
+do not file.
+The gate fails at constraint 4 on concrete maintainer
 evidence (PR #9839).
- The mechanism is moot anyway:
- `gh api repos/jdx/mise`
+The mechanism is moot anyway:
+`gh api repos/jdx/mise`
 reports `has_issues: false`,
- so Issues are disabled and intake is routed to
+so Issues are disabled and intake is routed to
 Discussions;
- any contribution would be a PR or Discussion,
- not an issue.
+any contribution would be a PR or Discussion,
+not an issue.
 Re-raising it there would still duplicate an existing closed PR and a request the
 maintainer already declined,
- which is the publicity incident the
+which is the publicity incident the
 default-do-not-file policy guards against.
 
 This reverses an earlier "fileable" reading in this doc's history,
- and the
+and the
 reversal is the lesson.
- The first revision failed constraint 4 for the wrong
+The first revision failed constraint 4 for the wrong
 reason ("no signal,
- therefore unsure");
- correcting that to "absence of signal is
+therefore unsure");
+correcting that to "absence of signal is
 not a fail" flipped the conclusion to fileable.
- Running the duplicate-check step
+Running the duplicate-check step
 then surfaced PR #9839 and the maintainer's comments:
- there was a signal all
+there was a signal all
 along,
- and it is a clear lean-no. Constraint 4 fails on that evidence,
- not on
+and it is a clear lean-no. Constraint 4 fails on that evidence,
+not on
 silence.
 
 ## Existing upstream work (duplicate check)
 
 Searching `jdx/mise` issues and PRs found the relevant prior work.
- Run that
+Run that
 search with single `gh api -X GET search/issues` requests,
- not `gh search`,
+not `gh search`,
 which fans out into many paginated requests and trips a secondary rate limit
 (see `doc/troubleshooting/gh-search-rate-limit.md`).
 
@@ -494,58 +494,58 @@ which fans out into many paginated requests and trips a secondary rate limit
    <https://github.com/jdx/mise/pull/10178>
 
 No comment was posted on #9839:
- it is closed,
- the maintainer already declined
+it is closed,
+the maintainer already declined
 the approach,
- and this doc's prototype is a subset of what #9839 built (no e2e
+and this doc's prototype is a subset of what #9839 built (no e2e
 suite,
- no `profile = "default"` rustfmt/clippy handling,
- no custom
+no `profile = "default"` rustfmt/clippy handling,
+no custom
 `MISE_RUSTUP_HOME`/`MISE_CARGO_HOME` coverage),
- so there is nothing additive to
+so there is nothing additive to
 contribute.
- Per the duplicate-check rule,
- the correct comment is the empty one.
+Per the duplicate-check rule,
+the correct comment is the empty one.
 
 ## Prototype
 
 Minimal fix:
- add an additive backend hook `needs_reconcile` (default `false`,
+add an additive backend hook `needs_reconcile` (default `false`,
 so every other backend is untouched) consulted at the three install-decision
 filters,
- and implement it for the rust backend by diffing declared
+and implement it for the rust backend by diffing declared
 `components`/`targets` against `rustup component list --installed` /
 `rustup target list --installed`.
- When a declared piece is missing,
- the install
+When a declared piece is missing,
+the install
 flow re-enters `install_version_`,
- which already passes `--component`/`--target`
+which already passes `--component`/`--target`
 to `rustup toolchain install` (idempotent and additive on an existing
 toolchain).
- `is_version_installed` is left unchanged so its read-only consumers
+`is_version_installed` is left unchanged so its read-only consumers
 keep reporting the toolchain present.
- The full diff (four sites across four
+The full diff (four sites across four
 files) is in [mise-rust-components.patch](mise-rust-components.patch).
 
 Why four sites and not one:
- each install-decision filter
+each install-decision filter
 (`ToolRequest::is_installed` for `mise install`,
- `Toolset::list_missing_versions`
+`Toolset::list_missing_versions`
 for the `enter` hook,
- and the two `install_version` guards) independently keys on
+and the two `install_version` guards) independently keys on
 `is_version_installed`,
- so reconcile has to be woven into each.
- Missing one is
+so reconcile has to be woven into each.
+Missing one is
 how the first build of this prototype no-opped:
- only after also patching
+only after also patching
 `ToolRequest::is_installed` did `mise install` reconcile.
 
 ### Prototype verification
 
 Built the patched binary from the fresh clone at commit `310e325` in an isolated
 container (no host build,
- no ambient credentials,
- writes confined to the
+no ambient credentials,
+writes confined to the
 disposable clone):
 
 ```bash
@@ -562,9 +562,9 @@ podman run --rm --memory=8g --cpus=4 \
 ```
 
 Fixture:
- a scratch mise data dir whose `installs/rust/1.96.0` is the symlink
+a scratch mise data dir whose `installs/rust/1.96.0` is the symlink
 mise creates (so mise sees the toolchain installed),
- plus a config declaring a
+plus a config declaring a
 component `1.96.0` lacks:
 
 ```bash
@@ -574,8 +574,8 @@ printf '[tools]\nrust = { version = "1.96.0", components = "llvm-tools" }\n' > "
 ```
 
 Stock mise (the bug):
- reports the tool installed,
- never adds the component.
+reports the tool installed,
+never adds the component.
 
 ```console
 $ rustup component list --toolchain 1.96.0 | grep llvm-tools
@@ -587,7 +587,7 @@ llvm-tools-x86_64-unknown-linux-gnu          # still not installed
 ```
 
 Patched mise on the same fixture (the fix):
- re-enters install and adds it.
+re-enters install and adds it.
 
 ```console
 $ (cd "$S/proj" && MISE_DATA_DIR=$S/data ... ./target/debug/mise install)
@@ -600,11 +600,11 @@ llvm-tools-x86_64-unknown-linux-gnu (installed)
 ```
 
 Scoped and idempotent:
- a second `mise install` once the component is present,
+a second `mise install` once the component is present,
 and any config that declares no `components`/`targets`,
- both no-op (the hook
+both no-op (the hook
 returns `false`),
- so there is no reinstall loop and non-component rust pins are
+so there is no reinstall loop and non-component rust pins are
 left alone.
 
 ```console
@@ -620,17 +620,17 @@ The user's real `1.96.0` was restored after the run
 ## Draft (do not file: duplicate of declined PR #9839)
 
 Kept for auditability only.
- Do not file:
- the maintainer already declined this
+Do not file:
+the maintainer already declined this
 exact fix on PR #9839 (constraint 4 above),
- so a new issue would re-raise a
+so a new issue would re-raise a
 declined request and duplicate a closed PR.
- The prototype below remains valid as
+The prototype below remains valid as
 evidence the fix is feasible,
- but feasibility is not the blocker.
- If a future
+but feasibility is not the blocker.
+If a future
 maintainer reverses the "too hacky / not worth resolving" stance,
- re-run the
+re-run the
 duplicate check and re-evaluate constraint 4 against the then-current thread.
 
 ~~~md

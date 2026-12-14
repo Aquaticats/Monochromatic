@@ -689,8 +689,8 @@ From lines 39131 to 39135 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  not now (owner,
-  verbatim:
-  "That means we missed porting notifications on changes of managed files in watch mode when we rewrote it to rust from ts.
-  Add this as a future task and persist it,
-  but do not do it now as it's not immediately fatal."):
+not now (owner,
+verbatim:
+"That means we missed porting notifications on changes of managed files in watch mode when we rewrote it to rust from ts.
+Add this as a future task and persist it,
+but do not do it now as it's not immediately fatal."):

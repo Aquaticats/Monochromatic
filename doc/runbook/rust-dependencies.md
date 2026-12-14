@@ -1,13 +1,13 @@
 # Rust dependencies
 
 Every registry and git dependency version of the repository's Rust crates lives in `rust-catalog.toml`
- at the repository root,
- the Rust counterpart of the pnpm catalog in `pnpm-workspace.yaml`.
+at the repository root,
+the Rust counterpart of the pnpm catalog in `pnpm-workspace.yaml`.
 Each crate stays its own Cargo workspace root;
- `file-enforcer` renders the catalog entries a crate uses into that crate's generated `[workspace.dependencies]` table,
- and the crate's dependency tables reference them with `workspace = true`.
+`file-enforcer` renders the catalog entries a crate uses into that crate's generated `[workspace.dependencies]` table,
+and the crate's dependency tables reference them with `workspace = true`.
 Design and rationale:
- [`doc/decision/rust-dependency-catalog.md`](../decision/rust-dependency-catalog.md).
+[`doc/decision/rust-dependency-catalog.md`](../decision/rust-dependency-catalog.md).
 
 ## Add a dependency
 
@@ -29,25 +29,25 @@ Design and rationale:
     and its `Cargo.lock` together.
 
 A crate that already uses the dependency elsewhere can write `name = { workspace = true }` directly
- when the catalog has the entry.
+when the catalog has the entry.
 
 ## Change features or optional
 
 Edit the use site only:
- `features`,
+`features`,
 `optional`,
 and `default-features` stay crate-local.
 When every site of a dependency in one crate writes `default-features = false`,
- the sync also writes `default-features = false` into that crate's generated entry,
- which Cargo needs before 1.99 and for pre-2024 editions.
+the sync also writes `default-features = false` into that crate's generated entry,
+which Cargo needs before 1.99 and for pre-2024 editions.
 Sites in one crate that disagree on `default-features` fail the sync with a named diagnostic;
- make them agree.
+make them agree.
 
 ## Pin or bound a version
 
 The default catalog holds only `>=` floors and git pins.
 For an exact pin (`=0.7.0`) or a bounded requirement (`0.58`),
- put the entry in a named catalog and select it from the crate:
+put the entry in a named catalog and select it from the crate:
 
 ```toml
 # rust-catalog.toml
@@ -67,15 +67,15 @@ Then run `mise run sync:files`.
 
 Use a path dependency,
 not the catalog:
- `other = { path = "../other" }`.
+`other = { path = "../other" }`.
 The sync writes `version = "=<other's package.version>"` beside the path,
- the counterpart of `workspace:*`.
+the counterpart of `workspace:*`.
 
 ## Remove a dependency
 
 Delete it from the crate's `Cargo.toml` and run `mise run sync:files`.
 With `catalogPrune = true` (the repository's setting),
- the sync removes catalog entries no crate uses.
+the sync removes catalog entries no crate uses.
 
 ## Update every crate
 
@@ -100,12 +100,12 @@ After `catalog:tighten` and `sync:files`,
 any cargo command that resolves dependencies (`cargo check`,
 `cargo build`,
 ...)
- runs the shadow's install step first,
+runs the shadow's install step first,
 which makes each lockfile satisfy its manifests again;
- `cargo-shadow install` does it for every crate at once,
+`cargo-shadow install` does it for every crate at once,
 and in CI it fails naming the stale lockfiles instead.
 See [`package/cargo-shadow/cli/README.md`](../../package/cargo-shadow/cli/README.md)
- for the policy details.
+for the policy details.
 
 ## Exceptions to the release age or trust policy
 
@@ -123,7 +123,7 @@ See [`package/cargo-shadow/cli/README.md`](../../package/cargo-shadow/cli/README
 ## Check before pushing
 
 `mise run check:files` (`file-enforcer check`) exits 1 and lists every generated file,
- manifests included,
- that differs from what the sync would write.
+manifests included,
+that differs from what the sync would write.
 A file edited by hand in a generated section is overwritten by the next sync:
- edit `rust-catalog.toml` or the use site instead.
+edit `rust-catalog.toml` or the use site instead.

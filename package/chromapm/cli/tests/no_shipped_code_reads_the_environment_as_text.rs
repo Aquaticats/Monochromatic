@@ -1,4 +1,5 @@
-//! Environment values can contain non-Unicode paths. Check all shipped sources for lossy reads.
+//! Environment values can contain non-Unicode paths.
+//! Check all shipped sources for lossy reads.
 
 /// Read the package sources for the check.
 use std::fs;

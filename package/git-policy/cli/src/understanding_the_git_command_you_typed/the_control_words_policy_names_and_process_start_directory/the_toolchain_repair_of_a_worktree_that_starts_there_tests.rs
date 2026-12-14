@@ -48,7 +48,9 @@ use std::path::{
 };
 use std::time::Duration;
 
-/// Import the lock file's name, the program's name, and the record byte bound the controls write at.
+/// Import the lock file's name,
+/// the program's name,
+/// and the record byte bound the controls write at.
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::names_and_bounds::{
     CHROMAPM_LOCK_FILE,
     CHROMAPM_PROGRAM,
@@ -1495,7 +1497,8 @@ fn the_program() -> std::sync::Arc<
 /// Why:
 ///   A lock left half-written by a merge or written by another program declares no bin list an install can trust,
 ///   and a removal that read an empty list would take the launchers an install had just written.
-///   An unreadable lock keeps every record counted, so the worktree is reported instead of silently settled.
+///   An unreadable lock keeps every record counted,
+///  so the worktree is reported instead of silently settled.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -18,19 +18,19 @@
 >  Every `mise.no-env.toml` citation below keeps the text of its time and its line numbers no longer resolve.
 
 mise 2026.6.13,
- cargo backend,
- `mise lock`,
- and lockfile-enabled config with a cargo-git
+cargo backend,
+`mise lock`,
+and lockfile-enabled config with a cargo-git
 `rev:<commit>` tool can write both `rev:<commit>` and `ref:<commit>` entries for the same
 resolved git revision.
 Later lockfile update paths can drop one representation again,
- so
+so
 `mise.lock` appears to oscillate randomly across otherwise unrelated commits.
 
 ## Symptom
 
 In this repo,
- `mise.lock` repeatedly changed around the Slint cargo-git tools without a matching
+`mise.lock` repeatedly changed around the Slint cargo-git tools without a matching
 version decision:
 
 ```text
@@ -56,9 +56,9 @@ The concrete diff shape is a pair of extra lockfile entries like this:
 ```
 
 Before the local mitigation,
- the same pattern also affected the second Slint tool key,
+the same pattern also affected the second Slint tool key,
 `cargo:https://github.com/slint-ui/slint.git`,
- used only to install `slint-viewer` from the same
+used only to install `slint-viewer` from the same
 upstream repository.
 
 ## Root cause
@@ -76,9 +76,9 @@ versions for Slint:
 The second representation comes from mise's cargo-git normalization.
 In `jdx/mise` commit
 `d1fb2de4844d020a5fa3a17609432f79ef544897`,
- `latest_version_with_opts()` rewrites `tag:`,
+`latest_version_with_opts()` rewrites `tag:`,
 `branch:`,
- and `rev:` requests into `ref:` strings:
+and `rev:` requests into `ref:` strings:
 
 `src/toolset/tool_version.rs:261-266`
 
@@ -94,7 +94,7 @@ let version = match tv.request.version().split_once(':') {
 
 `mise lock` then collects tools from more than one path.
 In the first pass,
- it takes already
+it takes already
 resolved versions from the active toolset and deduplicates by literal `(tool short, version)`:
 
 `src/cli/lock.rs:541-548`
@@ -112,9 +112,9 @@ if seen.insert(key) {
 ```
 
 In the second pass,
- it walks the config file requests.
+it walks the config file requests.
 If a resolved request matches,
- it again
+it again
 uses the literal version string as part of the dedupe key:
 
 `src/cli/lock.rs:570-578`
@@ -134,7 +134,7 @@ for tv in &resolved_tv.versions {
 ```
 
 If mise has to resolve the request directly,
- that branch uses the same literal key:
+that branch uses the same literal key:
 
 `src/cli/lock.rs:620-624`
 
@@ -148,10 +148,10 @@ match request.resolve(config, &resolve_options).await {
 
 So `rev:85e3...` and `ref:85e3...` are considered different versions of the same tool during
 `mise lock`,
- even though cargo-git treats them as the same commit identity for this request.
+even though cargo-git treats them as the same commit identity for this request.
 
 Later,
- lockfile update paths rebuild entries from the active toolset and merge by literal
+lockfile update paths rebuild entries from the active toolset and merge by literal
 `(version, options)`.
 Existing entries are only preserved if their literal key appears in the new
 entry set:
@@ -213,7 +213,7 @@ Versions under test:
 ### Reproduce the `mise lock` add side
 
 Run this in a disposable worktree,
- not in the main checkout:
+not in the main checkout:
 
 ```bash
 # /var/home/user/Monochromatic
@@ -374,8 +374,8 @@ Tradeoffs:
 ## Upstream filing decision
 
 `.out-of-scope/` has no exemption matching mise,
- cargo-git lockfiles,
- or Slint.
+cargo-git lockfiles,
+or Slint.
 Checked files:
 
 - `.out-of-scope/bun-install.md`
@@ -447,14 +447,14 @@ Walking the six constraints:
 
 The prototype introduces `ToolVersion::lockfile_version()`.
 It preserves the request spelling when a cargo-git `tag:`,
- `branch:`,
- or `rev:`
+`branch:`,
+or `rev:`
 request resolves to the equivalent `ref:` install identity,
- then uses that value
+then uses that value
 when `mise lock` deduplicates,
- prunes stale versions,
- resolves lock data,
- and
+prunes stale versions,
+resolves lock data,
+and
 serializes `LockfileTool` records.
 
 The disposable upstream clone was created fresh under `/tmp/agent/`:
@@ -497,7 +497,7 @@ env -i \
 The first prototype test run caught an over-broad unit-test seam that called
 backend registry state before initialization.
 That test was moved to `toolset::tool_version`,
- where it exercises the new
+where it exercises the new
 normalization helper without needing registry state.
 The corrected fresh-clone run passed:
 

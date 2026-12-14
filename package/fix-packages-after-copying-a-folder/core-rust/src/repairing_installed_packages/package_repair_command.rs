@@ -7,7 +7,8 @@
 //! Why:
 //!  The repairs of a new worktree (`package_repair.rs`) start tools the repository uses (pnpm,
 //! Cargo,
-//! and the toolchain program: `chromapm`).
+//! and the toolchain program:
+//!  `chromapm`).
 //! Each one
 //!  must end in a plain verdict the add can word for the person:
 //! the program is missing,

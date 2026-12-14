@@ -309,7 +309,7 @@ and all three ran with the whole suite above:
 The last of those controls is unchanged by this round,
 and its line 173 still reads:
 
-  `assert_eq!(shown_in_a_sentence(Path::new("a\nline")), "a\\nline");`.
+`assert_eq!(shown_in_a_sentence(Path::new("a\nline")), "a\\nline");`.
 
 What the decision did not decide,
 and what this round found no other record deciding,

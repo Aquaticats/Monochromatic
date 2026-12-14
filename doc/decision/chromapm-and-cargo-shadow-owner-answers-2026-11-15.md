@@ -80,40 +80,40 @@ From lines 46381 to 46381 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  The brief gives the author one subject for this round,
-  what a dead,
-  starting or silent service costs a command (the connection's owner first,
-  then the 120 s ceiling,
-  the start killed,
-  the owed push,
-  the relink,
-  `service stop`,
-  two services,
-  the named pipes,
-  what the detached service inherits,
-  the retirement and `SIGHUP`),
-  each with a control that drives the wrapper's own start and fails at the reviewed tip first.
-  The controls,
-  guards and words of parts three,
-  two-a and two-b are named as the round after it.
-  It quotes the owner's "I said to not hard depend on systemd,
-  and graceful enhancement and graceful degration."
-  and asks the author to quote what `SPEC.md` and the recorded decisions say a command does behind a dead or silent service,
-  and to name any case they leave open.
+The brief gives the author one subject for this round,
+what a dead,
+starting or silent service costs a command (the connection's owner first,
+then the 120 s ceiling,
+the start killed,
+the owed push,
+the relink,
+`service stop`,
+two services,
+the named pipes,
+what the detached service inherits,
+the retirement and `SIGHUP`),
+each with a control that drives the wrapper's own start and fails at the reviewed tip first.
+The controls,
+guards and words of parts three,
+two-a and two-b are named as the round after it.
+It quotes the owner's "I said to not hard depend on systemd,
+and graceful enhancement and graceful degration."
+and asks the author to quote what `SPEC.md` and the recorded decisions say a command does behind a dead or silent service,
+and to name any case they leave open.
 
 From lines 46391 to 46391 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  The brief has the author settle per finding,
-  by a run on `main`'s build and on its tip,
-  whether the tip is worse than `main` (several "brought" findings are protections `main` lacks altogether),
-  fix those and every false sentence first,
-  write what a cleanup cannot see as stated limits,
-  correct the size cleanup to the owner's "Age rule,
-  gap accepted",
-  and then give each shipped protection a control shown to fail.
-  The review's worktree is removed.
+The brief has the author settle per finding,
+by a run on `main`'s build and on its tip,
+whether the tip is worse than `main` (several "brought" findings are protections `main` lacks altogether),
+fix those and every false sentence first,
+write what a cleanup cannot see as stated limits,
+correct the size cleanup to the owner's "Age rule,
+gap accepted",
+and then give each shipped protection a control shown to fail.
+The review's worktree is removed.
 
 From lines 9169 to 9190 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),

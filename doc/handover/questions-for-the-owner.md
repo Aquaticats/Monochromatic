@@ -7737,10 +7737,10 @@ From lines 34613 to 34616 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  The third finding,
-  a `packageId` requirement on `cargo-git` rows,
-  stays as it is:
-  no entry uses that route and it goes to the owner as a choice.
+The third finding,
+a `packageId` requirement on `cargo-git` rows,
+stays as it is:
+no entry uses that route and it goes to the owner as a choice.
 
 ## Open: should the package.json repository rule also cover paused and deprecated packages? (recorded 2026-11-26T00:32-05:00)
 

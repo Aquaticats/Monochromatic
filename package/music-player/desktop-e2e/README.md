@@ -4,8 +4,8 @@ Keyboard end-to-end runner for the desktop music player.
 It hosts the release binary of `package/music-player/desktop-app` in a nested Wayland compositor,
 presses every shortcut as a real key event through the compositor's control socket,
 and reads what happened from the app's own `ui_state` log lines,
- from screenshots,
- from files and from the nested clipboard.
+from screenshots,
+from files and from the nested clipboard.
 
 ## Run it
 
@@ -18,7 +18,7 @@ mise run //package/music-player/desktop-app:test:e2e
 
 The command can also run alone against an existing release build.
 It looks for `target/release/music-player` in the current directory,
- or in the directory named by `--app-dir`:
+or in the directory named by `--app-dir`:
 
 ```sh
 # shell, from the repository root
@@ -37,12 +37,12 @@ node package/music-player/desktop-e2e/src/cli.ts --app-dir package/music-player/
 ```
 
 The output has one `PASS`,
- `FAIL` or `SKIP` line per check,
- then a table and a summary such as
+`FAIL` or `SKIP` line per check,
+then a table and a summary such as
 `<passed> passed, 0 failed, 1 not injectable; <seconds> s`.
 The command exits with a non-zero status when a check fails or a safety stop ends the run.
 Run it alone:
- it refuses to start while another run of this suite is active.
+it refuses to start while another run of this suite is active.
 
 ## What the suite needs
 
@@ -299,17 +299,17 @@ and the run goes on with the next session instead of ending without a report.
 Run one with `mise run //package/music-player/desktop-e2e:<task>`.
 
 The unit tests cover everything that needs no display:
- the log parser,
- the filter,
- the scenario table (every check id belongs to a session the filter reaches,
- and the suite keeps its published count of checks that run and its 1 not-injectable one),
- the command lines sent to the compositor,
- the routing proof with allowed and rejected graphs,
- the unit and process guards,
- the report and the summary file.
+the log parser,
+the filter,
+the scenario table (every check id belongs to a session the filter reaches,
+and the suite keeps its published count of checks that run and its 1 not-injectable one),
+the command lines sent to the compositor,
+the routing proof with allowed and rejected graphs,
+the unit and process guards,
+the report and the summary file.
 The folder selection,
- the library folder count and the session loop
- (a session that stops is recorded as `session/<name>` and the run goes on;
- a safety stop ends the run at once)
- are unit tested too.
+the library folder count and the session loop
+(a session that stops is recorded as `session/<name>` and the run goes on;
+a safety stop ends the run at once)
+are unit tested too.
 The scenarios and the session start-up run only in the real end-to-end run.

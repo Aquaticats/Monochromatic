@@ -432,20 +432,20 @@ and archive decompression are disabled.
 Canonical scope validation is not an OS-enforced filesystem sandbox.
 Native dark/light input and clipboard probes verify result opening and content-line navigation.
 Headless tests cover late replies,
- close cancellation,
- pending-open focus,
- and result-model pointer lifetime.
+close cancellation,
+pending-open focus,
+and result-model pointer lifetime.
 
 ## In-file find
 
 Ctrl+F opens a find bar under the source view and focuses its input with the previous find text selected.
 The bar exists only while finding;
 it has no previous,
- next,
- or close buttons,
+next,
+or close buttons,
 because Enter,
- Shift+Enter,
- and Escape cover those actions for a bar that only the keyboard can open.
+Shift+Enter,
+and Escape cover those actions for a bar that only the keyboard can open.
 Matching is incremental while typing.
 Enter selects the next match and Shift+Enter the previous one,
 wrapping at the ends of the file.
@@ -609,14 +609,14 @@ even though only the native rectangles read the matches.
 - Only matches inside the materialized rows become native rectangles.
 
 `test:find` covers the matcher,
- navigation,
- worker,
- painting,
- and the pinned browser differences.
+navigation,
+worker,
+painting,
+and the pinned browser differences.
 `test:native` drives the bar through real window key events,
 including reload,
- file switch,
- and the search overlay.
+file switch,
+and the search overlay.
 `inspect:find-guards` removes each guard in a disposable copy and checks that its named test fails.
 
 ## Find and search text box
@@ -882,29 +882,29 @@ The headless core in `src/language` drives Helix's language-server client on one
 [Language navigation](#language-navigation) wires it into the window.
 The native layer owns one `LanguageWorker`:
 it sends `open`,
- `reload`,
- `close`,
- `request`,
- and `request_hints` without waiting,
+`reload`,
+`close`,
+`request`,
+and `request_hints` without waiting,
 and polls `try_take_status`,
- `try_take_reply`,
- `try_take_diagnostics`,
- and `try_take_hints` from a timer.
+`try_take_reply`,
+`try_take_diagnostics`,
+and `try_take_hints` from a timer.
 Every result carries the file generation,
- content revision,
- and server process it answers;
+content revision,
+and server process it answers;
 the handle drops results for anything no longer displayed.
 A command method returns `false` when the queue is full;
- send it again on the next poll.
+send it again on the next poll.
 `enter_project_directory` must run once at startup,
- before any thread or Helix call,
+before any thread or Helix call,
 because Helix roots every server at the process working directory.
 A server root outside the project is refused before anything starts.
 
 Inlay hints and pull diagnostics are requests the worker makes on its own:
 when a file is displayed,
- after a reload,
- and when `request_hints` reports the visible lines.
+after a reload,
+and when `request_hints` reports the visible lines.
 Nobody else would ask again,
 so a request the server supersedes (`-32801` or `-32800`)
 or leaves unanswered for its whole request timeout
@@ -915,8 +915,8 @@ its next message of any kind makes the worker ask once more,
 at most 3 times for one displayed text.
 A failure the server states itself is final for that text.
 A definition,
- references,
- or hover request that times out is reported to its caller as a timeout and is not sent again.
+references,
+or hover request that times out is reported to its caller as a timeout and is not sent again.
 A hint answer for lines other than those reported last is dropped,
 so a server that answers an older window after a newer one cannot replace the current hints.
 
@@ -956,17 +956,17 @@ A project without any usable install shows the missing-executable state.
 Server-initiated workspace edits are refused.
 Every server launch passes through one launch policy in `src/language/launch.rs`.
 The default,
- `src/language/confine.rs`,
- runs each server inside `/usr/bin/bwrap`
+`src/language/confine.rs`,
+runs each server inside `/usr/bin/bwrap`
 with the whole file system read-only,
- no network,
- and a cleared environment plus an allowlist,
+no network,
+and a cleared environment plus an allowlist,
 following `doc/planning/slint-ide-write-confinement.md`.
 Each server writes only its private state,
 `$XDG_CACHE_HOME/monochromatic-ide/language/<project>-<hash>/<server>`,
 which also holds its private `/tmp`,
- caches,
- and cargo output.
+caches,
+and cargo output.
 Each process of the IDE has a private `/tmp` of its own for each server:
 `<server state>/tmp-<process id>-<nonce>` (`scratch_name` in `src/language/launch/scratch.rs`).
 It is emptied before every launch of that server by the same process,
@@ -999,8 +999,8 @@ and `the_scratch_directory_of_an_ended_process_is_removed_by_the_next_preparatio
 (`src/language/launch/scratch_tests.rs`) start a real second process.
 `doc/troubleshooting/ide-language-sandbox-scratch-directory-race.md` has the account and the counts.
 After the sandbox replaces `/tmp`,
- `/run`,
- and `/dev`,
+`/run`,
+and `/dev`,
 the project is bound again read-only at its own path
 and at Helix's working-directory spelling when that lies below one of them,
 so projects below `/tmp` or `/run/media/<user>` work.
@@ -1051,21 +1051,21 @@ because an in-place write can be read after its truncation and before its text.
 `IDE_LANGUAGE_TEST_LOG=1` makes a session print the worker's debug log
 and the helix-lsp protocol log to standard error.
 `inspect:language` runs all five feature paths,
- a reload,
- and the stale-reply case
+a reload,
+and the stale-reply case
 against real confined TypeScript and Rust servers on disposable projects,
 and checks that the servers left each project tree unchanged.
 `inspect:language-confinement` runs the write-confinement acceptance tests:
 write,
- escape,
- and delegation probes from inside the server trees,
+escape,
+and delegation probes from inside the server trees,
 the mount and environment audits,
- fail-closed cases,
+fail-closed cases,
 and the same fixtures unconfined as the guard control.
 `inspect:language-guards` removes the fencing,
- readiness,
- edit-refusal,
- and ask-again guards in a disposable copy
+readiness,
+edit-refusal,
+and ask-again guards in a disposable copy
 and checks that their named tests fail.
 
 `inspect:language-lifecycle` opens a file,

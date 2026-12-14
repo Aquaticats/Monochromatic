@@ -145,7 +145,8 @@ fn a_lock_under_a_name_nothing_writes_pins_nothing() {
 /// Why:
 /// A lock that is there and denies the read may pin any toolchain,
 /// and the lean pass retires what nothing pins,
-/// so answering "no pin" there would retire the toolchain the file names: the read is refused and the run stops.
+/// so answering "no pin" there would retire the toolchain the file names:
+/// the read is refused and the run stops.
 #[test]
 fn a_lock_this_run_cannot_read_is_refused() {
     let root = scratch();

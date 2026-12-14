@@ -5,17 +5,17 @@ a llama.
 cpp distribution with the AMD ROCm runtime libraries bundled in,
 as a global mise tool through `~/.config/mise/config.toml`.
 The default target here is the `gfx110X` GPU family (RDNA3:
- RX 7600/7700/7800/7900 class);
+RX 7600/7700/7800/7900 class);
 the asset name is the only thing that changes for another target.
 
 What this proves:
- after the procedure,
- `llama-server` runs from the global tool install
+after the procedure,
+`llama-server` runs from the global tool install
 and resolves its co-located ROCm `.so` libraries on its own,
 so the bundle is usable outside the Monochromatic checkout.
 
 Bridges tried,
- so this is not an unconsidered handoff:
+so this is not an unconsidered handoff:
 the whole install is scripted through the mise CLI,
 there is no UI to click and nothing is done by hand inside the install.
 Two non-obvious obstacles are baked into the config rather than left for the operator:
@@ -186,18 +186,18 @@ TODO
 ## Targeting a different GPU or pinning a release
 
 To build for another AMD target,
- change `gfx110X` in `asset_pattern` to one of the published variants:
- `gfx103X`,
- `gfx110X`,
- `gfx1150`,
- `gfx1151`,
- `gfx120X`,
- `gfx908`,
- `gfx90a`.
+change `gfx110X` in `asset_pattern` to one of the published variants:
+`gfx103X`,
+`gfx110X`,
+`gfx1150`,
+`gfx1151`,
+`gfx120X`,
+`gfx908`,
+`gfx90a`.
 List the current assets with
- `gh release view --repo lemonade-sdk/llamacpp-rocm --json assets --jq '.assets[].name'`.
+`gh release view --repo lemonade-sdk/llamacpp-rocm --json assets --jq '.assets[].name'`.
 
 `version = "latest"` tracks the newest release,
- so `mise upgrade "github:lemonade-sdk/llamacpp-rocm"` moves to it.
+so `mise upgrade "github:lemonade-sdk/llamacpp-rocm"` moves to it.
 To freeze a build,
- replace `latest` with the exact tag (for example `version = "b1292"`).
+replace `latest` with the exact tag (for example `version = "b1292"`).

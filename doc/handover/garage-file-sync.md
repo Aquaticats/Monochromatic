@@ -1,20 +1,20 @@
 # Runbook: self-hosted file sync (Garage S3 + rclone bisync)
 
 Rebuild-from-scratch procedure for the Seafile replacement:
- a single-node Garage
+a single-node Garage
 S3 store on Coolify behind a self-managed Caddy,
- synced to one or more clients by
+synced to one or more clients by
 rclone bisync on a schedule (every five minutes and on every change on Linux,
- through systemd,
- hourly through launchd on macOS
- and through Task
+through systemd,
+hourly through launchd on macOS
+and through Task
 Scheduler on Windows).
 
 Personal infrastructure,
- no secrets in this file:
- credentials appear only as
+no secrets in this file:
+credentials appear only as
 placeholder names,
- never values.
+never values.
 
 ## Client check at 2026-11-25T16:54:53-05:00
 
@@ -306,42 +306,42 @@ In this repo:
 
 The bucket lists a small set of keys (5 as of 2026-06) whose names carry rclone's
 escape rune U+201B (`‛`),
- created once by a double-encode during the original
+created once by a double-encode during the original
 Seafile-to-Garage migration;
- each is a `…‛‛：…` name.
- Garage lists them but returns
+each is a `…‛‛：…` name.
+Garage lists them but returns
 `404` on HEAD/GET,
- and rclone bisync treats a single unreadable source object as
+and rclone bisync treats a single unreadable source object as
 fatal:
- the whole run aborts with `Bisync aborted. Must run --resync to recover`.
+the whole run aborts with `Bisync aborted. Must run --resync to recover`.
 
 They cannot be removed:
- an S3 `DELETE` is a silent no-op on them,
- and
+an S3 `DELETE` is a silent no-op on them,
+and
 `garage repair tables` does not reconcile them on a single node (both verified).
 So every client excludes them with a filter instead.
- Nothing regenerates them
+Nothing regenerates them
 (the only writer is rclone on the default encoding with a clean local tree),
- so
+so
 this is a permanent,
- set-once measure.
+set-once measure.
 
 The rule must be `- **‛**`,
- matching `‛` anywhere in the full path.
- The narrower
+matching `‛` anywhere in the full path.
+The narrower
 `- *‛*` matches only the base name,
- so it catches a phantom file
+so it catches a phantom file
 (`…‛‛：第2卷.pdf`) but misses one nested inside a phantom directory
 (`…‛‛：第2卷.sdr/metadata.pdf.lua`,
- base name `metadata.pdf.lua`).
- Default-modtime
+base name `metadata.pdf.lua`).
+Default-modtime
 runs hid that gap:
- they HEAD every object while listing and silently drop the
+they HEAD every object while listing and silently drop the
 un-HEAD-able phantom.
- With `--use-server-modtime` there is no per-object HEAD,
- so
+With `--use-server-modtime` there is no per-object HEAD,
+so
 the filter is the only thing keeping the phantom out.
- Use the full-path form on
+Use the full-path form on
 every client.
 
 Create the filter file on each client before its first bisync:
@@ -354,7 +354,7 @@ hexdump -C ~/.config/rclone/garage-filter.txt
 
 On Windows the file lives beside the rclone config at
 `%APPDATA%\rclone\garage-filter.txt`;
- the byte content is identical.
+the byte content is identical.
 
 Pass it to every bisync invocation as `--filter-from ~/.config/rclone/garage-filter.txt`.
 Changing the filter between runs makes bisync abort with "filters have changed",
@@ -363,7 +363,7 @@ so the first run after adding it must be a `--resync`.
 ## Setup
 
 Status:
- TODO | DONE
+TODO | DONE
 
 Have these ready before starting:
 
@@ -382,7 +382,7 @@ Have these ready before starting:
 ## Steps
 
 Status:
- TODO | DONE
+TODO | DONE
 
 ### Stage A: deploy Garage on Coolify
 
@@ -555,10 +555,10 @@ and `--conflict-resolve path2` keeps this machine's copy under the name on a rea
 see [the conflict diagnosis](../troubleshooting/rclone-bisync-use-server-modtime-phantom-conflicts.md).
 The
 `--filter-from`,
- `--fast-list`,
- and `--use-server-modtime` flags are mandatory
+`--fast-list`,
+and `--use-server-modtime` flags are mandatory
 (phantom keys and the high-latency link);
- see "What this builds".
+see "What this builds".
 
 ### Stage D (macOS): install the hourly launchd agent
 
@@ -628,14 +628,14 @@ The
 ### Stage D (Windows): install the hourly Task Scheduler job
 
 The default shell is `cmd`,
- and a mise-installed rclone is on `PATH` only in
+and a mise-installed rclone is on `PATH` only in
 interactive shells,
- so the job calls rclone by absolute path
+so the job calls rclone by absolute path
 (`%LOCALAPPDATA%\mise\shims\rclone.exe`,
- the mise shim,
- stable across
+the mise shim,
+stable across
 `mise upgrade rclone`).
- Logging uses rclone's own `--log-file` because Task
+Logging uses rclone's own `--log-file` because Task
 Scheduler cannot redirect with `>`.
 
 1.  Confirm rclone:
@@ -745,7 +745,7 @@ Scheduler cannot redirect with `>`.
 ## What to check
 
 Status:
- TODO | DONE
+TODO | DONE
 
 Run each and match the exact string:
 
@@ -795,11 +795,11 @@ Run each and match the exact string:
 ## Restore
 
 Status:
- TODO | DONE
+TODO | DONE
 
 Undo,
- from least to most destructive.
- Local files in the client's `Plain`
+from least to most destructive.
+Local files in the client's `Plain`
 directory are never touched by any of these.
 
 - Stop and remove the scheduler (Linux):

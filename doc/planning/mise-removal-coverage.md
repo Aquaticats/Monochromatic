@@ -1,14 +1,14 @@
 # Mise removal coverage
 
 Status:
- the replacement is chosen,
- its design is complete,
- and its first piece is released:
- `package/file-enforcer/core-rust` and `package/file-enforcer/cli` are tracked,
- and releases publish them as
- `monochromatic-file-enforcer` 0.1.2 (`f86710023d`) and
- `monochromatic-file-enforcer-cli` 0.1.3 (`9d94aab55c`).
- The rest of the replacement,
+the replacement is chosen,
+its design is complete,
+and its first piece is released:
+`package/file-enforcer/core-rust` and `package/file-enforcer/cli` are tracked,
+and releases publish them as
+`monochromatic-file-enforcer` 0.1.2 (`f86710023d`) and
+`monochromatic-file-enforcer-cli` 0.1.3 (`9d94aab55c`).
+The rest of the replacement,
 the Mise removal itself,
 has no code yet.
 Full removal is the endpoint,
@@ -56,7 +56,7 @@ Bazel was assessed as a broader alternative the same day;
 see `doc/research/bazel-migration-dx.md`.
 
 On 2026-09-29 the user stated a further reason:
- Mise is trying to do too much at once.
+Mise is trying to do too much at once.
 Its standing as a version manager is perfect,
 so it could just fan out to other tools for everything else,
 instead of absorbing their work into one binary.
@@ -64,9 +64,9 @@ Doing too much at once at once produces software whose behaviors are unpredictab
 so the breadth itself is a defect for this repository,
 independent of the documentation gap.
 One current example of that breadth:
- Mise embeds aube for `npm:` version resolution and installs
- ([jdx/mise#11149](https://github.com/jdx/mise/pull/11149),
- released in v2026.7.12)
+Mise embeds aube for `npm:` version resolution and installs
+([jdx/mise#11149](https://github.com/jdx/mise/pull/11149),
+released in v2026.7.12)
 rather than fanning out to an existing Node package manager.
 
 ## Monorepo manager hard requirements
@@ -204,7 +204,7 @@ caching,
 and aggregate failure reporting.
 
 Update 2026-10-28:
- the session resolves pnpm 12.14.0 from a Mise-managed install,
+the session resolves pnpm 12.14.0 from a Mise-managed install,
 and `toolchain.lock.json` records 12.16.1 for its `pnpm` entry with `track: latest`,
 so the 12.4 additions are locally established.
 `pnpm pipeline --help`,
@@ -288,7 +288,7 @@ and conditional fit result.
 ### Tool acquisition, versions, and bootstrap prerequisite
 
 Current owner:
- Mise `[tools]`,
+Mise `[tools]`,
 backends,
 shims,
 `mise.lock`,
@@ -297,7 +297,7 @@ and `mise upgrade` until the cutover in `doc/planning/previous-tool-manager-tool
 the `Owner, selected 2026-10-26` field describes the owner after cutover.
 
 Evidence:
- `mise.toml:27-211`,
+`mise.toml:27-211`,
 `mise.lock`,
 `.github/workflows/npm-release.yml`,
 and package Containerfiles.
@@ -310,8 +310,8 @@ and platform-specific binaries.
 
 Owner,
 selected 2026-10-26
- ([`doc/decision/chromapm-adoption.md`](../decision/chromapm-adoption.md)):
- Meta Package Manager owns the restore manifest (`mpm.packages.toml`),
+([`doc/decision/chromapm-adoption.md`](../decision/chromapm-adoption.md)):
+Meta Package Manager owns the restore manifest (`mpm.packages.toml`),
 machine inventory (`mpm installed`),
 outdated detection (`mpm outdated`),
 upgrade coordination (`mpm upgrade`),
@@ -377,7 +377,7 @@ SHA-256 checked against PyPI's published digest,
 installed with `uv tool install`) before the other tools.
 
 Selection status:
- selected 2026-10-26 on the maintainer's direct instruction,
+selected 2026-10-26 on the maintainer's direct instruction,
 with the disposable provisioning verification in `doc/planning/previous-tool-manager-toolchain-migration.md` as the adoption pilot.
 The maintainer confirmed the per-family routes on 2026-10-26
 (`doc/decision/chromapm-adoption.md`,
@@ -388,14 +388,14 @@ the sync installs the rest from `toolchain.lock.json`
 macOS and Windows provisioning parity stays unverified.
 
 Parity gate:
- a disposable clean home on every supported operating system installs the committed versions,
+a disposable clean home on every supported operating system installs the committed versions,
 checks supported artifact integrity and provenance,
 applies tool options and components,
 exposes executables to shells and child processes,
 and performs explicit updates without unrelated installations.
 
 Intentionally retired behavior:
- none selected.
+none selected.
 Floating `latest` requests keep today's semantics
 (floating requests with committed resolutions),
 confirmed 2026-10-26 in `doc/decision/chromapm-adoption.md`,
@@ -404,7 +404,7 @@ section `Maintainer confirmations (2026-10-26)`.
 ### Task discovery and execution
 
 Current owner:
- Mise monorepo discovery,
+Mise monorepo discovery,
 task templates,
 target-path names,
 arguments,
@@ -414,7 +414,7 @@ dependency execution,
 and output handling.
 
 Evidence:
- `mise.no-env.toml`,
+`mise.no-env.toml`,
 active package `mise.toml` files,
 and `doc/decision/mise-task-node-invocations.md`.
 `mise.no-env.toml:282-343` already implements repository-owned discovery filtering,
@@ -423,7 +423,7 @@ and failure collection inside Node scripts that invoke Mise recursively.
 
 Owner,
 selected 2026-09-17:
- meow.
+meow.
 Tasks are declared in one root `meow.hcl`,
 packages are selected by tags meow infers from manifests and `package` blocks adjust,
 specialization is most-specific-tag-wins with mandatory `overridden` and `override` markers,
@@ -451,12 +451,12 @@ and what makes one task run before another
 ("Open questions" in the design).
 
 Superseded proposals:
- pnpm 12.4+ workspace orchestration with `pnpm pipeline`,
+pnpm 12.4+ workspace orchestration with `pnpm pipeline`,
 file-enforcer compiling TypeScript task definitions into `pnpm-workspace.yaml` and manifest scripts,
 and Nadle as the fallback.
 
 Selection status:
- blocked on a disposable pnpm 12.4+ pilot,
+blocked on a disposable pnpm 12.4+ pilot,
 source audit,
 and representative runtime validation.
 The pipeline feature is experimental and task execution still depends on project manifest scripts.
@@ -464,7 +464,7 @@ The pipeline feature is experimental and task execution still depends on project
 Update 2026-09-16:
 pnpm exited the monorepo manager vet at the documentation gate.
 `https://pnpm.io/cli/recursive` says "Even if `--no-bail` is used,
- all tasks will finish",
+all tasks will finish",
 while `https://pnpm.io/workspace-task-orchestration` says that after a task fails,
 dependent tasks are skipped and only independent ready tasks continue under `--no-bail`.
 Nadle,
@@ -475,7 +475,7 @@ while `https://nadle.dev/docs/guides/file-operation-tasks/` uses `into`.
 See `doc/audit/tech-monorepo-manager-vet-2026-09-16.md`.
 
 Update 2026-10-28:
- the failure-semantics question that update left open is now measured,
+the failure-semantics question that update left open is now measured,
 and `doc/troubleshooting/pnpm-recursive-no-bail-semantics.md` holds the probe and source trace.
 Both pnpm 12.14.0 and 12.16.1 skip a failed task's dependents under `--no-bail`,
 continue independent ready tasks,
@@ -510,7 +510,7 @@ configuration,
 or probe evidence.
 
 Update 2026-10-29:
- the disposable pilot is now recorded in
+the disposable pilot is now recorded in
 [`pnpm-task-execution-pilot.md`](pnpm-task-execution-pilot.md),
 covering graph reshaping,
 declaration compilation,
@@ -522,7 +522,7 @@ and the remaining open item is whether the user accepts three semantic shifts
 for a pnpm-owned task slice.
 
 Update 2026-10-29 (Nadle):
- [`nadle-task-execution-pilot.md`](nadle-task-execution-pilot.md)
+[`nadle-task-execution-pilot.md`](nadle-task-execution-pilot.md)
 pilots Nadle 0.6.1 against the same gates and compares both with meow.
 Nadle covers exact task edges,
 typed in-process bodies,
@@ -532,7 +532,7 @@ but its name grammar bans the colon task vocabulary,
 so the contract choice is now a three-way flagged decision.
 
 Update 2026-10-29 (task-slice comparison):
- [`task-slice-comparison.md`](task-slice-comparison.md)
+[`task-slice-comparison.md`](task-slice-comparison.md)
 joins the measured Poe the Poet 0.49.0,
 Buck2 2026-10-14,
 Pants 2.33.1,
@@ -555,55 +555,55 @@ never a cull.
 Each candidate carries a trust score from the upstream acknowledgement audit
 in [`task-slice-comparison.md`](task-slice-comparison.md),
 where the Buck2 sandbox footnote is also corrected:
- probes confirm it,
- and the contradiction belongs to a third-party write-up.
+probes confirm it,
+and the contradiction belongs to a third-party write-up.
 The ranking is refrozen with per-pair justifications and flip conditions;
 the contract question follows over every candidate.
 
 Update 2026-10-29 (scoring axis correction):
- the user rejected parity with the current status quo
- as the scoring axis
- ("Parity with the current status quo is poor scoring axis.
+the user rejected parity with the current status quo
+as the scoring axis
+("Parity with the current status quo is poor scoring axis.
 Assume we're fine with huge huge refactors and everything."),
- so [`task-slice-comparison.md`](task-slice-comparison.md)
- is rescored on intrinsic capability for the slice job.
+so [`task-slice-comparison.md`](task-slice-comparison.md)
+is rescored on intrinsic capability for the slice job.
 Migration and shape cost
- (renames,
- label grammar,
- body syntax,
- adapters,
- codegen,
- stubs)
- score nothing
- and are recorded as implementation notes.
+(renames,
+label grammar,
+body syntax,
+adapters,
+codegen,
+stubs)
+score nothing
+and are recorded as implementation notes.
 The task-slice gate below is reframed
- from "preserve X"
- to the capability the runner must deliver.
+from "preserve X"
+to the capability the runner must deliver.
 The acceptance-boundary behaviors
- in `package/monorepo-task/core-exec/src/build-and-test.unit.test.ts`
- stay requirements.
+in `package/monorepo-task/core-exec/src/build-and-test.unit.test.ts`
+stay requirements.
 This reframe is scoped to the task slice;
- the other slices in this document keep their own gates.
+the other slices in this document keep their own gates.
 
 Update 2026-10-29 (contract answer):
- the user chose Pants 2.33.1
- as the task-slice owner,
- and chose the `OPT` tightening
- ("Score capability for the target workload,
- never fidelity to incumbents."),
- commit `3b928a1db5`.
+the user chose Pants 2.33.1
+as the task-slice owner,
+and chose the `OPT` tightening
+("Score capability for the target workload,
+never fidelity to incumbents."),
+commit `3b928a1db5`.
 The reopened vet for Pants
- opens at
- [`tech-task-slice-owner-vet-2026-10-29.md`](../audit/tech-task-slice-owner-vet-2026-10-29.md);
- adoption waits on that vet
- and on explicit acceptance,
- which unlocks the `doc/decision/` record
- and the migration of 1,811 task names,
- 603 edges,
- and the `//package/<path>:<task>` call sites.
+opens at
+[`tech-task-slice-owner-vet-2026-10-29.md`](../audit/tech-task-slice-owner-vet-2026-10-29.md);
+adoption waits on that vet
+and on explicit acceptance,
+which unlocks the `doc/decision/` record
+and the migration of 1,811 task names,
+603 edges,
+and the `//package/<path>:<task>` call sites.
 
 Capability catalog:
- address one task of one package,
+address one task of one package,
 exact dependency edges,
 safe task bodies,
 paths containing spaces,
@@ -617,48 +617,48 @@ and correct aggregate exit status.
 `package/monorepo-task/core-exec/src/build-and-test.unit.test.ts` is part of the acceptance boundary.
 
 Intentionally retired behavior:
- no task feature is selected for retirement.
+no task feature is selected for retirement.
 Unused Mise task features do not need replacement unless a current caller outside task metadata is found.
 
 Update 2026-10-29 (plan revision):
- the user corrected two premises of the migration plan
- recorded in [`task-slice-pants-migration.md`](task-slice-pants-migration.md).
- "We don't care about how much work hop 2 would take",
- so the later meow hop is not a design input,
- and "`task-run` (task CLI) is an extremely ugly hack we did because Mise was bugging out",
- so `@monochromatic-dev/monorepo-task-cli` and its 21 `task.ts` mirrors
- are a stopgap to retire,
- not an owner to extend.
- CI already runs that stopgap instead of Mise,
- so the slice has two representations today
- (`mise.toml` and the `task.ts` mirror);
- only `mise.toml` is source of truth.
- The replacement owner is still Pants 2.33.1,
- vetted in [`tech-task-slice-owner-vet-2026-10-29.md`](../audit/tech-task-slice-owner-vet-2026-10-29.md).
+the user corrected two premises of the migration plan
+recorded in [`task-slice-pants-migration.md`](task-slice-pants-migration.md).
+"We don't care about how much work hop 2 would take",
+so the later meow hop is not a design input,
+and "`task-run` (task CLI) is an extremely ugly hack we did because Mise was bugging out",
+so `@monochromatic-dev/monorepo-task-cli` and its 21 `task.ts` mirrors
+are a stopgap to retire,
+not an owner to extend.
+CI already runs that stopgap instead of Mise,
+so the slice has two representations today
+(`mise.toml` and the `task.ts` mirror);
+only `mise.toml` is source of truth.
+The replacement owner is still Pants 2.33.1,
+vetted in [`tech-task-slice-owner-vet-2026-10-29.md`](../audit/tech-task-slice-owner-vet-2026-10-29.md).
 
 ### Watching and process lifecycle
 
 Current owner:
- several different paths.
+several different paths.
 Some packages invoke `mise watch`,
 root `watch:*` tasks fan out through Mise,
 and file-enforcer owns its own `--watch` mode.
 
 Evidence:
- `package/kwin/key-helper/mise.toml`,
+`package/kwin/key-helper/mise.toml`,
 `package/ssg/aquati.cat/mise.toml`,
 `package/done/app/mise.toml`,
 and root watch templates.
 
 Proposed owner:
- direct watcher processes or a focused task runner,
+direct watcher processes or a focused task runner,
 selected per current behavior rather than by blanket translation.
 
 Selection status:
- unselected.
+unselected.
 
 Parity gate:
- verify watched roots,
+verify watched roots,
 ignore rules,
 restart versus parallel behavior,
 argument forwarding,
@@ -667,12 +667,12 @@ child cleanup,
 and terminal restoration.
 
 Intentionally retired behavior:
- none selected.
+none selected.
 
 ### Environment, PATH, and shell activation
 
 Current owner:
- Mise tool environments,
+Mise tool environments,
 root and package `[env]` sections,
 `[vars]`,
 configuration precedence,
@@ -680,20 +680,20 @@ and optional shell activation.
 `file-enforcer.config.ts:652-720` generates root PATH entries from installed workspace bins.
 
 Evidence:
- `mise.toml:1241-1325` and package environment sections.
+`mise.toml:1241-1325` and package environment sections.
 The active project has four top-level `[env]` sections and six `[vars]` sections.
 The root enter hook is commented out,
 so its bootstrap-on-entry description does not prove current automatic execution.
 
 Proposed owner:
- unselected explicit environment launcher for tasks and CI.
+unselected explicit environment launcher for tasks and CI.
 Automatic directory-entry activation is a separate preference and receives a separate owner only if retained.
 
 Selection status:
- blocked on deciding whether ambient shell activation is required.
+blocked on deciding whether ambient shell activation is required.
 
 Parity gate:
- preserve root and package precedence,
+preserve root and package precedence,
 working-directory behavior,
 PATH ordering,
 workspace executable discovery,
@@ -705,13 +705,13 @@ task,
 and CI consumers separately.
 
 Intentionally retired behavior:
- automatic shell activation is undecided,
+automatic shell activation is undecided,
 not implicitly retired.
 
 ### Secrets, redaction, and interactive editing
 
 Current owner:
- Mise loads optional encrypted `.env.local.json` through its rops integration,
+Mise loads optional encrypted `.env.local.json` through its rops integration,
 marks values for output redaction,
 and injects them into commands.
 `@monochromatic-dev/env-local-json-core` reads the same store directly for
@@ -721,7 +721,7 @@ and the identity chain.
 SOPS and age own editing and cryptographic primitives.
 
 Evidence:
- `mise.no-env.toml:1212-1233` for the `secrets:edit` and `secrets:migrate`
+`mise.no-env.toml:1212-1233` for the `secrets:edit` and `secrets:migrate`
 tasks,
 `file-enforcer.config.ts:652-668` for the generated `[env]` `_.file` loader,
 and `package/env-local-json/core/src/` for the direct reader,
@@ -730,7 +730,7 @@ atomic writer,
 and edit CLI.
 
 Proposed owner:
- retain SOPS and age as primitives;
+retain SOPS and age as primitives;
 `@monochromatic-dev/env-local-json-core` owns file reading,
 decryption,
 identity resolution,
@@ -741,7 +741,7 @@ and command echoing is still unselected.
 Interactive terminal passthrough is owned by the edit CLI.
 
 Selection status:
- reading,
+reading,
 decryption,
 identity resolution,
 and interactive editing are selected and implemented in the module
@@ -753,7 +753,7 @@ it stays at `~/.config/mise/age.txt`,
 and the shared chain also honors `MISE_CONFIG_DIR` and `XDG_CONFIG_HOME`.
 
 Parity gate:
- disposable canary secrets prove optional-file absence,
+disposable canary secrets prove optional-file absence,
 invalid ciphertext failure,
 missing identity failure,
 child-only injection,
@@ -774,12 +774,12 @@ Ubuntu container as root and as a non-root user.
 Never use real credentials for this gate.
 
 Intentionally retired behavior:
- none selected.
+none selected.
 
 ### CI integration
 
 Current owner:
- `jdx/mise-action`,
+`jdx/mise-action`,
 Mise caches,
 job-scoped `mise install`,
 `mise exec`,
@@ -787,29 +787,29 @@ and `mise run`.
 Six workflows disable automatic installation to prevent unrelated root tools from being installed.
 
 Evidence:
- `.github/workflows/npm-release.yml:35-83` and the other Mise-using workflows.
+`.github/workflows/npm-release.yml:35-83` and the other Mise-using workflows.
 The npm release workflow also writes resolved Node and pnpm directories to `$GITHUB_PATH` for later third-party actions.
 
 Proposed owner:
- the selected tool provisioner plus the selected task and environment interfaces.
+the selected tool provisioner plus the selected task and environment interfaces.
 CI should request only each job's tools.
 
 Selection status:
- blocked by those selections.
+blocked by those selections.
 
 Pin source:
- `toolchain.lock.json`
- (generated by file-enforcer from the typed tool plan)
- replaces `mise.lock` as the pinned-version record every workflow and container build reads.
- The cutover repoints `.github/actions/task-cli-setup/action.yml`,
- the `awk` Rust scrapers in `.github/workflows/music-player-release.yml`,
- `.github/workflows/kotlin-linter-publish.yml`,
- and `package/music-player/desktop-app/Containerfile.windows-gnu`
- (`doc/planning/previous-tool-manager-toolchain-migration.md`,
- section `Cutover`).
+`toolchain.lock.json`
+(generated by file-enforcer from the typed tool plan)
+replaces `mise.lock` as the pinned-version record every workflow and container build reads.
+The cutover repoints `.github/actions/task-cli-setup/action.yml`,
+the `awk` Rust scrapers in `.github/workflows/music-player-release.yml`,
+`.github/workflows/kotlin-linter-publish.yml`,
+and `package/music-player/desktop-app/Containerfile.windows-gnu`
+(`doc/planning/previous-tool-manager-toolchain-migration.md`,
+section `Cutover`).
 
 Parity gate:
- all nine workflows preserve cache keys,
+all nine workflows preserve cache keys,
 release-age policy,
 locked versions,
 PATH across steps,
@@ -818,15 +818,15 @@ secret masking,
 and the same user-facing task behavior as local execution.
 
 Intentionally retired behavior:
- none selected.
+none selected.
 
 ### Repository-root discovery
 
 Current owner:
- `MISE_MONOREPO` in `@monochromatic-dev/fs-path-core` and its consumers.
+`MISE_MONOREPO` in `@monochromatic-dev/fs-path-core` and its consumers.
 
 Evidence:
- `package/fs-path/core/src/root-marker.ts` plus consumers in application,
+`package/fs-path/core/src/root-marker.ts` plus consumers in application,
 CLI,
 build,
 test,
@@ -835,14 +835,14 @@ The package already exports `PNPM_WORKSPACE` and `GIT_REPOSITORY`,
 but those markers represent different boundaries.
 
 Proposed owner:
- select the marker separately for each caller's domain.
+select the marker separately for each caller's domain.
 A package-workspace boundary and a Git-checkout boundary are not interchangeable.
 
 Selection status:
- caller classification pending.
+caller classification pending.
 
 Parity gate:
- cover nested workspaces,
+cover nested workspaces,
 Git worktrees whose `.git` is a file,
 source archives,
 missing markers,
@@ -850,17 +850,17 @@ nearest-marker behavior,
 and cached lookup behavior.
 
 Intentionally retired behavior:
- the Mise-specific marker can retire only after every caller has a semantically correct replacement.
+the Mise-specific marker can retire only after every caller has a semantically correct replacement.
 
 ### Editors, VM images, and containers
 
 Current owner:
- Mise shims and install paths appear in IntelliJ configuration;
+Mise shims and install paths appear in IntelliJ configuration;
 the development VM installs Mise and seeds its global configuration;
 Containerfiles use Mise for selected runtime setup.
 
 Evidence:
- `.idea/dprintProjectConfig.xml`,
+`.idea/dprintProjectConfig.xml`,
 `.idea/opentofu_settings.xml`,
 `.idea/misc.xml`,
 `package/config/dotfiles/`,
@@ -868,26 +868,26 @@ Evidence:
 and `package/mutation-test/cli/runtime/Containerfile`.
 
 Proposed owner:
- selected tool provisioner paths or stable project-local wrappers.
+selected tool provisioner paths or stable project-local wrappers.
 Existing Containerfiles and VM-builder code remain machine-setup owners,
 not a new task runner.
 
 Selection status:
- the tool provider is selected:
- the toolchain system of `doc/decision/chromapm-adoption.md` (2026-10-26),
- which installs into manager-native homes plus the toolchain root and exposes
- executables through `.cache/toolchain-bin`.
- The `.idea/` path repoints and the Containerfile pin repoints land with the
- consumer migration in `doc/planning/previous-tool-manager-toolchain-migration.md`,
- section `Consumers`.
- The user-global `~/.config/mise/config.toml` `[tools]` slice moved to the same
- system on 2026-10-28
- (`doc/planning/chromapm-account-history.md`);
- the VM-builder and Containerfile seeding of a global Mise config still needs
- to follow that shape.
+the tool provider is selected:
+the toolchain system of `doc/decision/chromapm-adoption.md` (2026-10-26),
+which installs into manager-native homes plus the toolchain root and exposes
+executables through `.cache/toolchain-bin`.
+The `.idea/` path repoints and the Containerfile pin repoints land with the
+consumer migration in `doc/planning/previous-tool-manager-toolchain-migration.md`,
+section `Consumers`.
+The user-global `~/.config/mise/config.toml` `[tools]` slice moved to the same
+system on 2026-10-28
+(`doc/planning/chromapm-account-history.md`);
+the VM-builder and Containerfile seeding of a global Mise config still needs
+to follow that shape.
 
 Parity gate:
- editor linting,
+editor linting,
 formatting,
 JDK selection,
 OpenTofu integration,
@@ -895,23 +895,23 @@ VM construction,
 and container runtime paths work without user-specific hardcoded locations.
 
 Intentionally retired behavior:
- Mise schema and IDE-plugin configuration may retire after all `mise.toml` files retire.
+Mise schema and IDE-plugin configuration may retire after all `mise.toml` files retire.
 
 ### File-enforcer provisioning policy
 
 Current owner:
- file-enforcer generates root `mise.toml`,
+file-enforcer generates root `mise.toml`,
 queries `mise registry`,
 and excludes Mise-installable tools from other package-manager provisioning paths.
 
 Evidence:
- `file-enforcer.config.ts`,
+`file-enforcer.config.ts`,
 `package/file-enforcer/core/src/package/manager-defs.ts`,
 and
 `package/file-enforcer/core/src/package/mise.generate-index.ts`.
 
 Proposed owner:
- file-enforcer is the canonical TypeScript configuration compiler
+file-enforcer is the canonical TypeScript configuration compiler
 and toolchain-convergence orchestrator for the replacement architecture.
 It should generate the selected provisioning,
 workspace-task,
@@ -922,7 +922,7 @@ Focused providers retain artifact resolution and installation mechanics;
 file-enforcer should not become the task or secret runtime.
 
 Selection status:
- existing generation,
+existing generation,
 structured editing,
 staleness,
 watch protection,
@@ -932,56 +932,56 @@ and platform package dispatch are implemented.
 New pnpm and replacement-tool plans remain undesigned and unverified.
 
 Parity gate:
- generated files remain deterministic,
+generated files remain deterministic,
 required system packages are not filtered out accidentally,
 and no tool is omitted because a retired registry formerly claimed ownership.
 
 Intentionally retired behavior:
- Mise-registry filtering retires with the `[tools]` cutover.
- The replacement classification rule is the `route` field of `toolchain.lock.json`
- (`bin-sourced`,
- `archive`,
- `cargo-binstall`,
- `mpm-pnpm`,
- `mpm-uvx`,
- `rustup-toolchain`,
- `rustup-components`,
- `android-sdk`),
- selected in `doc/decision/chromapm-adoption.md` (2026-10-26).
+Mise-registry filtering retires with the `[tools]` cutover.
+The replacement classification rule is the `route` field of `toolchain.lock.json`
+(`bin-sourced`,
+`archive`,
+`cargo-binstall`,
+`mpm-pnpm`,
+`mpm-uvx`,
+`rustup-toolchain`,
+`rustup-components`,
+`android-sdk`),
+selected in `doc/decision/chromapm-adoption.md` (2026-10-26).
 
 ### Agent policy, guardrails, filters, tests, and documentation
 
 Current owner:
- repository policy requires `mise run`;
+repository policy requires `mise run`;
 agent guardrails recognize its command form;
 output filters classify Mise warnings;
 fixtures require a Mise executable;
 README and troubleshooting documents teach Mise commands.
 
 Evidence:
- `AGENTS.md:844-879`,
+`AGENTS.md:844-879`,
 `package/agent-harness-shared/shell-command-analyzer/`,
 `package/pi-plugin/guardrail/`,
 `package/claude-code-plugin/source/src/handler/bash-output-filter/`,
 and Mise-specific test fixtures.
 
 Proposed owner:
- selected task command grammar,
+selected task command grammar,
 tool diagnostics,
 and migration documentation.
 Historical troubleshooting evidence remains historical and should not be rewritten as current instructions.
 
 Selection status:
- blocked by final interfaces.
+blocked by final interfaces.
 
 Parity gate:
- command analysis permits the new safe forms,
+command analysis permits the new safe forms,
 blocks their unsafe variants,
 filters only diagnostics proven safe to suppress,
 and all user-facing instructions name executable commands that pass at the consumer boundary.
 
 Intentionally retired behavior:
- Mise-specific noise transforms and command exceptions should retire when no active producer remains.
+Mise-specific noise transforms and command exceptions should retire when no active producer remains.
 
 ### Upstream features not consumed by tracked project configuration
 
@@ -994,16 +994,16 @@ The root task named `bootstrap` is a project task that runs `mise install` and `
 not Mise's machine-bootstrap subsystem.
 
 Proposed owner:
- none.
+none.
 Unused upstream capabilities require no replacement.
 
 Parity gate:
- repeat the search across the final tracked tree
+repeat the search across the final tracked tree
 and inspect user-global configuration separately
 before claiming machine-wide removal.
 
 Intentionally retired behavior:
- these unconsumed project capabilities may remain absent.
+these unconsumed project capabilities may remain absent.
 
 ## Safe migration sequence
 

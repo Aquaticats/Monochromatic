@@ -3,8 +3,10 @@
 //! The age and trust verdict uses a separate cache keyed by the lock contents and policy.
 //!
 //! Rapid edits on ZFS can preserve every observed timestamp and the file size.
-//! Store a digest of each input alongside its identity. A missing or unreadable input,
-//! an old entry without the digest, or different bytes forces a fresh Cargo check.
+//! Store a digest of each input alongside its identity.
+//! A missing or unreadable input,
+//! an old entry without the digest,
+//! or different bytes forces a fresh Cargo check.
 
 /// A nonblocking open lets us reject a pipe without waiting for its writer.
 use rustix::fs::{
@@ -125,7 +127,8 @@ pub fn is_fresh(
 }
 
 /// Save a complete workspace fingerprint only after the authoritative check.
-/// A cache write is optional. A missing or partial stamp simply causes another check.
+/// A cache write is optional.
+/// A missing or partial stamp simply causes another check.
 ///
 /// ```ts
 /// const entries = [lock, ...manifests].map(stampEntry)

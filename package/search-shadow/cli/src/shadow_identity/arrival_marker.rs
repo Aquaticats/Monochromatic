@@ -34,7 +34,8 @@
 //! and one that cuts the tail at its last ` tool=`,
 //! and then at its last ` hop=`.
 //! Only the first kind is covered.
-//! The Cargo, pnpm and search shadows read fields by name.
+//! The Cargo,
+//! pnpm and search shadows read fields by name.
 //! Older readers split the marker at the trailing tool name and hop count.
 //! For those readers,
 //! a field written after `tool=` becomes part of the tool's name

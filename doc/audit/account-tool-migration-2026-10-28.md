@@ -4,10 +4,10 @@ This is the original account migration record.
 For current commands use [the account setup](../planning/chromapm-account-history.md#current-account-setup).
 
 Status:
- 2026-10-28,
- the machine-global toolchain migration landed
- (`doc/planning/chromapm-account-history.md`,
- `doc/decision/chromapm-adoption.md` section `Machine-global scope`).
+2026-10-28,
+the machine-global toolchain migration landed
+(`doc/planning/chromapm-account-history.md`,
+`doc/decision/chromapm-adoption.md` section `Machine-global scope`).
 
 ## Done on the maintainer's machine
 
