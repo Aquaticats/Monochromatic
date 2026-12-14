@@ -610,7 +610,8 @@ mod version_cache;
 ///  child-bound and stop-lock controls run a wrapped command under,
 ///  and the decision each of them follows when this run has none.
 /// Why:
-///  The library decides whether to run, skip or fail.
+///  The library decides whether to run,
+///  skip or fail.
 ///  The wrapper hands it this run's settings even when a test checks for `strace` before making a fixture.
 ///
 /// In TS you'd write (pseudocode):

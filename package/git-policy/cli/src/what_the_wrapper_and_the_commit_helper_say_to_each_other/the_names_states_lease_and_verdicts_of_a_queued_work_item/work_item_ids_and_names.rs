@@ -238,7 +238,8 @@ pub(crate) fn names_a_trash_record(name: &str) -> bool {
 /// What:
 ///  A candidate for a whole worktree removal or the deletion of a renamed subvolume.
 /// Why:
-///  Both use the same kind in the published id. Only their contents tell them apart.
+///  Both use the same kind in the published id.
+///  Only their contents tell them apart.
 ///  Check the kind before reading timestamps or bytes from other jobs in the same folder.
 ///  A name alone never authorizes removal.
 ///

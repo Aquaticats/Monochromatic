@@ -633,6 +633,12 @@ pub(crate) fn verify_group_since_base(
         .map_err(BaseComparisonFailure::Versions);
 }
 
+/// Borrow the spelling that discovery used,
+/// including the catalog root.
+fn snapshot_root(snapshot: &LockSnapshot) -> &str {
+    return &snapshot.crate_dir;
+}
+
 /// What:
 /// `#[cfg(test)] mod verify_tests;` declares the tests in `src/verify_tests.rs`;
 /// the attribute compiles it only for test builds (a TS test file that production code never imports).
@@ -647,11 +653,6 @@ pub(crate) fn verify_group_since_base(
 /// ```
 /// `#[path]` keeps its file beside this one and named for what it holds,
 /// so each module declares its own controls and the crate root's list stays a list of subjects.
-/// Borrow the spelling that discovery used, including the catalog root.
-fn snapshot_root(snapshot: &LockSnapshot) -> &str {
-    return &snapshot.crate_dir;
-}
-
 #[cfg(test)]
 #[path = "verify_tests.rs"]
 mod verify_tests;

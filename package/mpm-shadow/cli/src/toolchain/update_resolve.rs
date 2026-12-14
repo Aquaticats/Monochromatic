@@ -263,7 +263,9 @@ pub fn resolve_tool(
     return resolve_tool_for_update(ctx, declaration, current, &mut ReleaseLists::default());
 }
 
-/// Validates the version from every origin, including a shared GitHub release, before it can name a directory.
+/// Validates the version from every origin,
+/// including a shared GitHub release,
+/// before it can name a directory.
 pub(in crate::toolchain) fn resolve_tool_for_update(
     ctx: &Context,
     declaration: &Declaration,

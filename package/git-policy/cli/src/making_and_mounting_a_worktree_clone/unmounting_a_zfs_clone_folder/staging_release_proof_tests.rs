@@ -1,7 +1,8 @@
 //! What:
 //!  Test which handler replies can settle a claim before a directory is removed.
 //! Why:
-//!  A refused step can report cancellation too. It must not release a claim.
+//!  A refused step can report cancellation too.
+//!  It must not release a claim.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -67,7 +68,8 @@ fn attempt() -> (StagingClaim, StagedFolderRecord, CloneMountReceipt) {
     return (claim, record, receipt);
 }
 
-/// Keep the namespace as recorded, varying one piece of the answer at a time.
+/// Keep the namespace as recorded,
+/// varying one piece of the answer at a time.
 fn accepts(
     claim: &StagingClaim,
     record: &StagedFolderRecord,

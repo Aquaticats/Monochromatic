@@ -95,7 +95,8 @@ Nothing is compiled on the developer machine.
   describes the lost dispatch that the default queue allowed.
   Codex checked the independent groups on 2026-12-13T13:31:54+00:00.
   The release jobs in mpm run `49115833528` and pnpm run `49115833568` started in the same second.
-  Both succeeded, at 13:32:56 and 13:32:54 UTC respectively.
+  Both succeeded,
+  at 13:32:56 and 13:32:54 UTC respectively.
   Each skipped publication.
   This checks overlap between different crates.
   It does not exercise cancellation within a single group.

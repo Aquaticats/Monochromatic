@@ -106,10 +106,13 @@ pub fn descriptor_path(file: &std::fs::File) -> OsString {
 /// Why:
 ///  The boot record uses the same pair as statting `/proc/self/ns/mnt`.
 ///  AppArmor can refuse that stat because the namespace has no path under the
-///  process's root. Both kernel reads here refer to one held namespace.
+///  process's root.
+///  Both kernel reads here refer to one held namespace.
 /// Gotcha:
-///  The namespace filesystem uses Linux's `simple_statfs`, whose file system
-///  ID is the encoded device number. Other filesystems make no such promise.
+///  The namespace filesystem uses Linux's `simple_statfs`,
+///  whose file system
+///  ID is the encoded device number.
+///  Other filesystems make no such promise.
 ///  The mount ID in `fdinfo` names a mount of nsfs and is not the inode.
 ///
 /// In TS you'd write (pseudocode):

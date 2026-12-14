@@ -39,7 +39,8 @@ fn no_claims_means_no_output_or_directory_creation() {
     );
 }
 
-/// A stale temporary and a non-UTF-8 entry cannot select a path. Refusing
+/// A stale temporary and a non-UTF-8 entry cannot select a path.
+/// Refusing
 /// one live claim leaves the following two independent claims eligible.
 #[test]
 fn only_canonical_claims_reach_settlement_and_kept_claims_do_not_stop_it() {

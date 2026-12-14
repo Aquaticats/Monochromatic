@@ -115,7 +115,8 @@ fn lockfile_text(
     );
 }
 
-/// A snapshot of the lockfile at `crate_dir`, holding the registry version `name@version`.
+/// A snapshot of the lockfile at `crate_dir`,
+/// holding the registry version `name@version`.
 fn snapshot_holding(
     crate_dir: &str,
     name: &str,
@@ -666,9 +667,11 @@ fn current_lockfiles() -> Vec<LockSnapshot> {
 
 /// Says that the comparison read every crate root of `snapshots` once and read no other.
 /// Why:
-/// The reads are compared as a sorted list, not in the order they were asked,
+/// The reads are compared as a sorted list,
+/// not in the order they were asked,
 /// because a comparison that reads its base in parallel may ask in any order.
-/// A root read twice, a root left unread and a root the mixture does not hold all fail here.
+/// A root read twice,
+/// a root left unread and a root the mixture does not hold all fail here.
 fn assert_every_root_read_once(
     read_roots: &RefCell<Vec<String>>,
     snapshots: &[LockSnapshot],
@@ -695,14 +698,17 @@ fn assert_every_root_read_once(
 /// are not diagnosed,
 /// and no registry check starts on a comparison read only in part.
 /// Why:
-/// The comparison reads the base's lockfiles, and in the work this control precedes it may read them in
+/// The comparison reads the base's lockfiles,
+/// and in the work this control precedes it may read them in
 /// parallel:
 /// a line naming another root's crate root,
 /// a missing line,
 /// a line about a root whose read answered,
 /// and a registry finding against a base nobody finished reading are what a person must never see.
-/// The read order is not asserted, because a parallel read may ask in any order;
-/// the diagnosis order is, because that is the order a person reads.
+/// The read order is not asserted,
+/// because a parallel read may ask in any order;
+/// the diagnosis order is,
+/// because that is the order a person reads.
 /// The owner chose the unreadable answer for a read that does not answer on 2026-12-11
 /// (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
 /// "Read the base lockfile only when Git can answer").

@@ -1,9 +1,12 @@
 //! What:
-//!  The authority to remove one empty, claimed staging folder.
+//!  The authority to remove one empty,
+//!  claimed staging folder.
 //! Why:
-//!  A matching name cannot distinguish two removal attempts. The claim,
+//!  A matching name cannot distinguish two removal attempts.
+//!  The claim,
 //!  the root record and the unmount answer must describe the same attempt.
-//!  A reboot alone retires the previous boot's mounts, never this boot's.
+//!  A reboot alone retires the previous boot's mounts,
+//!  never this boot's.
 //!  See `doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 //!  "What the wrapper removes and when" and "The staged-folder record".
 //!
@@ -25,7 +28,8 @@ use std::fs::File;
 use std::path::Path;
 
 /// The root answer is replaced when a cancellation writes a new mount
-/// request. Capture the matching unmount answer before that transition.
+/// request.
+/// Capture the matching unmount answer before that transition.
 pub(crate) fn recorded_answer(guid: DatasetGuid) -> Result<Option<CloneMountReceipt>, String> {
     return ReceiptsFolder::live()
         .read(guid)
@@ -33,7 +37,9 @@ pub(crate) fn recorded_answer(guid: DatasetGuid) -> Result<Option<CloneMountRece
 }
 
 /// The writer and permissions are checked on the descriptor that supplies
-/// the bytes. UID zero belongs to the root handler. A report read without this check cannot justify deletion.
+/// the bytes.
+/// UID zero belongs to the root handler.
+/// A report read without this check cannot justify deletion.
 fn recorded_folder(
     cache: &File,
     guid: DatasetGuid,
@@ -45,12 +51,15 @@ fn recorded_folder(
 }
 
 /// The answer may have been superseded by the new mount by the time we
-/// check the folder. Never substitute that mount for the unmount answer.
+/// check the folder.
+/// Never substitute that mount for the unmount answer.
 pub(crate) type SavedAnswer = Result<Option<CloneMountReceipt>, String>;
 
-/// A completed unmount has no mounted identity. For a cancelled removal,
+/// A completed unmount has no mounted identity.
+/// For a cancelled removal,
 /// only the busy rollback records the mounted clone and restoration of the
-/// slot. A bind left behind will also stop the live mount-table check.
+/// slot.
+/// A bind left behind will also stop the live mount-table check.
 fn settled_answer(
     answer: &CloneMountReceipt,
     record: &StagedFolderRecord,
@@ -78,9 +87,13 @@ fn settled_answer(
     };
 }
 
-/// A different boot invalidates the namespace numbers. It does not excuse
-/// a different folder, claim or record. All successful paths still require
-/// a complete fresh mount table, the held identity and an empty directory.
+/// A different boot invalidates the namespace numbers.
+/// It does not excuse
+/// a different folder,
+/// claim or record.
+/// All successful paths still require
+/// a complete fresh mount table,
+/// the held identity and an empty directory.
 fn check_answer(
     claim: &StagingClaim,
     record: &StagedFolderRecord,
@@ -124,7 +137,8 @@ fn check_answer(
     return Ok(());
 }
 
-/// Recheck the exact record at the last destructive boundary. The live
+/// Recheck the exact record at the last destructive boundary.
+/// The live
 /// caller keeps the claim reserved throughout the mount read and rmdir.
 pub(super) fn verify_release(
     cache: &File,

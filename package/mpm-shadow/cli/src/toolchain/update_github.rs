@@ -208,7 +208,8 @@ pub(in crate::toolchain) fn resolve_github_with_its_warnings(
     return resolution_and_warnings(ctx, declaration, repo, wanted, &mut ReleaseLists::default());
 }
 
-/// Checks the repository before any shared lookup. Only a latest request with a prefix reads the shared list.
+/// Checks the repository before any shared lookup.
+/// Only a latest request with a prefix reads the shared list.
 fn resolution_and_warnings(
     ctx: &Context,
     declaration: &Declaration,

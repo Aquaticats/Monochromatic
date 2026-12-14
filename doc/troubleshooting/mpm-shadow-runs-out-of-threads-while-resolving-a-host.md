@@ -13,7 +13,8 @@ Its error read
 OS can't spawn worker thread: Resource temporarily unavailable (os error 11)
 ```
 
-The same failure appeared with a plan covering crates.io, npm and PyPI.
+The same failure appeared with a plan covering crates.io,
+npm and PyPI.
 These runs deliberately imposed the refusal.
 They do not measure how often a real workstation reaches a task limit.
 
@@ -33,7 +34,8 @@ fn call(&mut self, name: Name) -> Self::Future {
 
 When the operating system refuses a thread and no worker can take the job,
 [Tokio 1.54.2 at lines 496 to 500][empty] reports `NoThreads`.
-When a worker is already busy, a temporary refusal can leave the job for that worker.
+When a worker is already busy,
+a temporary refusal can leave the job for that worker.
 
 ```rust
 // tokio/src/runtime/blocking/pool.rs:496
@@ -88,9 +90,11 @@ print("returncode", p.returncode, "lockfile", Path("toolchain.lock.json").exists
 - The GNU binary from `monochromatic-mpm-shadow-v0.2.7-alpha.47` printed the panic.
   Python reported `returncode -6 lockfile False`.
 - At 2026-12-13T13:43:18+00:00 the GNU binary from `monochromatic-mpm-shadow-v0.2.7-alpha.48`
-  named `cargo:fd-find`, reported `cannot start a host lookup thread: Resource temporarily unavailable (os error 11)`
+  named `cargo:fd-find`,
+  reported `cannot start a host lookup thread: Resource temporarily unavailable (os error 11)`
   and returned `1` with no lockfile.
-- With a separate local HTTPS fixture, zero spare threads left all six remote requests unresolved.
+- With a separate local HTTPS fixture,
+  zero spare threads left all six remote requests unresolved.
   A pinned Cargo version still resolved locally.
   With one spare thread the six remote lookups finished and wrote the expected versions in plan order.
 - With room for concurrent workers the fixture observed all three registry hosts at once
@@ -153,11 +157,16 @@ Owner review is open.
   The application can already replace its resolver.
 - The default connector uses the blocking path.
   No guarantee that the connector returns a recoverable error on the very first refused worker was established.
-- The Tokio contribution guide, readme, issue and pull request templates,
-  the hyper-util readme and tracker searches for `AI-generated`, `AI policy` and `LLM`
+- The Tokio contribution guide,
+  readme,
+  issue and pull request templates,
+  the hyper-util readme and tracker searches for `AI-generated`,
+  `AI policy` and `LLM`
   showed no stated ban in the checked material.
   Two matches in Tokio reviews describe individual submissions.
-- Searches for `NoThreads`, `spawn_blocking`, `fallible` and the panic text found related Tokio discussions.
+- Searches for `NoThreads`,
+  `spawn_blocking`,
+  `fallible` and the panic text found related Tokio discussions.
   Issue `4955` concerns queue pressure and pull request `8836` concerns a sharded queue.
   Neither describes this complete resolver path.
   The blocking pool history includes `cf4ab4f3b8` on runtime construction.

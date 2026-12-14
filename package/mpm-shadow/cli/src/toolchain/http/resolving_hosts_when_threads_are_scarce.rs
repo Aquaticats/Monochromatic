@@ -1,11 +1,19 @@
 //! Resolves host names through the system resolver without a panic when a thread cannot start.
 //!
-//! Hyper's default resolver calls `tokio::task::spawn_blocking`. With no thread available that
-//! call panics. The release profile aborts, so a catch boundary would never return to the updater.
-//! The client's own workers start with a fallible call. The first is reserved before starting
-//! concurrent registry reads. A later refusal leaves the existing workers to share the queue.
-//! A request keeps the same deadline for its queue wait, lookup, connection and headers.
-//! The workers do not own a sender. Dropping the last client closes the queue.
+//! Hyper's default resolver calls `tokio::task::spawn_blocking`.
+//! With no thread available that
+//! call panics.
+//! The release profile aborts,
+//! so a catch boundary would never return to the updater.
+//! The client's own workers start with a fallible call.
+//! The first is reserved before starting
+//! concurrent registry reads.
+//! A later refusal leaves the existing workers to share the queue.
+//! A request keeps the same deadline for its queue wait,
+//! lookup,
+//! connection and headers.
+//! The workers do not own a sender.
+//! Dropping the last client closes the queue.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -48,25 +56,33 @@ use std::task::{
 /// Imports a reply channel a timed-out request can drop.
 use tokio::sync::oneshot;
 
-/// The first pass can have one caller plus crates.io, npm and PyPI in flight.
+/// The first pass can have one caller plus crates.io,
+/// npm and PyPI in flight.
 /// The six-tool HTTPS control exercised all three registry hosts together on 2026-12-13.
 /// A second batch behind blocked system calls must not create more threads or grow an unbounded queue.
 const CALLER_AND_REGISTRIES: usize = 1 + 3;
 
-/// An address returned by the system lookup has port zero. Hyper applies the URL's port.
+/// An address returned by the system lookup has port zero.
+/// Hyper applies the URL's port.
 type Addresses = std::vec::IntoIter<SocketAddr>;
 
-/// One lookup with a private return address. A closed receiver means the request expired.
+/// One lookup with a private return address.
+/// A closed receiver means the request expired.
 struct Lookup {
-    /// The host component alone, without the port.
+    /// The host component alone,
+    /// without the port.
     name: Name,
-    /// The awaiting connector, if its request is still live.
+    /// The awaiting connector,
+    /// if its request is still live.
     answer: oneshot::Sender<io::Result<Addresses>>,
 }
 
 /// A worker takes a single queued job at a time.
-/// The receiver has one consumer at a time, so only dequeueing takes the mutex.
-/// No lookup, including one stuck in the C library, owns the receiver lock.
+/// The receiver has one consumer at a time,
+/// so only dequeueing takes the mutex.
+/// No lookup,
+/// including one stuck in the C library,
+/// owns the receiver lock.
 fn answer_names(
     queue: &Mutex<mpsc::Receiver<Lookup>>,
     pending: &AtomicUsize,
@@ -89,10 +105,12 @@ fn answer_names(
 }
 
 /// A client and its clones share the workers and the queue.
-/// No lock covers a request. Only the decision to add a worker must have one owner.
+/// No lock covers a request.
+/// Only the decision to add a worker must have one owner.
 #[derive(Clone)]
 pub(super) struct SystemResolver {
-    /// The last sender closes the channel, releasing the waiting workers.
+    /// The last sender closes the channel,
+    /// releasing the waiting workers.
     sender: mpsc::SyncSender<Lookup>,
     /// The receiver is shared by workers that each perform their own lookup.
     queue: Arc<Mutex<mpsc::Receiver<Lookup>>>,
@@ -102,7 +120,8 @@ pub(super) struct SystemResolver {
     workers: Arc<Mutex<usize>>,
 }
 
-/// The system resolver is lazy, including on paths that never contact the network.
+/// The system resolver is lazy,
+/// including on paths that never contact the network.
 impl SystemResolver {
     /// Creates the bounded queue without starting any thread.
     pub(super) fn new() -> Self {
@@ -116,7 +135,8 @@ impl SystemResolver {
     }
 
     /// Reserves the first worker before registry reads can take the last thread.
-    /// Once there is a worker, a refusal to add another only reduces parallelism.
+    /// Once there is a worker,
+    /// a refusal to add another only reduces parallelism.
     pub(super) fn ensure_worker(&self) -> io::Result<()> {
         let mut workers = self.workers.lock().map_err(|_| {
             return io::Error::other("the host lookup worker count is unavailable");
@@ -163,8 +183,11 @@ impl SystemResolver {
 
 /// Supplies the same system address order as Hyper's default name service.
 impl tower_service::Service<Name> for SystemResolver {
+    /// Yield socket addresses in the order the system resolver returned them.
     type Response = Addresses;
+    /// Report submission failures and lookup errors through the connector.
     type Error = io::Error;
+    /// Wait for this request’s own reply even when another lookup finishes first.
     type Future = Pin<Box<dyn Future<Output = io::Result<Addresses>> + Send>>;
 
     /// A submitted call reports a full or unavailable queue directly.
@@ -175,7 +198,8 @@ impl tower_service::Service<Name> for SystemResolver {
         return Poll::Ready(Ok(()));
     }
 
-    /// Returns the answer to exactly this connector, even when another lookup finishes first.
+    /// Returns the answer to exactly this connector,
+    /// even when another lookup finishes first.
     fn call(
         &mut self,
         name: Name,

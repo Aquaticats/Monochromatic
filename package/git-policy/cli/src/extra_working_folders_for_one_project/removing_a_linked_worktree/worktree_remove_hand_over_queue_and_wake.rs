@@ -459,7 +459,8 @@ pub fn hand_over_worktree_removal(
 ///  the second attempt is marked in the record itself,
 ///  so a removal Git refuses again is not queued a third time by every later command.
 ///  Both versions publish a removal under its kind followed by a hyphen.
-///  Only those names can reach the content checks, in the same oldest-first order.
+///  Only those names can reach the content checks,
+///  in the same oldest-first order.
 ///  A record that is not a worktree removal is left exactly as it is,
 ///  and so is one whose worktree is already gone,
 ///  and one whose hand-over recorded the worktree's identity:

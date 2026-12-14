@@ -36,8 +36,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_i
 use std::io::Write;
 
 /// Hold just this GUID's file while comparing and changing a standing claim.
-/// An atomic replacement changes the inode, so recheck the name after taking
-/// the nonblocking lock. Another removal or sweep never waits for this one.
+/// An atomic replacement changes the inode,
+/// so recheck the name after taking
+/// the nonblocking lock.
+/// Another removal or sweep never waits for this one.
 pub(crate) fn hold_claim(
     claims: &File,
     guid: DatasetGuid,
@@ -70,7 +72,8 @@ pub(crate) fn hold_claim(
     return Ok(Some(held));
 }
 
-/// An unparseable token proves no death. The general copy queue uses a
+/// An unparseable token proves no death.
+/// The general copy queue uses a
 /// different recovery rule for its own old records.
 pub(crate) fn owner_has_ended(
     claim: &StagingClaim,

@@ -81,7 +81,8 @@ use super::update_tests::{
 /// What:
 /// One of the three package registries a first pass asks for a version.
 /// Why:
-/// The controls count, order and gate lookups by the service their URL names.
+/// The controls count,
+/// order and gate lookups by the service their URL names.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 enum Service {
     /// `registry.npmjs.org`.
@@ -122,23 +123,29 @@ impl Service {
 /// and which order one service asked its URLs in.
 #[derive(Default)]
 struct Trace {
-    /// Every URL asked for, in the order the fake saw it.
+    /// Every URL asked for,
+    /// in the order the fake saw it.
     requests: Vec<String>,
-    /// Every URL one service asked for, in that service's own order.
+    /// Every URL one service asked for,
+    /// in that service's own order.
     asked: BTreeMap<Service, Vec<String>>,
-    /// The services seen at least once, which the gate latches on.
+    /// The services seen at least once,
+    /// which the gate latches on.
     seen: BTreeSet<Service>,
     /// How many lookups of one service are inside the fake now.
     in_flight: BTreeMap<Service, usize>,
     /// The most lookups of one service the fake ever held at once.
     most_in_flight: BTreeMap<Service, usize>,
-    /// For each gated lookup, whether every service it had to meet had been seen before it answered.
+    /// For each gated lookup,
+    /// whether every service it had to meet had been seen before it answered.
     gate_outcomes: Vec<bool>,
-    /// For each lookup of a fake watching the lock file, whether the lock existed when that lookup answered.
+    /// For each lookup of a fake watching the lock file,
+    /// whether the lock existed when that lookup answered.
     lock_existed_at_answer: Vec<bool>,
     /// How many gated lookups have handed their answer back.
     released: usize,
-    /// Whether a bounded wait expired, which is how a serial first pass fails rather than hangs.
+    /// Whether a bounded wait expired,
+    /// which is how a serial first pass fails rather than hangs.
     gave_up: bool,
 }
 
@@ -175,7 +182,8 @@ impl Trace {
 }
 
 /// What:
-/// Which services a first pass must show at the same time, and the order its answers may come back in.
+/// Which services a first pass must show at the same time,
+/// and the order its answers may come back in.
 /// Why:
 /// A lookup may answer only once every service it must meet has started,
 /// so the record proves the first pass overlapped without measuring wall-clock time,
@@ -199,9 +207,11 @@ struct Gate {
 struct OverlappingRegistries {
     /// URL to the body the fake answers with.
     answers: Vec<(String, Vec<u8>)>,
-    /// The gate, when a control wants the first pass to meet itself.
+    /// The gate,
+    /// when a control wants the first pass to meet itself.
     gate: Option<Gate>,
-    /// The lock file a control watches, so a write made before the first pass ended is recorded.
+    /// The lock file a control watches,
+    /// so a write made before the first pass ended is recorded.
     lock_file: Option<PathBuf>,
     /// The record every lookup writes and every waiting lookup reads.
     state: Mutex<Trace>,
@@ -226,7 +236,8 @@ impl OverlappingRegistries {
         };
     }
 
-    /// The same fake, recording whether the lock file `lock_file` existed each time a lookup answered.
+    /// The same fake,
+    /// recording whether the lock file `lock_file` existed each time a lookup answered.
     fn watching_lock_file(
         mut self,
         lock_file: PathBuf,
@@ -235,7 +246,8 @@ impl OverlappingRegistries {
         return self;
     }
 
-    /// The same fake, with lookups that wait for the services `gate` names.
+    /// The same fake,
+    /// with lookups that wait for the services `gate` names.
     fn gated_by(
         mut self,
         gate: Gate,
@@ -244,13 +256,15 @@ impl OverlappingRegistries {
         return self;
     }
 
-    /// Every URL asked for, in the order the fake saw it.
+    /// Every URL asked for,
+    /// in the order the fake saw it.
     fn requests(&self) -> Vec<String> {
         let trace: MutexGuard<'_, Trace> = self.state.lock().expect("the fake network's record");
         return trace.requests.clone();
     }
 
-    /// Every URL one service asked for, in that service's own order.
+    /// Every URL one service asked for,
+    /// in that service's own order.
     fn asked_of(
         &self,
         service: Service,
@@ -268,19 +282,22 @@ impl OverlappingRegistries {
         return trace.most_in_flight.get(&service).copied().unwrap_or(0);
     }
 
-    /// For each gated lookup, whether it met every service it waited for before it answered.
+    /// For each gated lookup,
+    /// whether it met every service it waited for before it answered.
     fn gate_outcomes(&self) -> Vec<bool> {
         let trace: MutexGuard<'_, Trace> = self.state.lock().expect("the fake network's record");
         return trace.gate_outcomes.clone();
     }
 
-    /// For each lookup, whether the lock file this fake watches existed when that lookup answered.
+    /// For each lookup,
+    /// whether the lock file this fake watches existed when that lookup answered.
     fn lock_existed_at_answer(&self) -> Vec<bool> {
         let trace: MutexGuard<'_, Trace> = self.state.lock().expect("the fake network's record");
         return trace.lock_existed_at_answer.clone();
     }
 
-    /// Waits on the record until another lookup wakes this one, and marks a wait that ended at its deadline.
+    /// Waits on the record until another lookup wakes this one,
+    /// and marks a wait that ended at its deadline.
     fn wait_bounded<'a>(
         &self,
         trace: MutexGuard<'a, Trace>,
@@ -297,7 +314,9 @@ impl OverlappingRegistries {
         return woken;
     }
 
-    /// The answer for one URL, or the 404 an unserved URL gets, the way `FakeHttp` answers.
+    /// The answer for one URL,
+    /// or the 404 an unserved URL gets,
+    /// the way `FakeHttp` answers.
     fn answer(
         &self,
         url: &str,
@@ -373,7 +392,8 @@ impl HttpGet for OverlappingRegistries {
         return self.answer(url);
     }
 
-    /// The fake serves no download, so a control that needs one is refused rather than answered.
+    /// The fake serves no download,
+    /// so a control that needs one is refused rather than answered.
     fn download(
         &self,
         url: &str,
@@ -406,7 +426,8 @@ fn every_service_seen(
 /// The wait has to end for a first pass that reads the services one after another,
 /// so that control fails on the record the fake wrote rather than by hanging.
 /// Twenty seconds is far longer than starting three scoped workers takes on a loaded machine,
-/// and a serial run pays it once per test, not once per lookup,
+/// and a serial run pays it once per test,
+/// not once per lookup,
 /// because the first expiry stops every later wait,
 /// while nextest runs the three controls in parallel.
 const GATE_WAIT: Duration = Duration::from_secs(20);
@@ -432,10 +453,14 @@ fn crate_release(version: &str) -> String {
 
 /// What:
 /// A plan whose three tools come from the three package registries,
-/// in the order npm, PyPI, crate.
+/// in the order npm,
+/// PyPI,
+/// crate.
 /// Why:
 /// One entry per service is the shape the overlap control reads:
-/// three lookups, three services, one gate.
+/// three lookups,
+/// three services,
+/// one gate.
 const ONE_TOOL_PER_SERVICE_PLAN: &str = r#"{
   "schemaVersion": 1,
   "tools": {
@@ -479,7 +504,8 @@ const EXACT_REQUESTS_PLAN: &str = r#"{
 "#;
 
 /// What:
-/// A scope holding `plan` and no lock, so the run resolves every entry.
+/// A scope holding `plan` and no lock,
+/// so the run resolves every entry.
 /// Why:
 /// A lock row from an earlier run would keep an exact request out of the first pass these controls count.
 fn scope_with(plan: &str) -> (tempfile::TempDir, Scope, EnvMap) {
@@ -490,10 +516,12 @@ fn scope_with(plan: &str) -> (tempfile::TempDir, Scope, EnvMap) {
 }
 
 /// What:
-/// The lock's rows as tool id and version, in the order the file holds them.
+/// The lock's rows as tool id and version,
+/// in the order the file holds them.
 /// Why:
 /// One list proves both pairings at once:
-/// each version sits under its own tool, and the rows keep the plan's order.
+/// each version sits under its own tool,
+/// and the rows keep the plan's order.
 fn locked_versions(scope: &Scope) -> Vec<(String, String)> {
     let lock: Lock = read_lock(scope);
     let mut rows: Vec<(String, String)> = Vec::new();
@@ -503,7 +531,8 @@ fn locked_versions(scope: &Scope) -> Vec<(String, String)> {
     return rows;
 }
 
-/// The tool ids the report named, in the order it named them.
+/// The tool ids the report named,
+/// in the order it named them.
 fn reported_ids(report: &UpdateReport) -> Vec<String> {
     let mut ids: Vec<String> = Vec::new();
     for outcome in &report.outcomes {
@@ -512,7 +541,8 @@ fn reported_ids(report: &UpdateReport) -> Vec<String> {
     return ids;
 }
 
-/// The rows the three-service plan's answers imply, in plan order.
+/// The rows the three-service plan's answers imply,
+/// in plan order.
 fn one_tool_per_service_rows() -> Vec<(String, String)> {
     return vec![
         ("npm:wrangler".to_string(), "4.156.0".to_string()),
@@ -521,7 +551,8 @@ fn one_tool_per_service_rows() -> Vec<(String, String)> {
     ];
 }
 
-/// The rows the exact-requests plan's answers imply, in plan order,
+/// The rows the exact-requests plan's answers imply,
+/// in plan order,
 /// with the named npm tool at the version `wrangler` moved to.
 fn exact_request_rows(wrangler: &str) -> Vec<(String, String)> {
     return vec![

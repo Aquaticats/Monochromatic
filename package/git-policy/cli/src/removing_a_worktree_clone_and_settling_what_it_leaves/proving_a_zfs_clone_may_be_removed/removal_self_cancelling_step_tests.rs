@@ -191,7 +191,8 @@ fn an_answer_that_cannot_cancel_names_the_stop_and_its_own_sentence() {
 }
 
 /// A fresh mount request must replace the refused unmount before an unrelated
-/// ZFS event can act on it. Keep the root scan in both cancellation reports.
+/// ZFS event can act on it.
+/// Keep the root scan in both cancellation reports.
 #[test]
 fn a_private_mount_before_the_move_reverses_the_request_and_keeps_the_scan() {
     let entry = RemovalEntry {
@@ -223,7 +224,8 @@ fn a_private_mount_before_the_move_reverses_the_request_and_keeps_the_scan() {
     }
 }
 
-/// A forced refusal stays on its own recovery path. A mismatched receipt
+/// A forced refusal stays on its own recovery path.
+/// A mismatched receipt
 /// does not prove a preflight refusal even if the message mentions a holder.
 #[test]
 fn a_forced_or_unproved_refusal_does_not_invent_a_cancellation() {

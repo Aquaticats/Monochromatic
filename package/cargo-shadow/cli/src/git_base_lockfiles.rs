@@ -1,15 +1,20 @@
 //! Read the lockfiles for exactly the roots that still need verification.
 //!
-//! The reader supplies an answer for each root in order. Both kinds of install and
+//! The reader supplies an answer for each root in order.
+//! Both kinds of install and
 //! an update use the same distinction between an absent lockfile and an unreadable one.
 
+/// Borrow the checkout path at construction and keep an owned path for later Git calls.
 use std::path::{
     Path,
     PathBuf,
 };
+/// Start one Git process for a group of requests.
 use std::process::Command;
+/// Use the same time limit for a Git call in either reading mode.
 use std::time::Duration;
 
+/// Use the same paths and interpretation of lockfile contents as the individual reader.
 use super::{
     LockBaseRead,
     crate_root_spelled_for_a_person,
@@ -17,24 +22,30 @@ use super::{
     lockfile_path_for_git,
     lockfile_text,
 };
+/// Run the batch within its deadline and retain the command for a diagnostic.
 use crate::bounded_run::{
     Bound,
     output_within,
     rerun_text,
 };
+/// Give a failed group read the usual Cargo shadow warning prefix.
 use crate::constants::WARNING_LEAD;
 
 /// A comparison can ask for all pending roots once without requiring its caller to
-/// own a Git checkout. A callback that reads one root at a time works as before.
+/// own a Git checkout.
+/// A callback that reads one root at a time works as before.
 pub trait ReadBaseLockfiles {
-    /// Return each answer in input order, including missing and unreadable lockfiles.
+    /// Return each answer in input order,
+    /// including missing and unreadable lockfiles.
     fn read_lockfiles(
         &self,
         roots: &[&str],
     ) -> Vec<LockBaseRead>;
 }
 
+/// Adapt a callback for one root to the interface for reading a group.
 impl<F: Fn(&str) -> LockBaseRead> ReadBaseLockfiles for F {
+    /// Call the reader once per root in the order supplied.
     fn read_lockfiles(
         &self,
         roots: &[&str],
@@ -68,15 +79,21 @@ pub(super) fn git_lockfiles_within(
     });
 }
 
-/// One resolved base per comparison. Running Git on this thread keeps the active
+/// One resolved base per comparison.
+/// Running Git on this thread keeps the active
 /// transaction's process containment and the original rerun command in scope.
 struct GitLockfiles {
+    /// Run Git here so that paths starting with `./` refer to this checkout.
     root: PathBuf,
+    /// Read every path at this resolved revision.
     commit: String,
+    /// Bound each Git invocation even when a group needs individual reads.
     limit: Duration,
 }
 
+/// Read a group with `git cat-file` when the requests fit its NUL-delimited protocol.
 impl ReadBaseLockfiles for GitLockfiles {
+    /// Keep replies in root order and confirm missing objects with the individual reader.
     fn read_lockfiles(
         &self,
         roots: &[&str],
@@ -144,7 +161,8 @@ impl ReadBaseLockfiles for GitLockfiles {
     }
 }
 
-/// NUL cannot be part of a Git path. Never let one input add another request.
+/// NUL cannot be part of a Git path.
+/// Never let one input add another request.
 fn contains_nul(root: &&str) -> bool {
     return root.as_bytes().contains(&0);
 }
@@ -152,14 +170,18 @@ fn contains_nul(root: &&str) -> bool {
 /// A payload can itself contain NUL bytes or a sequence resembling another header.
 enum Reply<'a> {
     /// The exact number of bytes promised in a blob header.
-    Blob(&'a [u8]),
+    Blob(/** The payload borrows bytes from the complete Git reply. */ &'a [u8]),
     /// Git echoed this particular request followed by the missing marker.
     Missing,
 }
 
 /// Validate the entire stream before anyone can use even its first lockfile.
-/// Git reports a header terminated by NUL, then the advertised bytes and one NUL
-/// for a blob. A missing object has only a header. See git-cat-file(1), batch output.
+/// Git reports a header terminated by NUL,
+/// then the advertised bytes and one NUL
+/// for a blob.
+/// A missing object has only a header.
+/// See git-cat-file(1),
+/// batch output.
 fn parse_replies<'a>(
     requests: &[String],
     mut remaining: &'a [u8],
@@ -188,12 +210,14 @@ fn parse_replies<'a>(
     return Some(replies);
 }
 
-/// Only headers are delimited. Payloads are counted.
+/// Only headers are delimited.
+/// Payloads are counted.
 fn is_nul(byte: &u8) -> bool {
     return *byte == 0;
 }
 
-/// Collect every failed root before declining the entire comparison. No part of a
+/// Collect every failed root before declining the entire comparison.
+/// No part of a
 /// partial baseline may select registry versions or authorize a lockfile write.
 pub(crate) fn base_lockfile_texts(
     reader: &dyn ReadBaseLockfiles,
@@ -225,6 +249,7 @@ pub(crate) fn base_lockfile_texts(
     return Ok(texts);
 }
 
+/// Check framing and reject partial replies or an unexpected answer count.
 #[cfg(test)]
 #[path = "git_base_lockfiles_tests.rs"]
 mod git_base_lockfiles_tests;

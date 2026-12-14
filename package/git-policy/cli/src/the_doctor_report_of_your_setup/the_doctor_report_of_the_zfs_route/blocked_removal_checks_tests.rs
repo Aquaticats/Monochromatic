@@ -229,7 +229,8 @@ fn an_intent_with_no_plan_names_the_way_back_before_the_destruction() {
     assert!(detail.contains("refuses"), "{detail}");
 }
 
-/// A slot a shell would split, expand or read as an option reaches the cancel
+/// A slot a shell would split,
+/// expand or read as an option reaches the cancel
 /// command as the one name it is,
 /// after the mark that ends the command's options.
 #[test]

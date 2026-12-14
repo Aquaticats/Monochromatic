@@ -1,5 +1,6 @@
 //! Controls for the handoff between a removal and the handler that receives
-//! its intent. All paths are private fixtures and use no live ZFS dataset.
+//! its intent.
+//! All paths are private fixtures and use no live ZFS dataset.
 
 use super::{
     hold_claim,
@@ -29,7 +30,8 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use std::fs::File;
 use std::path::PathBuf;
 
-/// One repository and cache. The path is the same component the handler derives.
+/// One repository and cache.
+/// The path is the same component the handler derives.
 struct Places {
     common: PathBuf,
     cache: File,
@@ -68,7 +70,8 @@ impl Places {
     }
 }
 
-/// The retry changes only the request identity. The copy queue remains absent.
+/// The retry changes only the request identity.
+/// The copy queue remains absent.
 #[test]
 fn a_request_and_its_retry_name_one_folder_beside_the_copy_queue() {
     let places = Places::fresh("claim-retry");
@@ -157,7 +160,8 @@ fn a_retry_finishes_the_claimed_publication_only_with_the_same_inode() {
     assert!(places.folder.is_dir());
 }
 
-/// No wait for an inspector of the same GUID. Unreadable ownership is also a refusal.
+/// No wait for an inspector of the same GUID.
+/// Unreadable ownership is also a refusal.
 #[test]
 fn a_reserved_or_unreadable_claim_is_left_alone() {
     let places = Places::fresh("reserved-claim");

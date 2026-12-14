@@ -100,12 +100,14 @@ pub(crate) fn cancelled_at(the: &TheStopTheRemovalTakes<'_>) -> Option<RemovalSt
 ///  Keep the handler's report and reverse the unmount when another namespace
 ///  still has the clone before staging or a busy unmount was rolled back.
 /// Why:
-///  A refused unmount remains actionable after the command exits. A later
+///  A refused unmount remains actionable after the command exits.
+///  A later
 ///  history event can detach the clone as soon as its private holder exits.
 ///  The ordinary preflight refusal and the rollback both leave the clone at
 ///  its slot and require a fresh mount request
 ///  (`doc/planning/cli-git-zfs-cancelled-or-interrupted-removal-and-cancel-command-design.md`,
-///  "The stop points", points 5 and 6).
+///  "The stop points",
+///  points 5 and 6).
 ///  The plan is not named here because the unmount request runs before the
 ///  plan's first write,
 ///  and an adopted plan a rollback meets is left for the next removal to read.

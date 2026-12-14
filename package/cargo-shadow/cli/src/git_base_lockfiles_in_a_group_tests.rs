@@ -24,9 +24,11 @@ use crate::test_scratch::probe_test_in_a_child::{
     the_same_test_in_a_child,
 };
 
-/// These characters separate records or fields in text protocols. Git paths can contain all of them.
+/// These characters separate records or fields in text protocols.
+/// Git paths can contain all of them.
 const ODD_ROOT: &str = "folder with spaces\nsecond line:--batch";
-/// A blob may contain its own terminators. The size in its header defines the end.
+/// A blob may contain its own terminators.
+/// The size in its header defines the end.
 const ODD_BODY: &str = "one\0blob 1\0z\0two\n";
 /// The other file comes from the shared nested checkout fixture.
 const NESTED_ROOT: &str = "package/a/one";
@@ -92,8 +94,10 @@ fn a_group_of_base_lockfiles_uses_one_blob_reader_and_checks_an_absence() {
     assert!(calls.contains("not here/Cargo.lock"), "{calls}");
 }
 
-/// The existing stand-in sleeps for every operation except show. In particular it
-/// never answers cat-file. A stop must not start a fresh Git wait for each path.
+/// The existing stand-in sleeps for every operation except show.
+/// In particular it
+/// never answers cat-file.
+/// A stop must not start a fresh Git wait for each path.
 #[test]
 fn a_group_that_reaches_its_bound_refuses_every_root_without_retrying_the_stalled_read() {
     if is_the_child() {

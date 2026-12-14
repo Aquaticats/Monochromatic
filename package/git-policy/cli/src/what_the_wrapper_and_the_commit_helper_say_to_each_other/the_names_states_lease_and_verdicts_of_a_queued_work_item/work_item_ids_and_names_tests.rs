@@ -141,9 +141,11 @@ fn a_push_records_name_gives_the_commit_it_is_for() {
 }
 
 /// What:
-///  Both published removal id shapes are candidates. A longer kind with the same beginning is not.
+///  Both published removal id shapes are candidates.
+///  A longer kind with the same beginning is not.
 /// Why:
-///  A read for the kind alone would miss the delimiter. Requiring today's digest would lose older removals.
+///  A read for the kind alone would miss the delimiter.
+///  Requiring today's digest would lose older removals.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

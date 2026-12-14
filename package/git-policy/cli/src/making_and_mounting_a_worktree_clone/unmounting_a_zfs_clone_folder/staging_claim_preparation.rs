@@ -1,9 +1,12 @@
 //! Put the repository's claim in place before the handler can see the folder.
 //!
 //! The repository's removal claim already excludes another writer for the slot.
-//! A stale-claim reader can still meet a retry, so both hold only the individual
-//! claim they inspected. The private copy queue never scans this sibling of `v1`.
-//! See `doc/planning/cli-git-zfs-staging-under-cache-design.md`, "The staging claim".
+//! A stale-claim reader can still meet a retry,
+//! so both hold only the individual
+//! claim they inspected.
+//! The private copy queue never scans this sibling of `v1`.
+//! See `doc/planning/cli-git-zfs-staging-under-cache-design.md`,
+//! "The staging claim".
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -61,8 +64,10 @@ pub(crate) fn open_claims(
 }
 
 /// The cache pin must already have been verified against this same open directory.
-/// Use the canonical GUID for every final name. A standing unclaimed folder is
-/// legacy evidence, never proof that this removal created it.
+/// Use the canonical GUID for every final name.
+/// A standing unclaimed folder is
+/// legacy evidence,
+/// never proof that this removal created it.
 pub(crate) fn prepare_claim(
     common: &Path,
     cache: &File,
@@ -187,7 +192,8 @@ pub(crate) fn prepare_claim(
     return check_identity(&published, &claim.identity, &name);
 }
 
-/// The identity includes birth time when available. A device change is a
+/// The identity includes birth time when available.
+/// A device change is a
 /// refusal here even if the inode number happens to agree.
 fn check_identity(
     folder: &File,

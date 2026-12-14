@@ -77,6 +77,7 @@ struct Matches {
     stopped_at_cap: bool,
 }
 
+/// Reuse each completed repository search for the prefixes selected by this update.
 impl ReleaseLists {
     /// Collects the prefixes before the first lookup.
     /// A range goes directly to its tag and an unprefixed latest request has its own endpoint.
@@ -120,6 +121,7 @@ impl ReleaseLists {
     }
 }
 
+/// Choose the highest eligible version per prefix and explain an unsuccessful search.
 impl Matches {
     /// Keeps only the highest version for each matching prefix.
     /// The same tag can satisfy more than one prefix so a first match never stops the loop.

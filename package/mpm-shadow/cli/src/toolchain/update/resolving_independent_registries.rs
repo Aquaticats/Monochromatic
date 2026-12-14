@@ -1,12 +1,17 @@
 //! What:
 //! Resolves an update's first pass in plan order while independent registries can answer together.
 //! Why:
-//! The repository lock selected fourteen crates, twelve npm packages and two PyPI packages at
-//! the 2026-12-13T13:04:22+00:00 inspection. One worker per represented registry overlaps those hosts without
+//! The repository lock selected fourteen crates,
+//! twelve npm packages and two PyPI packages at
+//! the 2026-12-13T13:04:22+00:00 inspection.
+//! One worker per represented registry overlaps those hosts without
 //! increasing the number of in-flight reads to any of them.
-//! A worker has only the shared HTTP client, immutable declarations and its own output slots.
-//! GitHub release walks, notices and every other origin stay on the calling thread.
-//! Scoped workers finish before retries, holds or lock writes can start.
+//! A worker has only the shared HTTP client,
+//! immutable declarations and its own output slots.
+//! GitHub release walks,
+//! notices and every other origin stay on the calling thread.
+//! Scoped workers finish before retries,
+//! holds or lock writes can start.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -26,11 +31,14 @@ use std::collections::{
 /// Imports the scoped workers whose borrows end before the next pass.
 use std::thread;
 
-/// Imports the caller's context, which stays on the caller.
+/// Imports the caller's context,
+/// which stays on the caller.
 use super::super::context::Context;
 /// Imports the only client a worker needs.
 use super::super::http::HttpGet;
-/// Imports each entry, its previous version, and the source of its release.
+/// Imports each entry,
+/// its previous version,
+/// and the source of its release.
 use super::super::model::{
     Declaration,
     LockedTool,
@@ -76,11 +84,13 @@ use super::what_an_update_did::{
 /// ```
 #[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
 enum Registry {
-    /// The npm registry, including named distribution tags.
+    /// The npm registry,
+    /// including named distribution tags.
     Npm,
     /// The stable release metadata from crates.io.
     Crates,
-    /// Python package metadata, including the wheel needed at bootstrap.
+    /// Python package metadata,
+    /// including the wheel needed at bootstrap.
     PyPi,
 }
 
@@ -89,7 +99,8 @@ enum Registry {
 struct Lookup<'a> {
     /// The declaration that selects the release.
     tool: &'a Declaration,
-    /// The corresponding entry of the previous lock, if present.
+    /// The corresponding entry of the previous lock,
+    /// if present.
     locked: Option<&'a LockedTool>,
     /// The result will be read at this position in the plan.
     slot: &'a mut Option<Resolved>,

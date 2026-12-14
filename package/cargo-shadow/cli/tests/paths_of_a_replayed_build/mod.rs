@@ -17,8 +17,10 @@
 //! export const scratchRoot = () => join(targetDirectory(currentExecutable()), 'tmp')
 //! ```
 
-/// Imports the borrowed path type, which a resolved path is compared through,
-/// and its owning sibling, which is what every function here answers.
+/// Imports the borrowed path type,
+/// which a resolved path is compared through,
+/// and its owning sibling,
+/// which is what every function here answers.
 use std::path::{
     Path,
     PathBuf,
@@ -35,7 +37,8 @@ const EXECUTABLE_VARIABLES: [&str; 3] = [
     "CARGO_BIN_EXE_cargo-shadow",
 ];
 
-/// The built `cargo-shadow`, as the running test program was told to find it.
+/// The built `cargo-shadow`,
+/// as the running test program was told to find it.
 /// Why the compiled-in value is last:
 /// an archive keeps the build machine's path inside `env!`,
 /// and only a run that was told nothing at all is still on the machine that built it.

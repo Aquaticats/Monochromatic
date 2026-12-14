@@ -2076,7 +2076,8 @@ fn a_record_named_by_another_computation_still_removes_its_worktree() {
 ///  A failed record filed under another kind's name cannot send a worktree removal back to the service.
 /// Why:
 ///  The reader once opened every kind and accepted the removal inside it.
-///  The service publishes each item at its own id, which always starts with the kind.
+///  The service publishes each item at its own id,
+///  which always starts with the kind.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

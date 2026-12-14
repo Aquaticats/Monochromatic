@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## Start here for the wrapper and shadows at 2026-12-14T02:20:03+00:00
+## Start here for the wrapper and shadows at 2026-12-14T03:03:41+00:00
 
 Codex verified Git and all four shadows with source reviews from Pi on DeepSeek.
 This handover is open for owner review.
@@ -81,6 +81,31 @@ No request or staging claim was outstanding.
 [deployed-git]: ../runbook/zfs-checkout-migration-and-boot-setup.md#git-alpha101-on-the-workstation-at-2026-12-14t0220030000
 [startup-cost]: ../../package/git-policy/cli/doc/what-the-git-wrapper-and-launcher-spend-on-a-background-command-2026-12-14.md#the-zfs-release-at-2026-12-14t0214260000
 [zfs-add-cost]: ../../package/git-policy/cli/doc/where-a-zfs-worktree-add-spends-its-time-2026-12-14.md#the-installed-release-at-2026-12-14t0217410000
+
+### Work on main after alpha.101
+
+`5e76e7d7a9` lets the ZFS and ordinary snapshot routes [give package repair a turn before cleanup][repair-order].
+The client records cleanup first so an interruption leaves a pending job.
+It asks for repair before waking the service for cleanup.
+A new service skips that one record while the client holds it.
+Another worktree's jobs can still run.
+The hold is advisory.
+A cleanup already claimed can still run first.
+
+The source checks passed 648 selected tests and a separate Btrfs run passed 32.
+The runs overlap.
+Both Clippy configurations and the formatter passed.
+The [Dylint build failure][dylint-blocker] still prevents the separate closure check on the pinned nightly.
+The latest released `dylint_linting` was still 6.6.0 at 2026-12-14T02:47:50+00:00.
+
+Keep this change with the next planned Git release.
+The installed client and service still use alpha.101.
+When both have been upgraded,
+check that a new worktree's relink and prewarm finish before its cleanup.
+Record the time each job finished separately from the foreground add.
+The alpha.101 measurements do not establish a time saving from the change on main.
+
+[repair-order]: ../../package/git-policy/cli/doc/where-a-zfs-worktree-add-spends-its-time-2026-12-14.md#giving-package-repair-a-turn-before-cleanup-at-2026-12-14t0252520000
 
 ### Remaining workstation checks
 
@@ -167,13 +192,9 @@ No request or staging claim was outstanding.
   [OpenSnitch denied kubectl at a new path][kubectl-allow].
   The exact allowance restored access to the free control plane.
   Kubernetes confirmed zero workers and zero persistent volume claims.
-- On the cached workstation build,
-  441 selected tests passed and a separate Btrfs run passed 29.
-  Both Clippy configurations and Rust formatting passed.
-  For a fresh Btrfs fixture use a new folder under `/mnt/encrypted/temp/agent/cli-git-btrfs-fixtures`.
+- For a fresh Btrfs fixture use a new folder under `/mnt/encrypted/temp/agent/cli-git-btrfs-fixtures`.
   The [filter test][filter-test] checks that smudge ran and the caller met its deadline.
   A filter that never started used to count as a pass.
-  The [Dylint failure][dylint-blocker] remains separate.
 
 [kubectl-allow]: ../troubleshooting/opensnitch-asks-again-for-kubectl-at-a-new-path.md
 [filter-test]: ../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md#the-btrfs-filter-deadline-control-at-2026-12-14t0116450000

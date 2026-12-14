@@ -26,8 +26,10 @@ fn a_payload_can_contain_both_a_delimiter_and_a_copy_of_the_next_header() {
     assert!(last.is_empty());
 }
 
-/// A truncated record or an unexpected extra one invalidates the group. The caller
-/// falls back to individual reads, including any apparently valid prefix.
+/// A truncated record or an unexpected extra one invalidates the group.
+/// The caller
+/// falls back to individual reads,
+/// including any apparently valid prefix.
 #[test]
 fn a_partial_or_misaligned_group_cannot_contribute_even_a_prefix() {
     let requests = ["one".to_string(), "two".to_string()];

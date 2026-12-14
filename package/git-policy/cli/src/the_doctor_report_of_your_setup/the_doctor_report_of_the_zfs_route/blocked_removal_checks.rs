@@ -15,10 +15,14 @@
 //!  plan step 18,
 //!  "What it builds").
 //!  An incomplete scan cannot establish absence.
-//!  When a holder is visible, explain the difference between passing
-//!  a cleanliness check and stopping a process. A session match does
-//!  not establish protection. Two forces can reach the caller's own
-//!  shell if it holds the clone. See the amendment in
+//!  When a holder is visible,
+//!  explain the difference between passing
+//!  a cleanliness check and stopping a process.
+//!  A session match does
+//!  not establish protection.
+//!  Two forces can reach the caller's own
+//!  shell if it holds the clone.
+//!  See the amendment in
 //!  `doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`.
 //!  Show cancellation before destruction for both kinds of refusal.
 //!
@@ -79,7 +83,8 @@ pub struct BlockedRemovalFacts {
     pub the_forced_arm_is_measured: bool,
 }
 
-/// Offer inspection before deletion. The guard checks the clone and its records,
+/// Offer inspection before deletion.
+/// The guard checks the clone and its records,
 /// and a name beginning with a dash still needs to be read as the slot.
 fn the_cancel_way_back(slot: &str) -> String {
     let operand_slot: String =
