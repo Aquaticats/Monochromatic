@@ -205,14 +205,18 @@ type WorkLabel = (typeof OWNERSHIP_QUESTION.choices)[number]['value'];
 /**
  Label set used by the narrower decoder, derived from the actual wire options.
  */
-const WORK_LABELS: readonly WorkLabel[] = OWNERSHIP_QUESTION.choices.map(function label(item,) {
-  return item.value;
-},) satisfies readonly Situation[];
+const WORK_LABELS: readonly WorkLabel[] = OWNERSHIP_QUESTION.choices
+  .map(function label(item,) {
+    return item.value;
+  },) satisfies readonly Situation[];
 
 /**
  Both questions have one ordered answer slot, including a declined question.
  */
-const ANSWER_COUNT = [QUESTION_NAME, OWNERSHIP_QUESTION.name,].length;
+const ANSWER_COUNT = [
+  QUESTION_NAME,
+  OWNERSHIP_QUESTION.name,
+].length;
 
 /**
  Instruction sent with the question.
@@ -565,7 +569,10 @@ function readChoice<const Label extends Situation>({
   readonly answer: unknown;
   readonly name: string;
   readonly labels: readonly Label[];
-},): { readonly choice: Label; readonly scoreOf: (label: Label) => number } | undefined {
+},): {
+  readonly choice: Label;
+  readonly scoreOf: (label: Label) => number
+} | undefined {
   if ((!isRecord(answer,)) || (answer.name !== name))
     throw new JudgeResponseError(`Expected the Jev answer for ${name}`,);
   if (answer.type === 'refusal')
@@ -578,18 +585,27 @@ function readChoice<const Label extends Situation>({
   },);
   if ((answer.type !== 'choice') || (choice === undefined)
     || (!Array.isArray(answer.probabilities,))
-    || (answer.probabilities.length !== labels.length))
+    || (answer.probabilities
+      .length
+      !== labels.length))
     throw new JudgeResponseError(`Incomplete Jev choice for ${name}`,);
   /**
    A repeated label collapses in the map. Checking each expected key catches cross-question labels too.
    */
-  const scores = new Map(answer.probabilities.map(probabilityEntry,),);
+  const scores = new Map(answer.probabilities
+    .map(probabilityEntry,),);
   if (labels.some(function missing(label,) { return !scores.has(label,); },))
     throw new JudgeResponseError(`Jev distribution repeats or omits a label for ${name}`,);
   /**
    Rounding of individual Gateway probabilities can move the total slightly away from one.
    */
-  const total = [...scores.values(),].reduce(function sum(running, score,) { return running + score; }, 0,);
+  const total = [...scores.values(),].reduce(
+    function sum(
+      running,
+      score,
+    ) { return running + score; },
+    0,
+  );
   if (Math.abs(total - 1,) > DISTRIBUTION_TOLERANCE)
     throw new JudgeResponseError(`Jev distribution is not normalized for ${name}`,);
   /**
@@ -613,7 +629,10 @@ function readChoice<const Label extends Situation>({
       throw new JudgeResponseError(`Jev distribution omits ${label}`,);
     return score;
   }
-  return { choice, scoreOf, };
+  return {
+    choice,
+    scoreOf,
+  };
 }
 
 /**
@@ -645,27 +664,43 @@ function parseSituationResponse(raw: string,): SituationVerdict {
       `Expected ${SERVED_MODEL} from LLM Gateway. Check which version ${REQUESTED_MODEL} now serves.`,
     );
   }
-  if ((!Array.isArray(parsed.answers,)) || (parsed.answers.length !== ANSWER_COUNT))
+  if ((!Array.isArray(parsed.answers,)) || (parsed.answers
+    .length
+    !== ANSWER_COUNT))
     throw new JudgeResponseError('Expected a situation and a work wording answer from Jev',);
   /**
    Only the primary question can cause a block.
    */
-  const primary = readChoice({ answer: parsed.answers[0], name: QUESTION_NAME, labels: SITUATIONS, },);
+  const primary = readChoice({
+    answer: parsed.answers[0],
+    name: QUESTION_NAME,
+    labels: SITUATIONS,
+  },);
   if (primary === undefined)
     throw new JudgeResponseError('Jev refused the situation question',);
   /**
    A refusal in the wording slot leaves the primary decision and its original reminder intact.
    */
-  const wording = readChoice({ answer: parsed.answers[1], name: OWNERSHIP_QUESTION.name, labels: WORK_LABELS, },);
+  const wording = readChoice({
+    answer: parsed.answers[1],
+    name: OWNERSHIP_QUESTION.name,
+    labels: WORK_LABELS,
+  },);
   /**
    Use the label's probability even when the independent confidence field differs.
    */
-  const { choice, scoreOf, } = primary;
+  const {
+    choice,
+    scoreOf,
+  } = primary;
   return {
     situation: choice,
     probability: scoreOf(choice,),
     ...(wording === undefined ? {} : {
-      ownership: { choice: wording.choice, probability: wording.scoreOf(wording.choice,), },
+      ownership: {
+        choice: wording.choice,
+        probability: wording.scoreOf(wording.choice,),
+      },
     }),
     probabilities: {
       announces_own_next_step: scoreOf('announces_own_next_step',),

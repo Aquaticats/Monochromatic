@@ -976,38 +976,36 @@ await describe({
     },),
     describe({
       name: 'wording of work reminders',
-      children: [
-        ...([
-          ['announces_own_next_step', 0.91, 'leaves_open_work', ACT_PROBABILITY, 'Do them now',],
-          ['leaves_open_work', 0.91, 'announces_own_next_step', 0.99, 'Resume the next item now',],
-          ['announces_own_next_step', 0.91, 'leaves_open_work', 0.52, 'Resume the next item now',],
-          ['waits_on_user', 0.9, 'leaves_open_work', 1, 'AskUserQuestion',],
-          ['work_closed', 0.95, 'announces_own_next_step', 1, '',],
-          ['pauses_for_handoff', 0.95, 'leaves_open_work', 1, '',],
-          ['announces_own_next_step', 0.33, 'announces_own_next_step', 1, '',],
-        ] as const).map(([situation, probability, choice, support, expected,],) => it({
-          name: `${situation} at ${String(probability,)} with wording ${choice} at ${String(support,)}`,
-          fn: async () => {
-            const wording = { type: 'choice', name: 'ownership', choice,
-              probabilities: ['announces_own_next_step', 'leaves_open_work',].map(value =>
-                ({ value, probability: value === choice ? support : 1 - support, })), };
-            const reply = new Response(gatewayBody({ situation, probability, wording, },),);
-            const h = await harness({ lines: OPEN, reply, },);
-            const output = await h.run();
-            const [record,] = await records(h.logPath,);
+      children: ([
+        ['announces_own_next_step', 0.91, 'leaves_open_work', ACT_PROBABILITY, 'Do them now',],
+        ['leaves_open_work', 0.91, 'announces_own_next_step', 0.99, 'Resume the next item now',],
+        ['announces_own_next_step', 0.91, 'leaves_open_work', 0.52, 'Resume the next item now',],
+        ['waits_on_user', 0.9, 'leaves_open_work', 1, 'AskUserQuestion',],
+        ['work_closed', 0.95, 'announces_own_next_step', 1, '',],
+        ['pauses_for_handoff', 0.95, 'leaves_open_work', 1, '',],
+        ['announces_own_next_step', 0.33, 'announces_own_next_step', 1, '',],
+      ] as const).map(([situation, probability, choice, support, expected,],) => it({
+        name: `${situation} at ${String(probability,)} with wording ${choice} at ${String(support,)}`,
+        fn: async () => {
+          const wording = { type: 'choice', name: 'ownership', choice,
+            probabilities: ['announces_own_next_step', 'leaves_open_work',].map(value =>
+              ({ value, probability: value === choice ? support : 1 - support, })), };
+          const reply = new Response(gatewayBody({ situation, probability, wording, },),);
+          const h = await harness({ lines: OPEN, reply, },);
+          const output = await h.run();
+          const [record,] = await records(h.logPath,);
 
-            expect(record?.situation,).toBe(situation,);
-            expect(record?.ownership,).toEqual({ choice, probability: support, },);
-            expect(h.requests,).toHaveLength(1,);
-            if (expected === '') {
-              expect(output.decision,).toBeUndefined();
-              return;
-            }
-            expect(output.decision,).toBe('block',);
-            expect(output.reason,).toContain(expected,);
-          },
-        },)),
-      ],
+          expect(record?.situation,).toBe(situation,);
+          expect(record?.ownership,).toEqual({ choice, probability: support, },);
+          expect(h.requests,).toHaveLength(1,);
+          if (expected === '') {
+            expect(output.decision,).toBeUndefined();
+            return;
+          }
+          expect(output.decision,).toBe('block',);
+          expect(output.reason,).toContain(expected,);
+        },
+      },)),
     },),
     describe({
       name: 'split verdicts',

@@ -349,7 +349,10 @@ function withWorkWording({
   return {
     kind: action.kind,
     why: `${action.why} (work reminder ${ownership.choice})`,
-    reason: blockReason({ label: ownership.choice, host, },),
+    reason: blockReason({
+      label: ownership.choice,
+      host,
+    },),
   };
 }
 
@@ -416,12 +419,12 @@ function situationAction(
         host,
         ownership: verdict.ownership,
         action: {
-        kind: 'block',
-        why: `blocking labels together ${blockingMass.toFixed(2,)} with none at ${String(ACT_PROBABILITY,)}; largest ${largest}`,
-        reason: blockReason({
-          label: largest,
-          host,
-        },),
+          kind: 'block',
+          why: `blocking labels together ${blockingMass.toFixed(2,)} with none at ${String(ACT_PROBABILITY,)}; largest ${largest}`,
+          reason: blockReason({
+            label: largest,
+            host,
+          },),
         },
       },);
     }
