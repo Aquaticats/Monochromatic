@@ -1216,6 +1216,11 @@ IMM:
 UTL:
  Reuse existing repo utilities (e.g. `wait()` from `@monochromatic-dev/async-time-core`) before writing helpers.
 
+LCR:
+ Use a library already in the relevant catalog whenever it reduces the total lines of code the project owns.
+ Count the integration code the library requires.
+ Exclude comments and tests from both sides of the comparison.
+
 XNC:
  Name extracted concepts by role and boundary behavior,
  revealing sentinel and fallback semantics;
