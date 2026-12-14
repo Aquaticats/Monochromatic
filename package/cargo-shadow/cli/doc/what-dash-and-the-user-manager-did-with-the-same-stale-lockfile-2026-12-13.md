@@ -1,5 +1,9 @@
 # What dash and the user manager did with the same stale lockfile
 
+On 2026-12-14 the installer moved to `package/chromapm/cli`.
+The links follow that move.
+The measurements and quoted commands retain their original names.
+
 At 2026-12-13T06:53:08+00:00 Codex ran the [matched check][capture] for issue 6875.
 This report is unapproved.
 The same stale lockfile exposes the shell error and isolates the change that fixed it.
@@ -235,7 +239,7 @@ The alpha went to GitHub Releases only.
 The new lock row in `259c94007a` matches the clean checkout's `toolchain:update` output.
 The local `rumdl` edit stayed outside that commit.
 Even with a named tool,
-[install checks every row](../../../mpm-shadow/cli/README.md#adding-a-tool-with-install).
+[install checks every row](../../../chromapm/cli/README.md#adding-a-tool-with-install).
 It installed two tools and left 67 unchanged.
 That brought the shared `rumdl` to the working copy's `0.4.2`.
 Both the `cargo-shadow` and `cargo` launchers named `0.1.5-alpha.47`.
