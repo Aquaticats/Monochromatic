@@ -1,4 +1,4 @@
-//! Read the local Arch package index in one pass, without starting a process for each command.
+//! Match installed Linux tools from local package records in a single pass.
 //!
 //! A package version includes a distribution revision and sometimes an epoch. Both select a
 //! packaging build. Only the upstream part can satisfy a locked upstream version.
@@ -28,6 +28,30 @@ use std::path::{
     Path,
     PathBuf,
 };
+
+/// Local package records on Debian-family systems and Alpine.
+mod package_lists;
+
+/// Maps a declared command to its owning package and upstream version.
+type Owners = BTreeMap<String, (String, String)>;
+
+/// A competing owner makes the evidence ambiguous.
+fn insert_owner(
+    owners: &mut Owners,
+    needed: &BTreeSet<&str>,
+    binary: &str,
+    package: &str,
+    version: &str,
+) -> Option<()> {
+    if needed.contains(binary)
+        && owners
+            .insert(binary.to_owned(), (package.to_owned(), version.to_owned()))
+            .is_some()
+    {
+        return None;
+    }
+    return Some(());
+}
 
 /// The file must be a normal executable under the system tree. A user-writable executable
 /// or a symlink outside that tree does not establish an installed system command.
@@ -96,7 +120,7 @@ fn from_arch(
     versions: &BTreeSet<&str>,
     commands: &BTreeSet<&str>,
     owner: u32,
-) -> Option<BTreeMap<String, (String, String)>> {
+) -> Option<Owners> {
     let local = db.join("local");
     let lock = db.join("db.lck");
     if lock.try_exists().ok()? || record(&local.join("ALPM_DB_VERSION"), owner)?.trim() != "9" {
@@ -131,13 +155,8 @@ fn from_arch(
         }
         let manifest = record(&dir.join("files"), owner)?;
         for entry in field(&manifest, "%FILES%")?.lines() {
-            if let Some(bin) = entry.strip_prefix("usr/bin/")
-                && commands.contains(bin)
-                && owners
-                    .insert(bin.to_owned(), (package.to_owned(), upstream.to_owned()))
-                    .is_some()
-            {
-                return None;
+            if let Some(bin) = entry.strip_prefix("usr/bin/") {
+                insert_owner(&mut owners, commands, bin, package, upstream)?;
             }
         }
     }
@@ -166,9 +185,6 @@ pub(super) fn installed(
         return None;
     }
     let owner = root.metadata().ok()?.uid();
-    if !system_program(&bin.join("pacman"), &usr, owner) {
-        return None;
-    }
     let mut commands = BTreeSet::new();
     let mut versions = BTreeSet::new();
     let mut available = Vec::new();
@@ -191,7 +207,20 @@ pub(super) fn installed(
     if available.is_empty() {
         return None;
     }
-    let owners = from_arch(&root.join("var/lib/pacman"), &versions, &commands, owner)?;
+    let owners = if system_program(&bin.join("pacman"), &usr, owner) {
+        from_arch(&root.join("var/lib/pacman"), &versions, &commands, owner)?
+    } else if system_program(&bin.join("dpkg-query"), &usr, owner) {
+        package_lists::debian(&root.join("var/lib/dpkg"), &versions, &commands, owner)?
+    } else if system_program(&root.join("sbin/apk"), root, owner) {
+        package_lists::alpine(
+            &root.join("lib/apk/db/installed"),
+            &versions,
+            &commands,
+            owner,
+        )?
+    } else {
+        return None;
+    };
     let mut selected = BTreeMap::new();
     for (tool, names) in available {
         let Some(package) = names.first().and_then(|name| return owners.get(*name)) else {
