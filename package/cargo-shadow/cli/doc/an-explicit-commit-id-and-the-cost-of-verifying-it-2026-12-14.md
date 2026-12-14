@@ -23,16 +23,16 @@ Tracing was off for the timings.
 Each environment had nine rounds.
 The starting program rotated among the published binary,
 the candidate and a byte-identical copy of the candidate.
-The table gives median milliseconds per invocation.
-It measures wrapper overhead and excludes compilation.
+The medians below measure wrapper overhead and exclude compilation.
 
-| User manager | Published | Candidate | Candidate copy |
-| --- | ---: | ---: | ---: |
-| Workstation session available | 51.19 | 8.82 | 8.99 |
-| Private runtime directory with no session bus | 842.56 | 9.09 | 9.27 |
+- With the workstation session available,
+  the published binary took 51.19 ms per invocation.
+  The candidate took 8.82 ms and its copy took 8.99 ms.
+- With a private runtime directory and no session bus,
+  the published binary took 842.56 ms.
+  The candidate took 9.09 ms and its copy took 9.27 ms.
+  This includes the waits incurred when the extra process needs a scope and the user manager cannot answer.
 
-The second row includes the waits incurred when the extra process needs a scope and the user manager cannot answer.
-Those waits depend on the session.
 A cold lookup can still ask Git where it reads its system configuration.
 
 ## What still goes to Git
