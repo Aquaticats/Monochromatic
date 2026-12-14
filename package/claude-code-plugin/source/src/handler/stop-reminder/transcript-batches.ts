@@ -2,7 +2,7 @@
  Walk a JSONL transcript from its end without loading a whole session. Each read
  uses a fixed-size buffer. Keep at most one unfinished record between reads and
  decode its bytes together so a UTF-8 character can straddle the boundary.
- 
+
  @module
  */
 
@@ -126,15 +126,15 @@ type RecordBatch = {
 
 /**
  Read the newest records first and close the descriptor on an early return.
- 
+
  @param path - transcript supplied by the host
- 
+
  @param chunkBytes - maximum bytes to request at once
- 
+
  @returns batches of complete lines
- 
+
  @throws IncompleteTranscriptError when the file shrinks during a read
- 
+
  @example
  ```ts
  for await (const batch of transcriptBatches({ path, chunkBytes: TAIL_BYTES })) consume(batch);

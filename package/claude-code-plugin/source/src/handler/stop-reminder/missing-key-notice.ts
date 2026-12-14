@@ -1,7 +1,7 @@
 /**
  Warn once per host session when automatic continuation has no Luna key.
  A notification failure never changes the stop decision or enters the hook's stdout.
- 
+
  @module
  */
 

@@ -1,7 +1,7 @@
 /**
  Real Stop envelopes and history shapes from offline Codex 0.177.4 and Claude Code 2.1.346.
  Exercise the same executable for both. A test-only preload answers Luna locally.
- 
+
  @module
  */
 

@@ -1,7 +1,7 @@
 /**
  Exercise the shipped command in a private home. Only the test's notify-send and Node
  are on PATH. Neither the desktop nor a project key can participate.
- 
+
  @module
  */
 

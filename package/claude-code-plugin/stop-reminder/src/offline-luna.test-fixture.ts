@@ -1,7 +1,7 @@
 /**
  Preloaded only by the disposable stop-hook child. No request may reach a real provider.
  The sender validates this response against the Gateway Decisions wire contract.
- 
+
  @module
  */
 

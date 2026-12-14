@@ -3,7 +3,7 @@
  carries HookPrompt items and their user-role copies. Older rollouts keep only
  the copies. Neither is human input, even though Codex sends the text to the
  model as a user message.
- 
+
  @module
  */
 
@@ -275,11 +275,11 @@ function collectTurn(): {
 /**
  Ignore other turns, missing transcripts and unknown versions. A retry without
  matching feedback must not restart the block count.
- 
+
  @param path - rollout supplied by the Codex host, empty in ephemeral sessions
- 
+
  @param turnId - exact ID carried on the Stop payload
- 
+
  @returns evidence from this prompt or an explicit unknown state
 
  @example

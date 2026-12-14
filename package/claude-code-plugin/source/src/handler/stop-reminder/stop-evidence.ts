@@ -1,7 +1,7 @@
 /**
  Host adaptations end here. The shared handler consumes facts about the current turn.
  Only the Claude reader retains the bounded session tail for its separate task queue.
- 
+
  @module
  */
 
