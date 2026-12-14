@@ -7,7 +7,7 @@ a file append helper,
 a `tsc` wrapper that filters `node_modules` diagnostics,
 an `oxlint` wrapper that augments diagnostics while preserving every finding and exit status,
 the pull-or-build step for the Playwright container image,
-the runner of the lock's `mpm-shadow`,
+the runner of the lock's `chromapm`,
 and the daily update of every lock,
 which checks every package before and after it and opens a fix-forward issue for each package it breaks.
 
@@ -279,18 +279,17 @@ task-playwright-image
 
 ### task-mpm-shadow
 
-Runs `mpm-shadow` at least at the version `toolchain.lock.json` names;
+Runs `chromapm` at least at the version `chromapm.lock.json` names;
 it is what the root `toolchain:*` tasks run.
 The command finds the repository root (the folder with the lock,
-searched upward from the current directory)
-and runs the newest installed copy of this repository's `mpm-shadow` whose `--version` is at or above the lock's version
-for the `mpm-shadow` tool,
-looking at `.cache/toolchain-bin/mpm-shadow` and at every finished version folder of
-`<data home>/monochromatic-dev/toolchain/mpm-shadow/` and `<data home>/monochromatic-dev/toolchain-global/mpm-shadow/`
-(a folder with the `.mpm-shadow-installed` marker and the program;
+searched upward from the current directory),
+and runs the newest installed copy of this repository's tool whose `--version` is at or above the lock's version,
+looking at `.cache/toolchain-bin/chromapm` and at every finished version folder of
+`<data home>/monochromatic-dev/toolchain/chromapm/` and `<data home>/monochromatic-dev/toolchain-global/chromapm/`
+(a folder with the `.chromapm-installed` marker and the program;
 this repository's tools are one set across both roots,
 and the newest copy wins wherever it is),
-and saying `locked at X in <lock file>, Y runs; upgrade that lock with: mise run toolchain:update mpm-shadow` on standard
+and saying `locked at X in <lock file>, Y runs; upgrade that lock with: mise run toolchain:update chromapm` on standard
 error when that copy is newer,
 `<lock file>` being the lock it compared,
 so a reader in a repository of worktrees can tell which worktree is behind.
@@ -299,11 +298,11 @@ Only when no copy is at or above the lock's version does it download the lock's 
 check the SHA-256 recorded beside it,
 unpack it into a hidden staging folder,
 require a program that prints the locked version,
-create a relative `mpm-shadow` link at the version's root if the archive nests its program,
+create a relative `chromapm` link at the version's root if the archive nests its program,
 write the marker last,
 rename the folder to `<version>`,
 point `current` at the newest finished version and remove the older version folders,
-which is how `mpm-shadow install` lays out an archive-route tool that this repository publishes
+which is how `chromapm setup` lays out an archive-route tool that this repository publishes
 (a folder at the version's name that is not finished,
 or whose program prints another version,
 is replaced,
@@ -312,7 +311,7 @@ staging folders and downloads that a killed task left are removed once their pro
 a process id unknown here can belong to a live task in another process id namespace that shares the data home,
 so the age is checked as well).
 It then runs that copy with the arguments given and exits with its status;
-the `mpm-shadow` on `PATH` is never run,
+the `chromapm` on `PATH` is never run,
 except on a platform for which the lock has no archive row and no installed copy,
 where it is asked for its version first and runs only when that is at or above the lock's
 (a note on standard error says so,
@@ -321,6 +320,19 @@ Versions are ordered by numeric core,
 then a release above its pre-release,
 then pre-releases by SemVer 2.0.0 precedence
 (`rc.2` below `rc.10`).
+
+A tree written before the rename names the same tool `mpm-shadow`:
+it holds `toolchain.plan.jsonc` and `toolchain.lock.json`,
+its installs sit below `<toolchain root>/mpm-shadow/` with the `.mpm-shadow-installed` marker,
+and its exposure link is `.cache/toolchain-bin/mpm-shadow`.
+The lock the folder holds decides which pair it is, the plan beside it belongs to the same era,
+and both eras' names are read (`src/mpm-shadow-lock-layout.ts`),
+so a worktree made before the cutover keeps running,
+an archive whose member and banner are `mpm-shadow` is still installed by a tree of either era,
+and a lock may record the tool's row under `chromapm`, `mpm-shadow` or `cargo:monochromatic-mpm-shadow`,
+the primary id first.
+Every note and refusal quotes the lock file it read and the id whose upgrade command it names.
+
 A failure the command reports itself (an unreadable lock,
 a failed download or checksum,
 a copy that does not run) prints one line and exits 1,
@@ -342,7 +354,7 @@ so the command runs from source on a checkout without `node_modules`;
 task-mpm-shadow install --lockfile-only --frozen-lockfile
 ```
 
-A global toolchain without a declared `mpm-shadow` can point to this store's `current/mpm-shadow`.
+A global toolchain without a declared `chromapm` can point to this store's `current/chromapm`.
 If the global link was made with an older installer and names a release folder after `current`,
 refresh that scope once with `mise run toolchain:install -- --global --frozen-lockfile`.
 The [upgrade check][global-bootstrap] shows how to distinguish this failure from a missing download.
@@ -900,7 +912,7 @@ it reads `playwright.Dockerfile` in the current directory and needs `podman` on 
 ### task-mpm-shadow
 
 No flags of its own;
-every argument is passed to `mpm-shadow`.
+every argument is passed to `chromapm`.
 
 ### task-oxlint
 
