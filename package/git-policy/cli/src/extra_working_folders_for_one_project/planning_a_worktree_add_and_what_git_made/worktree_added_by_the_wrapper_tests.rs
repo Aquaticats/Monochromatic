@@ -196,3 +196,58 @@ fn the_registration_is_read_from_a_pointer_that_ends_in_a_space() {
         "the record sits in the renamed registration"
     );
 }
+
+/// What:
+///  Give a real Git registration a clone binding and change one fact at a time.
+/// Why:
+///  A prior add, a lock with different text and a replacement at the same path must stay manual.
+///  A Git that only understands the ordinary path record must keep even a complete clone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(creationForRemoval(common, admin, slot)).toEqual({ clone: binding })
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn a_clone_needs_its_own_creation_record_and_the_whole_matching_lock() {
+    use super::{Creation, creation_for_removal, record_clone};
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
+        binding_encoding::FolderIdentity,
+        binding_words::Phase,
+        fixture_zfs_binding_record::{a_registered_slot, publish_under, record_naming},
+        lock_words::lock_file_bytes,
+    };
+    let one = a_registered_slot("zfs-creation-evidence");
+    let admin = &one.registration;
+    let lock = admin.join("locked");
+    let mut binding = record_naming(Phase::Filled, &one.slot, admin, Some(one.pointer.clone()));
+    binding.repository = one.common.as_os_str().as_encoded_bytes().to_vec();
+    binding.repository_identity = FolderIdentity::of_folder(&one.common).expect("common folder");
+    binding.registration_identity = Some(FolderIdentity::of_folder(admin).expect("registration"));
+    publish_under(&one.common, &binding, "one");
+    let complete = lock_file_bytes(&binding.nonce);
+    std::fs::write(&lock, &complete).expect("managed lock");
+    let creation = || return creation_for_removal(&one.common, admin, &one.slot);
+
+    assert_eq!(
+        creation(),
+        None,
+        "an older binding cannot authorize a merge cleanup"
+    );
+    record_clone(&one.common, &one.slot, &binding).expect("fresh add");
+    assert!(!added_by_the_wrapper(admin, &one.slot));
+    assert_eq!(creation(), Some(Creation::Clone(Box::new(binding.clone()))));
+    std::fs::write(&lock, &complete[..complete.len() - 1]).expect("cut short");
+    assert_eq!(creation(), None);
+    std::fs::write(&lock, b"leave this worktree here\n").expect("personal lock");
+    assert_eq!(creation(), None);
+    std::fs::remove_file(&lock).expect("remove only this fixture lock");
+    assert_eq!(creation(), None);
+    std::fs::write(&lock, complete).expect("restore the exact bytes");
+    assert!(matches!(creation(), Some(Creation::Clone(_))));
+
+    binding.claim += 1;
+    publish_under(&one.common, &binding, "one");
+    assert_eq!(creation(), None, "new binding at the same pathname");
+    assert!(!added_by_the_wrapper(admin, &one.slot));
+}
