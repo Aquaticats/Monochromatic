@@ -50,31 +50,6 @@ pub(crate) fn ordinary_paragraph(
 }
 
 /// What:
-/// Check delimiters that gain meaning at the margin in extended Markdown.
-/// Why:
-/// A footnote or a table delimiter can interrupt plain text after a left shift.
-/// Only inspect a single physical line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function startsExtension(body: string): boolean;
-/// ```
-fn starts_extension(body: &str) -> bool {
-    // A footnote definition may open with a caret inside a bracket.
-    if body.starts_with("[^") {
-        return true;
-    }
-    // A delimiter row can also start with an alignment colon or dashes.
-    return body.starts_with([':', '-'])
-        && body.contains(['|', ':'])
-        && body.contains('-')
-        && body
-            .trim_end()
-            .chars()
-            .all(|c: char| return matches!(c, ' ' | '\t' | '-' | ':' | '|'));
-}
-
-/// What:
 /// Walk the paragraph's lines alongside its protected spans and planned joins.
 /// The returned Vec owns a variable number of edits.
 /// The slice borrows the caller's join plan.
@@ -143,7 +118,7 @@ pub(crate) fn indentation_edits(
         // The offset of the first visible byte also identifies the target of a fragment join.
         let content: usize = next - body.len();
         // Removing indentation must never expose a heading, fence, list or other block marker.
-        if starts_block_construct(source, content) || starts_extension(body) {
+        if starts_block_construct(source, content) {
             continue;
         }
         // Skip past earlier joins and empty slots. The break planner emits them in source order.

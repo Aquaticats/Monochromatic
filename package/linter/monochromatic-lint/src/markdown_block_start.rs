@@ -1,5 +1,5 @@
 //! What:
-//!  Conservative block-start detection before inserting prose line breaks.
+//!  Conservative block-start detection before wrapping or aligning prose.
 //! Why:
 //!  A newline that replaces a space can still turn inline text into a heading,
 //!  list,
@@ -17,6 +17,28 @@ fn boundary(byte: Option<u8>) -> bool {
         return true;
     };
     return value == b' ' || value == b'\t' || value == b'\n' || value == b'\r';
+}
+
+/// What:
+/// Distinguish a footnote definition from an ordinary reference.
+/// Why:
+/// Moving a definition to the margin can remove visible text from the paragraph.
+/// Stop at the next bracket or line ending so adjacent candidates never rescan a long suffix.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startsFootnote(line: Uint8Array): boolean;
+/// ```
+fn starts_footnote(line: &[u8]) -> bool {
+    // Slice past the two ASCII opening bytes only when both are present.
+    let Some(label) = line.strip_prefix(b"[^") else {
+        return false;
+    };
+    // Each byte can be inspected without converting UTF-8 offsets to character positions.
+    let Some(end) = label.iter().position(|byte: &u8| return matches!(*byte, b'[' | b']' | b'\r' | b'\n')) else {
+        return false;
+    };
+    return label[end..].starts_with(b"]:");
 }
 
 /// What:
@@ -45,6 +67,10 @@ pub(crate) fn starts_block_construct(
     if first == b'>' || first == b'<' || first == b'|' {
         return true;
     }
+    // A table column may open with a left alignment colon. A footnote needs a definition colon.
+    if line.starts_with(b":-") || starts_footnote(line) {
+        return true;
+    }
     // Count the first written marker's run; non-ASCII leading bytes never match the ASCII marker catalog.
     // Walking the slice ends at its last byte whatever happens to the counter, unlike a hand-stepped index.
     let mut width: usize = 0;
@@ -68,6 +94,10 @@ pub(crate) fn starts_block_construct(
         // Uniform rule lines contain no further prose break points, so this scan cannot repeat per punctuation.
         for current in &line[width..] {
             if *current == b'\n' || *current == b'\r' {
+                return true;
+            }
+            // A dash run followed by a column separator or a right alignment colon can start a table.
+            if first == b'-' && matches!(*current, b'|' | b':') {
                 return true;
             }
             if *current != first && *current != b' ' && *current != b'\t' {
