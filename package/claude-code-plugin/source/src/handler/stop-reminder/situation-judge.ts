@@ -8,8 +8,9 @@
  agent that announces its own next step, and an agent that asks the user for
  input in prose all read differently and need different responses.
 
- One request asks about the situation and the agent's wording. Only the situation
- decides whether to block. The wording can refine which work reminder the agent gets in
+ One request asks about the situation, wording, actionable work and quoted status.
+ Evidence pairs can refine an apparent wait or uncertain work decision. Wording
+ only changes the work reminder in
  `situation-action.ts`. The sender takes `fetch` as a parameter so tests never
  reach the network.
 
@@ -20,6 +21,7 @@
  @module
  */
 
+import { EVIDENCE_QUESTIONS, type SituationEvidence, } from './evidence-questions.ts';
 import {
   ANSWER_COUNT,
   OWNERSHIP_QUESTION,
@@ -168,6 +170,8 @@ class JudgeResponseError extends JudgeUnavailableError {
  Jev's validated reading of one message.
  */
 type SituationVerdict = {
+  /** Corroborating answers, absent for refused questions. */
+  readonly evidence?: SituationEvidence;
   /**
    Optional evidence for choosing between the two work reminders.
    */
@@ -212,24 +216,6 @@ function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
 }
 
 /**
- Narrows a string to a known situation label.
-
- @param value - candidate label
-
- @returns whether `value` is one of {@link SITUATIONS}
-
- @example
- ```ts
- isSituation('work_closed'); // true
- ```
- */
-function isSituation(value: unknown,): value is Situation {
-  return SITUATIONS.some(function matches(situation,) {
-    return situation === value;
-  },);
-}
-
-/**
  Reads one probability entry, rejecting values outside zero through one.
 
  @param entry - parsed `probabilities` element
@@ -244,7 +230,7 @@ function isSituation(value: unknown,): value is Situation {
  ```
  */
 function probabilityEntry(entry: unknown,): readonly [
-  Situation,
+  string,
   number,
 ] {
   if (!isRecord(entry,)) {
@@ -257,10 +243,10 @@ function probabilityEntry(entry: unknown,): readonly [
     value,
     probability,
   } = entry;
-  if ((!isSituation(value,)) || ((typeof probability) !== 'number')
+  if (((typeof value) !== 'string') || ((typeof probability) !== 'number')
     || (probability < 0)
     || (probability > 1)) {
-    throw new JudgeResponseError('Jev probability entry names an unknown label or a score outside zero through one',);
+    throw new JudgeResponseError('Jev probability entry needs a text label and a score between zero and one',);
   }
   return [
     value,
@@ -317,7 +303,7 @@ function parseJson(raw: string,): unknown {
  const result = readChoice({ answer, name: QUESTION_NAME, labels: SITUATIONS });
  ```
  */
-function readChoice<const Label extends Situation>({
+function readChoice<const Label extends string>({
   answer,
   name,
   labels,
@@ -396,12 +382,48 @@ function readChoice<const Label extends Situation>({
 }
 
 /**
+ Match each supporting answer to its own question, including its full vocabulary.
+ A refusal supplies no vote. An invalid answer makes the response unusable.
+
+ @param answers - slots following the situation and wording answers
+
+ @returns choices and support available for the paired checks
+
+ @throws JudgeResponseError for an invalid slot or distribution
+
+ @example
+ ```ts
+ readEvidence(answers);
+ ```
+ */
+function readEvidence(answers: readonly unknown[],): SituationEvidence {
+  /** Each named slot can be written once. */
+  const evidence: { -readonly [Key in keyof SituationEvidence]: SituationEvidence[Key] } = {};
+  for (const [index, question,] of EVIDENCE_QUESTIONS.entries()) {
+    const result = readChoice({
+      answer: answers[index],
+      name: question.name,
+      labels: question.choices.map(function option(item,) {
+        return item.value;
+      },),
+    },);
+    if (result.type === 'choice') {
+      evidence[question.name] = {
+        choice: result.choice,
+        probability: result.scoreOf(result.choice,),
+      };
+    }
+  }
+  return evidence;
+}
+
+/**
  Validates a Decisions response and returns the verdict.
 
  Every requirement mirrors one the auto-mode decoder enforces: serving model,
  answer identity, complete label membership with no repeats, and a normalized
- distribution. A refused situation falls back to local evidence. A refused wording
- question has no bearing on the situation.
+ distribution. A refused situation falls back to local evidence. Refusals of
+ additional questions leave the primary judgment available.
 
  @param raw - response body text
 
@@ -427,12 +449,11 @@ function parseSituationResponse(raw: string,): SituationVerdict {
   if ((!Array.isArray(parsed.answers,)) || (parsed.answers
     .length
     !== ANSWER_COUNT))
-    throw new JudgeResponseError('Expected a situation and a work wording answer from Jev',);
-  /**
-   Only the primary question can cause a block.
-   */
+    throw new JudgeResponseError(`Expected ${String(ANSWER_COUNT,)} ordered Jev answers`,);
+  /** Decode the named slots in exactly the order they were sent. */
+  const [situationAnswer, wordingAnswer, ...supporting,] = parsed.answers;
   const primary = readChoice({
-    answer: parsed.answers[0],
+    answer: situationAnswer,
     name: QUESTION_NAME,
     labels: SITUATIONS,
   },);
@@ -442,7 +463,7 @@ function parseSituationResponse(raw: string,): SituationVerdict {
    A refusal in the wording slot leaves the primary decision and its original reminder intact.
    */
   const wording = readChoice({
-    answer: parsed.answers[1],
+    answer: wordingAnswer,
     name: OWNERSHIP_QUESTION.name,
     labels: WORK_LABELS,
   },);
@@ -455,6 +476,7 @@ function parseSituationResponse(raw: string,): SituationVerdict {
   } = primary;
   return {
     situation: choice,
+    evidence: readEvidence(supporting,),
     probability: scoreOf(choice,),
     ...(wording.type === 'refusal' ? {} : {
       ownership: {

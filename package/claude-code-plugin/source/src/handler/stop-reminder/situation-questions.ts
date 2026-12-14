@@ -1,9 +1,11 @@
 /**
- Shared input, situation choices and work wording for one Decisions API request.
+ One shared Decisions input for the situation, work wording and corroborating evidence.
  The client uses these same labels to validate each answer in order.
 
  @module
  */
+
+import { EVIDENCE_QUESTIONS, } from './evidence-questions.ts';
 
 //region Contract
 
@@ -117,11 +119,13 @@ export const WORK_LABELS: readonly WorkLabel[] = OWNERSHIP_QUESTION.choices
   },) satisfies readonly Situation[];
 
 /**
- Both questions have one ordered answer slot, including a declined question.
+ The initial pair is followed by the evidence questions in wire order.
+ Every question has one answer slot, including an explicit refusal.
  */
 export const ANSWER_COUNT: number = [
   QUESTION_NAME,
   OWNERSHIP_QUESTION.name,
+  ...EVIDENCE_QUESTIONS,
 ].length;
 
 /**
@@ -143,11 +147,11 @@ const QUESTION_INSTRUCTIONS = [
 //region Request
 
 /**
- Asks both questions about the same input in a single request.
+ Asks every question about the same input in a single request.
 
  @param input - text the question is asked about
 
- @param withHistory - whether to restrict both judgments to the final message
+ @param withHistory - whether to restrict all judgments to the final message
 
  @returns JSON request body
 
@@ -182,12 +186,14 @@ function requestBodyFor(
           };
         },),
       },
-      {
-        ...OWNERSHIP_QUESTION,
-        instructions: withHistory
-          ? `${OWNERSHIP_QUESTION.instructions} Earlier messages are context only. Classify the final message.`
-          : OWNERSHIP_QUESTION.instructions,
-      },
+      ...[OWNERSHIP_QUESTION, ...EVIDENCE_QUESTIONS,].map(function secondary(question,) {
+        return {
+          ...question,
+          instructions: withHistory
+            ? `${question.instructions} Earlier messages are context only. Classify the final message.`
+            : question.instructions,
+        };
+      },),
     ],
   },);
 }
