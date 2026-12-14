@@ -1,6 +1,6 @@
 //! The toolchain repair:
 //! which launcher records are stale,
-//! and the order and gating of the two mpm-shadow runs.
+//! and the order and gating of the two chromapm runs.
 
 use crate::repair::package_repair_report::{
     Finding,
@@ -82,12 +82,12 @@ fn finds_the_records_that_name_another_lock() {
     record(
         &destination,
         "own",
-        destination.join("toolchain.lock.json").as_path(),
+        destination.join("chromapm.lock.json").as_path(),
     );
     record(
         &destination,
         "foreign",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     std::fs::write(destination.join(LAUNCHERS).join("junk.launch"), b"not json").expect("junk");
     std::fs::write(destination.join(LAUNCHERS).join("tool"), b"binary").expect("launcher");
@@ -107,15 +107,15 @@ fn a_worktree_without_launchers_has_nothing_stale() {
     remove(&root);
 }
 
-/// The summary line a real `mpm-shadow install` prints on standard output.
-const SUMMARY: &str = "toolchain install: 3 installed, 62 unchanged, 0 failed";
+/// The summary line a real `chromapm install` prints on standard output.
+const SUMMARY: &str = "chromapm install: 3 installed, 62 unchanged, 0 failed";
 
-/// A fixture `mpm-shadow` that records every start,
+/// A fixture `chromapm` that records every start,
 /// prints the summary on standard output,
 /// rewrites the record of the launcher named `rewrites` (which is the one an install of a real lock answers for),
 /// and exits
 ///  with `install_status`.
-fn fake_mpm(
+fn fake_chromapm(
     root: &Path,
     bin: &Path,
     destination: &Path,
@@ -133,7 +133,7 @@ fn fake_mpm(
             .display(),
         own = destination.join(LOCK_FILE).display(),
     );
-    executable(bin.join("mpm-shadow").as_path(), script.as_bytes());
+    executable(bin.join("chromapm").as_path(), script.as_bytes());
 }
 
 /// Write the worktree's own lock,
@@ -177,9 +177,9 @@ fn installs_frozen_once_in_the_worktree_and_reports_the_summary() {
     record(
         &destination,
         "foreign",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
-    fake_mpm(&root, &bin, &destination, "foreign", 0);
+    fake_chromapm(&root, &bin, &destination, "foreign", 0);
     let finding: Finding =
         repair_toolchain(destination.as_path(), &environment).expect("a finding");
     assert_eq!(finding.tool, Tool::Toolchain);
@@ -216,9 +216,9 @@ fn a_failing_install_names_its_reason_and_the_command() {
     record(
         &destination,
         "foreign",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
-    fake_mpm(&root, &bin, &destination, "foreign", 1);
+    fake_chromapm(&root, &bin, &destination, "foreign", 1);
     let finding: Finding =
         repair_toolchain(destination.as_path(), &environment).expect("a finding");
     let Outcome::Failed {
@@ -241,9 +241,9 @@ fn a_record_that_stays_stale_is_a_failure() {
     record(
         &destination,
         "foreign",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
-    executable(bin.join("mpm-shadow").as_path(), b"#!/bin/sh\nexit 0\n");
+    executable(bin.join("chromapm").as_path(), b"#!/bin/sh\nexit 0\n");
     let finding: Finding =
         repair_toolchain(destination.as_path(), &environment).expect("a finding");
     assert!(
@@ -255,13 +255,13 @@ fn a_record_that_stays_stale_is_a_failure() {
 
 /// No stale record,
 /// no start;
-/// no `mpm-shadow` anywhere,
+/// no `chromapm` anywhere,
 /// a failure that names the command.
 #[test]
 fn applies_only_to_stale_records_and_reports_a_missing_tool() {
     let (root, destination, bin, environment) = scene("toolchain-applies");
     executable(
-        bin.join("mpm-shadow").as_path(),
+        bin.join("chromapm").as_path(),
         format!(
             "#!/bin/sh\necho started >> '{}'\n",
             root.join("record").display()
@@ -271,16 +271,16 @@ fn applies_only_to_stale_records_and_reports_a_missing_tool() {
     record(
         &destination,
         "own",
-        destination.join("toolchain.lock.json").as_path(),
+        destination.join("chromapm.lock.json").as_path(),
     );
     assert!(repair_toolchain(destination.as_path(), &environment).is_none());
     assert!(!root.join("record").exists());
     record(
         &destination,
         "foreign",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
-    std::fs::remove_file(bin.join("mpm-shadow")).expect("remove tool");
+    std::fs::remove_file(bin.join("chromapm")).expect("remove tool");
     let Some(Finding {
         outcome: Outcome::Failed {
             run_instead,
@@ -340,7 +340,7 @@ fn the_bounded_read_refuses_a_link_it_may_not_follow_and_reads_the_bound_exactly
     let root: PathBuf = fixture("toolchain-the-bounded-read");
     let held: PathBuf = root.join("held.launch");
     let through_a_link: PathBuf = root.join("linked.launch");
-    let bytes: &[u8] = b"{\"lockFile\":\"/work/toolchain.lock.json\"}";
+    let bytes: &[u8] = b"{\"lockFile\":\"/work/chromapm.lock.json\"}";
     std::fs::write(held.as_path(), bytes).expect("the file a link names");
     std::os::unix::fs::symlink(held.as_path(), through_a_link.as_path()).expect("a link");
     // What: the read that refuses a link, which is how a launcher record is read.
@@ -414,7 +414,7 @@ fn a_record_that_is_a_named_pipe_is_left_alone() {
     record(
         &destination,
         "foreign",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     make_pipe(destination.join(LAUNCHERS).join("stalled.launch").as_path());
     // Two workers, so a read that blocks on the pipe leaves a worker to time the answer.
@@ -474,7 +474,7 @@ fn a_record_replaced_by_a_named_pipe_as_it_is_read_is_left_alone() {
     record(
         &destination,
         "foreign",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     let launchers: PathBuf = destination.join(LAUNCHERS);
     let record_path: PathBuf = launchers.join("foreign.launch");
@@ -531,7 +531,7 @@ fn a_record_larger_than_the_bound_is_left_alone() {
     // A record that would be stale if it were read: it names another checkout's lock, and JSON allows the padding.
     let named: String = format!(
         "{{\"lockFile\":\"{}\"}}",
-        root.join("source/toolchain.lock.json").display()
+        root.join("source/chromapm.lock.json").display()
     );
     let padding: usize =
         usize::try_from(LONGEST_RECORD).expect("a bound that fits this host") + 1 - named.len();
@@ -581,7 +581,7 @@ fn the_launcher_records_are_read_as_a_job_of_the_pool() {
             record(
                 &destination,
                 "foreign",
-                root.join("source/toolchain.lock.json").as_path(),
+                root.join("source/chromapm.lock.json").as_path(),
             );
             let (_given_back, finished) =
                 crate::testing::parallel_test_support::hold_the_only_place();
@@ -610,7 +610,7 @@ fn the_launcher_records_are_read_as_a_job_of_the_pool() {
 ///  so the relink removes it and reports the install's own success.
 /// Why:
 ///  An add copies `.cache/toolchain-launchers` from the checkout the worktree was copied from,
-///  and `mpm-shadow install` writes a launcher only for the bins the worktree's own lock declares.
+///  and `chromapm install` writes a launcher only for the bins the worktree's own lock declares.
 ///  A record left by a renamed bin was therefore counted as still stale after every install,
 ///  so every new worktree was reported as not relinked although the install had done everything its lock asked,
 ///  and the service retried an install that could never change that record.
@@ -627,16 +627,16 @@ fn a_record_the_lock_declares_nowhere_is_removed_instead_of_failing_the_relink()
     record(
         &destination,
         "own",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     record(
         &destination,
         "renamed",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     launcher(&destination, "renamed");
     // The install rewrites the record of the name the lock declares, which is all a real install does.
-    fake_mpm(&root, &bin, &destination, "own", 0);
+    fake_chromapm(&root, &bin, &destination, "own", 0);
     let finding: Finding =
         repair_toolchain(destination.as_path(), &environment).expect("a finding");
     assert!(
@@ -677,9 +677,9 @@ fn a_worktree_whose_only_stale_records_are_copies_starts_no_install() {
     record(
         &destination,
         "renamed",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
-    fake_mpm(&root, &bin, &destination, "own", 0);
+    fake_chromapm(&root, &bin, &destination, "own", 0);
     assert!(
         repair_toolchain(destination.as_path(), &environment).is_none(),
         "an install was reported for records no install answers for"
@@ -716,14 +716,14 @@ fn a_record_the_lock_declares_is_still_a_failed_relink_when_the_install_leaves_i
     record(
         &destination,
         "own",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     record(
         &destination,
         "declared",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
-    fake_mpm(&root, &bin, &destination, "own", 0);
+    fake_chromapm(&root, &bin, &destination, "own", 0);
     let finding: Finding =
         repair_toolchain(destination.as_path(), &environment).expect("a finding");
     let Outcome::Failed {
@@ -763,15 +763,15 @@ fn the_service_face_removes_the_copies_as_well() {
     record(
         &destination,
         "own",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     record(
         &destination,
         "renamed",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     launcher(&destination, "renamed");
-    fake_mpm(&root, &bin, &destination, "own", 0);
+    fake_chromapm(&root, &bin, &destination, "own", 0);
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(1)
         .enable_all()
@@ -795,7 +795,7 @@ fn the_service_face_removes_the_copies_as_well() {
 }
 
 /// What:
-///  A `toolchain.lock.json` that is a named pipe with no writer is refused at once,
+///  A `chromapm.lock.json` that is a named pipe with no writer is refused at once,
 ///  so the repair answers instead of holding the add's thread,
 ///  or a job of the service's pool,
 ///  for ever.
@@ -812,7 +812,7 @@ fn the_service_face_removes_the_copies_as_well() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// record('foreign', source); mkfifo(join(destination, 'toolchain.lock.json'));
+/// record('foreign', source); mkfifo(join(destination, 'chromapm.lock.json'));
 /// const answered = await timeout(PATIENCE, repairToolchainAwaiting(...)); assert(answered.outcome === 'failed');
 /// ```
 #[test]
@@ -821,7 +821,7 @@ fn a_lock_that_is_a_named_pipe_is_refused_without_waiting() {
     record(
         &destination,
         "foreign",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     make_pipe(destination.join(LOCK_FILE).as_path());
     // Two workers, so a read that blocks on the pipe leaves a worker to time the answer.
@@ -842,7 +842,7 @@ fn a_lock_that_is_a_named_pipe_is_refused_without_waiting() {
     remove(&root);
     let Ok(joined) = answered else {
         panic!(
-            "a toolchain.lock.json that is a named pipe with no writer stopped the repair and every wait that shares its task, and nothing ended the wait"
+            "a chromapm.lock.json that is a named pipe with no writer stopped the repair and every wait that shares its task, and nothing ended the wait"
         )
     };
     let Some(Finding {
@@ -877,7 +877,7 @@ fn the_adds_face_refuses_a_lock_that_is_a_named_pipe_without_waiting() {
     record(
         &destination,
         "foreign",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     make_pipe(destination.join(LOCK_FILE).as_path());
     let (answered, answer) = std::sync::mpsc::channel::<Option<Finding>>();
@@ -896,7 +896,7 @@ fn the_adds_face_refuses_a_lock_that_is_a_named_pipe_without_waiting() {
     remove(&root);
     let Ok(answered_with) = within_the_patience else {
         panic!(
-            "the add's own repair waited for a toolchain.lock.json that is a named pipe, and nothing ended it"
+            "the add's own repair waited for a chromapm.lock.json that is a named pipe, and nothing ended it"
         )
     };
     let Some(Finding {
@@ -915,7 +915,7 @@ fn the_adds_face_refuses_a_lock_that_is_a_named_pipe_without_waiting() {
 }
 
 /// What:
-///  A record and launcher a concurrent `toolchain:update` and install write for a name the lock now declares
+///  A record and launcher a concurrent `chromapm:update` and install write for a name the lock now declares
 ///  are left exactly as that command wrote them,
 ///  while a copy that is still a copy when the removal reaches it still goes.
 /// Why:
@@ -940,18 +940,18 @@ fn a_record_the_installer_wrote_in_the_removals_window_is_left_as_it_wrote_it() 
     record(
         &destination,
         "own",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     record(
         &destination,
         "renamed",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     launcher(&destination, "renamed");
     record(
         &destination,
         "gone",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     let own_lock: PathBuf = destination.join(LOCK_FILE);
     let launchers: PathBuf = destination.join(LAUNCHERS);
@@ -1014,7 +1014,7 @@ fn dead_process_number() -> u32 {
 ///  reads it,
 ///  and puts it back or removes it.
 ///   A pass killed between taking and putting back leaves the record under a name of its own,
-///   and a concurrent `toolchain:update` plus install can have written that record after the classification:
+///   and a concurrent `chromapm:update` plus install can have written that record after the classification:
 ///   the next pass must read what is there and put it back,
 ///  never discard it,
 ///   because a launcher with no record beside it does not run its tool and nothing else recreates the record.
@@ -1033,13 +1033,13 @@ fn a_record_a_killed_pass_took_aside_is_put_back_by_the_next_pass() {
     record(
         &destination,
         "zzz",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     launcher(&destination, "zzz");
     let own_lock: PathBuf = destination.join(LOCK_FILE);
     let launchers: PathBuf = destination.join(LAUNCHERS);
     // The install that lands after the classification: the lock declares the name, and a record and launcher for it
-    //  name this worktree, as `mpm-shadow` writes them (the record first).
+    //  name this worktree, as `chromapm` writes them (the record first).
     let installer_lock: PathBuf = own_lock.clone();
     let installer_launchers: PathBuf = launchers.clone();
     crate::repair::package_repair_toolchain::names_and_bounds::WHEN_THE_REMOVAL_BEGINS.with(|cell: &std::cell::RefCell<Option<Box<dyn FnOnce()>>>| {
@@ -1116,13 +1116,13 @@ fn a_record_a_killed_pass_took_aside_is_put_back_by_the_next_pass() {
 ///   a link to the worktree,
 ///  a path through a directory and back,
 ///  and a bind mount of the same folder all name the same
-///   `toolchain.lock.json`,
+///   `chromapm.lock.json`,
 ///  and only the file's identity tells that from a real copy of another checkout's lock.
 ///   A pass that compares spellings deletes a record an install wrote for a name the lock declares.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// symlink(destination, alias); record('via-link', alias + '/toolchain.lock.json'); record('via-dots', destination + '/sub/../toolchain.lock.json');
+/// symlink(destination, alias); record('via-link', alias + '/chromapm.lock.json'); record('via-dots', destination + '/sub/../chromapm.lock.json');
 /// repairToolchain(destination); assert(exists('via-link.launch') && exists('via-dots.launch'));
 /// ```
 #[test]
@@ -1139,7 +1139,7 @@ fn a_record_that_names_this_worktrees_lock_by_another_spelling_is_never_removed(
     record(
         &destination,
         "via-dots",
-        destination.join("sub/../toolchain.lock.json").as_path(),
+        destination.join("sub/../chromapm.lock.json").as_path(),
     );
     launcher(&destination, "via-dots");
     let _finding: Option<Finding> = repair_toolchain(destination.as_path(), &environment);
@@ -1197,7 +1197,7 @@ fn a_record_a_killed_pass_left_where_its_name_is_taken_is_kept_and_named_for_the
     record(
         &destination,
         "zzz",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     let _finding: Option<Finding> = repair_toolchain(destination.as_path(), &environment);
     assert!(

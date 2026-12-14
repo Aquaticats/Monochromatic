@@ -93,7 +93,7 @@ export async function commitSubjects({ repository }: { readonly repository: stri
 
  @example
  ```ts
- await committedFileText({ repository: fixture.repository, name: 'toolchain.lock.json' });
+ await committedFileText({ repository: fixture.repository, name: 'chromapm.lock.json' });
  ```
  */
 export async function committedFileText({
@@ -149,7 +149,7 @@ export async function stagedPathNames({ repository }: { readonly repository: str
 
  @example
  ```ts
- await fileTextOf({ repository: fixture.repository, name: 'toolchain.lock.json' });
+ await fileTextOf({ repository: fixture.repository, name: 'chromapm.lock.json' });
  ```
  */
 export async function fileTextOf({

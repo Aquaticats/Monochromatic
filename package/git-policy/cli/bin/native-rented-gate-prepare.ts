@@ -10,7 +10,7 @@
    and everything it starts. Ubuntu 24.04's own release has no `--policy` on `pull`, which the gate's pull names, so the
    machine installs the static build this workstation runs instead.
  - **a Node.** The gate's checks are the workspace's tasks, run by `mise`, and each one is a Node program. The machine
-   installs the release `toolchain.lock.json` names rather than the distribution's, which is what the checks were written
+   installs the release `chromapm.lock.json` names rather than the distribution's, which is what the checks were written
    against.
  - **a `mise`.** `native:ts-checks` starts each check through `mise run`, so the runner is what a gate needs in place of
    three copies of three tasks' lines. It is the release this workstation runs, pinned by its tarball's digest.
@@ -261,7 +261,7 @@ function miseLinesOf(): readonly string[] {
 /**
  The lines that put the workspace's own pnpm on the search path, from the release the lockfile names.
 
- A gate runs `pnpm install --frozen-lockfile` before its checks, so the pnpm is the release `toolchain.lock.json` pins and
+ A gate runs `pnpm install --frozen-lockfile` before its checks, so the pnpm is the release `chromapm.lock.json` pins and
  not one a distribution ships. The shared preparation installs the same release at the same path for one repair control,
  so a machine prepared for the four everyday actions finds it there and this call only asks whether it is.
 
@@ -303,7 +303,7 @@ function workspacePnpmLinesOf({ pins, }: { readonly pins: RentedMachinePins; },)
 /**
  The script a rented gate's machine runs once for what a gate needs beyond the four everyday actions.
 
- @param pins - the releases this repository pins, read from `toolchain.lock.json`
+ @param pins - the releases this repository pins, read from `chromapm.lock.json`
 
  @returns the script, one line per step
 

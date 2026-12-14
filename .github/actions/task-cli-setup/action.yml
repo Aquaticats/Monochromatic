@@ -1,7 +1,7 @@
 name: task-cli setup
 description: >
   Mise-free CI bootstrap: installs the exact Node and pnpm versions the
-  repository's `toolchain.lock.json` records and exposes `task-run`, the node-native
+  repository's `chromapm.lock.json` records and exposes `task-run`, the node-native
   task CLI that replaces `mise run` in every workflow. Plain shell only, so
   running it never adds an external action to the repository's allow-list.
 
@@ -9,13 +9,13 @@ inputs:
   node-version:
     description: >
       Node version to install. Empty reads `.tools.node.version` from
-      `toolchain.lock.json` with jq; pass a value only to override the pin.
+      `chromapm.lock.json` with jq; pass a value only to override the pin.
     required: false
     default: ''
   pnpm-version:
     description: >
       pnpm version to install. Empty reads `.tools.pnpm.version` from
-      `toolchain.lock.json` with jq; pass a value only to override the pin.
+      `chromapm.lock.json` with jq; pass a value only to override the pin.
     required: false
     default: ''
   install-dependencies:
@@ -53,16 +53,16 @@ runs:
       run: |
         set -euo pipefail
         if ! command -v jq >/dev/null; then
-          echo '::error::task-cli-setup: jq is required to read toolchain.lock.json' >&2
+          echo '::error::task-cli-setup: jq is required to read chromapm.lock.json' >&2
           exit 1
         fi
         node_version='${{ inputs.node-version }}'
         if [ -z "$node_version" ]; then
-          node_version=$(jq --raw-output '.tools.node.version' toolchain.lock.json)
+          node_version=$(jq --raw-output '.tools.node.version' chromapm.lock.json)
         fi
         pnpm_version='${{ inputs.pnpm-version }}'
         if [ -z "$pnpm_version" ]; then
-          pnpm_version=$(jq --raw-output '.tools.pnpm.version' toolchain.lock.json)
+          pnpm_version=$(jq --raw-output '.tools.pnpm.version' chromapm.lock.json)
         fi
         case "$node_version" in
           '' | null) echo '::error::task-cli-setup: no Node version to install' >&2; exit 1 ;;

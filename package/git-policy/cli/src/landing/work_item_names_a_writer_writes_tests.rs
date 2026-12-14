@@ -97,7 +97,7 @@ fn a_filling_s_record_names_the_names_it_writes_at_the_top_of_the_worktree() {
 ///  A relink's record names the tools it runs and no path,
 ///  so it answers nothing.
 /// Why:
-///  `pnpm install` and `mpm-shadow install` decide which names they write,
+///  `pnpm install` and `chromapm install` decide which names they write,
 ///  and no record of this program says what those are;
 ///  an answer of "no names" would make the removal take a folder nothing accounted for.
 #[test]

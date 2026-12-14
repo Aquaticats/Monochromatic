@@ -1,7 +1,7 @@
 //! What:
 //!  The toolchain repair itself:
 //!  what a worktree's launcher records ask of it,
-//!  the `mpm-shadow install --frozen-lockfile` that answers them,
+//!  the `chromapm install --frozen-lockfile` that answers them,
 //!  the count of records that still name another lock after it,
 //!  and the two faces that wait for it,
 //!  one for a caller on its own thread and one for a caller on the runtime.
@@ -76,7 +76,7 @@ use std::path::{
 /// Import the moment a run began.
 use std::time::Instant;
 /// What:
-///  The command that starts mpm-shadow with the worktree as the toolchain root.
+///  The command that starts chromapm with the worktree as the toolchain root.
 /// Why:
 ///   An inherited `MONOCHROMATIC_WORKTREE_ROOT` names the checkout the person works in,
 /// which is not the new worktree.
@@ -85,7 +85,7 @@ use std::time::Instant;
 /// ```ts
 /// function mpmCommand(destination: string, verb: string[]): ToolCommand;
 /// ```
-fn mpm_command(
+fn chromapm_command(
     destination: &Path,
     arguments: &[&str],
     environment: &RepairEnvironment,
@@ -103,18 +103,18 @@ fn mpm_command(
 }
 
 /// What:
-///  The part of mpm-shadow's last summary line that says what was installed,
+///  The part of chromapm's last summary line that says what was installed,
 /// such as `3 installed, 62 unchanged, 0 failed`.
 /// Why:
 ///   The person is told what an add installed,
-/// in mpm-shadow's own words.
+/// in chromapm's own words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function installSummary(stdout: string): string | undefined;
 /// ```
 fn install_summary(stdout: &[u8]) -> Option<String> {
-    const PREFIX: &str = "toolchain install: ";
+    const PREFIX: &str = "chromapm install: ";
     let text: String = String::from_utf8_lossy(stdout).into_owned();
     for line in text.lines().rev() {
         if let Some(rest) = line.strip_prefix(PREFIX)
@@ -140,7 +140,7 @@ fn install_summary(stdout: &[u8]) -> Option<String> {
 /// type Install = { program: string; command: ToolCommand; destination: string; limits: ToolLimits };
 /// ```
 pub(super) struct Install {
-    /// The mpm-shadow the search path or the worktree's own link resolved.
+    /// The chromapm the search path or the worktree's own link resolved.
     pub(super) program: PathBuf,
     /// What it is started with and where.
     pub(super) command: ToolCommand,
@@ -167,7 +167,7 @@ pub(super) enum ToolchainRepair {
     /// Every launcher record names this worktree,
     /// so no tool runs and nothing is reported.
     NothingToDo,
-    /// The worktree needs the install and the environment provides no mpm-shadow;
+    /// The worktree needs the install and the environment provides no chromapm;
     /// the finding names the command to run.
     NoProgram(Finding),
     /// The install to start.
@@ -304,7 +304,7 @@ fn prepare_install_on_a_caller_thread(
     };
     return ToolchainRepair::Install(Install {
         program,
-        command: mpm_command(destination, &["install", "--frozen-lockfile"], environment),
+        command: chromapm_command(destination, &["install", "--frozen-lockfile"], environment),
         destination: PathBuf::from(destination),
         limits: environment.limits(),
     });
@@ -317,7 +317,7 @@ fn prepare_install_on_a_caller_thread(
 ///   The add no longer runs the install itself,
 /// so it asks this before it writes the record the service runs:
 /// a worktree whose launchers already name it leaves no work,
-/// and one whose mpm-shadow is missing gets the line that names the command.
+/// and one whose chromapm is missing gets the line that names the command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -330,7 +330,7 @@ pub(crate) enum ToolchainNeed {
     /// The install is needed and a program was found;
     /// running it is the commit service's work.
     Needed,
-    /// The install is needed and no mpm-shadow was found;
+    /// The install is needed and no chromapm was found;
     /// the finding names the command to run.
     NoProgram(Finding),
 }
@@ -414,8 +414,8 @@ pub(super) fn install_finding(
         .as_str(),
     );
     let detail: String = match install_summary(run.stdout.as_slice()) {
-        Some(summary) => format!("mpm-shadow rebuilt the toolchain links ({summary})"),
-        None => String::from("mpm-shadow rebuilt the toolchain links"),
+        Some(summary) => format!("chromapm rebuilt the toolchain links ({summary})"),
+        None => String::from("chromapm rebuilt the toolchain links"),
     };
     let finding: Finding = finding_from(Tool::Toolchain, run, detail.as_str(), MANUAL_COMMAND);
     if !matches!(finding.outcome, Outcome::Repaired { .. }) {

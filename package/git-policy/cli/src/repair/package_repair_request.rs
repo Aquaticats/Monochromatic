@@ -69,7 +69,7 @@ const TOOL_QUIET_WINDOW: Duration = Duration::from_secs(600);
 /// The longest one package-manager tool of a worktree repair (`pnpm install`,
 /// `cargo metadata`,
 /// `cargo clean`,
-/// `mpm-shadow install`)
+/// `chromapm install`)
 ///  runs,
 /// whatever it shows,
 /// before the wrapper ends it with its whole process group.
@@ -92,7 +92,7 @@ const TOOL_QUIET_WINDOW: Duration = Duration::from_secs(600);
 /// 69 of them hold the
 ///  per-tool `work` figures):
 /// the longest `pnpm install` stage took 53.1 s,
-/// the longest `mpm-shadow install` stage 30.0 s,
+/// the longest `chromapm install` stage 30.0 s,
 /// and
 ///  the longest whole Cargo stage 211.2 s (it holds every `cargo metadata` and `cargo clean` of an add,
 /// 34 workspaces at most,
@@ -271,7 +271,7 @@ impl RepairEnvironment {
     ///  The environment of this process.
     /// Why:
     ///   The person's environment decides which pnpm,
-    /// Cargo and mpm-shadow run.
+    /// Cargo and chromapm run.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -311,7 +311,7 @@ impl RepairEnvironment {
 /// the search path the add resolved the program on.
 /// Why:
 ///   A repair's tool is a program that starts others (in this repository the pnpm-shadow runs the real pnpm,
-/// and mpm-shadow runs `pnpm` and `cargo`),
+/// and chromapm runs `pnpm` and `cargo`),
 /// and the owner decided the repair starts what the person's path names.
 /// A service runs on its own path,
 /// which may hold another pnpm or none,

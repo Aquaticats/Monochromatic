@@ -47,7 +47,7 @@ use std::process::Stdio;
 /// at most 21,012 bytes;
 /// `pnpm install --offline --frozen-lockfile`,
 /// 634 bytes;
-/// `mpm install --frozen-lockfile`,
+/// `chromapm install --frozen-lockfile`,
 /// 639
 ///  bytes;
 /// a merge of the other repository on the host,

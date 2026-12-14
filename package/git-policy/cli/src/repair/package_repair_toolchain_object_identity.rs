@@ -51,7 +51,7 @@ use std::path::{
 ///  and the moment it was written.
 /// Why:
 ///   A launcher a concurrent install writes is a new object under the same name
-///   (`mpm-shadow` places it with a rename),
+///   (`chromapm` places it with a rename),
 ///   so an object equal in all four is the one the pass classified and no other.
 ///
 /// In TS you'd write (pseudocode):
@@ -126,7 +126,7 @@ fn identity_from(found: std::fs::Metadata) -> Option<Identity> {
 }
 
 /// What:
-///  This worktree's own `toolchain.lock.json`,
+///  This worktree's own `chromapm.lock.json`,
 ///  as its path is written and as the filesystem resolves it,
 ///  so a record that names either spelling of it is not a copy of another checkout's.
 /// Why:
@@ -136,7 +136,7 @@ fn identity_from(found: std::fs::Metadata) -> Option<Identity> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const own = (destination) => ({ own: join(destination, 'toolchain.lock.json'), real: realpath(destination) + '/toolchain.lock.json' });
+/// const own = (destination) => ({ own: join(destination, 'chromapm.lock.json'), real: realpath(destination) + '/chromapm.lock.json' });
 /// ```
 pub(super) struct ThisWorktreesLock {
     /// The lock as a record spells it.

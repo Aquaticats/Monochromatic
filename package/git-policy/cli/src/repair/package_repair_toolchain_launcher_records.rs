@@ -80,7 +80,7 @@ pub(super) struct CopyOfAnEarlierLayout {
 ///  which are the names an install may rewrite a record for,
 ///  or nothing when the lock cannot be read as one carrying names.
 /// Why:
-///   `mpm-shadow install` writes a launcher and its record for each bin the lock declares and touches nothing else,
+///   `chromapm install` writes a launcher and its record for each bin the lock declares and touches nothing else,
 ///  so a record for any other name is a copy of a layout an earlier release had and no install answers for it.
 ///   A lock this release cannot read leaves every record something an install answers,
 ///  which keeps the check as strict as it was before the names were read at all.
@@ -93,7 +93,7 @@ pub(super) struct CopyOfAnEarlierLayout {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const declared = (destination) => { const lock = JSON.parse(readAtMost(join(destination, 'toolchain.lock.json'), SMALL_FILE_LIMIT, true)); return new Set(Object.values(lock.tools).flatMap((tool) => tool.bins ?? [])); };
+/// const declared = (destination) => { const lock = JSON.parse(readAtMost(join(destination, 'chromapm.lock.json'), SMALL_FILE_LIMIT, true)); return new Set(Object.values(lock.tools).flatMap((tool) => tool.bins ?? [])); };
 /// ```
 pub(super) fn declared_launcher_names(destination: &Path) -> Option<HashSet<String>> {
     let bytes: Vec<u8> = crate::repair::package_repair_toolchain::object_identity::read_at_most(

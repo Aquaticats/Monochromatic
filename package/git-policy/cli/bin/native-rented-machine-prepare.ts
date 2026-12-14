@@ -200,7 +200,7 @@ export const RENTED_GIT_LFS_TARBALL_SHA256 = 'e72cf723a4a660438862282e8aecf3885f
  Where the `pnpm` release this repository pins is installed, which `/usr/local/bin` links.
 
  The repair controls search this process's own `PATH` for a real `pnpm` and reject a shadow, so the machine carries the
- release `toolchain.lock.json` names rather than one a distribution ships.
+ release `chromapm.lock.json` names rather than one a distribution ships.
  */
 export const RENTED_PNPM_PREFIX: string = `${RENTED_MACHINE_ROOT}/pnpm`;
 

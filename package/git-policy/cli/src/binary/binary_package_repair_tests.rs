@@ -163,25 +163,25 @@ fn repository_with_node_modules(fixture: &Fixture) -> PathBuf {
 ///  which is what the 0.6.0 rename left in this repository's own checkout.
 /// Why:
 ///  The copy takes the ignored `.cache` of the source,
-///  and `mpm-shadow install` rewrites a record only for a bin the worktree's own lock declares,
+///  and `chromapm install` rewrites a record only for a bin the worktree's own lock declares,
 ///  so the second record is the one no install of this release can ever answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const repo = repository(fixture, 'repo'); writeFile('.gitignore', '.cache/\n'); writeFile('toolchain.lock.json', declaring('own')); writeRecords('.cache/toolchain-launchers', ['own', 'legacy']);
+/// const repo = repository(fixture, 'repo'); writeFile('.gitignore', '.cache/\n'); writeFile('chromapm.lock.json', declaring('own')); writeRecords('.cache/toolchain-launchers', ['own', 'legacy']);
 /// ```
 fn repository_with_launcher_records(fixture: &Fixture) -> PathBuf {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
     std::fs::write(repo.join(".gitignore"), b".cache/\n").expect("gitignore");
     std::fs::write(
-        repo.join("toolchain.lock.json"),
+        repo.join("chromapm.lock.json"),
         b"{\"schemaVersion\":1,\"tools\":{\"cargo:own\":{\"bins\":[\"own\"]}}}\n",
     )
     .expect("lock");
     git(
         fixture,
         repo.as_path(),
-        &["add", "--", ".gitignore", "toolchain.lock.json"],
+        &["add", "--", ".gitignore", "chromapm.lock.json"],
     );
     git(
         fixture,
@@ -194,24 +194,24 @@ fn repository_with_launcher_records(fixture: &Fixture) -> PathBuf {
         std::fs::write(launchers.join(name), b"#!/bin/sh\nexit 0\n").expect("launcher");
         let record: String = format!(
             "{{\"toolId\":\"cargo:{name}\",\"lockFile\":\"{}\",\"real\":\"/tools/{name}\",\"scope\":\"repo\"}}\n",
-            repo.join("toolchain.lock.json").display()
+            repo.join("chromapm.lock.json").display()
         );
         std::fs::write(launchers.join(format!("{name}.launch")), record).expect("record");
     }
     return repo;
 }
 
-/// A fixture `mpm-shadow` that rewrites the record of the one launcher name the fixture's lock declares,
+/// A fixture `chromapm` that rewrites the record of the one launcher name the fixture's lock declares,
 /// which is all a real install does,
 /// and prints the summary of what it installed.
-fn fake_mpm_shadow(fixture: &Fixture) {
+fn fake_chromapm(fixture: &Fixture) {
     let script: String = String::from(
         "#!/bin/sh\n\
-         printf '{\"toolId\":\"cargo:own\",\"lockFile\":\"%s/toolchain.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}' \"$MONOCHROMATIC_WORKTREE_ROOT\" > \"$MONOCHROMATIC_WORKTREE_ROOT/.cache/toolchain-launchers/own.launch\"\n\
-         echo 'toolchain install: 1 installed, 0 unchanged, 0 failed'\n\
+         printf '{\"toolId\":\"cargo:own\",\"lockFile\":\"%s/chromapm.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}' \"$MONOCHROMATIC_WORKTREE_ROOT\" > \"$MONOCHROMATIC_WORKTREE_ROOT/.cache/toolchain-launchers/own.launch\"\n\
+         echo 'chromapm install: 1 installed, 0 unchanged, 0 failed'\n\
          exit 0\n",
     );
-    executable(bin(fixture).join("mpm-shadow").as_path(), script.as_bytes());
+    executable(bin(fixture).join("chromapm").as_path(), script.as_bytes());
 }
 
 /// What:
@@ -235,7 +235,7 @@ fn fake_mpm_shadow(fixture: &Fixture) {
 fn a_launcher_record_the_lock_declares_nowhere_is_removed_and_never_fails_the_relink() {
     let fixture: Fixture = fixture("repair-toolchain-copy");
     let repo: PathBuf = repository_with_launcher_records(&fixture);
-    fake_mpm_shadow(&fixture);
+    fake_chromapm(&fixture);
     let created: Observed = add(&fixture, repo.as_path(), &[], "one", "../one");
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
     settle_service_work(repo.as_path());

@@ -1,12 +1,12 @@
 //! What:
 //!  The toolchain repair:
 //! when the launchers copied into a new worktree's `.cache/toolchain-launchers` still name another
-//!  checkout's `toolchain.lock.json`,
-//! rebuild the worktree's own links and launchers with `mpm-shadow install
+//!  checkout's `chromapm.lock.json`,
+//! rebuild the worktree's own links and launchers with `chromapm install
 //!  --frozen-lockfile`.
 //! Why:
-//!  mpm-shadow owns `toolchain.plan.jsonc`,
-//! `toolchain.lock.json` and the pinned tools.
+//!  chromapm owns `chromapm.plan.jsonc`,
+//! `chromapm.lock.json` and the pinned tools.
 //! Its exposed links and launcher records
 //!  hold absolute paths,
 //! so a copy would run the source checkout's tool versions and guard,
@@ -21,10 +21,10 @@
 //!  during the add"),
 //! knowing an add can then download and can retire tool copies another checkout still links.
 //! The summary
-//!  line mpm-shadow prints says what was installed.
+//!  line chromapm prints says what was installed.
 //! A failed install never fails the add:
 //! it prints the reason and
-//!  `mise run toolchain:install`.
+//!  `mise run chromapm:install`.
 //! A launcher record whose name the worktree's own lock declares nowhere is a copy of a layout an earlier release
 //!  had:
 //! no install rewrites it,

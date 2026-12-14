@@ -155,7 +155,7 @@ pnpr does not serve crates yet,
 so for now an alpha or a beta goes to its GitHub release only.
 A GitHub release made by `cargo-publish.yml` is never flagged as a prerelease,
 whatever the version,
-because the `@latest` resolution of `mpm-shadow` (`github:<owner>/<repo>@latest` with a `tagPrefix`) skips flagged and draft releases,
+because the `@latest` resolution of `chromapm` (`github:<owner>/<repo>@latest` with a `tagPrefix`) skips flagged and draft releases,
 and the lock of this repository installs its tools that way.
 
 The label is the first dot-separated identifier of the pre-release part,
@@ -391,7 +391,7 @@ and the tools
 `monochromatic-file-enforcer-cli`,
 `monochromatic-cargo-shadow`,
 `monochromatic-git-policy-cli` and
-`monochromatic-mpm-shadow`.
+`monochromatic-chromapm`.
 A library has no GitHub release,
 so the `release:wait` check of a library ends with `PUBLISH CHECK FAILED` that names only the missing release assets,
 and its `crates.io` line is the result.
