@@ -2243,37 +2243,41 @@ Measured on this host,
 a container of 20,000 one-kilobyte files takes 460 ms to remove,
 against 0.1 ms to rename into the trash.
 
-Handing the trash over:
-the add writes one work item for the trash and wakes the commit service,
-then returns.
+The add records a cleanup job in the common Git directory as soon as the worktree is available.
+It then requests package repair before sending the wake for cleanup.
+This gives the service a chance to handle relinking and Cargo preparation before a long deletion starts.
+The add never waits for that deletion.
 A trash emptied inside the add made ten concurrent adds spend more than ten minutes each on this host on
 2026-11-10,
 with 2,182 of 2,796 blocked samples inside `unlink` or `rmdir` and the drive 99% busy
 (`doc/planning/cli-git-worktree-add-cost-of-its-trash.md`,
 "Measured on 2026-11-11").
-The record sits in the repository's common work directory,
-`<common>/monochromatic-git-policy-cli/work/pending/trash-<the trash's name>`,
-and not in the new worktree's:
-the drain of one work directory empties one worktree's trashes one at a time and different worktrees' side by side,
-so concurrent adds never delete beside each other,
-and the claim that drain takes is the lease every other kind of work already uses,
-so no lock is added for this.
+The file is `<common>/monochromatic-git-policy-cli/work/pending/trash-<the trash's name>`.
+A second command can wake the repository after that file appears.
+During package repair the add tries to hold an exclusive advisory lock on just this job.
+The service tests a shared lock without waiting before claiming a pending cleanup.
+A busy file stays pending without spending a retry or taking a claim.
+The same pass can still claim jobs for other worktrees.
+
+The add closes the handle before sending its cleanup wake.
+Exiting during repair also closes the handle.
+The next service pass can claim the record even if the add never sent that wake.
+A job already taken by the service keeps its place.
+An older service,
+a filesystem without advisory locks or a pass that reached the file before the hold can still start cleanup first.
+The ordinary claim and recovery rules remain in force.
+
 The item names the new worktree,
-the common directory the record is read from,
+the common Git directory,
 the reference `refs/cli-git/trash`,
-the trash's forty hexadecimal digits as its object,
-and the manifest as its parent.
-The add prints one line on standard error unless `--quiet` was given:
-it names the worktree,
-says how many directories were set aside,
-and says that the commit service empties them after the command returns,
-one worktree's trashes at a time and at the lowest I/O priority.
-A wake that fails is reported as a warning that names the worktree,
-the trash,
-and the record,
-which still empties the trash when the repository's service next runs,
-and never fails the add,
-because the worktree is whole either way.
+the trash's forty hexadecimal digits as its object and the manifest as its parent.
+The service empties one worktree's trashes in order at idle I/O priority.
+It can work on different worktrees side by side.
+A routine handover is silent.
+An add that took over directories left by a previous add reports them unless asked to be quiet.
+A failed recording or wake reports what remains and who can remove it.
+Package repair still runs when a job cannot be recorded or when there is nothing to remove.
+Neither failure changes the result of an otherwise successful add.
 The wake waits `HAND_OVER_GREETING_WAIT` for the service's greeting and never the commit's `START_WAIT`:
 the record is written before the wake and the add needs no answer to it,
 so a service that greets nothing costs the record one look or one later wake and never the add's work
@@ -6094,9 +6098,9 @@ and every step reads the state a kill at the step before it leaves:
   the registration's `commondir` is this repository,
   and the registration holds the published index.
   The phase becomes `filled`.
-- The new worktree's package state is repaired,
-  and the trash is handed to the service,
-  which empties it after the command returns.
+- The add records any cleanup,
+  requests package repair and then wakes the service for cleanup.
+  The service can finish that work after the command returns.
 
 A record at `phase=filled` means the slot is a whole worktree,
 so a second `git worktree add` at it refuses and prints the slot's state,
@@ -27245,6 +27249,12 @@ The steps it reaches are `zfsPreflight`,
 `zfsMount`,
 `zfsFill` and `zfsFinish`.
 A resume can skip steps it has already finished.
+When the add has a cleanup job,
+`handOverTrash` accumulates two intervals.
+The first covers recording the job and trying to hold it.
+The second covers the wake or the diagnostic.
+The package repair between those intervals keeps its own timings.
+
 The time in `zfsFill` excludes its nested steps.
 They read the saved capture (`zfsReadCapture`),
 compare the clone with it (`zfsProof`),

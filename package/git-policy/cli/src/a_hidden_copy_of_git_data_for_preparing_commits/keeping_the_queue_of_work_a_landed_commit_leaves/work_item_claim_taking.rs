@@ -349,8 +349,16 @@ fn take_entry(
         );
         return Ok(None);
     }
-    let name: String = claim_file_name(id, new_generation()?.as_str(), now);
     let pending_path: PathBuf = state_directory(work_dir, PENDING).join(id);
+    // A repair holds only its own cleanup record. A second wake can still claim every other item.
+    // Files that cannot be opened or locked keep the ordinary claim and quarantine checks.
+    if *kind == WorkKind::Trash
+        && let Ok(file) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(pending_path.as_path())
+        && let Err(std::fs::TryLockError::WouldBlock) = file.try_lock_shared()
+    {
+        return Ok(None);
+    }
+    let name: String = claim_file_name(id, new_generation()?.as_str(), now);
     let staged: PathBuf = state_directory(work_dir, RECOVERING).join(name.as_str());
     let claimed_path: PathBuf = state_directory(work_dir, CLAIMED).join(name.as_str());
     if create_private_directory_all(state_directory(work_dir, RECOVERING).as_path()).is_err()

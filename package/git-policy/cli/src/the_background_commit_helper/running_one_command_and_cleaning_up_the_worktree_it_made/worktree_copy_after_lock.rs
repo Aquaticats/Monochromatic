@@ -24,7 +24,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! handOverTrash(after.trash); repairCreated(after); // the trash's emptying is the service's
+//! repairAndHandOver(after.trash, () => repairCreated(after));
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::shared_notice_stream::SharedNoticeStream;
@@ -206,26 +206,14 @@ pub(crate) fn note_the_steps_the_repair_measured(did: WhatTheRepairDid) {
 }
 
 /// What:
-///  Hand the trash a snapshot left to the commit service,
-/// then repair the package-manager state of every worktree the command
-///  created.
+///  Record any snapshot cleanup and request package repairs before waking the service for it.
 /// Why:
-///   The two are one after the other because neither waits for the other:
-/// the hand-over is a record and a wake,
-///  and the emptying it asks for runs in the service after this command has returned.
-/// The repair's lines go to the
-///  stream the command was given through its one lock,
-/// as before,
-/// and the hand-over's single line goes beside it.
-/// A hand-over
-///  that cannot reach the service is reported and never fails the add:
-/// its record still names the trash,
-/// so the
-///  service empties it when it next runs for the repository.
+///  The service can prioritize a relink it already sees.
+///  Both operations share the command's notice stream and neither failure changes the add's result.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// handOver(after.trash); repairCreated(after);
+/// repairAndHandOver(after.trash, () => repairCreated(after));
 /// ```
 #[cfg(target_os = "linux")]
 pub(crate) fn finish_trash_and_repair(
@@ -235,34 +223,25 @@ pub(crate) fn finish_trash_and_repair(
 ) {
     let stream: crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::shared_notice_stream::NoticeStream<'_> =
         std::sync::Mutex::new(stderr);
-    if let Some(pending) = after.trash.as_ref() {
-        // The hand-over is a step of its own: a record and a wake, timed beside the repair so the record of the add says what
-        //  the service was told and how long that took.
-        let hand_over_entered: bool =
-            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("handOverTrash");
-        let mut notices = SharedNoticeStream {
-            held: &stream,
-            quiet: false,
-        };
-        let told: Result<(), String> =
-            crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::hand_over_to_the_service(
-                &invocation.context,
-                pending,
-                &mut notices,
-            );
-        crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::end_step(hand_over_entered);
-        if let Err(reason) = told {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
-                "worktreeCopyAfterLock",
-                format!("monochromatic-git-policy-cli: {reason}").as_str(),
-            );
-        }
-    }
+    let mut notices = SharedNoticeStream {
+        held: &stream,
+        quiet: false,
+    };
     let mut findings = SharedNoticeStream {
         held: &stream,
         quiet: false,
     };
-    repair_created(invocation, after, &mut findings);
+    if let Err(reason) = crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::repair_and_hand_over(
+        &invocation.context,
+        after.trash.as_ref(),
+        &mut notices,
+        || repair_created(invocation, after, &mut findings),
+    ) {
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+            "worktreeCopyAfterLock",
+            format!("monochromatic-git-policy-cli: {reason}").as_str(),
+        );
+    }
 }
 
 /// What:

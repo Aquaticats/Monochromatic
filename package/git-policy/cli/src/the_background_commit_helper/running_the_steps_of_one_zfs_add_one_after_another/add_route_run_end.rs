@@ -46,101 +46,19 @@ pub(super) fn finish_the_add(
     trash: Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash>,
     record: &mut BindingRecord,
 ) -> Result<(), StepRefusal> {
-    if let Some(pending) = trash {
-        let mut notices = std::io::stderr();
-        if let Err(reason) = crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::hand_over_to_the_service(
-            steps.context,
-            &pending,
-            &mut notices,
-        ) {
-            let _written: std::io::Result<()> = writeln!(
-                std::io::stderr(),
-                "monochromatic-git-policy-cli: the trash of {} could not be handed to the service ({reason}); its record still names it",
-                steps.route.destination.display()
-            );
-        }
-    }
-    #[cfg(target_os = "linux")]
-    {
-        // The environment this add hands its repair: the request carries it, and no file of the repair reads the
-        // process's directory or names a ceiling.
-        let environment: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
-            crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job::the_environment_of_this_process();
-        // What: the person's switches, read before Git is asked for the repair's manifests.
-        // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add lists no manifest for it
-        //       and starts no process nothing reads an answer from.
-        let switch: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch =
-            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::from_arguments(steps.arguments);
-        // The manifests are listed with Git here, before the repair is called, so no file of the repair runs Git
-        //  (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders"), and only
-        //  where the repair will read them. The common directory is the ask below, which starts no process until a
-        //  reader of the repair reads it, so an ordinary add whose repair reads none pays no Git process at all.
-        let manifest_directories: Option<Result<Vec<std::path::PathBuf>, String>> = if switch
-            .no_checkout
-        {
-            None
-        } else {
-            Some(
-                crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::manifest_directories(
-                    steps.context,
-                    steps.route.destination.as_path(),
-                ),
-            )
-        };
-        // What: the one ask the repair makes for the repository's common Git directory,
-        //       written here because this folder is where the Git call belongs and the repair runs none.
-        // Why:  the Git context and the path are copied into the closure, so the wait it makes borrows nothing of this frame.
-        let common_directory_ask = {
-            let the_git = steps.context.clone();
-            let the_destination: std::path::PathBuf = steps.route.destination.clone();
-            Box::new(move || {
-                let git = the_git.clone();
-                let destination: std::path::PathBuf = the_destination.clone();
-                return Box::pin(async move {
-                    return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
-                        &git,
-                        destination.as_path(),
-                    )
-                    .await;
-                })
-                    as std::pin::Pin<
-                        Box<
-                            dyn std::future::Future<Output = Result<std::path::PathBuf, String>>
-                                + Send,
-                        >,
-                    >;
-            })
-        };
-        let common_directory: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce =
-            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce::of(common_directory_ask);
-        let request = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairRequest {
-            manifest_directories: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::lent_manifest_directories(
-                &manifest_directories,
-            ),
-            common_directory: &common_directory,
-            git_program: steps.context.real_git.as_path(),
-            source: steps.route.source_root.as_path(),
-            destination: steps.route.destination.as_path(),
-            switch,
-            environment: &environment,
-            exclusive_write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
-            encoded_name_of_a_path: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
-        };
-        let mut findings = std::io::stderr();
-        // Package repair reports worker durations separately from elapsed time.
-        // Record them while the ZFS add still owns its timing record.
-        // What: the program's own part of the repair, which the commit service's hand-over and the notice of a given-up
-        //       relink are asked of.
-        // Why:  one repair has one program's part, and the library names no file of the program.
-        let the_program: std::sync::Arc<
-            dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
-        > = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_hand_over::the_repair_served_by_this_program();
-        crate::the_background_commit_helper::running_one_command_and_cleaning_up_the_worktree_it_made::worktree_copy_after_lock::note_the_steps_the_repair_measured(
-            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair::repair_copied_folder(
-                &request,
-                &mut findings,
-                &the_program,
-            ),
+    let mut notices = std::io::stderr();
+    if let Err(reason) = crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::repair_and_hand_over(
+        steps.context,
+        trash.as_ref(),
+        &mut notices,
+        || {
+            #[cfg(target_os = "linux")]
+            repair_the_worktree(steps);
+        },
+    ) {
+        let _written: std::io::Result<()> = writeln!(
+            std::io::stderr(),
+            "monochromatic-git-policy-cli: {reason}"
         );
     }
     // What:
@@ -230,6 +148,90 @@ pub(super) fn the_line_about_the_watches(
         Ok(after) => after.line,
         Err(error) => Some(the_slot_could_not_be_read_line(slot, &error)),
     };
+}
+
+/// Queue the same package repairs as an ordinary add while the ZFS timing record is active.
+#[cfg(target_os = "linux")]
+fn repair_the_worktree(steps: &Steps<'_>) {
+    // The environment this add hands its repair: the request carries it, and no file of the repair reads the
+    // process's directory or names a ceiling.
+    let environment: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job::the_environment_of_this_process();
+    // What: the person's switches, read before Git is asked for the repair's manifests.
+    // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add lists no manifest for it
+    //       and starts no process nothing reads an answer from.
+    let switch: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch =
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::from_arguments(steps.arguments);
+    // The manifests are listed with Git here, before the repair is called, so no file of the repair runs Git
+    //  (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders"), and only
+    //  where the repair will read them. The common directory is the ask below, which starts no process until a
+    //  reader of the repair reads it, so an ordinary add whose repair reads none pays no Git process at all.
+    let manifest_directories: Option<Result<Vec<std::path::PathBuf>, String>> = if switch
+        .no_checkout
+    {
+        None
+    } else {
+        Some(
+            crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::manifest_directories(
+                steps.context,
+                steps.route.destination.as_path(),
+            ),
+        )
+    };
+    // What: the one ask the repair makes for the repository's common Git directory,
+    //       written here because this folder is where the Git call belongs and the repair runs none.
+    // Why:  the Git context and the path are copied into the closure, so the wait it makes borrows nothing of this frame.
+    let common_directory_ask = {
+        let the_git = steps.context.clone();
+        let the_destination: std::path::PathBuf = steps.route.destination.clone();
+        Box::new(move || {
+            let git = the_git.clone();
+            let destination: std::path::PathBuf = the_destination.clone();
+            return Box::pin(async move {
+                return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
+                    &git,
+                    destination.as_path(),
+                )
+                .await;
+            })
+                as std::pin::Pin<
+                    Box<
+                        dyn std::future::Future<Output = Result<std::path::PathBuf, String>> + Send,
+                    >,
+                >;
+        })
+    };
+    let common_directory: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce =
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce::of(common_directory_ask);
+    let request = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairRequest {
+        manifest_directories: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::lent_manifest_directories(
+            &manifest_directories,
+        ),
+        common_directory: &common_directory,
+        git_program: steps.context.real_git.as_path(),
+        source: steps.route.source_root.as_path(),
+        destination: steps.route.destination.as_path(),
+        switch,
+        environment: &environment,
+        exclusive_write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
+        encoded_name_of_a_path: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
+    };
+    let mut findings = std::io::stderr();
+    // Package repair reports worker durations separately from elapsed time.
+    // Record them while the ZFS add still owns its timing record.
+    // What: the program's own part of the repair, which the commit service's hand-over and the notice of a given-up
+    //       relink are asked of.
+    // Why:  one repair has one program's part, and the library names no file of the program.
+    let the_program: std::sync::Arc<
+        dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+    > = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_hand_over::the_repair_served_by_this_program();
+    crate::the_background_commit_helper::running_one_command_and_cleaning_up_the_worktree_it_made::worktree_copy_after_lock::note_the_steps_the_repair_measured(
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair::repair_copied_folder(
+            &request,
+            &mut findings,
+            &the_program,
+        ),
+    );
 }
 
 /// What:

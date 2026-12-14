@@ -261,8 +261,12 @@ fn the_finish_says_the_line_after_the_repair_and_never_fails_the_add_for_it() {
         .find("=the_line_about_the_watches(")
         .expect("the finish asks the comparison for its line");
     let repair: usize = code
-        .find("repair_copied_folder(")
-        .expect("the finish repairs the new worktree");
+        .find("repair_the_worktree(steps)")
+        .expect("the finish supplies package repair to the hand-over");
+    assert!(
+        code.contains("repair_copied_folder("),
+        "the callback must invoke the package repair"
+    );
     let phase: usize = code
         .find("record.phase=Phase::Filled")
         .expect("the finish writes the record's last phase");

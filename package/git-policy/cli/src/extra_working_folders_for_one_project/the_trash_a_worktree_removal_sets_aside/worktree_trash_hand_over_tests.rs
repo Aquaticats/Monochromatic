@@ -883,3 +883,7 @@ fn serve_heartbeats(name: &str) -> ChattyService {
         thread,
     };
 }
+
+/// Ordering controls use the same planted trash and service stand-ins.
+#[path = "worktree_trash_hand_over_order_tests.rs"]
+mod during_repair;

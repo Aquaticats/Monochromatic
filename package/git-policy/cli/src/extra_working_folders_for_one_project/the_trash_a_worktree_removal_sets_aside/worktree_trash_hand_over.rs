@@ -15,7 +15,7 @@
 //! with 2,182 of 2,796 blocked samples inside `unlink` or `rmdir` and the drive 99% busy
 //!  (`doc/planning/cli-git-worktree-add-cost-of-its-trash.md`).
 //! So the add writes the record,
-//! tells the service,
+//! asks for package repair before waking the service for cleanup,
 //! and returns.
 //! The record lives in the
 //!  repository's common work directory rather than in the new worktree's,
@@ -38,7 +38,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! await handOverTrash({ context, trash, reach }); // enqueue the trash item in the common work dir; start(); wake(commonDir)
+//! await repairAndHandOver({ context, trash, repair });
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
@@ -80,6 +80,10 @@ use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_
     PendingTrash,
     TRASH_PARENT,
     TRASH_REFERENCE,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
+    begin_step,
+    end_step,
 };
 use std::io::Write;
 use std::os::unix::ffi::OsStrExt as _;
@@ -147,29 +151,36 @@ fn started_host(
     return (starter)(setup).err();
 }
 
-/// What:
-///  Hand this add's trash to the commit service of the repository,
-/// and answer the reason it stays when the service
-///  could not be told about it.
-/// Why:
-///   The production reach is the one a commit uses,
-/// so a trash is handed over exactly as a push record is,
-///  with one difference:
-/// the record is written before the wake and every later command of the repository wakes the same
-///  service,
-/// so the wake waits the hand-over's own greeting bound and never the commit's start wait
-///  (`HAND_OVER_GREETING_WAIT`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// handOverToTheService({ context, trash, notices });
-/// ```
+/// Hand over a cleanup directly when its caller has no package repairs.
 pub fn hand_over_to_the_service(
     context: &GitContext,
     trash: &PendingTrash,
     notices: &mut dyn Write,
 ) -> Result<(), String> {
-    return hand_over_with(
+    return repair_and_hand_over(context, Some(trash), notices, || {});
+}
+
+/// What:
+///  Record the cleanup job,
+///  run the add's package repair and then wake the service for cleanup.
+/// Why:
+///  Repair can queue a relink and a prewarm.
+///  A service woken first for cleanup can start a long deletion before it sees either.
+///  Keep the durable record first so an interrupted repair leaves the cleanup recoverable.
+///  Another wake can find a pending job before this add sends its own wake.
+///  A nonblocking file lock lets the service skip this job while the add prepares its other requests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await repairAndHandOverWith(context, trash, notices, serviceReach, repair);
+/// ```
+pub(crate) fn repair_and_hand_over(
+    context: &GitContext,
+    trash: Option<&PendingTrash>,
+    notices: &mut dyn Write,
+    repair: impl FnOnce(),
+) -> Result<(), String> {
+    return repair_and_hand_over_with(
         context,
         trash,
         notices,
@@ -178,6 +189,7 @@ pub fn hand_over_to_the_service(
             starter: &crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper::start_the_server_of,
             start_wait: HAND_OVER_GREETING_WAIT,
         },
+        repair,
     );
 }
 
@@ -265,54 +277,119 @@ pub enum Recorded {
 /// recordTheTrash(trash) // enqueue(workDir(trash.commonDir), trashItem(trash))
 /// ```
 pub fn record_the_trash(trash: &PendingTrash) -> Result<Recorded, String> {
-    let work: PathBuf = work_directory(trash.common_dir.as_path());
-    let item: WorkItem = trash_item(trash);
-    return match enqueue(work.as_path(), &item) {
-        Ok(Enqueued::Added) => Ok(Recorded::Written),
-        // The queue answers one word for an id it already holds, and the two cases behind it need different words: a
-        //  record in `failed` is settled for good, while one in `pending` is what the service claims when it next runs.
-        Ok(Enqueued::Known) => Ok(
-            if state_directory(work.as_path(), FAILED)
-                .join(item.id())
-                .exists()
-            {
-                Recorded::GivenUp
-            } else {
-                Recorded::There
-            },
-        ),
-        Err(reason) => Err(reason),
+    return record_item(&trash_item(trash));
+}
+
+/// Keep one encoded manifest through the request and its diagnostic.
+/// A known job can be pending or already settled.
+fn record_item(item: &WorkItem) -> Result<Recorded, String> {
+    let work = work_directory(&item.git_dir);
+    return match enqueue(&work, item)? {
+        Enqueued::Added => Ok(Recorded::Written),
+        Enqueued::Known if record_path(item, FAILED).exists() => Ok(Recorded::GivenUp),
+        Enqueued::Known => Ok(Recorded::There),
     };
 }
 
-/// What:
-///  `hand_over_to_the_service` with the route finder and the starter injected,
-/// so a control reaches no
-///  service and no session bus.
-/// Why:
-///   The item is written before the service is reached,
-/// so a failed wake leaves the trash named rather than
-///  anonymous,
-/// and the reason in the answer says so to the person.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// handOverWith({ context, trash, notices, reach });
-/// ```
+/// Every state uses the id of the same work item.
+fn record_path(
+    item: &WorkItem,
+    state: &str,
+) -> PathBuf {
+    let work = work_directory(&item.git_dir);
+    return state_directory(&work, state).join(item.id());
+}
+
+/// A control can hand over an existing trash without running package repair.
 pub fn hand_over_with(
     context: &GitContext,
     trash: &PendingTrash,
     notices: &mut dyn Write,
     reach: &Reach<'_>,
 ) -> Result<(), String> {
-    match record_the_trash(trash) {
+    return repair_and_hand_over_with(context, Some(trash), notices, reach, || {});
+}
+
+/// What:
+///  Keep an open handle on this job until its add has finished preparing package work.
+/// Why:
+///  Another command can wake the repository during repair.
+///  The service skips a locked cleanup without taking a lease or spending a retry.
+///  Closing this handle or ending the process leaves the ordinary pending record claimable.
+///  A service that has taken the record already keeps it.
+///  Filesystems without advisory locks keep the same record and wake order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = tryHold(pendingRecord);
+/// try { repair(); } finally { held?.close(); }
+/// ```
+fn hold_pending_cleanup(item: &WorkItem) -> Option<std::fs::File> {
+    let path: PathBuf = record_path(item, PENDING);
+    let file = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(path.as_path()).ok()?;
+    file.try_lock().ok()?;
+    return Some(file);
+}
+
+/// What:
+///  Keep both parts of the hand-over in the same timer,
+///  excluding the repair in between.
+/// Why:
+///  A repair still runs when nothing was set aside or the record could not be written.
+///  The callback takes its inputs from the add and runs exactly once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const saved = trash ? recordTheTrash(trash) : undefined;
+/// repair();
+/// if (trash) return wakeForTrash(saved);
+/// ```
+fn repair_and_hand_over_with(
+    context: &GitContext,
+    trash: Option<&PendingTrash>,
+    notices: &mut dyn Write,
+    reach: &Reach<'_>,
+    repair: impl FnOnce(),
+) -> Result<(), String> {
+    let Some(pending) = trash else {
+        repair();
+        return Ok(());
+    };
+    // Save even a refusal until after repair so it cannot suppress the other jobs.
+    let recording: bool = begin_step("handOverTrash");
+    let item: WorkItem = trash_item(pending);
+    let recorded: Result<Recorded, String> = record_item(&item);
+    let held = match recorded {
+        Ok(Recorded::Written | Recorded::There) => hold_pending_cleanup(&item),
+        Ok(Recorded::GivenUp) | Err(_) => None,
+    };
+    end_step(recording);
+    repair();
+    // Release before any wake. A service responding immediately can now take the item.
+    drop(held);
+    let waking: bool = begin_step("handOverTrash");
+    let told: Result<(), String> =
+        wake_for_trash(context, pending, notices, reach, &item, recorded);
+    end_step(waking);
+    return told;
+}
+
+/// Report a failed recording or wake the service with the hand-over's greeting bound.
+/// Even a failed wake leaves the durable record for the next command.
+fn wake_for_trash(
+    context: &GitContext,
+    trash: &PendingTrash,
+    notices: &mut dyn Write,
+    reach: &Reach<'_>,
+    item: &WorkItem,
+    recorded: Result<Recorded, String>,
+) -> Result<(), String> {
+    match recorded {
         Ok(Recorded::Written | Recorded::There) => {}
         // A record the service gave up on is never claimed again, so waking the service for it would promise an emptying
         //  that cannot come; the answer says what stands there and who removes it.
         Ok(Recorded::GivenUp) => {
-            let failed: PathBuf =
-                state_directory(work_directory(trash.common_dir.as_path()).as_path(), FAILED)
-                    .join(trash_item(trash).id());
+            let failed: PathBuf = record_path(item, FAILED);
             debug(
                 TAG,
                 format!("the service gave up on the record {}", failed.display()).as_str(),
@@ -335,11 +412,7 @@ pub fn hand_over_with(
             ));
         }
     }
-    let record: PathBuf = state_directory(
-        work_directory(trash.common_dir.as_path()).as_path(),
-        PENDING,
-    )
-    .join(trash_item(trash).id());
+    let record: PathBuf = record_path(item, PENDING);
     let told: Result<(), String> =
         match (reach.router)(context.real_git.as_path(), trash.common_dir.as_path()) {
             // The record stays for the next wake a command of this repository gives, which is a commit's own ask or an add's own hand-over of a trash.

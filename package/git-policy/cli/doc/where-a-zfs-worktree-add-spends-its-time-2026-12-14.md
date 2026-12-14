@@ -95,3 +95,29 @@ the completion of those jobs can matter as well as the foreground time.
 
 See [the matching mount and removal checks](../../../../doc/runbook/zfs-checkout-migration-and-boot-setup.md#git-alpha101-on-the-workstation-at-2026-12-14t0220030000) for the LFS verification,
 preserved snapshots and recovery record.
+
+## Giving package repair a turn before cleanup at 2026-12-14T02:52:52+00:00
+
+The released alpha.101 worktree returned with a cleanup already claimed and its relink and prewarm still pending.
+The service puts relinking and Cargo preparation ahead of cleanup when all three are visible in one pass.
+Alpha.101 woke the service for cleanup before submitting either package request.
+The first pass could start the longest job before the others arrived.
+
+On the subsequent source build the ordinary snapshot and ZFS routes both save the cleanup record first.
+They ask for package repair before sending the cleanup wake.
+The add tries to hold just that cleanup file during repair,
+because another worktree can also wake the service.
+This changes when a job can be claimed.
+The service still keeps the operations that change one worktree in sequence.
+
+A test that moved just the wake let another service pass claim both pending cleanups.
+With the advisory hold that pass took only the neighbouring worktree's job.
+A second consumer saw no eligible cleanup during repair.
+After repair the first worktree's job was immediately claimable with zero retries.
+The controls also covered a missing job and a failed write.
+Separate Rust processes on ZFS and Btrfs confirmed that exiting without running destructors released the hold and left the record unchanged.
+
+This change is on the source branch after alpha.101.
+The tests establish the order and the release of the hold.
+They do not measure time saved on a new workstation clone.
+A service that already took the job or cannot see the advisory lock may still start cleanup first.
