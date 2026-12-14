@@ -80,7 +80,8 @@ the two runs of the control disagreed on nine actions and the candidate runs dis
 
 ### Gateway timing and charges
 
-The owner said “Latency: no penalty within 1s.”
+The owner said “Latency:
+no penalty within 1s.”
 The control exceeded that allowance on zero of 1,264 calls.
 The candidate exceeded it once,
 on `wait-empty` in the reverse pass.
@@ -116,8 +117,8 @@ Codex assigned the labels and host states before each test set went to the servi
 The sender built one request for each policy on each input with the same shared reply text.
 Codex compared the SHA-256 digest of every request body to its implementation
 and replayed all 2,528 responses through the corresponding decoder and stop policy.
-Removing the wording vote or replacing it with either work label at full confidence
-changed no action in 3,792 checks.
+Codex removed the wording vote and tested each work label at full confidence.
+None of those 3,792 variations changed the action.
 The control source precedes the addition of the evidence questions in `73ba09f90a`.
 The supporting questions used the wording in `4d5df8c6df`.
 

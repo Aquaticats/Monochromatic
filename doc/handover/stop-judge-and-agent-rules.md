@@ -1,42 +1,60 @@
-# Shared stop judge and agent writing rules
+# Shared stop hook and Markdown rules
 
-## Working state at 2026-12-14T08:58:22-05:00
+## Current state at 2026-12-14T09:12:30-05:00
 
-Codex is handling the owner's request to test additional questions in the shared stop hook,
-revise the owner evidence and length rules in `AGENTS.md`,
-and investigate indentation in the Markdown linter.
 The owner asked “Also,
 write a handover now and update it as you go.”
+Codex implemented the changes and ran the checks described here.
 This handover cites no owner acceptance,
-rejection or requested edits for this revision of the handover.
+rejection or requested edits for the resulting builds or for this handover revision.
 
-## Work in progress
+## Shared stop command
 
-- [x] Apply the selected owner evidence rule
-- [x] Make the word and character caps inclusive
-- [x] Specify and verify grapheme counting
-- [x] Reproduce Markdown indentation behavior
-- [x] Fix top-level prose indentation and test structural Markdown
-- [x] Normalize `AGENTS.md` with the revised fixer and regenerate copies
-- [x] Validate the extra Jev questions on fresh replies
-- [ ] Record the stop policy choice and check the deployed command
+Codex installed the same synchronous `ccsr` command for all local Codex projects and the Claude Code workspace.
+See the [setup and opt-out](../../package/claude-code-plugin/stop-reminder/README.md#setup).
+An eligible stop can send the proposed reply to LLM Gateway.
+A missing key triggers a desktop notification once per session after successful delivery.
+No key or a failed request requires evidence of pending work to force automatic continuation.
+Ordinary wording checks still apply.
 
-## Rules and generated copies
+Codex built the selected six-question Jev policy in `6f01a8aa79`.
+The [comparison](../../package/claude-code-plugin/stop-reminder/doc/additional-stop-questions.md)
+quotes the owner’s choices and links the inputs and paired observations.
+Codex verified 625 and 623 of 632 synthetic actions against 600 and 599 for the two-question control.
+All eight probes in the real host CLIs passed using controlled assistant messages and live Jev.
+Look at the recorded misses before changing the policy.
+Both false interruptions and overlooked work remain possible.
+Unclear Codex waits release and real waits with an empty Claude task list block.
 
-Codex applied the selected `SGO` wording in `dc707e7e82`.
-See [the wording record](../planning/precise-owner-decisions-in-agent-reports.md).
+## Shared rules and generated copies
+
+The owner chose “Apply this one rule (Recommended).
+Retain the owner’s words and identify the revision,
+with examples kept out of AGENTS.md.”
+Codex applied [the selected wording](../planning/precise-owner-decisions-in-agent-reports.md) in `dc707e7e82`.
 The owner chose “Count interior spaces and line breaks,
 shorten the six (Recommended).
 Every rule will fit.
 Only the six and RLM need wording edits.”
-Codex used the local formatter and applied that decision in `d4f25154ba`.
-The [counting record](../planning/agents-md-machine-contract.md) contains the checks.
-All 304 rules fit.
-The maxima are 37 words and 199 grapheme clusters.
-The generated copies match.
-The current linter source replays the same normalization exactly.
+Codex applied the [counting rule](../planning/agents-md-machine-contract.md) in `d4f25154ba`.
+All 304 shared rules fit.
+The maxima were 37 words and 199 grapheme clusters.
+Codex normalized the separate Claude preamble in `788082bbcd`.
+`mise run check:files` reported zero drift.
 
-## Linter work
+### Separate Claude preamble question
+
+In `.config/file-enforcer/claude-preamble.md`,
+the instruction in `RPW` is 189 clusters.
+The paragraph reaches 359 because the troubleshooting reference immediately follows.
+Codex verified on a copy that a blank line before “The cause,” leaves the text intact
+and puts all 314 tagged paragraphs in `CLAUDE.md` within the limits.
+This handover cites no owner decision on that optional change.
+Keep the reference with the rule until the owner chooses.
+If asked to separate it,
+edit the preamble source and run `mise run sync:files` and `mise run check:files`.
+
+## Markdown formatter
 
 The owner chose “All ordinary top-level Markdown prose (Recommended).
 Apply one policy across Markdown,
@@ -45,48 +63,33 @@ More files may change when formatted.”
 The owner also chose “Fix existing and new indentation (Recommended).
 Normalize AGENTS.md and regenerate its copies.
 Leave unrelated documents alone unless formatted.”
-Codex reproduced the old behavior and added failing tests in `225b0badc0` and `364588330a`.
-The patch in `a122435c88` and `0f869326a0` preserves syntax and keeps joins from editing whitespace twice.
-The package README describes the policy.
-The updated executable left the CommonMark and GFM rendering of the structural examples unchanged.
-All 266 focused Markdown tests passed.
-The package run passed 1,380 tests with 3 skipped.
-Type checks,
-Clippy and Rust formatting passed.
-The separate property test passed across 12,675 files on standard input.
-It preserved the token and structure checks including 19,685 quoted blocks.
-Codex also normalized the separate Claude preamble in `788082bbcd` and verified zero drift.
-The root Rust lint run returned `core/processing-failure` on `rust/avoidable-closure`.
-The [Dylint registration issue][dylint] still occurs on `dylint_linting` 6.6.0.
-The project waits for an upstream fix.
-Do not substitute Clippy for this missing check.
+
+Codex wrote failing tests,
+fixed the [linter](../../package/linter/monochromatic-lint/README.md)
+and normalized the shared rules using the package's `:run` task.
+The last change in `1bdd16101f` protects footnote and table syntax on new wraps as well as existing lines.
+The package run passed 1,380 tests with three skipped.
+After the additional regression test,
+all 267 focused Markdown tests passed.
+The separate real-tree run checked 12,675 tracked inputs without writing them.
+It preserved tokens,
+paragraph placement,
+block structure and quoted blocks.
+Rust type checks,
+Clippy and rustfmt passed.
+Codex compared the CLI output in CommonMark and GFM and confirmed the updated command reproduced `AGENTS.md`.
+
+### Distribution and outstanding checks
+
+The root formatter uses the release in `toolchain.lock.json` (`0.5.2-alpha.31`).
+The new source has not been published as a release.
+To exercise it without changing other files,
+use `mise run --raw --quiet //package/linter/monochromatic-lint:run -- --fix --stdin`
+with `--stdin-filename` and an absolute filename.
+
+The root lint task returned `core/processing-failure` for `rust/avoidable-closure`.
+The [Dylint registration failure][dylint] persists with `dylint_linting` 6.6.0.
+The project decision is to keep the locked compiler and wait for the upstream fix.
+Recheck the closure rule when that fix ships.
 
 [dylint]: ../troubleshooting/dylint-linting-call-to-declare-lint-misses-the-trailing-comma.md
-
-The locked root formatter still uses the earlier policy.
-This report cites no owner acceptance,
-rejection or requested edits for the Rust patch itself.
-
-## Extra questions in the stop hook
-
-The [experiment record](../../package/claude-code-plugin/stop-reminder/doc/additional-stop-questions.md)
-contains the owner's paired evidence decisions,
-the earlier controls and the comparison of 572 synthetic cases in both orders.
-Codex added the questions in `73ba09f90a` and the paired decision in `912e470022`.
-The shared source passed the new tests,
-type checks and Oxlint.
-Codex built the shared executable in `b0cb031d22` and ran the built tests.
-All 2,288 Gateway requests matched the source at replay.
-Six questions got 559 actions right twice.
-Two got 545 and 546.
-The stronger checks still interrupted two finished reports and missed 11 actionable stops.
-Codex tested the command through Codex 0.177.4 and Claude Code 2.1.346 in disposable homes.
-With synthetic replies and real Jev answers,
-a verified quotation released in Claude and actionable work after a quoted wait continued in Codex.
-A live upload status released on Codex and blocked on Claude's empty list.
-Codex is comparing more precise dependency wording on the difficult cases.
-Record the selected prompt and the replay evidence,
-then check the final docs and package lint.
-
-The temporary experiment folder is `~/temp/agent/stop-reminder-extra-question-checks-2026-12-14`.
-Do not depend on scratch surviving.
