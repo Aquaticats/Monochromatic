@@ -1,5 +1,7 @@
 # cli-git implementation handover
 
+On 2026-12-14 the package manager records moved to `package/chromapm/cli/doc`.
+
 This page holds only the open work of the Git wrapper effort (`package/git-policy/cli`) and its current
 state.
 Nothing on it is approved or final:
@@ -260,7 +262,7 @@ The alpha.101 measurements do not establish a time saving from the change on mai
 
 [kubectl-allow]: ../troubleshooting/opensnitch-asks-again-for-kubectl-at-a-new-path.md
 [filter-test]: ../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md#the-btrfs-filter-deadline-control-at-2026-12-14t0116450000
-[launcher-verified]: ../../package/mpm-shadow/cli/doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md#published-launcher-verification-at-2026-12-14t0048520000
+[launcher-verified]: ../../package/chromapm/cli/doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md#published-launcher-verification-at-2026-12-14t0048520000
 
 [guest-policy]: ../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [namespace-read]: ../troubleshooting/apparmor-refuses-the-mount-namespace-of-a-zfs-removal.md

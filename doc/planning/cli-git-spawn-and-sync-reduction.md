@@ -1,5 +1,9 @@
 # cli-git: fewer processes and fewer syncs per commit, and retry on process exhaustion
 
+On 2026-12-14 the installer moved to `package/chromapm/cli`.
+The links follow that move.
+The measurements and quoted commands retain their original names.
+
 Note 2026-11-04T22:23:58-05:00:
 the program `cli-git-native` is renamed `monochromatic-git-policy-cli`,
 the command word `git cli-git` becomes `git monochromatic-git-policy-cli`,
@@ -117,7 +121,7 @@ The budget choice and the findings await owner review.
 The Git value arrived in `4cde4e16e3` and moved into
 `package/starting-and-watching-programs/core-rust` in `b5e650de3c`.
 The mpm copy arrived in `c57a652469`.
-The [mpm measurements][mpm-bounds] leave the five second process budget open.
+The [mpm measurements][process-bounds] leave the five second process budget open.
 The busy file branch has its own terms.
 
 The [refused forks on this machine][refused-forks] show a real task limit and a spent budget.
@@ -180,7 +184,7 @@ Keeping the same ceiling indefinitely would leave the next real incident out of 
 Leaving the question open would keep the same behavior without a recorded reason for the ceiling.
 
 [refused-starts]: https://github.com/Aquaticats/Monochromatic/issues/6597
-[mpm-bounds]: ../../package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md
+[process-bounds]: ../../package/chromapm/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md
 [refused-forks]: ../troubleshooting/run-wrapper-pids-max-refuses-fork-and-threads.md
 
 ## Candidate replacements, with the exactness condition for each
