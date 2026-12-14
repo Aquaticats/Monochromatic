@@ -81,6 +81,18 @@ rustix = { workspace = true, features = ["fs", "process", "event", "time", "pipe
 # Keys the "already verified" cache of locked entries by a digest of the lockfile text, the way pnpm keys its lockfile-verification cache.
 sha2 = { workspace = true }
 
+# Names a Git object (the digest of its header and its body) to check that a stored object hashes to the name it is stored
+# under, through the published RustCrypto crate the rust catalog names rather than a hand-written round function: a catalog
+# crate that removes owned code is the one to use. The header and the body are streamed into one hasher, so naming a commit
+# never copies its payload.
+sha1 = { workspace = true }
+
+# Reads and writes the registry's timestamps, through the published calendar crate the rust catalog names rather than
+# hand-written civil-date arithmetic and a hand-written RFC 3339 reader: a catalog crate that removes owned code is the one
+# to use. Default features stay off and `std` is named: every offset this crate reads is written in the text, so no zone
+# database and no system zone lookup is needed.
+jiff = { workspace = true, default-features = false, features = ["std"] }
+
 # A private compiler cache scoped to a frozen install, and disposable test fixtures.
 tempfile = { workspace = true }
 
@@ -108,9 +120,11 @@ strip = true
 [workspace.dependencies]
 clap = ">=4.6.10"
 flate2 = ">=1.1.11"
+jiff = { version = ">=1.1.1", default-features = false }
 libc = ">=0.2.191"
 rustix = ">=1.1.6"
 serde_json = ">=1.0.157"
+sha1 = ">=0.11.0"
 sha2 = ">=0.11.3"
 tar = ">=0.4.46"
 tempfile = ">=3.27.0"
