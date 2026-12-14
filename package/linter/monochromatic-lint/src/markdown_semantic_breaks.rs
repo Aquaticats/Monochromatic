@@ -6,7 +6,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // For each eligible text node, replace the separating space with a source-aware break and keep every other byte.
+//! // Plan prose breaks, fragment joins and root paragraph indentation edits in source order.
 //! ```
 
 /// Import the established diagnostic/fix model and native source.
@@ -41,7 +41,7 @@ use crate::markdown_prose_context::{
     paragraph_for,
 };
 /// Import the root paragraph checks shared by existing and new lines.
-use crate::markdown_prose_indent::{ordinary_paragraph, paragraph_indents};
+use crate::markdown_prose_indent::{indentation_edits, ordinary_paragraph};
 /// Import the parsed Markdown source that paragraphs are read from.
 use crate::markdown_source::MarkdownSource;
 /// Import the node kind catalog the rule reads paragraphs and text nodes by.
@@ -70,6 +70,33 @@ fn is_tag_like_paragraph(
     return text.starts_with('<') && text.ends_with('>');
 }
 
+/// What:
+/// Group a root paragraph's deletions under the location of its first extra indent.
+/// Why:
+/// A paragraph that copied one bad default needs one finding even when every line inherited the space.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function indentFinding(context: MarkdownSource, edits: Edit[], severity: Severity): Diagnostic | undefined;
+/// ```
+fn indent_finding(context: &MarkdownSource, edits: Vec<Edit>, severity: Severity) -> Option<Diagnostic> {
+    // No deletion means no finding. Borrow the first edit to report its original location.
+    let first: &Edit = edits.first()?;
+    let mut diagnostic: Diagnostic = Diagnostic::new(
+        ID,
+        severity,
+        String::from("Remove unnecessary indentation from this top-level paragraph with --fix."),
+        context.filename.clone(),
+        context.span(first.start, first.end - first.start),
+    );
+    // The grouped fix now owns the deletions and leaves each line ending intact.
+    diagnostic.fix = Some(Fix {
+        class: FixClass::Whitespace,
+        edits,
+    });
+    return Some(diagnostic);
+}
+
 /// Report missing line breaks at their insertion points,
 ///  not at the paragraph's beginning,
 ///  and join a fragment the old hard wrap cut back with the clause it belongs to.
@@ -92,7 +119,7 @@ pub fn semantic_line_breaks(
         // Existing indentation also matters in paragraphs with no missing wrap.
         if context.kind(*id) == MdastNodeType::Paragraph && ordinary_paragraph(context, *id)
             && !is_tag_like_paragraph(context, *id) {
-            // The text nodes below append their breaks to this paragraph's entry.
+            // The paragraph's text nodes append their breaks to this entry.
             planned.push((*id, Vec::new()));
             continue;
         }
@@ -154,7 +181,8 @@ pub fn semantic_line_breaks(
         let ordinary: bool = ordinary_paragraph(context, paragraph);
         if breaks.is_empty() {
             // With no new break there can be no join competing for the same whitespace.
-            findings.extend(paragraph_indents(context, paragraph, &[], severity));
+            let edits: Vec<Edit> = indentation_edits(context, paragraph, &[]);
+            findings.extend(indent_finding(context, edits, severity));
             continue;
         }
         // Only containers and embedded comments need a continuation prefix.
@@ -170,7 +198,7 @@ pub fn semantic_line_breaks(
             // A child-index cycle is a defect in this crate, and the fix abstains rather than guess a join.
             continue;
         };
-        // The text a break leaves on its own line starts one separator past the break point.
+        // A fragment starts past the whole separator the break replaces.
         let fragments: Vec<usize> = breaks
             .iter()
             .map(|(at, separator)| return at + separator)
@@ -184,7 +212,8 @@ pub fn semantic_line_breaks(
         );
         if ordinary {
             // Do not ask the editor to remove an indent a fragment join already consumes.
-            findings.extend(paragraph_indents(context, paragraph, joins.as_slice(), severity));
+            let edits: Vec<Edit> = indentation_edits(context, paragraph, joins.as_slice());
+            findings.extend(indent_finding(context, edits, severity));
         }
         for (index, (at, separator)) in breaks.iter().enumerate() {
             // Replace exactly the separator measured at this break point.
