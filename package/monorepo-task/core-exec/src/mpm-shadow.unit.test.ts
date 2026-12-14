@@ -3027,6 +3027,8 @@ await describe({
             expect(run.exitCode,).toBe(1,);
             expect(run.stderr,).toContain(`no ${PROGRAM_NAME} or ${LEGACY_PROGRAM_NAME} on PATH can run it`,);
             expect(run.stderr,).toContain('ENOENT',);
+            // The remedy names the command that installs a copy, which is `setup` since the rename.
+            expect(run.stderr,).toContain(`run \`${PROGRAM_NAME} setup\``,);
           },
         },),
         it({
