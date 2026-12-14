@@ -4420,7 +4420,7 @@ A worktree whose branch a merge landed is removed by those same routes,
 and the removal a merge cannot make is recorded for the commit service instead of run there
 (`src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_landed_removal.rs`,
 `src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_hand_over.rs`):
-the merge proves that this program made the worktree,
+the merge verifies that the creation record in the Git registration names this worktree,
 that its branch holds a commit of its own,
 that it is not the worktree the merge runs in,
 that it is unlocked,
@@ -4429,6 +4429,13 @@ that nothing works inside it,
 that every ignored file it holds is one the worktree the merge ran in also holds,
 and that the records of its own Git directory are copied,
 and then it records the removal and returns.
+
+The ordinary add writes `monochromatic-git-policy-cli-worktree-added` in the registration directory.
+The ZFS clone path returns before the ordinary add writes this file.
+The dataset identity and binding alone cannot satisfy this check.
+A missing or unreadable creation record and one that names another path all keep the worktree.
+The notice identifies the check that failed and warns that files Git ignores may belong to the person.
+
 The service proves that same list again immediately before it destroys anything
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_second_look.rs`):
 the registrations are read again,

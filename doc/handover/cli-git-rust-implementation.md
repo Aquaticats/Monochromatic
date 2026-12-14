@@ -1,6 +1,6 @@
 # Git wrapper and shadows
 
-## Current workstation at 2026-12-14T22:13:16+00:00
+## Current workstation at 2026-12-14T22:34:07+00:00
 
 The checkout is on ZFS.
 The signed native package manager is live in the main checkout and all 28 linked worktrees.
@@ -241,6 +241,27 @@ The [guest switch and rollback][kept-tree] remain the recovery reference.
 For rollback [withdraw the verified drop-in first][cancel-stop] while the mount is active.
 
 ### Installed Git release and parallel worktree checks
+
+After a merge,
+a managed ZFS clone can remain because the ordinary creation marker is absent.
+Read the [automatic removal conditions][automatic-removal] before using the command in the notice.
+Keep both the registration check and the ignored-file check.
+The installed Git `0.6.1-alpha.103` can say that nothing recorded the add.
+The source at `b6b52fa8cc` identifies the missing proof specifically.
+Keep it for the next planned Git release.
+
+Codex reproduced that message on two real ZFS clones.
+The correction passed 69 threaded library tests on Btrfs and 312 source checks.
+The 14 executable tests passed,
+including the real merge in `319740d88b`.
+The command kept the linked worktree and the merged edit arrived in the main checkout.
+Codex verified both temporary clones were removed separately without force.
+All 29 original registrations and all 69 prior Cargo mount records remained in place.
+The latest dry run read all pins and kept eight nightlies.
+This report cites no owner review of these revisions.
+
+[automatic-removal]:
+  ../../package/git-policy/cli/README.md#what-a-worktree-snapshot-holds-and-when-the-wrapper-removes-one
 
 The [published client and handler][deployed-git] are at `0.6.1-alpha.103`.
 The client in both scopes,

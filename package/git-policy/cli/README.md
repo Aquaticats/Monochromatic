@@ -1690,8 +1690,7 @@ When a `git merge` run through this wrapper lands a branch on the branch the mer
 every linked worktree whose checked-out branch that merge brought in is removed,
 provided all of these hold:
 
-- this program recorded that it made that worktree,
-   which it does when its own `git worktree add` succeeds;
+- the wrapper can verify the creation record beside this worktree's Git registration.
 - the branch it has checked out holds a commit of its own,
    which its reflog proves by beginning at an earlier commit;
    a worktree a person has just added and not committed in is never taken
@@ -1764,6 +1763,21 @@ provided all of these hold:
    no tracked file is modified or staged there and no untracked file exists.
 
 A worktree that fails one of those is kept and the report says why.
+
+An ordinary add writes a creation record after Git accepts the worktree.
+A successful ZFS clone takes a separate path.
+It has a dataset identity and binding,
+but the add finishes before the ordinary record is written.
+The merge can therefore succeed and leave the linked worktree in place.
+An unreadable record or a record for another path has the same effect.
+The merge and the commit service both warn that ignored files may belong to you.
+
+Before using the quoted `git worktree remove` command,
+check the tracked changes and run `git clean --dry-run -d -X` inside that worktree.
+Inspect the contents of any listed directories you might need and preserve your files first.
+The dry run lists ignored paths without removing them.
+Keep the worktree if you are uncertain.
+
 A subvolume or a mount point below the worktree's own root that this wrapper did not make is no longer a reason to
 keep it:
 the removal goes around it.
@@ -9268,16 +9282,13 @@ that copy itself;
 a record written by an earlier release names no source and its worktree is named rather than filled.
 The line goes when the worktree is removed or is replaced by another one at the same path.
 
-A worktree this program made has one record of its own beside its registration in the common Git directory,
-`monochromatic-git-policy-cli/worktrees/<name>/monochromatic-git-policy-cli-worktree-added`,
-which names the worktree's path.
-It is written once the add that Git accepted has returned,
-and it goes with the registration,
-so nothing removes it on its own.
-It is the only proof a later command accepts that this program made that worktree,
-and a merge uses it to remove the worktree once its branch has landed
-(see "What a worktree snapshot holds,
-and when the wrapper removes one").
+The creation record for automatic removal is
+`worktrees/<name>/monochromatic-git-policy-cli-worktree-added` under the common Git directory.
+It names the linked worktree's path and disappears with its registration.
+A merge checks this record before considering the other
+[conditions for automatic removal](#what-a-worktree-snapshot-holds-and-when-the-wrapper-removes-one).
+The ZFS mount service keeps separate identity records for mounting and explicit removal.
+Those records alone cannot authorize removal after a merge.
 
 A `git worktree add` killed between Git's registration of the worktree and the end of its checkout leaves a record in the
 common Git directory.
