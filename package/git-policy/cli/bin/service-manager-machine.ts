@@ -13,6 +13,7 @@ import {
 import { join, } from 'node:path';
 import { setTimeout as pause, } from 'node:timers/promises';
 
+import { nativeScratchBase, } from './native-container-scratch.ts';
 import {
   NativeVerificationError,
   runCommand,
@@ -120,17 +121,6 @@ const execRetryPauseMilliseconds = 1_000;
  */
 const millisecondsPerSecond = 1_000;
 
-/**
- Scratch lives inside the package's gitignored `node_modules/.monochromatic`, never the system temporary directory, whose
- backing device is unknowable.
- */
-const scratchBase = join(
-  import.meta.dirname,
-  '..',
-  'node_modules',
-  '.monochromatic',
-  'git-policy',
-);
 
 /**
  Every machine this run started and has not removed yet, taken by `removeKeptMachines` at the end of the run.
@@ -453,7 +443,7 @@ export async function startMachine({
   readonly units: number;
 }): Promise<RunningMachine> {
   await mkdir(
-    scratchBase,
+    nativeScratchBase,
     { recursive: true, },
   );
   /**
@@ -465,7 +455,7 @@ export async function startMachine({
    It lives as long as the container does, because the container reads it through a bind mount for its whole life.
    */
   const identity = join(
-    scratchBase,
+    nativeScratchBase,
     `machine-id-${container}`,
   );
   await writeFile(

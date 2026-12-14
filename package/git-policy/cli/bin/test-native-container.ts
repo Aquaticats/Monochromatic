@@ -5,7 +5,6 @@
 import {
   mkdir,
   mkdtemp,
-  mkdtempDisposable,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -13,6 +12,7 @@ import {
   resolve,
 } from 'node:path';
 
+import { createNativeContext, } from './native-container-scratch.ts';
 import {
   buildLimitArguments,
   parallelJobs,
@@ -149,22 +149,6 @@ const sidecarReports = sidecarProblems.map(function described(problem) {
 if (sidecarProblems.length > 0)
   throw new NativeVerificationError(sidecarReports.join('\n'));
 
-// Scratch lives inside the package's gitignored node_modules/.monochromatic, never the system temporary directory,
-// whose backing device is unknowable.
-/**
- Parent of every scratch directory this gate creates.
- */
-const scratchBase = join(
-  import.meta.dirname,
-  '..',
-  'node_modules',
-  '.monochromatic',
-  'git-policy'
-);
-await mkdir(
-  scratchBase,
-  { recursive: true }
-);
 
 /**
  Concurrent worktrees set GIT_POLICY_NATIVE_IMAGE_TAG so one snapshot never runs another's image.
@@ -184,10 +168,7 @@ const namesBeforeBuild: readonly ImageName[] = await localImageNames();
 /**
  Disposable build context that holds the snapshot, the vendored sources and the Containerfile.
  */
-await using context = await mkdtempDisposable(join(
-  scratchBase,
-  'monochromatic-git-policy-cli-test-',
-));
+await using context = await createNativeContext({ prefix: 'monochromatic-git-policy-cli-test-', });
 /**
  Directory under the package's `target/` that keeps the evidence of every gate run.
  */

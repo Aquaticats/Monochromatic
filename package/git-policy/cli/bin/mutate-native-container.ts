@@ -19,6 +19,7 @@ import {
   runCampaign,
 } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
 
+import { nativeScratchBase, } from './native-container-scratch.ts';
 import { parseContainerLimitOptions } from './container-limits.ts';
 import {
   gateImageTagOf,
@@ -176,15 +177,7 @@ await runCampaign({
   testImage: `${nativeTestImageRepository}:${imageTag}`,
   mutationImage: `localhost/git-policy-native-mutation:${imageTag}`,
   testImageHint: '; run native:test:container first',
-  // Scratch lives inside the package's gitignored node_modules/.monochromatic, never the system temporary directory,
-  // whose backing device is unknowable.
-  scratchBase: join(
-    import.meta.dirname,
-    '..',
-    'node_modules',
-    '.monochromatic',
-    'git-policy',
-  ),
+  scratchBase: nativeScratchBase,
   // Kept outcomes were scored under these controls, this runner and judge, and these limits; changing any rescores.
   keyParts: campaignKeyParts({
     controls: controlsKeyOf(plantedControls),

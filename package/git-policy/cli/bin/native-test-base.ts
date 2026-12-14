@@ -18,12 +18,9 @@
  */
 import { createHash, } from 'node:crypto';
 import {
-  mkdir,
-  mkdtempDisposable,
   readFile,
 } from 'node:fs/promises';
 import {
-  join,
   resolve,
 } from 'node:path';
 
@@ -33,6 +30,7 @@ import {
   readLockedRustToolchain,
 } from '@monochromatic-dev/test-harness-core-matrix/ts/locked-rust-toolchain.ts';
 
+import { createNativeContext, } from './native-container-scratch.ts';
 import {
   buildLimitArguments,
   type ContainerLimits,
@@ -382,30 +380,11 @@ async function buildDerivedImage({
   readonly limits: ContainerLimits;
   readonly buildArguments: readonly string[];
 },): Promise<void> {
-  // Scratch lives inside the package's gitignored node_modules/.monochromatic, never the system temporary directory,
-  // whose backing device is unknowable.
-  /**
-   Parent of the empty build context.
-   */
-  const scratchBase = join(
-    import.meta.dirname,
-    '..',
-    'node_modules',
-    '.monochromatic',
-    'git-policy',
-  );
-  await mkdir(
-    scratchBase,
-    { recursive: true },
-  );
   // The Containerfiles copy nothing, so an empty directory is the whole context.
   /**
    Empty build context, removed when the build ends.
    */
-  await using context = await mkdtempDisposable(join(
-    scratchBase,
-    'monochromatic-git-policy-cli-base-',
-  ));
+  await using context = await createNativeContext({ prefix: 'monochromatic-git-policy-cli-base-', });
   await runCommand({
     command: 'podman',
     args: [
