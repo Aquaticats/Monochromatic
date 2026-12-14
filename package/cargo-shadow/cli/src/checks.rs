@@ -500,6 +500,17 @@ pub fn trust_refusals_partial(
         }
         // `match`: picks the arm whose pattern fits the value.
         // Borrow `&name`: lends the value without copying or giving it away.
+        if registry.is_offline() {
+            // Preserve the refusal and explain why an owner could not be recognized.
+            // Returning a registry error here could turn a trust decision into a warning.
+            for mut refusal in without_owners {
+                for problem in &mut refusal.problems {
+                    problem.push_str(". Cargo is offline. Crate owner membership was not checked. Rerun online to include owners");
+                }
+                refusals.push(refusal);
+            }
+            continue;
+        }
         match registry.owners(&name) {
             // `Ok(...)`: builds the success or the failure variant of a `Result`.
             // Borrow `&name`: lends the value without copying or giving it away.

@@ -71,6 +71,12 @@ use std::collections::{
 /// interface Registry { pubtimes(name): Map<string, string>; yanked(name): Set<string>; history(args): VersionRecord[]; owners(name): Set<string> }
 /// ```
 pub trait Registry {
+    /// Whether this registry has been told to use only local data.
+    /// Ownership requires a live lookup even when the release history is cached.
+    fn is_offline(&self) -> bool {
+        return false;
+    }
+
     /// Publish time (RFC 3339) of each version of a crate,
     /// from the sparse index;
     /// empty when the index has none.

@@ -553,6 +553,12 @@ fn version_number_of(record: &VersionRecord) -> &str {
 /// class CratesIo implements Registry { ... }
 /// ```
 impl Registry for CratesIo {
+    /// Whether this registry has been told to use only local data.
+    /// Ownership requires a live lookup even when the release history is cached.
+    fn is_offline(&self) -> bool {
+        return self.network_forbidden;
+    }
+
     /// What:
     /// `fn prefetch(&self, names)` fills the history cache for the crates in `names` from the database dump when enough of them are uncached.
     /// Why:

@@ -63,6 +63,8 @@ fn settings() -> Settings {
 
 /// A registry with one canned history and one canned owner set.
 struct OneCrate {
+    /// Whether checking the owner list would require a forbidden network call.
+    offline: bool,
     // What:     `Vec<T>` is an owned growable list; the siblings are `&[T]`, a borrowed view of a list, and `[T; N]`, a fixed-size array.
     // Why:      The list is built or returned here, so `Vec<T>` and not a borrowed slice.
     //
@@ -104,6 +106,12 @@ struct OneCrate {
 }
 
 impl Registry for OneCrate {
+    /// Whether this registry has been told to use only local data.
+    /// Ownership requires a live lookup even when the release history is cached.
+    fn is_offline(&self) -> bool {
+        return self.offline;
+    }
+
     fn pubtimes(
         &self,
         _name: &str,
@@ -197,6 +205,7 @@ fn an_owner_who_raises_the_earlier_release_makes_a_later_release_by_a_stranger_a
     // const name: Type = value;
     // ```
     let registry: OneCrate = OneCrate {
+        offline: false,
         // What:     A name ending in `!` is a macro: code that expands before compiling. `format!("..{}..", x)` builds a `String` from a template (a TS template literal); `eprintln!`/`println!` print a line to standard error/output; `vec![..]` builds a `Vec`; `matches!(v, Pattern)` tests a pattern.
         // Why:      Text building and printing are written as one call instead of string concatenation.
         //
@@ -267,6 +276,7 @@ fn an_owner_who_raises_the_earlier_release_makes_a_later_release_by_a_stranger_a
 fn the_owner_list_is_not_asked_when_it_cannot_change_the_verdict() {
     // Typed binding: `registry: OneCrate`.
     let registry: OneCrate = OneCrate {
+        offline: false,
         // Macro `vec!`: builds or prints text (or a list) from a template.
         history: vec![
             record("1.0.0", "2024-01-01T00:00:00Z", "1"),
@@ -292,5 +302,33 @@ fn the_owner_list_is_not_asked_when_it_cannot_change_the_verdict() {
     // Macro `assert!`: builds or prints text (or a list) from a template.
     assert!(messages.is_empty(), "{messages:?}");
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
+    assert_eq!(registry.owner_lookups.get(), 0);
+}
+
+/// Retain the trust decision on a cached history without claiming that the owner's membership was checked.
+#[test]
+fn a_cached_offline_trust_refusal_explains_the_missing_owner_lookup() {
+    let records = [
+        record("1.0.0", "2023-01-01T00:00:00Z", "1"),
+        record("1.0.1", "2024-01-01T00:00:00Z", "1"),
+        record("1.0.2", "2025-01-01T00:00:00Z", "2"),
+    ];
+    let candidate = [LockedVersion {
+        name: "dep".to_owned(),
+        version: "1.0.2".to_owned(),
+    }];
+    let registry = OneCrate {
+        history: records.to_vec(),
+        owners: BTreeSet::new(),
+        owner_lookups: std::cell::Cell::new(0),
+        offline: true,
+    };
+    let messages = check_trust(&candidate, &settings(), &registry, 0).expect("cached trust");
+    assert!(
+        messages
+            .iter()
+            .any(|line| return line.contains("offline") && line.contains("owner")),
+        "{messages:?}"
+    );
     assert_eq!(registry.owner_lookups.get(), 0);
 }
