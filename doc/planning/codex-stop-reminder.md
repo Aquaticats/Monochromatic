@@ -94,10 +94,11 @@ The existing local wording checks remain independent.
 
 In a disposable project without a key the built command reported `LunaKeyMissingError`,
 logged the fallback and blocked “I ran the test. It passed.”
-The state fallback cannot distinguish this from a real wait if the host also omits task state.
-The proposed shared rule is to force a state-only continuation only with evidence that no task is running.
-Codex supplies no task list, so in this case local wording reminders still run but unfinished work can be missed.
-Claude keeps its current reading of its own task state.
+The owner also requested the existing fallback fix for both hosts.
+With no key, no task list and a completed reply, do not force a pass.
+The state fallback cannot tell whether a reply is complete from absent task evidence alone.
+Require positive evidence of unfinished tasks to force work in that situation.
+Local wording reminders remain independent.
 
 ## Host evidence for questions and progress
 
@@ -113,3 +114,22 @@ Count real tool calls since the last forced continuation, ignoring their output 
 Use only the current turn for retries and keep the transcript read bounded.
 Do not send tool output, question replies or hidden reasoning to Luna.
 The integrated design still needs review and owner confirmation.
+
+## Retry problems reproduced in the existing bundle, 2026-12-14T05:40:43-05:00
+
+Codex used synthetic Claude records and the committed bundle with Luna explicitly off.
+These observations concern the hook's own bookkeeping.
+No count of affected production sessions is available.
+
+- With the continuation limit set to one and one forced block in this turn,
+  the next stop passed with a short tool result.
+  A tool result as long as the 4,000,000-byte read window displaced that block,
+  and the next stop blocked again.
+  The same change also repeated an already delivered “probably” reminder.
+  Releasing a retry whose turn boundary is missing protects the limit but can miss a fresh issue.
+  Reading farther back can recover the missing feedback at the cost of more I/O.
+- A new human turn with an announced next step blocked on its own.
+  Prepending an older forced continuation answered in prose caused that new stop to pass.
+  Adding a tool call in the new turn brought the block back.
+  The progress scan sees the old block across the human boundary.
+  Resetting it on new input prevents this suppression while retaining the no-progress release within a turn.
