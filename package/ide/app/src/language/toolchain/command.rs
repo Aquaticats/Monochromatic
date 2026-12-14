@@ -2,7 +2,7 @@
 //!  the command line that confines it like a server,
 //!  and a run that cannot outlast its time limit.
 //!
-//! The lookup runs the worktree's own `mpm-shadow` link,
+//! The lookup runs the worktree's own `chromapm` link,
 //!  and what a worktree links is project state:
 //!  it never runs on the bare host.
 //!  It runs in the sandbox the servers get,

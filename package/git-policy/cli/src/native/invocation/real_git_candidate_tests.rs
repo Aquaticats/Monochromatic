@@ -253,11 +253,11 @@ fn unusable_candidates_are_skipped() {
 }
 
 /// The record of a launcher of this wrapper,
-/// as `mpm-shadow` writes it,
+/// as `chromapm` writes it,
 /// for a tool id and a `real` path.
 fn record(tool_id: &str, real: &Path) -> String {
     return format!(
-        "{{\"toolId\":\"{tool_id}\",\"lockFile\":\"/nonexistent/toolchain.lock.json\",\"real\":\"{}\",\"scope\":\"repo\"}}",
+        "{{\"toolId\":\"{tool_id}\",\"lockFile\":\"/nonexistent/chromapm.lock.json\",\"real\":\"{}\",\"scope\":\"repo\"}}",
         real.display()
     );
 }

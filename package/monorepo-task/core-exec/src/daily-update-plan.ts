@@ -157,7 +157,7 @@ export function selects({
 /**
  Builds a mise task command.
 
- @param task - task name, for example `toolchain:update`
+ @param task - task name, for example `chromapm:update`
 
  @param timeoutMs - longest the task may run
 
@@ -165,7 +165,7 @@ export function selects({
 
  @example
  ```ts
- miseTask({ task: 'toolchain:update', timeoutMs: RESOLVE_TIMEOUT_MS, },);
+ miseTask({ task: 'chromapm:update', timeoutMs: RESOLVE_TIMEOUT_MS, },);
  ```
  */
 export function miseTask({
@@ -223,7 +223,7 @@ export function miseExec({
  The repository toolchain lock, the one tracked file the toolchain group changes.
  */
 const TOOLCHAIN_LOCK: PathSelector = {
-  exact: ['toolchain.lock.json',],
+  exact: ['chromapm.lock.json',],
   suffixes: [],
 };
 
@@ -283,13 +283,13 @@ const NO_FILES: PathSelector = {
 /**
  Builds the groups for a machine whose global toolchain lock sits at a path.
 
- @param globalLockPath - absolute path of the machine-global `toolchain.lock.json`
+ @param globalLockPath - absolute path of the machine-global `chromapm.lock.json`
 
  @returns the groups in the order they run
 
  @example
  ```ts
- const groups = dailyUpdateGroups({ globalLockPath: '/home/user/.config/monochromatic-dev/toolchain/toolchain.lock.json', },);
+ const groups = dailyUpdateGroups({ globalLockPath: '/home/user/.config/monochromatic-dev/toolchain/chromapm.lock.json', },);
  ```
  */
 export function dailyUpdateGroups({
@@ -304,7 +304,7 @@ export function dailyUpdateGroups({
       owns: {
         exact: [
           ...TOOLCHAIN_LOCK.exact,
-          'toolchain.plan.jsonc',
+          'chromapm.plan.jsonc',
         ],
         suffixes: [],
       },
@@ -314,11 +314,11 @@ export function dailyUpdateGroups({
           name: 'update and install the repository toolchain',
           commands: [
             miseTask({
-              task: 'toolchain:update',
+              task: 'chromapm:update',
               timeoutMs: RESOLVE_TIMEOUT_MS,
             },),
             miseTask({
-              task: 'toolchain:install',
+              task: 'chromapm:install',
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
           ],
@@ -337,11 +337,11 @@ export function dailyUpdateGroups({
           name: 'update and install the machine-global toolchain',
           commands: [
             miseTask({
-              task: 'toolchain:update:global',
+              task: 'chromapm:update:global',
               timeoutMs: RESOLVE_TIMEOUT_MS,
             },),
             miseTask({
-              task: 'toolchain:install:global',
+              task: 'chromapm:install:global',
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
           ],

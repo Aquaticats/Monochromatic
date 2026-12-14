@@ -1,12 +1,12 @@
 //! What:
 //!  The toolchain repair:
 //! when the launchers copied into a new worktree's `.cache/toolchain-launchers` still name another
-//!  checkout's `toolchain.lock.json`,
-//! rebuild the worktree's own links and launchers with `mpm-shadow install
+//!  checkout's `chromapm.lock.json`,
+//! rebuild the worktree's own links and launchers with `chromapm install
 //!  --frozen-lockfile`.
 //! Why:
-//!  mpm-shadow owns `toolchain.plan.jsonc`,
-//! `toolchain.lock.json` and the pinned tools.
+//!  chromapm owns `chromapm.plan.jsonc`,
+//! `chromapm.lock.json` and the pinned tools.
 //! Its exposed links and launcher records
 //!  hold absolute paths,
 //! so a copy would run the source checkout's tool versions and guard,
@@ -21,10 +21,10 @@
 //!  during the add"),
 //! knowing an add can then download and can retire tool copies another checkout still links.
 //! The summary
-//!  line mpm-shadow prints says what was installed.
+//!  line chromapm prints says what was installed.
 //! A failed install never fails the add:
 //! it prints the reason and
-//!  `mise run toolchain:install`.
+//!  `mise run chromapm:install`.
 //! A launcher record whose name the worktree's own lock declares nowhere is a copy of a layout an earlier release
 //!  had:
 //! no install rewrites it,
@@ -48,7 +48,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-/// The bytes of a `toolchain.lock.json` this repair reads, past which the lock is no lock it can read.
+/// The bytes of a `chromapm.lock.json` this repair reads, past which the lock is no lock it can read.
 ///  Measured on this repository on 2026-11-13: its lock is 63,625 bytes, so this bound is sixteen times it,
 /// and a lock that large would declare some three thousand tools.
 ///  A longer lock is refused rather than read,
@@ -61,7 +61,7 @@ const LONGEST_LOCK: u64 = SMALL_FILE_LIMIT;
 ///  which are the names an install may rewrite a record for,
 ///  or nothing when the lock cannot be read as one carrying names.
 /// Why:
-///   `mpm-shadow install` writes a launcher and its record for each bin the lock declares and touches nothing else,
+///   `chromapm install` writes a launcher and its record for each bin the lock declares and touches nothing else,
 ///  so a record for any other name is a copy of a layout an earlier release had and no install answers for it.
 ///   A lock this release cannot read leaves every record something an install answers,
 ///  which keeps the check as strict as it was before the names were read at all.
@@ -72,7 +72,7 @@ const LONGEST_LOCK: u64 = SMALL_FILE_LIMIT;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const declared = (destination) => { const lock = JSON.parse(readPlainFileThroughLinks(join(destination, 'toolchain.lock.json'), SMALL_FILE_LIMIT)); return new Set(Object.values(lock.tools).flatMap((tool) => tool.bins ?? [])); };
+/// const declared = (destination) => { const lock = JSON.parse(readPlainFileThroughLinks(join(destination, 'chromapm.lock.json'), SMALL_FILE_LIMIT)); return new Set(Object.values(lock.tools).flatMap((tool) => tool.bins ?? [])); };
 /// ```
 fn declared_launcher_names(destination: &Path) -> Option<HashSet<String>> {
     let bytes: Vec<u8> = read_plain_file_through_links(destination.join(LOCK_FILE).as_path(), LONGEST_LOCK).ok()?;
@@ -106,7 +106,7 @@ fn launcher_name(record: &Path) -> Option<String> {
 }
 
 /// What:
-///  This worktree's own `toolchain.lock.json`,
+///  This worktree's own `chromapm.lock.json`,
 ///  as its path is written and as the filesystem resolves it,
 ///  so a record that names either spelling of it is not a copy of another checkout's.
 /// Why:
@@ -116,7 +116,7 @@ fn launcher_name(record: &Path) -> Option<String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const own = (destination) => ({ own: join(destination, 'toolchain.lock.json'), real: realpath(destination) + '/toolchain.lock.json' });
+/// const own = (destination) => ({ own: join(destination, 'chromapm.lock.json'), real: realpath(destination) + '/chromapm.lock.json' });
 /// ```
 struct ThisWorktreesLock {
     /// The lock as a record spells it.
@@ -193,7 +193,7 @@ struct CopyOfAnEarlierLayout {
 ///  its device and inode, its size, and the moment it was written.
 /// Why:
 ///   A launcher a concurrent install writes is a new object under the same name
-///   (`mpm-shadow` places it with a rename),
+///   (`chromapm` places it with a rename),
 ///   so an object equal in all four is the one the pass classified and no other.
 ///
 /// In TS you'd write (pseudocode):
@@ -330,7 +330,7 @@ fn launchers_of(destination: &Path) -> Launchers {
 ///  A record that cannot be removed is said and left:
 ///  it is no install's work, so the relink neither fails nor waits on it.
 ///  The classification reads the lock and the directory once,
-///  and a person's `toolchain:update` and install can write a correct record and launcher for a name the lock
+///  and a person's `chromapm:update` and install can write a correct record and launcher for a name the lock
 ///  declares after that read,
 ///  so each record is taken aside only when it is the object this pass judged,
 ///  read again under that name,
@@ -346,7 +346,7 @@ fn launchers_of(destination: &Path) -> Launchers {
 /// for (const copy of copies) { const aside = takeAside(copy); if (!aside) continue; if (!stillACopy(destination, aside, copy.name)) { putBack(aside, copy.record); continue; } unlink(aside); if (identityOf(copy.launcher) === copy.launcherIdentity) unlink(copy.launcher); }
 /// ```
 fn remove_what_no_install_rewrites(destination: &Path, copies: &[CopyOfAnEarlierLayout]) {
-    // A control's own concurrent `toolchain:update` and install, run once as the removal begins: the window a
+    // A control's own concurrent `chromapm:update` and install, run once as the removal begins: the window a
     //  classification cannot see lies between its read and the removal, and a control has to stand in it to show what
     //  the pass does when something is written there. Taken out, so it runs once; only a control build has it.
     #[cfg(test)]
@@ -603,7 +603,7 @@ thread_local! {
     pub(crate) static KILLED_AFTER_THE_RECORD_IS_ASIDE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-/// Where mpm-shadow keeps the launchers and their records,
+/// Where chromapm keeps the launchers and their records,
 /// relative to a worktree.
 const LAUNCHERS: &str = ".cache/toolchain-launchers";
 
@@ -613,17 +613,17 @@ const RECORD_EXTENSION: &str = "launch";
 
 /// The lock file a launcher record names,
 /// relative to a worktree.
-const LOCK_FILE: &str = "toolchain.lock.json";
+const LOCK_FILE: &str = "chromapm.lock.json";
 
 /// The key of a launcher record that names the lock file.
 const LOCK_KEY: &str = "lockFile";
 
 /// The program that owns the toolchain,
 /// and where a worktree keeps a link to it.
-const PROGRAM: &str = "mpm-shadow";
+const PROGRAM: &str = "chromapm";
 
 /// Where the worktree's own link to the program sits when the search path does not provide one.
-const OWN_LINK: &str = ".cache/toolchain-bin/mpm-shadow";
+const OWN_LINK: &str = ".cache/toolchain-bin/chromapm";
 
 /// The variable that names the worktree whose toolchain a command acts on.
 const ROOT_VARIABLE: &str = "MONOCHROMATIC_WORKTREE_ROOT";
@@ -631,7 +631,7 @@ const ROOT_VARIABLE: &str = "MONOCHROMATIC_WORKTREE_ROOT";
 /// The command a person runs to finish the repair:
 /// the repository's own task,
 /// which runs the same installer.
-pub const MANUAL_COMMAND: &str = "mise run toolchain:install";
+pub const MANUAL_COMMAND: &str = "mise run chromapm:install";
 
 /// What:
 ///  The launcher records of a worktree that name a lock file other than the worktree's own.
@@ -700,7 +700,7 @@ fn lock_named_by_record(path: &Path) -> Option<PathBuf> {
 }
 
 /// What:
-///  The command that starts mpm-shadow with the worktree as the toolchain root.
+///  The command that starts chromapm with the worktree as the toolchain root.
 /// Why:
 ///   An inherited `MONOCHROMATIC_WORKTREE_ROOT` names the checkout the person works in,
 /// which is not the new worktree.
@@ -709,25 +709,25 @@ fn lock_named_by_record(path: &Path) -> Option<PathBuf> {
 /// ```ts
 /// function mpmCommand(destination: string, verb: string[]): ToolCommand;
 /// ```
-fn mpm_command(destination: &Path, arguments: &[&str], environment: &RepairEnvironment) -> ToolCommand {
+fn chromapm_command(destination: &Path, arguments: &[&str], environment: &RepairEnvironment) -> ToolCommand {
     let mut set: Vec<(OsString, OsString)> = vec![(OsString::from(ROOT_VARIABLE), destination.as_os_str().to_os_string())];
     set.extend(crate::package_repair_request::with_the_persons_path(environment));
     return ToolCommand { arguments: arguments.iter().map(OsString::from).collect(), directory: PathBuf::from(destination), set };
 }
 
 /// What:
-///  The part of mpm-shadow's last summary line that says what was installed,
+///  The part of chromapm's last summary line that says what was installed,
 /// such as `3 installed, 62 unchanged, 0 failed`.
 /// Why:
 ///   The person is told what an add installed,
-/// in mpm-shadow's own words.
+/// in chromapm's own words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function installSummary(stdout: string): string | undefined;
 /// ```
 fn install_summary(stdout: &[u8]) -> Option<String> {
-    const PREFIX: &str = "toolchain install: ";
+    const PREFIX: &str = "chromapm install: ";
     let text: String = String::from_utf8_lossy(stdout).into_owned();
     for line in text.lines().rev() {
         if let Some(rest) = line.strip_prefix(PREFIX)
@@ -753,7 +753,7 @@ fn install_summary(stdout: &[u8]) -> Option<String> {
 /// type Install = { program: string; command: ToolCommand; destination: string; limits: ToolLimits };
 /// ```
 struct Install {
-    /// The mpm-shadow the search path or the worktree's own link resolved.
+    /// The chromapm the search path or the worktree's own link resolved.
     program: PathBuf,
     /// What it is started with and where.
     command: ToolCommand,
@@ -780,7 +780,7 @@ enum ToolchainRepair {
     /// Every launcher record names this worktree,
     /// so no tool runs and nothing is reported.
     NothingToDo,
-    /// The worktree needs the install and the environment provides no mpm-shadow;
+    /// The worktree needs the install and the environment provides no chromapm;
     /// the finding names the command to run.
     NoProgram(Finding),
     /// The install to start.
@@ -893,7 +893,7 @@ fn prepare_install_on_a_caller_thread(destination: &Path, environment: &RepairEn
     let Some(program) = found_program else {
         return ToolchainRepair::NoProgram(missing_tool(Tool::Toolchain, PROGRAM, MANUAL_COMMAND));
     };
-    return ToolchainRepair::Install(Install { program, command: mpm_command(destination, &["install", "--frozen-lockfile"], environment), destination: PathBuf::from(destination), limits: environment.limits() });
+    return ToolchainRepair::Install(Install { program, command: chromapm_command(destination, &["install", "--frozen-lockfile"], environment), destination: PathBuf::from(destination), limits: environment.limits() });
 }
 
 /// What:
@@ -903,7 +903,7 @@ fn prepare_install_on_a_caller_thread(destination: &Path, environment: &RepairEn
 ///   The add no longer runs the install itself,
 /// so it asks this before it writes the record the service runs:
 /// a worktree whose launchers already name it leaves no work,
-/// and one whose mpm-shadow is missing gets the line that names the command.
+/// and one whose chromapm is missing gets the line that names the command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -916,7 +916,7 @@ pub(crate) enum ToolchainNeed {
     /// The install is needed and a program was found;
     /// running it is the commit service's work.
     Needed,
-    /// The install is needed and no mpm-shadow was found;
+    /// The install is needed and no chromapm was found;
     /// the finding names the command to run.
     NoProgram(Finding),
 }
@@ -984,8 +984,8 @@ async fn install_awaiting(work: &Install) -> ToolRun {
 fn install_finding(work: &Install, run: &ToolRun, remaining: Result<usize, BlockingJobError>) -> Option<Finding> {
     debug(TAG, format!("{}: install ended {:?} after {} ms", work.destination.display(), run.end, run.millis).as_str());
     let detail: String = match install_summary(run.stdout.as_slice()) {
-        Some(summary) => format!("mpm-shadow rebuilt the toolchain links ({summary})"),
-        None => String::from("mpm-shadow rebuilt the toolchain links"),
+        Some(summary) => format!("chromapm rebuilt the toolchain links ({summary})"),
+        None => String::from("chromapm rebuilt the toolchain links"),
     };
     let finding: Finding = finding_from(Tool::Toolchain, run, detail.as_str(), MANUAL_COMMAND);
     if !matches!(finding.outcome, Outcome::Repaired { .. }) {

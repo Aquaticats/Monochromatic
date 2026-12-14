@@ -59,7 +59,7 @@ const base = await ensureTestBase({ limits: defaultContainerLimits });
 /** Seconds the target runs; a smoke bound, never a campaign. */
 const seconds = 30;
 /** The repository's toolchain lock, which names the nightly the image installs. */
-const toolchainLock = JSON.parse(readFileSync(join(repository, 'toolchain.lock.json'), 'utf8'));
+const toolchainLock = JSON.parse(readFileSync(join(repository, 'chromapm.lock.json'), 'utf8'));
 /** The nightly the lock pins, for example `nightly-2026-11-16`. */
 const nightly = toolchainLock.tools.rust.version;
 /** The date part of the nightly, the directory `static.rust-lang.org` publishes it under. */
@@ -97,7 +97,7 @@ const containerfile = [
   "# cargo-fuzz is pacman's cargo-fuzz in this image's repositories.",
   'RUN ["pacman", "--disable-sandbox", "--sync", "--refresh", "--noconfirm", "--needed", "cargo-fuzz"]',
   '# The nightly toolchain is the compiler the instrumented build needs. Its',
-  '# date and name come from toolchain.lock.json, and it is the published',
+  '# date and name come from chromapm.lock.json, and it is the published',
   '# nightly archive, unpacked here rather than mounted from the host and',
   '# never built from source; rustup would conflict with the image\'s pacman rust.',
   '# The published .sha256 is fetched beside it and checked, so a truncated or',

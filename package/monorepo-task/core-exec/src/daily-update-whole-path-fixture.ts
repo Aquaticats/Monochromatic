@@ -1,7 +1,7 @@
 /**
  A disposable repository, a recording stand-in for `gh`, and the real daily update run over them.
 
- The update's own commands (`toolchain:update`, `cargo-shadow update` and the rest) are replaced by small scripts that
+ The update's own commands (`chromapm:update`, `cargo-shadow update` and the rest) are replaced by small scripts that
  move a lock the way the real ones do, and two crates and one TypeScript package are checked through real `mise` tasks.
  Everything else is real: `mise`, `git`, the process groups, the run lock, the pending file and the `gh` call path.
  The repository has no remote and the stand-in `gh` is first on `PATH`, so no real issue can be opened.
@@ -247,7 +247,7 @@ export async function runWholePath({
   const globalLock = join(
     base,
     'global',
-    'toolchain.lock.json',
+    'chromapm.lock.json',
   );
   /**
    The recording notification bus: the recorder runs the update on a private session bus and logs what it sent.
