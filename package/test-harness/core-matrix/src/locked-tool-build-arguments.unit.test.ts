@@ -1,5 +1,6 @@
 /**
- Tests for reading the build arguments of a locked tool from `toolchain.lock.json`.
+ Tests for reading the build arguments of a locked tool from a `chromapm.lock.json`, and from the `toolchain.lock.json`
+ an install older than the rename left.
  Lock files are written into disposable directories, so no test reads the repository's own lock.
 
  @module
@@ -21,7 +22,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
-  LOCK_FILE_NAME,
+  LOCK_FILE_NAMES,
   LockedToolBuildArgumentsError,
   lockedToolBuildArgumentsFromText,
   readLockedToolBuildArguments,
@@ -64,6 +65,12 @@ const FIXTURE_ZIG_SHA256 = 'fixture-sha256';
 const FIXTURE_CARGO_ABOUT_VERSION = '1.2.3';
 
 /**
+ Version the fixture lock records for `cargo-about` under the file name an install older than the rename left, so a
+ read of the two names can say which one answered.
+ */
+const FIXTURE_OLDER_CARGO_ABOUT_VERSION = '0.0.1';
+
+/**
  Lock text with a Zig archive for one platform and a `cargo-about` version.
  */
 const FIXTURE_LOCK = JSON.stringify({
@@ -73,6 +80,15 @@ const FIXTURE_LOCK = JSON.stringify({
       artifacts: { [FIXTURE_PLATFORM]: { url: FIXTURE_ZIG_URL, sha256: FIXTURE_ZIG_SHA256, }, },
     },
     'cargo:cargo-about': { version: FIXTURE_CARGO_ABOUT_VERSION, artifacts: {}, },
+  },
+},);
+
+/**
+ The same lock under the older file name, with another `cargo-about` version.
+ */
+const FIXTURE_OLDER_LOCK = JSON.stringify({
+  tools: {
+    'cargo:cargo-about': { version: FIXTURE_OLDER_CARGO_ABOUT_VERSION, artifacts: {}, },
   },
 },);
 
@@ -180,10 +196,10 @@ await describe({
       name: readLockedToolBuildArguments.name,
       children: [
         it({
-          name: 'finds the lock in an ancestor directory',
+          name: 'finds the lock under the current file name in an ancestor directory',
           fn: async () => {
             await using directory = await createScratchDirectory();
-            await writeFile(join(directory.path, LOCK_FILE_NAME,), FIXTURE_LOCK,);
+            await writeFile(join(directory.path, LOCK_FILE_NAMES[0],), FIXTURE_LOCK,);
             /**
              Directory two levels below the lock.
              */
@@ -197,15 +213,74 @@ await describe({
           },
         },),
         it({
-          name: 'reports a lock without the tool instead of looking further up',
+          name: 'finds the lock under the file name an install older than the rename left',
           fn: async () => {
             await using directory = await createScratchDirectory();
-            await writeFile(join(directory.path, LOCK_FILE_NAME,), '{"tools":{}}',);
-            await expect(readLockedToolBuildArguments({
+            await writeFile(join(directory.path, LOCK_FILE_NAMES[1],), FIXTURE_LOCK,);
+            expect(await readLockedToolBuildArguments({
               startDirectory: directory.path,
               tool: 'zig',
               hostArchitecture: FIXTURE_HOST_ARCHITECTURE,
-            },),).rejects.toThrow(LockedToolBuildArgumentsError,);
+            },),).toEqual([`ZIG_ARCHIVE_URL=${FIXTURE_ZIG_URL}`, `ZIG_ARCHIVE_SHA256=${FIXTURE_ZIG_SHA256}`,],);
+          },
+        },),
+        it({
+          name: 'answers from the current file name when a directory holds both names',
+          fn: async () => {
+            await using directory = await createScratchDirectory();
+            await writeFile(join(directory.path, LOCK_FILE_NAMES[0],), FIXTURE_LOCK,);
+            await writeFile(join(directory.path, LOCK_FILE_NAMES[1],), FIXTURE_OLDER_LOCK,);
+            expect(await readLockedToolBuildArguments({
+              startDirectory: directory.path,
+              tool: 'cargo-about',
+              hostArchitecture: FIXTURE_HOST_ARCHITECTURE_WITHOUT_PLATFORM,
+            },),).toEqual([`CARGO_ABOUT_VERSION=${FIXTURE_CARGO_ABOUT_VERSION}`,],);
+          },
+        },),
+        it({
+          name: 'reports a lock without the tool instead of looking further up',
+          fn: async () => {
+            await using directory = await createScratchDirectory();
+            await writeFile(join(directory.path, LOCK_FILE_NAMES[0],), '{"tools":{}}',);
+            await expect(readLockedToolBuildArguments({
+              startDirectory: directory.path,
+              tool: 'cargo-about',
+              hostArchitecture: FIXTURE_HOST_ARCHITECTURE_WITHOUT_PLATFORM,
+            },),).rejects.toBeInstanceOf(LockedToolBuildArgumentsError,);
+          },
+        },),
+        it({
+          name: 'names the file it read when that lock is not JSON',
+          fn: async () => {
+            await using directory = await createScratchDirectory();
+            await writeFile(join(directory.path, LOCK_FILE_NAMES[1],), '{',);
+            /**
+             The refusal the older file answers with, which names that file rather than the current name.
+             */
+            const refusal = readLockedToolBuildArguments({
+              startDirectory: directory.path,
+              tool: 'cargo-about',
+              hostArchitecture: FIXTURE_HOST_ARCHITECTURE_WITHOUT_PLATFORM,
+            },);
+            await expect(refusal,).rejects.toBeInstanceOf(LockedToolBuildArgumentsError,);
+            await expect(refusal,).rejects.toThrow(LOCK_FILE_NAMES[1],);
+          },
+        },),
+        it({
+          name: 'reports no lock above the directory, naming both file names',
+          fn: async () => {
+            await using directory = await createScratchDirectory();
+            /**
+             The refusal a directory holding neither name answers with.
+             */
+            const refusal = readLockedToolBuildArguments({
+              startDirectory: directory.path,
+              tool: 'cargo-about',
+              hostArchitecture: FIXTURE_HOST_ARCHITECTURE_WITHOUT_PLATFORM,
+            },);
+            await expect(refusal,).rejects.toBeInstanceOf(LockedToolBuildArgumentsError,);
+            await expect(refusal,).rejects.toThrow(LOCK_FILE_NAMES[0],);
+            await expect(refusal,).rejects.toThrow(LOCK_FILE_NAMES[1],);
           },
         },),
       ],

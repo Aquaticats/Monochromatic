@@ -113,21 +113,30 @@ export {
 export type { CachyosImageCliResult, } from './cachyos-image-cli.ts';
 
 /**
- The Rust toolchain `toolchain.lock.json` records, for container builds that install Rust themselves.
+ The file names a `chromapm` lock is read under, the current name first and the one an install older than the rename
+ left second, with the read that tries them in that order.
+ */
+export {
+  LOCK_FILE_NAMES,
+  NO_LOCK_IN_DIRECTORY,
+  readLockIn,
+} from './reading-the-lock-file.ts';
+export type { LockInDirectory, } from './reading-the-lock-file.ts';
+
+/**
+ The Rust toolchain `chromapm.lock.json` records, for container builds that install Rust themselves.
  */
 export {
   LockedRustToolchainError,
   lockedRustToolchainFromText,
   readLockedRustToolchain,
   RUST_TOOLCHAIN_BUILD_ARGUMENT_NAME,
-  TOOLCHAIN_LOCK_FILE_NAME,
 } from './locked-rust-toolchain.ts';
 
 /**
  Build arguments that hand the lock row of Zig or `cargo-about` to a container build that installs the tool itself.
  */
 export {
-  LOCK_FILE_NAME,
   LOCKED_BUILD_ARGUMENT_TOOLS,
   LockedToolBuildArgumentsError,
   lockedToolBuildArgumentsFromText,

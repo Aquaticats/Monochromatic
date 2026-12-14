@@ -58,6 +58,7 @@ run = [
   "node src/discover.unit.test.ts",
   "node src/locked-rust-toolchain.unit.test.ts",
   "node src/locked-tool-build-arguments.unit.test.ts",
+  "node src/reading-the-lock-file.unit.test.ts",
   "node src/container-image-rebuild-on-changed-inputs.unit.test.ts",
   "node src/function-return-type-annotations.unit.test.ts",
   "node src/raw-console-in-library-sources.unit.test.ts",

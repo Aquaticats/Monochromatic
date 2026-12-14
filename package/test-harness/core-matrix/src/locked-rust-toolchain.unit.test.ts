@@ -1,5 +1,6 @@
 /**
- Tests for reading the locked Rust toolchain from `toolchain.lock.json`.
+ Tests for reading the locked Rust toolchain from a `chromapm.lock.json`, and from the `toolchain.lock.json` an install
+ older than the rename left.
  Lock files are written into disposable directories, so no test reads the repository's own lock.
 
  @module
@@ -21,21 +22,32 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  LOCK_FILE_NAMES,
   LockedRustToolchainError,
   lockedRustToolchainFromText,
   readLockedRustToolchain,
-  TOOLCHAIN_LOCK_FILE_NAME,
 } from '../dist/final/node/index.mjs';
 
 /**
- Toolchain name the fixture locks carry.
+ Toolchain name the fixture locks carry under the current file name.
  */
 const FIXTURE_TOOLCHAIN = 'nightly-2000-01-02';
+
+/**
+ Toolchain name the fixture lock carries under the file name an install older than the rename left, so a read of the two
+ names can say which one answered.
+ */
+const FIXTURE_OLDER_TOOLCHAIN = 'nightly-1999-01-01';
 
 /**
  Lock text with a Rust entry.
  */
 const FIXTURE_LOCK = JSON.stringify({ tools: { rust: { version: FIXTURE_TOOLCHAIN, }, }, },);
+
+/**
+ Lock text with a Rust entry of the older file name.
+ */
+const FIXTURE_OLDER_LOCK = JSON.stringify({ tools: { rust: { version: FIXTURE_OLDER_TOOLCHAIN, }, }, },);
 
 /**
  Creates a disposable directory that is removed when the `await using` binding ends.
@@ -89,10 +101,10 @@ await describe({
       name: readLockedRustToolchain.name,
       children: [
         it({
-          name: 'finds the lock in an ancestor directory',
+          name: 'finds the lock under the current file name in an ancestor directory',
           fn: async () => {
             await using directory = await createScratchDirectory();
-            await writeFile(join(directory.path, TOOLCHAIN_LOCK_FILE_NAME,), FIXTURE_LOCK,);
+            await writeFile(join(directory.path, LOCK_FILE_NAMES[0],), FIXTURE_LOCK,);
             /**
              Directory two levels below the lock.
              */
@@ -102,11 +114,56 @@ await describe({
           },
         },),
         it({
+          name: 'finds the lock under the file name an install older than the rename left',
+          fn: async () => {
+            await using directory = await createScratchDirectory();
+            await writeFile(join(directory.path, LOCK_FILE_NAMES[1],), FIXTURE_OLDER_LOCK,);
+            expect(await readLockedRustToolchain(directory.path,),).toBe(FIXTURE_OLDER_TOOLCHAIN,);
+          },
+        },),
+        it({
+          name: 'answers from the current file name when a directory holds both names',
+          fn: async () => {
+            await using directory = await createScratchDirectory();
+            await writeFile(join(directory.path, LOCK_FILE_NAMES[0],), FIXTURE_LOCK,);
+            await writeFile(join(directory.path, LOCK_FILE_NAMES[1],), FIXTURE_OLDER_LOCK,);
+            expect(await readLockedRustToolchain(directory.path,),).toBe(FIXTURE_TOOLCHAIN,);
+          },
+        },),
+        it({
           name: 'reports a lock without a rust entry instead of looking further up',
           fn: async () => {
             await using directory = await createScratchDirectory();
-            await writeFile(join(directory.path, TOOLCHAIN_LOCK_FILE_NAME,), '{"tools":{}}',);
-            await expect(readLockedRustToolchain(directory.path,),).rejects.toThrow(LockedRustToolchainError,);
+            await writeFile(join(directory.path, LOCK_FILE_NAMES[0],), '{"tools":{}}',);
+            await expect(readLockedRustToolchain(directory.path,),)
+              .rejects
+              .toBeInstanceOf(LockedRustToolchainError,);
+          },
+        },),
+        it({
+          name: 'names the file it read when that lock is not JSON',
+          fn: async () => {
+            await using directory = await createScratchDirectory();
+            await writeFile(join(directory.path, LOCK_FILE_NAMES[1],), '{',);
+            /**
+             The refusal the older file answers with, which names that file rather than the current name.
+             */
+            const refusal = readLockedRustToolchain(directory.path,);
+            await expect(refusal,).rejects.toBeInstanceOf(LockedRustToolchainError,);
+            await expect(refusal,).rejects.toThrow(LOCK_FILE_NAMES[1],);
+          },
+        },),
+        it({
+          name: 'reports no lock above the directory, naming both file names',
+          fn: async () => {
+            await using directory = await createScratchDirectory();
+            /**
+             The refusal a directory holding neither name answers with.
+             */
+            const refusal = readLockedRustToolchain(directory.path,);
+            await expect(refusal,).rejects.toBeInstanceOf(LockedRustToolchainError,);
+            await expect(refusal,).rejects.toThrow(LOCK_FILE_NAMES[0],);
+            await expect(refusal,).rejects.toThrow(LOCK_FILE_NAMES[1],);
           },
         },),
       ],
