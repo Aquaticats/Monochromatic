@@ -81,6 +81,8 @@ fn declare(
     link: Option<PostinstallLink>,
 ) {
     linked_tool(rig).declaration.options.postinstall = link.map(Postinstall::Link);
+    fs::write(&rig.scope.lock_file, super::lock::render_lock(&rig.lock))
+        .expect("publish the changed lock before the next install");
 }
 
 /// One postinstall pass over every tool of the rig's lock.
@@ -434,6 +436,12 @@ fn a_link_the_global_scope_made_in_the_users_bin_directory_is_still_retired() {
         .declaration
         .options
         .postinstall = None;
+    let mut published = rig.lock.clone();
+    published.tools.clone_from(&tools);
+    fs::create_dir_all(global.lock_file.parent().expect("the account lock has a directory"))
+        .expect("create the account configuration directory");
+    fs::write(&global.lock_file, super::lock::render_lock(&published))
+        .expect("publish the account lock without the alias");
     let dropped: Vec<&LockedTool> = tools.iter().collect();
     let notices = sync_postinstall_links(&global_context(&rig, &global, &tools), &dropped)
         .expect("the second pass succeeds");

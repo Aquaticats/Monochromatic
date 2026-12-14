@@ -26,8 +26,11 @@
 
 /// Imports the two collections the answers are held in.
 use std::collections::BTreeSet;
-/// Imports `PathBuf` from `std::path`.
-use std::path::PathBuf;
+/// The candidate is borrowed and the lock's declared paths are owned.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Imports the record read that is bounded.
 use super::super::a_record_read_with_a_bound::the_text;
@@ -91,7 +94,7 @@ pub(super) fn names_the_rows_declare(tools: &[LockedTool]) -> BTreeSet<String> {
 /// ```ts
 /// export function thePathsItLinks(scope: Scope, tools: LockedTool[]): Set<string>
 /// ```
-pub(super) fn the_paths_it_links(
+pub(in super::super) fn the_paths_it_links(
     ctx: &Context,
     tools: &[LockedTool],
 ) -> BTreeSet<PathBuf> {
@@ -131,6 +134,32 @@ fn the_lock_on_disk(ctx: &Context) -> Result<Lock, String> {
         Ok(parsed) => Ok(parsed.lock),
         Err(error) => Err(error.text()),
     };
+}
+
+/// What:
+/// Whether the latest lock claims the link by path or protects the name it serves.
+/// Why:
+/// The record tracks aliases by path.
+/// The farm and the launcher sweep also know the name they must keep.
+/// Read only for a candidate that passed the cheaper checks on the original plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function theLockKeepsLink(ctx: Context, path: string, name?: string): boolean
+/// ```
+pub(in super::super) fn the_lock_keeps_link(
+    ctx: &Context,
+    path: &Path,
+    name: Option<&str>,
+) -> Result<bool, String> {
+    // One read gives both decisions the same view of a lock another install can replace.
+    let lock: Lock = the_lock_on_disk(ctx)?;
+    if let Some(name) = name
+        && names_the_rows_declare(&lock.tools).contains(name)
+    {
+        return Ok(true);
+    }
+    return Ok(the_paths_it_links(ctx, &lock.tools).contains(path));
 }
 
 /// What:

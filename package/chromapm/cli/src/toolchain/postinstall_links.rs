@@ -56,14 +56,15 @@ use super::error::ToolchainError;
 /// Imports what this module uses from `super::exposure`.
 use super::exposure::{
     MadeLink,
-    link_directory,
     make_postinstall_links,
 };
-/// Imports `LockedTool` and `Postinstall` from `super::model`.
-use super::model::{
-    LockedTool,
-    Postinstall,
+/// Use the same alias paths as the launcher sweep when reading either lock.
+use super::links_and_launchers::the_lock_as_it_stands_on_disk::{
+    the_lock_keeps_link,
+    the_paths_it_links,
 };
+/// Imports `LockedTool` from `super::model`.
+use super::model::LockedTool;
 /// Imports `write_atomically` from `super::publish`.
 use super::publish::write_atomically;
 /// Imports `ScopeKind` from `super::scope`.
@@ -217,18 +218,6 @@ fn render_record(links: &BTreeMap<PathBuf, PathBuf>) -> Result<String, Toolchain
     };
 }
 
-/// The full path of every postinstall link any locked tool declares,
-/// whatever its operating system.
-pub(crate) fn declared_link_paths(ctx: &Context) -> BTreeSet<PathBuf> {
-    let mut declared: BTreeSet<PathBuf> = BTreeSet::new();
-    for tool in ctx.tools {
-        if let Some(Postinstall::Link(link)) = &tool.declaration.options.postinstall {
-            declared.insert(link_directory(ctx.scope, &link.link_dir).join(&link.link_name));
-        }
-    }
-    return declared;
-}
-
 /// The path with symbolic links resolved when it exists,
 /// otherwise as given.
 pub(crate) fn resolved(path: &Path) -> PathBuf {
@@ -360,7 +349,7 @@ fn reconcile(
     // reachedTheInstantAfterTheRecordWasRead();
     // ```
     reached_the_instant_after_the_record_was_read();
-    let declared: BTreeSet<PathBuf> = declared_link_paths(ctx);
+    let declared: BTreeSet<PathBuf> = the_paths_it_links(ctx, ctx.tools);
     let mut kept: BTreeMap<PathBuf, PathBuf> = BTreeMap::new();
     for (path, target) in &recorded {
         if declared.contains(path) {
@@ -372,17 +361,29 @@ fn reconcile(
         }
         match inspect(path, target) {
             Held::Nothing => {}
-            Held::OwnLink => match fs::remove_file(path) {
-                Ok(()) => notices.retired.push(format!(
-                    "retired the postinstall link {} (it pointed at {}) because the lock no longer declares it",
-                    shown_in_a_sentence(path),
-                    shown_in_a_sentence(target)
-                )),
-                Err(error) => {
-                    notices.warnings.push(format!("cannot remove the stale postinstall link {}: {error}", shown_in_a_sentence(path)));
-                    kept.insert(path.clone(), target.clone());
+            Held::OwnLink => {
+                // The launcher may still serve a different alias. Only this path
+                // decides whether the recorded link itself remains in the plan.
+                match the_lock_keeps_link(ctx, path, None) {
+                    Ok(false) => match fs::remove_file(path) {
+                        Ok(()) => {
+                            notices.retired.push(format!(
+                                "retired the postinstall link {} (it pointed at {}) because the lock no longer declares it",
+                                shown_in_a_sentence(path),
+                                shown_in_a_sentence(target)
+                            ));
+                            continue;
+                        }
+                        Err(error) => notices.warnings.push(format!(
+                            "cannot remove the stale postinstall link {}: {error}",
+                            shown_in_a_sentence(path)
+                        )),
+                    },
+                    Ok(true) => {}
+                    Err(why) => notices.warnings.push(why),
                 }
-            },
+                kept.insert(path.clone(), target.clone());
+            }
             Held::Foreign(why) => notices.warnings.push(format!(
                 "left {} alone: the lock no longer declares a postinstall link there, but {why}, so chromapm did not make what is there now; \
                  remove it yourself if it is stale",

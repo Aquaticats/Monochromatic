@@ -58,7 +58,10 @@ use super::super::context::Context;
 /// Imports the link directory a row's postinstall link stands in.
 use super::super::exposure::link_directory;
 /// Imports the paths the lock's rows link.
-use super::super::links_and_launchers::the_lock_as_it_stands_on_disk::the_paths_it_links;
+use super::super::links_and_launchers::the_lock_as_it_stands_on_disk::{
+    the_lock_keeps_link,
+    the_paths_it_links,
+};
 /// Imports `Postinstall` from `super::super::model`.
 use super::super::model::Postinstall;
 /// Imports what the record read answered.
@@ -245,6 +248,20 @@ pub(super) fn remove_the_links_that_reach_an_undeclared_launcher(
                 continue;
             }
             let target: PathBuf = fs::read_link(&path).unwrap_or_default();
+            // A link the latest lock declares still needs its launcher and record.
+            // A failed read gives no reason to discard any of the three.
+            match the_lock_keeps_link(ctx, &path, Some(&name)) {
+                Ok(false) => {}
+                Ok(true) => {
+                    swept.kept.insert(name);
+                    continue;
+                }
+                Err(why) => {
+                    swept.kept.insert(name);
+                    swept.warnings.push(why);
+                    continue;
+                }
+            }
             match fs::remove_file(&path) {
                 Ok(()) => swept.retired.push(format!(
                     "retired the postinstall link {} (it pointed at the launcher {}, and the lock declares neither)",
