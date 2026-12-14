@@ -35,7 +35,7 @@ use super::the_unit_grammar_a_path_goes_into::{
 /// The manager counts successes as starts as well,
 /// so a burst of installs would stop the watch at the unit's limit without this line,
 /// and a pass that fails with its marker still there never reaches it and keeps the limit that ends the watch.
-/// It stands here because the recognizer of an earlier release's file compares that file's tail with it.
+/// The action applies to this service alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -54,11 +54,7 @@ pub const THE_LINE_A_SUCCESSFUL_PASS_APPENDS: &str =
 /// Both names differ only in that suffix,
 /// and the store's word is what makes one store's pair stand apart from the other's,
 /// so the name is built in one place and read by every sentence that tells a person which unit to ask about.
-/// `program` is a parameter rather than the constant below,
-/// because two names are in use at once:
-/// the one this build writes,
-/// and the one an earlier release of this program wrote at files that stay on a person's
-/// disk until this build retires them.
+/// Both units share this executable name and use distinct suffixes.
 /// `String` is owned rather than borrowed `&str`,
 /// because the name is built at run time from the store's word.
 ///
@@ -182,9 +178,7 @@ pub fn path_unit_text(marker: &Path) -> Result<String, ToolchainError> {
     // const written = asASingleValue(marker)
     // ```
     let written: String = as_a_single_value(marker)?;
-    // What: the whole text, built from the value as this setting spells it.
-    // Why: one function builds the text from that value, so the reader that tells an earlier release's file from a
-    //  person's compares against this writer's own lines rather than a second copy of them.
+    // The unit text receives the setting after escaping the marker path.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -196,10 +190,7 @@ pub fn path_unit_text(marker: &Path) -> Result<String, ToolchainError> {
 /// What:
 /// `pub fn path_unit_text_from_its_setting(written_marker: &str) -> String` builds the path unit's whole text from the
 /// `PathExists=` value as a file spells it.
-/// Why:
-/// The writer here and the reader of an earlier release's file need one text and not two,
-/// and the value is taken already written so that a text an older release made with a different escaping reads back
-/// byte for byte.
+/// The setting is already escaped for systemd.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -295,15 +286,14 @@ pub fn service_unit_text(
     // ```
     let written_program: String = as_a_command_word(program)?;
     // What: the `ExecStart=` line's value, which is the program's own word and the pass's arguments.
-    // Why: the reader of an earlier release's file compares against this text, so both ends of the line stand here.
+    // The service starts the installed executable directly.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const commandLine = `${writtenProgram} ${arguments}`
     // ```
     let written_command_line: String = format!("{written_program} {arguments}");
-    // What: keep the earlier service's exact bytes through the cleanup command.
-    // Why: retirement recognizes that historical text at the name without a store word.
+    // Keep the success action immediately after the store's cleanup command.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -370,15 +360,9 @@ fn the_working_directory_line(written: Option<&str>) -> String {
 
 /// What:
 /// `pub fn service_unit_text_from_its_settings(written_working_directory: Option<&str>, written_command_line: &str)
-/// -> String` builds the earlier service's text through the end of its cleanup command,
-/// with no `WorkingDirectory=` line when the scope has no folder to start in.
-/// Why:
-/// The writer and reader share the lines that precede the success action,
-/// and both values are taken already written so that a text an older release made with a different escaping reads
-/// back byte for byte
-/// (`None` is the sibling of `Some(&str)` here,
-/// and it means the file carries no such line,
-/// which is the machine-wide pair's shape).
+/// -> String` renders the service through its cleanup command.
+/// Omit `WorkingDirectory=` for the account-wide service.
+/// The caller supplies quoted settings and appends the success action.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -410,8 +394,7 @@ pub fn service_unit_text_from_its_settings(
          Type=oneshot\n\
          {working_directory}\
          ExecStart={command_line}\n",
-        // What: the program's path as the command line reads one word, from the module that owns that grammar, or the
-        //  word a file already holds.
+        // Use the command word quoted for ExecStart.
         // Why: systemd reads this file and starts that path, so it is written by the command line's own rules.
         //
         // In TS you'd write (pseudocode):

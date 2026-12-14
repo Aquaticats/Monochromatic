@@ -548,7 +548,7 @@ pub fn repo_scope(
         state_dir,
         plan_file: root.join(PLAN_FILE_NAME),
         lock_file: root.join(LOCK_FILE_NAME),
-        // The lock inode is shared with older installs that update the same links.
+        // All writers for this scope serialize updates to its links on this inode.
         guard_file: root.join(".cache").join("chromapm.guard"),
         exposure_dir: root.join(".cache").join("toolchain-bin"),
         exposure_dir_relative: EXPOSURE_DIR_RELATIVE.to_string(),
@@ -597,7 +597,7 @@ pub fn global_scope(env: &EnvMap) -> Result<Scope, ToolchainError> {
         state_dir,
         plan_file: config_dir.join(PLAN_FILE_NAME),
         lock_file: config_dir.join(LOCK_FILE_NAME),
-        // The lock inode is shared with older installs that update the same links.
+        // All writers for this scope serialize updates to its links on this inode.
         guard_file: config_dir.join(".chromapm.guard"),
         exposure_dir: toolchain_root.join("exposure"),
         exposure_dir_relative: "exposure".to_string(),
