@@ -1314,6 +1314,9 @@ fn rig_holding_the_programs_of(component_names: &[String]) -> Rig {
     // rig.lock.tools = [row];
     // ```
     rig.lock.tools = vec![row];
+    // The sample includes rustup. The repository's Rust row has dropped that bin.
+    fs::write(&rig.scope.lock_file, render_lock(&rig.lock))
+        .expect("publish the repository's Rust row");
     // What:
     // `rig` is the tail expression, so the caller keeps the scope and both fakes alive.
     // Why:

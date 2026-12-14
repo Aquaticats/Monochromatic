@@ -133,6 +133,9 @@ const ANOTHER_PROCESS_NAMESPACE: u64 = 1;
 fn a_rig_with_no_tools() -> Rig {
     let mut rig: Rig = Rig::new();
     rig.lock.tools.clear();
+    // This scope has published the empty lock. The sample still declares chromapm.
+    std::fs::write(&rig.scope.lock_file, super::lock::render_lock(&rig.lock))
+        .expect("publish the empty lock");
     return rig;
 }
 

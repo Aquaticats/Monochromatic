@@ -154,8 +154,8 @@ pub(in super::super) fn the_lock_keeps_link(
 ) -> Result<bool, String> {
     // One read gives both decisions the same view of a lock another install can replace.
     let lock: Lock = the_lock_on_disk(ctx)?;
-    if let Some(name) = name
-        && names_the_rows_declare(&lock.tools).contains(name)
+    if let Some(command) = name
+        && names_the_rows_declare(&lock.tools).contains(command)
     {
         return Ok(true);
     }
