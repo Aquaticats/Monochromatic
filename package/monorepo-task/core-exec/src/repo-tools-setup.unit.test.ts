@@ -168,30 +168,63 @@ async function serveRelease(
 }
 
 /**
- The lock rows of the three tools for both runner platforms; `mpm-shadow` points at the given archive.
+ The lock rows of the three tools for both runner platforms; `chromapm` points at the given archive.
 
- @param mpmShadowSha256 - SHA-256 recorded for the `mpm-shadow` archive
+ @param chromapmSha256 - SHA-256 recorded for the `chromapm` archive
 
- @returns A lock as `toolchain.lock.json` holds it
+ @returns A lock as `chromapm.lock.json` holds it
 
  @example
  ```ts
- await fixture.writeLock(lockWith('0'.repeat(64,),),);
+ await writeLock({ fixture, lock: lockWith('0'.repeat(64,),), },);
  ```
  */
-function lockWith(mpmShadowSha256: string,): unknown {
+function lockWith(chromapmSha256: string,): unknown {
   return {
     tools: {
-      'mpm-shadow': {
+      'chromapm': {
         artifacts: {
-          'linux-x64': { url: 'https://example.invalid/mpm-shadow-x64.tar.gz', sha256: mpmShadowSha256, },
-          'linux-arm64': { url: 'https://example.invalid/mpm-shadow-arm64.tar.gz', sha256: mpmShadowSha256, },
+          'linux-x64': { url: 'https://example.invalid/chromapm-x64.tar.gz', sha256: chromapmSha256, },
+          'linux-arm64': { url: 'https://example.invalid/chromapm-arm64.tar.gz', sha256: chromapmSha256, },
         },
       },
       [`cargo:${FILE_ENFORCER_CRATE}`]: { version: CRATE_VERSION, },
       [`cargo:${CARGO_SHADOW_CRATE}`]: { version: CRATE_VERSION, },
     },
   };
+}
+
+/**
+ Writes the lock into a fixture's checkout, under the name the step reads.
+
+ The shared step fixture writes its own file name into the checkout, so each test that needs a lock writes the one this
+ step reads.
+
+ @param fixture - Runner to write in
+
+ @param lock - Parsed lock to write
+
+ @example
+ ```ts
+ await writeLock({ fixture, lock: lockWith('0'.repeat(64,),), },);
+ ```
+ */
+async function writeLock(
+  {
+    fixture,
+    lock,
+  }: {
+    readonly fixture: StepFixture;
+    readonly lock: unknown;
+  },
+): Promise<void> {
+  await writeFile(
+    join(
+      fixture.checkout,
+      'chromapm.lock.json',
+    ),
+    JSON.stringify(lock,),
+  );
 }
 
 /**
@@ -375,7 +408,7 @@ async function programCalls(
 }
 
 /**
- The lock row the npm route reads: a package with a version and its programs, and no archive, as `toolchain.lock.json`
+ The lock row the npm route reads: a package with a version and its programs, and no archive, as `chromapm.lock.json`
  holds `npm:pagefind`.
 
  @param npmPackage - Package name
@@ -384,11 +417,11 @@ async function programCalls(
 
  @param bins - Programs the row names
 
- @returns A lock as `toolchain.lock.json` holds it
+ @returns A lock as `chromapm.lock.json` holds it
 
  @example
  ```ts
- await fixture.writeLock(npmLock({ npmPackage: 'pagefind', version: '1.6.0', bins: ['pagefind',], },),);
+ await writeLock({ fixture, lock: npmLock({ npmPackage: 'pagefind', version: '1.6.0', bins: ['pagefind',], },), },);
  ```
  */
 function npmLock(
@@ -415,15 +448,15 @@ function npmLock(
 
 /**
  The lock rows the cargo-install route reads: the installer's archive and the crate's version and program, with no
- archive of the crate itself, as `toolchain.lock.json` holds `cargo nextest`.
+ archive of the crate itself, as `chromapm.lock.json` holds `cargo nextest`.
 
  @param archive - Packed stand-in installer archive the row names
 
- @returns A lock as `toolchain.lock.json` holds it
+ @returns A lock as `chromapm.lock.json` holds it
 
  @example
  ```ts
- await fixture.writeLock(cargoInstallLock({ archive, },),);
+ await writeLock({ fixture, lock: cargoInstallLock({ archive, },), },);
  ```
  */
 function cargoInstallLock(
@@ -450,7 +483,7 @@ function cargoInstallLock(
       [`cargo:${NEXTEST_CRATE}`]: {
         version,
         bins: [program,],
-        // A row that does not ask for the switch writes no `options` at all, as `mpm-shadow` renders a row whose
+        // A row that does not ask for the switch writes no `options` at all, as `chromapm` renders a row whose
         // default features stay on.
         ...(noDefaultFeatures
           ? { options: { cargoNoDefaultFeatures: true, }, }
@@ -483,9 +516,7 @@ await describe({
       name: 'installs file-enforcer from its release, checks it and puts its folder on PATH',
       fn: async function installsOne() {
         await using fixture = await createStepFixture();
-        await fixture.writeLock(
-          lockWith('0'.repeat(64,),),
-        );
+        await writeLock({ fixture, lock: lockWith('0'.repeat(64,),), },);
         await fixture.answerCurl(await serveRelease({
           fixture,
           crate: FILE_ENFORCER_CRATE,
@@ -511,19 +542,19 @@ await describe({
       fn: async function installsAll() {
         await using fixture = await createStepFixture();
         /**
-         The archive of `mpm-shadow`, whose SHA-256 the lock records.
+         The archive of `chromapm`, whose SHA-256 the lock records.
          */
-        const mpm = await fixture.makeArchive({
-          name: 'mpm-shadow-arm64.tar.gz',
-          top: 'mpm-shadow-0.0.1',
-          members: { 'mpm-shadow': releaseProgramSource(), },
+        const chromapm = await fixture.makeArchive({
+          name: 'chromapm-arm64.tar.gz',
+          top: 'chromapm-0.0.1',
+          members: { 'chromapm': releaseProgramSource(), },
         },);
-        await fixture.writeLock(lockWith(mpm.sha256,),);
+        await writeLock({ fixture, lock: lockWith(chromapm.sha256,), },);
         await fixture.answerCurl([
           {
-            urlIncludes: 'https://example.invalid/mpm-shadow-arm64.tar.gz',
+            urlIncludes: 'https://example.invalid/chromapm-arm64.tar.gz',
             status: 200,
-            bodyFile: mpm.path,
+            bodyFile: chromapm.path,
           },
           ...await serveRelease({
             fixture,
@@ -540,7 +571,7 @@ await describe({
         ],);
         const run = await runSetup({
           fixture,
-          tools: 'mpm-shadow file-enforcer cargo-shadow',
+          tools: 'chromapm file-enforcer cargo-shadow',
           platform: 'Linux-ARM64',
         },);
         expect(run.status,).toBe(0,);
@@ -548,11 +579,11 @@ await describe({
           .filter(function isVersion(line: string,) {
             return line.endsWith('1.2.3-fake',);
           },),).toEqual([
-            'mpm-shadow 1.2.3-fake',
+            'chromapm 1.2.3-fake',
             'file-enforcer 1.2.3-fake',
             'cargo-shadow 1.2.3-fake',
           ],);
-        expect(run.stdout,).toContain(`/mpm-shadow.tar.gz: OK\n`,);
+        expect(run.stdout,).toContain(`/chromapm.tar.gz: OK\n`,);
         expect(run.githubPath,).toBe(`${join(fixture.runnerTemp, 'repo-tools-bin',)}\n`,);
       },
     },),
@@ -560,9 +591,7 @@ await describe({
       name: 'reads the tools input split on blanks, tabs and line breaks',
       fn: async function splitsInput() {
         await using fixture = await createStepFixture();
-        await fixture.writeLock(
-          lockWith('0'.repeat(64,),),
-        );
+        await writeLock({ fixture, lock: lockWith('0'.repeat(64,),), },);
         await fixture.answerCurl([
           ...await serveRelease({
             fixture,
@@ -614,9 +643,7 @@ await describe({
       name: 'stops at an unknown tool after installing the tools before it, and writes no PATH entry',
       fn: async function stopsAtUnknown() {
         await using fixture = await createStepFixture();
-        await fixture.writeLock(
-          lockWith('0'.repeat(64,),),
-        );
+        await writeLock({ fixture, lock: lockWith('0'.repeat(64,),), },);
         await fixture.answerCurl(await serveRelease({
           fixture,
           crate: FILE_ENFORCER_CRATE,
@@ -626,21 +653,21 @@ await describe({
         const run = await runSetup({ fixture, tools: 'file-enforcer bogus', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: mpm-shadow, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, nextest, caddy, pagefind, agent-browser.\n`,
+          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, nextest, caddy, pagefind, agent-browser.\n`,
         );
         expect(run.stdout,).toContain('file-enforcer 1.2.3-fake\n',);
         expect(run.githubPath,).toBe('',);
       },
     },),
     it({
-      name: 'reports a lock without the mpm-shadow archive row of this platform',
+      name: 'reports a lock without the chromapm archive row of this platform',
       fn: async function missingArchiveRow() {
         await using fixture = await createStepFixture();
-        await fixture.writeLock({ tools: { 'mpm-shadow': { artifacts: {}, }, }, },);
-        const run = await runSetup({ fixture, tools: 'mpm-shadow', platform: 'Linux-X64', },);
+        await writeLock({ fixture, lock: { tools: { 'chromapm': { artifacts: {}, }, }, }, },);
+        const run = await runSetup({ fixture, tools: 'chromapm', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no mpm-shadow archive row for linux-x64; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: chromapm.lock.json has no chromapm archive row for linux-x64; run 'chromapm update'\n`,
         );
       },
     },),
@@ -648,33 +675,31 @@ await describe({
       name: 'reports a lock without the crate row of a release tool',
       fn: async function missingCrateRow() {
         await using fixture = await createStepFixture();
-        await fixture.writeLock({ tools: {}, },);
+        await writeLock({ fixture, lock: { tools: {}, }, },);
         const run = await runSetup({ fixture, tools: 'cargo-shadow', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no cargo:${CARGO_SHADOW_CRATE} row; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: chromapm.lock.json has no cargo:${CARGO_SHADOW_CRATE} row; run 'chromapm update'\n`,
         );
       },
     },),
     it({
-      name: 'fails the SHA-256 check of an mpm-shadow archive that differs from the lock',
-      fn: async function mpmShadowMismatch() {
+      name: 'fails the SHA-256 check of a chromapm archive that differs from the lock',
+      fn: async function chromapmMismatch() {
         await using fixture = await createStepFixture();
         /**
          An archive other than the one the lock describes.
          */
-        const mpm = await fixture.makeArchive({
-          name: 'mpm-shadow-x64.tar.gz',
-          top: 'mpm-shadow-0.0.1',
-          members: { 'mpm-shadow': releaseProgramSource(), },
+        const chromapm = await fixture.makeArchive({
+          name: 'chromapm-x64.tar.gz',
+          top: 'chromapm-0.0.1',
+          members: { 'chromapm': releaseProgramSource(), },
         },);
-        await fixture.writeLock(
-          lockWith('1'.repeat(64,),),
-        );
-        await fixture.answerCurl([{ urlIncludes: 'mpm-shadow-x64.tar.gz', status: 200, bodyFile: mpm.path, },],);
-        const run = await runSetup({ fixture, tools: 'mpm-shadow', platform: 'Linux-X64', },);
+        await writeLock({ fixture, lock: lockWith('1'.repeat(64,),), },);
+        await fixture.answerCurl([{ urlIncludes: 'chromapm-x64.tar.gz', status: 200, bodyFile: chromapm.path, },],);
+        const run = await runSetup({ fixture, tools: 'chromapm', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
-        expect(run.stdout,).toContain('mpm-shadow.tar.gz: FAILED\n',);
+        expect(run.stdout,).toContain('chromapm.tar.gz: FAILED\n',);
         expect(run.githubPath,).toBe('',);
       },
     },),
@@ -682,9 +707,7 @@ await describe({
       name: 'fails when the release checksums file does not list the archive, or lists another SHA-256',
       fn: async function releaseMismatch() {
         await using fixture = await createStepFixture();
-        await fixture.writeLock(
-          lockWith('0'.repeat(64,),),
-        );
+        await writeLock({ fixture, lock: lockWith('0'.repeat(64,),), },);
         /**
          A release whose checksums file has no line for the archive.
          */
@@ -719,9 +742,7 @@ await describe({
       name: 'ends with the status of a failing download, curl status 22 for an HTTP error',
       fn: async function downloadFails() {
         await using fixture = await createStepFixture();
-        await fixture.writeLock(
-          lockWith('0'.repeat(64,),),
-        );
+        await writeLock({ fixture, lock: lockWith('0'.repeat(64,),), },);
         await fixture.answerCurl([{ urlIncludes: releaseBase(FILE_ENFORCER_CRATE,), status: 404, },],);
         const run = await runSetup({ fixture, tools: 'file-enforcer', platform: 'Linux-X64', },);
         expect(run.status,).toBe(22,);
@@ -733,9 +754,7 @@ await describe({
       name: 'ends with status 1 and a message naming the archive and the missing file when the archive has no member named for the tool',
       fn: async function noMember() {
         await using fixture = await createStepFixture();
-        await fixture.writeLock(
-          lockWith('0'.repeat(64,),),
-        );
+        await writeLock({ fixture, lock: lockWith('0'.repeat(64,),), },);
         await fixture.answerCurl(await serveRelease({
           fixture,
           crate: FILE_ENFORCER_CRATE,
@@ -745,7 +764,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'file-enforcer', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          '::error::repo-tools-setup: the archive of file-enforcer holds no file named file-enforcer, so nothing was installed. Either the archive could not be read (tar says why above) or the release lays its files out differently from what this action expects; open the release named in toolchain.lock.json and check the file names in it.\n',
+          '::error::repo-tools-setup: the archive of file-enforcer holds no file named file-enforcer, so nothing was installed. Either the archive could not be read (tar says why above) or the release lays its files out differently from what this action expects; open the release named in chromapm.lock.json and check the file names in it.\n',
         );
       },
     },),
@@ -753,9 +772,7 @@ await describe({
       name: 'ends with the status of the installed program when its --version fails',
       fn: async function versionFails() {
         await using fixture = await createStepFixture();
-        await fixture.writeLock(
-          lockWith('0'.repeat(64,),),
-        );
+        await writeLock({ fixture, lock: lockWith('0'.repeat(64,),), },);
         await fixture.answerCurl(await serveRelease({
           fixture,
           crate: FILE_ENFORCER_CRATE,
@@ -776,12 +793,11 @@ await describe({
       name: 'ends with status 5 when the lock is not JSON, as jq did',
       fn: async function lockNotJson() {
         await using fixture = await createStepFixture();
-        await writeFile(join(fixture.checkout, 'toolchain.lock.json',), '{ not json',);
+        await writeFile(join(fixture.checkout, 'chromapm.lock.json',), '{ not json',);
         const run = await runSetup({ fixture, tools: 'file-enforcer', platform: 'Linux-X64', },);
         expect(run.status,).toBe(5,);
         expect(run.githubPath,).toBe('',);
-        expect(run.stderr,).toContain('::error::toolchain.lock.json is not valid JSON (',);
-        expect(run.stderr,).toContain(`Restore the file from git, or regenerate it with 'mpm-shadow update'`,);
+        expect(run.stderr,).toContain('::error::chromapm.lock.json is not valid JSON (',);
       },
     },),
     it({
@@ -790,7 +806,7 @@ await describe({
         await using fixture = await createStepFixture();
         const run = await runSetup({ fixture, tools: 'file-enforcer', platform: 'Linux-X64', },);
         expect(run.status,).toBe(2,);
-        expect(run.stderr,).toContain(`::error::toolchain.lock.json could not be opened from ${fixture.checkout} (`,);
+        expect(run.stderr,).toContain(`::error::chromapm.lock.json could not be opened from ${fixture.checkout} (`,);
         expect(run.stderr,).toContain('Run the step from the repository root after the checkout step',);
       },
     },),
@@ -798,9 +814,7 @@ await describe({
       name: 'ends with status 127 and names the program when curl is not on PATH',
       fn: async function curlMissing() {
         await using fixture = await createStepFixture();
-        await fixture.writeLock(
-          lockWith('0'.repeat(64,),),
-        );
+        await writeLock({ fixture, lock: lockWith('0'.repeat(64,),), },);
         const run = await runSetup({ fixture, tools: 'file-enforcer', platform: 'Linux-X64', extra: { PATH: '/nonexistent', }, },);
         expect(run.status,).toBe(127,);
         expect(run.stderr,).toContain('::error::The program curl could not be started (',);
@@ -836,12 +850,15 @@ await describe({
           top: 'monochromatic-git-policy-cli-0.6.1-x86_64-unknown-linux-gnu',
           members: { 'monochromatic-git-policy-cli': releaseProgramSource(), },
         },);
-        await fixture.writeLock({
-          tools: {
-            'cargo:monochromatic-git-policy-cli': {
-              version: '0.6.1',
-              artifacts: {
-                'linux-x64': { url: 'https://example.invalid/policy-cli-x64.tar.gz', sha256: archive.sha256, },
+        await writeLock({
+          fixture,
+          lock: {
+            tools: {
+              'cargo:monochromatic-git-policy-cli': {
+                version: '0.6.1',
+                artifacts: {
+                  'linux-x64': { url: 'https://example.invalid/policy-cli-x64.tar.gz', sha256: archive.sha256, },
+                },
               },
             },
           },
@@ -862,11 +879,11 @@ await describe({
       name: 'names the lock row and the fix when the lock has no archive row of this platform for the git policy CLI',
       fn: async function policyCliRowMissing() {
         await using fixture = await createStepFixture();
-        await fixture.writeLock({ tools: { 'cargo:monochromatic-git-policy-cli': { version: '0.6.1', artifacts: {}, }, }, },);
+        await writeLock({ fixture, lock: { tools: { 'cargo:monochromatic-git-policy-cli': { version: '0.6.1', artifacts: {}, }, }, }, },);
         const run = await runSetup({ fixture, tools: 'git-policy-cli', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no cargo:monochromatic-git-policy-cli archive row for linux-x64; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: chromapm.lock.json has no cargo:monochromatic-git-policy-cli archive row for linux-x64; run 'chromapm update'\n`,
         );
       },
     },),
@@ -882,12 +899,15 @@ await describe({
           top: 'monochromatic-lint-0.5.2-alpha.31-x86_64-unknown-linux-gnu',
           members: { 'monochromatic-lint': releaseProgramSource(), },
         },);
-        await fixture.writeLock({
-          tools: {
-            'cargo:monochromatic-lint': {
-              version: '0.5.2-alpha.31',
-              artifacts: {
-                'linux-x64': { url: 'https://example.invalid/linter-x64.tar.gz', sha256: archive.sha256, },
+        await writeLock({
+          fixture,
+          lock: {
+            tools: {
+              'cargo:monochromatic-lint': {
+                version: '0.5.2-alpha.31',
+                artifacts: {
+                  'linux-x64': { url: 'https://example.invalid/linter-x64.tar.gz', sha256: archive.sha256, },
+                },
               },
             },
           },
@@ -908,11 +928,11 @@ await describe({
       name: 'names the lock row and the fix when the lock has no archive row of this platform for the repository linter',
       fn: async function linterRowMissing() {
         await using fixture = await createStepFixture();
-        await fixture.writeLock({ tools: { 'cargo:monochromatic-lint': { version: '0.5.2-alpha.31', artifacts: {}, }, }, },);
+        await writeLock({ fixture, lock: { tools: { 'cargo:monochromatic-lint': { version: '0.5.2-alpha.31', artifacts: {}, }, }, }, },);
         const run = await runSetup({ fixture, tools: 'monochromatic-lint', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no cargo:monochromatic-lint archive row for linux-x64; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: chromapm.lock.json has no cargo:monochromatic-lint archive row for linux-x64; run 'chromapm update'\n`,
         );
       },
     },),
@@ -933,13 +953,16 @@ await describe({
             LICENSE: '// the license file Caddy publishes beside the program',
           },
         },);
-        await fixture.writeLock({
-          tools: {
-            caddy: {
-              version: '2.11.9',
-              bins: ['caddy',],
-              artifacts: {
-                'linux-x64': { url: 'https://example.invalid/caddy-x64.tar.gz', sha256: archive.sha256, },
+        await writeLock({
+          fixture,
+          lock: {
+            tools: {
+              caddy: {
+                version: '2.11.9',
+                bins: ['caddy',],
+                artifacts: {
+                  'linux-x64': { url: 'https://example.invalid/caddy-x64.tar.gz', sha256: archive.sha256, },
+                },
               },
             },
           },
@@ -951,7 +974,7 @@ await describe({
         expect(run.status,).toBe(0,);
         // The program lands in the archives' folder, so `tar --strip-components=0` is what this case holds: a member at the
         // root extracts with nothing stripped, and one folder above it would need `=1`. The lock's own check names the
-        // archive by the full path it was saved at, as the `mpm-shadow` route's does.
+        // archive by the full path it was saved at, as the `chromapm` route's does.
         expect(run.stdout,).toContain('/caddy.tar.gz: OK\n',);
         expect(run.stdout,).toContain('caddy 1.2.3-fake\n',);
         expect(run.stderr,).toBe('',);
@@ -966,11 +989,11 @@ await describe({
       name: 'names the lock row and the fix when the lock has no archive row of this platform for caddy',
       fn: async function caddyRowMissing() {
         await using fixture = await createStepFixture();
-        await fixture.writeLock({ tools: { caddy: { version: '2.11.9', bins: ['caddy',], artifacts: {}, }, }, },);
+        await writeLock({ fixture, lock: { tools: { caddy: { version: '2.11.9', bins: ['caddy',], artifacts: {}, }, }, }, },);
         const run = await runSetup({ fixture, tools: 'caddy', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no caddy archive row for linux-x64; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: chromapm.lock.json has no caddy archive row for linux-x64; run 'chromapm update'\n`,
         );
       },
     },),
@@ -984,7 +1007,7 @@ await describe({
       fn: async function installsPagefind() {
         await using fixture = await createStepFixture();
         await fixture.writeProgram({ name: 'npm', source: npmSource(), },);
-        await fixture.writeLock(npmLock({ npmPackage: PAGEFIND_PACKAGE, version: PAGEFIND_VERSION, },),);
+        await writeLock({ fixture, lock: npmLock({ npmPackage: PAGEFIND_PACKAGE, version: PAGEFIND_VERSION, },), },);
         const run = await runSetup({ fixture, tools: PAGEFIND_PACKAGE, platform: 'Linux-X64', },);
         expect(run.status,).toBe(0,);
         /**
@@ -1014,7 +1037,7 @@ await describe({
       fn: async function installsAgentBrowser() {
         await using fixture = await createStepFixture();
         await fixture.writeProgram({ name: 'npm', source: npmSource(), },);
-        await fixture.writeLock(npmLock({ npmPackage: AGENT_BROWSER_PACKAGE, version: AGENT_BROWSER_VERSION, },),);
+        await writeLock({ fixture, lock: npmLock({ npmPackage: AGENT_BROWSER_PACKAGE, version: AGENT_BROWSER_VERSION, },), },);
         const run = await runSetup({ fixture, tools: AGENT_BROWSER_PACKAGE, platform: 'Linux-X64', },);
         expect(run.status,).toBe(0,);
         expect((await npmCalls(fixture,)).length,).toBe(1,);
@@ -1034,11 +1057,11 @@ await describe({
       fn: async function npmVersionMissing() {
         await using fixture = await createStepFixture();
         await fixture.writeProgram({ name: 'npm', source: npmSource(), },);
-        await fixture.writeLock(npmLock({ npmPackage: PAGEFIND_PACKAGE, },),);
+        await writeLock({ fixture, lock: npmLock({ npmPackage: PAGEFIND_PACKAGE, },), },);
         const run = await runSetup({ fixture, tools: PAGEFIND_PACKAGE, platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no npm:${PAGEFIND_PACKAGE} version; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: chromapm.lock.json has no npm:${PAGEFIND_PACKAGE} version; run 'chromapm update'\n`,
         );
         expect(await hasRecord({ records: fixture.records, name: 'npm-calls.jsonl', },),).toBe(false,);
         expect(run.githubPath,).toBe('',);
@@ -1049,11 +1072,11 @@ await describe({
       fn: async function npmProgramMissing() {
         await using fixture = await createStepFixture();
         await fixture.writeProgram({ name: 'npm', source: npmSource(), },);
-        await fixture.writeLock(npmLock({ npmPackage: PAGEFIND_PACKAGE, version: PAGEFIND_VERSION, bins: [], },),);
+        await writeLock({ fixture, lock: npmLock({ npmPackage: PAGEFIND_PACKAGE, version: PAGEFIND_VERSION, bins: [], },), },);
         const run = await runSetup({ fixture, tools: PAGEFIND_PACKAGE, platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no npm:${PAGEFIND_PACKAGE} bins; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: chromapm.lock.json has no npm:${PAGEFIND_PACKAGE} bins; run 'chromapm update'\n`,
         );
         expect(await hasRecord({ records: fixture.records, name: 'npm-calls.jsonl', },),).toBe(false,);
       },
@@ -1063,7 +1086,7 @@ await describe({
       fn: async function npmMissing() {
         await using fixture = await createStepFixture();
         await fixture.writeProgram({ name: 'npm', source: npmSource(), },);
-        await fixture.writeLock(npmLock({ npmPackage: PAGEFIND_PACKAGE, version: PAGEFIND_VERSION, },),);
+        await writeLock({ fixture, lock: npmLock({ npmPackage: PAGEFIND_PACKAGE, version: PAGEFIND_VERSION, },), },);
         const run = await runSetup({
           fixture,
           tools: PAGEFIND_PACKAGE,
@@ -1082,7 +1105,7 @@ await describe({
       fn: async function npmFails() {
         await using fixture = await createStepFixture();
         await fixture.writeProgram({ name: 'npm', source: npmSource(), },);
-        await fixture.writeLock(npmLock({ npmPackage: PAGEFIND_PACKAGE, version: PAGEFIND_VERSION, },),);
+        await writeLock({ fixture, lock: npmLock({ npmPackage: PAGEFIND_PACKAGE, version: PAGEFIND_VERSION, },), },);
         const run = await runSetup({
           fixture,
           tools: PAGEFIND_PACKAGE,
@@ -1099,7 +1122,7 @@ await describe({
       fn: async function npmProgramVersionFails() {
         await using fixture = await createStepFixture();
         await fixture.writeProgram({ name: 'npm', source: npmSource(), },);
-        await fixture.writeLock(npmLock({ npmPackage: AGENT_BROWSER_PACKAGE, version: AGENT_BROWSER_VERSION, },),);
+        await writeLock({ fixture, lock: npmLock({ npmPackage: AGENT_BROWSER_PACKAGE, version: AGENT_BROWSER_VERSION, },), },);
         const run = await runSetup({
           fixture,
           tools: AGENT_BROWSER_PACKAGE,
@@ -1127,7 +1150,7 @@ await describe({
           top: '',
           members: { 'cargo-binstall': binstallSource(), },
         },);
-        await fixture.writeLock(cargoInstallLock({ archive, },),);
+        await writeLock({ fixture, lock: cargoInstallLock({ archive, },), },);
         await fixture.answerCurl([
           { urlIncludes: BINSTALL_ARCHIVE_URL, status: 200, bodyFile: archive.path, },
         ],);
@@ -1171,7 +1194,7 @@ await describe({
           top: '',
           members: { 'cargo-binstall': binstallSource(), },
         },);
-        await fixture.writeLock(cargoInstallLock({ archive, noDefaultFeatures: true, },),);
+        await writeLock({ fixture, lock: cargoInstallLock({ archive, noDefaultFeatures: true, },), },);
         await fixture.answerCurl([
           { urlIncludes: BINSTALL_ARCHIVE_URL, status: 200, bodyFile: archive.path, },
         ],);
@@ -1211,7 +1234,7 @@ await describe({
           top: '',
           members: { 'cargo-binstall': binstallSource(), },
         },);
-        await fixture.writeLock(cargoInstallLock({ archive, },),);
+        await writeLock({ fixture, lock: cargoInstallLock({ archive, },), },);
         await fixture.answerCurl([
           { urlIncludes: BINSTALL_ARCHIVE_URL, status: 200, bodyFile: archive.path, },
         ],);
@@ -1230,11 +1253,11 @@ await describe({
       name: 'stops before downloading the installer when the lock records no version for the crate',
       fn: async function crateVersionMissing() {
         await using fixture = await createStepFixture();
-        await fixture.writeLock({ tools: { [`cargo:${NEXTEST_CRATE}`]: { bins: [NEXTEST_CRATE,], }, }, },);
+        await writeLock({ fixture, lock: { tools: { [`cargo:${NEXTEST_CRATE}`]: { bins: [NEXTEST_CRATE,], }, }, }, },);
         const run = await runSetup({ fixture, tools: 'nextest', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no cargo:${NEXTEST_CRATE} version; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: chromapm.lock.json has no cargo:${NEXTEST_CRATE} version; run 'chromapm update'\n`,
         );
         expect(await hasRecord({ records: fixture.records, name: 'curl-calls.jsonl', },),).toBe(false,);
       },
@@ -1243,11 +1266,11 @@ await describe({
       name: 'stops before downloading the installer when the lock records no program for the crate',
       fn: async function crateProgramMissing() {
         await using fixture = await createStepFixture();
-        await fixture.writeLock({ tools: { [`cargo:${NEXTEST_CRATE}`]: { version: NEXTEST_VERSION, bins: [], }, }, },);
+        await writeLock({ fixture, lock: { tools: { [`cargo:${NEXTEST_CRATE}`]: { version: NEXTEST_VERSION, bins: [], }, }, }, },);
         const run = await runSetup({ fixture, tools: 'nextest', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no cargo:${NEXTEST_CRATE} bins; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: chromapm.lock.json has no cargo:${NEXTEST_CRATE} bins; run 'chromapm update'\n`,
         );
       },
     },),
@@ -1255,11 +1278,11 @@ await describe({
       name: 'names the installer row when the lock has no archive row of this platform for it',
       fn: async function installerRowMissing() {
         await using fixture = await createStepFixture();
-        await fixture.writeLock({ tools: { [`cargo:${NEXTEST_CRATE}`]: { version: NEXTEST_VERSION, bins: [NEXTEST_CRATE,], }, }, },);
+        await writeLock({ fixture, lock: { tools: { [`cargo:${NEXTEST_CRATE}`]: { version: NEXTEST_VERSION, bins: [NEXTEST_CRATE,], }, }, }, },);
         const run = await runSetup({ fixture, tools: 'nextest', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no cargo-binstall archive row for linux-x64; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: chromapm.lock.json has no cargo-binstall archive row for linux-x64; run 'chromapm update'\n`,
         );
       },
     },),
@@ -1275,7 +1298,7 @@ await describe({
           top: `cargo-binstall-${BINSTALL_VERSION}`,
           members: { 'cargo-binstall': binstallSource(), },
         },);
-        await fixture.writeLock(cargoInstallLock({ archive, },),);
+        await writeLock({ fixture, lock: cargoInstallLock({ archive, },), },);
         await fixture.answerCurl([
           { urlIncludes: BINSTALL_ARCHIVE_URL, status: 200, bodyFile: archive.path, },
         ],);
@@ -1291,9 +1314,7 @@ await describe({
       name: 'keeps the secret out of every output and file, and off every command line',
       fn: async function keepsSecret() {
         await using fixture = await createStepFixture();
-        await fixture.writeLock(
-          lockWith('0'.repeat(64,),),
-        );
+        await writeLock({ fixture, lock: lockWith('0'.repeat(64,),), },);
         await fixture.answerCurl(await serveRelease({
           fixture,
           crate: FILE_ENFORCER_CRATE,

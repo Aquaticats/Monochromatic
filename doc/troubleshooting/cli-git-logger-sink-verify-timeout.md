@@ -106,7 +106,7 @@ The same line appears in pre-change baselines of those runs,
 so the matrix edits neither introduced nor removed it.
 The runs were host-exhausting at the time
 (the first grew to 42 GB RSS,
-recorded in `doc/planning/mpm-toolchain-migration.md`),
+recorded in `doc/planning/previous-tool-manager-toolchain-migration.md`),
 and the bounded rerun
 (`podman run --memory=2g --cpus=2`,
 `package/test-harness/core-matrix/src/container.ts`)

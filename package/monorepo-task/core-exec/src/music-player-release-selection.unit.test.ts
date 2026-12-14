@@ -210,7 +210,7 @@ await describe({
           },
         },),
         ...([
-          ['toolchain.lock.json',],
+          ['chromapm.lock.json',],
           ['pnpm-lock.yaml',],
           ['pnpm-workspace.yaml',],
           ['package.json',],

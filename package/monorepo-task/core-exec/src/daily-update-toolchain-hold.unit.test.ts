@@ -2,7 +2,7 @@
  The daily update on a night the toolchain update holds a tool: what lands, what the owner reads, where the first night
  is kept, and the nights that are still failures.
 
- Every effect is a scripted stand-in fed the lines a real run of the `mpm-shadow` built from `main` printed (see
+ Every effect is a scripted stand-in fed the lines a real run of the `chromapm` built from `main` printed (see
  `daily-update-toolchain-hold-fixture.ts`), so no test touches the network, git, the desktop or the real `gh`, and none
  waits on a clock.
 
@@ -67,8 +67,8 @@ const LOCK_AFTER = '{"tools":{"node":{"version":"26.14.0"}}}';
  The tracked files of the night's repository, before the update.
  */
 const TRACKED: Readonly<Record<string, string>> = {
-  'toolchain.lock.json': LOCK_BEFORE,
-  'toolchain.plan.jsonc': 'plan',
+  'chromapm.lock.json': LOCK_BEFORE,
+  'chromapm.plan.jsonc': 'plan',
 };
 
 /**
@@ -79,12 +79,12 @@ const NODE_REASON = 'SHASUMS256.txt of Node.js 26.14.0 has no row for node-v26.1
 /**
  The label of the command that holds tools.
  */
-const UPDATE = 'mise run toolchain:update';
+const UPDATE = 'mise run chromapm:update';
 
 /**
  The label of the install step of the same group.
  */
-const INSTALL = 'mise run toolchain:install';
+const INSTALL = 'mise run chromapm:install';
 
 /**
  The hidden marker the issue for a held tool carries, as `heldToolMarker` in `daily-update-held-tool-issue.ts` renders
@@ -398,16 +398,16 @@ await describe({
       fn: async () => {
         const night = scriptedNight({
           answers: { [UPDATE]: updateAnswer({ report: REPORT_ONE_HELD_REST_MOVED, }), },
-          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
+          edits: { [UPDATE]: { 'chromapm.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
         // The step's own commands all ran: the update, the install and the file the rust toolchain moves with it.
         expect(night.world.ran,).toContain(INSTALL,);
-        expect(night.world.ran,).toContain('mise run toolchain:rust-toolchain-file',);
+        expect(night.world.ran,).toContain('mise run chromapm:rust-toolchain-file',);
         // The lock the update wrote is what the group commits.
         const group = repositoryGroupOf(result.reports,);
         expect(group.outcome,).toBe('landed',);
-        expect(group.committed,).toEqual(['toolchain.lock.json',],);
+        expect(group.committed,).toEqual(['chromapm.lock.json',],);
         expect(night.world.commits.length,).toBe(1,);
         // The night is not a failure: nothing is counted failed and the exit status is the clean one.
         expect(result.exitCode,).toBe(0,);
@@ -425,7 +425,7 @@ await describe({
       fn: async () => {
         const night = scriptedNight({
           answers: { [UPDATE]: updateAnswer({ report: REPORT_ONE_HELD_REST_MOVED, }), },
-          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
+          edits: { [UPDATE]: { 'chromapm.lock.json': LOCK_AFTER, }, },
         },);
         await night.run();
         /**
@@ -528,13 +528,13 @@ await describe({
             [UPDATE]: updateAnswer({ report: REPORT_ONE_HELD_REST_MOVED, }),
             [INSTALL]: { exitCode: 1, output: INSTALL_REFUSED_PLAN_AHEAD, standardOutput: '', },
           },
-          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
+          edits: { [UPDATE]: { 'chromapm.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
         const group = repositoryGroupOf(result.reports,);
         // The lock the update wrote still lands, which is what the night lost before this reading existed.
         expect(group.outcome,).toBe('landed',);
-        expect(group.committed,).toEqual(['toolchain.lock.json',],);
+        expect(group.committed,).toEqual(['chromapm.lock.json',],);
         expect(result.exitCode,).toBe(0,);
         /**
          Everything the owner was told.
@@ -553,7 +553,7 @@ await describe({
             [UPDATE]: updateAnswer({ report: REPORT_ONE_HELD_REST_MOVED, }),
             [INSTALL]: { exitCode: 1, output: INSTALL_ROW_FAILED, standardOutput: '', },
           },
-          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
+          edits: { [UPDATE]: { 'chromapm.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
         const group = repositoryGroupOf(result.reports,);
@@ -570,7 +570,7 @@ await describe({
       fn: async () => {
         const night = scriptedNight({
           answers: { [UPDATE]: updateAnswer({ exitCode: 1, report: REPORT_LOOKUPS_FAILED, }), },
-          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
+          edits: { [UPDATE]: { 'chromapm.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
         const group = repositoryGroupOf(result.reports,);
@@ -582,8 +582,8 @@ await describe({
          Everything the owner was told.
          */
         const told = toldOf(night,);
-        expect(told,).toContain('`mise run toolchain:update` exited with status 1',);
-        expect(told,).toContain('toolchain update: 1 lookups failed; toolchain.lock.json was not written',);
+        expect(told,).toContain('`mise run chromapm:update` exited with status 1',);
+        expect(told,).toContain('chromapm update: 1 lookups failed; chromapm.lock.json was not written',);
         // Nothing is named as held and no issue is opened for a failure that wrote nothing.
         expect(callsOf(night,),).toEqual([],);
       },
@@ -593,12 +593,12 @@ await describe({
       fn: async () => {
         const night = scriptedNight({
           answers: { [UPDATE]: updateAnswer({ exitCode: 4, report: REPORT_ONE_HELD_REST_MOVED, }), },
-          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
+          edits: { [UPDATE]: { 'chromapm.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
         expect(repositoryGroupOf(result.reports,).outcome,).toBe('failed',);
         expect(result.exitCode,).toBe(1,);
-        expect(toldOf(night,),).toContain('`mise run toolchain:update` exited with status 4',);
+        expect(toldOf(night,),).toContain('`mise run chromapm:update` exited with status 4',);
         expect(callsOf(night,),).toEqual([],);
       },
     },),
@@ -607,7 +607,7 @@ await describe({
       fn: async () => {
         const night = scriptedNight({
           answers: { [UPDATE]: updateAnswer({ report: REPORT_NOTHING_LOOKED_UP, }), },
-          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
+          edits: { [UPDATE]: { 'chromapm.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
         expect(repositoryGroupOf(result.reports,).outcome,).toBe('failed',);
@@ -630,7 +630,7 @@ await describe({
       name: 'lands what moved and tells nobody on a night nothing was held',
       fn: async () => {
         const night = scriptedNight({
-          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
+          edits: { [UPDATE]: { 'chromapm.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
         expect(repositoryGroupOf(result.reports,).outcome,).toBe('landed',);
@@ -652,7 +652,7 @@ await describe({
               report: `${REPORT_ONE_HELD_REST_MOVED}\nchanged every tool of the plan`,
             },),
           },
-          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
+          edits: { [UPDATE]: { 'chromapm.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
         // The night still lands the lock, and the owner reads the line the run could not read.
@@ -679,7 +679,7 @@ await describe({
               captured: capturedAroundMise(REPORT_ONE_HELD_REST_MOVED,),
             },),
           },
-          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
+          edits: { [UPDATE]: { 'chromapm.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
         // The night lands what moved, as it does when nothing is printed beside the report.
@@ -713,7 +713,7 @@ await describe({
               captured: capturedAroundMise(REPORT_NOTHING_LOOKED_UP,),
             },),
           },
-          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
+          edits: { [UPDATE]: { 'chromapm.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
         expect(repositoryGroupOf(result.reports,).outcome,).toBe('failed',);
@@ -743,7 +743,7 @@ await describe({
               captured: capturedAroundMise(report,),
             },),
           },
-          edits: { [UPDATE]: { 'toolchain.lock.json': LOCK_AFTER, }, },
+          edits: { [UPDATE]: { 'chromapm.lock.json': LOCK_AFTER, }, },
         },);
         const result = await night.run();
         expect(repositoryGroupOf(result.reports,).outcome,).toBe('landed',);

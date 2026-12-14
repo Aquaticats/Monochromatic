@@ -44,7 +44,7 @@ read with `gh issue view 6381 --comments`.
 - `ABSENT`: 6.
 - Total:
   the 10 bullets of the named list in
-  `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md` that concern `mpm-shadow`
+  `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md` that concern `mpm-shadow`
   (the two that name `cargo-shadow` are left out).
 
 One more decided bullet of the same record,

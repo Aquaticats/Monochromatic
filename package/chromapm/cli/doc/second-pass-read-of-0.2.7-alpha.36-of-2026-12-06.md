@@ -87,7 +87,7 @@ filed or pushed.
     lines 210 to 245:
     the open question whether `service-install` runs here.
     It waits for "one more dry listing" after this fix.
-  - `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+  - `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
     lines 25 to 29.
   - The alpha.35 read,
     `package/mpm-shadow/cli/doc/second-pass-read-of-0.2.7-alpha.35-of-2026-12-06.md`:
@@ -700,7 +700,7 @@ build the line from the tool folder's path and word the one-name case apart.
 ### L3: the owner's limit has an exception no owner record holds
 
 The owner's answer is "Only keep the newest 2 of any tool."
-and "Newest two plus pinned (Recommended)" (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:27` and `:29`).
+and "Newest two plus pinned (Recommended)" (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:27` and `:29`).
 The README bullet at line 3056 still says any tool "keeps at most its two newest finished versions and every version a known lock pins".
 
 The new paragraph,

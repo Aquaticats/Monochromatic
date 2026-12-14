@@ -111,7 +111,7 @@ That is why six subjects give three questions and not five.
 The answers this subject rests on,
 each with whether `main` changed what it speaks of after it.
 
-- The owner's "auto cleanup" of 2026-11-13 (`doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:17-23`).
+- The owner's "auto cleanup" of 2026-11-13 (`doc/decision/chromapm-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:17-23`).
   Nothing on `main` implements it:
   `rg --line-number 'SIZE_BOUND|AGE_FLOOR|WORK_LIMIT' package/mpm-shadow/cli/src` answers nothing,
   and no task or timer runs `prune`.
@@ -119,7 +119,7 @@ each with whether `main` changed what it speaks of after it.
   (`git rev-list --count --since=2026-11-15 origin/main -- package/mpm-shadow/cli/src/toolchain`),
   none of which adds a carrier.
   So the answer is unbuilt and not contradicted.
-- The owner's "no hard dependency on systemd" and "Where available" of 2026-11-15 (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:33-41`).
+- The owner's "no hard dependency on systemd" and "Where available" of 2026-11-15 (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:33-41`).
   The package's own code did not change in this respect (same search:
   no `systemd`,
   `systemctl`,
@@ -238,7 +238,7 @@ Which should run the pass?
     and for each tool to own what it made.
 
     ```text
-    # doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:17-23
+    # doc/decision/chromapm-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:17-23
     - Asked at about 18:28 whether the folders of 2026-11-10 and 2026-11-11 may be deleted
       (both watched,
       the older alone,
@@ -249,7 +249,7 @@ Which should run the pass?
     ```
 
     ```text
-    # doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:24-30
+    # doc/decision/chromapm-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:24-30
     - Asked which of the two tools should own that cleanup
       (the session offered mpm-shadow or cargo-shadow's cleaner as alternatives,
       which they are not):
@@ -534,7 +534,7 @@ and it is named here rather than offered.
 #### Not offered: only a person's `prune --toolchain`, with no automatic carrier
 
 The owner answered "auto cleanup" on 2026-11-13
-(`doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:23`),
+(`doc/decision/chromapm-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:23`),
 so a carrier that runs only when a person types it is not an answer to the question.
 
 ### Ranking
@@ -583,7 +583,7 @@ where one can be had",
 with the exceptions named:
 
 ```text
-# doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:33-41
+# doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:33-41
 - A control group around a launched program:
   first **"I said to not hard depend on systemd,
   and graceful enhancement and graceful degration."**,
@@ -692,7 +692,7 @@ so no issue records a run meeting a program that left its starter's group.
 The owner answered it on 2026-11-15:
 
 ```text
-# doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:42-43
+# doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:42-43
 - A `current` link that names an unfinished version:
   **"Launcher refuses with words (Recommended)"**.
 ```
@@ -818,7 +818,7 @@ not a question.
 The owner's answer that could pull the other way is already satisfied either way:
 
 ```text
-# doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:17-23
+# doc/decision/chromapm-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:17-23
 - Asked at about 18:28 whether the folders of 2026-11-10 and 2026-11-11 may be deleted
   (both watched,
   the older alone,
@@ -1533,7 +1533,7 @@ Option 2 is the answer and Option 1's sentence should say so.
   One stale citation,
   met while reading the issue.
 - The survey of issue 6381 lists its rule 5 and rule 6 as the owner's to decide,
-  and both were answered on 2026-11-15 (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:33-43`).
+  and both were answered on 2026-11-15 (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:33-43`).
   The survey's own tables quote the answers,
   so this is a slip in its summary and not in its reading.
 - The 6296 round's record says a copy's stage whose records are gone is removed after `assert_private_path` alone,

@@ -10,7 +10,7 @@
 //! and test names",
 //! `AGENTS.md` rule `TRV`),
 //! and the owner decided on 2026-11-15 that such a run ends with its own non-zero status
-//! (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+//! (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
 //! "cargo-shadow's test task on a machine with no user service manager:
 //! 'Its own non-zero status (Recommended)'",
 //! issue 6439).
@@ -103,7 +103,7 @@ use std::path::{
 /// the status a degraded run ends with when none of the tests that ran failed.
 /// Why:
 /// It is the project's own answer for this task
-/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`),
+/// (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`),
 /// and nothing else in play answers it:
 /// mise ends `1` for its own failures and passes a task's status through,
 /// and nextest's own statuses are `0`,

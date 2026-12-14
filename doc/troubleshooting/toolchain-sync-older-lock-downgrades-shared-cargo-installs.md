@@ -186,7 +186,7 @@ The owner's ruling is "No older repo-maintained tools should ever exist when new
     a plan entry on the `cargo-binstall` route whose crate name starts with `monochromatic-`
     (`isRepositoryPublished` in `lock.outcome.ts`).
     That is the signal `package/mpm-shadow/cli/src/constants.rs` (`OWN_CRATE_PREFIX`) already uses to decide which crates in cargo's registry are this repository's own,
-    recorded in `doc/decision/mpm-toolchain-adoption.md` ("Pruning the repository's own crates"),
+    recorded in `doc/decision/chromapm-adoption.md` ("Pruning the repository's own crates"),
     so there is no hand-kept list.
     Limit:
     a crate this repository publishes without the prefix (`forbidden-strings`,

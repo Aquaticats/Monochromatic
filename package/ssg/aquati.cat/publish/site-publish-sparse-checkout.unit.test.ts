@@ -87,7 +87,7 @@ const NARROW_CHECKOUT_JOB = 'release';
 
 /**
  The folders {@link NARROW_CHECKOUT_JOB} reads: the pinned Node setup action, and the task CLI folder that action puts on
- `PATH`; cone mode keeps `toolchain.lock.json` with every file at the root.
+ `PATH`; cone mode keeps `chromapm.lock.json` with every file at the root.
  */
 const NARROW_CHECKOUT_FOLDERS = [
   '.github/actions/task-cli-setup',

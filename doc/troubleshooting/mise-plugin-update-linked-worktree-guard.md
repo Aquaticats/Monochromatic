@@ -268,7 +268,7 @@ applied here 2026-10-27.
 `mise self-update --yes` then exits 0 with `mise is already up to date`.
 Tradeoff:
 a rollback to Mise-owned tools
-(the recorded rollback path in `doc/troubleshooting/mpm-toolchain-migration.md`)
+(the recorded rollback path in `doc/troubleshooting/previous-tool-manager-toolchain-migration.md`)
 reinstalls plugins on demand,
 and any worktree still declaring a plugin-backed tool
 (the pre-cutover `tr-*` worktrees carry `cmake = "latest"`)
@@ -396,7 +396,7 @@ with no issue or comment draft.
 
 ## Related records
 
-- `doc/troubleshooting/mpm-toolchain-migration.md`:
+- `doc/troubleshooting/previous-tool-manager-toolchain-migration.md`:
   the migration workarounds,
   the rollback path,
   and the post-cutover leftover-plugin entry.

@@ -58,9 +58,9 @@ with the record and its lines:
   `package/git-policy/cli/SPEC.md` (the passage naming the decision,
   around line 4232) says the removal does it.
 - 6440:
-  `doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md`,
+  `doc/decision/chromapm-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md`,
   lines 31 to 36 (cargo-shadow removes the build folders of old toolchains by size and last-modified time),
-  and `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+  and `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
   lines 53 to 57 (its limits approved).
   What is left (review by another vendor,
   merge,
@@ -2058,7 +2058,7 @@ The owner's decisions on the branch's own mechanism stand and have not been with
 > cargo-shadow the build folders of old toolchains.
 
 > Source:
-> `doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:31-36`
+> `doc/decision/chromapm-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:31-36`
 
 > cargo-shadow's cleanup limits (296 GiB free,
 > six hours,
@@ -2067,7 +2067,7 @@ The owner's decisions on the branch's own mechanism stand and have not been with
 > **"Approve as proposed (Recommended)"**.
 
 > Source:
-> `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:53-57`
+> `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:53-57`
 
 The owner's answer of 2026-11-28 suspended a different thing,
 the 24-hour `systemd-tmpfiles` rule on the build folder:

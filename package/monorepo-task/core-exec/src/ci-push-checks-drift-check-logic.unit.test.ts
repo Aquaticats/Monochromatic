@@ -94,7 +94,7 @@ await describe({
           name: 'compares the toolchain plan with the lock offline, and asks pnpr\'s own generator for its configuration',
           fn: async () => {
             expect(checkNamed({ name: 'toolchain-plan-and-lock', },).commands,).toStrictEqual([{
-              file: 'mpm-shadow',
+              file: 'chromapm',
               args: ['install', '--lockfile-only', '--frozen-lockfile',],
             },],);
             expect(checkNamed({ name: 'pnpr-server-config', },).commands,).toStrictEqual([{

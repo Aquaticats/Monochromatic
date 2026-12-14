@@ -74,14 +74,14 @@ export const DRIFT_CHECKS: readonly DriftCheck[] = [
     name: 'toolchain-plan-and-lock',
     title: 'the toolchain plan against the toolchain lock',
     commands: [{
-      file: 'mpm-shadow',
+      file: 'chromapm',
       args: [
         'install',
         '--lockfile-only',
         '--frozen-lockfile',
       ],
     },],
-    remedy: 'toolchain.lock.json does not match toolchain.plan.jsonc; run \'mise run toolchain:update\' and commit the '
+    remedy: 'chromapm.lock.json does not match chromapm.plan.jsonc; run \'mise run chromapm:update\' and commit the '
       + 'result.',
   },
   {

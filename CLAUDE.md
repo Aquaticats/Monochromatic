@@ -912,10 +912,9 @@ processes,
 and installs it touched before acting.
 
 UPN:
-Upgrades name their tool (`mpm upgrade <package>`);
-repository tools move through `toolchain:update`,
-whose lock diff is the review surface.
-Never run bare `mpm upgrade --all`.
+Name the tool to upgrade with `mise run chromapm:update -- <id>`.
+Review the changes in `chromapm.lock.json`.
+Reserve full updates for the scheduled run or an explicit request.
 
 TRB:
 External tool diagnostic:
@@ -1220,9 +1219,9 @@ run `mise run //package/<path>:lint:types`;
 nothing type-checks automatically.
 
 CM7:
-Install tools via `mise run toolchain:install` only (CI and containers use locked archive and sha256).
+Install tools via `mise run chromapm:install` only (CI and containers use locked archive and sha256).
 Never compile locked tools we ship.
-mpm-shadow may build third-party tools if no archive fits.
+chromapm may build third-party tools if no archive fits.
 
 ## Before editing code
 

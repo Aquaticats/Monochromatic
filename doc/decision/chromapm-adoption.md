@@ -1,9 +1,30 @@
-# MPM toolchain management adoption
+# Tool management with chromapm
+
+## Current decision, 2026-12-14
+
+Use `chromapm` for both project and account tools.
+The owner selected this name, requested pnpm-style commands and extended the upgrade to every worktree.
+The active files are `chromapm.plan.jsonc`, `chromapm.lock.json` and `chromapm.env.json`.
+Use `chromapm add` for a new request, `chromapm update <id>` for a selected refresh
+and `chromapm install --frozen-lockfile` to apply the recorded versions.
+The project and account use their own plan and lock.
+Invoke the account operation with `--global`.
+
+The executable uses the tools declared by the plan directly.
+It has no package-manager passthrough or command alias for the retired program.
+The package, prebuilt artifacts and release tags use the name `monochromatic-chromapm`.
+See the [installation guide](../../README.md#clone-and-bootstrap) and
+[command reference](../../package/chromapm/cli/README.md).
+
+## Previous decisions
+
+The dated material below explains how the workflow evolved.
+The current commands and file names above supersede those recorded in the migration history.
 
 Status:
  accepted 2026-10-26 on the maintainer's direct instruction
  ("Migrate from Mise to <https://mpm.run> for the toolchain management part").
-This decision is in force.
+The earlier choice of package manager was superseded on 2026-12-14.
 Amended 2026-10-29 by [`file-enforcer-rust-rewrite.md`](file-enforcer-rust-rewrite.md) (accepted):
 `mpm.packages.toml` and `mpm.managers.toml` are deleted,
 because a prototype against mpm 8.2.0 showed `mpm restore` ignoring their versions for Cargo and pnpm
@@ -42,7 +63,7 @@ Mise keeps only task running,
 Exact-pin install mechanics that MPM's adapters cannot express stay with focused repository providers
  driven by the typed tool plan,
  because MPM restore does not forward per-entry versions to every manager
- (`doc/troubleshooting/mpm-manager-extensibility.md`).
+ (`doc/troubleshooting/previous-tool-manager-manager-extensibility.md`).
 This is the "MPM plus focused native providers" composition the vet recommended,
  not a two-executable substitution.
 
@@ -277,7 +298,7 @@ the machine-global one sits beside the global lock);
 - `mpm.managers.toml` (committed):
  trusted local manager definitions for pinned manager-backed tools,
  where a definition can express the pin
- (`doc/troubleshooting/mpm-manager-extensibility.md`).
+ (`doc/troubleshooting/previous-tool-manager-manager-extensibility.md`).
 
 The sync entry point was `toolchain:sync`
  (with `bootstrap` and `prepare:android` kept as thin aliases so existing callers keep working);
@@ -323,7 +344,7 @@ The maintainer extended this decision to the machine-global toolchain
  version policy,
  and cutover semantics are unchanged;
  only the file locations differ
- (`doc/planning/mpm-global-toolchain-migration.md` carries the shapes):
+ (`doc/planning/chromapm-account-history.md` carries the shapes):
 
 - The typed plan,
  `toolchain.lock.json`,
@@ -536,7 +557,7 @@ See the [pnpm launcher investigation](../troubleshooting/pnpm-node-launcher-fall
  manager definitions and sync entry,
  then reinstall the tools through any manager.
 - The exercised rollback path is recorded in
- `doc/troubleshooting/mpm-toolchain-migration.md` alongside any migration workarounds.
+ `doc/troubleshooting/previous-tool-manager-toolchain-migration.md` alongside any migration workarounds.
 
 ## Revisited when
 
@@ -581,7 +602,7 @@ See the [pnpm launcher investigation](../troubleshooting/pnpm-node-launcher-fall
  but this repository then owns rebases,
  security updates,
  and the complete adapter test surface
- (`doc/troubleshooting/mpm-manager-extensibility.md`).
+ (`doc/troubleshooting/previous-tool-manager-manager-extensibility.md`).
 - pnpm 12.4+ runtime and pipeline ownership for Node,
  Bun and CLIs:
  still experimental upstream,

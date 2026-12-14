@@ -306,7 +306,7 @@ const PACKAGE_TASKS_WITH_COMBINED: Readonly<Record<string, string>> = {
 /**
  The edit the fixture's update makes, so that the second pass over the checks runs.
  */
-const MOVES_THE_LOCK: Readonly<Record<string, string>> = { 'toolchain.lock.json': LOCK_AFTER, };
+const MOVES_THE_LOCK: Readonly<Record<string, string>> = { 'chromapm.lock.json': LOCK_AFTER, };
 
 //endregion The texts a package declares and imports
 
@@ -512,10 +512,10 @@ await describe({
                 : { exitCode: 0, };
             },);
             const { effects, checkEffects, } = fixture({
-              tracked: { 'toolchain.lock.json': LOCK_BEFORE, ...BUILT_READING_PACKAGE, },
+              tracked: { 'chromapm.lock.json': LOCK_BEFORE, ...BUILT_READING_PACKAGE, },
               checks: { '//package/a/b:lint:types': { before: PASSES, after: PASSES, }, },
               commands: PACKAGE_TASKS,
-              edits: { 'mise run toolchain:update': MOVES_THE_LOCK, },
+              edits: { 'mise run chromapm:update': MOVES_THE_LOCK, },
               runCheck: checkOverStandIn(runCommand,),
             },);
             const result = await runUpdateWithChecks({
@@ -611,10 +611,10 @@ await describe({
           fn: async () => {
             const { ran, runCommand, } = standInCommands(() => ({ exitCode: 0, }),);
             const { effects, checkEffects, } = fixture({
-              tracked: { 'toolchain.lock.json': LOCK_BEFORE, ...SOURCE_ONLY_PACKAGE, },
+              tracked: { 'chromapm.lock.json': LOCK_BEFORE, ...SOURCE_ONLY_PACKAGE, },
               checks: { '//package/c/d:lint:types': { before: PASSES, after: PASSES, }, },
               commands: PACKAGE_TASKS,
-              edits: { 'mise run toolchain:update': MOVES_THE_LOCK, },
+              edits: { 'mise run chromapm:update': MOVES_THE_LOCK, },
               runCheck: checkOverStandIn(runCommand,),
             },);
             const result = await runUpdateWithChecks({
@@ -657,10 +657,10 @@ await describe({
                 : { exitCode: 0, };
             },);
             const { effects, checkEffects, } = fixture({
-              tracked: { 'toolchain.lock.json': LOCK_BEFORE, ...BUILT_READING_PACKAGE, },
+              tracked: { 'chromapm.lock.json': LOCK_BEFORE, ...BUILT_READING_PACKAGE, },
               checks: { '//package/a/b:lint:types': { before: PASSES, after: PASSES, }, },
               commands: PACKAGE_TASKS_WITH_COMBINED,
-              edits: { 'mise run toolchain:update': MOVES_THE_LOCK, },
+              edits: { 'mise run chromapm:update': MOVES_THE_LOCK, },
               runCheck: checkOverStandIn(runCommand,),
             },);
             const result = await runUpdateWithChecks({
@@ -763,10 +763,10 @@ await describe({
           fn: async () => {
             const { ran, runCommand, } = standInCommands(() => ({ exitCode: 0, }),);
             const { effects, checkEffects, } = fixture({
-              tracked: { 'toolchain.lock.json': LOCK_BEFORE, ...BUILT_READING_PACKAGE, },
+              tracked: { 'chromapm.lock.json': LOCK_BEFORE, ...BUILT_READING_PACKAGE, },
               checks: { '//package/a/b:lint:types': { before: PASSES, after: PASSES, }, },
               commands: PACKAGE_TASKS,
-              edits: { 'mise run toolchain:update': MOVES_THE_LOCK, },
+              edits: { 'mise run chromapm:update': MOVES_THE_LOCK, },
               runCheck: checkOverStandIn(runCommand,),
             },);
             const result = await runUpdateWithChecks({

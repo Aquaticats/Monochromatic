@@ -415,7 +415,7 @@ and accepted with this record:
   So the bullet in that README that said `<tool>@<range>` was "not mirrored" is withdrawn,
   and it was an implementer's choice rather than an owner's decision:
   commit `b9e88c1c56` of 2026-10-31 wrote it and named no owner answer,
-  while `doc/decision/mpm-toolchain-adoption.md` and this record say the opposite.
+  while `doc/decision/chromapm-adoption.md` and this record say the opposite.
   The verb exists because no command of this tool raised a request the plan pinned,
   so the sentence printed for an old copy had to name an edit a person makes by hand;
   that sentence now names commands only,
@@ -452,7 +452,7 @@ and accepted with this record:
   the scanner and cli-git configs,
   the two fixtures that still depend on the old package,
   the commands against the deleted `mpm.managers.toml` in `doc/runbook/publish-crate-first-time.md:463`
-  and `doc/decision/mpm-toolchain-adoption.md:348`,
+  and `doc/decision/chromapm-adoption.md:348`,
   the `mise.toml` and `mise.no-env.toml` schema mappings in `.idea/jsonSchemas.xml:26,32`,
   and deletes `package/file-enforcer/core`.
   The `Dockerfile` this list names was removed on 2026-11-01 with the root `docker-compose.yml`
@@ -470,7 +470,7 @@ and accepted with this record:
   meow links `monochromatic-file-enforcer`,
   its file-enforcement config is JSONC,
   and the root `mise.toml` is no longer generated.
-- Amend `doc/decision/mpm-toolchain-adoption.md`:
+- Amend `doc/decision/chromapm-adoption.md`:
   no generated restore manifest (`:92-112`),
   and mpm-shadow,
   not file-enforcer,

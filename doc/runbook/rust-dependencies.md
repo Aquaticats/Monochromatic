@@ -94,7 +94,7 @@ With `catalogPrune = true` (the repository's setting),
      `rust-catalog.toml`,
      and the manifests together.
 
-The update needs the nightly cargo pinned in `toolchain.lock.json`.
+The update needs the nightly cargo pinned in `chromapm.lock.json`.
 Its trust checks cache crates.io histories under `.cache/cargo-shadow/crates-io/`.
 After `catalog:tighten` and `sync:files`,
 any cargo command that resolves dependencies (`cargo check`,

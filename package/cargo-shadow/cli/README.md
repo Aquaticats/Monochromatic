@@ -246,8 +246,11 @@ The install step:
 The check is on every cargo call,
 so it resolves nothing when nothing changed.
 After a pass,
-the step records the size and modification time of the lockfile and of every manifest `cargo metadata` lists as part of the workspace
- (members and path dependencies) in `.cache/cargo-shadow/stamps/`.
+the step saves a SHA-256 digest and file identity for the lock and each workspace manifest
+(members and path dependencies) in `.cache/cargo-shadow/stamps/`.
+An in-place rewrite can retain the same timestamps, inode and size on ZFS.
+Reading the bytes catches that edit without starting Cargo.
+The first run after an upgrade rechecks a stamp that lacks digests.
 That stamp certifies one thing:
 the lockfile satisfies its manifests.
 It says nothing about the policy,
@@ -770,10 +773,7 @@ makes the lockfiles satisfy them.
 
 The step's own cargo calls run the first `cargo` on PATH that is not the shadow,
 under the toolchain the repository's toolchain lock pins (`.tools.rust.version`).
-The lock is `chromapm.lock.json` since the tool that writes it was renamed,
-and a checkout an older install wrote still holds `toolchain.lock.json`:
-the current name is read first and the older one when the current one is not there,
-so a checkout in the middle of the rename keeps the toolchain it builds with.
+The pin comes from `chromapm.lock.json`.
 The pin wins over an inherited `RUSTUP_TOOLCHAIN` (a warning says so,
 and names the file it read),
 so every lockfile the step writes has one format.
@@ -793,7 +793,6 @@ as `0.1.5-alpha.35` and later read it (issue 6768);
 `0.1.5-alpha.34` and older read it against the working folder,
 so from another folder such a record led nowhere and the launcher started by its own path.
 A shadow of any other version (or of another crate:
-`mpm-shadow`,
 `pnpm-shadow`,
 `search-shadow`) is skipped the same way,
 by what the file is and not by its path:
@@ -3375,10 +3374,8 @@ Six mechanisms
 
 Beyond the build folders,
 `lean run` also retires dated nightly toolchains that nothing pins
-(the toolchain lock,
-which is read under `chromapm.lock.json` and under `toolchain.lock.json`,
-its `.cache` environment record,
-which is read under `chromapm.env.json` and under `toolchain.env.json`,
+(`chromapm.lock.json`,
+`.cache/chromapm.env.json`,
 `rust-toolchain` and `rust-toolchain.toml` files,
 rustup's default and overrides),
 and removes Podman images and volumes that no container uses and no current source names,
@@ -5073,7 +5070,7 @@ so a caller that reads only the status cannot take a run which left tests out fo
   which says that a support program the run needed is not here,
   so it is neither success nor a failed test.
   The owner chose that answer on 2026-11-15
-  (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+  (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
   "cargo-shadow's test task on a machine with no user service manager:
   'Its own non-zero status (Recommended)'"),
   and issue 6439 carries it.
@@ -5229,8 +5226,7 @@ Use a checkout of the same revision on both machines with the same operating sys
 architecture and compatible runtime libraries.
 Keep the repository's scripts,
 task files,
-the toolchain lock (`chromapm.lock.json`,
-or `toolchain.lock.json` in a checkout an older install wrote),
+`chromapm.lock.json`,
 and sibling shadows in the replay checkout.
 
 Run the archive task on the worker after fetching the locked dependencies.

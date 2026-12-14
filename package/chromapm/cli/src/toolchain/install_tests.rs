@@ -462,7 +462,7 @@ fn a_wheel_bootstrap_is_downloaded_verified_and_only_then_handed_to_uv() {
     let mut rig = Rig::new();
     rig.install_binary("uv", "uv");
     let wheel = b"wheel bytes";
-    let url = "https://files.example/packages/meta_package_manager-8.2.0-py3-none-any.whl";
+    let url = "https://files.example/packages/sample_formatter-8.2.0-py3-none-any.whl";
     rig.http.serve(url, wheel);
     rig.lock.tools[9].declaration.options.bootstrap = Some(super::model::Bootstrap {
         requires_tool: Some("uv".to_string()),
@@ -475,7 +475,7 @@ fn a_wheel_bootstrap_is_downloaded_verified_and_only_then_handed_to_uv() {
         .scope
         .toolchain_root
         .join("downloads")
-        .join("meta_package_manager-8.2.0-py3-none-any.whl");
+        .join("sample_formatter-8.2.0-py3-none-any.whl");
     assert_eq!(
         rig.runner.lines(),
         vec![

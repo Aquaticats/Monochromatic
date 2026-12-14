@@ -113,7 +113,7 @@ that range stood in place of `^1.0.0`.
   the plan's text is spliced at that one entry's `request` value,
   so every comment and the layout survive,
   which is the owner's answer of 2026-11-13 for `install <tool>`
-  (`doc/decision/mpm-shadow-install-takes-a-tool-owner-answers-2026-11-13.md`).
+  (`doc/decision/chromapm-install-takes-a-tool-owner-answers-2026-11-13.md`).
   The plan is a file people comment;
   `package.json` is not.
 - The range operator rule has nothing to carry:

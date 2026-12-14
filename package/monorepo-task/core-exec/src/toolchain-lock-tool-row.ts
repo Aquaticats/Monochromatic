@@ -1,5 +1,5 @@
 /**
- One tool's row in `toolchain.lock.json`, and the function that picks it out of the lock's text.
+ One tool's row in `chromapm.lock.json`, and the function that picks it out of the lock's text.
 
  Two writers read a row of this lock and restate it in a file that a build cannot read the lock from: the Dylint library's
  `rust-toolchain.toml` (`rust-toolchain-file.ts`) and `playwright.Dockerfile`'s bun pin
@@ -61,7 +61,7 @@ export type ToolchainLockRow = {
  */
 export type ToolchainLock = {
   /**
-   Every tool the lock records a row for, by its tool id (`rust`, `bun`, `mpm-shadow`, and so on).
+   Every tool the lock records a row for, by its tool id (`rust`, `bun`, `chromapm`, and so on).
    */
   readonly tools?: Readonly<Record<string, ToolchainLockRow>>;
 };
@@ -72,7 +72,7 @@ export type ToolchainLock = {
  A lock without a reader's own row is the reader's failure to name, not this module's: the sentence says which tool is
  missing and what the file that reader writes is left without.
 
- @param lockText - the whole text of `toolchain.lock.json`
+ @param lockText - the whole text of `chromapm.lock.json`
 
  @param tool - the row's tool id, such as `rust` or `bun`
 
@@ -89,7 +89,7 @@ export type ToolchainLock = {
  const row = toolchainLockRow({
    lockText,
    tool: 'bun',
-   absent: 'toolchain.lock.json holds no tools.bun row, so nothing names the bun the image installs',
+   absent: 'chromapm.lock.json holds no tools.bun row, so nothing names the bun the image installs',
  });
  ```
  */

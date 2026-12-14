@@ -41,7 +41,7 @@ The searches are in the round's report,
 with what each returned.
 Two records bear on it and neither picks a way.
 
-- `doc/decision/mpm-toolchain-adoption.md`,
+- `doc/decision/chromapm-adoption.md`,
   "Maintainer confirmations (2026-10-26)":
   "Sync semantics follow pnpm (maintainer 2026-10-26):
   the sync installs the locked versions the way `pnpm install` honors `pnpm-lock.yaml`,
@@ -50,7 +50,7 @@ Two records bear on it and neither picks a way.
   at <https://pnpm.io/cli/install>,
   read 2026-12-01,
   so this record settles that the install step converges the lock as a whole.
-- `doc/decision/mpm-shadow-install-takes-a-tool-owner-answers-2026-11-13.md`,
+- `doc/decision/chromapm-install-takes-a-tool-owner-answers-2026-11-13.md`,
   which answers what the argument of `install` names,
   which scopes it works in,
   and where its how-to lives.
@@ -77,7 +77,7 @@ and the README's design rule that pnpm answers first reads two ways here:
 
 This tool keeps one plan and one lock per scope,
 machine-wide included,
-as `doc/decision/mpm-toolchain-adoption.md` records under "Machine-global scope (2026-10-28)".
+as `doc/decision/chromapm-adoption.md` records under "Machine-global scope (2026-10-28)".
 It has no per-package manifest to write into,
 so the pnpm form it can follow is the project one,
 which converges the whole lock.

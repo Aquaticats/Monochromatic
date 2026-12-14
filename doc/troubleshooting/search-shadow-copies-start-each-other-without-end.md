@@ -38,7 +38,7 @@ at about 89 percent of one CPU.
 The agent killed that `grep`;
 refreshing the worktree's links with `mise run toolchain:install` ended it for good.
 The earlier launcher fix
-(`doc/troubleshooting/mpm-shadow-launcher-names-a-deleted-release-folder-after-a-newer-install.md`)
+(`doc/troubleshooting/chromapm-launcher-names-a-deleted-release-folder-after-a-newer-install.md`)
 does not reach it,
 because the `search-shadow` links are not launchers.
 

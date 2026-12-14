@@ -93,9 +93,9 @@ const defaultContainer = { image: 'localhost/monochromatic/music-player', contai
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
-// RUST_TOOLCHAIN is the nightly toolchain.lock.json records; the Containerfile has no default, so a build without it stops.
+// RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.
 const rustToolchainBuildArguments = () => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts'), '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
-// ZIG_ARCHIVE_URL and ZIG_ARCHIVE_SHA256 are the Zig archive toolchain.lock.json records for this host; the Containerfile has no default, so a build without them stops.
+// ZIG_ARCHIVE_URL and ZIG_ARCHIVE_SHA256 are the Zig archive chromapm.lock.json records for this host; the Containerfile has no default, so a build without them stops.
 const zigArchiveBuildArguments = () => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts'), 'zig'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim().split(String.fromCharCode(10)).flatMap((line) => ['--build-arg', line])
 // containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
 const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
@@ -164,9 +164,9 @@ const { execFileSync } = await import('node:child_process')
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
-// RUST_TOOLCHAIN is the nightly toolchain.lock.json records; the Containerfile has no default, so a build without it stops.
+// RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.
 const rustToolchainBuildArguments = () => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts'), '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
-// ZIG_ARCHIVE_URL and ZIG_ARCHIVE_SHA256 are the Zig archive toolchain.lock.json records for this host; the Containerfile has no default, so a build without them stops.
+// ZIG_ARCHIVE_URL and ZIG_ARCHIVE_SHA256 are the Zig archive chromapm.lock.json records for this host; the Containerfile has no default, so a build without them stops.
 const zigArchiveBuildArguments = () => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts'), 'zig'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim().split(String.fromCharCode(10)).flatMap((line) => ['--build-arg', line])
 // containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
 const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
@@ -239,7 +239,7 @@ runCargo(['nextest', 'run', ...parseUsageArgs(usageArgWords())])
 
 [tasks.notices]
 description = "Write target/THIRD-PARTY-LICENSES.txt: the license notices of every desktop release binary, checked with cargo-about against about.toml"
-# Runs on the HOST with the repository's cargo-about (toolchain.lock.json) and network for `cargo fetch`; no audio or font
+# Runs on the HOST with the repository's cargo-about (chromapm.lock.json) and network for `cargo fetch`; no audio or font
 # libraries are needed, because cargo-about and `cargo tree` read metadata and sources without compiling.
 # The alsa-fallback feature is on so the Alpine builds' extra crates (cpal, alsa) are covered too.
 # A build embeds the file only when MUSIC_PLAYER_THIRD_PARTY_LICENSES names it (build.rs, src/licenses.rs):
@@ -255,7 +255,7 @@ const { execFileSync } = await import('node:child_process')
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
-// RUST_TOOLCHAIN is the nightly toolchain.lock.json records; the Containerfile has no default, so a build without it stops.
+// RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.
 const rustToolchainBuildArguments = () => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts'), '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
 const { imageBuildLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href)
 execFileSync('podman', ['build', ...cachyosBuildArguments('music-player-windows-gnu'), ...rustToolchainBuildArguments(), ...imageBuildLimitArguments({ memory: '4g', cpus: 4 }), '-t', 'localhost/monochromatic/music-player-windows-gnu', '-f', 'Containerfile.windows-gnu', '.'], { stdio: 'inherit' })
@@ -618,7 +618,7 @@ const { mkdirSync } = await import('node:fs')
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
-// RUST_TOOLCHAIN is the nightly toolchain.lock.json records; the Containerfile has no default, so a build without it stops.
+// RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.
 const rustToolchainBuildArguments = () => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts'), '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
 // One-shot tool containers take the bound of vm-builder's image:check commands (2 GiB, 2 CPUs, 128 processes). Measured 2026-11-08T19:37:39-05:00 for the icon tools only:
 // peak 116,862,976 bytes (111 MiB) of 2 GiB, one thread of 128, no throttling, no kill.
@@ -734,7 +734,7 @@ const { existsSync, mkdirSync } = await import('node:fs')
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
-// RUST_TOOLCHAIN is the nightly toolchain.lock.json records; the Containerfile has no default, so a build without it stops.
+// RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.
 const rustToolchainBuildArguments = () => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts'), '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
 // One-shot tool containers take the bound of vm-builder's image:check commands (2 GiB, 2 CPUs, 128 processes). Measured 2026-11-08T19:37:39-05:00 for the icon tools only:
 // peak 116,862,976 bytes (111 MiB) of 2 GiB, one thread of 128, no throttling, no kill.

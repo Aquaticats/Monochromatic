@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- Build the gate's base image: the newest CachyOS image on its `latest` tag with the Rust toolchain `toolchain.lock.json`
+ Build the gate's base image: the newest CachyOS image on its `latest` tag with the Rust toolchain `chromapm.lock.json`
  names, Git, Node, pnpm, `strace` and cargo-nextest, and report that compiler's own version line beside the release of
  each pacman package the image got.
 
@@ -172,7 +172,7 @@ const compiler = compilerReported.stdout
  with a distribution compiler, and the gate's evidence would then say nothing about the compiler the releases use.
  */
 if (!compiler.includes('-nightly'))
-  throw new NativeVerificationError(`The base image's compiler answered ${compiler || 'nothing'}, which is no nightly toolchain; it installs the name toolchain.lock.json records and nothing else.`);
+  throw new NativeVerificationError(`The base image's compiler answered ${compiler || 'nothing'}, which is no nightly toolchain; it installs the name chromapm.lock.json records and nothing else.`);
 await writeFile(
   join(
     evidence,

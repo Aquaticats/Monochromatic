@@ -36,7 +36,7 @@ no `/dev/zfs` and explicit CPU,
 memory and PID bounds.
 It prints the `rustc`,
 `cargo` and `cargo-fuzz` versions it used.
-The nightly is the one `toolchain.lock.json`'s `rust` row names
+The nightly is the one `chromapm.lock.json`'s `rust` row names
 (`nightly-2026-11-16` when this was written),
 and `bin/container.ts` builds the published archive's URL from that version,
 so a lock bump moves the fuzz image with it.

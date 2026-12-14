@@ -15,52 +15,42 @@ export {
   VERSION_TIMEOUT_MS,
   type VersionAnswer,
   versionOf,
-} from './mpm-shadow-lock-fetch.ts';
+} from './chromapm-lock-fetch.ts';
 export {
   findProgramUnder,
   isFinishedVersion,
   listVersionNames,
   STALE_LEFTOVER_AGE_MS,
-} from './mpm-shadow-lock-folder.ts';
-export { installLockedArchive, } from './mpm-shadow-lock-install.ts';
+} from './chromapm-lock-folder.ts';
+export { installLockedArchive, } from './chromapm-lock-install.ts';
 export {
-  CURRENT_LINK_NAME,
-  LEGACY_LAYOUT,
-  LEGACY_LOCK_FILE_NAME,
-  LEGACY_PLAN_FILE_NAME,
-  LEGACY_PROGRAM_NAME,
-  LEGACY_TOOLCHAIN_BIN_LINK,
-  layoutOf,
-  LOCK_FILE_NAME,
-  NO_LAYOUT,
-  PLAN_FILE_NAME,
-  PRIMARY_LAYOUT,
-  PROGRAM_NAME,
-  TOOLCHAIN_BIN_LINK,
-  type ToolchainLayout,
-  upgradeCommandOf,
-} from './mpm-shadow-lock-layout.ts';
+  finishLayout,
+  publishStaged,
+} from './chromapm-lock-publish.ts';
 export {
   type ChromapmSource,
   resolveLockedChromapm,
   type ResolvedChromapm,
-} from './mpm-shadow-lock-logic.ts';
-export {
-  finishLayout,
-  publishStaged,
-} from './mpm-shadow-lock-publish.ts';
+} from './chromapm-lock-logic.ts';
 export {
   type ArchiveRow,
   checkVersionName,
-  ChromapmLockError,
+  COMPLETE_MARKER,
   compareVersions,
+  CURRENT_LINK_NAME,
   hostLockPlatformId,
+  LOCK_FILE_NAME,
   lockFilePath,
   type LockedChromapm,
   lockPlatformId,
+  CHROMAPM_TOOL_ID,
+  ChromapmLockError,
   olderLockNote,
   parseVersionOutput,
   readLockedChromapm,
+  TOOL_DIRECTORY_NAME,
+  TOOLCHAIN_BIN_LINK,
   toolchainRootOf,
   toolchainRootsOf,
-} from './mpm-shadow-lock-read.ts';
+  UPGRADE_COMMAND,
+} from './chromapm-lock-read.ts';

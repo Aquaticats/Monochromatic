@@ -482,7 +482,7 @@ whether it is this repository's Git policy wrapper,
 and refuses before Pi starts when it is not (issue 1768),
 naming the program it found and the folder to put on `PATH`:
 the wrapper is the `git` link in `.cache/monochromatic-git-policy-cli-bin` under the checkout,
-which `mise run toolchain:install` makes.
+which `mise run chromapm:install` makes.
 `start-pi-run-in-a-worktree` asks the same question before it starts a unit;
 `package/pi-shared/subagent-driver/README.md` has the section "The git a session would run".
 

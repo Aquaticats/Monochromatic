@@ -81,8 +81,8 @@ const ROOT_CONFIGURATION_FILES: readonly string[] = [
   'rustfmt.toml',
   'socket.json',
   'task.ts',
-  'toolchain.lock.json',
-  'toolchain.plan.jsonc',
+  'chromapm.lock.json',
+  'chromapm.plan.jsonc',
   'tsconfig.json',
 ];
 
@@ -275,7 +275,7 @@ function checkOfFastSubsetTask(task: FastSubsetTask,): PushCheck {
  The four drift checks, in the order `.github/workflows/advisory-core.yml` ran them, before the push-checks workflow
  replaced it on 2026-12-06.
 
- Each reads committed outputs rather than a range: `file-enforcer` renders the files it owns, `mpm-shadow` compares the
+ Each reads committed outputs rather than a range: `file-enforcer` renders the files it owns, `chromapm` compares the
  plan with the lock, `pnpr` renders its own configuration, and the local pass reads the tree after the install. The gate
  read of the plan put scoping them to rest: a drift check that skips the tree it should have compared proves nothing, so
  they run at every head and their range is only what the reader is told.
@@ -300,8 +300,8 @@ const DRIFT_CHECKS: readonly PushCheck[] = [
     job: 'quick',
     marker: `${MARKER_MASTHEAD}-plan-lock-v1`,
     reads: [
-      'toolchain.plan.jsonc',
-      'toolchain.lock.json',
+      'chromapm.plan.jsonc',
+      'chromapm.lock.json',
     ],
     wholeTree: false,
     alwaysRun: true,
@@ -380,7 +380,7 @@ const QUICK_CHECKS: readonly PushCheck[] = [
       '**/package.yml',
       'pnpm-workspace.yaml',
       'monochromatic-git-policy-cli.config.jsonc',
-      'toolchain.lock.json',
+      'chromapm.lock.json',
       '.github/actions/repo-tools-setup/',
       'package/monorepo-task/core-exec/src/repo-tools-setup.ts',
       'package/monorepo-task/core-exec/src/repo-tools-setup-archives.ts',
@@ -417,7 +417,7 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
       '**/Cargo.toml',
       '**/Cargo.lock',
       'rust-catalog.toml',
-      'toolchain.lock.json',
+      'chromapm.lock.json',
     ],
     wholeTree: false,
     alwaysRun: false,

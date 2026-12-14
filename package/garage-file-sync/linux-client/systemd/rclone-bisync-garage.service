@@ -22,7 +22,7 @@ WorkingDirectory=%h
 TimeoutStartSec=3000
 # Resolve rclone through the account's login-shell PATH on every invocation.
 # systemd's | prefix invokes the user's shell; @ enables login-shell startup.
-# The mpm shadow owns toolchains; do not pin a Mise shim or tool payload here.
+# chromapm owns toolchains; do not pin a Mise shim or tool payload here.
 # No --check-access: bisync's built-in --max-delete defaults to 50%, which
 # already aborts on a catastrophic one-sided deletion (e.g. an empty source).
 # --fast-list: one bulk recursive S3 listing instead of a per-directory walk.

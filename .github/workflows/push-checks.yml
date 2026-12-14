@@ -254,7 +254,7 @@ jobs:
       - name: Install the repository tools the quick checks run
         uses: ./.github/actions/repo-tools-setup
         with:
-          tools: file-enforcer mpm-shadow monochromatic-lint
+          tools: file-enforcer chromapm monochromatic-lint
       - name: Committed file drift
         id: committed-file-drift
         if: ${{ !cancelled() && steps.plan.outputs.check-committed-file-drift-runs == 'true' }}
@@ -315,7 +315,7 @@ jobs:
       - name: record unit-container-limit-core ci-push-checks-task-v1
         if: ${{ !cancelled() && steps.plan.outputs.check-unit-container-limit-core-record == 'on-success' && steps.unit-container-limit-core.outcome == 'success' }}
         run: echo The container-limit ledger test passed at this commit
-      - name: Install the git policy CLI pinned in toolchain.lock.json
+      - name: Install the git policy CLI pinned in chromapm.lock.json
         if: ${{ !cancelled() && steps.plan.outputs.check-catalog-specifiers-runs == 'true' }}
         uses: ./.github/actions/repo-tools-setup
         with:
@@ -566,9 +566,9 @@ jobs:
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: package/git-policy/cli.fuzz/target
-          key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles('toolchain.lock.json') }}-${{ hashFiles('package/git-policy/cli/Cargo.lock', 'package/git-policy/cli.fuzz/Cargo.lock') }}
+          key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles('chromapm.lock.json') }}-${{ hashFiles('package/git-policy/cli/Cargo.lock', 'package/git-policy/cli.fuzz/Cargo.lock') }}
           restore-keys: |
-            cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles('toolchain.lock.json') }}-
+            cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles('chromapm.lock.json') }}-
       - name: Fetch the locked crates the sidecar compiles against
         if: ${{ !cancelled() && needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' }}
 # The sidecar's own type check runs offline and locked, so every crate both manifests lock must be in the registry
@@ -595,7 +595,7 @@ jobs:
         uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: package/git-policy/cli.fuzz/target
-          key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles('toolchain.lock.json') }}-${{ hashFiles('package/git-policy/cli/Cargo.lock', 'package/git-policy/cli.fuzz/Cargo.lock') }}
+          key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles('chromapm.lock.json') }}-${{ hashFiles('package/git-policy/cli/Cargo.lock', 'package/git-policy/cli.fuzz/Cargo.lock') }}
       - name: Save Rust trust cache
 # A cache entry is saved only from main: a branch's entry would restore into work `main` never proved, and every
 # entry costs its share of the cache limit.

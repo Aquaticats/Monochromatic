@@ -145,7 +145,7 @@ fn copy_program(
 }
 
 /// Writes a launcher record beside a launcher:
-/// the shape `mpm-shadow` writes.
+/// the shape `chromapm` writes.
 fn write_record(
     launcher: &Path,
     real: &Path,
@@ -355,7 +355,7 @@ fn a_launcher_is_judged_by_the_program_its_record_leads_to() {
 
 #[test]
 fn a_launcher_that_is_itself_a_copy_of_a_shadow_is_judged_by_its_record_not_by_its_own_bytes() {
-    // The toolchain's launcher is a hard link of mpm-shadow, which carries the identity; it must not make every tool look like a shadow.
+    // The toolchain's launcher is a hard link of chromapm, which carries the identity; it must not make every tool look like a shadow.
     let folder = scratch();
     let real: PathBuf = copy_program(
         Path::new("/usr/bin/true"),
@@ -587,7 +587,7 @@ fn vet_refuses_a_shadow_and_a_launcher_that_leads_to_one_and_accepts_a_real_prog
 
 #[test]
 fn vet_accepts_a_launcher_that_is_a_copy_of_a_shadow_when_its_record_leads_to_a_real_program() {
-    // The toolchain's launcher carries the identity (it is a copy of mpm-shadow) and must not make every tool look like a shadow.
+    // The toolchain's launcher carries the identity (it is a copy of chromapm) and must not make every tool look like a shadow.
     let folder = scratch();
     let real: PathBuf = copy_program(
         Path::new("/usr/bin/true"),
@@ -2272,7 +2272,7 @@ const _: () = assert!(
 /// and the only figure beside it was of a rename chain.
 /// The measurement is one shadow start,
 /// from the runs recorded in
-/// `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// `package/chromapm/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
 /// and the room past it is what the figure leaves.
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2361,7 +2361,7 @@ const MARKER_FIELD: &str = "hop=2";
 /// `Cargo.lock`,
 /// `README.md` and `LICENSES/*.txt`.
 /// This is a copy and not the record:
-/// the record is `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// the record is `package/chromapm/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
 /// whose section on the longest honest chain holds these lines as its lines 416 to 420,
 /// and commit `9da9c5aead` (`2026-12-01T23:11:49-05:00`) is the one that last changed that page.
 /// A round that changes those lines changes this copy in the same commit;

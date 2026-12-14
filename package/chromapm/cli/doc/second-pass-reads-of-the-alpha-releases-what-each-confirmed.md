@@ -18,9 +18,27 @@ package's `README.md`;
 this file holds only what the released binaries themselves showed,
 on fixtures with real kills.
 
+## Native package release on 2026-12-14
+
+[The 0.3.0-alpha.2 release](https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-chromapm-v0.3.0-alpha.2)
+uses the package name `monochromatic-chromapm`.
+[The publisher](https://github.com/Aquaticats/Monochromatic/actions/runs/49300385939)
+built commit `ded550303288c67dac88eb19889ed58d490681bd`.
+All four Linux archives matched the release checksums and the GitHub workflow attestations.
+Each contained a single executable named `chromapm` for the expected architecture.
+Both x86-64 builds reported the released version.
+Neither musl executable required a dynamic loader.
+
+The release rehearsal passed 1,475 active Rust tests including the focused rerun.
+The lock transition preserved 67 project rows and 59 account rows before selected updates.
+The current installer reads a single lock, writes a single completion marker and uses
+`pnpm` and `uv` in the plan, lock and manager records.
+The preceding release's coexistence experiment below is historical.
+Upgrade the whole set of worktrees before enabling cleanup with the new installation.
+
 ## Standalone chromapm and the shared stores
 
-The first release for this round is planned as `0.3.0-alpha.1`.
+The first release for this round was `0.3.0-alpha.1`.
 The evidence here covers the pre-release build.
 The package keeps the `monochromatic-mpm-shadow` tag series.
 

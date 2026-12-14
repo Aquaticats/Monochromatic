@@ -1,5 +1,5 @@
 /**
- Checks that the daily update writes `playwright.Dockerfile`'s three bun arguments from `toolchain.lock.json`'s `bun`
+ Checks that the daily update writes `playwright.Dockerfile`'s three bun arguments from `chromapm.lock.json`'s `bun`
  row, into the same commit as the lock, and that a file it cannot write whole is refused rather than half written.
 
  Why this file exists: the nightly update moves the lock, and `ARG BUN_VERSION`, `ARG BUN_SHA256_LINUX_X64` and
@@ -49,7 +49,7 @@ const DOCKERFILE_NAME = 'playwright.Dockerfile';
 /**
  Repo-relative path of the lock whose `bun` row the file restates.
  */
-const LOCK_NAME = 'toolchain.lock.json';
+const LOCK_NAME = 'chromapm.lock.json';
 
 /**
  The three arguments the file restates the lock's bun row in, with the key of the row's `artifacts` each digest comes
@@ -68,7 +68,7 @@ const VERSION_ARGUMENT = 'BUN_VERSION';
 /**
  The mise task the daily update runs, which `mise.toml` declares and which starts the program below.
  */
-const PIN_TASK = 'toolchain:playwright-dockerfile-bun-pin';
+const PIN_TASK = 'chromapm:playwright-dockerfile-bun-pin';
 
 /**
  The program's own entry name, spelled as `mise.toml`'s dispatch passes it to `runWorkspaceNode`.
@@ -454,7 +454,7 @@ await describe({
           name: 'lands playwright.Dockerfile in the commit that lands the lock, so the two never move apart',
           fn: async function landsTheFileWithTheLock() {
             const lockGroup = dailyUpdateGroups({
-              globalLockPath: join(scratchRoot(), 'toolchain', 'toolchain.lock.json',),
+              globalLockPath: join(scratchRoot(), 'toolchain', 'chromapm.lock.json',),
             },)
               .find(function landsTheLock(group,) {
                 return selects({ selector: group.owns, repositoryPath: LOCK_NAME, },);
@@ -468,7 +468,7 @@ await describe({
           name: 'runs the pin writer in the same step as the lock update, and restores the file when that step fails',
           fn: async function runsInTheLockSteps() {
             const lockGroup = dailyUpdateGroups({
-              globalLockPath: join(scratchRoot(), 'toolchain', 'toolchain.lock.json',),
+              globalLockPath: join(scratchRoot(), 'toolchain', 'chromapm.lock.json',),
             },)
               .find(function landsTheLock(group,) {
                 return selects({ selector: group.owns, repositoryPath: LOCK_NAME, },);
@@ -477,7 +477,7 @@ await describe({
             if (lockGroup === undefined) return;
             const updateSteps = lockGroup.steps.filter(function updatesTheLock(step,) {
               return step.commands.some(function isTheUpdate(command,) {
-                return command.argv.includes('toolchain:update',);
+                return command.argv.includes('chromapm:update',);
               },);
             },);
             expect(updateSteps,).toHaveLength(1,);

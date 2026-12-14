@@ -183,7 +183,7 @@ not in a hand edit.
 ### Toolchain
 
 A `rust-toolchain.toml` in this directory names the compiler.
-The channel is the dated nightly that `toolchain.lock.json`'s `rust` row records,
+The channel is the dated nightly that `chromapm.lock.json`'s `rust` row records,
 with the components `llvm-tools-preview` and `rustc-dev`.
 A Dylint library links rustc's own crates,
 and that pair is the one `cargo dylint` writes into the crate it builds its driver from.
@@ -194,8 +194,8 @@ and it builds the library with the `cargo` the directory resolves.
 `cargo-dylint` and `dylint-link` come from the lock's own rows.
 
 The file is generated and owned.
-`mise run toolchain:rust-toolchain-file` writes it from the lock.
-`toolchain:update:daily` runs that in the same commit as a nightly move.
+`mise run chromapm:rust-toolchain-file` writes it from the lock.
+`chromapm:update:daily` runs that in the same commit as a nightly move.
 `package/monorepo-task/core-exec/src/rust-toolchain-file.unit.test.ts` fails when the file and the lock disagree,
 including when the file names an older nightly,
 and when the rust row stops installing `rustc-dev`.

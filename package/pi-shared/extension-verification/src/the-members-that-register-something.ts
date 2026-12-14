@@ -63,6 +63,7 @@ export type RegistrationMembers = Pick<
     | 'registerProvider'
     | 'unregisterProvider'
     | 'registerMcpServer'
+    | 'registerPendingNamespace'
     | 'unregisterMcpServer'
     | 'registerVirtualModel'
     | 'unregisterVirtualModel'
@@ -228,6 +229,19 @@ export function registerSomething(
         member: 'unregisterProvider',
         arguments: [name,],
         registration: `unprovider:${name}`,
+      },);
+    },
+    registerPendingNamespace: function registerPendingNamespace(
+      namespace: Parameters<ExtensionAPI['registerPendingNamespace']>[0],
+      ready: Promise<unknown>,
+    ): void {
+      recording.record({
+        member: 'registerPendingNamespace',
+        arguments: [
+          namespace,
+          ready,
+        ],
+        registration: `pending-namespace:${namespace.name}`,
       },);
     },
     registerMcpServer: function registerMcpServer(

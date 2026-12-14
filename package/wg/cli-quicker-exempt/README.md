@@ -95,9 +95,6 @@ the toolchain places nothing and knows nothing about it.
 The user's words,
 verbatim:
 
-> mpm-shadow should never determine itself goes through clearnet.
-> Our wg set of pkgs should determine that!
-
 > Anyone using our wg set of tools should be warned on start and the behavior shouldn't have a toggle.
 > It should always enforce our policies,
 > even clearnet.
@@ -118,33 +115,28 @@ the update-host list is enforced by `wg-quicker`'s route watcher
 - The process watch:
   A process that is an update entry point is moved into `app-monochromatic\x2dupdates.slice`.
   The list lives in `src/update_entry_points.rs`:
-  `mise run` of the fetching tasks (`toolchain:install`,
+  `mise run` of the fetching tasks (`chromapm:install`,
   `update`,
   `outdated`,
   their `:global` forms,
   and the aliases `bootstrap` and `prepare:android`),
-  `mpm-shadow install`,
-  `i`,
+  `chromapm add`, `install` and `i`,
   `update` with or without `-g`,
   pnpm's own aliases `up` and `upgrade` of `update`,
   `outdated`,
-  the `mpm` shadow,
-  `node` running the TypeScript `mpm-shadow` launcher,
-  `package/monorepo-task/core-exec/src/mpm-shadow.ts` or its built entry,
-  which every root `toolchain:*` task runs and which downloads the locked archive when no installed copy is new enough.
+  `node` running the TypeScript `chromapm` launcher,
+  `package/monorepo-task/core-exec/src/chromapm.ts` or its built entry,
+  which every root `chromapm:*` task runs and which downloads the locked archive when no installed copy is new enough.
   The launcher entry is a proposal open to the owner's veto:
   under `mise` the matched task already carries it,
   and only a direct run outside `mise` needs the entry.
-  The offline tasks `toolchain:list`,
-  `toolchain:list:global` and `toolchain:lock:check` stay off the list.
+  The offline tasks `chromapm:list`,
+  `chromapm:list:global` and `chromapm:lock:check` stay off the list.
   A process matches by the file name of its resolved executable (`mise`,
-  `mpm-shadow`,
-  `mpm`,
+  `chromapm`,
   `node`)
   together with its command-line words.
-  The first command-line word alone never matches,
-  because `exec -a mpm /usr/bin/curl` sets it freely;
-  it counts only for `mpm-shadow` started as `mpm`.
+  The first command-line word alone never matches.
   Pi is an entry point of its own:
   `node` whose first command-line word is `pi`,
   the single word Pi leaves after it rewrites its process title,
@@ -154,7 +146,7 @@ the update-host list is enforced by `wg-quicker`'s route watcher
   so `exec -a pi /usr/bin/curl` does not match,
   and a checkout of that package runs the same entry and matches too.
   Tests read the root and package `mise.toml` files,
-  the verb grammar in `package/mpm-shadow/cli/src/toolchain/verb_grammar.rs` and `cli.rs`,
+  the verb grammar in `package/chromapm/cli/src/toolchain/verb_grammar.rs` and `cli.rs`,
   and the launcher script.
   They fail when a fetching task or verb is missing from the list,
   when a listed name no longer exists,

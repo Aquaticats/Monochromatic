@@ -539,7 +539,7 @@ each finished branch is reviewed and merged into `main`):
   pushed as a branch,
   no tag):
   `options.tagPrefix` for `github:` requests (`eb202865fc`),
-  the pooled-connection fix with `doc/troubleshooting/mpm-shadow-download-fails-with-sendrequest-after-a-long-install-step.md` (`30f1019822`),
+  the pooled-connection fix with `doc/troubleshooting/chromapm-download-fails-with-sendrequest-after-a-long-install-step.md` (`30f1019822`),
   the archive route now covered by the newest-only rule (`current` link,
   older versions and their archives deleted,
   older-lock warnings on `install`,
@@ -1044,7 +1044,7 @@ each finished branch is reviewed and merged into `main`):
   `prepare:pnpm` ran).
   Also done:
   `task-mpm-shadow` runs the lock's exact mpm-shadow for every toolchain task (the owner's "Run the lock's version"),
-  with `doc/troubleshooting/mpm-shadow-0-2-0-rejects-the-tagprefix-plan-field-in-an-existing-checkout.md`;
+  with `doc/troubleshooting/chromapm-0-2-0-rejects-the-tagprefix-plan-field-in-an-existing-checkout.md`;
   the Playwright task pulls only on `linux/amd64`;
   cutover doc verbs updated;
   stale docs fixed;
@@ -2740,7 +2740,7 @@ Start the implementation areas tracked in issue #1818:
 Open facts for implementation are listed in the decision record's "Consequences":
 `schemars` derive without serde `Deserialize` is unproven,
 the golden test's JSON Schema validator crate is unnamed,
-and tag `v8.2.0` of mpm resolves to `99eb596b` while `doc/decision/mpm-toolchain-adoption.md` cites `f095931a`.
+and tag `v8.2.0` of mpm resolves to `99eb596b` while `doc/decision/chromapm-adoption.md` cites `f095931a`.
 
 ## Lesson recorded from this work
 

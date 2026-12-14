@@ -1,5 +1,5 @@
 /**
- What the daily update reads out of a plain `mpm-shadow update`'s report, and the status it reads it from.
+ What the daily update reads out of a plain `chromapm update`'s report, and the status it reads it from.
 
  The texts are the ones a real run of the command printed (see `daily-update-toolchain-hold-fixture.ts`), and the status
  is held to the command's own constant and README by reading both files.
@@ -44,7 +44,7 @@ const NODE_MARKER = '<!-- toolchain-daily-update held=node -->';
 
 /**
  The words the command's own source declares its held status with, `pub const THE_UPDATE_HELD_TOOLS_EXIT_CODE: i32 = `
- (`package/mpm-shadow/cli/src/constants.rs`), so the number is read from the declaration rather than from a pattern.
+ (`package/chromapm/cli/src/constants.rs`), so the number is read from the declaration rather than from a pattern.
  */
 const DECLARATION = 'pub const THE_UPDATE_HELD_TOOLS_EXIT_CODE: i32 = ';
 
@@ -59,7 +59,7 @@ await describe({
          The command's constants, as the branch holds them.
          */
         const constants = await readFile(
-          new URL('../../../../package/mpm-shadow/cli/src/constants.rs', import.meta.url,),
+          new URL('../../../../package/chromapm/cli/src/constants.rs', import.meta.url,),
           'utf8',
         );
         /**
@@ -92,7 +92,7 @@ await describe({
          The command's README, where its exit codes are listed.
          */
         const readme = await readFile(
-          new URL('../../../../package/mpm-shadow/cli/README.md', import.meta.url,),
+          new URL('../../../../package/chromapm/cli/README.md', import.meta.url,),
           'utf8',
         );
         // The sentence the status is read for, and the list entry that declares the same number.
@@ -114,7 +114,7 @@ await describe({
         expect(heldToolOf('held      node',),).toBe(NO_HELD_TOOL,);
         expect(heldToolOf('held node  a reason',),).toBe(NO_HELD_TOOL,);
         // The word a line starts with is what the summary and the tool lines are told apart by.
-        expect(firstWord('toolchain update: wrote toolchain.lock.json (12 tools moved, 1 tools held)',),).toBe('toolchain',);
+        expect(firstWord('chromapm update: wrote chromapm.lock.json (12 tools moved, 1 tools held)',),).toBe('chromapm',);
       },
     },),
     //endregion One held line
@@ -163,7 +163,7 @@ await describe({
         // The plan's one entry whose request names an exact version is kept without a lookup and is not a hold.
         expect(reading.kind === 'nothing-was-looked-up' ? reading.tools.map((tool,) => tool.id,) : [],).toEqual([
           'bin',
-          'mpm',
+          'uv',
         ],);
       },
     },),

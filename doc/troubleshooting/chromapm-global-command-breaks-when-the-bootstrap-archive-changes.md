@@ -83,5 +83,5 @@ The upgrade test deliberately leaves the global link alone after its creation to
 Both installers belong to this repository.
 There is no third-party defect to file.
 
-[launcher]: mpm-shadow-launcher-names-a-deleted-release-folder-after-a-newer-install.md
-[watcher]: mpm-shadow-successful-installs-stop-the-cleanup-watcher.md
+[launcher]: chromapm-launcher-names-a-deleted-release-folder-after-a-newer-install.md
+[watcher]: chromapm-successful-installs-stop-the-cleanup-watcher.md

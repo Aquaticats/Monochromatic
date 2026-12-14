@@ -31,7 +31,7 @@ so a held pipe is not the cause.
 The same README paragraph says the wrapper starts each tool's offline repair in the new worktree after the copy
 (`pnpm install --offline --frozen-lockfile`,
 a Cargo build directory clone,
-and `mpm-shadow install --frozen-lockfile`).
+and `chromapm install --frozen-lockfile`).
 That the add waits for those repairs is inferred from the delay and is not stated in the README.
 Run the add in the background with its output in a file,
 and check the worktree directly.

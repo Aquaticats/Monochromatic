@@ -43,7 +43,7 @@ creating the Trusted Publishing configuration through the crates.io API with the
 (`Agent: create the Trusted Publishing configuration`),
 and the workflow dispatch that proves the OIDC route.
 The dashboard route (steps 12 to 16 of `Steps`) is only a fallback when the token lacks the `trusted-publishing` scope.
-This flow is how `monochromatic-search-shadow` and `monochromatic-mpm-shadow` were published on 2026-10-29.
+This flow published `monochromatic-search-shadow` on 2026-10-29.
 
 ## Amended 2026-12-06: the publish workflow decides every crate in one detect job
 
@@ -99,9 +99,9 @@ each verifiable on a clean machine:
     Check with `git -C <repo> log --oneline -1` and
     `grep '^version' <repo>/package/jsonc-edit/core-rust/Cargo.toml`.
 2.  The Rust toolchain this repository pins,
-    installed by running `mise run toolchain:install` from the repository root
-    (`toolchain.lock.json` records the version).
-    Check with `mise run toolchain:list`,
+    installed by running `mise run chromapm:install` from the repository root
+    (`chromapm.lock.json` records the version).
+    Check with `mise run chromapm:list`,
     which prints observed versus locked versions and exits non-zero on drift,
     and `cargo --version`,
     which must print a version rather than an error.
@@ -233,7 +233,7 @@ TODO
 Status:
 TODO for each new crate;
 done this way for `monochromatic-search-shadow` (config 29473),
-`monochromatic-mpm-shadow` (config 29493)
+the previous package manager (config 29493)
 and `monochromatic-cargo-shadow` (config 30988,
 with `/var/home/user/temp/agent/trustpub-create.ts <crate>`,
 which reads the token in-process and prints only statuses and publisher fields).
@@ -601,13 +601,13 @@ as measured:
   Installed through mpm and the extension,
   the binary's SHA-256 equals the 0.1.1 archive's,
   and
-  `toolchain:sync` then created `.cache/mpm-shadow-bin/mpm`;
+  `chromapm:sync` then created `.cache/mpm-shadow-bin/mpm`;
   `mpm` in the mise environment ran the real mpm 8.2.0
   and deleted the stale 0.1.0 copies from the cargo registry.
 - Consumer checks:
   `sha256sum --check` and `gh attestation verify` on the x86_64 archive both passed,
   and
-  `mpm --config mpm.managers.toml --cargo-binstall-monochromatic-mpm-shadow install monochromatic-mpm-shadow`
+  `mpm --config mpm.managers.toml --cargo-binstall-monochromatic-chromapm install monochromatic-mpm-shadow`
   in a disposable cargo home installed a binary whose SHA-256 equals the archive's binary,
   so binstall used the release
   and did not compile.
@@ -620,9 +620,9 @@ as measured:
   so that command no longer
   exists.
   The equivalent is `cargo binstall --no-confirm --root <dir> --version <version> monochromatic-mpm-shadow`,
-  which `mpm-shadow install` runs for every cargo-binstall tool (`package/mpm-shadow/cli/README.md`,
+  which `chromapm install` runs for every cargo-binstall tool (`package/mpm-shadow/cli/README.md`,
   "Cargo tool installs");
-  a fresh machine takes the archive row of the `mpm-shadow` tool in `toolchain.lock.json`.
+  a fresh machine takes the archive row of the `mpm-shadow` tool in `chromapm.lock.json`.
 
 ## monochromatic-cargo-shadow 0.1.0
 

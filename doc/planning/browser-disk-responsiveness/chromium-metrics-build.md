@@ -338,8 +338,8 @@ The rule contains no separate instruction to request permission.
 
 If the main task applies the rule literally to these vendor downloads too,
 the existing owner is `mpm-shadow`.
-[Its documented origins](../../../package/mpm-shadow/cli/README.md)
-and [resolver dispatch](../../../package/mpm-shadow/cli/src/toolchain/update_resolve.rs)
+[Its documented origins](../../../package/chromapm/cli/README.md)
+and [resolver dispatch](../../../package/chromapm/cli/src/toolchain/update_resolve.rs)
 currently lack a direct URL,
 GCS,
 or CIPD resolver.

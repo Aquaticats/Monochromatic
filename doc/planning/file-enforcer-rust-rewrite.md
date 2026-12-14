@@ -31,7 +31,7 @@ and `opencode-go/kimi-k3.1-pro` through `pi`.
 All three are running with this file,
 the four `doc/research/file-enforcer-rust-rewrite-*.md` reports,
 `doc/decision/monorepo-manager-all-rust.md`,
-and `doc/decision/mpm-toolchain-adoption.md` attached;
+and `doc/decision/chromapm-adoption.md` attached;
 output goes to `${HOME}/temp/agent/fe-rust/review-{sol,astra,kimi}.md`.
 When they return,
 each finding is checked against the repo,
@@ -190,7 +190,7 @@ and watch rediscovering new packages and matched paths.
 
 The user accepted the record ("Accept");
 it is [`doc/decision/file-enforcer-rust-rewrite.md`](../decision/file-enforcer-rust-rewrite.md),
-and the amendments to `doc/decision/monorepo-manager-all-rust.md` and `doc/decision/mpm-toolchain-adoption.md` are applied.
+and the amendments to `doc/decision/monorepo-manager-all-rust.md` and `doc/decision/chromapm-adoption.md` are applied.
 Next:
 the gates before implementation,
 then one task per area,
@@ -271,7 +271,7 @@ Probes finished 2026-10-29
 - Side finding,
   not investigated:
   tag `v8.2.0` resolves to `99eb596b`,
-  while `doc/decision/mpm-toolchain-adoption.md` cites `f095931a`.
+  while `doc/decision/chromapm-adoption.md` cites `f095931a`.
 
 The user chose "Let it finish":
 reboot is called safe only after all three probes finish,
@@ -704,7 +704,7 @@ the user chose "Ask mpm where it can" over porting every lookup (my recommendati
   a full sync or more retries would be a broader reading.
 - Retracted from the first asking:
   my con that mpm "drops versions" described mpm's restore (install) behavior
-  (`doc/decision/mpm-toolchain-adoption.md:389-399`),
+  (`doc/decision/chromapm-adoption.md:389-399`),
   not version lookup.
 
 ### browserslist through browserslist-rs
@@ -1295,7 +1295,7 @@ mpm-shadow checks".
   and `mpm-shadow lock --check` is the toolchain drift gate in CI beside `file-enforcer check`.
 - file-enforcer has no toolchain role;
   the earlier "lock's plan fields equal the plan" check moves to `mpm-shadow lock --check`.
-- `doc/decision/mpm-toolchain-adoption.md` (the restore manifest generated from the plan,
+- `doc/decision/chromapm-adoption.md` (the restore manifest generated from the plan,
   `:92-112`,
   `:201-223`) is amended at acceptance.
 - Follow-up recorded,
@@ -1350,7 +1350,7 @@ the user asked for an outside review before confirming.
   `schemars`,
   and an XML editor for the JetBrains rule.
 - At acceptance,
-  amend `doc/decision/monorepo-manager-all-rust.md` and `doc/decision/mpm-toolchain-adoption.md`.
+  amend `doc/decision/monorepo-manager-all-rust.md` and `doc/decision/chromapm-adoption.md`.
 
 ### Adopted from the request and repository rules
 

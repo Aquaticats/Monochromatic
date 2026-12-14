@@ -1,8 +1,8 @@
 /**
- What a plain `mpm-shadow update`'s report says about the tools it held, read from its status and its `held` lines.
+ What a plain `chromapm update`'s report says about the tools it held, read from its status and its `held` lines.
 
  A plain `update` moves every tool it can look up, keeps the row the lock already holds for each tool it cannot, writes
- the lock when anything moved, and ends `3` (`package/mpm-shadow/cli/README.md`, "A tool whose lookup fails is held" and
+ the lock when anything moved, and ends `3` (`package/chromapm/cli/README.md`, "A tool whose lookup fails is held" and
  "Exit codes"). Its report names each held tool on a line of its own, `held      <tool id>  <why the lookup failed>`, and
  its last line counts what moved and what was held. That last line has several forms and one of them says the lock "is
  already current" with a tool held, so this module reads the status and the `held` lines and never the summary: the
@@ -10,7 +10,7 @@
 
  One night looks like a night of many holds without being one: with no network the command keeps every entry whose
  request names one exact version without asking anything (`resolve_origin` in
- `package/mpm-shadow/cli/src/toolchain/update_resolve.rs`), holds every tool whose request needs a lookup, and ends `3`
+ `package/chromapm/cli/src/toolchain/update_resolve.rs`), holds every tool whose request needs a lookup, and ends `3`
  with nothing resolved. That night is one event, the whole step's lookups failing, and not a hold of each tool. The tool
  lines alone tell it apart: every one of them then says `held` or `pinned` (a row the lock kept without a lookup), where a
  night that looked tools up and moved nothing prints `unchanged` for each tool that answered.
@@ -18,7 +18,7 @@
  The parses here are index scans, never regular expressions, as the repository's own rule asks.
 
  The report is read from the command's standard output, and never from its two streams together. That is where a report
- goes (`notices::report` in `package/mpm-shadow/cli/src/notices.rs`), while the task runner the step starts writes what it
+ goes (`notices::report` in `package/chromapm/cli/src/notices.rs`), while the task runner the step starts writes what it
  says about the task around it on standard error: the echo of the command it runs and its sentence that the task ended
  with a status other than 0. Those are no lines of the report, so a night that ran its update through `mise` is read as
  whole. Reading the streams apart costs nothing to the guard: a line that reaches standard output and is neither a tool's
@@ -31,10 +31,10 @@
 //region Constants
 
 /**
- The status a plain `mpm-shadow update` ends with when it held at least one tool and moved the rest.
+ The status a plain `chromapm update` ends with when it held at least one tool and moved the rest.
 
- The command owns this number: `package/mpm-shadow/cli/src/constants.rs` declares
- `pub const THE_UPDATE_HELD_TOOLS_EXIT_CODE: i32 = 3;` and `package/mpm-shadow/cli/README.md` ("Exit codes") says `3` is
+ The command owns this number: `package/chromapm/cli/src/constants.rs` declares
+ `pub const THE_UPDATE_HELD_TOOLS_EXIT_CODE: i32 = 3;` and `package/chromapm/cli/README.md` ("Exit codes") says `3` is
  `update` holding at least one tool whose lookup failed. A TypeScript build cannot import a Rust constant, so the number
  is written once here, and `daily-update-update-report.unit.test.ts` reads both files and fails when either says another
  number.
@@ -56,7 +56,7 @@ export const NOT_THE_HOLDS_ECHO: unique symbol = Symbol('this failure stands on 
 
 /**
  Words a tool's own line starts with, from `format_update_report` in
- `package/mpm-shadow/cli/src/toolchain/update/the_update_report.rs`: a tool the auto-sync installed, one that moved
+ `package/chromapm/cli/src/toolchain/update/the_update_report.rs`: a tool the auto-sync installed, one that moved
  nothing, one the lock kept because its request names one exact version, one a named update left out, one that moved,
  one that arrived, one whose lookup failed, and one that was held.
  */
@@ -88,10 +88,10 @@ const ANSWERED_WORDS: ReadonlySet<string> = new Set([
 const HELD_WORD = 'held';
 
 /**
- The word every summary line starts with, `toolchain update:` or `toolchain outdated:`, from which this module reads
+ The word every summary line starts with, `chromapm update:` or `chromapm outdated:`, from which this module reads
  nothing.
  */
-const SUMMARY_WORD = 'toolchain';
+const SUMMARY_WORD = 'chromapm';
 
 /**
  Spaces the report's column layout puts after the word of a tool line, which a held line has and no other tool line has.
@@ -100,10 +100,10 @@ const COLUMN_SPACES = 2;
 
 /**
  The word the install step's refusal of a plan ahead of the lock begins with, quoted from
- `package/mpm-shadow/cli/src/toolchain/sync/preparing_the_lock.rs`, which then names each entry it could not resolve as
+ `package/chromapm/cli/src/toolchain/sync/preparing_the_lock.rs`, which then names each entry it could not resolve as
  `  <tool id>: <why the lookup failed>`.
  */
-const PLAN_AHEAD_REFUSAL = 'mpm-shadow install could not resolve the plan entries the lock lacks';
+const PLAN_AHEAD_REFUSAL = 'chromapm install could not resolve the plan entries the lock lacks';
 
 /**
  A space.

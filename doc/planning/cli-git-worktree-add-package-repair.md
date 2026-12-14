@@ -133,7 +133,7 @@ done with "Run cargo clean -p"
 The toolchain repair exists because mpm-shadow's launcher records hold absolute paths,
 and the owner accepted an online install during the add
 (`doc/handover/cli-git-rust-implementation.md:10198`,
-`doc/troubleshooting/mpm-shadow-record-copied-into-a-new-worktree-retires-the-source-links.md:142`).
+`doc/troubleshooting/chromapm-record-copied-into-a-new-worktree-retires-the-source-links.md:142`).
 The owner's speed bound is "60s is fine for adding worktrees"
 (`doc/handover/cli-git-rust-implementation.md:10212-10215`),
 with no target to stop at,

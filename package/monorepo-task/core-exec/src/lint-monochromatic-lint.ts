@@ -2,7 +2,7 @@
 
 /**
  The root `lint:monochromatic-lint` run: warm the Dylint driver the closure rule `rust/avoidable-closure` loads, then lint
- with the toolchain `toolchain.lock.json` names.
+ with the toolchain `chromapm.lock.json` names.
 
  Two things have to be true before that rule reports a finding, and neither is a person's step:
 
@@ -41,7 +41,7 @@ const CLOSURE_RULE = 'rust/avoidable-closure';
 /**
  The lock holding the toolchain the library and its driver must be built with.
  */
-const LOCK_PATH = 'toolchain.lock.json';
+const LOCK_PATH = 'chromapm.lock.json';
 
 /**
  One Rust file of the package the warm step lints, so `--print-config` answers with that package's configuration and the

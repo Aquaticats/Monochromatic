@@ -1,8 +1,8 @@
 /**
- Running a candidate program for its version, downloading an archive, checking its SHA-256 and unpacking it.
+ Running a candidate `chromapm` for its version, downloading an archive, checking its SHA-256 and unpacking it.
 
- Imports only `node:` modules, like the rest of the bootstrap, so that it runs from source on a checkout that has no
- `node_modules` yet (see `mpm-shadow-lock-logic.ts`).
+ Imports only `node:` modules, like the rest of the `chromapm` bootstrap, so that it runs from source on a checkout that
+ has no `node_modules` yet (see `chromapm-lock-logic.ts`).
 
  @module
  */
@@ -10,18 +10,19 @@
 import { spawn, } from 'node:child_process';
 import { createHash, } from 'node:crypto';
 import { once, } from 'node:events';
+import { stat, } from 'node:fs/promises';
 
 import {
   ChromapmLockError,
   parseVersionOutput,
-} from './mpm-shadow-lock-read.ts';
+} from './chromapm-lock-read.ts';
 
 //region Running a candidate: which version is it
 
 /**
  How long `<binary> --version` may take before the candidate counts as not working, in milliseconds. A program that prints its
  version at once needs a few milliseconds; a link to a file on a stalled mount or a program waiting on input needs more than
- this and would otherwise stop every `toolchain:*` task.
+ this and would otherwise stop every `chromapm:*` task.
  */
 export const VERSION_TIMEOUT_MS = 10_000;
 
@@ -47,11 +48,9 @@ export type VersionAnswer = {
 };
 
 /**
- Runs `<binary> --version` and reports the version, or why the file is not a usable copy of the tool.
+ Runs `<binary> --version` and reports the version, or why the file is not a usable `chromapm`.
 
  @param binary - Path of the candidate, followed through links
-
- @param programName - The name the tree's program answers to, which the banner must begin with
 
  @param timeoutMs - How long to wait for the answer before ending the candidate
 
@@ -59,17 +58,15 @@ export type VersionAnswer = {
 
  @example
  ```ts
- const answer = await versionOf({ binary: join(root, TOOLCHAIN_BIN_LINK,), programName: PROGRAM_NAME, timeoutMs: VERSION_TIMEOUT_MS, },);
+ const answer = await versionOf({ binary: join(root, TOOLCHAIN_BIN_LINK,), timeoutMs: VERSION_TIMEOUT_MS, },);
  ```
  */
 export async function versionOf(
   {
     binary,
-    programName,
     timeoutMs,
   }: {
     readonly binary: string;
-    readonly programName: string;
     readonly timeoutMs: number;
   },
 ): Promise<VersionAnswer> {
@@ -131,10 +128,7 @@ export async function versionOf(
   /**
    The version in the output, when there is one.
    */
-  const version = parseVersionOutput({
-    output: stdout.join('',),
-    programName,
-  },);
+  const version = parseVersionOutput(stdout.join('',),);
   if ((child.exitCode === 0) && (version !== ''))
     return {
       usable: true,
@@ -202,7 +196,7 @@ export async function downloadBytes(url: string,): Promise<Uint8Array> {
 }
 
 /**
- Unpacks a release archive into a directory with `tar`, whole and without stripping a folder, as the program's installer does
+ Unpacks a release archive into a directory with `tar`, whole and without stripping a folder, as `chromapm install` does
  for an archive-route tool (`install_support.rs`, `extract_archive`).
 
  @param archive - Path of the `.tar.gz`
@@ -293,3 +287,51 @@ export function sha256Hex(bytes: Uint8Array,): string {
 }
 
 //endregion Fetching: download, check, unpack
+
+//region Paths: whether something is there
+
+/**
+ Whether an error says a path does not exist.
+
+ @param error - A caught value
+
+ @returns True for an error whose code is `ENOENT` (nothing there) or `ENOTDIR` (a parent is not a folder)
+
+ @example
+ ```ts
+ isNotFound(error,);
+ ```
+ */
+export function isNotFound(error: unknown,): boolean {
+  return Error.isError(error,) && ('code' in error)
+    && ((error.code === 'ENOENT') || (error.code === 'ENOTDIR'));
+}
+
+/**
+ Whether a path exists, following links.
+
+ @param path - Path to test
+
+ @returns True when something is there
+
+ @throws when the check fails for a reason other than the path being absent (for example a permission problem)
+
+ @example
+ ```ts
+ await pathExists('/repo/chromapm.lock.json',); // true
+ ```
+ */
+export async function pathExists(path: string,): Promise<boolean> {
+  try {
+    await stat(path,);
+    return true;
+  }
+  catch (error) {
+    // Only "nothing there" means false; a permission problem is a real failure.
+    if (isNotFound(error,))
+      return false;
+    throw error;
+  }
+}
+
+//endregion Paths: whether something is there

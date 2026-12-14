@@ -89,8 +89,8 @@ Do not make a broad global inventory migration an implicit side effect of instal
 Global payloads and executable exposure belong under
 `${XDG_DATA_HOME:-$HOME/.local/share}/monochromatic-dev/toolchain-global/`.
 Personal tool inventory remains machine-local.
-See `doc/decision/mpm-toolchain-adoption.md`
-and `doc/planning/mpm-global-toolchain-migration.md`.
+See `doc/decision/chromapm-adoption.md`
+and `doc/planning/chromapm-account-history.md`.
 
 ## Proposed implementation
 
@@ -332,9 +332,9 @@ The native Transformers test avoids depending on that claim.
   source selections,
   measured output,
   and limits.
-- `doc/decision/mpm-toolchain-adoption.md`:
+- `doc/decision/chromapm-adoption.md`:
   ownership and machine-global layout.
-- `doc/planning/mpm-global-toolchain-migration.md`:
+- `doc/planning/chromapm-account-history.md`:
   legacy global configuration and provider routes.
 - `package/mpm-shadow/cli/README.md`:
   native plan/lock semantics and lifecycle commands.

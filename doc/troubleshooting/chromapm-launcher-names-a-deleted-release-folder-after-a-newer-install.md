@@ -542,7 +542,7 @@ Two of the three follow-ups this file opened are already out:
 A global exposure for an undeclared `mpm-shadow` is a direct symbolic link.
 The [bootstrap upgrade check][global-bootstrap] covers the separate first installer and the repair of an old link.
 
-[global-bootstrap]: mpm-shadow-global-command-breaks-when-the-bootstrap-archive-changes.md
+[global-bootstrap]: chromapm-global-command-breaks-when-the-bootstrap-archive-changes.md
 
 ## Upstream filing decision
 

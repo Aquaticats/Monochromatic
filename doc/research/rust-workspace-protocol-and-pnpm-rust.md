@@ -10,7 +10,7 @@ The owner asked twice for research on "a workspace:
 protocol or something"
 (2026-11-05 and 2026-11-07,
 verbatim in `doc/planning/crates-io-footprint.md` and
-`doc/decision/mpm-toolchain-adoption.md`,
+`doc/decision/chromapm-adoption.md`,
 section "Our seven tools install from GitHub release archives"),
 and on whether "pnpm's new rust management capabilities can help".
 This note answers both from primary sources and from probes run here.
@@ -902,7 +902,7 @@ Option 1 > Option 2 > Option 3 > Option 4 > Option 5 > Option 6 > Option 7.
   given the `git` wrapper collision (the wrapper rule is the owner's).
 - Whether a pnpr `packages:` entry per crate or `**` is wanted.
 
-Answered 2026-11-07T09:32:48-05:00 (recorded in `doc/decision/mpm-toolchain-adoption.md`,
+Answered 2026-11-07T09:32:48-05:00 (recorded in `doc/decision/chromapm-adoption.md`,
 section "Our seven tools install from GitHub release archives"):
 tool bytes stay on GitHub releases ("GitHub releases (Recommended)",
 so Option 1),

@@ -274,7 +274,7 @@ stateful parsing,
 and arbitrary provider logic when contributed to or carried with MPM.
 The TOML path is intentionally bounded,
 and stable MPM has no separately installed Python entry-point plugin loader.
-`doc/troubleshooting/mpm-manager-extensibility.md` records the source path and disposable runtime fixture.
+`doc/troubleshooting/previous-tool-manager-manager-extensibility.md` records the source path and disposable runtime fixture.
 
 These constraints do not make staged composition impossible,
 but they keep the architecture unselected until a declaration-level mapping and disposable pilot pass.
@@ -293,7 +293,7 @@ backends,
 shims,
 `mise.lock`,
 `mise install`,
-and `mise upgrade` until the cutover in `doc/planning/mpm-toolchain-migration.md` removes them;
+and `mise upgrade` until the cutover in `doc/planning/previous-tool-manager-toolchain-migration.md` removes them;
 the `Owner, selected 2026-10-26` field describes the owner after cutover.
 
 Evidence:
@@ -310,7 +310,7 @@ and platform-specific binaries.
 
 Owner,
 selected 2026-10-26
- ([`doc/decision/mpm-toolchain-adoption.md`](../decision/mpm-toolchain-adoption.md)):
+ ([`doc/decision/chromapm-adoption.md`](../decision/chromapm-adoption.md)):
  Meta Package Manager owns the restore manifest (`mpm.packages.toml`),
 machine inventory (`mpm installed`),
 outdated detection (`mpm outdated`),
@@ -322,7 +322,7 @@ file-enforcer's typed tool plan
 convergence order,
 and drift reporting.
 The maintainer confirmed the install route per tool family
-(`doc/planning/mpm-toolchain-migration.md`,
+(`doc/planning/previous-tool-manager-toolchain-migration.md`,
 section `Routing (user-confirmed 2026-10-26)`):
 single-binary payloads install with the upstream `bin` CLI
 (`bin install <source spec>`,
@@ -378,13 +378,13 @@ installed with `uv tool install`) before the other tools.
 
 Selection status:
  selected 2026-10-26 on the maintainer's direct instruction,
-with the disposable provisioning verification in `doc/planning/mpm-toolchain-migration.md` as the adoption pilot.
+with the disposable provisioning verification in `doc/planning/previous-tool-manager-toolchain-migration.md` as the adoption pilot.
 The maintainer confirmed the per-family routes on 2026-10-26
-(`doc/decision/mpm-toolchain-adoption.md`,
+(`doc/decision/chromapm-adoption.md`,
 section `Maintainer confirmations (2026-10-26)`).
 `mpm restore` covers only the managers whose adapters honor the recorded version;
 the sync installs the rest from `toolchain.lock.json`
-(`doc/troubleshooting/mpm-manager-extensibility.md`).
+(`doc/troubleshooting/previous-tool-manager-manager-extensibility.md`).
 macOS and Windows provisioning parity stays unverified.
 
 Parity gate:
@@ -398,7 +398,7 @@ Intentionally retired behavior:
  none selected.
 Floating `latest` requests keep today's semantics
 (floating requests with committed resolutions),
-confirmed 2026-10-26 in `doc/decision/mpm-toolchain-adoption.md`,
+confirmed 2026-10-26 in `doc/decision/chromapm-adoption.md`,
 section `Maintainer confirmations (2026-10-26)`.
 
 ### Task discovery and execution
@@ -805,7 +805,7 @@ Pin source:
  the `awk` Rust scrapers in `.github/workflows/music-player-release.yml`,
  `.github/workflows/kotlin-linter-publish.yml`,
  and `package/music-player/desktop-app/Containerfile.windows-gnu`
- (`doc/planning/mpm-toolchain-migration.md`,
+ (`doc/planning/previous-tool-manager-toolchain-migration.md`,
  section `Cutover`).
 
 Parity gate:
@@ -874,15 +874,15 @@ not a new task runner.
 
 Selection status:
  the tool provider is selected:
- the toolchain system of `doc/decision/mpm-toolchain-adoption.md` (2026-10-26),
+ the toolchain system of `doc/decision/chromapm-adoption.md` (2026-10-26),
  which installs into manager-native homes plus the toolchain root and exposes
  executables through `.cache/toolchain-bin`.
  The `.idea/` path repoints and the Containerfile pin repoints land with the
- consumer migration in `doc/planning/mpm-toolchain-migration.md`,
+ consumer migration in `doc/planning/previous-tool-manager-toolchain-migration.md`,
  section `Consumers`.
  The user-global `~/.config/mise/config.toml` `[tools]` slice moved to the same
  system on 2026-10-28
- (`doc/planning/mpm-global-toolchain-migration.md`);
+ (`doc/planning/chromapm-account-history.md`);
  the VM-builder and Containerfile seeding of a global Mise config still needs
  to follow that shape.
 
@@ -947,7 +947,7 @@ Intentionally retired behavior:
  `rustup-toolchain`,
  `rustup-components`,
  `android-sdk`),
- selected in `doc/decision/mpm-toolchain-adoption.md` (2026-10-26).
+ selected in `doc/decision/chromapm-adoption.md` (2026-10-26).
 
 ### Agent policy, guardrails, filters, tests, and documentation
 

@@ -293,3 +293,48 @@ fn a_stamp_that_does_not_list_the_lockfile_is_not_fresh() {
         "a stamp that lists no lockfile at the path it was asked about was answered fresh"
     );
 }
+
+/// The bytes are the deciding evidence when a filesystem returns the exact same metadata twice.
+/// Simulate that state deterministically by giving the stale digest the current file's metadata.
+#[test]
+fn a_content_change_invalidates_a_stamp_even_with_all_the_current_metadata() {
+    let place = fixture();
+    for path in [&place.lock, &place.manifest] {
+        record(
+            &place.stamp,
+            &place.lock,
+            std::slice::from_ref(&place.manifest),
+        );
+        let mut saved: Value = serde_json::from_slice(&fs::read(&place.stamp).expect("read stamp"))
+            .expect("decode stamp");
+        let rows = saved["files"].as_array_mut().expect("input files");
+        let row = rows
+            .iter_mut()
+            .find(|entry| return entry["path"].as_str() == path.to_str())
+            .expect("file row");
+        row["sha256"] = Value::String("0".repeat(64));
+        fs::write(&place.stamp, saved.to_string()).expect("replace only the digest");
+        assert!(!is_fresh(&place.stamp, &place.lock), "{}", path.display());
+    }
+}
+
+/// The startup path must never wait for a writer to connect to a pipe.
+#[test]
+fn a_nonregular_stamp_input_is_not_fresh() {
+    let place = fixture();
+    record(
+        &place.stamp,
+        &place.lock,
+        std::slice::from_ref(&place.manifest),
+    );
+    fs::remove_file(&place.manifest).expect("remove manifest");
+    rustix::fs::mknodat(
+        rustix::fs::CWD,
+        &place.manifest,
+        rustix::fs::FileType::Fifo,
+        rustix::fs::Mode::RUSR,
+        0,
+    )
+    .expect("pipe at manifest");
+    assert!(!is_fresh(&place.stamp, &place.lock));
+}

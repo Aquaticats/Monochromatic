@@ -641,7 +641,7 @@ and each quoted line is checked against its file by the script this run ran over
   `:6020` and `:6025` ("Don't we already have the service?"
   and "the rule that the wrapper never starts itself stands as it is"),
   quoted by `A1` and marked there as older than the answer of 2026-12-02 for this one start.
-- `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:34` to `:35` ("I said to not hard depend on systemd,
+- `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:34` to `:35` ("I said to not hard depend on systemd,
   and graceful enhancement and graceful degration."),
   quoted by `C1`.
 - `doc/decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md:47` and `:58` ("One program only,

@@ -190,10 +190,12 @@ pub const VERIFIED_DIR: &str = ".cache/cargo-shadow/verified";
 
 /// The lowercase hex of a SHA-256 digest,
 /// written per byte (the digest type has no `LowerHex` in sha2 0.11).
-fn hex(digest: &[u8]) -> String {
-    let mut text: String = String::new();
+pub(crate) fn hex(digest: &[u8]) -> String {
+    /// Format directly into a single buffer without allocating once per byte.
+    use std::fmt::Write;
+    let mut text = String::with_capacity(digest.len() * 2);
     for byte in digest {
-        text.push_str(&format!("{byte:02x}"));
+        write!(&mut text, "{byte:02x}").expect("format a digest into a string");
     }
     return text;
 }

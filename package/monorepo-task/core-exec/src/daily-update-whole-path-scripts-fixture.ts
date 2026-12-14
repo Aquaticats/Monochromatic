@@ -231,13 +231,19 @@ config_roots = ["package/*/*"]
 experimental = true
 task.monorepo_depth = 3
 
-[tasks."toolchain:update"]
-run = "node steps/move.ts toolchain.lock.json nightly-1 nightly-2"
-[tasks."toolchain:install"]
+[tasks."chromapm:update"]
+run = "node steps/move.ts chromapm.lock.json nightly-1 nightly-2"
+[tasks."chromapm:install"]
 run = "node -e 0"
-[tasks."toolchain:update:global"]
+[tasks."chromapm:rust-toolchain-file"]
+run = "node -e 0"
+[tasks."chromapm:playwright-dockerfile-bun-pin"]
+run = "node -e 0"
+[tasks."fetch:rust-dependencies"]
+run = "node -e 0"
+[tasks."chromapm:update:global"]
 run = "node steps/move.ts $FIXTURE_GLOBAL_LOCK nightly-1 nightly-2"
-[tasks."toolchain:install:global"]
+[tasks."chromapm:install:global"]
 run = "node -e 0"
 [tasks."deps:update"]
 run = "node steps/move.ts pnpm-lock.yaml 1.93.4 1.94.0"

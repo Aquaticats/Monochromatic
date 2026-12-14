@@ -633,7 +633,7 @@ Cross-cutting facts that change several answers:
      one reader,
      the documented shadow install `mpm --config mpm.managers.toml ... install monochromatic-mpm-shadow`
      (`doc/runbook/publish-crate-first-time.md:463`,
-     `doc/decision/mpm-toolchain-adoption.md:348`).
+     `doc/decision/chromapm-adoption.md:348`).
      `rg` finds no other reader outside `package/file-enforcer/`.
 2. Status:
    all tracked.

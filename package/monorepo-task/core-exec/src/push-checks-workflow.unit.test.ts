@@ -1298,13 +1298,13 @@ await describe({
             expect(restoreLines,).toContain('path: package/git-policy/cli.fuzz/target',);
             expect(restoreLines,)
               .toContain(
-                'key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'toolchain.lock.json\') }}-${{ hashFiles(\'package/git-policy/cli/Cargo.lock\', \'package/git-policy/cli.fuzz/Cargo.lock\') }}',
+                'key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'chromapm.lock.json\') }}-${{ hashFiles(\'package/git-policy/cli/Cargo.lock\', \'package/git-policy/cli.fuzz/Cargo.lock\') }}',
               );
             // A restore prefix ends before the lock hashes, so a push that moved a lock restores the newest entry of
             // the same toolchain and recompiles only what changed. The prefix stands on a line of its own, as every
             // `restore-keys:` block of this repository writes it.
             expect(restoreLines,)
-              .toContain('cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'toolchain.lock.json\') }}-',);
+              .toContain('cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'chromapm.lock.json\') }}-',);
             expect(restore?.fields.get('if',) ?? '',)
               .toContain('needs.quick.outputs.check-git-policy-cli-fuzz-runs == \'true\'',);
             // The save step reads the hit from this id, so the restore step's own entry must carry it.
@@ -1354,7 +1354,7 @@ await describe({
             expect(saveLines,).toContain('path: package/git-policy/cli.fuzz/target',);
             expect(saveLines,)
               .toContain(
-                'key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'toolchain.lock.json\') }}-${{ hashFiles(\'package/git-policy/cli/Cargo.lock\', \'package/git-policy/cli.fuzz/Cargo.lock\') }}',
+                'key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'chromapm.lock.json\') }}-${{ hashFiles(\'package/git-policy/cli/Cargo.lock\', \'package/git-policy/cli.fuzz/Cargo.lock\') }}',
               );
           },
         },),

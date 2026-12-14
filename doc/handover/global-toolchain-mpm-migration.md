@@ -3,8 +3,8 @@
 Status:
  2026-10-28,
  the machine-global toolchain migration landed
- (`doc/planning/mpm-global-toolchain-migration.md`,
- `doc/decision/mpm-toolchain-adoption.md` section `Machine-global scope`).
+ (`doc/planning/chromapm-account-history.md`,
+ `doc/decision/chromapm-adoption.md` section `Machine-global scope`).
 
 ## Done on the maintainer's machine
 

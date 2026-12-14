@@ -20,8 +20,8 @@ moved from Mise `[tools]`,
 `mise install`,
 and `mise upgrade`
 to Meta Package Manager plus repository providers
-(`doc/decision/mpm-toolchain-adoption.md`,
-`doc/planning/mpm-toolchain-migration.md`).
+(`doc/decision/chromapm-adoption.md`,
+`doc/planning/previous-tool-manager-toolchain-migration.md`).
 Each workaround names the emitting tool and its verbatim message.
 The file also records the rollback path the adoption decision requires here.
 Live provisioning instructions live in `README.md`,
@@ -31,7 +31,7 @@ and ownership lives in `doc/planning/mise-removal-coverage.md`.
 
 Four workarounds were observed while the toolchain implementation landed on
 2026-10-26
-(`doc/planning/mpm-toolchain-migration.md`,
+(`doc/planning/previous-tool-manager-toolchain-migration.md`,
 section `Implementation record (toolchain-core, 2026-10-26)`).
 Each entry names the emitting tool and its verbatim message,
 and later entries follow the same shape.
@@ -109,7 +109,7 @@ Emitting tool and message:
  `mpm` 8.2.0 warns
  `Configuration-defined managers do not support version pinning. Letting the package manager choose the version.`
  on each such entry
- (`doc/troubleshooting/mpm-manager-extensibility.md`).
+ (`doc/troubleshooting/previous-tool-manager-manager-extensibility.md`).
 
 Workaround:
  only `--version` literals or package ids carrying the pin survive,
@@ -333,7 +333,7 @@ Cause:
 both tools were Mise tool declarations of the era,
 `cmake = "latest"` at `mise.toml:169` and `"pipx:slopo" = "latest"` at `mise.toml:309` of the trial commit.
 `mise.toml` declared them in a `[tools]` block that commit `a5cdc3158d` (2026-10-26)
-removed for `doc/decision/mpm-toolchain-adoption.md`,
+removed for `doc/decision/chromapm-adoption.md`,
 and commit `4cb480344f` deleted `mise.lock`.
 The sidecar itself was never tracked:
 `git check-ignore --verbose .mise/locks/pipx-slopo/0.9.0/uv.lock` answered `.gitignore:47:locks/`,
@@ -399,7 +399,7 @@ No release was dispatched from the branch that carries it.
 ## Rollback path
 
 The adoption decision requires the rollback path to be recorded here
-(`doc/decision/mpm-toolchain-adoption.md`,
+(`doc/decision/chromapm-adoption.md`,
 section `Exit and rollback`).
 
 1.  Each migration step lands as its own commit series,
@@ -430,7 +430,7 @@ and this entry records the exercise when it runs.
 ## Verification
 
 The migration's verification gates
-(`doc/planning/mpm-toolchain-migration.md`,
+(`doc/planning/previous-tool-manager-toolchain-migration.md`,
 section `Verification`)
 are:
 
@@ -459,9 +459,9 @@ are:
   release-tag pins,
   or Android SDK components
   (`doc/research/mpm-run-capabilities.md`,
-  `doc/troubleshooting/mpm-manager-extensibility.md`).
+  `doc/troubleshooting/previous-tool-manager-manager-extensibility.md`).
   The confirmed per-family routes
-  (`doc/planning/mpm-toolchain-migration.md`,
+  (`doc/planning/previous-tool-manager-toolchain-migration.md`,
   section `Routing (user-confirmed 2026-10-26)`) cover those entries;
   that is the adopted design,
   not a migration workaround.
@@ -484,7 +484,7 @@ Nothing to add upstream from this record.
 The external-tool gap that shaped the composition
 (restore version drops and the bounded TOML manager definitions)
 carries its own audit and filing decision in
-`doc/troubleshooting/mpm-manager-extensibility.md`.
+`doc/troubleshooting/previous-tool-manager-manager-extensibility.md`.
 This file records no new external-tool defect,
 so there is no new-issue draft here.
 
@@ -519,7 +519,7 @@ Root cause not investigated;
   ownership rows,
   parity gates,
   and the removal endpoint.
-- `doc/planning/mpm-toolchain-migration.md`:
+- `doc/planning/previous-tool-manager-toolchain-migration.md`:
   the interface spec and verification gates.
 - `doc/troubleshooting/mise-rust-components.md`,
   `doc/troubleshooting/mise-cargo-backend-needs-rust-installed.md`,

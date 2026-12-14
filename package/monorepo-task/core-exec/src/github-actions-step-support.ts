@@ -234,7 +234,7 @@ const JQ_INVALID_JSON_STATUS = 5;
 
  @example
  ```ts
- const text = await readUnreadableAsExit('toolchain.lock.json',);
+ const text = await readUnreadableAsExit('chromapm.lock.json',);
  ```
  */
 async function readUnreadableAsExit(path: string,): Promise<string> {
@@ -262,7 +262,7 @@ async function readUnreadableAsExit(path: string,): Promise<string> {
 
  @example
  ```ts
- const lock = await readJsonFile('toolchain.lock.json',);
+ const lock = await readJsonFile('chromapm.lock.json',);
  ```
  */
 export async function readJsonFile(path: string,): Promise<unknown> {
@@ -275,7 +275,7 @@ export async function readJsonFile(path: string,): Promise<unknown> {
   }
   catch (error) {
     process.stderr
-      .write(`::error::${path} is not valid JSON (${String(error,)}). Restore the file from git, or regenerate it with 'mpm-shadow update'; the step reads nothing else from it until it parses.\n`,);
+      .write(`::error::${path} is not valid JSON (${String(error,)}). Restore the file from git, or regenerate it with 'chromapm update'; the step reads nothing else from it until it parses.\n`,);
     throw new StepExitError(JQ_INVALID_JSON_STATUS,);
   }
 }
@@ -291,7 +291,7 @@ export async function readJsonFile(path: string,): Promise<unknown> {
 
  @example
  ```ts
- const url = jsonAt({ value: lock, keys: ['tools', 'mpm-shadow', 'artifacts', 'linux-x64', 'url',], },);
+ const url = jsonAt({ value: lock, keys: ['tools', 'chromapm', 'artifacts', 'linux-x64', 'url',], },);
  ```
  */
 export function jsonAt(

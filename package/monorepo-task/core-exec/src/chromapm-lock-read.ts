@@ -1,11 +1,8 @@
 /**
- Reading the toolchain lock for this repository's tool, and naming this machine's platform the way the lock does.
+ Reading `chromapm.lock.json` for the `chromapm` tool, and naming this machine's platform the way the lock does.
 
- The names the lock, the plan, the store and the exposure link go by, and which of them a folder holds, live in
- `mpm-shadow-lock-layout.ts`, so that the rename from `mpm-shadow` to `chromapm` has one owner.
-
- Imports only `node:` modules, like the rest of the bootstrap, so that it runs from source on a checkout that has no
- `node_modules` yet (see `mpm-shadow-lock-logic.ts`).
+ Imports only `node:` modules, like the rest of the `chromapm` bootstrap, so that it runs from source on a checkout that
+ has no `node_modules` yet (see `chromapm-lock-logic.ts`).
 
  @module
  */
@@ -13,49 +10,98 @@
 import { readdir, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import {
-  CURRENT_LINK_NAME,
-  type ToolchainLayout,
-  upgradeCommandOf,
-} from './mpm-shadow-lock-layout.ts';
-
-//region Names: the tool and the failure
+//region Names: the tool, its install folder and the failure
 
 /**
- Path of the lock of the tree at `root`, in the layout that tree holds.
+ Tool id of the `chromapm` archive entry in `chromapm.plan.jsonc` and `chromapm.lock.json`.
+
+ @example
+ ```ts
+ const row = lock.tools[CHROMAPM_TOOL_ID];
+ ```
+ */
+export const CHROMAPM_TOOL_ID = 'chromapm';
+
+/**
+ Name of the directory that holds every installed version of the `chromapm` tool, below the toolchain root.
+
+ It is the install directory name `chromapm` gives the tool id (`chromapm`): the versions sit in
+ `<toolchain root>/chromapm/<version>/`, as `chromapm install` puts them (`archive_staging.rs`, `layout.rs`).
+
+ @example
+ ```ts
+ const toolDirectory = join(toolchainRoot, TOOL_DIRECTORY_NAME);
+ ```
+ */
+export const TOOL_DIRECTORY_NAME = 'chromapm';
+
+/**
+ File whose presence shows that an install of a version finished; `chromapm install` writes it last
+ (`archive_staging.rs`, `COMPLETE_MARKER`), and its content is `<tool id> <version>` and a line break.
+
+ @example
+ ```ts
+ await writeFile(join(staging, COMPLETE_MARKER), `${CHROMAPM_TOOL_ID} ${version}\n`);
+ ```
+ */
+export const COMPLETE_MARKER = '.chromapm-installed';
+
+/**
+ Name of the link, inside the tool directory, that names the newest finished version (`published_archive.rs`).
+
+ @example
+ ```ts
+ const link = join(toolDirectory, CURRENT_LINK_NAME);
+ ```
+ */
+export const CURRENT_LINK_NAME = 'current';
+
+/**
+ The command that moves the lock to the newest `chromapm` release, named in the note printed when a newer copy runs.
+ It is the root task `chromapm:update` with the tool id appended, which runs `chromapm update chromapm`,
+ and it moves the lock of the tree it is run in, which is the tree the entry searched upward from.
+
+ @example
+ ```ts
+ log(`upgrade that lock with: ${UPGRADE_COMMAND}`,);
+ ```
+ */
+export const UPGRADE_COMMAND = 'mise run chromapm:update -- chromapm';
+
+/**
+ Name of the lock file, at the root of a worktree and in the machine-global toolchain folder.
+
+ @example
+ ```ts
+ const lockFile = join(root, LOCK_FILE_NAME);
+ ```
+ */
+export const LOCK_FILE_NAME = 'chromapm.lock.json';
+
+/**
+ Path of the lock of the tree at `root`.
 
  @param root - Repository root
-
- @param layout - The era whose lock file the tree holds
 
  @returns Absolute path of its lock file
 
  @example
  ```ts
- const lockFile = lockFilePath({ root: '/repo', layout: PRIMARY_LAYOUT, },);
+ const lockFile = lockFilePath('/repo',);
  ```
  */
-export function lockFilePath(
-  {
-    root,
-    layout,
-  }: {
-    readonly root: string;
-    readonly layout: ToolchainLayout;
-  },
-): string {
+export function lockFilePath(root: string,): string {
   return join(
     root,
-    layout.lockFileName,
+    LOCK_FILE_NAME,
   );
 }
 
 /**
- The note that says a newer copy runs than the lock names, which lock it compared, and how to move that lock.
+ The note that says a newer `chromapm` runs than the lock names, which lock it compared, and how to move that lock.
 
  The lock's path is part of the note because a repository of worktrees holds one lock each: the version pair alone does not
- say which worktree is behind, and the copy that runs can come from any worktree. The upgrade command names the id the lock
- holds the tool's row under, because that is the row the command moves.
+ say which worktree is behind, and the copy that runs can come from any worktree.
 
  @param lockFile - Path of the lock the note compared
 
@@ -63,13 +109,11 @@ export function lockFilePath(
 
  @param usedVersion - The version of the copy that runs
 
- @param toolId - The id the lock holds this tool's row under
-
  @returns The note, one line
 
  @example
  ```ts
- log(olderLockNote({ lockFile: '/repo/chromapm.lock.json', lockedVersion: '0.3.0', usedVersion: '0.3.1', toolId: 'chromapm', },),);
+ log(olderLockNote({ lockFile: '/repo/chromapm.lock.json', lockedVersion: '0.2.2', usedVersion: '0.2.3', },),);
  ```
  */
 export function olderLockNote(
@@ -77,24 +121,31 @@ export function olderLockNote(
     lockFile,
     lockedVersion,
     usedVersion,
-    toolId,
   }: {
     readonly lockFile: string;
     readonly lockedVersion: string;
     readonly usedVersion: string;
-    readonly toolId: string;
   },
 ): string {
-  return `locked at ${lockedVersion} in ${lockFile}, ${usedVersion} runs; upgrade that lock with: ${
-     upgradeCommandOf(toolId,)}`;
+  return `locked at ${lockedVersion} in ${lockFile}, ${usedVersion} runs; upgrade that lock with: ${UPGRADE_COMMAND}`;
 }
 
 /**
- The lock's row for this tool could not be found, or its copy could not be fetched, installed or trusted.
+ The exposure link that `chromapm install` maintains, relative to the repository root.
 
  @example
  ```ts
- throw new ChromapmLockError('chromapm.lock.json has no "chromapm" tool',);
+ const link = join(root, TOOLCHAIN_BIN_LINK);
+ ```
+ */
+export const TOOLCHAIN_BIN_LINK = '.cache/toolchain-bin/chromapm';
+
+/**
+ The lock's `chromapm` could not be found, fetched or trusted.
+
+ @example
+ ```ts
+ throw new ChromapmLockError('chromapm.lock.json has no chromapm tool',);
  ```
  */
 export class ChromapmLockError extends Error {
@@ -104,12 +155,12 @@ export class ChromapmLockError extends Error {
   override readonly name = 'ChromapmLockError';
 }
 
-//endregion Names: the tool and the failure
+//endregion Names: the tool, its install folder and the failure
 
 //region The lock: version and archive row
 
 /**
- What the lock records for the tool's archive of one platform.
+ What the lock records for the `chromapm` archive of one platform.
 
  @example
  ```ts
@@ -128,20 +179,16 @@ export type ArchiveRow = {
 };
 
 /**
- The tool as the lock records it, for one platform.
+ The `chromapm` tool as the lock records it, for one platform.
 
  `archive.found` is false when the lock holds no archive row for the platform.
 
  @example
  ```ts
- const locked: LockedChromapm = { toolId: 'chromapm', version: '0.3.0', archive: { found: false, }, };
+ const locked: LockedChromapm = { version: '0.2.1', archive: { found: false, }, };
  ```
  */
 export type LockedChromapm = {
-  /**
-   The id the lock holds this tool's row under, which is the id its upgrade command names
-   */
-  readonly toolId: string;
   /**
    Version the lock names
    */
@@ -153,19 +200,6 @@ export type LockedChromapm = {
     readonly found: true;
     readonly row: ArchiveRow
   } | { readonly found: false; };
-};
-
-/**
- One id a lock can hold this tool's row under, with whatever is there under it.
-
- @example
- ```ts
- const row: ToolRow = { toolId: 'chromapm', row: { version: '0.3.0', }, };
- ```
- */
-type ToolRow = {
-  readonly toolId: string;
-  readonly row: unknown;
 };
 
 /**
@@ -190,114 +224,70 @@ function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
 
  @param lockText - Content of the lock file
 
- @param lockFileName - Name of that lock file, which every refusal quotes
-
  @returns The parsed value, whose shape the caller checks
 
  @throws ChromapmLockError when the text is not JSON
 
  @example
  ```ts
- const lock = parseLockText({ lockText: '{"tools":{}}', lockFileName: 'chromapm.lock.json', },);
+ const lock = parseLockText('{"tools":{}}',);
  ```
  */
-function parseLockText(
-  {
-    lockText,
-    lockFileName,
-  }: {
-    readonly lockText: string;
-    readonly lockFileName: string;
-  },
-): unknown {
+function parseLockText(lockText: string,): unknown {
   try {
     return JSON.parse(lockText,);
   }
   catch (error) {
     throw new ChromapmLockError(
-      `${lockFileName} is not valid JSON (${String(error,)})`,
+      `chromapm.lock.json is not valid JSON (${String(error,)})`,
       { cause: error, },
     );
   }
 }
 
 /**
- Reads this tool's row out of the text of a lock.
-
- The ids looked for are the tree's own: `chromapm` in a tree of the era since the rename, and the two spellings the era
- before it wrote, so a lock keeps working while either of those is present.
+ Reads the `chromapm` tool out of the text of `chromapm.lock.json`.
 
  @param lockText - Content of the lock file
 
- @param lockFileName - Name of that lock file, which every refusal quotes
-
- @param toolIds - The ids this tree's lock can hold the tool's row under, its own era's only
-
  @param platformId - The lock's platform id, for example `linux-x64`
 
- @returns The locked id, version and the archive row for the platform
+ @returns The locked version and the archive row for the platform
 
- @throws ChromapmLockError when the text is not JSON, holds no row for this tool, or the row has no version
+ @throws ChromapmLockError when the text is not JSON, has no `chromapm` tool, or the tool has no version
 
  @example
  ```ts
- const locked = readLockedChromapm({ lockText, lockFileName: 'chromapm.lock.json', toolIds: PRIMARY_LAYOUT.toolIds, platformId: 'linux-x64', },);
+ const locked = readLockedChromapm({ lockText, platformId: 'linux-x64', },);
  ```
  */
 export function readLockedChromapm(
   {
     lockText,
-    lockFileName,
-    toolIds,
     platformId,
   }: {
     readonly lockText: string;
-    readonly lockFileName: string;
-    readonly toolIds: readonly string[];
     readonly platformId: string;
   },
 ): LockedChromapm {
   /**
    Parsed lock; its shape is checked below.
    */
-  const lock = parseLockText({
-    lockText,
-    lockFileName,
-  },);
+  const lock = parseLockText(lockText,);
   if ((!isRecord(lock,)) || (!isRecord(lock.tools,)))
-    throw new ChromapmLockError(`${lockFileName} has no "tools" object`,);
+    throw new ChromapmLockError('chromapm.lock.json has no "tools" object',);
   /**
-   The row this tool is recorded under, and its id.
+   The `chromapm` row of the lock.
    */
-  const found = toolIds.map(function rowOf(toolId,): ToolRow {
-    return {
-      toolId,
-      row: isRecord(lock.tools,) ? lock.tools[toolId] : undefined,
-    };
-  },)
-    .find(function isRecorded(entry,) {
-      return isRecord(entry.row,);
-    },);
-  if (found === undefined)
-    throw new ChromapmLockError(
-      `${lockFileName} has no row for this tool under ${
-        toolIds.map(function quoted(toolId,) {
-          return `"${toolId}"`;
-        },)
-          .join(' or ',)}`,
-    );
-  /**
-   The tool's row.
-   */
-  const tool = found.row;
+  const tool = lock.tools[CHROMAPM_TOOL_ID];
   if (!isRecord(tool,))
-    throw new ChromapmLockError(`${lockFileName} has no row for this tool`,);
+    throw new ChromapmLockError(`chromapm.lock.json has no "${CHROMAPM_TOOL_ID}" tool`,);
   /**
    The version the lock records.
    */
   const {version} = tool;
   if (((typeof version) !== 'string') || (version === ''))
-    throw new ChromapmLockError(`the "${found.toolId}" row of ${lockFileName} has no version`,);
+    throw new ChromapmLockError(`the "${CHROMAPM_TOOL_ID}" tool of chromapm.lock.json has no version`,);
   /**
    The archive rows by platform id.
    */
@@ -309,7 +299,6 @@ export function readLockedChromapm(
   if (isRecord(row,) && ((typeof row.url) === 'string')
     && ((typeof row.sha256) === 'string'))
     return {
-      toolId: found.toolId,
       version,
       archive: {
         found: true,
@@ -321,7 +310,6 @@ export function readLockedChromapm(
       },
     };
   return {
-    toolId: found.toolId,
     version,
     archive: { found: false, },
   };
@@ -422,31 +410,18 @@ export async function hostLockPlatformId(): Promise<string> {
 //region The program's own answer
 
 /**
- Extracts the version from the first line `<program> --version` prints (`chromapm 0.3.0`).
-
- The banner must begin with the tree's own program name: a copy of the other era's program at a path this tree looks at is
- not this tree's program, whatever version it prints.
+ Extracts the version from the first line `chromapm --version` prints (`chromapm 0.2.1`).
 
  @param output - Standard output of `--version`
-
- @param programName - The name this tree's program answers to
 
  @returns The version, or an empty string when the output is not that line
 
  @example
  ```ts
- parseVersionOutput({ output: 'chromapm 0.3.0\n', programName: PROGRAM_NAME, },); // '0.3.0'
+ parseVersionOutput('chromapm 0.2.1\n',); // '0.2.1'
  ```
  */
-export function parseVersionOutput(
-  {
-    output,
-    programName,
-  }: {
-    readonly output: string;
-    readonly programName: string;
-  },
-): string {
+export function parseVersionOutput(output: string,): string {
   /**
    The words of the first line.
    */
@@ -455,7 +430,7 @@ export function parseVersionOutput(
     ?.trim()
     .split(' ',)
     ?? [];
-  return ((words[0] === programName) && (words.length === 2)) ? (words[1] ?? '') : '';
+  return (words[0] === 'chromapm') && (words.length === 2) ? (words[1] ?? '') : '';
 }
 
 //endregion The program's own answer
@@ -631,8 +606,8 @@ function comparePreRelease(
 
 /**
  Orders two versions: by the numeric core as numbers (`0.2.10` is newer than `0.2.9`), then a release above its own
- pre-release, as the program does (`version.rs`, `compare_versions`), and then pre-release texts by SemVer 2.0.0 precedence
- (`rc.2` below `rc.10`), where the program compares them as plain text. The repository has SemVer comparisons in
+ pre-release, as `chromapm` does (`version.rs`, `compare_versions`), and then pre-release texts by SemVer 2.0.0 precedence
+ (`rc.2` below `rc.10`), where `chromapm` compares them as plain text. The repository has SemVer comparisons in
  `package/config/pnpr/src/version-order.ts` and `package/dependency-catalog/core-rust/src/semver.ts`; this module cannot import a
  workspace package because it must run before `pnpm install`, so it carries the same rule.
 
@@ -716,13 +691,13 @@ export function checkVersionName(version: string,): void {
       || (version === CURRENT_LINK_NAME)
   ) {
     throw new ChromapmLockError(
-      `the version "${version}" that the lock names for this tool is not one plain directory name, so nothing is installed under it`,
+      `the version "${version}" that chromapm.lock.json names for ${CHROMAPM_TOOL_ID} is not one plain directory name, so nothing is installed under it`,
     );
   }
 }
 
 /**
- The data home the tool keeps its toolchain roots in: `$XDG_DATA_HOME`, else `$HOME/.local/share` (`$USERPROFILE` when there
+ The data home `chromapm` keeps its toolchain roots in: `$XDG_DATA_HOME`, else `$HOME/.local/share` (`$USERPROFILE` when there
  is no `$HOME`) (`scope.rs`, `data_home`).
 
  @param environment - Environment variables
@@ -757,7 +732,7 @@ function dataHomeOf(environment: Readonly<NodeJS.ProcessEnv>,): string {
 }
 
 /**
- The toolchain root the installer installs into for a worktree: `<data home>/monochromatic-dev/toolchain`
+ The toolchain root `chromapm install` installs into for a worktree: `<data home>/monochromatic-dev/toolchain`
  (`scope.rs`, `repo_scope`). A fetched copy is installed here.
 
  @param environment - Environment variables
@@ -780,8 +755,8 @@ export function toolchainRootOf(environment: Readonly<NodeJS.ProcessEnv>,): stri
 }
 
 /**
- Every toolchain root a copy of this repository's tool can sit in: the repository root `toolchain` and the machine-global
- `toolchain-global`, in the order the tool lists them (`scope.rs`, `toolchain_roots`). The owner's rule is that this
+ Every toolchain root a copy of this repository's `chromapm` can sit in: the repository root `toolchain` and the machine-global
+ `toolchain-global`, in the order `chromapm` lists them (`scope.rs`, `toolchain_roots`). The owner's rule is that this
  repository's tools are one set across both roots and the newest copy wins wherever it is.
 
  @param environment - Environment variables

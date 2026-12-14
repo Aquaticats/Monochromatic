@@ -710,14 +710,14 @@ The file-enforcer schema mapping is already in place (`.idea/jsonSchemas.xml:6-2
   whichever the version-keyed branch lands.
   The text at `:77,79,460` (`mise run toolchain:sync`,
   `toolchain:status`) names the tasks `toolchain:install` and `toolchain:list` now.
-- `doc/decision/mpm-toolchain-adoption.md`:
+- `doc/decision/chromapm-adoption.md`:
   the decision cites `:348`;
   the sentence measured there is the "Tradeoff" about a cached version pinned by `Cargo.lock`.
   The command in question is at `:361` (`mpm --config mpm.managers.toml --cargo-binstall-monochromatic-mpm-shadow install ...`),
   introduced by `:360`;
   `:343` also mentions `mpm.managers.toml` accepting `cleanup_cache`.
 - `doc/troubleshooting/cargo-binstall-compiles-when-github-api-rate-limited.md:5` and
-  `doc/troubleshooting/mpm-toolchain-migration.md:87,229-230` also name the files (historical records;
+  `doc/troubleshooting/previous-tool-manager-toolchain-migration.md:87,229-230` also name the files (historical records;
   add a pointer,
   do not rewrite).
 - `doc/runbook/rust-dependencies.md:16,54,65,78,101` (`mise run sync:files` stays valid;
@@ -731,10 +731,10 @@ The file-enforcer schema mapping is already in place (`.idea/jsonSchemas.xml:6-2
 
 Both records already carry a status banner for the amendment
 (`doc/decision/monorepo-manager-all-rust.md:20-23`,
-`doc/decision/mpm-toolchain-adoption.md:8-19`).
+`doc/decision/chromapm-adoption.md:8-19`).
 The body edits are not made.
 Command:
-`rg --line-number "^#{2,3} |HCL|mise.toml|file-enforcer" doc/decision/monorepo-manager-all-rust.md doc/decision/mpm-toolchain-adoption.md`.
+`rg --line-number "^#{2,3} |HCL|mise.toml|file-enforcer" doc/decision/monorepo-manager-all-rust.md doc/decision/chromapm-adoption.md`.
 
 For `doc/decision/monorepo-manager-all-rust.md`:
 
@@ -753,7 +753,7 @@ For `doc/decision/monorepo-manager-all-rust.md`:
   the perf fixture and the
   `prefer-readonly-parameter-type` read become "done at the Rust file-enforcer cutover" with the commit hash.
 
-For `doc/decision/mpm-toolchain-adoption.md`
+For `doc/decision/chromapm-adoption.md`
 (the decision cites `:92-112` and `:201-223`;
 the measured ranges are `:101-125` and `:213-239`):
 

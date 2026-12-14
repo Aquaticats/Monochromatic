@@ -134,7 +134,7 @@ so pins are deliberately older than the lock's.
 - Whole-file restore of a generated file (S2 below) leaves 2 of 5 tools off the lock.
   So the file is a half-correct installer,
   not a manifest.
-- `doc/decision/mpm-toolchain-adoption.md:367-370` lists "MPM forwards restore versions to npm,
+- `doc/decision/chromapm-adoption.md:367-370` lists "MPM forwards restore versions to npm,
   pipx or Cargo installs" as a revisit trigger.
   At mpm 8.2.0 it has not fired for npm or Cargo.
 
@@ -223,7 +223,7 @@ fixtures cmp-identical to the main checkout's).
   (`mpm --rustup restore <paths.mpmPackagesFile>`,
   falling back to `rustup toolchain install` at `:100-110`).
 - Docs only:
-  `doc/runbook/publish-crate-first-time.md:463` and `doc/decision/mpm-toolchain-adoption.md:348` (a one-time manual consumer check).
+  `doc/runbook/publish-crate-first-time.md:463` and `doc/decision/chromapm-adoption.md:348` (a one-time manual consumer check).
 - Limit:
   a `rg` over the repo cannot see commands people type by hand.
 
@@ -494,7 +494,7 @@ two implementations to keep equal,
 S4 shows no extra coverage).
 Treat this as an amendment to that earlier decision for the
 owner to confirm;
-also amend `doc/decision/mpm-toolchain-adoption.md:92-112` and `:201-223`.
+also amend `doc/decision/chromapm-adoption.md:92-112` and `:201-223`.
 
 Follow-ups (not done):
 lock-level integrity check (S4);

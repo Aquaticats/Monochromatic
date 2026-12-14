@@ -1,9 +1,9 @@
 /**
- Making an install visible, the way the program's installer does for an archive-route tool that this repository publishes
+ Making an install visible, the way `chromapm install` does for an archive-route tool that this repository publishes
  (`archive_staging.rs`, `publish_staged`; `published_archive.rs`): a staged folder takes the version's name with one rename
  and a copy that was there is kept only when it is finished and prints the version; `current` is pointed at the newest
  finished version; and every older version folder is removed ("No older repo-maintained tools should ever exist when newer
- is present"), which is the store's prune rule the tool also states as its own `prune` command.
+ is present").
 
  Imports only `node:` modules, so it runs from source on a checkout without `node_modules`.
 
@@ -11,6 +11,7 @@
  */
 
 import {
+  lstat,
   rename,
   rm,
   symlink,
@@ -18,35 +19,32 @@ import {
 import { join, } from 'node:path';
 
 import {
+  isNotFound,
   VERSION_TIMEOUT_MS,
   versionOf,
-} from './mpm-shadow-lock-fetch.ts';
+} from './chromapm-lock-fetch.ts';
 import {
   findProgramUnder,
   isFinishedVersion,
   listVersionNames,
   SEARCH_DEPTH,
-} from './mpm-shadow-lock-folder.ts';
+} from './chromapm-lock-folder.ts';
 import {
-  CURRENT_LINK_NAME,
-  statsAt,
-  type ToolchainLayout,
-} from './mpm-shadow-lock-layout.ts';
-import {
-  ChromapmLockError,
   compareVersions,
-} from './mpm-shadow-lock-read.ts';
+  CURRENT_LINK_NAME,
+  ChromapmLockError,
+} from './chromapm-lock-read.ts';
 
 /**
  Points the `current` link at a version, replacing the link in one step (a new link is made beside it and renamed over it).
 
- @param toolDirectory - The store folder of a toolchain root
+ @param toolDirectory - `<toolchain root>/chromapm`
 
  @param version - Name of the version folder, which is the link's relative target
 
  @example
  ```ts
- await pointCurrentAt({ toolDirectory, version: '0.3.0', },);
+ await pointCurrentAt({ toolDirectory, version: '0.2.1', },);
  ```
  */
 async function pointCurrentAt(
@@ -85,34 +83,27 @@ async function pointCurrentAt(
 /**
  Whether a version folder holds a finished install whose program prints the version.
 
- @param directory - A version folder of a store
+ @param directory - A folder `<toolchain root>/chromapm/<version>`
 
  @param version - The version the program must print
-
- @param layout - The tree's layout, which names the marker and the program
 
  @returns True when the install finished and the program says it is that version
 
  @example
  ```ts
- await isGoodCopy({ directory: final, version: '0.3.0', layout: PRIMARY_LAYOUT, },); // true
+ await isGoodCopy({ directory: final, version: '0.2.1', },); // true
  ```
  */
 async function isGoodCopy(
   {
     directory,
     version,
-    layout,
   }: {
     readonly directory: string;
     readonly version: string;
-    readonly layout: ToolchainLayout;
   },
 ): Promise<boolean> {
-  if (!(await isFinishedVersion({
-    versionDirectory: directory,
-    layout,
-  },)))
+  if (!(await isFinishedVersion(directory,)))
     return false;
   /**
    What the folder's program says it is.
@@ -121,9 +112,7 @@ async function isGoodCopy(
     binary: await findProgramUnder({
       directory,
       depth: SEARCH_DEPTH,
-      programName: layout.programName,
     },),
-    programName: layout.programName,
     timeoutMs: VERSION_TIMEOUT_MS,
   },);
   return answer.usable && (answer.version === version);
@@ -134,7 +123,7 @@ async function isGoodCopy(
 
  @param aside - Where the copy was moved to
 
- @param final - The version folder the install ends in
+ @param final - `<toolchain root>/chromapm/<version>`
 
  @param move - Renames a folder
 
@@ -196,13 +185,11 @@ async function putBack(
 
  @param staging - The staged folder, with the marker written
 
- @param final - The version folder the install ends in
+ @param final - `<toolchain root>/chromapm/<version>`
 
  @param version - The version that the program in the folder must print
 
  @param aside - Name for the moved-aside copy
-
- @param layout - The tree's layout, which names the marker and the program
 
  @param move - Renames a folder; `rename` unless a test injects a failure
 
@@ -210,7 +197,7 @@ async function putBack(
 
  @example
  ```ts
- await publishStaged({ staging, final, version: '0.3.0', aside, layout: PRIMARY_LAYOUT, move: rename, },);
+ await publishStaged({ staging, final, version: '0.2.1', aside, move: rename, },);
  ```
  */
 export async function publishStaged(
@@ -219,14 +206,12 @@ export async function publishStaged(
     final,
     version,
     aside,
-    layout,
     move,
   }: {
     readonly staging: string;
     readonly final: string;
     readonly version: string;
     readonly aside: string;
-    readonly layout: ToolchainLayout;
     readonly move: (
       from: string,
       to: string,
@@ -236,7 +221,6 @@ export async function publishStaged(
   if (await isGoodCopy({
     directory: final,
     version,
-    layout,
   },)) {
     await rm(
       staging,
@@ -248,12 +232,19 @@ export async function publishStaged(
     return;
   }
   /**
-   Whether anything is at the version's name, the link itself and not what it names.
+   Whether anything is at the version's name.
    */
-  const hadCopy = (await statsAt({
-    path: final,
-    followLinks: false,
-  },)).found;
+  const hadCopy = await lstat(final,)
+    .then(
+    function exists() {
+      return true;
+    },
+    function isMissing(error: unknown,) {
+      if (isNotFound(error,))
+        return false;
+      throw error;
+    },
+    );
   await rm(
     aside,
     {
@@ -283,7 +274,6 @@ export async function publishStaged(
     if (await isGoodCopy({
       directory: final,
       version,
-      layout,
     },)) {
       // Another task renamed its own checked staging to the name first; what is there is good.
       await rm(
@@ -317,28 +307,24 @@ export async function publishStaged(
 }
 
 /**
- Points `current` at the newest finished version and removes every older version folder, as the program's installer does after
- an archive install of a tool this repository publishes.
+ Points `current` at the newest finished version and removes every older version folder, as `chromapm install` does after an
+ archive install of a tool this repository publishes.
 
- @param toolDirectory - The store folder of a toolchain root
-
- @param layout - The tree's layout, which names the marker, the program and the note about a removed copy
+ @param toolDirectory - `<toolchain root>/chromapm`
 
  @param log - Prints one note for the person running the task
 
  @example
  ```ts
- await finishLayout({ toolDirectory, layout: PRIMARY_LAYOUT, log, },);
+ await finishLayout({ toolDirectory, log, },);
  ```
  */
 export async function finishLayout(
   {
     toolDirectory,
-    layout,
     log,
   }: {
     readonly toolDirectory: string;
-    readonly layout: ToolchainLayout;
     readonly log: (line: string,) => void;
   },
 ): Promise<void> {
@@ -350,13 +336,10 @@ export async function finishLayout(
    For each version folder, whether its install finished.
    */
   const finished = await Promise.all(names.map(function check(name,) {
-    return isFinishedVersion({
-      versionDirectory: join(
-        toolDirectory,
-        name,
-      ),
-      layout,
-    },);
+    return isFinishedVersion(join(
+      toolDirectory,
+      name,
+    ),);
   },),);
   /**
    The newest finished version, when there is one.
@@ -390,6 +373,6 @@ export async function finishLayout(
           force: true,
         },
       );
-      log(`removed the older ${layout.programName} ${name}; only the newest is kept`,);
+      log(`removed the older chromapm ${name}; only the newest is kept`,);
     },),);
 }

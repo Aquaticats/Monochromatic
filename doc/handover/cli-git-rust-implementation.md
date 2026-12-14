@@ -69,7 +69,7 @@ The two files and dependency declarations together lost 161 production lines.
 The registry timestamp fixes and comparison with Git on PATH are in `1581441d2e`.
 All 23 focused tests and Clippy passed.
 
-The [distro preference](../decision/mpm-toolchain-adoption.md#distro-package-manager-preference-2026-11-17t163103-0500) in [issue 6316](https://github.com/Aquaticats/Monochromatic/issues/6316) is unfinished.
+The [distro preference](../decision/chromapm-adoption.md#distro-package-manager-preference-2026-11-17t163103-0500) in [issue 6316](https://github.com/Aquaticats/Monochromatic/issues/6316) is unfinished.
 The proposed rule is to prefer a verified installed distro copy at the locked upstream version on a non-atomic system and fall back to the managed copy otherwise.
 On CachyOS,
 `rg` matched 16.0.0 while system pnpm 12.28.0 differed from the 12.29.0 pin.

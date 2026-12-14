@@ -57,7 +57,7 @@ const MIRROR_WRITE_REFERENCE_OFFSET_MS: number = MILLISECONDS_PER_SECOND;
  */
 const TOOLCHAIN_LOCK: PathSelector = {
   exact: [
-    'toolchain.lock.json',
+    'chromapm.lock.json',
     'package/linter/monochromatic-lint-closure/rust-toolchain.toml',
     'playwright.Dockerfile',
   ],
@@ -136,7 +136,7 @@ const NO_FILES: PathSelector = {
  File name of the machine-global plan, beside the lock in the same scope folder (`scope.rs`, `global_scope`: both files
  are joined onto the profile's `monochromatic-dev/toolchain`).
  */
-const GLOBAL_PLAN_FILE_NAME = 'toolchain.plan.jsonc';
+const GLOBAL_PLAN_FILE_NAME = 'chromapm.plan.jsonc';
 
 /**
  The one line the run says on a machine whose global plan is not there.
@@ -147,25 +147,25 @@ const GLOBAL_PLAN_FILE_NAME = 'toolchain.plan.jsonc';
 
  @example
  ```ts
- noGlobalPlanLine('/home/x/.config/monochromatic-dev/toolchain/toolchain.plan.jsonc',);
+ noGlobalPlanLine('/home/x/.config/monochromatic-dev/toolchain/chromapm.plan.jsonc',);
  ```
  */
 export function noGlobalPlanLine(globalPlanPath: string,): string {
   return `machine-global toolchain: no plan at ${globalPlanPath}, so this machine has no machine-global toolchain to `
     + 'update and nothing was changed; a plan is written there by hand or seeded from the tools an older install left, '
-    + 'and mpm-shadow only adds tools to a plan that already exists';
+    + 'and chromapm only adds tools to a plan that already exists';
 }
 
 /**
  Builds the groups for a machine whose global toolchain lock sits at a path.
 
- @param globalLockPath - absolute path of the machine-global `toolchain.lock.json`
+ @param globalLockPath - absolute path of the machine-global `chromapm.lock.json`
 
  @returns the groups in the order they run
 
  @example
  ```ts
- const groups = dailyUpdateGroups({ globalLockPath: '/home/user/.config/monochromatic-dev/toolchain/toolchain.lock.json', },);
+ const groups = dailyUpdateGroups({ globalLockPath: '/home/user/.config/monochromatic-dev/toolchain/chromapm.lock.json', },);
  ```
  */
 export function dailyUpdateGroups({
@@ -200,7 +200,7 @@ export function dailyUpdateGroups({
       owns: {
         exact: [
           ...TOOLCHAIN_LOCK.exact,
-          'toolchain.plan.jsonc',
+          'chromapm.plan.jsonc',
         ],
         suffixes: [],
       },
@@ -211,7 +211,7 @@ export function dailyUpdateGroups({
           commands: [
             {
               ...miseTask({
-                task: 'toolchain:update',
+                task: 'chromapm:update',
                 timeoutMs: RESOLVE_TIMEOUT_MS,
               },),
               // A plain `update` holds the tool whose lookup failed, moves the rest and ends with its held status, so the
@@ -220,11 +220,11 @@ export function dailyUpdateGroups({
             },
             {
               ...miseTask({
-                task: 'toolchain:install',
+                task: 'chromapm:install',
                 timeoutMs: INSTALL_TIMEOUT_MS,
               },),
               // A held tool the lock has no row for leaves the plan ahead of the lock, and `install` refuses exactly that
-              // (`package/mpm-shadow/cli/README.md`, "Installing a plan that is ahead of the lock"): the refusal is the
+              // (`package/chromapm/cli/README.md`, "Installing a plan that is ahead of the lock"): the refusal is the
               // hold's echo and never costs the night the lock the update just wrote.
               refusesAPlanAheadOfTheLock: true,
             },
@@ -232,7 +232,7 @@ export function dailyUpdateGroups({
             // move and the file that follows it are one commit; a run that skipped this would leave the file naming
             // last night's nightly, which the file's own control refuses.
             miseTask({
-              task: 'toolchain:rust-toolchain-file',
+              task: 'chromapm:rust-toolchain-file',
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
             // `playwright.Dockerfile` restates the lock's `bun` row in three `ARG` lines because a Docker build of a
@@ -242,7 +242,7 @@ export function dailyUpdateGroups({
             // lock row and stays a round's own edit. The file is in `touches`, so a step that fails puts it back with
             // the lock.
             miseTask({
-              task: 'toolchain:playwright-dockerfile-bun-pin',
+              task: 'chromapm:playwright-dockerfile-bun-pin',
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
           ],
@@ -266,14 +266,14 @@ export function dailyUpdateGroups({
           commands: [
             {
               ...miseTask({
-                task: 'toolchain:update:global',
+                task: 'chromapm:update:global',
                 timeoutMs: RESOLVE_TIMEOUT_MS,
               },),
               holdsTools: true,
             },
             {
               ...miseTask({
-                task: 'toolchain:install:global',
+                task: 'chromapm:install:global',
                 timeoutMs: INSTALL_TIMEOUT_MS,
               },),
               refusesAPlanAheadOfTheLock: true,

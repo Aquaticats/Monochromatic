@@ -1,10 +1,7 @@
 /**
- Looking inside a store folder of a toolchain root: which version folders exist, whether an install finished, where its
- program is, and removing what a killed task left. The layout is the one the program's installer keeps for an archive-route
+ Looking inside the `chromapm` folder of the toolchain root: which version folders exist, whether an install finished, where
+ its program is, and removing what a killed task left. The layout is the one `chromapm install` keeps for an archive-route
  tool that this repository publishes (`archive_staging.rs`, `published_archive.rs`, `layout.rs`).
-
- The program's name and the completion markers come from the tree's own layout, so a store folder is read the way the
- installer of its era wrote it.
 
  Imports only `node:` modules, so it runs from source on a checkout without `node_modules`.
 
@@ -12,18 +9,20 @@
  */
 
 import {
+  lstat,
   readdir,
   rm,
+  stat,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { isNotFound, } from './chromapm-lock-fetch.ts';
 import {
+  COMPLETE_MARKER,
+  compareVersions,
   CURRENT_LINK_NAME,
-  isNotFound,
-  statsAt,
-  type ToolchainLayout,
-} from './mpm-shadow-lock-layout.ts';
-import { compareVersions, } from './mpm-shadow-lock-read.ts';
+  TOOL_DIRECTORY_NAME,
+} from './chromapm-lock-read.ts';
 
 //region Finding the program in an install
 
@@ -33,59 +32,48 @@ import { compareVersions, } from './mpm-shadow-lock-read.ts';
 export const SEARCH_DEPTH = 3;
 
 /**
- The program inside a folder: a regular file of the tree's program name in the folder itself or up to three folders below,
- the same search the program's installer makes (`layout.rs`, `find_bin_under`).
+ The `chromapm` program inside a folder: a regular file of that name in the folder itself or up to three folders below, the
+ same search `chromapm` makes (`layout.rs`, `find_bin_under`).
 
  @param directory - Folder to search
 
  @param depth - How many more levels to go down
 
- @param programName - The name the tree's program answers to
-
  @returns Path of the file, or an empty string when there is none
 
  @example
  ```ts
- const program = await findProgramUnder({ directory: versionFolder, depth: 3, programName: layout.programName, },);
+ const program = await findProgramUnder({ directory: versionFolder, depth: 3, },);
  ```
  */
 export async function findProgramUnder(
   {
     directory,
     depth,
-    programName,
   }: {
     readonly directory: string;
     readonly depth: number;
-    readonly programName: string;
   },
 ): Promise<string> {
   /**
-   The path this name would have straight in this folder.
+   The file straight in the folder.
    */
   const direct = join(
     directory,
-    programName,
+    TOOL_DIRECTORY_NAME,
   );
-  /**
-   What is there, following a link to the program an install nests.
-   */
-  const found = await statsAt({
-    path: direct,
-    followLinks: true,
-  },);
-  /**
-   Whether the path is a regular file, following a link to the program an install nests.
-   */
-  if (found.found) {
-    /**
-     Whether what is there is a regular file.
-     */
-    const isFile = found.stats
-      .isFile();
-    if (isFile)
-      return direct;
-  }
+  if (await stat(direct,)
+    .then(
+    function isFile(found,) {
+      return found.isFile();
+    },
+    function isMissing(error: unknown,) {
+      if (isNotFound(error,))
+        return false;
+      throw error;
+    },
+    ))
+    return direct;
   if (depth === 0)
     return '';
   /**
@@ -108,86 +96,67 @@ export async function findProgramUnder(
   /**
    What each subfolder holds.
    */
-  const below = await Promise.all(folders.map(function search(name,) {
+  const found = await Promise.all(folders.map(function search(name,) {
     return findProgramUnder({
       directory: join(
         directory,
         name,
       ),
       depth: depth - 1,
-      programName,
     },);
   },),);
-  return below.find(function hasProgram(path,) {
+  return found.find(function hasProgram(path,) {
     return path !== '';
   },) ?? '';
 }
 
 /**
- Whether a version folder holds a finished install: one of the era's completion markers as a regular file (a link of that
- name does not count) and the program (`published_archive.rs`, `is_finished`). A `chromapm` install also reads the marker of
- the era before the rename, so a folder its installer finished keeps counting.
+ Whether a version folder holds a finished install: the completion marker as a regular file (a link of that name does not
+ count) and the program (`published_archive.rs`, `is_finished`).
 
- @param versionDirectory - A version folder of a store
-
- @param layout - The tree's layout, which names the markers and the program
+ @param versionDirectory - A folder `<toolchain root>/chromapm/<version>`
 
  @returns True when the install finished
 
  @example
  ```ts
- await isFinishedVersion({ versionDirectory: join(toolDirectory, '0.3.0',), layout: PRIMARY_LAYOUT, },); // true
+ await isFinishedVersion(join(toolDirectory, '0.2.1',),); // true
  ```
  */
-export async function isFinishedVersion(
-  {
+export async function isFinishedVersion(versionDirectory: string,): Promise<boolean> {
+  /**
+   Whether the marker is a regular file.
+   */
+  const marked = await lstat(join(
     versionDirectory,
-    layout,
-  }: {
-    readonly versionDirectory: string;
-    readonly layout: ToolchainLayout;
-  },
-): Promise<boolean> {
-  /**
-   The marker names the era reads.
-   */
-  const names = layout.readMarkers;
-  /**
-   Which of them are regular files there, a link of that name not counting.
-   */
-  const marks: readonly boolean[] = await Promise.all(names.map(async function checkMarker(name,) {
-    /**
-     What is at that name.
-     */
-    const found = await statsAt({
-      path: join(
-        versionDirectory,
-        name,
-      ),
-      followLinks: false,
-    },);
-    if (!found.found)
-      return false;
-    return found.stats
-      .isFile();
-  },),);
-  return marks.includes(true,) && (await findProgramUnder({
+    COMPLETE_MARKER,
+  ),)
+    .then(
+    function isFile(found,) {
+      return found.isFile();
+    },
+    function isMissing(error: unknown,) {
+      if (isNotFound(error,))
+        return false;
+      throw error;
+    },
+    );
+  return marked && (await findProgramUnder({
     directory: versionDirectory,
     depth: SEARCH_DEPTH,
-    programName: layout.programName,
   },) !== '');
 }
 
 /**
- The version folders of a store, newest first: plain folders that are not hidden and not `current`.
+ The version folders of the tool, newest first: plain folders that are not hidden and not `current`.
 
- @param toolDirectory - A store folder of a toolchain root
+ @param toolDirectory - `<toolchain root>/chromapm`
 
- @returns Folder names; empty when the store folder does not exist
+ @returns Folder names; empty when the tool folder does not exist
 
  @example
  ```ts
- const names = await listVersionNames(join(toolchainRoot, TOOL_DIRECTORY_NAME,),); // ['0.3.1', '0.3.0']
+ const names = await listVersionNames(join(toolchainRoot, TOOL_DIRECTORY_NAME,),); // ['0.2.2', '0.2.1']
  ```
  */
 export async function listVersionNames(toolDirectory: string,): Promise<readonly string[]> {
@@ -248,16 +217,17 @@ export const STALE_LEFTOVER_AGE_MS = 600_000;
  ```
  */
 async function isOldEnough(path: string,): Promise<boolean> {
-  /**
-   What is at the leftover, the link itself and not what it names.
-   */
-  const found = await statsAt({
-    path,
-    followLinks: false,
-  },);
-  return found.found && ((Date.now()
-    - found.stats
-      .mtimeMs) >= STALE_LEFTOVER_AGE_MS);
+  return await lstat(path,)
+    .then(
+    function olderThanLimit(found,) {
+      return (Date.now() - found.mtimeMs) >= STALE_LEFTOVER_AGE_MS;
+    },
+    function isMissing(error: unknown,) {
+      if (isNotFound(error,))
+        return false;
+      throw error;
+    },
+    );
 }
 
 /**
@@ -302,8 +272,7 @@ function isGone(pid: number,): boolean {
 }
 
 /**
- Whether a name is `.<version>.<purpose>.<pid>` for one of the purposes this module and the installer give a hidden
- sibling.
+ Whether a name is `.<version>.<purpose>.<pid>` for one of the purposes this module and `chromapm` give a hidden sibling.
 
  @param name - Entry name in the tool folder
 
@@ -311,7 +280,7 @@ function isGone(pid: number,): boolean {
 
  @example
  ```ts
- hasLeftoverPurpose('.0.3.0.staging.4242',); // true
+ hasLeftoverPurpose('.0.2.1.staging.4242',); // true
  ```
  */
 function hasLeftoverPurpose(name: string,): boolean {
@@ -345,12 +314,12 @@ function pidOf(name: string,): number {
 }
 
 /**
- Removes the hidden leftovers a killed task left in a store folder: staging folders, downloads and moved-aside copies that
+ Removes the hidden leftovers a killed task left in the tool folder: staging folders, downloads and moved-aside copies that
  were named after the id of a process that is gone (`.<version>.staging.<pid>`, `.<version>.download.<pid>`,
  `.<version>.replaced.<pid>`) and were last changed at least ten minutes ago. The age check covers a live task in another
  process id namespace that shares the data home, whose id this namespace does not know.
 
- @param toolDirectory - A store folder of a toolchain root
+ @param toolDirectory - `<toolchain root>/chromapm`
 
  @param log - Prints one note for the person running the task
 

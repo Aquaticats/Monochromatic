@@ -547,7 +547,7 @@ The mpm shadow manages the toolchain;
 the service follows the first `rclone` on the login shell's `PATH`.
 The retired `%h/.local/share/mise/shims/rclone` path was replaced on `2026-11-07`;
 its failure and recovery are recorded in
-[the toolchain migration troubleshooting record](../troubleshooting/mpm-toolchain-migration.md).
+[the toolchain migration troubleshooting record](../troubleshooting/previous-tool-manager-toolchain-migration.md).
 The watcher's binary is named by absolute path instead,
 because neither `/bin/sh -l` nor the fish login shell finds the toolchain's `bin/`.
 `--compare size,checksum` with the inline hasher remote as the local side keeps an upload from reading back as changed,

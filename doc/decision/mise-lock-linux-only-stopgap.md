@@ -18,7 +18,7 @@ and the MPM cutover removed the lockfile and the setting.
 and `mise.lock` recorded URL and checksum entries only for those platforms.
 Bare `mise lock` with the then-released mise 2026.10.19 exited 0.
 Carried over on 2026-10-26:
- `mise.lock` is retired in `doc/decision/mpm-toolchain-adoption.md`,
+ `mise.lock` is retired in `doc/decision/chromapm-adoption.md`,
  and its replacement `toolchain.lock.json` inherits the same Linux-only
  artifact rows;
  resolving macOS and Windows artifact URLs and checksums remains open work.
@@ -96,12 +96,12 @@ recorded:
 1. Commit `a5cdc3158d` removed `[tools]`,
    `lockfile` and
    `lockfile_platforms` from `mise.no-env.toml` for
-   `doc/decision/mpm-toolchain-adoption.md`.
+   `doc/decision/chromapm-adoption.md`.
 2. Commit `4cb480344f` deleted `mise.lock`;
    `toolchain.lock.json` is the pinned record.
 3. `doc/handover/mise-lock-2026-10-20-followup.md` was deleted.
    This document stays as history because
-   `doc/planning/mpm-toolchain-migration.md` points at it and because
+   `doc/planning/previous-tool-manager-toolchain-migration.md` points at it and because
    `toolchain.lock.json` still inherits the Linux-only artifact rows.
 
 ## Alternatives rejected

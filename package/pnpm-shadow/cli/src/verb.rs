@@ -137,7 +137,7 @@ pub const RECURSIVE_VERBS: [&str; 3] = ["recursive", "multi", "m"];
 /// Read from `pnpm --help` of pnpm 12.29.0;
 /// an option written `--name=value` is one word and needs no entry.
 /// A new pnpm
-/// option that takes a value must be added here (the same rule `mpm-shadow` keeps for mpm).
+/// option that takes a value must be added here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

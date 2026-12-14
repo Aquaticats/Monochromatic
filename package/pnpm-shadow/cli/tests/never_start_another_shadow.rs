@@ -340,7 +340,7 @@ fn a_marker_of_a_later_shape_still_stops_this_shadows_own_name_and_runs_another_
     // Another name with a count below the limit is a script of the family, so the real tool runs, and the count of
     // this chain continues from the one the marker named.
     let mut other_name: Command = command_for(&link, &[&first, &real]);
-    other_name.env(ARRIVAL_VARIABLE, later_shape("mpm"));
+    other_name.env(ARRIVAL_VARIABLE, later_shape("rg"));
     let passed = finished(run_bounded(other_name));
     let stdout: String = String::from_utf8_lossy(&passed.stdout).to_string();
     assert!(

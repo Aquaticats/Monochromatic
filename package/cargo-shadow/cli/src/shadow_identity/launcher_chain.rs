@@ -25,7 +25,7 @@ use std::path::{
 /// Imports the reader for the identity section.
 use super::elf_section::identity_of_open_file;
 
-/// The suffix of the record the toolchain writes beside a launcher (`package/mpm-shadow/cli/README.md`,
+/// The suffix of the record the toolchain writes beside a launcher (`package/chromapm/cli/README.md`,
 /// section "The launcher").
 pub const LAUNCH_RECORD_SUFFIX: &str = ".launch";
 
@@ -42,7 +42,7 @@ pub const MAX_LAUNCHER_HOPS: usize = 8;
 /// when there is one,
 /// and a `real` field written as a relative path names a file in the folder the record lies in.
 /// Why:
-/// The toolchain puts a launcher (a copy of the `mpm-shadow` program,
+/// The toolchain puts a launcher (a copy of the `chromapm` program,
 /// which carries the identity text) between a link and a tool;
 /// the record beside it,
 /// a JSON object with a `real` field,
@@ -153,7 +153,7 @@ pub(super) fn has_launcher_record(program: &Path) -> bool {
 /// starting `program` would start,
 /// judged on the open file when no launcher record stands beside the path and by where the record leads when one does.
 /// Why:
-/// A launcher is a copy of the `mpm-shadow` program,
+/// A launcher is a copy of the `chromapm` program,
 /// which carries the identity:
 /// its own bytes say nothing about the tool it starts.
 /// Without a record the open file is the whole answer,

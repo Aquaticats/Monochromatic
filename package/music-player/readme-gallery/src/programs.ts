@@ -3,7 +3,7 @@
 
  Some are the system packages the owner named (`ffmpeg` for the tones, ImageMagick for stripping and the page's own
  checks, and `avifenc` with `avifdec` from the system `libavif`), and the rest come from the repository's toolchain
- (`ssimulacra2_rs`, added to `toolchain.plan.jsonc` as a cargo tool, and `monochromatic-lint`, which wraps the written
+ (`ssimulacra2_rs`, added to `chromapm.plan.jsonc` as a cargo tool, and `monochromatic-lint`, which wraps the written
  list of captures at its semantic line breaks).
 
  @example

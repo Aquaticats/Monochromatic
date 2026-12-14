@@ -9443,18 +9443,9 @@ of which the two that rewrite link layouts in place are the service's work whene
   so the repair leaves them alone and the worktree's first build recompiles what it needs.
 - Toolchain:
   when a launcher record under `.cache/toolchain-launchers` names a toolchain lock other than the worktree's,
-  the install of the program that worktree's own lock belongs to,
-  with `MONOCHROMATIC_WORKTREE_ROOT` set to the worktree:
-  `chromapm install --frozen-lockfile` for a worktree that keeps `chromapm.lock.json`,
-  and `mpm-shadow install --frozen-lockfile` for one that keeps `toolchain.lock.json`.
-  A checkout made before the rename keeps the older lock and the older program,
-  and both layouts are live at once,
-  so the worktree is asked which names it holds rather than assumed into one of them.
-  Only the program that wrote a lock reads it,
-  so the worktree's own program is tried first and the other one after it,
-  and a worktree holding neither lock is installed by `chromapm`,
-  because it has nothing older than this release to keep:
-  a checkout renamed before its new program was installed is repaired by whichever program is there.
+  `chromapm install --frozen-lockfile` with `MONOCHROMATIC_WORKTREE_ROOT` set to the worktree.
+  Look for `chromapm` on PATH, then at the worktree link.
+  If both are missing, the launcher record can name the installed program.
   The install is lock-constrained:
   it relinks what is installed and downloads the tools the worktree's lock names that are not
   installed yet.
@@ -9538,7 +9529,7 @@ of which the two that rewrite link layouts in place are the service's work whene
   A failed install,
   a timeout or a missing program never fails the add:
   the line names the reason and names the task the worktree's own layout has,
-  `mise run chromapm:install` in a checkout of this release and `mise run toolchain:install` in one older than the
+  `mise run chromapm:install` in a checkout of this release and `mise run chromapm:install` in one older than the
   rename.
   The worktree keeps the copied launchers until the repair runs,
   which is what the add itself left between the copy and the repair.
@@ -30780,14 +30771,14 @@ Before release readiness:
 - the package README exists and matches this interface;
 - Clippy reports no warning and the crate's tests pass in the bounded container
   (`mise run //package/git-policy/cli:native:test:container`),
-  which compiles with the Rust toolchain `toolchain.lock.json` records:
+  which compiles with the Rust toolchain `chromapm.lock.json` records:
   the container image installs `.tools.rust.version` through pacman's `rustup`
   (`native-test-base.Containerfile`),
   `bin/native-test-base.ts` passes that name as the build argument `RUST_TOOLCHAIN`,
   `mise run //package/git-policy/cli:test:git-image` prints the compiler's own version line,
   and the image tag covers the name,
   so a lock that moves the date builds a new base;
-  Clippy also runs the Rust toolchain `toolchain.lock.json` records
+  Clippy also runs the Rust toolchain `chromapm.lock.json` records
   (the gate refuses,
   naming the missing component,
   when that toolchain has no Clippy);

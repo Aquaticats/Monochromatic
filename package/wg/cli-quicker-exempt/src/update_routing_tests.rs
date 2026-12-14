@@ -289,7 +289,7 @@ fn mise(pid: i32) -> Fake<'static> {
     return Fake {
         pid,
         exe: "/usr/bin/mise",
-        args: &["mise", "run", "toolchain:install"],
+        args: &["mise", "run", "chromapm:install"],
         uid: UID,
         cgroup: SCOPE,
         parent: 1,
@@ -481,7 +481,7 @@ fn a_process_that_only_claims_the_name_is_not_moved() {
         &Fake {
             pid: 25,
             exe: "/usr/bin/curl",
-            args: &["mpm", "https://example.org"],
+            args: &["chromapm", "https://example.org"],
             ..mise(25)
         },
     );
@@ -490,7 +490,7 @@ fn a_process_that_only_claims_the_name_is_not_moved() {
         &Fake {
             pid: 26,
             exe: "/usr/bin/curl",
-            args: &["mise", "run", "toolchain:install"],
+            args: &["mise", "run", "chromapm:install"],
             ..mise(26)
         },
     );

@@ -1019,7 +1019,7 @@ fn the_adds_face_refuses_a_lock_that_is_a_named_pipe_without_waiting() {
 }
 
 /// What:
-///  A record and launcher a concurrent `toolchain:update` and install write for a name the lock now declares
+///  A record and launcher a concurrent `chromapm:update` and install write for a name the lock now declares
 ///  are left exactly as that command wrote them,
 ///  while a copy that is still a copy when the removal reaches it still goes.
 /// Why:
@@ -1129,7 +1129,7 @@ fn dead_process_number() -> u32 {
 ///  reads it,
 ///  and puts it back or removes it.
 ///   A pass killed between taking and putting back leaves the record under a name of its own,
-///   and a concurrent `toolchain:update` plus install can have written that record after the classification:
+///   and a concurrent `chromapm:update` plus install can have written that record after the classification:
 ///   the next pass must read what is there and put it back,
 ///  never discard it,
 ///   because a launcher with no record beside it does not run its tool and nothing else recreates the record.

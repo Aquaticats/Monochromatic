@@ -233,14 +233,14 @@
       "blocks": [],
     },
     // Shadowed installers: optimized and stripped binaries that abort on panic, so a failed check exits rather
-    // than unwinding (the cargo, mpm, pnpm and search shadows).
+    // than unwinding (chromapm and the Cargo, pnpm and search shadows).
     {
       "kind": "toml-keys",
       "id": "cargo-profile-shadow",
       "manifests": ["package/*/*/Cargo.toml"],
       "onlyDirs": [
         "package/cargo-shadow/cli",
-        "package/mpm-shadow/cli",
+        "package/chromapm/cli",
         "package/pnpm-shadow/cli",
         "package/search-shadow/cli",
       ],

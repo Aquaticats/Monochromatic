@@ -214,7 +214,7 @@ All paths are repo-relative to /var/home/user/Monochromatic.
   providers,
   lock,
   exposure) did not exist in the inventory.
-  `doc/decision/mpm-toolchain-adoption.md:203-205`:
+  `doc/decision/chromapm-adoption.md:203-205`:
   "`file-enforcer` owns the typed toolchain policy".
 - Fact,
   `doc/decision/rust-dependency-catalog.md` (Accepted 2026-10-29,
@@ -654,7 +654,7 @@ All scoped to "meow 0.x" (user,
   (`doc/handover/cli-git-native-command-parser.md:44-60`).
   Not applicable to a normal CLI.
 - Fact,
-  `doc/decision/mpm-toolchain-adoption.md:289`:
+  `doc/decision/chromapm-adoption.md:289`:
   "The maintainer then chose a shadow of `mpm` written in Rust
   with clap,
   following the `git` wrapper precedent" (2026-10-29).

@@ -1,5 +1,5 @@
 /**
- The three bun arguments `playwright.Dockerfile` restates `toolchain.lock.json`'s `bun` row in, and the rendering that
+ The three bun arguments `playwright.Dockerfile` restates `chromapm.lock.json`'s `bun` row in, and the rendering that
  keeps them equal to it.
 
  Why the file restates anything: it is at the repository root, so a Docker build of it has no `COPY` step that could read
@@ -124,7 +124,7 @@ function argumentAssignment(argument: string,): string {
 
  The digests are read from the row's `artifacts` and never typed here, so a lock that moves bun moves the image with it.
 
- @param lockText - the whole text of `toolchain.lock.json`
+ @param lockText - the whole text of `chromapm.lock.json`
 
  @returns the version and the two digests, the x64 one first
 
@@ -143,7 +143,7 @@ export function bunPinFromLock(lockText: string,): BunPin {
   const row = toolchainLockRow({
     lockText,
     tool: BUN_TOOL_ID,
-    absent: `toolchain.lock.json holds no tools.${BUN_TOOL_ID} row, so nothing names the bun `
+    absent: `chromapm.lock.json holds no tools.${BUN_TOOL_ID} row, so nothing names the bun `
       + `${PLAYWRIGHT_DOCKERFILE_PATH} installs`,
   },);
   return {
@@ -179,7 +179,7 @@ function bunVersionOf({
   const { version, } = row;
   if ((typeof version !== 'string') || (version === '')) {
     throw new Error(
-      `toolchain.lock.json's tools.${BUN_TOOL_ID} row holds no version, so ${PLAYWRIGHT_DOCKERFILE_PATH}'s `
+      `chromapm.lock.json's tools.${BUN_TOOL_ID} row holds no version, so ${PLAYWRIGHT_DOCKERFILE_PATH}'s `
         + `ARG ${BUN_VERSION_ARGUMENT} has no value to carry`,
     );
   }
@@ -219,7 +219,7 @@ function bunDigestOf({
   const archive = row.artifacts?.[artifact];
   if (archive === undefined) {
     throw new Error(
-      `toolchain.lock.json's tools.${BUN_TOOL_ID} row records no ${artifact} artifact, so `
+      `chromapm.lock.json's tools.${BUN_TOOL_ID} row records no ${artifact} artifact, so `
         + `${PLAYWRIGHT_DOCKERFILE_PATH}'s ARG ${argument} has no digest to carry`,
     );
   }
@@ -229,7 +229,7 @@ function bunDigestOf({
   const { sha256, } = archive;
   if ((typeof sha256 !== 'string') || (sha256 === '')) {
     throw new Error(
-      `toolchain.lock.json's tools.${BUN_TOOL_ID} row's ${artifact} artifact holds no sha256, so `
+      `chromapm.lock.json's tools.${BUN_TOOL_ID} row's ${artifact} artifact holds no sha256, so `
         + `${PLAYWRIGHT_DOCKERFILE_PATH}'s ARG ${argument} has no digest to carry`,
     );
   }

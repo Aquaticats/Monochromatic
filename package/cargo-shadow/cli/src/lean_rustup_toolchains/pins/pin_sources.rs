@@ -38,19 +38,19 @@ use super::{
     reading_of_rust_toolchain,
 };
 /// What:
-/// `use crate::constants::{TOOLCHAIN_ENVIRONMENT_NAMES, TOOLCHAIN_LOCK_NAMES};` imports the two names the lock is read under and the
-/// two names the generated environment record is read under.
+/// `use crate::constants::{TOOLCHAIN_ENVIRONMENT_NAME, TOOLCHAIN_LOCK_NAME};` imports the name the lock is read under and the name the
+/// generated environment record is read under.
 /// Why:
-/// Every directory the pass reads has the same files,
-/// and both generations of each name are pins while the tool is renamed.
+/// Every directory the pass reads has the same two files,
+/// and each file has one name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TOOLCHAIN_ENVIRONMENT_NAMES, TOOLCHAIN_LOCK_NAMES } from '../constants.ts'
+/// import { TOOLCHAIN_ENVIRONMENT_NAME, TOOLCHAIN_LOCK_NAME } from '../constants.ts'
 /// ```
 use crate::constants::{
-    TOOLCHAIN_ENVIRONMENT_NAMES,
-    TOOLCHAIN_LOCK_NAMES,
+    TOOLCHAIN_ENVIRONMENT_NAME,
+    TOOLCHAIN_LOCK_NAME,
 };
 /// What:
 /// `use crate::lean_build_trees::{NotRead, directories_read};` imports the listing of a folder's subfolders that answers a folder it
@@ -197,11 +197,9 @@ pub(crate) use self::workspace_members::pins_in_member_directories;
 /// `fn pins_in(checkout: &Path, pins: &mut Pins)` adds the toolchain names a checkout pins,
 /// and names every pin file it could not read.
 /// Why:
-/// A checkout that has not re-run the install still uses the older nightly its environment file names,
-/// and a pin file that is there and cannot be read may name any nightly.
-/// The lock and the environment record are read under both of their names,
-/// the current one first,
-/// so a checkout an older install wrote keeps its pin and a checkout that holds both keeps every pin either one names.
+/// A pin file that is there and cannot be read may name any nightly.
+/// The lock and the environment record are each read under their one name,
+/// so a checkout whose install wrote them keeps its pin and a file of any other name in the same folder names no toolchain.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -235,59 +233,52 @@ pub(super) fn pins_in(
         );
         return;
     }
-    // What: `for name in TOOLCHAIN_LOCK_NAMES` reads the lock under the name the tool writes today and under the name an older
-    // install left.
-    // Why: a checkout that holds both keeps every nightly either file names, and a checkout an older install wrote keeps the one its
-    // own file names.
+    // What: `checkout.join(TOOLCHAIN_LOCK_NAME)` is the lock this checkout's install wrote.
+    // Why: the lock has one name, so a file of another name in the same folder is not this repository's pin.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const name of TOOLCHAIN_LOCK_NAMES) { const lock = join(checkout, name); ... }
+    // const lock = join(checkout, TOOLCHAIN_LOCK_NAME);
     // ```
-    for name in TOOLCHAIN_LOCK_NAMES {
-        let lock: PathBuf = checkout.join(name);
-        match pin_file_text(&lock) {
-            PinText::Absent => {}
-            PinText::NotRead(why) => pins.not_read(&lock, &why),
-            PinText::Text(text) => match serde_json::from_str::<serde_json::Value>(&text) {
-                Ok(value) => {
-                    if let Some(version) = value
-                        .pointer("/tools/rust/version")
-                        .and_then(serde_json::Value::as_str)
-                    {
-                        pins.add_from(version, &lock);
-                    }
+    let lock: PathBuf = checkout.join(TOOLCHAIN_LOCK_NAME);
+    match pin_file_text(&lock) {
+        PinText::Absent => {}
+        PinText::NotRead(why) => pins.not_read(&lock, &why),
+        PinText::Text(text) => match serde_json::from_str::<serde_json::Value>(&text) {
+            Ok(value) => {
+                if let Some(version) = value
+                    .pointer("/tools/rust/version")
+                    .and_then(serde_json::Value::as_str)
+                {
+                    pins.add_from(version, &lock);
                 }
-                Err(error) => pins.not_read(&lock, &error.to_string()),
-            },
-        }
+            }
+            Err(error) => pins.not_read(&lock, &error.to_string()),
+        },
     }
-    // What: `for name in TOOLCHAIN_ENVIRONMENT_NAMES` reads the generated environment record under both of its names, in the same
-    // order and for the same reason as the lock.
-    // Why: a checkout installed before the rename names its toolchain in `toolchain.env.json`, and one installed after it in
-    // `chromapm.env.json`.
+    // What: `checkout.join(".cache").join(TOOLCHAIN_ENVIRONMENT_NAME)` is the generated environment record, read the same way.
+    // Why: the record names the toolchain the checkout's own builds run under, and a half-written one is a file this pass could not
+    // read.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const name of TOOLCHAIN_ENVIRONMENT_NAMES) { const record = join(checkout, '.cache', name); ... }
+    // const environmentFile = join(checkout, '.cache', TOOLCHAIN_ENVIRONMENT_NAME);
     // ```
-    for name in TOOLCHAIN_ENVIRONMENT_NAMES {
-        let environment_file: PathBuf = checkout.join(".cache").join(name);
-        match pin_file_text(&environment_file) {
-            PinText::Absent => {}
-            PinText::NotRead(why) => pins.not_read(&environment_file, &why),
-            PinText::Text(text) => match serde_json::from_str::<serde_json::Value>(&text) {
-                Ok(value) => {
-                    if let Some(named) = value
-                        .get(TOOLCHAIN_VARIABLE)
-                        .and_then(serde_json::Value::as_str)
-                    {
-                        pins.add_from(named, &environment_file);
-                    }
+    let environment_file: PathBuf = checkout.join(".cache").join(TOOLCHAIN_ENVIRONMENT_NAME);
+    match pin_file_text(&environment_file) {
+        PinText::Absent => {}
+        PinText::NotRead(why) => pins.not_read(&environment_file, &why),
+        PinText::Text(text) => match serde_json::from_str::<serde_json::Value>(&text) {
+            Ok(value) => {
+                if let Some(named) = value
+                    .get(TOOLCHAIN_VARIABLE)
+                    .and_then(serde_json::Value::as_str)
+                {
+                    pins.add_from(named, &environment_file);
                 }
-                Err(error) => pins.not_read(&environment_file, &error.to_string()),
-            },
-        }
+            }
+            Err(error) => pins.not_read(&environment_file, &error.to_string()),
+        },
     }
     pins_in_directory(checkout, pins);
 }

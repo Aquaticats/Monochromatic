@@ -1907,7 +1907,7 @@ not to crates.io.
 
 - The defect (branch `fix/worktrees-use-their-own-locked-tools`;
   troubleshooting entry
-  `doc/troubleshooting/mpm-shadow-launcher-names-a-deleted-release-folder-after-a-newer-install.md`):
+  `doc/troubleshooting/chromapm-launcher-names-a-deleted-release-folder-after-a-newer-install.md`):
   a launcher record names the archive folder below `current`,
   whose name carries the version,
   so installing a newer release in any tree

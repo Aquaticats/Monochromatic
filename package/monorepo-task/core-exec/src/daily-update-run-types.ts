@@ -38,7 +38,7 @@ export type CommandOutcome = {
    The last part of the command's standard output kept for reading it, as wide as `outputScan` and never holding a word
    of standard error.
 
-   A command's report goes to standard output (`notices::report` in `package/mpm-shadow/cli/src/notices.rs`), while a task
+   A command's report goes to standard output (`notices::report` in `package/chromapm/cli/src/notices.rs`), while a task
    runner writes the lines it says about the task around it, the echoed command and its sentence that the task failed, to
    standard error: a report read is read from here, so those lines are never taken for lines of it.
    */

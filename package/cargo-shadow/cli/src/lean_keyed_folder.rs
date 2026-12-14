@@ -173,10 +173,7 @@ pub fn toolchain_of(
 /// ```
 pub fn workspace_key(root: &Path) -> (String, String) {
     let digest = Sha256::digest(root.as_os_str().as_bytes());
-    let mut hex: String = String::new();
-    for byte in digest.iter().take((SHARD_LENGTH + KEY_LENGTH) / 2) {
-        hex.push_str(&format!("{byte:02x}"));
-    }
+    let hex = crate::verify::hex(&digest[..(SHARD_LENGTH + KEY_LENGTH) / 2]);
     return (
         hex[..SHARD_LENGTH].to_string(),
         hex[SHARD_LENGTH..SHARD_LENGTH + KEY_LENGTH].to_string(),

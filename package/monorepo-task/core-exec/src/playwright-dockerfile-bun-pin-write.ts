@@ -1,5 +1,5 @@
 /**
- Writing `playwright.Dockerfile`'s three bun arguments from `toolchain.lock.json`'s `bun` row, which is what the daily
+ Writing `playwright.Dockerfile`'s three bun arguments from `chromapm.lock.json`'s `bun` row, which is what the daily
  update runs in the same commit as the lock move.
 
  The write is one step of the toolchain group's own step (`src/daily-update-plan.ts`), and the file is one of the files
@@ -26,7 +26,7 @@ import {
 /**
  Repo-relative path of the lock whose `bun` row the file restates.
  */
-const LOCK_PATH = 'toolchain.lock.json';
+const LOCK_PATH = 'chromapm.lock.json';
 
 /**
  What one write left: whether the file changed, and what the lock gives it now.

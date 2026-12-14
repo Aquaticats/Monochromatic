@@ -1,7 +1,7 @@
 # MPM toolchain migration implementation spec
 
 Status:
- implementation plan for `doc/decision/mpm-toolchain-adoption.md`,
+ implementation plan for `doc/decision/chromapm-adoption.md`,
  2026-10-26.
 Read that decision first;
  this file carries only the concrete shapes the implementation must produce.
@@ -139,7 +139,7 @@ Every managed tool appears here as the declared desired state;
  `toolchain:sync` restores only the managers whose adapters honor the recorded version
  (currently `rustup`),
  and marks the rest `route`-owned by providers until MPM forwards versions
- (`doc/troubleshooting/mpm-manager-extensibility.md`).
+ (`doc/troubleshooting/previous-tool-manager-manager-extensibility.md`).
 
 ## `mpm.managers.toml`
 

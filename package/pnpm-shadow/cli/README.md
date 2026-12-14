@@ -429,9 +429,9 @@ in that order:
 
 The shape is `chromapm`'s for the same event
 (`chromapm: could not start ...` then `chromapm: what to do: ...`,
-`package/mpm-shadow/cli/src/toolchain/launcher/starting_it.rs`),
+`package/chromapm/cli/src/toolchain/launcher/starting_it.rs`),
 and the third part borrows its words from that same program's longer refusal
-(`package/mpm-shadow/cli/src/start_failure.rs`).
+(`package/chromapm/cli/src/start_failure.rs`).
 The words live in `src/refused_start.rs`,
 one arm per state,
 so a test can read every line a person meets.

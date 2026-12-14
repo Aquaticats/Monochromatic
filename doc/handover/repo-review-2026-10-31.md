@@ -6129,7 +6129,7 @@ six fresh slices):
 - Troubleshooting added rows 182 to 189 over worklist lines 344 to 348;
   ledger
   188 of 188 clean,
-  next id 190 at `mpm-toolchain-migration.md`,
+  next id 190 at `previous-tool-manager-toolchain-migration.md`,
   base rr-ts-391.
 - Three rows were repaired:
   w2 186/187 cited untracked clone/scratch lines as
@@ -6185,7 +6185,7 @@ desktop and terminal complete):
   positions 439 to 458,
   base rr-dp-013.
 - Troubleshooting is still live at worklist line 349
-  (`mpm-toolchain-migration.md`),
+  (`previous-tool-manager-toolchain-migration.md`),
   ledger 188 rows,
   base rr-ts-391.
 - Live lanes:

@@ -58,7 +58,7 @@ ignore = { workspace = true }
 # `mono/catalog-specifiers`, so the two can never disagree about what is allowed.
 monochromatic-catalog-specifier = { path = "../../catalog-specifier/core-rust", version = "=0.1.1" }
 
-# Reads the `real` field of a launcher record (`<launcher>.launch`, a JSON object written by mpm-shadow), so a launcher is judged by the
+# Reads the `real` field of a launcher record (`<launcher>.launch`, a JSON object written by chromapm), so a launcher is judged by the
 # program it leads to (src/shadow_identity/launcher_chain.rs).
 serde_json = { workspace = true }
 
