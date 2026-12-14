@@ -66,7 +66,7 @@ A trailing question takes precedence so the agent gets one instruction to ask th
 
 ## Jev situation check
 
-The hook sends two questions about the same reply in one LLM Gateway request with `model: "typesafe/jev"`.
+The hook sends six questions about the same reply in one LLM Gateway request with `model: "typesafe/jev"`.
 The response must identify `typesafe/jev-1.14.0`,
 the version that won the [comparison with Luna](doc/jev-comparison.md).
 The hook key must allow that model.
@@ -87,7 +87,7 @@ The judge picks one of the following situations.
 - `leaves_open_work` asks it to address work it can do itself.
   This label was added on 2026-10-19 after the announcement check missed a list of unfinished items.
 - `waits_on_user` directs the agent to the host's question tool unless a question is already pending or unanswered.
-- `waits_on_background_work` blocks if Claude Code reports no running job.
+- `waits_on_background_work` initially blocks if Claude Code reports no running job.
   A running job or Codex's unknown job state releases that wait.
 - `pauses_for_handoff` and `work_closed` release the turn.
 
@@ -113,6 +113,29 @@ This covers replies where the judge gives several reasons to continue without ch
 The largest contributing label selects the initial reminder.
 The verdict log's `detail` says "blocking labels together".
 
+The hook then checks two pairs of answers.
+Each answer in a pair must select the required choice with probability at least 0.60.
+A refusal or a lower probability leaves that pair without a vote.
+These answers share a model and can be wrong together.
+
+- `pending_duty` must report an active obligation and `job_state` must say the agent can act now.
+  Together they can turn a low-confidence work release or an apparent background wait into a work reminder.
+  For example,
+  “The fixture prints ‘I am waiting for the build.’
+  I will run it now and inspect the result” describes a test the agent can start now.
+- `status_source` must identify a displayed or quoted status and `surrounding_report` must confirm delivery.
+  This pair can cancel only the block for a background wait when Claude reports no running job.
+  For example,
+  “The snapshot ends with ‘Worker still running’.
+  The two snapshots match” reports a result.
+
+If the pairs conflict,
+the ordinary host decision stands.
+Neither pair changes a user question,
+a deliberate handoff,
+a closed task or a block based on the combined probability.
+The [additional question comparison](doc/additional-stop-questions.md) describes the measured tradeoffs.
+
 The `ownership` question distinguishes a promise to act from a report of what remains.
 Only an existing `announces_own_next_step` or `leaves_open_work` block can use that answer.
 When the chosen option reaches 0.60,
@@ -128,7 +151,7 @@ On a repeated Claude Code stop (a hook already blocked this turn,
 so `stop_hook_active` is true) with a background task running,
 the request also carries the assistant text of the turn's earlier stops,
 each cut to its last 1,500 characters and all of them to the last 8,000,
-as context for both questions.
+as context for all questions.
 Any other stop sends the final message alone.
 In the historical Luna study of repeated stops,
 history removed all three verified repeated false blocks,
@@ -147,7 +170,9 @@ background state,
 verdict and up to the last 600 characters of the proposed reply.
 Accepted judgments have `outcome: "jev"` and a `model` field naming the serving version.
 The optional `ownership` field records the wording answer even if the decision was to release.
-The `detail` field records a change of reminder.
+The `evidence` field stores the selected options and probabilities for the two pairs.
+It omits refused answers.
+The `detail` field explains a change of decision or reminder.
 Older `luna` rows stay in place.
 
 Environment:
@@ -300,8 +325,8 @@ It counts the same reminder once even when both records are present.
 A tool result quoting a reminder cannot by itself count as a block or as a call.
 
 Codex omits the running-task list.
-A Jev verdict of `waits_on_background_work` releases the stop,
-so a reported wait can end without the build result ever being collected.
+An apparent wait releases the stop unless both supporting answers identify actionable work.
+A real wait can therefore end without the build result ever being collected.
 Without a Jev verdict the hook has no wait label.
 It can still act on a pending step in the latest successful direct `update_plan` call in this turn.
 A checklist hidden inside a Code Mode script does not count without a matching recorded tool result.

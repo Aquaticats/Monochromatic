@@ -4,7 +4,10 @@
 
 The owner authorized implementation after the design interview.
 Codex implemented the change and ran the checks in this record.
-The record itself is unapproved.
+This report cites no owner acceptance,
+rejection or requested edits for this record.
+See the [additional questions](../../package/claude-code-plugin/stop-reminder/doc/additional-stop-questions.md)
+for the subsequent policy on actionable work and quoted waits.
 Ongoing [Codex maintenance](../../.out-of-scope/codex-harness.md) is outside the request.
 
 - Use one [`ccsr` hook](../../package/claude-code-plugin/stop-reminder/README.md) and one policy.

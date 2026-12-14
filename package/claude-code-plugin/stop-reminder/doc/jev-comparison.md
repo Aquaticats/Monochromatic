@@ -4,13 +4,16 @@
 
 Codex switched the shared Claude Code and Codex hook to `typesafe/jev` through LLM Gateway.
 The tested serving version is `typesafe/jev-1.14.0`.
-The [deployed questions][questions] share one input and one HTTP request.
+This comparison measured the [original pair of questions][questions] with one input and one HTTP request.
+The [additional questions](additional-stop-questions.md) extend that policy.
+The scores here refer to the pair at the time of this comparison.
 The [usage guide][usage] covers configuration and fallback.
 
 Codex wrote the [synthetic replies][cases],
 assigned their intended situations and host states,
 ran both judges and replayed the [paired observations][observations] through the production policy.
-This record is unapproved.
+This report cites no owner acceptance,
+rejection or requested edits for this comparison record.
 These examples include cases used to improve the prompt.
 They measure behavior on these inputs and give no estimate of live accuracy.
 No real user session was interrupted by a comparison result.
@@ -31,12 +34,12 @@ The second pass reversed the case order and swapped which judge answered first.
 
 The original balanced sample was committed before scoring.
 With the original single question Jev got 118 of those 120 actions right and Luna got 96.
-With the deployed questions Jev got 120 and Luna got 98.
+With the pair of questions Jev got 120 and Luna got 98.
 Jev's advantage on this sample preceded prompt tuning.
 
 ### What the separate questions buy
 
-The `situation` question determines the action.
+In this comparison the `situation` question determined the action.
 The `ownership` question can only select the feedback for an existing work block.
 It distinguishes a promise to start from a report of unfinished work.
 The work answer must reach the same 0.60 cutoff to change a reminder.

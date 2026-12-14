@@ -3,7 +3,8 @@
 ## Symptom
 
 Codex reproduced these separate problems with the built stop reminder on 2026-12-14T05:45:08-05:00.
-This record is unapproved.
+This report cites no owner acceptance,
+rejection or requested edits for this record.
 The cases use synthetic Claude input and do not establish how often these stops occur in live sessions.
 
 - With automatic continuation on,
