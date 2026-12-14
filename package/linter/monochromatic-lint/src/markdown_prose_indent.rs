@@ -2,8 +2,7 @@
 //! Remove layout spaces and tabs at the starts of ordinary Markdown lines.
 //! Why:
 //! A list or quote has a content column of its own.
-//! A code sample or an embedded
-//! comment can depend on its exact whitespace.
+//! A code sample or an embedded comment can depend on its exact whitespace.
 //! Only root paragraphs are candidates.
 //!
 //! In TS you'd write (pseudocode):
@@ -28,8 +27,7 @@ use satteri_ast::mdast::MdastNodeType;
 /// A borrowed document and a parser node ID identify a paragraph.
 /// Why:
 /// The parser owns IDs as unsigned 32-bit numbers.
-/// A signed or 64-bit number
-/// or a platform-sized index would need conversion before reading the parent.
+/// Other integer sizes need a conversion before reading the parent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
