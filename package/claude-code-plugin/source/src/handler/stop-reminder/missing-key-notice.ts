@@ -1,5 +1,5 @@
 /**
- Warn once per host session when automatic continuation has no Luna key.
+ Warn once per host session when automatic continuation has no Gateway key.
  A notification failure never changes the stop decision or enters the hook's stdout.
 
  @module
@@ -19,7 +19,7 @@ import {
   join,
 } from 'node:path';
 import { promisify, } from 'node:util';
-import { LUNA_KEY_ENV, } from './luna-situation.ts';
+import { GATEWAY_KEY_ENV, } from './situation-judge.ts';
 
 //region Delivery
 
@@ -160,8 +160,8 @@ export async function notifyMissingKey({
         'notify-send',
         [
           '--app-name=Monochromatic',
-          `${host} stop check cannot reach Luna`,
-          `Set ${LUNA_KEY_ENV} in the hook environment or mise. Local checks are still active.`,
+          `${host} stop check needs an LLM Gateway key for Jev`,
+          `Set ${GATEWAY_KEY_ENV} in the hook environment or mise. Local checks are still active.`,
         ],
         {
           env,

@@ -1,5 +1,5 @@
 /**
- Append-only record of every Luna verdict and the action taken.
+ Append-only record of every Jev verdict and the action taken.
 
  The 0.60 cutoff and the choice to release a background wait while a task is
  running both rest on unlabeled data, so each decision is kept with the inputs
@@ -51,7 +51,11 @@ type VerdictRecord = {
    */
   readonly backgroundState: 'unknown' | 'running' | 'idle';
   readonly sessionId: string;
-  readonly outcome: 'luna' | 'fallback' | 'skipped';
+  readonly outcome: 'jev' | 'fallback' | 'skipped';
+  /**
+   Canonical Gateway model ID for an accepted response. Historical Luna records omit this field.
+   */
+  readonly model?: string;
   readonly detail: string;
   readonly action?: 'block' | 'release';
   readonly situation?: string;

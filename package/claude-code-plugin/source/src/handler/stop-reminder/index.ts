@@ -21,13 +21,14 @@ import {
   type StopRemindersOutput,
   stopRemindersDecision,
 } from './decision.ts';
-import { readLunaKey, } from './luna-key.ts';
+import { readGatewayKey, } from './gateway-key.ts';
 import {
-  askLunaSituation,
-  LUNA_SWITCH_ENV,
-  LunaKeyMissingError,
-  lunaEnabled,
-} from './luna-situation.ts';
+  judgeSituation,
+  JUDGE_SWITCH_ENV,
+  SERVED_MODEL,
+  GatewayKeyMissingError,
+  judgeEnabled,
+} from './situation-judge.ts';
 import { notifyMissingKey, } from './missing-key-notice.ts';
 import { findParkedDecision, } from './parked-decision.ts';
 import { alreadyRaised, } from './reminder-history.ts';
@@ -64,14 +65,14 @@ type StopRemindersDependencies = {
   readonly env: NodeJS.ProcessEnv;
 
   /**
-   `fetch` used for the Luna request.
+   `fetch` used for the Jev request.
    */
   readonly fetchImpl: typeof fetch;
 
   /**
    Credential reader; the default asks the environment, then mise once.
    */
-  readonly readKey: typeof readLunaKey;
+  readonly readKey: typeof readGatewayKey;
 };
 
 /**
@@ -106,7 +107,7 @@ function createStopRemindersHandler(
   const {
     env = process.env,
     fetchImpl = fetch,
-    readKey = readLunaKey,
+    readKey = readGatewayKey,
   } = dependencies;
   /**
    Factory logger so every handler line names this hook.
@@ -192,7 +193,7 @@ function createStopRemindersHandler(
     /**
      Only the intentional off switch requests the original state-only behavior.
      */
-    const stateOnly = !lunaEnabled(env[LUNA_SWITCH_ENV] ?? '',);
+    const stateOnly = !judgeEnabled(env[JUDGE_SWITCH_ENV] ?? '',);
     /**
      The no-progress escape and the depth guard apply before any model request.
      */
@@ -267,7 +268,7 @@ function createStopRemindersHandler(
     if ((!continuationOpen) || trailingQuestion
       || (message.trim() === '')
       || stateOnly) {
-      l.debug('Luna not consulted for this stop',);
+      l.debug('Jev not consulted for this stop',);
       return stopRemindersDecision({
         ...wording,
         forcedContinuationAllowed: stateBased,
@@ -291,7 +292,7 @@ function createStopRemindersHandler(
           : ''));
     if (releaseWithoutAsking !== '') {
       // Recorded so the verdict log still shows what each skip covered.
-      l.debug(`Luna skipped: ${releaseWithoutAsking}`,);
+      l.debug(`Jev skipped: ${releaseWithoutAsking}`,);
       await appendVerdict({
         path,
         record: {
@@ -316,9 +317,9 @@ function createStopRemindersHandler(
         cwd: event.cwd,
       },);
       /**
-       Luna's validated reading of the final message.
+       Jev's validated reading of the final message.
        */
-      const verdict = await askLunaSituation({
+      const verdict = await judgeSituation({
         message,
         key,
         fetchImpl,
@@ -341,12 +342,13 @@ function createStopRemindersHandler(
         questionAlreadyAsked,
       },);
       // Debug, not info: console.info writes to stdout, which a hook reserves for its JSON output.
-      l.debug(`Luna verdict ${verdict.situation} at ${String(verdict.probability,)}: ${action.kind} (${action.why})`,);
+      l.debug(`Jev verdict ${verdict.situation} at ${String(verdict.probability,)}: ${action.kind} (${action.why})`,);
       await appendVerdict({
         path,
         record: {
           ...base,
-          outcome: 'luna',
+          outcome: 'jev',
+          model: SERVED_MODEL,
           detail: action.why,
           action: action.kind,
           situation: verdict.situation,
@@ -360,11 +362,11 @@ function createStopRemindersHandler(
       },);
     }
     catch (error) {
-      l.warn(`Luna unavailable, using state-based continuation: ${String(error,)}`,);
+      l.warn(`Jev unavailable, using state-based continuation: ${String(error,)}`,);
       /**
        One desktop notification replaces an inline warning on every stop without a key.
        */
-      const missingKey = error instanceof LunaKeyMissingError;
+      const missingKey = error instanceof GatewayKeyMissingError;
       if (missingKey)
         await notifyMissingKey({
           host: base.host,
@@ -385,7 +387,7 @@ function createStopRemindersHandler(
         ...wording,
         forcedContinuationAllowed: stateBased,
         ...(missingKey ? {} : {
-          notice: `The Luna stop check failed (${String(error,)}). Local checks and pending tasks determined this stop.`,
+          notice: `The Jev stop check failed (${String(error,)}). Local checks and pending tasks determined this stop.`,
         }),
       },);
     }

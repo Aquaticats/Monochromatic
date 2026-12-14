@@ -1,5 +1,5 @@
 /**
- Maps Luna's reading of a final message to a stop decision.
+ Maps Jev's reading of a final message to a stop decision.
 
  The table follows rules this repository already states rather than a fresh
  judgment: an announced next step, or open work the agent could do itself, is
@@ -30,7 +30,7 @@ import { hasRunningBackgroundTask, } from './continuation-progress.ts';
 import type {
   Situation,
   SituationVerdict,
-} from './luna-situation.ts';
+} from './situation-judge.ts';
 
 /**
  Probability the chosen label must reach before the hook acts on it.
@@ -42,7 +42,7 @@ import type {
 const ACT_PROBABILITY = 0.6;
 
 /**
- Outcome of reading Luna's verdict against hook state.
+ Outcome of reading Jev's verdict against hook state.
  */
 type SituationAction =
   | {
@@ -282,7 +282,7 @@ function blockingLabelsFor(questionAlreadyAsked: boolean,): readonly BlockingLab
 /**
  Finds the blocking label with the largest probability.
 
- @param probabilities - Luna's probability for every label
+ @param probabilities - Jev's probability for every label
 
  @param labels - blocking labels that apply, in tie-break order; never empty
 
@@ -314,10 +314,10 @@ function largestBlockingLabel(
  Chooses the action for one verdict.
 
  A verdict whose top label is under the cutoff releases, unless the always-blocking labels together reach
- {@link SPLIT_BLOCK_PROBABILITY}: Luna is then sure the stop is premature and only unsure which kind, so the stop
+ {@link SPLIT_BLOCK_PROBABILITY}: Jev is then sure the stop is premature and only unsure which kind, so the stop
  blocks with the reason of the largest of those labels.
 
- @param verdict - validated Luna reading
+ @param verdict - validated Jev reading
 
  @param backgroundTasks - `background_tasks` from the `Stop` event
 

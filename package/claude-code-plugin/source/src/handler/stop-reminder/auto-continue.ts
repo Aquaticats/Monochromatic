@@ -7,7 +7,7 @@
  text at all.
  
  The explicit state-only mode ignores wording when deciding whether to push.
- A failed Luna call is a distinct case and requires evidence of pending work.
+ A failed Jev call is a distinct case and requires evidence of pending work.
 
   Termination is shared. Claude Code caps consecutive blocks through
  `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`, but only reliably when the agent is idle:
@@ -48,7 +48,7 @@ const UNSET_SETTING = '' as const;
  An unset variable means disabled, so the guard is opt-in. It was opt-out while
  `claude-opus-5` ended turns on announced-but-undone work; `claude-opus-5-5`
  reduced it without removing it, so the reason became a distraction when it fired on every stop;
- the Luna check in `luna-situation.ts` now decides when it applies.
+ the model check in `situation-judge.ts` now decides when it applies.
  */
 const ENABLING_VALUES: ReadonlySet<string> = new Set([
   '1',

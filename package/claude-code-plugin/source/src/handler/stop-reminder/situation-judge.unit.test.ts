@@ -6,12 +6,12 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
-  askLunaSituation,
-  LUNA_ENDPOINT,
-  LunaKeyMissingError,
-  LunaRequestError,
-  LunaResponseError,
-  lunaEnabled,
+  judgeSituation,
+  DECISIONS_ENDPOINT,
+  GatewayKeyMissingError,
+  JudgeRequestError,
+  JudgeResponseError,
+  judgeEnabled,
   MAX_EARLIER_STOP_CHARS,
   MAX_EARLIER_TOTAL_CHARS,
   MAX_MESSAGE_CHARS,
@@ -19,7 +19,7 @@ import {
   SITUATIONS,
   situationRequestBody,
   situationRequestBodyWithHistory,
-} from './luna-situation.ts';
+} from './situation-judge.ts';
 
 /**
  Probabilities that sum to one with `work_closed` leading.
@@ -232,9 +232,9 @@ await describe({
             const choices = sentBody(situationRequestBody('x',),).questions[0]?.choices ?? [];
             const criterionOf = (value: string,) => choices.find((choice,) => choice.value === value)?.description ?? '';
 
-            expect(criterionOf('announces_own_next_step',),).toContain('without a prerequisite',);
-            expect(criterionOf('leaves_open_work',),).toContain('actionable',);
-            expect(criterionOf('waits_on_background_work',),).toContain('only after the result arrives',);
+            expect(criterionOf('announces_own_next_step',),).toContain('with no dependency',);
+            expect(criterionOf('leaves_open_work',),).toContain('outstanding task',);
+            expect(criterionOf('waits_on_background_work',),).toContain('Every remaining step depends',);
           },
         },),
         it({
@@ -422,26 +422,26 @@ await describe({
                 thrown = error;
               }
 
-              expect(thrown,).toBeInstanceOf(LunaResponseError,);
+              expect(thrown,).toBeInstanceOf(JudgeResponseError,);
             },
           },);
         },),
       ],
     },),
     describe({
-      name: askLunaSituation.name,
+      name: judgeSituation.name,
       children: [
         it({
           name: 'sends one authorized POST to the fixed route without following redirects',
           fn: async () => {
             const { fetchImpl, seen, } = fakeFetch(async () => new Response(responseBody(),),);
 
-            const verdict = await askLunaSituation({ message: 'Done.', key: 'secret-key', fetchImpl, },);
+            const verdict = await judgeSituation({ message: 'Done.', key: 'secret-key', fetchImpl, },);
 
             expect(verdict.situation,).toBe('work_closed',);
             expect(seen,).toHaveLength(1,);
             expect(seen[0],).toEqual({
-              url: LUNA_ENDPOINT,
+              url: DECISIONS_ENDPOINT,
               method: 'POST',
               redirect: 'error',
               hasSignal: true,
@@ -455,7 +455,7 @@ await describe({
           fn: async () => {
             const { fetchImpl, seen, } = fakeFetch(async () => new Response(responseBody(),),);
 
-            await askLunaSituation({ message: 'Done.', key: 'secret-key', fetchImpl, },);
+            await judgeSituation({ message: 'Done.', key: 'secret-key', fetchImpl, },);
 
             expect(seen[0]?.body,).not.toContain('secret-key',);
           },
@@ -465,9 +465,9 @@ await describe({
           fn: async () => {
             const { fetchImpl, seen, } = fakeFetch(async () => new Response(responseBody(),),);
 
-            const error = await caught(async () => askLunaSituation({ message: 'my key is secret-key', key: 'secret-key', fetchImpl, },),);
+            const error = await caught(async () => judgeSituation({ message: 'my key is secret-key', key: 'secret-key', fetchImpl, },),);
 
-            expect(error,).toBeInstanceOf(LunaRequestError,);
+            expect(error,).toBeInstanceOf(JudgeRequestError,);
             expect(seen,).toHaveLength(0,);
           },
         },),
@@ -476,9 +476,9 @@ await describe({
           fn: async () => {
             const { fetchImpl, seen, } = fakeFetch(async () => new Response(responseBody(),),);
 
-            const error = await caught(async () => askLunaSituation({ message: 'Done.', key: '', fetchImpl, },),);
+            const error = await caught(async () => judgeSituation({ message: 'Done.', key: '', fetchImpl, },),);
 
-            expect(error,).toBeInstanceOf(LunaKeyMissingError,);
+            expect(error,).toBeInstanceOf(GatewayKeyMissingError,);
             expect(seen,).toHaveLength(0,);
           },
         },),
@@ -487,9 +487,9 @@ await describe({
           fn: async () => {
             const { fetchImpl, seen, } = fakeFetch(async () => new Response('busy', { status: 503, },),);
 
-            const error = await caught(async () => askLunaSituation({ message: 'Done.', key: 'fixture-key-7f3a91', fetchImpl, },),);
+            const error = await caught(async () => judgeSituation({ message: 'Done.', key: 'fixture-key-7f3a91', fetchImpl, },),);
 
-            expect(error,).toBeInstanceOf(LunaRequestError,);
+            expect(error,).toBeInstanceOf(JudgeRequestError,);
             expect(seen,).toHaveLength(1,);
           },
         },),
@@ -501,9 +501,9 @@ await describe({
               throw cause;
             },);
 
-            const error = await caught(async () => askLunaSituation({ message: 'Done.', key: 'fixture-key-7f3a91', fetchImpl, },),);
+            const error = await caught(async () => judgeSituation({ message: 'Done.', key: 'fixture-key-7f3a91', fetchImpl, },),);
 
-            expect(error,).toBeInstanceOf(LunaRequestError,);
+            expect(error,).toBeInstanceOf(JudgeRequestError,);
             expect((error as Error).cause,).toBe(cause,);
           },
         },),
@@ -519,9 +519,9 @@ await describe({
               throw (init.signal as AbortSignal).reason;
             },);
 
-            const error = await caught(async () => askLunaSituation({ message: 'Done.', key: 'fixture-key-7f3a91', fetchImpl, deadlineMs: 20, },),);
+            const error = await caught(async () => judgeSituation({ message: 'Done.', key: 'fixture-key-7f3a91', fetchImpl, deadlineMs: 20, },),);
 
-            expect(error,).toBeInstanceOf(LunaRequestError,);
+            expect(error,).toBeInstanceOf(JudgeRequestError,);
           },
         },),
         it({
@@ -529,34 +529,34 @@ await describe({
           fn: async () => {
             const { fetchImpl, } = fakeFetch(async () => new Response(responseBody({ model: 'x', },),),);
 
-            const error = await caught(async () => askLunaSituation({ message: 'Done.', key: 'fixture-key-7f3a91', fetchImpl, },),);
+            const error = await caught(async () => judgeSituation({ message: 'Done.', key: 'fixture-key-7f3a91', fetchImpl, },),);
 
-            expect(error,).toBeInstanceOf(LunaResponseError,);
+            expect(error,).toBeInstanceOf(JudgeResponseError,);
           },
         },),
       ],
     },),
     describe({
-      name: lunaEnabled.name,
+      name: judgeEnabled.name,
       children: [
         it({
           name: 'is on when unset',
           fn: async () => {
-            expect(lunaEnabled('',),).toBe(true,);
+            expect(judgeEnabled('',),).toBe(true,);
           },
         },),
         ...['off', 'OFF', ' 0 ', 'false', 'no',].map(function disables(value,) {
           return it({
             name: `is off for ${JSON.stringify(value,)}`,
             fn: async () => {
-              expect(lunaEnabled(value,),).toBe(false,);
+              expect(judgeEnabled(value,),).toBe(false,);
             },
           },);
         },),
         it({
           name: 'stays on for an unrecognized value',
           fn: async () => {
-            expect(lunaEnabled('maybe',),).toBe(true,);
+            expect(judgeEnabled('maybe',),).toBe(true,);
           },
         },),
       ],

@@ -249,7 +249,7 @@ function stopRemindersDecision(
   // agent to resume work and to route its question through AskUserQuestion in the
   // same reason would be contradictory, and the question reason already refuses the stop.
   if (question === NO_MATCH) {
-    // A situation verdict replaces the state-only reason: Luna read the message, so its
+    // A situation verdict replaces the state-only reason: Jev read the message, so its
     // block reason says what was detected, and its release overrides the state default.
     if (situation !== undefined) {
       if (situation.kind === 'block') {

@@ -1,7 +1,7 @@
 /**
  The assistant's earlier stops in the current turn, read from the transcript.
 
- On a repeated stop (a stop after the hook already blocked this turn) Luna is given
+ On a repeated stop (a stop after the hook already blocked this turn) Jev is given
  what the agent said at the earlier stops, so it can tell a wait the agent already
  explained from a new one. Only text-only assistant records count as stops; a record
  that issued a tool call was the agent working, not stopping.

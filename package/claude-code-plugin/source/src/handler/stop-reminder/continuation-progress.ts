@@ -79,7 +79,7 @@ const SUBAGENT_TYPE = 'subagent' as const;
  Reports whether a subagent is still running.
  
  A session with a running subagent is waiting for its report, and Claude Code resumes the
- turn when it arrives. The Luna check is skipped then: in the verdict log, 37 of 46 consulted
+ turn when it arrives. The model check is skipped then: in the verdict log, 37 of 46 consulted
  stops had one, and both blocks among them were wrong.
  
  @param backgroundTasks - `background_tasks` from the `Stop` event

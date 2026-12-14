@@ -303,7 +303,7 @@ await describe({
           },
         },),
         it({
-          name: "wires the handler through to the opt-in switch, with the Luna check off",
+          name: "wires the handler through to the opt-in switch, with the model check off",
           fn: async () => {
             // The environment is injected, so the test neither races the others by mutating the
             // process nor reaches the gateway; the built-bundle suite drives the real process.

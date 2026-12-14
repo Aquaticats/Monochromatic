@@ -11,12 +11,12 @@ import { join, } from 'node:path';
 
 import {
   miseEnvironment,
-  readLunaKey,
-} from './luna-key.ts';
+  readGatewayKey,
+} from './gateway-key.ts';
 import {
-  LUNA_KEY_ENV,
-  LunaKeyMissingError,
-} from './luna-situation.ts';
+  GATEWAY_KEY_ENV,
+  GatewayKeyMissingError,
+} from './situation-judge.ts';
 
 /**
  Runs an async operation and returns the error it threw.
@@ -44,15 +44,15 @@ await describe({
   name: '',
   children: [
     describe({
-      name: readLunaKey.name,
+      name: readGatewayKey.name,
       children: [
         it({
           name: 'returns the key from the environment without asking mise',
           fn: async () => {
             let asked = 0;
 
-            const key = await readLunaKey({
-              env: { [LUNA_KEY_ENV]: 'env-key', },
+            const key = await readGatewayKey({
+              env: { [GATEWAY_KEY_ENV]: 'env-key', },
               cwd: '/anywhere',
               readMiseEnvironment: async () => {
                 asked += 1;
@@ -69,12 +69,12 @@ await describe({
           fn: async () => {
             const seen: string[] = [];
 
-            const key = await readLunaKey({
+            const key = await readGatewayKey({
               env: {},
               cwd: '/project',
               readMiseEnvironment: async (cwd,) => {
                 seen.push(cwd,);
-                return { [LUNA_KEY_ENV]: 'mise-key', };
+                return { [GATEWAY_KEY_ENV]: 'mise-key', };
               },
             },);
 
@@ -85,10 +85,10 @@ await describe({
         it({
           name: 'treats an empty environment value as absent',
           fn: async () => {
-            const key = await readLunaKey({
-              env: { [LUNA_KEY_ENV]: '', },
+            const key = await readGatewayKey({
+              env: { [GATEWAY_KEY_ENV]: '', },
               cwd: '/project',
-              readMiseEnvironment: async () => ({ [LUNA_KEY_ENV]: 'mise-key', }),
+              readMiseEnvironment: async () => ({ [GATEWAY_KEY_ENV]: 'mise-key', }),
             },);
 
             expect(key,).toBe('mise-key',);
@@ -97,27 +97,27 @@ await describe({
         it({
           name: 'throws when mise supplies no key',
           fn: async () => {
-            const error = await caught(async () => readLunaKey({
+            const error = await caught(async () => readGatewayKey({
               env: {},
               cwd: '/project',
               readMiseEnvironment: async () => ({}),
             },),);
 
-            expect(error,).toBeInstanceOf(LunaKeyMissingError,);
+            expect(error,).toBeInstanceOf(GatewayKeyMissingError,);
           },
         },),
         it({
           name: 'throws when mise supplies a non-string or empty key',
           fn: async () => {
             const errors = await Promise.all([7, '', null,].map(async function failsFor(value,) {
-              return await caught(async () => readLunaKey({
+              return await caught(async () => readGatewayKey({
                 env: {},
                 cwd: '/project',
-                readMiseEnvironment: async () => ({ [LUNA_KEY_ENV]: value, }),
+                readMiseEnvironment: async () => ({ [GATEWAY_KEY_ENV]: value, }),
               },),);
             },),);
 
-            expect(errors.every((error,) => error instanceof LunaKeyMissingError),).toBe(true,);
+            expect(errors.every((error,) => error instanceof GatewayKeyMissingError),).toBe(true,);
           },
         },),
       ],
@@ -133,7 +133,7 @@ await describe({
 
             const environment = await miseEnvironment(scratch,);
 
-            expect(environment[LUNA_KEY_ENV],).toBeUndefined();
+            expect(environment[GATEWAY_KEY_ENV],).toBeUndefined();
             expect(Object.keys(environment,).length,).toBeGreaterThan(0,);
           },
           timeout: 10_000,
@@ -143,7 +143,7 @@ await describe({
           fn: async () => {
             const error = await caught(async () => miseEnvironment(join(scratchRoot(), 'stop-reminder-no-such-dir', 'nested',),),);
 
-            expect(error,).toBeInstanceOf(LunaKeyMissingError,);
+            expect(error,).toBeInstanceOf(GatewayKeyMissingError,);
           },
           timeout: 10_000,
         },),

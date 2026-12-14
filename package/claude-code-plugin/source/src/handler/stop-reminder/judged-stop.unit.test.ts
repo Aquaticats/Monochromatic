@@ -22,11 +22,11 @@ import { createStopRemindersHandler, } from './index.ts';
 import { questionLead, } from './reminder-lead.ts';
 import { ACTIONS, ACT_PROBABILITY, } from './situation-action.ts';
 import {
-  LUNA_MODEL,
-  LunaKeyMissingError,
+  SERVED_MODEL,
+  GatewayKeyMissingError,
   SITUATIONS,
   type Situation,
-} from './luna-situation.ts';
+} from './situation-judge.ts';
 import { MESSAGE_TAIL_CHARS, } from './verdict-log.ts';
 
 /**
@@ -38,7 +38,7 @@ const KEY = 'fixture-key-7f3a91';
  Scratch directory holding transcripts and verdict logs, one file per case,
  removed when this module's scope unwinds.
  */
-await using scratchDirectory = await mkdtempDisposable(join(scratchRoot(), 'stop-reminder-luna-',),);
+await using scratchDirectory = await mkdtempDisposable(join(scratchRoot(), 'stop-reminder-judge-',),);
 
 /** Fixture root this suite shares; `scratchDirectory` owns its removal. */
 const SCRATCH = scratchDirectory.path;
@@ -92,7 +92,7 @@ const REMOVE = JSON.stringify({ type: 'queue-operation', operation: 'remove', co
 /**
  Builds the gateway response for one chosen label.
 
- @param situation - label Luna chooses
+ @param situation - label Jev chooses
 
  @param probability - probability of that label; the rest is shared evenly
 
@@ -117,7 +117,7 @@ function gatewayBody(
    */
   const rest = (1 - probability) / (SITUATIONS.length - 1);
   return JSON.stringify({
-    model: LUNA_MODEL,
+    model: SERVED_MODEL,
     answers: [
       {
         type: 'choice',
@@ -266,7 +266,7 @@ async function records(logPath: string,): Promise<readonly Record<string, unknow
 /**
  Gateway reply for one label.
 
- @param situation - label Luna chooses
+ @param situation - label Jev chooses
 
  @param probability - its probability, 0.9 unless a case needs another
 
@@ -299,7 +299,7 @@ function distributionReply(scores: Readonly<Record<Situation, number>>,): Respon
    */
   const choice = SITUATIONS.reduce((best, label,) => ((scores[label] > scores[best]) ? label : best));
   return Response.json({
-    model: LUNA_MODEL,
+    model: SERVED_MODEL,
     answers: [
       {
         type: 'choice',
@@ -427,7 +427,7 @@ const RELEASING_SITUATIONS = SITUATIONS.filter(function releases(situation,) {
 },);
 
 await describe({
-  name: 'stop-reminder Luna situation check',
+  name: 'stop-reminder Jev situation check',
   children: [
     describe({
       name: 'decision table',
@@ -588,7 +588,7 @@ await describe({
       ],
     },),
     describe({
-      name: 'skips Luna without spending a request',
+      name: 'skips Jev without spending a request',
       children: [
         it({
           name: 'when a subagent is running, releasing even a blocking verdict and logging the skip',
@@ -718,7 +718,7 @@ await describe({
           },
         },),
         it({
-          name: 'when the Luna switch is off, using the state-based block',
+          name: 'when the model switch is off, using the state-based block',
           fn: async () => {
             const h = await harness({
               lines: OPEN,
@@ -789,7 +789,7 @@ await describe({
             const output = await h.run();
 
             expect(output.decision,).toBeUndefined();
-            expect(output.systemMessage,).toContain('Luna stop check failed',);
+            expect(output.systemMessage,).toContain('Jev stop check failed',);
             const [record,] = await records(h.logPath,);
             expect(record?.action,).toBe('release',);
           },
@@ -803,7 +803,7 @@ await describe({
 
             expect(output.decision,).toBe('block',);
             expect(output.reason,).toContain('Resume the next item now',);
-            expect(output.systemMessage,).toContain('Luna stop check failed',);
+            expect(output.systemMessage,).toContain('Jev stop check failed',);
           },
         },),
         it({
@@ -814,7 +814,7 @@ await describe({
             const output = await h.run({ background_tasks: [{ id: '1', type: 'shell', status: 'running', },], },);
 
             expect(output.decision,).toBeUndefined();
-            expect(output.systemMessage,).toContain('Luna stop check failed',);
+            expect(output.systemMessage,).toContain('Jev stop check failed',);
           },
         },),
         it({
@@ -833,7 +833,7 @@ await describe({
             const output = await h.run();
 
             expect(output.decision,).toBeUndefined();
-            expect(output.systemMessage,).toContain('Luna stop check failed',);
+            expect(output.systemMessage,).toContain('Jev stop check failed',);
           },
         },),
         it({
@@ -842,7 +842,7 @@ await describe({
             const h = await harness({
               lines: OPEN,
               reply: verdictReply('work_closed',),
-              readKey: async () => { throw new LunaKeyMissingError('STOP_REMINDER_LLMGATEWAY_API_KEY is unavailable',); },
+              readKey: async () => { throw new GatewayKeyMissingError('STOP_REMINDER_LLMGATEWAY_API_KEY is unavailable',); },
               env: { PATH: SCRATCH, HOME: SCRATCH, },
             },);
 
@@ -1048,7 +1048,7 @@ await describe({
       name: 'wording checks inside a chain',
       children: [
         it({
-          name: 'blocks a trailing question the first time without asking Luna',
+          name: 'blocks a trailing question the first time without asking Jev',
           fn: async () => {
             const h = await harness({ lines: OPEN, reply: verdictReply('work_closed',), },);
 
@@ -1060,7 +1060,7 @@ await describe({
           },
         },),
         it({
-          name: 'asks Luna once that question was already raised in this turn',
+          name: 'asks Jev once that question was already raised in this turn',
           fn: async () => {
             const h = await harness({
               lines: [HUMAN, questionFeedback('Do you want me to?',), TOOL,],
@@ -1074,7 +1074,7 @@ await describe({
           },
         },),
         it({
-          name: 'adds the hedge reminder to a Luna release',
+          name: 'adds the hedge reminder to a Jev release',
           fn: async () => {
             const h = await harness({ lines: OPEN, reply: verdictReply('work_closed',), },);
 

@@ -1,5 +1,5 @@
 /**
- Credential lookup for the Luna situation check.
+ Credential lookup for the Jev situation check.
 
  STOPGAP: the credential lives in the sops-encrypted `.env.local.json` and is
  decrypted by mise, so a hook launched outside a mise-provided environment has
@@ -17,14 +17,14 @@ import { once, } from 'node:events';
 import { text, } from 'node:stream/consumers';
 
 import {
-  LUNA_KEY_ENV,
-  LunaKeyMissingError,
-} from './luna-situation.ts';
+  GATEWAY_KEY_ENV,
+  GatewayKeyMissingError,
+} from './situation-judge.ts';
 
 /**
  Module logger for credential lookup; never receives a credential value.
  */
-const logger = tagged({ tag: 'stop-reminder-luna-key', },);
+const logger = tagged({ tag: 'stop-reminder-gateway-key', },);
 
 /**
  Milliseconds the `mise env` fallback may take.
@@ -41,7 +41,7 @@ const MISE_ENV_TIMEOUT_MS = 3_000;
 
  @returns environment variables mise would set
 
- @throws LunaKeyMissingError when mise is absent, slow, or prints something other than a JSON object
+ @throws GatewayKeyMissingError when mise is absent, slow, or prints something other than a JSON object
 
  @example
  ```ts
@@ -91,7 +91,7 @@ async function miseEnvironment(cwd: string,): Promise<Readonly<Record<string, un
      */
     const exitCode: unknown = closed[0];
     if (exitCode !== 0) {
-      throw new LunaKeyMissingError(`mise env exited with status ${String(exitCode,)}`,);
+      throw new GatewayKeyMissingError(`mise env exited with status ${String(exitCode,)}`,);
     }
     /**
      Parsed output, checked before any field is read.
@@ -99,24 +99,24 @@ async function miseEnvironment(cwd: string,): Promise<Readonly<Record<string, un
     const parsed: unknown = JSON.parse(stdout,);
     if (((typeof parsed) !== 'object') || (parsed === null)
       || Array.isArray(parsed,)) {
-      throw new LunaKeyMissingError('mise env printed something other than a JSON object',);
+      throw new GatewayKeyMissingError('mise env printed something other than a JSON object',);
     }
     return Object.fromEntries(Object.entries(parsed,),);
   }
   catch (error) {
     l.warn(`mise env fallback failed: ${String(error,)}`,);
-    if (error instanceof LunaKeyMissingError) {
+    if (error instanceof GatewayKeyMissingError) {
       throw error;
     }
-    throw new LunaKeyMissingError(
-      `${LUNA_KEY_ENV} is unavailable and mise env failed`,
+    throw new GatewayKeyMissingError(
+      `${GATEWAY_KEY_ENV} is unavailable and mise env failed`,
       { cause: error, },
     );
   }
 }
 
 /**
- Returns the Luna credential from the environment, else from one `mise env` read.
+ Returns the Gateway credential from the environment, else from one `mise env` read.
 
  @param env - process environment, injected for tests
 
@@ -126,14 +126,14 @@ async function miseEnvironment(cwd: string,): Promise<Readonly<Record<string, un
 
  @returns the credential; never logged
 
- @throws LunaKeyMissingError when neither source supplies a non-empty key
+ @throws GatewayKeyMissingError when neither source supplies a non-empty key
 
  @example
  ```ts
- const key = await readLunaKey({ env: process.env, cwd });
+ const key = await readGatewayKey({ env: process.env, cwd });
  ```
  */
-async function readLunaKey(
+async function readGatewayKey(
   {
     env,
     cwd,
@@ -148,13 +148,13 @@ async function readLunaKey(
    Function-scoped logger so every line names this call.
    */
   const l = tagged({
-    tag: readLunaKey.name,
+    tag: readGatewayKey.name,
     l: logger,
   },);
   /**
    Credential already present in this process.
    */
-  const fromEnv = env[LUNA_KEY_ENV];
+  const fromEnv = env[GATEWAY_KEY_ENV];
   if ((fromEnv !== undefined) && (fromEnv !== '')) {
     l.debug('using the credential from the process environment',);
     return fromEnv;
@@ -164,9 +164,9 @@ async function readLunaKey(
   /**
    Credential from the one mise read.
    */
-  const fromMise = (await readMiseEnvironment(cwd,))[LUNA_KEY_ENV];
+  const fromMise = (await readMiseEnvironment(cwd,))[GATEWAY_KEY_ENV];
   if (((typeof fromMise) !== 'string') || (fromMise === '')) {
-    throw new LunaKeyMissingError(`${LUNA_KEY_ENV} is not provided by mise env`,);
+    throw new GatewayKeyMissingError(`${GATEWAY_KEY_ENV} is not provided by mise env`,);
   }
   return fromMise;
 }
@@ -174,5 +174,5 @@ async function readLunaKey(
 export {
   MISE_ENV_TIMEOUT_MS,
   miseEnvironment,
-  readLunaKey,
+  readGatewayKey,
 };
