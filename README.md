@@ -250,15 +250,13 @@ Use `chromapm update` to regenerate `chromapm.lock.json` and review its diff.
 The global plan and lock have the same filenames under
 `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/`.
 
-| Goal | Command |
-| --- | --- |
-| Compare installed tools with the project lock | `mise run chromapm:list` |
-| Preview upstream changes | `mise run chromapm:outdated` |
-| Update just the Git wrapper | `mise run chromapm:update -- cargo:monochromatic-git-policy-cli` |
-| Check the plan and lock offline | `mise run chromapm:lock:check` |
-| Install tools for this account | `mise run chromapm:install:global` |
-| Add a global tool | `chromapm add --global cargo:fastmod` |
-| Find the executable paths used by the IDE | `chromapm bin --json` |
+- `mise run chromapm:list` compares installed tools with the project lock.
+- `mise run chromapm:outdated` previews upstream changes.
+- `mise run chromapm:update -- cargo:monochromatic-git-policy-cli` updates just the Git wrapper.
+- `mise run chromapm:lock:check` checks the plan and lock offline.
+- `mise run chromapm:install:global` installs tools for this account.
+- `chromapm add --global cargo:fastmod` adds a global tool.
+- `chromapm bin --json` prints the executable paths used by the IDE.
 
 `install`, `list`, `update` and `outdated` each have a `:global` task.
 Use `--global` or `-g` with the executable for the same scope.

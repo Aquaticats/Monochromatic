@@ -1,5 +1,9 @@
 # The four shadow tools ship static musl release archives
 
+On 2026-12-14 the installer moved to `package/chromapm/cli`.
+The links follow that move.
+The measurements and quoted commands retain their original names.
+
 ## Status
 
 The project made the release choice at 2026-12-13T11:56:32+00:00.
@@ -225,7 +229,7 @@ and a static program cannot `dlopen` them.
 A shadow tool opens no shared library,
 so that constraint does not reach these four.
 
-[musl-findings]: ../../package/mpm-shadow/cli/doc/the-findings-of-the-read-of-0.2.7-alpha.42-routed-and-what-a-musl-build-of-the-four-shadow-tools-would-take-2026-12-07.md
+[musl-findings]: ../../package/chromapm/cli/doc/the-findings-of-the-read-of-0.2.7-alpha.42-routed-and-what-a-musl-build-of-the-four-shadow-tools-would-take-2026-12-07.md
 [zig-route]: ../troubleshooting/zig-cc-target-and-undefined-behavior-runtime-in-musl-shadow-builds.md
 [compute-choices]: ./ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md
 [music-player-alpine]: ./music-player-alpine.md
