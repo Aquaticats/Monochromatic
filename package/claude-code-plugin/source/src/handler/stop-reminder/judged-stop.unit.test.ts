@@ -18,6 +18,7 @@ import {
   FEEDBACK_PREFIX,
   TAIL_BYTES,
 } from './continuation-depth.ts';
+import { evidenceAnswers, type Selections, } from './evidence.test-fixture.ts';
 import { createStopRemindersHandler, } from './index.ts';
 import { questionLead, } from './reminder-lead.ts';
 import { ACTIONS, ACT_PROBABILITY, } from './situation-action.ts';
@@ -98,6 +99,8 @@ const REMOVE = JSON.stringify({ type: 'queue-operation', operation: 'remove', co
 
  @param wording - independent suggestion for an already blocked work item
 
+ @param selected - evidence to return for the two paired checks
+
  @returns JSON body text
 
  @example
@@ -110,10 +113,12 @@ function gatewayBody(
     situation,
     probability,
     wording = { type: 'refusal', name: 'ownership', },
+    selected = {},
   }: {
     readonly situation: Situation;
     readonly probability: number;
     readonly wording?: Readonly<Record<string, unknown>>;
+    readonly selected?: Selections;
   },
 ): string {
   /**
@@ -134,6 +139,7 @@ function gatewayBody(
         }),),
       },
       wording,
+      ...evidenceAnswers({ selected, },),
     ],
     usage: { input_tokens: 1, output_tokens: 0, },
   },);
@@ -314,6 +320,7 @@ function distributionReply(scores: Readonly<Record<Situation, number>>,): Respon
         probabilities: SITUATIONS.map((value,) => ({ value, probability: scores[value], }),),
       },
       { type: 'refusal', name: 'ownership', },
+      ...evidenceAnswers(),
     ],
     usage: { input_tokens: 1, output_tokens: 0, },
   },);
@@ -973,6 +980,24 @@ await describe({
           },
         },),
       ],
+    },),
+    it({
+      name: 'logs the supporting votes and releases a completed report about a quoted wait',
+      fn: async () => {
+        const selected = { status_source: 'artifact', surrounding_report: 'delivered', } as const;
+        const reply = new Response(gatewayBody({ situation: 'waits_on_background_work', probability: 1, selected, },),);
+        const h = await harness({ lines: OPEN, reply, },);
+        const output = await h.run({ last_assistant_message: 'The snapshot says “Worker running”. Both copies match.', },);
+        const [record,] = await records(h.logPath,);
+
+        expect(output.decision,).toBeUndefined();
+        expect(record?.evidence,).toEqual({
+          status_source: { choice: selected.status_source, probability: 1, },
+          surrounding_report: { choice: selected.surrounding_report, probability: 1, },
+        },);
+        expect(record?.action,).toBe('release',);
+        expect(h.requests,).toHaveLength(1,);
+      },
     },),
     describe({
       name: 'wording of work reminders',

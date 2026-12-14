@@ -451,7 +451,7 @@ function parseSituationResponse(raw: string,): SituationVerdict {
     !== ANSWER_COUNT))
     throw new JudgeResponseError(`Expected ${String(ANSWER_COUNT,)} ordered Jev answers`,);
   /** Decode the named slots in exactly the order they were sent. */
-  const [situationAnswer, wordingAnswer, ...supporting,] = parsed.answers;
+  const [situationAnswer, wordingAnswer, ...supporting] = parsed.answers;
   const primary = readChoice({
     answer: situationAnswer,
     name: QUESTION_NAME,

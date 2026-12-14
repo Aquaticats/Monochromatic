@@ -1,5 +1,7 @@
 import { once, } from 'node:events';
 
+import { evidenceAnswers, } from './evidence.test-fixture.ts';
+
 import {
   describe,
   expect,
@@ -68,7 +70,7 @@ const OWNERSHIP = {
 function responseBody(overrides: Readonly<Record<string, unknown>> = {},): string {
   return JSON.stringify({
     model: 'typesafe/jev-1.14.0',
-    answers: [PRIMARY, OWNERSHIP,],
+    answers: [PRIMARY, OWNERSHIP, ...evidenceAnswers(),],
     usage: { input_tokens: 10, output_tokens: 1, },
     ...overrides,
   },);
@@ -88,7 +90,7 @@ function responseBody(overrides: Readonly<Record<string, unknown>> = {},): strin
  */
 function answerBody(answer: Readonly<Record<string, unknown>>,): string {
   return responseBody({
-    answers: [{ ...PRIMARY, ...answer, }, OWNERSHIP,],
+    answers: [{ ...PRIMARY, ...answer, }, OWNERSHIP, ...evidenceAnswers(),],
   },);
 }
 
@@ -202,14 +204,16 @@ await describe({
       name: situationRequestBody.name,
       children: [
         it({
-          name: 'batches the situation and ownership questions over one copy of the reply',
+          name: 'batches situation, wording and paired evidence over one copy of the reply',
           fn: async () => {
             const body = sentBody(situationRequestBody('hello',),);
             const [question,] = body.questions;
 
             expect(body.model,).toBe('typesafe/jev',);
             expect(body.input,).toBe('hello',);
-            expect(body.questions.map(q => q.name),).toEqual(['situation', 'ownership',],);
+            expect(body.questions.map(q => q.name),).toEqual([
+              'situation', 'ownership', 'pending_duty', 'job_state', 'status_source', 'surrounding_report',
+            ],);
             const [, ownership,] = body.questions;
 
             expect(ownership?.type,).toBe('choice',);
@@ -308,6 +312,10 @@ await describe({
             expect(withHistory.questions[0]?.instructions,).toContain('classify the final message',);
             expect(withHistory.questions[1]?.instructions,).toContain('Classify the final message',);
             expect(withHistory.questions[1]?.choices,).toEqual(alone.questions[1]?.choices,);
+            for (const [index, question,] of withHistory.questions.entries()) {
+              expect(question.choices,).toEqual(alone.questions[index]?.choices,);
+              expect(question.instructions.toLowerCase(),).toContain('classify the final message',);
+            }
           },
         },),
         it({
@@ -352,7 +360,7 @@ await describe({
         it({
           name: 'keeps a valid situation on an explicit refusal of the narrower question',
           fn: async () => {
-            const body = responseBody({ answers: [PRIMARY, { name: 'ownership', type: 'refusal', },], },);
+            const body = responseBody({ answers: [PRIMARY, { name: 'ownership', type: 'refusal', }, ...evidenceAnswers(),], },);
             const verdict = parseSituationResponse(body,);
 
             expect(verdict.situation,).toBe('work_closed',);
@@ -389,17 +397,26 @@ await describe({
           ['an unqualified Jev alias in place of the serving model', responseBody({ model: 'typesafe/jev', },),],
           ['a different serving model', responseBody({ model: 'openai/other', },),],
           ['no answers', responseBody({ answers: [], },),],
-          ['unidentified answers', responseBody({ answers: [{}, {},], },),],
-          ['a missing situation answer', responseBody({ answers: [OWNERSHIP,], },),],
-          ['an extra answer', responseBody({ answers: [OWNERSHIP, OWNERSHIP, OWNERSHIP,], },),],
+          ['unidentified answers', responseBody({ answers: [{}, {}, ...evidenceAnswers(),], },),],
+          ['a missing situation answer', responseBody({ answers: [OWNERSHIP, ...evidenceAnswers(),], },),],
+          ['an extra answer', responseBody({ answers: [PRIMARY, OWNERSHIP, ...evidenceAnswers(), OWNERSHIP,], },),],
+          ['missing evidence slots', responseBody({ answers: [PRIMARY, OWNERSHIP,], },),],
+          ['out-of-order evidence refusals', responseBody({
+            answers: [PRIMARY, OWNERSHIP, ...evidenceAnswers().toReversed(),],
+          },),],
+          ['a label from another evidence question', responseBody({
+            answers: [PRIMARY, OWNERSHIP, ...evidenceAnswers({ selected: { job_state: 'owed', }, },).map(
+              entry => 'choice' in entry ? { ...entry, choice: 'active', } : entry,
+            ),],
+          },),],
           ['an answer for another question', answerBody({ name: 'other', },),],
-          ['a different second answer name', responseBody({ answers: [PRIMARY, PRIMARY,], },),],
+          ['a different second answer name', responseBody({ answers: [PRIMARY, PRIMARY, ...evidenceAnswers(),], },),],
           ['a release as the second choice',
-            responseBody({ answers: [PRIMARY, { ...OWNERSHIP, choice: 'work_closed', },], },),],
+            responseBody({ answers: [PRIMARY, { ...OWNERSHIP, choice: 'work_closed', }, ...evidenceAnswers(),], },),],
           ['the wrong labels in the narrower distribution',
             responseBody({ answers: [PRIMARY, { ...OWNERSHIP, probabilities: [
               { ...OWNERSHIP.probabilities[0], value: 'work_closed', }, OWNERSHIP.probabilities[1],
-            ], },], },),],
+            ], }, ...evidenceAnswers(),], },),],
           ['a refusal', answerBody({ type: 'refusal', },),],
           ['a non-choice answer', answerBody({ type: 'predicate', },),],
           ['an unknown chosen label', answerBody({ choice: 'invented', },),],
