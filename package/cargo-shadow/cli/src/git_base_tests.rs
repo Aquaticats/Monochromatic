@@ -1374,12 +1374,15 @@ fn the_reftable_reference_format_is_asked_of_git() {
     let _ = pushed;
 }
 
-/// A caller may have a commit other than HEAD in hand, as the frozen CI step does.
-/// Require the native reader to prove it both loose and packed, even with no Git program.
+/// A caller may have a commit other than HEAD in hand,
+/// as the frozen CI step does.
+/// Require the native reader to prove it both loose and packed,
+/// even with no Git program.
 #[test]
 fn an_explicit_commit_is_confirmed_from_its_contents_without_a_git_start() {
     let (root, work, pushed, local) = repository_ahead_of_its_upstream();
-    let environment = isolated_environment(root.path());
+    let mut environment = isolated_environment(root.path());
+    environment.git.program = root.path().join("no-git-here");
     assert_ne!(pushed, local);
     for packed in [false, true] {
         if packed {
@@ -1401,7 +1404,8 @@ fn an_explicit_commit_is_confirmed_from_its_contents_without_a_git_start() {
     }
 }
 
-/// Revision syntax, abbreviated names and tags still need Git's interpretation.
+/// Revision syntax,
+/// abbreviated names and tags still need Git's interpretation.
 /// A full object name does not alone prove the caller supplied a commit.
 #[test]
 fn an_explicit_revision_that_needs_git_keeps_one_verification_and_no_other_candidate() {
