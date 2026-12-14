@@ -59,6 +59,9 @@ Codex canceled its remaining jobs after starting the replacement.
 The [replacement x64 job][fixed-x64] and [replacement ARM64 job][fixed-arm]
 both passed the configuration step and the checkout and reached `Build binary`.
 The Git tree of the linter package was identical in both runs.
+Codex later canceled that retry before publication to fix formatting defects reproduced with the Linux artifact.
+The [corrected build](https://github.com/Aquaticats/Monochromatic/actions/runs/49332461778)
+kept the same Windows setup.
 
 [fixed-x64]: https://github.com/Aquaticats/Monochromatic/actions/runs/49329476812/job/151796014924
 [fixed-arm]: https://github.com/Aquaticats/Monochromatic/actions/runs/49329476812/job/151796014894

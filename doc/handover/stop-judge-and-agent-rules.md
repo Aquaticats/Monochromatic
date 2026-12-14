@@ -1,6 +1,6 @@
 # Shared stop hook and Markdown rules
 
-## Current state at 2026-12-14T11:03:28-05:00
+## Current state at 2026-12-14T11:16:47-05:00
 
 The owner asked “Also,
 write a handover now and update it as you go.”
@@ -63,7 +63,7 @@ Leave unrelated documents alone unless formatted.”
 Codex wrote failing tests,
 fixed the [linter](../../package/linter/monochromatic-lint/README.md)
 and normalized the shared rules using the package's `:run` task.
-The last change in `1bdd16101f` protects footnote and table syntax on new wraps as well as existing lines.
+Commit `1bdd16101f` protected footnote and table syntax on new wraps and existing lines.
 The package run passed 1,380 tests with three skipped.
 After the additional regression test,
 all 267 focused Markdown tests passed.
@@ -81,14 +81,24 @@ Codex compared the CLI output in CommonMark and GFM and confirmed the updated co
 The owner requested “Publish new linter.”
 Codex dispatched the [alpha.32 release](https://github.com/Aquaticats/Monochromatic/actions/runs/49328009628).
 The version bump and the dependent pins landed in `d1e841dd71`.
-The [first publication run](https://github.com/Aquaticats/Monochromatic/actions/runs/49328322648)
-failed at checkout on both Windows architectures with `Filename too long`.
-Codex applied the long-path setting from the music player workflow to the linter in `60faf645e5`.
-The [replacement workflow](https://github.com/Aquaticats/Monochromatic/actions/runs/49329476812)
-uses the same linter tree.
-Codex started a wait for the run and the eight archives.
-Remaining work includes verifying the release,
-updating the linter row in `chromapm.lock.json` and testing the installed command.
+Codex fixed the [Windows checkout](../troubleshooting/monochromatic-lint-windows-checkout.md)
+and verified the checkout on both target architectures.
+Claude Sonnet flagged potential formatting issues in the release review.
+Codex verified the Windows recovery,
+then used the Linux build from that run to reproduce an MDX parse failure and escaped footnotes becoming definitions.
+A separate Rust control reproduced the change to a leading TOML delimiter.
+Codex stopped the unpublished candidate,
+added failing tests in `456fe0cf9e` and fixed the three cases in `bf251b2a38`.
+All 270 Markdown tests and Clippy passed.
+Codex verified repeat formatting and parsed 17 example documents with the matching remark plugins.
+
+The [corrected publication](https://github.com/Aquaticats/Monochromatic/actions/runs/49332461778)
+builds commit `30310bd32a`.
+Codex is checking the eight release archives and the real-tree property test.
+Update the `cargo:monochromatic-lint` row in `chromapm.lock.json` and exercise the installed command after publication.
+One conservative behavior remains.
+A fragment can stay on its own line when the original indentation made a join look too wide.
+The owner has been asked whether to use the resulting width instead.
 Codex passed all 4,441 tracked Markdown and MDX paths explicitly to the package's read-only command
 with the repository configuration.
 The new rule reported 18,438 indented paragraphs across 1,338 files at error severity.

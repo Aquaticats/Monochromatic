@@ -1,5 +1,7 @@
 # AGENTS.md machine-contract proposals from the 2026-10-31 measurement
 
+[rules]: ../../AGENTS.md
+
 ## Link destinations and rule lengths, 2026-12-14T11:00:03-05:00
 
 The owner clarified “Markdown link sources don't count.”
@@ -60,7 +62,7 @@ inline Markdown syntax and any second occurrence of a tag.
 A CRLF pair is one cluster.
 Several code points can also form one cluster in a letter with an accent or an emoji sequence.
 
-In `d4f25154ba` Codex used the local `monochromatic-lint` package's `--fix` on [the source](../../AGENTS.md).
+In `d4f25154ba` Codex used the local `monochromatic-lint` package's `--fix` on [`AGENTS.md`][rules].
 Only `RLM`,
 `QRY`,
 `NLG`,
@@ -94,7 +96,7 @@ and whitespace is exempt and 200 is inclusive.”
 For the word limit the owner added “Make 50 words inclusive too.”
 At that point these instructions superseded proposal 1's counting convention.
 
-Codex updated [the source](../../AGENTS.md) and ran `mise run sync:files`.
+Codex updated [`AGENTS.md`][rules] and ran `mise run sync:files`.
 That revision allowed 50 words and 200 non-whitespace characters after the tag and its colon.
 The limits included equality.
 A tag quoted inside the body counted.
