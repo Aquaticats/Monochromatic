@@ -1,6 +1,6 @@
 # Shared stop hook and Markdown rules
 
-## Current state at 2026-12-14T11:51:30-05:00
+## Current state at 2026-12-14T12:16:39-05:00
 
 The owner asked “Also,
 write a handover now and update it as you go.”
@@ -73,50 +73,55 @@ Rust type checks,
 Clippy and rustfmt passed.
 Codex compared the CLI output in CommonMark and GFM and confirmed the updated command reproduced `AGENTS.md`.
 
-### Distribution and outstanding checks
+### Published linter and local installation
 
 The owner requested “Publish new linter.”
-Codex dispatched the [alpha.32 release](https://github.com/Aquaticats/Monochromatic/actions/runs/49328009628).
-The version bump and the dependent pins landed in `d1e841dd71`.
-Codex fixed the [Windows checkout](../troubleshooting/monochromatic-lint-windows-checkout.md)
-and verified the checkout on both target architectures.
-Claude Sonnet flagged potential formatting issues in the release review.
-Codex verified the Windows recovery,
-then used the Linux build from that run to reproduce an MDX parse failure and escaped footnotes becoming definitions.
-A separate Rust control reproduced the change to a leading TOML delimiter.
-Codex stopped the unpublished candidate,
-added failing tests in `456fe0cf9e` and fixed the three cases in `bf251b2a38`.
-All 270 Markdown tests and Clippy passed.
-Codex verified repeat formatting and parsed 17 example documents with the matching remark plugins.
+Codex dispatched the [version bump](https://github.com/Aquaticats/Monochromatic/actions/runs/49328009628)
+and verified [monochromatic-lint 0.5.2-alpha.32][released] on GitHub at 2026-12-14T17:14:56+00:00.
+The [publication workflow][published] built the eight archives from `484aa670eb`.
+The alpha release uses GitHub only.
+The version and exact dependency pins are in `d1e841dd71`.
+Codex resolved just the linter row with `mise run chromapm:update -- cargo:monochromatic-lint`
+and committed `chromapm.lock.json` in `41687cf9dd`.
+A frozen install changed one tool and left 67 unchanged.
+The lock digest passed and the repository formatter reports `0.5.2-alpha.32`.
 
-The [corrected publication](https://github.com/Aquaticats/Monochromatic/actions/runs/49332461778)
-builds commit `30310bd32a`.
-All four Linux jobs succeeded.
-Codex verified the x86-64 GNU and musl archive attestations against that commit,
-matched each download to its signed hash and ran both programs on the 17 review fixtures.
-Their output matched the corrected local build exactly.
-Both Windows builds and the Apple Silicon build passed.
-Codex verified the seven available archive signatures and executable architectures.
-The Windows x64 binary passed the Markdown and MDX examples under Wine.
-The [Intel Mac job failed to acquire a runner](../troubleshooting/github-actions-macos-linter-runner-capacity.md)
-on two attempts.
-Codex selected the native Intel runner for that target only.
-The [new publication run](https://github.com/Aquaticats/Monochromatic/actions/runs/49339621039)
-uses `484aa670eb` with the same linter tree and all eight jobs assigned.
-Verify all eight published archives,
-update the `cargo:monochromatic-lint` row in `chromapm.lock.json` and exercise the installed command after publication.
-One conservative behavior remains.
-A fragment can stay on its own line when the original indentation made a join look too wide.
-The owner has been asked whether to use the resulting width instead.
+Codex downloaded every archive,
+checked SHA-256 and the GitHub attestations against the release workflow and source commit,
+and checked each executable's architecture and the packaged README.
+The installed Linux x64 program matches the published GNU binary byte for byte.
+The GNU and musl Linux x64 programs passed the 17 parser examples.
+The Windows x64 executable passed the Markdown and MDX spot checks under Wine.
+Other targets were built and inspected but were not executed locally.
+
+Claude Sonnet identified risks during review.
+Codex reproduced the MDX and escaped footnote defects in an unpublished build,
+added tests for them and the TOML delimiter and corrected them in `bf251b2a38`.
+The [Windows checkout](../troubleshooting/monochromatic-lint-windows-checkout.md)
+and [Intel Mac runner](../troubleshooting/github-actions-macos-linter-runner-capacity.md)
+records explain the two publication workflow changes.
+Both platform builds passed in the release run.
+
+[released]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-lint-v0.5.2-alpha.32
+[published]: https://github.com/Aquaticats/Monochromatic/actions/runs/49339621039
+
+### Limits and remaining decisions
+
+A fragment can stay on its own line if its original indentation made a join look too wide.
+The owner was asked whether to measure the resulting width.
+This handover cites no decision on that separate change.
+The published formatter keeps the conservative check.
+
+In the prepublication survey,
 Codex passed all 4,441 tracked Markdown and MDX paths explicitly to the package's read-only command
 with the repository configuration.
 The new rule reported 18,438 indented paragraphs across 1,338 files at error severity.
-None of the 14 documents in this change had such a finding.
+None of the 14 documents checked in that survey had such a finding.
 These counts measure explicitly named files.
 Normal directory traversal can omit files.
 The rest of the tree was left alone as requested.
 To exercise it without changing other files,
-use `mise run --raw --quiet //package/linter/monochromatic-lint:run -- --fix --stdin`
+use `mise run --raw --quiet format:monochromatic-lint -- --stdin`
 with `--stdin-filename` and an absolute filename.
 
 The root lint task returned `core/processing-failure` for `rust/avoidable-closure`.

@@ -62,6 +62,11 @@ The Git tree of the linter package was identical in both runs.
 Codex later canceled that retry before publication to fix formatting defects reproduced with the Linux artifact.
 The [corrected build](https://github.com/Aquaticats/Monochromatic/actions/runs/49332461778)
 kept the same Windows setup.
+The [published build](https://github.com/Aquaticats/Monochromatic/actions/runs/49339621039) passed both Windows jobs.
+Codex verified the archive digests,
+the workflow attestations and the PE headers for x64 and ARM64.
+The published x64 executable formatted the Markdown and MDX controls correctly under Wine 11.23.
+This did not exercise either executable on a native Windows desktop.
 
 [fixed-x64]: https://github.com/Aquaticats/Monochromatic/actions/runs/49329476812/job/151796014924
 [fixed-arm]: https://github.com/Aquaticats/Monochromatic/actions/runs/49329476812/job/151796014894

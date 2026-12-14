@@ -55,11 +55,16 @@ The other seven target definitions and the linter package tree stayed identical.
 ```
 
 The [native Intel job][native] and [Apple Silicon job][apple] acquired runners,
-passed checkout and reached the build step.
+passed checkout and produced the two signed archives.
+Codex downloaded both [published Mac archives][released],
+verified the SHA-256 digests and GitHub attestations against `484aa670eb`,
+and checked that the Mach-O headers identified x86-64 and ARM64 respectively.
+Neither executable was run on a Mac in this check.
 The Intel target now depends on the availability and support lifetime of that explicit image.
 The package still requires every archive.
 Changing a workflow requires a new run and rebuilds the other targets too.
 
+[released]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-lint-v0.5.2-alpha.32
 [native]: https://github.com/Aquaticats/Monochromatic/actions/runs/49339621039/job/151831528042
 [apple]: https://github.com/Aquaticats/Monochromatic/actions/runs/49339621039/job/151831527924
 
