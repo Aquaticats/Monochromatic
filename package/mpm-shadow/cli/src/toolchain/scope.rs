@@ -491,15 +491,9 @@ pub fn tool_state_dir(
     env: &EnvMap,
     home: &Path,
 ) -> PathBuf {
-    let root = data_home(env, home).join("monochromatic-dev");
-    let previous = root.join("mpm-shadow");
-    // Earlier installations and older checkouts share this list of protected locks.
-    // Keep using the same record while it exists, including on a read error.
-    if !matches!(std::fs::symlink_metadata(previous.join("read-locks")), Err(error) if error.kind() == std::io::ErrorKind::NotFound)
-    {
-        return previous;
-    }
-    return root.join("chromapm");
+    return data_home(env, home)
+        .join("monochromatic-dev")
+        .join("chromapm");
 }
 
 /// `${XDG_CONFIG_HOME:-$HOME/.config}`.
@@ -555,7 +549,7 @@ pub fn repo_scope(
         plan_file: root.join(PLAN_FILE_NAME),
         lock_file: root.join(LOCK_FILE_NAME),
         // The lock inode is shared with older installs that update the same links.
-        guard_file: root.join(".cache").join("toolchain.guard"),
+        guard_file: root.join(".cache").join("chromapm.guard"),
         exposure_dir: root.join(".cache").join("toolchain-bin"),
         exposure_dir_relative: EXPOSURE_DIR_RELATIVE.to_string(),
         mise_env_file: Some(root.join(REPO_MISE_ENV_FILE_RELATIVE)),
@@ -604,7 +598,7 @@ pub fn global_scope(env: &EnvMap) -> Result<Scope, ToolchainError> {
         plan_file: config_dir.join(PLAN_FILE_NAME),
         lock_file: config_dir.join(LOCK_FILE_NAME),
         // The lock inode is shared with older installs that update the same links.
-        guard_file: config_dir.join(".toolchain.guard"),
+        guard_file: config_dir.join(".chromapm.guard"),
         exposure_dir: toolchain_root.join("exposure"),
         exposure_dir_relative: "exposure".to_string(),
         mise_env_file: None,

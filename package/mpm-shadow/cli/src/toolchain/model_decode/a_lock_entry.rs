@@ -82,13 +82,8 @@ pub fn decode_lock_entry(
         ],
         path,
     )?;
-    let declaration: Declaration = decode_declaration_fields(
-        scope,
-        id,
-        map,
-        path,
-        super::super::model::Route::from_record,
-    )?;
+    let declaration: Declaration =
+        decode_declaration_fields(scope, id, map, path, super::super::model::Route::parse)?;
     let Some(version_value) = map.get("version") else {
         return Err(format!("{path}.version is required"));
     };

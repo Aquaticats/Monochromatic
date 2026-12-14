@@ -2907,11 +2907,9 @@ fn the_raw_lock_reader_names_what_the_decoded_lock_names() {
     // What: every manager row of this repository's own lock, read both ways.
     // Why: the raw reader exists because a foreign worktree's lock may be a format this release refuses to decode,
     //  and it must ask the same question the decoded lock asks, or a removal would judge a name no row ever named.
-    let path = super::fixtures::checked_in_lock(
-        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../..")
-            .join(super::scope::LOCK_FILE_NAME),
-    );
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../..")
+        .join(super::scope::LOCK_FILE_NAME);
     let text: String = fs::read_to_string(&path).expect("this repository's lock is readable");
     let parsed = super::lock::parse_lock(ScopeKind::Repo, &text, "chromapm.lock.json")
         .expect("the lock decodes");

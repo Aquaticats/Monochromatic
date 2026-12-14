@@ -64,27 +64,6 @@ fn a_path_with_a_space_is_read_back_as_the_path_it_names() {
 }
 
 #[test]
-fn a_record_an_earlier_release_wrote_is_read_as_this_one() {
-    // What: a record whose first line is the header `0.2.7-alpha.31` and every release before it wrote, naming one lock.
-    // Why: every line an earlier release wrote is a lock a run read, and a lock a run read may still be behind a folder
-    //  this run cannot reach; reading that file as another program's text would keep every install on the account.
-    let directory: tempfile::TempDir = scratch();
-    let file: PathBuf = the_file_in(directory.path());
-    fs::write(
-        &file,
-        "# the lock files a run of mpm-shadow has read, one to a line; delete a line when no lock will be at that path \
-         again\n\
-         lock /home/read/chromapm.lock.json\n",
-    )
-    .expect("write the record");
-    let held: TheLocksThisToolHasRead = read_apart(Some(&file));
-    assert!(
-        matches!(held, TheLocksThisToolHasRead::Names(ref locks) if locks.contains(&PathBuf::from("/home/read/chromapm.lock.json"))),
-        "an earlier release's record is this tool's record: {held:?}"
-    );
-}
-
-#[test]
 fn a_text_with_another_header_is_not_this_record() {
     // What: a file whose first line is not this file's header, holding a line that begins with the prefix.
     // Why: a text this release reads as its own record is a text it answers "no lock was read here" from, which is the
@@ -230,38 +209,4 @@ fn every_sentence_about_the_record_names_the_locks_a_run_read_or_wrote() {
         unwritten.contains("then run `chromapm store prune` again"),
         "the sentence ends with the step to run: {unwritten}"
     );
-}
-
-/// A mixed account keeps one list of protected locks even as checkouts upgrade at different times.
-#[test]
-fn a_shared_record_is_still_readable_by_an_older_checkout() {
-    let directory = scratch();
-    let shared = directory.path().join("mpm-shadow");
-    let before = Path::new("/old/toolchain.lock.json");
-    let after = Path::new("/new/chromapm.lock.json");
-    assert!(record(&shared, before, "chromapm install").is_none());
-    assert!(record(&shared, after, "chromapm install").is_none());
-    let text = fs::read_to_string(the_file_in(&shared)).expect("the shared record");
-    assert_eq!(text.lines().next(), Some(super::SHARED_HEADER));
-    assert!(text.contains("lock /old/toolchain.lock.json"));
-    assert!(text.contains("lock /new/chromapm.lock.json"));
-}
-
-/// A later start by an old checkout cannot cause an earlier native history to vanish.
-#[test]
-fn protections_from_both_generations_survive_a_change_of_writer() {
-    let root = scratch();
-    let new = root.path().join("chromapm");
-    let old = root.path().join("mpm-shadow");
-    let first = Path::new("/one/chromapm.lock.json");
-    let second = Path::new("/two/toolchain.lock.json");
-    assert!(record(&new, first, "chromapm install").is_none());
-    assert!(record(&old, second, "earlier install").is_none());
-    for account in [&new, &old] {
-        let history = super::super::earlier_installations::account_history(account);
-        let TheLocksThisToolHasRead::Names(held) = history else {
-            panic!("unreadable record")
-        };
-        assert!(held.contains(first) && held.contains(second));
-    }
 }

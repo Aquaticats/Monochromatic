@@ -196,7 +196,7 @@ fn decode_entry(
         None => key?.to_string(),
     };
     let scope: String = text("scope")?;
-    let route: Route = Route::from_record(&text("route")?)?;
+    let route: Route = Route::parse(&text("route")?)?;
     let manager: Manager = Manager::parse(&text("manager")?)?;
     let version: String = text("version")?;
     let package: String = text("package").unwrap_or_default();
@@ -236,7 +236,7 @@ fn render_entry(entry: &Entry) -> Value {
     object.insert("scope".to_string(), Value::String(entry.scope.clone()));
     object.insert(
         "route".to_string(),
-        Value::String(entry.route.record_name().to_string()),
+        Value::String(entry.route.as_str().to_string()),
     );
     object.insert(
         "manager".to_string(),

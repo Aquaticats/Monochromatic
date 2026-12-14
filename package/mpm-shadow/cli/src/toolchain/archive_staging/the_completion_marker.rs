@@ -42,28 +42,19 @@ use super::super::error::ToolchainError;
 /// it is the last file written before the version directory takes its name.
 pub const COMPLETE_MARKER: &str = ".chromapm-installed";
 
-/// Both generations read the same completion evidence inside each finished archive.
-const PREVIOUS_MARKER: &str = ".mpm-shadow-installed";
-
 /// Whether `dir` holds the completion marker as a regular file
 /// (a link of that name does not count).
 pub fn has_complete_marker(dir: &Path) -> bool {
     return installed_marker(dir).is_some();
 }
 
-/// Read earlier installs in place so a rename never forces another archive download.
-/// An invalid new marker blocks fallback.
-/// Neither generation follows a symlink.
+/// Only a regular file inside this copy attests to its installation.
 fn installed_marker(dir: &Path) -> Option<PathBuf> {
-    for name in [COMPLETE_MARKER, PREVIOUS_MARKER] {
-        let marker = dir.join(name);
-        match fs::symlink_metadata(&marker) {
-            Ok(metadata) => return metadata.is_file().then_some(marker),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(_) => return None,
-        }
-    }
-    return None;
+    let marker = dir.join(COMPLETE_MARKER);
+    return fs::symlink_metadata(&marker)
+        .ok()?
+        .is_file()
+        .then_some(marker);
 }
 
 /// What:
@@ -270,14 +261,10 @@ pub(crate) fn marker_vouches(
     };
 }
 
-/// A previous installer must recognize the copy before a hidden staging directory is published.
-/// Replace the names atomically so a pre-existing link cannot redirect either write.
+/// Replacing a marker atomically cannot redirect the write through an old link.
 fn mark_finished(
     dir: &Path,
     evidence: &str,
 ) -> Result<(), ToolchainError> {
-    for name in [PREVIOUS_MARKER, COMPLETE_MARKER] {
-        super::super::util::write_atomically(&dir.join(name), evidence.as_bytes())?;
-    }
-    return Ok(());
+    return super::super::util::write_atomically(&dir.join(COMPLETE_MARKER), evidence.as_bytes());
 }

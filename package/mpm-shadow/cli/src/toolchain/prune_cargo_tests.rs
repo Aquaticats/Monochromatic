@@ -2151,7 +2151,7 @@ mod the_order_the_cleanup_uses_for_version_names_tests;
 fn both_lock_files_in_one_registered_checkout_protect_installs() {
     let rig = Rig::new();
     let root = rig.scope.root.clone();
-    let old = root.join("toolchain.lock.json");
+    let old = root.join("chromapm.lock.json");
     let current = root.join("chromapm.lock.json");
     for path in [&old, &current] {
         fs::write(path, r#"{"tools":{}}"#).expect("lock file");

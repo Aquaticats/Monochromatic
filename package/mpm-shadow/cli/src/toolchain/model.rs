@@ -83,27 +83,6 @@ pub(crate) const ROUTE_NAMES: [(Route, &str); 10] = [
 
 /// The methods of `Route`.
 impl Route {
-    /// Schema 1 stores these two manager identifiers in locks and ownership records.
-    /// Earlier cleanup programs skip unknown identifiers and can then uninstall a live package.
-    /// Plans and diagnostics use the actual package manager name.
-    pub fn record_name(self) -> &'static str {
-        return match self {
-            Self::Pnpm => "mpm-pnpm",
-            Self::Uv => "mpm-uvx",
-            _ => self.as_str(),
-        };
-    }
-
-    /// Only generated data accepts earlier names.
-    /// User-edited plans use the native vocabulary.
-    pub fn from_record(text: &str) -> Option<Self> {
-        return match text {
-            "mpm-pnpm" => Some(Self::Pnpm),
-            "mpm-uvx" => Some(Self::Uv),
-            _ => Self::parse(text),
-        };
-    }
-
     /// The plan spelling of the route (`"bin-sourced"`).
     pub fn as_str(self) -> &'static str {
         for (route, name) in ROUTE_NAMES {

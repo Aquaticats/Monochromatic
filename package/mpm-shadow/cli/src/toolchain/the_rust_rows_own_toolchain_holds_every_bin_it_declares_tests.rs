@@ -778,7 +778,7 @@ fn the_repository_rust_row() -> LockedTool {
     // ```ts
     // const lockFile = pathJoin(repositoryRoot(), LOCK_FILE_NAME);
     // ```
-    let lock_file = super::fixtures::checked_in_lock(repository_root().join(LOCK_FILE_NAME));
+    let lock_file = repository_root().join(LOCK_FILE_NAME);
     // What:
     // `fs::read_to_string` returns `Result<String, io::Error>`,
     // and `.expect(...)` unwraps its success value.

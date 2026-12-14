@@ -93,24 +93,6 @@ const FILE_NAME: &str = "read-locks";
 /// ```
 const HEADER: &str = "# the lock files a run of chromapm has read or written, one to a line; delete a line when no lock will be at that path again";
 
-/// Preserve this header in the shared account record so old checkouts can still add their locks.
-const SHARED_HEADER: &str = "# the lock files a run of mpm-shadow has read or written, one to a line; delete a line when no lock will be at that path again";
-
-/// What:
-/// The first line an earlier release of this tool wrote,
-/// which named the locks a run has read and no other.
-/// Why:
-/// A record an earlier release wrote holds a line for every lock a run read,
-/// and each of those may still be a lock behind an unreachable folder;
-/// reading a file of that shape as another program's text would keep every install on the account,
-/// so this release reads the older header as its own and writes the newer one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const THE_HEADER_AN_EARLIER_RELEASE_WROTE = '# the lock files a run of mpm-shadow has read, one to a line; delete a line when no lock will be at that path again'
-/// ```
-const THE_HEADER_AN_EARLIER_RELEASE_WROTE: &str = "# the lock files a run of mpm-shadow has read, one to a line; delete a line when no lock will be at that path again";
-
 /// What:
 /// The first field of a line that names a lock.
 /// Why:
@@ -231,7 +213,7 @@ pub(in crate::toolchain::worktrees) fn read_apart(file: Option<&Path>) -> TheLoc
 /// ```ts
 /// const locksNamed = (text: string): Set<string> | undefined => {
 ///   const lines = text.split('\n');
-///   if (lines[0] !== HEADER && lines[0] !== THE_HEADER_AN_EARLIER_RELEASE_WROTE) return undefined;
+///   if (lines[0] !== HEADER) return undefined;
 ///   return new Set(lines.slice(1).filter((line) => line.startsWith(LOCK_LINE_PREFIX) && line.length > LOCK_LINE_PREFIX.length).map((line) => line.slice(LOCK_LINE_PREFIX.length)));
 /// }
 /// ```
@@ -240,19 +222,7 @@ fn the_locks_named(text: &str) -> Option<BTreeSet<PathBuf>> {
     // What: the file's first line, which is the only line that says what the file is.
     // Why: one answer stands for both shapes this tool writes, and anything else is another program's text.
     let header: Option<&str> = lines.next();
-    // What: whether that line is a header this tool wrote, in this release's spelling or an earlier one's.
-    // Why: the reader of a record must not throw away the lines an earlier release wrote, and the writer says which
-    //  ways a lock comes to be here.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const ours = header === HEADER || header === THE_HEADER_AN_EARLIER_RELEASE_WROTE;
-    // ```
-    let ours: bool = matches!(
-        header,
-        Some(HEADER | SHARED_HEADER | THE_HEADER_AN_EARLIER_RELEASE_WROTE)
-    );
-    if !ours {
+    if header != Some(HEADER) {
         return None;
     }
     let mut locks: BTreeSet<PathBuf> = BTreeSet::new();
@@ -339,12 +309,7 @@ pub(in crate::toolchain::worktrees) fn record(
     // ```ts
     // const text = recordText(locks);
     // ```
-    let header = if state_dir.ends_with("mpm-shadow") {
-        SHARED_HEADER
-    } else {
-        HEADER
-    };
-    let text: String = the_record_text(&locks, header);
+    let text: String = the_record_text(&locks, HEADER);
     return match write_atomically(&file, text.as_bytes()) {
         Ok(()) => None,
         Err(error) => Some(format!(

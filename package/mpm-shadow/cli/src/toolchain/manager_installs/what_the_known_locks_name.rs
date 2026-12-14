@@ -572,7 +572,7 @@ pub fn names_in_lock(
                 "holds tools.{id}, which has no `route` text, so the install it names cannot be told"
             )));
         };
-        let Some(manager) = Route::from_record(route).and_then(Manager::of_route) else {
+        let Some(manager) = Route::parse(route).and_then(Manager::of_route) else {
             continue;
         };
         // What: whether this row installs on this machine at all.

@@ -41,10 +41,7 @@ use clap::ArgMatches;
 /// Imports `fs` from `std`,
 /// the file-system module the two unit files are written through.
 use std::fs;
-/// Imports `PathBuf` from `std::path`,
-/// an owned path a unit's file name is appended to;
-/// its borrowed sibling `Path` is the shape the retirement's module takes,
-/// because the verb itself builds and keeps every path it holds.
+/// The folder for the user units.
 use std::path::PathBuf;
 
 /// Imports `ToolchainError` from `super::super::error`,
@@ -82,15 +79,6 @@ use super::super::the_units_that_start_the_pass::{
     path_unit_text,
     service_unit_name,
     service_unit_text,
-};
-/// Imports the retirement of what an earlier release of this program wrote at the names it used:
-/// the function that judges and removes those names,
-/// the function that builds the lines the install prints about them,
-/// and the answer that keeps the watches whose enable link went.
-use super::the_retirement_of_an_earlier_pair::{
-    TheRetirement,
-    retire_the_earlier_pairs,
-    the_lines_of_a_retirement,
 };
 /// Imports the one error printer every verb answers with.
 use super::what_every_verb_prints::report;
@@ -202,29 +190,7 @@ pub(super) fn service_install_verb(
             shown_in_a_sentence(file)
         ));
     }
-    // What: what earlier releases of this program left in this folder,
-    //  judged after this store's own pair stands on disk.
-    // Why: the pair is written first,
-    //  so an install whose removal fails still leaves this store's own pair on disk and enables nothing;
-    //  and a file a person edited at one of those names is the person's,
-    //  so the retirement never removes it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const retirement = retireTheEarlierPairs(unitDirectory, scope.kind)   // throws on a removal that failed
-    // for (const line of theLinesOfARetirement(retirement, scope)) reportLine(line)
-    // ```
-    let retirement: TheRetirement = match retire_the_earlier_pairs(&unit_directory, scope.kind) {
-        Ok(retirement) => retirement,
-        Err(error) => return report(&error),
-    };
-    for line in &the_lines_of_a_retirement(&retirement, scope) {
-        crate::notices::report_line(line);
-    }
     if matches.get_flag("no-enable") {
-        for name in retirement.the_watches_that_may_still_run() {
-            crate::notices::report_line(&the_line_of_a_watch_no_enable_leaves(name));
-        }
         crate::notices::report_line(&format!(
             "chromapm setup: wrote the two units and enabled nothing (--no-enable); a person enables \
              {path_unit_file_name} with `systemctl --user enable {path_unit_file_name}`, and nothing starts this \
@@ -257,108 +223,7 @@ pub(super) fn service_install_verb(
          one more when it ends",
         shown_in_a_sentence(&marker)
     ));
-    // What: the watch each earlier release left running, stopped after this store's own pair is enabled.
-    // Why: a manager keeps a loaded path unit watching until the unit stops,
-    //  so a file this install removed also has to be ended in the manager or that watch keeps starting the earlier
-    //  release's pass beside this store's;
-    //  and the stop comes after the enable so no window is left in which nothing watches the marker.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const name of retirement.watchesThatMayStillRun) reportLine(stopOneWatch(name))
-    // ```
-    for name in retirement.the_watches_that_may_still_run() {
-        crate::notices::report_line(&stop_one_watch(name));
-    }
     return 0;
-}
-
-/// What:
-/// `fn stop_one_watch(path_unit_file_name: &str) -> String` asks the user manager to stop one path unit an earlier
-/// release left running,
-/// and answers the line this command prints about it.
-/// Why:
-/// That unit's files and enable link are gone,
-/// so a manager that keeps it loaded starts the earlier release's pass on every install;
-/// the call is the same client and the same two flags as the enable,
-/// and a refusal gives a person the sentence and the command that ends the watch by hand rather than refusing the
-/// install,
-/// because the store's own pair is already written and enabled and a manager whose record of the earlier unit has
-/// gone answers exactly this way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function stopOneWatch(pathUnitFileName: string): string {
-///   const request = new RunRequest('systemctl', ['--user', '--no-ask-password', 'stop', pathUnitFileName])
-///   const outcome = ProcessRunner.run(request)
-///   return outcome.succeeded() ? `stopped the watch an earlier release started as ${pathUnitFileName}` : `...failed: ${outcome.failureText()}`
-/// }
-/// ```
-fn stop_one_watch(path_unit_file_name: &str) -> String {
-    // What: the stop call, with the two flags every ask on this machine carries.
-    // Why: `--user` keeps the ask on the account's own manager and `--no-ask-password` keeps a request from opening a
-    //  dialog on a desktop nobody is watching.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const request = new RunRequest('systemctl', ['--user', '--no-ask-password', 'stop', pathUnitFileName])
-    // ```
-    let request: RunRequest = RunRequest::new(
-        "systemctl",
-        &["--user", "--no-ask-password", "stop", path_unit_file_name],
-    );
-    let outcome: RunOutcome = ProcessRunner.run(&request);
-    if !outcome.succeeded() {
-        // What: the line for a stop the manager refused, naming the command a person runs by hand.
-        // Why: the install is finished either way, and a person reading it learns what may still run.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return `chromapm setup: the watch an earlier release started as ${pathUnitFileName} may still run, because \`${request.line()}\` failed: ${outcome.failureText()}; a person ends it with \`systemctl --user stop ${pathUnitFileName}\``
-        // ```
-        return format!(
-            "chromapm setup: the watch an earlier release started as {path_unit_file_name} may still run, because \
-             `{}` failed: {}; a person ends it with `systemctl --user stop {path_unit_file_name}`",
-            request.line(),
-            outcome.failure_text()
-        );
-    }
-    // What: the line for a stop the manager answered.
-    // Why: a person learns that one path unit watches this store's marker again.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `chromapm setup: stopped the watch an earlier release started as ${pathUnitFileName}`
-    // ```
-    return format!(
-        "chromapm setup: stopped the watch an earlier release started as {path_unit_file_name}, so one path unit \
-         watches this store's marker"
-    );
-}
-
-/// What:
-/// `fn the_line_of_a_watch_no_enable_leaves(path_unit_file_name: &str) -> String` answers the line a `--no-enable`
-/// run prints about a watch an earlier release left running.
-/// Why:
-/// That run asked the manager nothing and promised the same,
-/// so this tool cannot end the watch itself and the only honest answer names the command that does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const theLineOfAWatchNoEnableLeaves = (pathUnitFileName: string): string => `...nothing here asked the manager...`
-/// ```
-fn the_line_of_a_watch_no_enable_leaves(path_unit_file_name: &str) -> String {
-    // What: the sentence, naming the unit and the command that ends it.
-    // Why: a person who asked for no manager calls is the one who decides whether that watch stops.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `chromapm setup: nothing here asked the manager, so a watch an earlier release started as ${pathUnitFileName} may still run; \`systemctl --user stop ${pathUnitFileName}\` ends it`
-    // ```
-    return format!(
-        "chromapm setup: nothing here asked the manager, so a watch an earlier release started as \
-         {path_unit_file_name} may still run; `systemctl --user stop {path_unit_file_name}` ends it"
-    );
 }
 
 /// What:

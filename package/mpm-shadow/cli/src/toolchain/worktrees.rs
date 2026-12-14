@@ -33,14 +33,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// Compatibility for stores an earlier release may still clean.
-mod earlier_installations;
-/// The other lock filename can still protect tools used by earlier worktrees.
-use earlier_installations::{
-    EARLIER_LOCK,
-    previous_lock,
-};
 /// The record of the locks a run of this tool has read or written,
 /// which is the only witness for a lock whose folder it cannot reach.
 mod the_locks_this_tool_has_read;
@@ -239,19 +231,8 @@ pub fn worktree_lock_files(
     let mut unreadable: Vec<UnreadableLock> = Vec::new();
     for worktree in listed {
         let lock: PathBuf = worktree.directory.join(LOCK_FILE_NAME);
-        // If the directory itself is unreadable, keep the locked-slot diagnosis below.
-        // A readable directory can hold either or both lockfiles during the rename.
-        let previous = lock.with_file_name(EARLIER_LOCK);
-        let current_here = lock.symlink_metadata().is_ok();
-        let previous_here = previous.symlink_metadata().is_ok();
-        if previous_here {
-            files.push(previous);
-        }
-        if current_here {
+        if lock.symlink_metadata().is_ok() {
             files.push(lock);
-            continue;
-        }
-        if previous_here {
             continue;
         }
         if worktree.directory.is_dir() && worktree.prunable {
@@ -547,7 +528,6 @@ pub fn known_locks(
     command: &str,
 ) -> Result<KnownLocks, ToolchainError> {
     let mut discovered: Vec<PathBuf> = vec![scope.lock_file.clone()];
-    discovered.extend(previous_lock(&scope.lock_file));
     let mut unreadable: Vec<UnreadableLock> = Vec::new();
     if scope.kind == ScopeKind::Repo {
         match worktree_lock_files(runner, &scope.root) {
@@ -606,7 +586,6 @@ pub fn known_locks(
     // ```
     if let Some(other) = &scope.other_scope_lock {
         discovered.push(other.clone());
-        discovered.extend(previous_lock(other));
         // What: whether that path can be reached at all, without following a link.
         // Why: a path whose own metadata fails is the one state this rule decides, and a path the reader names (a link,
         //  a folder this account may not search) is left to the reader so one state does not earn two lines.

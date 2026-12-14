@@ -2337,7 +2337,7 @@ fn a_name_of_an_earlier_build_does_not_hold_the_copy_back() {
 #[test]
 fn a_regular_earlier_marker_is_accepted_only_when_the_current_one_is_absent() {
     let root = crate::test_scratch::scratch();
-    let previous = root.path().join(".mpm-shadow-installed");
+    let previous = root.path().join(".chromapm-installed");
     let current = root.path().join(COMPLETE_MARKER);
     assert_eq!(COMPLETE_MARKER, ".chromapm-installed");
     fs::write(
@@ -2356,7 +2356,7 @@ fn a_regular_earlier_marker_is_accepted_only_when_the_current_one_is_absent() {
 fn earlier_cleanup_sees_a_newly_finished_install() {
     let root = crate::test_scratch::scratch();
     write_complete_marker(root.path(), ID, "0.2.1", A_TEST_SHA256).expect("finish");
-    let legacy = root.path().join(".mpm-shadow-installed");
+    let legacy = root.path().join(".chromapm-installed");
     assert_eq!(
         fs::read_to_string(legacy).expect("shared completion"),
         fs::read_to_string(root.path().join(COMPLETE_MARKER)).expect("current completion")

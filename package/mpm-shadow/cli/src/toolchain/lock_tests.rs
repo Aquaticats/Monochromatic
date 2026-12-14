@@ -550,30 +550,30 @@ fn a_lock_artifact_row_for_an_unknown_platform_is_refused_with_the_platform_name
 }
 
 /// The plan uses native names.
-/// Both generations must read locks that share a store.
+/// The plan and ownership records use the same manager names.
 #[test]
-fn version_one_manager_routes_remain_readable_by_earlier_cleanup() {
+fn manager_routes_keep_their_native_names_in_the_lock() {
     let rendered = rendered_value();
-    for (plan_route, lock_route) in [("pnpm", "mpm-pnpm"), ("uv", "mpm-uvx")] {
+    for plan_route in ["pnpm", "uv"] {
         let plan = sample_plan();
         let row = plan
             .tools
             .iter()
             .find(|tool| return tool.route.as_str() == plan_route)
             .expect("manager row");
-        assert_eq!(rendered["tools"][&row.id]["route"], lock_route);
+        assert_eq!(rendered["tools"][&row.id]["route"], plan_route);
     }
     let parsed = parse_lock(ScopeKind::Repo, &rendered.to_string(), "v1").expect("parse lock");
     assert!(compare(&sample_plan(), &parsed).is_empty());
 }
 
-/// An earlier process can still hold the publication lock across the upgrade.
+/// Concurrent writers cannot replace a lock under an active publication guard.
 #[test]
-fn upgrading_preserves_the_publication_guard() {
+fn the_lock_refuses_a_second_writer() {
     let (_folder, scope, _env) = super::fixtures::sample_scope_on_disk();
-    let path = scope.root.join(".cache/toolchain.guard");
+    let path = scope.root.join(".cache/chromapm.guard");
     std::fs::create_dir_all(path.parent().expect("guard folder")).expect("guard folder");
-    let older = std::fs::File::create(path).expect("legacy guard");
+    let older = std::fs::File::create(path).expect("publication guard");
     older.lock().expect("old writer");
     assert!(
         super::publish::try_acquire_guard(&scope)

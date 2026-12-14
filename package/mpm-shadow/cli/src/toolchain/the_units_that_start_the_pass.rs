@@ -73,46 +73,6 @@ use super::the_unit_grammar_a_path_goes_into::{
 };
 
 /// What:
-/// The file name of the path unit the first earlier release of this program wrote,
-/// whose name carried no store word.
-/// Why:
-/// That release wrote one pair per account at this name,
-/// and the next one named a pair per store after the program itself,
-/// so the install that writes a store's own pair removes this one,
-/// and the name stands here beside the names it is retired in favour of.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const THE_EARLIER_PATH_UNIT_NAME = 'mpm-shadow-prune.path';
-/// ```
-pub const THE_EARLIER_PATH_UNIT_NAME: &str = "mpm-shadow-prune.path";
-
-/// What:
-/// The file name of the one-shot service that release wrote beside that path unit.
-/// Why:
-/// A pair is two files,
-/// so retiring the path unit alone would leave a service no name starts and no install replaces.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const THE_EARLIER_SERVICE_UNIT_NAME = 'mpm-shadow-prune.service';
-/// ```
-pub const THE_EARLIER_SERVICE_UNIT_NAME: &str = "mpm-shadow-prune.service";
-
-/// What:
-/// The program's own name as the earlier release of this program exposed it,
-/// which every name and both comments of that release's two unit files carry.
-/// Why:
-/// This build writes `chromapm` where that release wrote `mpm-shadow`,
-/// so the recognizer needs the earlier name to build the names and texts it may retire.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const THE_PROGRAM_NAME_AN_EARLIER_RELEASE_WROTE = 'mpm-shadow';
-/// ```
-pub const THE_PROGRAM_NAME_AN_EARLIER_RELEASE_WROTE: &str = "mpm-shadow";
-
-/// What:
 /// The one line a one-shot service carries after its cleanup command,
 /// which stops the manager counting a successful pass against the unit's own start limit.
 /// Why:
@@ -218,54 +178,6 @@ pub fn service_unit_name(scope: &Scope) -> String {
 }
 
 /// What:
-/// `pub fn earlier_path_unit_name(kind: ScopeKind) -> String` answers the path unit's file name as the earlier release
-/// of this program wrote it for one store.
-/// Why:
-/// That release named each store's pair `mpm-shadow-prune-repo` and `mpm-shadow-prune-global`,
-/// so one of those pairs stands on a person's disk for each store an earlier install ran in,
-/// and this build's install retires the one that belongs to the store it was asked for.
-/// The kind is read rather than a whole scope,
-/// because the name depends on the store's word alone and no path reaches it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const earlierPathUnitName = (kind: ScopeKind): string => unitName(THE_PROGRAM_NAME_AN_EARLIER_RELEASE_WROTE, kind, 'path')
-/// ```
-pub fn earlier_path_unit_name(kind: ScopeKind) -> String {
-    // What: `unit_name(...)` builds that release's name with `systemd`'s path-unit suffix.
-    // Why: the suffix is the one thing this function adds to the shared builder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return unitName(THE_PROGRAM_NAME_AN_EARLIER_RELEASE_WROTE, kind, 'path')
-    // ```
-    return unit_name(THE_PROGRAM_NAME_AN_EARLIER_RELEASE_WROTE, kind, "path");
-}
-
-/// What:
-/// `pub fn earlier_service_unit_name(kind: ScopeKind) -> String` answers the one-shot service's file name as that
-/// release wrote it for one store.
-/// Why:
-/// A pair is two files,
-/// so retiring the path unit alone would leave a service no name starts,
-/// and the two names differ only in the suffix both functions add.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const earlierServiceUnitName = (kind: ScopeKind): string => unitName(THE_PROGRAM_NAME_AN_EARLIER_RELEASE_WROTE, kind, 'service')
-/// ```
-pub fn earlier_service_unit_name(kind: ScopeKind) -> String {
-    // What: `unit_name(...)` builds that release's name with `systemd`'s service-unit suffix.
-    // Why: it is the path unit's own name with the other suffix, which is the unit the manager starts for it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return unitName(THE_PROGRAM_NAME_AN_EARLIER_RELEASE_WROTE, kind, 'service')
-    // ```
-    return unit_name(THE_PROGRAM_NAME_AN_EARLIER_RELEASE_WROTE, kind, "service");
-}
-
-/// What:
 /// `pub fn exposure_link(scope: &Scope) -> PathBuf` answers the path the account reaches the program by,
 /// which is the farm link named `chromapm`.
 /// Why:
@@ -355,52 +267,6 @@ pub fn path_unit_text_from_its_setting(written_marker: &str) -> String {
         // What: the path as this setting's grammar reads it, from the module that owns that grammar, or the value a
         //  file already holds.
         // Why: systemd reads this file, so the path is written by its rules and not as it is printed.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // PathExists=${writtenMarker}
-        // ```
-        marker = written_marker,
-    );
-}
-
-/// What:
-/// `pub fn path_unit_text_an_earlier_release_wrote(written_marker: &str) -> String` builds the path unit's whole text as
-/// the earlier release of this program wrote it,
-/// from the `PathExists=` value a file spells.
-/// Why:
-/// The install retires a file at an earlier name only when its bytes are a text this tool made,
-/// and that text has to be the one that release made:
-/// its second comment line named `mpm-shadow service-install` and `mpm-shadow prune --toolchain`,
-/// and a comparison with today's comment keeps every earlier file where it is.
-/// The two lines after the comments are the same words in both generations,
-/// because neither path unit types a duration,
-/// a burst or a limit.
-/// The value is taken already written,
-/// so a text an older writer escaped differently reads back byte for byte.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const pathUnitTextAnEarlierReleaseWrote = (writtenMarker: string): string => `# A marker an install leaves in the store starts the cleanup pass of that store.\n# Written and enabled by \`mpm-shadow service-install\`; see \`mpm-shadow prune --toolchain\`.\n[Path]\nPathExists=${writtenMarker}\n\n[Install]\nWantedBy=default.target\n`
-/// ```
-pub fn path_unit_text_an_earlier_release_wrote(written_marker: &str) -> String {
-    // What: `format!` fills the one value into that release's comment lines and settings.
-    // Why: the lines around the value are the ones the manager reads, and they stand in this one place.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return template.replace('<marker>', writtenMarker)
-    // ```
-    return format!(
-        "# A marker an install leaves in the store starts the cleanup pass of that store.\n\
-         # Written and enabled by `mpm-shadow service-install`; see `mpm-shadow prune --toolchain`.\n\
-         [Path]\n\
-         PathExists={marker}\n\n\
-         [Install]\n\
-         WantedBy=default.target\n",
-        // What: the path as this setting's grammar reads it, from the module that owns that grammar, or the value a
-        //  file already holds.
-        // Why: the manager reads this file, so the path is written by its rules and not as it is printed.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -595,64 +461,6 @@ pub fn service_unit_text_from_its_settings(
         // In TS you'd write (pseudocode):
         // ```ts
         // ExecStart=${commandLine}
-        // ```
-        command_line = written_command_line,
-    );
-}
-
-/// What:
-/// `pub fn service_unit_text_an_earlier_release_wrote(written_working_directory: Option<&str>,
-/// written_command_line: &str) -> String` builds the service unit's whole text as the earlier release of this program
-/// wrote it,
-/// ending at its cleanup command.
-/// Why:
-/// The install retires a file at an earlier name only when its bytes are a text this tool made,
-/// and that text's comment lines named `mpm-shadow service-install`
-/// while its command line read `prune --toolchain` or `prune --global --toolchain`;
-/// the command line is read from the file itself,
-/// so only the comments and the shape of the two settings have to stand here.
-/// One earlier shape ended here,
-/// and the next appended the line a successful pass takes
-/// (`THE_LINE_A_SUCCESSFUL_PASS_APPENDS`),
-/// so a caller that judges a name holding the newer shape appends that line to this text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const serviceUnitTextAnEarlierReleaseWrote = (writtenDirectory: string | undefined, commandLine: string): string => `# The cleanup pass of one store, started by the marker an install leaves in it.\n# Written and enabled by \`mpm-shadow service-install\`; one pass runs, prints to the journal, and ends.\n[Service]\nType=oneshot\n${theWorkingDirectoryLine(writtenDirectory)}ExecStart=${commandLine}\n`
-/// ```
-pub fn service_unit_text_an_earlier_release_wrote(
-    written_working_directory: Option<&str>,
-    written_command_line: &str,
-) -> String {
-    // What: the `WorkingDirectory=` line that release wrote, or nothing for the machine-wide pair.
-    // Why: its two shapes are the same two this build writes.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const directory = theWorkingDirectoryLine(writtenWorkingDirectory)
-    // ```
-    let working_directory: String = the_working_directory_line(written_working_directory);
-    // What: `format!` fills the two values into that release's comment lines and settings.
-    // Why: the lines around them are the ones the manager reads, and they stand in this one place.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return template.replace('<directory>', workingDirectory).replace('<command>', writtenCommandLine)
-    // ```
-    return format!(
-        "# The cleanup pass of one store, started by the marker an install leaves in it.\n\
-         # Written and enabled by `mpm-shadow service-install`; one pass runs, prints to the journal, and ends.\n\
-         [Service]\n\
-         Type=oneshot\n\
-         {working_directory}\
-         ExecStart={command_line}\n",
-        // What: the program's path as the command line reads one word, from the module that owns that grammar, or the
-        //  word a file already holds.
-        // Why: the manager reads this file and starts that path, so it is written by the command line's own rules.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // ExecStart=${writtenCommandLine}
         // ```
         command_line = written_command_line,
     );

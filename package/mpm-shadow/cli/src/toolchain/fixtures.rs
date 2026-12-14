@@ -229,14 +229,3 @@ pub(crate) fn sample_scope_on_disk() -> (tempfile::TempDir, Scope, EnvMap) {
     std::fs::write(&scope.lock_file, render_lock(&sample_lock())).expect("write the lock");
     return (directory, scope, env);
 }
-
-/// The wrapper and reader can land before their first native archive is available.
-/// Test the repository's actual pinned rows under either layout during that transition.
-/// Only definite absence chooses the earlier name.
-/// Read failures remain visible.
-pub(crate) fn checked_in_lock(current: std::path::PathBuf) -> std::path::PathBuf {
-    if matches!(current.symlink_metadata(), Err(error) if error.kind() == std::io::ErrorKind::NotFound) {
-        return current.with_file_name("toolchain.lock.json");
-    }
-    return current;
-}

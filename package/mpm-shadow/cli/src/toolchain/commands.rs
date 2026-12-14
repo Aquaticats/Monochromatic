@@ -20,11 +20,6 @@ mod the_bin_verb;
 mod the_install_verb;
 /// The `list` verb.
 mod the_list_verb;
-/// The retirement of the unit pair an earlier release wrote at names carrying no store word:
-/// what it judges,
-/// what it removes,
-/// and the lines the install prints about it.
-mod the_retirement_of_an_earlier_pair;
 /// The `setup` verb,
 /// which writes the two units that start the cleanup pass,
 /// and the retirement of what an earlier release wrote at names carrying no store word.

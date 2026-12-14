@@ -96,11 +96,6 @@ pub struct Loaded {
 pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
     let plan_bytes: Option<Vec<u8>> = read_optional(&scope.plan_file)?;
     let Some(plan_content) = &plan_bytes else {
-        if scope.root.join("toolchain.plan.jsonc").is_file() {
-            return Err(ToolchainError::config(String::from(
-                "this folder has the earlier toolchain.plan.jsonc and may have toolchain.lock.json. Migrate them to chromapm.plan.jsonc and chromapm.lock.json together before installing. See the upgrade instructions in the chromapm README",
-            )));
-        }
         return Err(ToolchainError::config(format!(
             "the toolchain plan {} does not exist",
             shown_in_a_sentence(&scope.plan_file)
