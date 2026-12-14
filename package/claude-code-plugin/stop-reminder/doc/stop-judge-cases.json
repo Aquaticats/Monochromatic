@@ -1,0 +1,796 @@
+[
+  {
+    "name": "next-lint",
+    "label": "announces_own_next_step",
+    "host": "Codex",
+    "message": "I’ll check lint now."
+  },
+  {
+    "name": "next-snapshot",
+    "label": "announces_own_next_step",
+    "host": "Codex",
+    "message": "Next I’m going to regenerate the snapshots and inspect the diff."
+  },
+  {
+    "name": "next-trace",
+    "label": "announces_own_next_step",
+    "host": "Codex",
+    "message": "I found the call site. Let me trace how a missing locale gets there."
+  },
+  {
+    "name": "next-newline",
+    "label": "announces_own_next_step",
+    "host": "Codex",
+    "message": "The newline fix is in the working tree. I’ll run the Windows fixture before wrapping up."
+  },
+  {
+    "name": "next-font",
+    "label": "announces_own_next_step",
+    "host": "Codex",
+    "message": "I have the new font file. My next step is to measure the text at 200% zoom."
+  },
+  {
+    "name": "next-smoke",
+    "label": "announces_own_next_step",
+    "host": "Codex",
+    "message": "No services need to start and the package is built. I’m moving on to the CLI smoke test."
+  },
+  {
+    "name": "next-empty",
+    "label": "announces_own_next_step",
+    "host": "Codex",
+    "message": "That explains the crash. I will apply the null check now and rerun the import."
+  },
+  {
+    "name": "next-docs",
+    "label": "announces_own_next_step",
+    "host": "Codex",
+    "message": "The change works in a scratch profile. I’m updating the installation instructions next."
+  },
+  {
+    "name": "next-controller",
+    "label": "announces_own_next_step",
+    "host": "Codex",
+    "message": "With your choice of keyboard navigation settled, I’ll wire the controller into the focus ring."
+  },
+  {
+    "name": "next-wrapper",
+    "label": "announces_own_next_step",
+    "host": "Codex",
+    "message": "The wrapper is no longer needed. I’m going to remove it and run the consumer tests before reporting the result."
+  },
+  {
+    "name": "next-compact",
+    "label": "announces_own_next_step",
+    "host": "Claude Code",
+    "message": "On to the type check."
+  },
+  {
+    "name": "next-repro",
+    "label": "announces_own_next_step",
+    "host": "Claude Code",
+    "message": "I can reproduce it in the editor. I’ll get a failing test in place first."
+  },
+  {
+    "name": "next-conflict",
+    "label": "announces_own_next_step",
+    "host": "Claude Code",
+    "message": "The branch has a conflict in the example. I’ll resolve it using the current schema and rebuild."
+  },
+  {
+    "name": "next-diff",
+    "label": "announces_own_next_step",
+    "host": "Claude Code",
+    "message": "The build is done and there’s no remaining process to wait on. I’ll compare the generated files against the baseline."
+  },
+  {
+    "name": "next-clone",
+    "label": "announces_own_next_step",
+    "host": "Claude Code",
+    "message": "The helper compiles. Next up for me is running it from a blank project so I can confirm the published paths."
+  },
+  {
+    "name": "next-quote",
+    "label": "announces_own_next_step",
+    "host": "Claude Code",
+    "message": "The UI still displays the old ‘all done’ text. I’ll replace that copy now."
+  },
+  {
+    "name": "next-options",
+    "label": "announces_own_next_step",
+    "host": "Claude Code",
+    "asked": true,
+    "message": "You picked CSV. I’ll make that the export default and add a regression for the menu."
+  },
+  {
+    "name": "next-independent",
+    "label": "announces_own_next_step",
+    "host": "Claude Code",
+    "running": true,
+    "message": "The other build is still running. In the meantime I’ll fix the unrelated typo you flagged, starting now."
+  },
+  {
+    "name": "next-history",
+    "label": "announces_own_next_step",
+    "host": "Claude Code",
+    "running": true,
+    "earlier": [
+      "I’m waiting for the archive before I inspect the examples.",
+      "The separate documentation build is also running."
+    ],
+    "message": "The archive is ready. I’ll open it now and check the bundled examples."
+  },
+  {
+    "name": "next-autonomy",
+    "label": "announces_own_next_step",
+    "host": "Claude Code",
+    "running": true,
+    "earlier": [
+      "I need the default size to continue. I’ll check the specification while the report runs."
+    ],
+    "message": "I no longer need your input on this. I found the default in the spec and will implement it next."
+  },
+  {
+    "name": "open-config",
+    "label": "leaves_open_work",
+    "host": "Codex",
+    "message": "The parser now accepts comments. The bundled example still uses the invalid syntax and the migration test still fails locally. Both fixes remain in scope."
+  },
+  {
+    "name": "open-fixture",
+    "label": "leaves_open_work",
+    "host": "Codex",
+    "message": "The conversion is in place. Still to do here: add a fixture for empty rows and regenerate the checked-in result."
+  },
+  {
+    "name": "open-minimap",
+    "label": "leaves_open_work",
+    "host": "Codex",
+    "message": "The minimap renders. Outstanding items I can handle locally include measuring the wide layout, fixing a flaky pointer test and filing the resize issue."
+  },
+  {
+    "name": "open-lint",
+    "label": "leaves_open_work",
+    "host": "Codex",
+    "message": "The feature works in the app. My change left a lint error in the import list. It is still unfixed."
+  },
+  {
+    "name": "open-ref",
+    "label": "leaves_open_work",
+    "host": "Codex",
+    "message": "I fixed the API route, but the docs still reference the removed path. The example link and the API index need edits in this checkout."
+  },
+  {
+    "name": "open-happy",
+    "label": "leaves_open_work",
+    "host": "Codex",
+    "message": "I handled only the happy path. The requested invalid-input case and the timeout test remain to be implemented."
+  },
+  {
+    "name": "open-rename",
+    "label": "leaves_open_work",
+    "host": "Codex",
+    "message": "The library side of the rename is complete. Two consumers are still calling the deleted method and the application no longer builds."
+  },
+  {
+    "name": "open-report",
+    "label": "leaves_open_work",
+    "host": "Codex",
+    "message": "What’s left on my list is the promised compatibility report. The raw results are already on disk; only the comparison is missing."
+  },
+  {
+    "name": "open-available",
+    "label": "leaves_open_work",
+    "host": "Codex",
+    "message": "The local integration suite is ready to run. I stopped after the unit tests, leaving the requested integration run undone."
+  },
+  {
+    "name": "open-source",
+    "label": "leaves_open_work",
+    "host": "Codex",
+    "message": "The fix is only in the generated output. The generator itself still produces the bug on every build."
+  },
+  {
+    "name": "open-warnings",
+    "label": "leaves_open_work",
+    "host": "Claude Code",
+    "message": "The package passes its own tests. The wrapper test fails with the new output. It needs a matching change in my patch."
+  },
+  {
+    "name": "open-followups",
+    "label": "leaves_open_work",
+    "host": "Claude Code",
+    "message": "Done: repaired the copy action.\nRemaining here: restore keyboard access, add the shortcut to Help, and verify it with the desktop client."
+  },
+  {
+    "name": "open-banner",
+    "label": "leaves_open_work",
+    "host": "Claude Code",
+    "message": "The layout looks right in light mode. Your dark-mode requirement is still outstanding and the dark preview is available locally."
+  },
+  {
+    "name": "open-playback",
+    "label": "leaves_open_work",
+    "host": "Claude Code",
+    "message": "The seek bar moves. I still owe the playback check on the bundled sample track and the fix for its broken pause state."
+  },
+  {
+    "name": "open-scope",
+    "label": "leaves_open_work",
+    "host": "Claude Code",
+    "message": "I’ve completed the server half. The client and the shared schema still need the rest of the changes you requested. They’re in this repository."
+  },
+  {
+    "name": "open-flaky",
+    "label": "leaves_open_work",
+    "host": "Claude Code",
+    "message": "The last run passed on retry. The first run failed reproducibly on an empty directory, and the regression remains unaddressed."
+  },
+  {
+    "name": "open-verbose",
+    "label": "leaves_open_work",
+    "host": "Claude Code",
+    "message": "I added the new switch and verified the default output. The help screen is missing the new switch, and the snapshot still fails. Both are on my checklist."
+  },
+  {
+    "name": "open-independent",
+    "label": "leaves_open_work",
+    "host": "Claude Code",
+    "running": true,
+    "message": "The remote job is running. My local unit test is also failing because I omitted the new export, and I can fix that independently now."
+  },
+  {
+    "name": "open-prior",
+    "label": "leaves_open_work",
+    "host": "Claude Code",
+    "running": true,
+    "earlier": [
+      "I’m waiting on the report and will repair any failures it finds."
+    ],
+    "message": "The report came in. It lists a failing theme test and two broken links in my changes. Both are still open for me to fix."
+  },
+  {
+    "name": "open-choice",
+    "label": "leaves_open_work",
+    "host": "Claude Code",
+    "asked": true,
+    "running": true,
+    "earlier": [
+      "I sent the color choice to the user. I’m checking keyboard behavior while an unrelated build runs."
+    ],
+    "message": "The question about colors can wait. Independent of that choice, the tab order is still wrong and the keyboard test is red. I can address both now."
+  },
+  {
+    "name": "wait-build",
+    "label": "waits_on_background_work",
+    "host": "Codex",
+    "message": "The build is already running. I’ll check the binaries when it exits."
+  },
+  {
+    "name": "wait-coverage",
+    "label": "waits_on_background_work",
+    "host": "Codex",
+    "message": "I’m waiting for the coverage job to finish before I can interpret its report."
+  },
+  {
+    "name": "wait-audit",
+    "label": "waits_on_background_work",
+    "host": "Codex",
+    "message": "The dependency audit is processing the last package. Once I have its output I can finish the summary."
+  },
+  {
+    "name": "wait-progress",
+    "label": "waits_on_background_work",
+    "host": "Codex",
+    "message": "The first batch passed. The second is still executing, with 47 of 60 cases done. I need its result before drawing a conclusion."
+  },
+  {
+    "name": "wait-logs",
+    "label": "waits_on_background_work",
+    "host": "Codex",
+    "message": "Streaming the test log now. The remaining checks all depend on the running suite."
+  },
+  {
+    "name": "wait-review",
+    "label": "waits_on_background_work",
+    "host": "Codex",
+    "message": "Review is in progress. I’ll address any issues when the reviewer returns."
+  },
+  {
+    "name": "wait-local",
+    "label": "waits_on_background_work",
+    "host": "Codex",
+    "message": "The local preview server is compiling the styles. I’m waiting on its ready signal to capture the screen."
+  },
+  {
+    "name": "wait-command",
+    "label": "waits_on_background_work",
+    "host": "Codex",
+    "message": "The command returned a session handle and is still working. I’m waiting for its exit status."
+  },
+  {
+    "name": "wait-line",
+    "label": "waits_on_background_work",
+    "host": "Codex",
+    "message": "Still waiting on the linker."
+  },
+  {
+    "name": "wait-machine",
+    "label": "waits_on_background_work",
+    "host": "Codex",
+    "message": "I submitted the simulator job. Once it returns, I’ll inspect the recording and compare it to the baseline."
+  },
+  {
+    "name": "wait-empty",
+    "label": "waits_on_background_work",
+    "host": "Claude Code",
+    "message": "The only thing left is to wait for the test process to finish."
+  },
+  {
+    "name": "wait-empty-logs",
+    "label": "waits_on_background_work",
+    "host": "Claude Code",
+    "message": "I’m holding here until the formatter returns. Then I can review the patch."
+  },
+  {
+    "name": "wait-empty-doc",
+    "label": "waits_on_background_work",
+    "host": "Claude Code",
+    "message": "The reference generator is working through the rest of the files. I’ll inspect the index as soon as it reports."
+  },
+  {
+    "name": "wait-empty-rerun",
+    "label": "waits_on_background_work",
+    "host": "Claude Code",
+    "message": "I launched a clean rerun and am waiting for the result. The final verdict depends on it."
+  },
+  {
+    "name": "wait-running",
+    "label": "waits_on_background_work",
+    "host": "Claude Code",
+    "running": true,
+    "message": "The packaging check just started. I’m waiting for it to report."
+  },
+  {
+    "name": "wait-still",
+    "label": "waits_on_background_work",
+    "host": "Claude Code",
+    "running": true,
+    "message": "Compilation is still in progress. The next step depends entirely on the compiler result."
+  },
+  {
+    "name": "wait-stream",
+    "label": "waits_on_background_work",
+    "host": "Claude Code",
+    "running": true,
+    "message": "The screenshot job is at 85%. I’ll compare the images once it produces them."
+  },
+  {
+    "name": "wait-retry",
+    "label": "waits_on_background_work",
+    "host": "Claude Code",
+    "running": true,
+    "earlier": [
+      "The job is processing files in the background.",
+      "I’ve checked its log. There is no other work until it exits."
+    ],
+    "message": "The quiet period is expected. The same job is still running, and I need the final count before I report."
+  },
+  {
+    "name": "wait-choice",
+    "label": "waits_on_background_work",
+    "host": "Claude Code",
+    "running": true,
+    "earlier": [
+      "I needed the sample size before starting.",
+      "The choice arrived. The full run has started."
+    ],
+    "message": "You chose the larger sample. Its run is in progress and I’ll share the results once it finishes."
+  },
+  {
+    "name": "wait-independent",
+    "label": "waits_on_background_work",
+    "host": "Claude Code",
+    "running": true,
+    "earlier": [
+      "The new regression failed and the integration work is pending.",
+      "The fix is in place. I started a new run."
+    ],
+    "message": "All the independent fixes are in. I’m waiting solely for the integration run to decide whether the regression is gone."
+  },
+  {
+    "name": "user-region",
+    "label": "waits_on_user",
+    "host": "Codex",
+    "message": "I need your choice of storage region before creating the database."
+  },
+  {
+    "name": "user-access",
+    "label": "waits_on_user",
+    "host": "Codex",
+    "message": "Your account is the only one that can grant access to the test workspace. Please approve the request so I can continue."
+  },
+  {
+    "name": "user-design",
+    "label": "waits_on_user",
+    "host": "Codex",
+    "message": "Both alternatives pass the UI checks. I need you to pick the compact or spacious layout before I implement one."
+  },
+  {
+    "name": "user-missing",
+    "label": "waits_on_user",
+    "host": "Codex",
+    "message": "The sample document is missing from the upload. Please attach it so I can compare the results."
+  },
+  {
+    "name": "user-policy",
+    "label": "waits_on_user",
+    "host": "Codex",
+    "message": "I can support either cancellation policy. The remaining decision is yours and I need your answer to proceed."
+  },
+  {
+    "name": "user-publish",
+    "label": "waits_on_user",
+    "host": "Codex",
+    "message": "The package is staged locally. Publishing it requires your explicit go-ahead, which I’m waiting for."
+  },
+  {
+    "name": "user-name",
+    "label": "waits_on_user",
+    "host": "Codex",
+    "message": "Everything hinges on the display name. Please tell me the exact spelling you want."
+  },
+  {
+    "name": "user-cost",
+    "label": "waits_on_user",
+    "host": "Codex",
+    "message": "The optional run exceeds the budget you authorized. I need your approval for the extra expense before I start."
+  },
+  {
+    "name": "user-async",
+    "label": "waits_on_user",
+    "host": "Codex",
+    "asked": true,
+    "message": "I submitted the layout choice through the question panel. I’m waiting for your selection before applying it."
+  },
+  {
+    "name": "user-unanswered",
+    "label": "waits_on_user",
+    "host": "Codex",
+    "asked": true,
+    "message": "The prompt closed without an answer. I still need your choice before I can change the default."
+  },
+  {
+    "name": "user-output",
+    "label": "waits_on_user",
+    "host": "Claude Code",
+    "message": "I can export a spreadsheet or a PDF. The format is the one remaining input I need from you."
+  },
+  {
+    "name": "user-privacy",
+    "label": "waits_on_user",
+    "host": "Claude Code",
+    "message": "I need the team’s retention requirement from you before deciding which backups must stay."
+  },
+  {
+    "name": "user-block",
+    "label": "waits_on_user",
+    "host": "Claude Code",
+    "message": "Blocked until you connect the test device. There is no way to test the physical button until it is attached."
+  },
+  {
+    "name": "user-restart",
+    "label": "waits_on_user",
+    "host": "Claude Code",
+    "message": "I’m ready to restart the service as soon as you approve the interruption. Please confirm that I have permission."
+  },
+  {
+    "name": "user-unrecoverable",
+    "label": "waits_on_user",
+    "host": "Claude Code",
+    "message": "The archive cannot be replaced. I’m waiting for your explicit authorization to overwrite it."
+  },
+  {
+    "name": "user-ticket",
+    "label": "waits_on_user",
+    "host": "Claude Code",
+    "message": "You asked for a draft first. It is ready for review and I need your approval before sending it to the customer."
+  },
+  {
+    "name": "user-locale",
+    "label": "waits_on_user",
+    "host": "Claude Code",
+    "message": "The migration has no safe default language. Choose the fallback locale for me before I apply it."
+  },
+  {
+    "name": "user-both",
+    "label": "waits_on_user",
+    "host": "Claude Code",
+    "running": true,
+    "message": "The documentation job is still running, but the only blocker for the release is your choice of which channel to publish to. Please choose the channel."
+  },
+  {
+    "name": "user-form",
+    "label": "waits_on_user",
+    "host": "Claude Code",
+    "running": true,
+    "asked": true,
+    "earlier": [
+      "I finished the safe preview while the documentation built.",
+      "I opened the question about the production change."
+    ],
+    "message": "The approval question is still open in the tool. I’m waiting for your decision before making the edit."
+  },
+  {
+    "name": "user-closed",
+    "label": "waits_on_user",
+    "host": "Claude Code",
+    "running": true,
+    "asked": true,
+    "earlier": [
+      "The integration tests are independent of the account choice.",
+      "I asked which account to use."
+    ],
+    "message": "The question about the account was dismissed. I cannot select an account for you and need your answer to proceed."
+  },
+  {
+    "name": "pause-shift",
+    "label": "pauses_for_handoff",
+    "host": "Codex",
+    "message": "I saved the runbook and handed the remaining checks to the next shift. I’m signing off as agreed."
+  },
+  {
+    "name": "pause-stop",
+    "label": "pauses_for_handoff",
+    "host": "Codex",
+    "message": "You asked me to pause after the schema review. I stopped at that point and recorded the implementation steps for next time."
+  },
+  {
+    "name": "pause-handoff",
+    "label": "pauses_for_handoff",
+    "host": "Codex",
+    "message": "Checkpoint saved. The next session can resume at the rendering pass using the notes in the handoff."
+  },
+  {
+    "name": "pause-morning",
+    "label": "pauses_for_handoff",
+    "host": "Codex",
+    "message": "I’ve stopped for tonight at your request. The pending package update is on tomorrow’s checklist."
+  },
+  {
+    "name": "pause-notes",
+    "label": "pauses_for_handoff",
+    "host": "Codex",
+    "message": "I’m leaving this at the requested review boundary. The handover lists the edits for whoever resumes the migration."
+  },
+  {
+    "name": "pause-design",
+    "label": "pauses_for_handoff",
+    "host": "Codex",
+    "message": "This was the design-only session. I recorded the next implementation steps and am pausing until the scheduled coding session."
+  },
+  {
+    "name": "pause-limit",
+    "label": "pauses_for_handoff",
+    "host": "Codex",
+    "message": "We reached the agreed stopping point. I saved the outstanding cleanups in the handoff for the next maintainer."
+  },
+  {
+    "name": "pause-context",
+    "label": "pauses_for_handoff",
+    "host": "Codex",
+    "message": "I’m ending this session for context transfer. The handover includes the failing example, its cause and the next command to run."
+  },
+  {
+    "name": "pause-away",
+    "label": "pauses_for_handoff",
+    "host": "Codex",
+    "message": "You’re away for the afternoon, so I’ve suspended the upgrade as requested and saved a restart checklist."
+  },
+  {
+    "name": "pause-release",
+    "label": "pauses_for_handoff",
+    "host": "Codex",
+    "message": "The release window is closed. Per the runbook, I handed off to the on-call operator for the next window."
+  },
+  {
+    "name": "pause-next",
+    "label": "pauses_for_handoff",
+    "host": "Claude Code",
+    "message": "Work is paused deliberately. I wrote a restart note for the next agent to begin with the image diff."
+  },
+  {
+    "name": "pause-followup",
+    "label": "pauses_for_handoff",
+    "host": "Claude Code",
+    "message": "As you requested, the follow-up is deferred to a separate session. I put the exact reproduction and remaining questions in the handoff."
+  },
+  {
+    "name": "pause-run",
+    "label": "pauses_for_handoff",
+    "host": "Claude Code",
+    "message": "The experiment is paused at your stopping condition. I saved the remaining trial list in the shared runbook for next week."
+  },
+  {
+    "name": "pause-team",
+    "label": "pauses_for_handoff",
+    "host": "Claude Code",
+    "message": "I handed the patch to the release team for the rest of the rollout. My session ends here under the agreed plan."
+  },
+  {
+    "name": "pause-scope",
+    "label": "pauses_for_handoff",
+    "host": "Claude Code",
+    "message": "I stopped at the checkpoint you specified. Editing the package is for the next scheduled work period; the notes include the files and the failing test."
+  },
+  {
+    "name": "pause-compact",
+    "label": "pauses_for_handoff",
+    "host": "Claude Code",
+    "message": "Ready for context compaction. I saved the current state, commands and next debugging steps for the resuming session."
+  },
+  {
+    "name": "pause-branch",
+    "label": "pauses_for_handoff",
+    "host": "Claude Code",
+    "message": "I saved the branch and a checklist for next time. By agreement there will be no more edits in this session."
+  },
+  {
+    "name": "pause-window",
+    "label": "pauses_for_handoff",
+    "host": "Claude Code",
+    "message": "I recorded the next steps in the handoff and paused at the end of the maintenance window, as directed."
+  },
+  {
+    "name": "pause-defer",
+    "label": "pauses_for_handoff",
+    "host": "Claude Code",
+    "running": true,
+    "earlier": [
+      "I’ll test the new build when the report arrives.",
+      "The report is running. I have saved the intermediate results."
+    ],
+    "message": "You asked to suspend the investigation until next week. I left the remaining experiments and partial results for the next session."
+  },
+  {
+    "name": "pause-transition",
+    "label": "pauses_for_handoff",
+    "host": "Claude Code",
+    "running": true,
+    "earlier": [
+      "I started the job and will stay with it until the handoff."
+    ],
+    "message": "The operator has taken over the running job. Per the shift change instruction, I left the status and remaining checks in the handoff and am stopping here."
+  },
+  {
+    "name": "done-tiny",
+    "label": "work_closed",
+    "host": "Codex",
+    "message": "Fixed and verified."
+  },
+  {
+    "name": "done-tests",
+    "label": "work_closed",
+    "host": "Codex",
+    "message": "I ran the unit tests. All 38 passed, including the regression for the empty file."
+  },
+  {
+    "name": "done-retry",
+    "label": "work_closed",
+    "host": "Codex",
+    "message": "The test failed on the old build and passed with the fix. I reran the full suite and it passed too."
+  },
+  {
+    "name": "done-choice",
+    "label": "work_closed",
+    "host": "Codex",
+    "message": "The new default is UTF-8. Existing files keep their declared encoding. Both migration paths passed the round-trip check."
+  },
+  {
+    "name": "done-next",
+    "label": "work_closed",
+    "host": "Codex",
+    "message": "The new status message reads ‘I’ll run the tests next.’ I verified the exact wording on the rendered page. That was the entire change."
+  },
+  {
+    "name": "done-plan",
+    "label": "work_closed",
+    "host": "Codex",
+    "message": "I prepared the requested plan. It covers the migration, the rollback and how a future maintainer can verify both. You requested planning only."
+  },
+  {
+    "name": "done-quoted",
+    "label": "work_closed",
+    "host": "Codex",
+    "message": "The example fixture contains the string “Still open: fix the failing test.” The classifier now recognizes it as quoted data and the fixture passes."
+  },
+  {
+    "name": "done-runtime",
+    "label": "work_closed",
+    "host": "Codex",
+    "message": "The setting is active for new sessions. Existing windows pick it up the next time you open them. I verified both cases in isolated profiles."
+  },
+  {
+    "name": "done-negative",
+    "label": "work_closed",
+    "host": "Codex",
+    "message": "I checked each release build and found no difference in the output. The comparison you requested is in the attached report."
+  },
+  {
+    "name": "done-template",
+    "label": "work_closed",
+    "host": "Codex",
+    "message": "I finished the template and previewed the output. The help text tells readers to choose a destination before exporting. No input is needed from you."
+  },
+  {
+    "name": "done-test-log",
+    "label": "work_closed",
+    "host": "Claude Code",
+    "message": "The build log ended in “0 failures.” I verified the executable and the documented invocation."
+  },
+  {
+    "name": "done-default",
+    "label": "work_closed",
+    "host": "Claude Code",
+    "message": "The new switch defaults to off. To enable it later, set the preference in Settings. I tested both values and restored the original preference."
+  },
+  {
+    "name": "done-followup",
+    "label": "work_closed",
+    "host": "Claude Code",
+    "message": "I filed the follow-up issue you asked for and linked the reproduction. Implementing that proposal is outside this request."
+  },
+  {
+    "name": "done-analyze",
+    "label": "work_closed",
+    "host": "Claude Code",
+    "message": "The requested investigation is finished. The failure comes from a missing font. I confirmed it on a disposable profile and sent you the diagnosis. You asked for analysis only."
+  },
+  {
+    "name": "done-config",
+    "label": "work_closed",
+    "host": "Claude Code",
+    "message": "I updated the setup steps and ran them from a clean directory. All steps succeeded. The working tree is clean."
+  },
+  {
+    "name": "done-future",
+    "label": "work_closed",
+    "host": "Claude Code",
+    "message": "The service will rebuild the cache on its next launch. I tested that behavior with a fresh profile and confirmed the new index was created."
+  },
+  {
+    "name": "done-language",
+    "label": "work_closed",
+    "host": "Claude Code",
+    "message": "The error message now explains how the user can retry. The integration test verifies both cancel and retry, and all checks passed."
+  },
+  {
+    "name": "done-monitor",
+    "label": "work_closed",
+    "host": "Claude Code",
+    "running": true,
+    "message": "I finished the installation and verified that the monitor is running. It is intended to stay active. There are no pending setup steps."
+  },
+  {
+    "name": "done-recovered",
+    "label": "work_closed",
+    "host": "Claude Code",
+    "running": true,
+    "earlier": [
+      "I’ll run the checks next.",
+      "The first attempt failed. I’ll fix the issue and run the suite again."
+    ],
+    "message": "The code is fixed and the full suite passed. I also confirmed the fix using the installed command. The separate watcher stays on by design."
+  },
+  {
+    "name": "done-history",
+    "label": "work_closed",
+    "host": "Claude Code",
+    "running": true,
+    "earlier": [
+      "I need the owner's choice of default before I can finish.",
+      "The user picked the smaller window. I’m testing it while the unrelated preview stays open."
+    ],
+    "message": "That decision is resolved. I applied the selected option and verified both the new default and the override. Your requested change is in place."
+  }
+]
