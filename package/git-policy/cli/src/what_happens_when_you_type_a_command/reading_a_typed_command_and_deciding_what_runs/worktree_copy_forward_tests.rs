@@ -580,7 +580,9 @@ fn a_forwarded_removal_takes_the_removed_worktrees_shadow_pool_with_it() {
 /// so `prepare_target`
 ///  refuses the rung and the fallback checkout is the step that would run the filter,
 /// and the filter is a
-///  `git-lfs` on the overlay's `PATH` that never answers.
+///  `git-lfs` on the overlay's `PATH` that waits longer than the ceiling.
+/// The filter leaves evidence of entry and completion.
+/// A permission error before it starts must fail the control.
 /// The source is a subvolume root,
 /// because no rung serves a source that is not one,
 /// and the ceiling is
@@ -589,7 +591,7 @@ fn a_forwarded_removal_takes_the_removed_worktrees_shadow_pool_with_it() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// shortenCeiling(500); const began = now(); const run = runForwardedGit(...); expect(now() - began).toBeLessThan(20_000)
+/// shortenCeiling(500); runForwardedGit(...); expect(smudgeStarted()).toBe(true); expect(smudgeFinished()).toBe(false);
 /// ```
 #[cfg(target_os = "linux")]
 #[test]
@@ -630,13 +632,12 @@ fn btrfs_a_ladder_step_that_waits_on_a_filter_ends_at_its_ceiling() {
     let main: PathBuf = std::fs::canonicalize(source_root.as_path()).expect("canonical main");
     let common: PathBuf = main.join(".git");
     // A smudge filter that never answers, on the overlay's PATH, and a definition `prepare_target` refuses: the rung ends
-    // and the fallback checkout is the step that would run it. No `clean` command is configured, so the clean check does not
-    // start the filter.
+    // and the fallback checkout runs it. The separate clean command uses cat.
     let filters: PathBuf = root.join("filters");
     std::fs::create_dir_all(filters.as_path()).expect("filter directory");
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         filters.join("git-lfs").as_path(),
-        b"#!/bin/sh\nsleep 5\n",
+        b"#!/bin/sh\nprintf '%s' \"$1\" > \"$0.started\" || exit 1\nsleep 5\nprintf done > \"$0.finished\"\n",
     );
     git(main.as_path(), &["config", "filter.lfs.clean", "cat"]);
     git(
@@ -688,6 +689,16 @@ fn btrfs_a_ladder_step_that_waits_on_a_filter_ends_at_its_ceiling() {
         &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     CEILING_FOR_THIS_THREAD.with(|slot: &std::cell::Cell<Option<Duration>>| slot.set(None));
+    // A refused exec also leaves the checkout incomplete. Prove the filter
+    // entered smudge and the ceiling stopped it before the end of its wait.
+    assert_eq!(
+        std::fs::read(filters.join("git-lfs.started")).expect("Git started the smudge filter"),
+        b"smudge"
+    );
+    assert!(
+        !filters.join("git-lfs.finished").exists(),
+        "the filter returned before the step ended"
+    );
     // Ended at its ceiling, the step cannot complete the add; waiting for the filter would have.
     assert_ne!(
         run,

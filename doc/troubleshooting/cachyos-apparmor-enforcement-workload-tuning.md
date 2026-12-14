@@ -5860,3 +5860,45 @@ For a rollback compare the current hash first and preserve any later edits.
 Keep permissions needed by the active handler until delivery has been safely withdrawn.
 Restore the prior local file for the affected profile,
 reload it and verify both the label and the workload.
+
+## The Btrfs filter deadline control at 2026-12-14T01:16:45+00:00
+
+Codex checked the Git profile and the test in `package/git-policy/cli`.
+This report is unapproved.
+The pass recorded for the filter test on 2026-12-12 cannot by itself establish that the filter started.
+The old assertion also accepted a failure to execute the filter.
+
+With `CLI_GIT_TEST_ROOT` under `/mnt/encrypted/temp/agent/cli-git-btrfs-fixtures`,
+`btrfs_a_ladder_step_that_waits_on_a_filter_ends_at_its_ceiling` initially passed in 0.082 seconds.
+Git reported a bad interpreter and exit 126 for the disposable `filters/git-lfs`.
+The audit log showed an AppArmor denial of `exec` for the `git` profile.
+The requested and denied masks were both `x`,
+with the owner and the reader both UID 1000.
+A fixture under a different private directory also failed at `git init`.
+Use the dedicated Btrfs fixture root for this check.
+
+The test now requires a marker written on entry to `smudge` and rejects the marker written after the wait.
+It failed at the missing entry marker with the old profile.
+The following permanent addition to `/etc/apparmor.d/local/git` lets only the owner run the stand-in under the Git profile.
+The braces allow the fixture root itself or one run folder underneath it.
+The rule grants no execution of other fixtures.
+
+```apparmor
+owner /mnt/encrypted/temp/agent/cli-git-btrfs-fixtures/{,*/}process-[0-9]*/native-unit-[0-9]*-[0-9]*-forward-ladder-ceiling/filters/git-lfs ix,
+```
+
+Codex checked a copy of the full profile offline,
+exchanged a verified root-owned local include in place and reloaded the Git profile.
+The parser wrote the system cache and the next parse reported a cache hit.
+Git stayed in enforce mode.
+The Git step reported that it exceeded 500 ms.
+Both Btrfs tests passed in 0.594 seconds with no further audit denial for the test directory.
+Cold boot remains untested.
+
+The local file changed from SHA-256 `18b69b89afaf26590bedb40b373a57fc6e0e63cf77c827b04f5cf33b87ca840f`
+to `87f367fe5263d96a1589cb53fa1f4eb5b79eb4a1e6b3200a264419a1c4c7e9bc`.
+The private record `~/.local/state/monochromatic-dev/git-client-0.6.1-alpha.100-20261214T0034Z/` holds both copies,
+the commands and the rollback checks.
+To reverse only this change,
+check the installed hash,
+remove the fixture rule and its dated comment while preserving any other edits and repeat the Git profile reload and cache check.
