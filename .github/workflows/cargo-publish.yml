@@ -954,12 +954,19 @@ jobs:
       id-token: write
       attestations: write
     steps:
+    # The binary release needs a successful job even when the registry takes no package.
+    - name: Explain why the registry steps are idle
+      if: ${{ needs.detect.outputs.monochromatic_search_shadow_goes_to_crates_io == 'false' }}
+      run: echo "::notice::This version ships binary archives only. Skipping package registry setup."
+
     - name: Checkout
+      if: ${{ needs.detect.outputs.monochromatic_search_shadow_goes_to_crates_io == 'true' }}
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
         fetch-depth: 1
 
     - name: Install the Rust toolchain toolchain.lock.json names
+      if: ${{ needs.detect.outputs.monochromatic_search_shadow_goes_to_crates_io == 'true' }}
       uses: ./.github/actions/rust-toolchain-setup
 
     # Not cached: the cold build takes a few seconds (clap is the only sizeable dependency); a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
@@ -1292,12 +1299,19 @@ jobs:
       id-token: write
       attestations: write
     steps:
+    # The binary release needs a successful job even when the registry takes no package.
+    - name: Explain why the registry steps are idle
+      if: ${{ needs.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io == 'false' }}
+      run: echo "::notice::This version ships binary archives only. Skipping package registry setup."
+
     - name: Checkout
+      if: ${{ needs.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io == 'true' }}
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
         fetch-depth: 1
 
     - name: Install the Rust toolchain toolchain.lock.json names
+      if: ${{ needs.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io == 'true' }}
       uses: ./.github/actions/rust-toolchain-setup
 
     # Not cached: the cold build takes a few seconds (clap and serde_json are the only sizeable dependencies); a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
@@ -1631,12 +1645,19 @@ jobs:
       id-token: write
       attestations: write
     steps:
+    # The binary release needs a successful job even when the registry takes no package.
+    - name: Explain why the registry steps are idle
+      if: ${{ needs.detect.outputs.monochromatic_pnpm_shadow_goes_to_crates_io == 'false' }}
+      run: echo "::notice::This version ships binary archives only. Skipping package registry setup."
+
     - name: Checkout
+      if: ${{ needs.detect.outputs.monochromatic_pnpm_shadow_goes_to_crates_io == 'true' }}
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
         fetch-depth: 1
 
     - name: Install the Rust toolchain toolchain.lock.json names
+      if: ${{ needs.detect.outputs.monochromatic_pnpm_shadow_goes_to_crates_io == 'true' }}
       uses: ./.github/actions/rust-toolchain-setup
 
     # Not cached: the cold build takes a few seconds (clap and the ignore crate are the only sizeable dependencies); a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
@@ -2260,12 +2281,19 @@ jobs:
       id-token: write
       attestations: write
     steps:
+    # The binary release needs a successful job even when the registry takes no package.
+    - name: Explain why the registry steps are idle
+      if: ${{ needs.detect.outputs.monochromatic_git_policy_cli_goes_to_crates_io == 'false' }}
+      run: echo "::notice::This version ships binary archives only. Skipping package registry setup."
+
     - name: Checkout
+      if: ${{ needs.detect.outputs.monochromatic_git_policy_cli_goes_to_crates_io == 'true' }}
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
         fetch-depth: 1
 
     - name: Install the Rust toolchain toolchain.lock.json names
+      if: ${{ needs.detect.outputs.monochromatic_git_policy_cli_goes_to_crates_io == 'true' }}
       uses: ./.github/actions/rust-toolchain-setup
 
     # Packaging replaces the path dependency with its version requirement, so the crates.io index must already
@@ -2297,6 +2325,7 @@ jobs:
 
     # Key shape, restore-keys rule, and size budget: doc/decision/ci-caching.md
     - name: Identify the Rust toolchain for the cache key
+      if: ${{ needs.detect.outputs.monochromatic_git_policy_cli_goes_to_crates_io == 'true' }}
       id: toolchain
       run: echo "id=${ImageOS}-$(rustc --verbose --version | awk '/^commit-hash:/ { print $2 }')" >> "$GITHUB_OUTPUT"
 
@@ -2305,6 +2334,7 @@ jobs:
     # (doc/decision/ci-caching.md, the amendment of 2026-12-06). Key shape and restore-keys rule: the same
     # document.
     - name: Restore the cargo build artifacts
+      if: ${{ needs.detect.outputs.monochromatic_git_policy_cli_goes_to_crates_io == 'true' }}
       id: cache
       uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
@@ -2323,13 +2353,13 @@ jobs:
       run: cargo package --locked
 
     - name: Log cargo directory sizes
-      if: always()
+      if: ${{ always() && needs.detect.outputs.monochromatic_git_policy_cli_goes_to_crates_io == 'true' }}
       run: |
         du --summarize --human-readable package/git-policy/cli/target "$HOME/.cargo/registry" "$HOME/.cargo/git" || true
         du --max-depth=2 --human-readable package/git-policy/cli/target | sort --human-numeric-sort --reverse | head --lines=15 || true
 
     - name: Save the cargo build artifacts
-      if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
+      if: ${{ needs.detect.outputs.monochromatic_git_policy_cli_goes_to_crates_io == 'true' && github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
       uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: |
@@ -3156,12 +3186,19 @@ jobs:
       id-token: write
       attestations: write
     steps:
+    # The binary release needs a successful job even when the registry takes no package.
+    - name: Explain why the registry steps are idle
+      if: ${{ needs.detect.outputs.monochromatic_cargo_shadow_goes_to_crates_io == 'false' }}
+      run: echo "::notice::This version ships binary archives only. Skipping package registry setup."
+
     - name: Checkout
+      if: ${{ needs.detect.outputs.monochromatic_cargo_shadow_goes_to_crates_io == 'true' }}
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
         fetch-depth: 1
 
     - name: Install the Rust toolchain toolchain.lock.json names
+      if: ${{ needs.detect.outputs.monochromatic_cargo_shadow_goes_to_crates_io == 'true' }}
       uses: ./.github/actions/rust-toolchain-setup
 
     # Not cached: the cold build takes a few seconds (clap and the ignore crate are the only sizeable dependencies); a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).

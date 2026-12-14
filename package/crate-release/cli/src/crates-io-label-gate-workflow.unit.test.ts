@@ -656,6 +656,48 @@ await describe({
           },
         }),
         it({
+          name: 'Git and shadow archive releases skip the registry checkout, toolchain and caches but still report the decision',
+          fn: async () => {
+            /**
+             Each publication remains a successful dependency of the archive jobs.
+             Only its notice should run when its version stays off crates.io.
+             */
+            const wrong: string[] = [];
+            for (const job of publishJobs) {
+              /** The package whose registry decision must control every step. */
+              const crate = crateOfWorkDirectory(job);
+              if ((crate !== 'monochromatic-git-policy-cli') && (!crate.endsWith('-shadow')))
+                continue;
+              /** Use the detector's own name so a different crate's result cannot authorize this job. */
+              const decision = `needs.detect.outputs.${outputName({
+                crate,
+                field: publishStateFields.goesToCratesIo
+              })}`;
+              /** A real step keeps the release independent of how a runner treats a job with all its steps skipped. */
+              let explained = false;
+              for (const step of stepBlocks(job.lines)) {
+                /** A notice needs no checkout or toolchain. */
+                const notice = stepValue({
+                  step,
+                  key: 'run'
+                }).startsWith('echo "::notice::');
+                /** The upload steps can also depend on the branch or on a dry run. */
+                const condition = stepValue({
+                  step,
+                  key: 'if'
+                });
+                if (!condition.includes(`${decision} == '${notice ? 'false' : 'true'}'`))
+                  wrong.push(`${job.id}: ${step[0] ?? ''}`);
+                if (notice)
+                  explained = true;
+              }
+              if (!explained)
+                wrong.push(`${job.id}: missing notice`);
+            }
+            expect(wrong).toEqual([]);
+          },
+        }),
+        it({
           name: 'waits for another crate\'s publish chain through that crate\'s detection, never through whether it publishes',
           fn: async () => {
             /**

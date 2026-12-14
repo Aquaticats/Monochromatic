@@ -109,6 +109,16 @@ and both matter to whoever waits for it:
   a skipped job is no failure,
   and a run is a pass only when the run itself concluded with success.
 
+For the Git wrapper and the Cargo,
+mpm,
+pnpm and search shadows,
+a version that stays off crates.io needs only a notice in its registry job.
+It skips the checkout,
+Rust installation and any package cache work in that job.
+The job itself must succeed because the archive jobs depend on it.
+The binary builds still check out the source and install Rust.
+Their checksums and attestations follow the same rules for every label.
+
 An alpha release leaves part of that out,
 in both workflows,
 because it is never published to crates.io
