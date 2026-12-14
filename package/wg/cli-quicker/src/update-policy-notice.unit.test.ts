@@ -419,7 +419,7 @@ await describe({
         /**
          Rust source that reports the socket-marking policy.
          */
-        const rust = await readFile(join(COMPANION_SOURCE_DIRECTORY, 'application_watch.rs',), 'utf8',);
+        const rust = await readFile(join(COMPANION_SOURCE_DIRECTORY, 'watcher_sentinel.rs',), 'utf8',);
         expect(rust,).toContain(`POLICY NOT IN FORCE: ${POLICY_SOCKET_MARKING}`,);
       },
     },),

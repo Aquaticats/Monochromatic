@@ -311,11 +311,14 @@ fn collect_mise_files(
     for entry in entries.flatten() {
         let path = entry.path();
         let name = entry.file_name();
-        if path.is_dir() {
+        // A package's uses/ links can point to modules that link back to it.
+        // Inspect the entry itself so the scan never follows a directory link.
+        let kind = entry.file_type().expect("read the package entry type");
+        if kind.is_dir() {
             if name != "node_modules" && name != "target" && name != "dist" && name != ".git" {
                 collect_mise_files(&path, found);
             }
-        } else if name == "mise.toml" {
+        } else if kind.is_file() && name == "mise.toml" {
             found.push(path);
         }
     }
