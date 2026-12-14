@@ -21,14 +21,17 @@
 /// import { Absence, WhyNotConfirmed } from '../../lean_mounts.ts'
 /// ```
 use super::Pins;
+/// Read the typed mount observation that kept the pin.
 use crate::lean_mounts::{
     Absence,
     WhyNotConfirmed,
 };
+/// Sort the report by folder and start with the empty pin set.
 use std::collections::{
     BTreeMap,
     HashSet,
 };
+/// Own the path even after the reader leaves the folder.
 use std::path::PathBuf;
 
 /// What:
@@ -60,6 +63,7 @@ pub(in crate::lean_rustup_toolchains) struct PinScan {
     blocked: BTreeMap<(PathBuf, &'static str), usize>,
 }
 
+/// Keep one set of observations for all pin sources checked in this pass.
 impl PinScan {
     /// What:
     /// Each pass starts with no pin and no unreadable folder.
@@ -127,9 +131,9 @@ impl PinScan {
         }
         if self.blocked.len() > ROW_LIMIT {
             let more: usize = self.blocked.len() - ROW_LIMIT;
-            let folders: &str = if more == 1 { "folder" } else { "folders" };
+            let entries: &str = if more == 1 { "entry" } else { "entries" };
             lines.push(format!(
-                "  pin checks also blocked at {more} more {folders}"
+                "  {more} more folder {entries} omitted"
             ));
         }
         return (self.result, lines);
@@ -151,7 +155,7 @@ fn cause(why: WhyNotConfirmed) -> &'static str {
         WhyNotConfirmed::ARegisterNamesIt => "declared mount",
         WhyNotConfirmed::APassSawItMounted => "remembered mount",
         WhyNotConfirmed::AFileSystemLeftSinceThePassStarted => "mount lost during this pass at",
-        WhyNotConfirmed::AnAutomountPointNothingIsMountedOver => "inactive automount at",
+        WhyNotConfirmed::AnAutomountPointNothingIsMountedOver => "automount without a mounted filesystem at",
         WhyNotConfirmed::TheFolderHoldsNothing => "empty folder",
         WhyNotConfirmed::ALinkLeadsNowhere => "unresolved link at",
         WhyNotConfirmed::TheFolderIsNotThere => "unconfirmed folder",

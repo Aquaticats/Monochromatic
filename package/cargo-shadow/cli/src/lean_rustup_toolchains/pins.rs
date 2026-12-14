@@ -177,6 +177,7 @@ mod pin_sources;
 /// import { PinScan } from './pins/pin_scan.ts'
 /// ```
 mod pin_scan;
+/// Share the scanner with the pin readers and their private tests.
 pub(super) use self::pin_scan::PinScan;
 /// Imports the three walks the pin set is built with,
 /// and the reading of rustup's own settings files.
