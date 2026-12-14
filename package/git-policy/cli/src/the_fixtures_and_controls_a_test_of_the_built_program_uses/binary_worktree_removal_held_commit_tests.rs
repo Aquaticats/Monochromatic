@@ -1728,6 +1728,49 @@ fn a_forced_removal_stops_when_no_reference_can_hold_the_held_commit() {
 }
 
 /// What:
+///  Merge a branch whose worktree has no matching creation record beside its Git registration.
+/// Why:
+///  A real ZFS add finishes before the ordinary record writer.
+///  Its binding can still exist when this record is absent.
+///  The command must say which evidence it lacks and leave the files for the owner.
+#[test]
+fn a_merge_with_no_creation_marker_keeps_the_linked_worktree_and_names_the_missing_proof() {
+    let scene: HeldScene = a_held_commit_a_merge_lands("binary-landed-without-marker");
+
+    // What: drop just the creation marker in this fixture's registration.
+    // Why: leaving the registration and the files intact isolates the decision the merge has to explain.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // unlink(join(repo, ".git", LINKED_REGISTRATION, ADDED_RECORD_NAME))
+    // ```
+    let marker: PathBuf = scene.repo.join(".git").join(LINKED_REGISTRATION).join(
+        git_policy_cli::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::ADDED_RECORD_NAME,
+    );
+    std::fs::remove_file(marker).expect("the fixture's creation marker");
+    let ran: Observed = the_landing_merge(&scene);
+    let said: String = stderr_of(&ran);
+    assert_eq!(ran.code, Some(0), "{said}");
+    let line: String =
+        the_line_the_merge_kept_it_with(&said).expect("the notice of a kept worktree");
+    assert!(
+        line.contains("could not verify its creation record"),
+        "{line}"
+    );
+    assert!(line.contains("worktree registration"), "{line}");
+    assert!(line.contains("may be yours"), "{line}");
+    assert!(line.contains("git worktree remove --"), "{line}");
+    assert!(
+        line.contains(scene.linked.to_string_lossy().as_ref()),
+        "{line}"
+    );
+    assert!(!line.contains("nothing records"), "{line}");
+    assert!(scene.repo.join(LANDED).is_file());
+    assert!(scene.linked.join(LANDED).is_file());
+    remove(&scene.fixture);
+}
+
+/// What:
 ///  A merge that lands the branch of a worktree holding a commit behind a reference lock keeps that commit
 ///  on a reference of this repository before the automatic removal deletes the worktree,
 ///  and the person reads where it is before reading that the worktree went.
