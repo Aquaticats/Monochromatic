@@ -89,7 +89,7 @@ pub use self::find_in_path::{
 };
 
 /// The suffix of the record that the toolchain writes beside a launcher (`chromapm`,
-/// `package/mpm-shadow/cli/README.md`,
+/// `package/chromapm/cli/README.md`,
 /// section "The launcher").
 pub const LAUNCH_RECORD_SUFFIX: &str = ".launch";
 

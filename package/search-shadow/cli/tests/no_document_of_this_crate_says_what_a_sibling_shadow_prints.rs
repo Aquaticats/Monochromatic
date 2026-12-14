@@ -17,7 +17,7 @@
 //! Each of the other three shadows says what its own refused start prints in its own README:
 //! `package/pnpm-shadow/cli/README.md`,
 //! `package/cargo-shadow/cli/README.md`,
-//! `package/mpm-shadow/cli/README.md`.
+//! `package/chromapm/cli/README.md`.
 //! What this reading covers,
 //! and what it does not:
 //! `README.md`,
@@ -72,9 +72,9 @@ use std::path::PathBuf;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const OTHER_SHADOWS = ['cargo-shadow', 'mpm-shadow', 'pnpm-shadow']
+/// const OTHER_SHADOWS = ['cargo-shadow', 'pnpm-shadow']
 /// ```
-const OTHER_SHADOWS: &[&str] = &["cargo-shadow", "mpm-shadow", "pnpm-shadow"];
+const OTHER_SHADOWS: &[&str] = &["cargo-shadow", "pnpm-shadow"];
 
 /// What:
 /// `const THE_WORDS_THAT_SAY_WHAT_A_PROGRAM_PRINTS: &[&str]` holds the words that,
@@ -88,7 +88,7 @@ const OTHER_SHADOWS: &[&str] = &["cargo-shadow", "mpm-shadow", "pnpm-shadow"];
 /// "of" or in a path is a sentence about where a file lives or who wrote it,
 /// and those mentions are not this round's.
 /// `write` and `name` are not on the list:
-/// the identity copies say "the shape `mpm-shadow` writes" and "`pnpm-shadow` names nothing",
+/// the identity copies say "the shape `chromapm` writes" and "`pnpm-shadow` names nothing",
 /// which are about a record and a path,
 /// not about what a shadow prints.
 ///
@@ -603,7 +603,7 @@ const THE_DATED_READS: &[&str] = &[
 /// A finding is asked about the word right after a sibling's name,
 /// and punctuation,
 /// a closing backtick and line breaks stand between the two:
-/// "`` `mpm-shadow` print ``" and "`` `mpm-shadow`'s ``" both have to be read by what follows the name.
+/// "`` `cargo-shadow` print ``" and "`` `cargo-shadow`'s ``" both have to be read by what follows the name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

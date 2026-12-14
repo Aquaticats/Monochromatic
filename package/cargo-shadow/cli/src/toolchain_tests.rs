@@ -123,13 +123,10 @@ fn the_repository_pin_wins_over_an_inherited_toolchain_and_says_so() {
 /// Why:
 /// The lean pass keeps every toolchain a pin file names and retires the rest,
 /// so a file this pass read under a second name would keep a toolchain on the strength of a file no install made,
-/// and one nobody writes is the shape of a leftover from an earlier layout.
-/// The name here is one the tool does not write,
-/// which is what the control needs,
-/// and it is the name the layout before this one used.
+/// even if its contents would otherwise be valid.
 #[test]
 fn a_lock_under_a_name_nothing_writes_pins_nothing() {
-    const A_NAME_NOTHING_WRITES: &str = "toolchain.lock.json";
+    const A_NAME_NOTHING_WRITES: &str = "other.lock.json";
     let root = scratch();
     std::fs::write(
         root.path().join(A_NAME_NOTHING_WRITES),

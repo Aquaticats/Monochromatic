@@ -7,7 +7,7 @@
  and the post-split checks run of 2026-12-10 answered every reading of it with `spawn monochromatic-lint ENOENT`.
 
  The three readings below hold the three halves of the fix: the release, its archive and that archive's digest come from
- `toolchain.lock.json` and never from a version typed here (`AGENTS.md` rule `OLR`), the preparation unpacks the release
+ `chromapm.lock.json` and never from a version typed here (`AGENTS.md` rule `OLR`), the preparation unpacks the release
  from that archive and links the program on the machine, and the directory the link stands in is one both of the gate's
  scripts hand the checks.
 
@@ -113,13 +113,13 @@ await describe({
          */
         const row = lock.tools['cargo:monochromatic-lint'];
         if (row === undefined)
-          throw new Error('toolchain.lock.json names no row for the repository linter',);
+          throw new Error('chromapm.lock.json names no row for the repository linter',);
         /**
          The archive row a `c3-16-flex` machine installs.
          */
         const artifact = row.artifacts['linux-x64'];
         if (artifact === undefined)
-          throw new Error('toolchain.lock.json names no linux-x64 archive for the repository linter',);
+          throw new Error('chromapm.lock.json names no linux-x64 archive for the repository linter',);
         /**
          What a real call reads.
          */

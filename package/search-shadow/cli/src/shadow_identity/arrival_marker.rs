@@ -34,21 +34,17 @@
 //! and one that cuts the tail at its last ` tool=`,
 //! and then at its last ` hop=`.
 //! Only the first kind is covered.
-//! The by-name reader is this release (`cargo-shadow` `0.1.5-alpha.28`) and `mpm-shadow` `0.2.7-alpha.31`.
-//! The tail-cutting reader is what the other three installed tools answer with:
-//! `mpm-shadow` `0.2.7-alpha.30`,
-//! `pnpm-shadow` `0.1.3-alpha.3` and `search-shadow` `0.2.3-alpha.3`,
-//! each of which cuts ` tool=` and ` hop=` from the end of the marker.
-//! For those three,
+//! The Cargo, pnpm and search shadows read fields by name.
+//! Older readers split the marker at the trailing tool name and hop count.
+//! For those readers,
 //! a field written after `tool=` becomes part of the tool's name
 //! (so the same-tool stop never fires there and only the hop cap of eight ends a chain),
 //! and a field written between the two makes the count unreadable
 //! (so a start under them stops as one an older release made).
 //! Nothing writes a third field today,
 //! which is why nothing misreads now.
-//! When `pnpm-shadow` and `search-shadow` release a by-name reader,
-//! this passage names their first such release too,
-//! and the three tail-cutting releases age out of the installed set.
+//! The historical tail-cutting readers are outside the current compatibility contract.
+//! and the releases that cut the tail age out of the installed set.
 //! A later field keeps every release that reads by name working when it holds to four things:
 //! it is written as one word of the shape ` name=value`,
 //! after every field that release already wrote,
@@ -101,7 +97,7 @@ pub const ARRIVAL_EXIT_CODE: i32 = 2;
 /// as the real `grep`",
 /// so the real tool was never started and no marker naming the real tool exists in that run;
 /// the count of two is read from that line and not from a marker,
-/// and the release that ran it predates the marker field that counts starts (`package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// and the release that ran it predates the marker field that counts starts (`package/chromapm/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
 /// the section "The longest honest chain,
 /// two starts").
 /// Since merge `6d274caacf` the count survives a hand-off through a child,
@@ -137,7 +133,7 @@ pub const MAX_ARRIVAL_HOPS: u32 = 8;
 /// so the figure `MAX_ARRIVAL_HOPS` is judged against has to be of that quantity and not of a rename chain;
 /// the runs,
 /// the tasks and the depths are in
-/// `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// `package/chromapm/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
 /// the section "The nesting this repository's tasks make,
 /// one shadow start".
 /// A control holds the shipped bound above eight times this,
@@ -157,7 +153,7 @@ pub const THE_DEEPEST_NESTING_MEASURED: u32 = 1;
 /// and the figure is what one run printed rather than a reading of the code:
 /// the run,
 /// and the line its count is read from,
-/// are in `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// are in `package/chromapm/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
 /// and that line is a refusal and not a marker naming the real tool.
 /// A control holds the shipped bound above four times this,
 /// so a bound that shrank toward a real chain would fail the suite rather than only the sentence beside it.

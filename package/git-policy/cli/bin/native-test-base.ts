@@ -5,7 +5,7 @@
  tarballs an offline `file-enforcer check` resolves against; the end-to-end base
  (`e2e/concurrent-commits.Containerfile`) adds Node and Git. Every tool is a current pacman package, with no pin (owner
  decisions of 2026-11-04, recorded in both Containerfiles), except the Rust toolchain: pacman has no dated nightly, so
- the gate's base installs the name `toolchain.lock.json` records, read here by the lock's own reader and passed as the
+ the gate's base installs the name `chromapm.lock.json` records, read here by the lock's own reader and passed as the
  build argument `RUST_TOOLCHAIN` (owner decision of 2026-11-15: "Everything nightly").
 
  The gate image builds without network from a content-addressed base, but the repository's container base rule
@@ -529,7 +529,7 @@ async function lockedRustToolchain(): Promise<string> {
   catch (error) {
     if (!(error instanceof LockedRustToolchainError))
       throw error;
-    throw new NativeVerificationError(`The gate's base image installs the Rust toolchain toolchain.lock.json records rather than the distribution's, and no lock was usable: ${error.message}. Run this from inside the repository that holds the lock.`,);
+    throw new NativeVerificationError(`The gate's base image installs the Rust toolchain chromapm.lock.json records rather than the distribution's, and no lock was usable: ${error.message}. Run this from inside the repository that holds the lock.`,);
   }
 }
 

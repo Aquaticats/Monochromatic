@@ -25,7 +25,7 @@ use std::path::{
 /// Imports the reader for the identity section.
 use super::elf_section::identity_of_open_file;
 
-/// The suffix of the record the toolchain writes beside a launcher (`package/mpm-shadow/cli/README.md`,
+/// The suffix of the record the toolchain writes beside a launcher (`package/chromapm/cli/README.md`,
 /// section "The launcher").
 pub const LAUNCH_RECORD_SUFFIX: &str = ".launch";
 

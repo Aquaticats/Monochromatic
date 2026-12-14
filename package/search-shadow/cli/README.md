@@ -454,7 +454,6 @@ so the rule has three parts that do not depend on either:
 
 - Identity.
   Every shadow program (`cargo-shadow`,
-  `mpm-shadow`,
   `pnpm-shadow` and this one) carries the same text in an ELF section of its own,
   `.monochromatic_shadow_identity`:
   `MONOCHROMATIC-SHADOW-IDENTITY/1 <crate> <version>`.
@@ -1026,7 +1025,7 @@ so both are gone.
 Each shadow of this repository says what it prints in its own README:
 `package/pnpm-shadow/cli/README.md`,
 `package/cargo-shadow/cli/README.md`,
-`package/mpm-shadow/cli/README.md`.
+`package/chromapm/cli/README.md`.
 A control reads this page,
 every file under `src/` and `tests/` with its own file excepted,
 and every Markdown page under `doc/` but the dated second-pass reads,

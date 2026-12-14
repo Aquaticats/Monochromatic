@@ -2328,7 +2328,7 @@ const CURRENT_LINK_NAME: &str = "current";
 ///     so a program sits at `<tool folder>/<version>/unpacked/search-shadow`.
 /// Why:
 ///     The real install's folder carries the version in its name
-///     (`package/mpm-shadow/cli/src/toolchain/install_archive.rs`,
+///     (`package/chromapm/cli/src/toolchain/install_archive.rs`,
 ///     `link_stable_programs`);
 ///     this name carries a fixed word instead,
 ///     because nothing `link` does reads it,
@@ -2415,7 +2415,7 @@ fn install_one_version(
 ///     naming `version`.
 /// Why:
 ///     This is the step the toolchain's install makes after it unpacks an archive
-///     (`package/mpm-shadow/cli/src/toolchain/published_archive.rs`,
+///     (`package/chromapm/cli/src/toolchain/published_archive.rs`,
 ///     `point_current_at_newest_archive`),
 ///     and the reason `current/search-shadow` names a program.
 ///
@@ -2440,7 +2440,7 @@ fn point_current_at(
 ///     `fn remove_one_version(tool_directory: &Path, version: &str)` deletes a version folder whole.
 /// Why:
 ///     This is what an upgrade does to the folder an older release's links named
-///     (`package/mpm-shadow/cli/src/toolchain/published_archive.rs`,
+///     (`package/chromapm/cli/src/toolchain/published_archive.rs`,
 ///     `remove_older_archives`),
 ///     and it is the state the repair has to mend.
 ///
@@ -2462,7 +2462,7 @@ fn remove_one_version(
 ///     with a PATH holding only this fixture.
 /// Why:
 ///     This is the command `.config`'s plan runs after an install
-///     (`toolchain.plan.jsonc`,
+///     (`chromapm.plan.jsonc`,
 ///     the `cargo:monochromatic-search-shadow` row),
 ///     and it runs the program through the one name of it that survives.
 ///
@@ -2594,7 +2594,7 @@ fn a_link_written_in_a_version_folder_resolves_after_an_upgrade_removes_it() {
     let link: PathBuf = fixture.link_directory.join("rg");
 
     // What:     The upgrade: the newer version is unpacked, `current` moves to it, and the older folder goes.
-    // Why:      This is the order `.mpm-shadow` installs and removes in, and it is what the link has to survive.
+    // Why:      This is the order `.chromapm` installs and removes in, and it is what the link has to survive.
     let newer_program: PathBuf = install_one_version(&fixture.tool_directory, NEWER_VERSION);
     point_current_at(&fixture.tool_directory, NEWER_VERSION);
     remove_one_version(&fixture.tool_directory, OLDER_VERSION);

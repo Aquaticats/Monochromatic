@@ -297,7 +297,7 @@ fn a_refused_uninstall_says_the_route_was_refused_and_never_that_the_toolchain_w
 #[test]
 fn only_dated_nightlies_are_candidates() {
     // What: every name of this crate's copy of the list of names lean retires and names it leaves alone.
-    // Why: `package/mpm-shadow/cli` refuses to uninstall a name this function accepts and removes every other
+    // Why: `package/chromapm/cli` refuses to uninstall a name this function accepts and removes every other
     //  rustup toolchain with its row, so the two commands have to answer the same way about every name here.
     //  A copy of this file sits beside that crate's predicate, and a control there reads both copies and fails
     //  when either changes alone.
@@ -2141,35 +2141,11 @@ const NAMED_BY_THE_RECORD: &str = "nightly-2026-11-83";
 /// so a control can show it is retired once nothing may keep it.
 const PINNED_BY_NOTHING: &str = "nightly-2026-11-85";
 
-/// What:
-/// `const A_NAME_NOTHING_WRITES: &str = "toolchain.lock.json";` is the lock's name in the layout before this one,
-/// which no install writes now.
-/// `&str` is a borrowed text slice;
-/// a constant lives for the whole program,
-/// so the borrowed form is enough.
-/// Why:
-/// The controls below plant a file under it to prove the pass reads the one name and no second one,
-/// so the name has to be a name nothing writes today and a name an earlier layout really used.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const A_NAME_NOTHING_WRITES = 'toolchain.lock.json';
-/// ```
-const A_NAME_NOTHING_WRITES: &str = "toolchain.lock.json";
+/// An unrelated JSON file that must not pin a compiler.
+const A_NAME_NOTHING_WRITES: &str = "other.lock.json";
 
-/// What:
-/// `const A_RECORD_NAME_NOTHING_WRITES: &str = "toolchain.env.json";` is the environment record's name in that same earlier
-/// layout,
-/// which no install writes now.
-/// Why:
-/// The record's own control plants one to prove the pass reads the one name,
-/// and the name has to be one nothing writes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const A_RECORD_NAME_NOTHING_WRITES = 'toolchain.env.json';
-/// ```
-const A_RECORD_NAME_NOTHING_WRITES: &str = "toolchain.env.json";
+/// An unrelated cache file that must not pin a compiler.
+const A_RECORD_NAME_NOTHING_WRITES: &str = "other.env.json";
 
 /// What:
 /// `fn lock_text_naming(nightly: &str) -> String` is the text of a toolchain lock that pins one nightly.
@@ -2232,7 +2208,7 @@ fn a_nightly_a_checkouts_environment_record_names_is_kept() {
 /// What:
 /// `a_record_under_a_name_nothing_writes_keeps_no_nightly` is the control that the record has one name.
 /// Why:
-/// A leftover record of an earlier layout is not a pin,
+/// A record with a different file name is not a pin,
 /// and the `.cache` folder holds records of other tools beside this one,
 /// so reading a second name would keep a toolchain on the strength of a file no install of this tool made.
 #[test]

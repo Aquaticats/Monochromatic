@@ -160,8 +160,8 @@ const CAUSE_PREFIX: &str = "pnpm-shadow: could not start ";
 /// What:
 /// `const REMEDY_PREFIX: &str = "pnpm-shadow: what to do: ";` is the second part's beginning.
 /// Why:
-/// It is the shape `mpm-shadow` prints for the same event
-/// (`package/mpm-shadow/cli/src/toolchain/launcher/starting_it.rs`).
+/// It is the shape `chromapm` prints for the same event
+/// (`package/chromapm/cli/src/toolchain/launcher/starting_it.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

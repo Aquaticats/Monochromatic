@@ -232,7 +232,7 @@ impl RefusedStart {
     /// which is the status the last part explains.
     /// The parts are answered apart rather than as one text with line breaks in it,
     /// because only the caller that prints knows which line ends are the notice's own
-    /// (`package/mpm-shadow/cli/src/notices.rs`,
+    /// (`package/chromapm/cli/src/notices.rs`,
     /// `say_lines`).
     ///
     /// In TS you'd write (pseudocode):
@@ -609,7 +609,7 @@ pub fn exit_status_part(tool: &str) -> String {
 /// printed as it is,
 /// that break would end the part's line,
 /// and the rest of the path would read as a line of its own
-/// (`package/mpm-shadow/cli/src/notices.rs`,
+/// (`package/chromapm/cli/src/notices.rs`,
 /// `say_lines`).
 /// Only those two characters are spelled:
 /// they are the ones that end or repaint a line,
