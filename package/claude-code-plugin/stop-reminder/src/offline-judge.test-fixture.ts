@@ -48,6 +48,9 @@ globalThis.fetch = async function answer(
     || (payload === null)
     || (!('model' in payload))
     || (payload.model !== 'typesafe/jev')
+    || (!('questions' in payload))
+    || (!Array.isArray(payload.questions,))
+    || (payload.questions.map(q => q.name,).join(',',) !== 'situation,ownership')
     || body.includes('offline-only',))
     throw new TypeError('Unexpected gateway request',);
   if (choice === 'offline')
@@ -65,6 +68,6 @@ globalThis.fetch = async function answer(
           probability: Number(value === choice,),
         };
       },),
-    },],
+    }, { type: 'refusal', name: 'ownership', },],
   },);
 };
