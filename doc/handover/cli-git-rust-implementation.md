@@ -1,5 +1,17 @@
 # cli-git implementation handover
 
+## Workstation policy from 2026-12-14
+
+Use local resources first.
+External resources cover only work that cannot run locally or the portion beyond local capacity.
+Use `beam` on spot capacity only for external compute.
+Do not start OVH workers or on-demand capacity.
+
+The installed manager is `chromapm`.
+Use `chromapm.plan.jsonc` and `chromapm.lock.json` in this worktree.
+For current deployment details read the handover on `main`.
+The older commands and measurements in this copy describe their original revisions.
+
 This page holds only the open work of the Git wrapper effort (`package/git-policy/cli`) and its current
 state.
 Nothing on it is approved or final:
