@@ -18,24 +18,33 @@ import { LUNA_KEY_ENV, } from './luna-situation.ts';
 /** Same bound as pi-plugin/agent-settled-notification, where a measured desktop delivery reached 3,060 ms. */
 const DELIVERY_TIMEOUT_MS = 6_000;
 
+/** Only the current user can read or change their notification receipts. */
+const PRIVATE_FILE = 0o600;
+
+/** Node's callback overload returns a ChildProcess. Keep the adapter's return type explicit. */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+
 /** Run without a shell and capture both output streams away from the hook protocol. */
-const execute = promisify(execFile,);
+const execute = promisifyExecFile(execFile,);
 
 /** Only a successful send leaves a nonempty receipt. An interrupted process may leave an empty reservation. */
 async function claimReceipt(path: string,): Promise<boolean> {
   try {
-    await using file = await open(path, 'wx', 0o600,);
+    /** An exclusive creation keeps overlapping stops from duplicating a notification. */
+    await using reservation = await open(path, 'wx', PRIVATE_FILE,);
     return true;
   }
   catch (error) {
     if (!(Error.isError(error,) && ('code' in error) && (error.code === 'EEXIST')))
       throw error;
+    /** A completed delivery has content. A recent empty file is still owned by another invocation. */
     const { size, mtimeMs, } = await stat(path,);
     if ((size !== 0) || ((Date.now() - mtimeMs) <= DELIVERY_TIMEOUT_MS))
       return false;
     // A killed sender cannot clear its own reservation. Reclaim it under the same exclusive-create rule.
     await unlink(path,);
-    await using file = await open(path, 'wx', 0o600,);
+    /** Exclusive creation still decides if another invocation has already recovered the session. */
+    await using reservation = await open(path, 'wx', PRIVATE_FILE,);
     return true;
   }
 }
@@ -52,9 +61,13 @@ export async function notifyMissingKey({
   readonly logPath: string;
   readonly env: NodeJS.ProcessEnv;
 },): Promise<void> {
+  /** Delivery errors are diagnostics for the hook log, never its decision. */
   const l = tagged({ tag: notifyMissingKey.name, },);
+  /** Storing receipts by the verdict log keeps a disposable session fully isolated. */
   const directory = join(dirname(logPath,), 'missing-key-notices',);
+  /** Paths never incorporate a session identifier supplied by either host. */
   const hash = createHash('sha256',).update(JSON.stringify([host, sessionId,],),).digest('hex',);
+  /** One private file for the session, independent of log rotation. */
   const path = join(directory, hash,);
   try {
     await mkdir(directory, { recursive: true, mode: 0o700, },);
@@ -72,6 +85,7 @@ export async function notifyMissingKey({
         timeout: DELIVERY_TIMEOUT_MS,
         killSignal: 'SIGKILL',
       },);
+      /** Persist delivery only after a successful process exit. */
       await using receipt = await open(path, 'r+',);
       await receipt.writeFile('sent',);
       l.debug('Desktop accepted the missing-key notice',);

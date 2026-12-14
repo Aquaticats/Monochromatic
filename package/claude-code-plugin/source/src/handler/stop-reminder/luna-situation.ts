@@ -8,7 +8,7 @@
  agent that announces its own next step, and an agent that asks the user for
  input in prose all read differently and need different responses.
 
- One question carries all five situations, so a single request yields a
+ One question carries all situations, so a single request yields a
  probability for each and the caller decides the action from the table in
  `situation-action.ts`. The sender takes `fetch` as a parameter so tests never
  reach the network.
@@ -186,8 +186,8 @@ const QUESTION_INSTRUCTIONS = [
 /**
  Luna could not produce a usable verdict.
 
- Callers treat every subclass the same way, by falling back and saying so,
- which is why the hierarchy exists only to keep the cause legible in logs.
+ All failures fall back to evidence about pending tasks. Missing keys are reported to the
+ desktop once per session. A failed request keeps the normal inline warning.
  */
 class LunaUnavailableError extends Error {
   /**
