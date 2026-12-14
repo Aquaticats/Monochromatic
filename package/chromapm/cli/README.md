@@ -63,7 +63,8 @@ which records `ldd --version` in `docker.io/library/ubuntu:24.04` printing glibc
 
 On Alpine and other musl systems,
 use the static `musl` archives for `linux-x64-musl` and `linux-arm64-musl`.
-The first release with both static archives is `0.2.7-alpha.47`.
+The first release with both static archives is `0.3.0-alpha.2` under the `monochromatic-chromapm` name.
+The previous package line gained both static archives in `0.2.7-alpha.47`.
 Older versions ship GNU archives only.
 If your lock selects one of those versions,
 run `chromapm update chromapm` before installing.
