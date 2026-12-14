@@ -253,3 +253,21 @@ pub(crate) fn base_lockfile_texts(
 #[cfg(test)]
 #[path = "git_base_lockfiles_tests.rs"]
 mod git_base_lockfiles_tests;
+
+/// What:
+///     `#[cfg(test)] #[path = "git_base_lockfiles_absent_roots_tests.rs"] mod
+///     git_base_lockfiles_absent_roots_tests;` declares the controls of a group whose crate roots the base
+///     commit does not hold:
+///     every one of them is an absence,
+///     and the whole group costs one Git process.
+/// Why:
+///     The absence of a lockfile at the base is the state a crate added since the base is in,
+///     and it is the only answer the group could not prove without a read per root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // git-base-lockfiles-absent-roots.unit.test.ts, beside the group reader
+/// ```
+#[cfg(test)]
+#[path = "git_base_lockfiles_absent_roots_tests.rs"]
+mod git_base_lockfiles_absent_roots_tests;
