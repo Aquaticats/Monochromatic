@@ -157,7 +157,7 @@ fn write_record(
 ///  naming this wrapper's tool.
 /// Why:
 ///  The wrapper recognises a launcher of itself by this record
-///  (`package/mpm-shadow/cli/src/toolchain/launcher.rs`,
+///  (`package/chromapm/cli/src/toolchain/launcher.rs`,
 /// `render_record`).
 ///
 /// In TS you'd write (pseudocode):
@@ -171,7 +171,7 @@ fn write_launch_record(
     let mut record_name: OsString = launcher.as_os_str().to_os_string();
     record_name.push(".launch");
     let record: String = format!(
-        "{{\"toolId\":\"cargo:monochromatic-git-policy-cli\",\"lockFile\":\"/nonexistent/toolchain.lock.json\",\"real\":\"{}\",\"scope\":\"repo\"}}",
+        "{{\"toolId\":\"cargo:monochromatic-git-policy-cli\",\"lockFile\":\"/nonexistent/chromapm.lock.json\",\"real\":\"{}\",\"scope\":\"repo\"}}",
         real.display()
     );
     std::fs::write(PathBuf::from(record_name), record).expect("launcher record");

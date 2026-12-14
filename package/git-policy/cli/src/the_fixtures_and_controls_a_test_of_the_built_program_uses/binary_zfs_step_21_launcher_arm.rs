@@ -6,7 +6,7 @@
 //!  The plan asks to check "mise and launcher repair"
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 21),
-//!  and the guest recipe carries no `mpm-shadow`,
+//!  and the guest recipe carries no `chromapm`,
 //!  so the program the repair starts is a stand-in that records its arguments,
 //!  prints the summary line a real install prints and writes the record an
 //!  install writes.
@@ -16,15 +16,15 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! theLauncherState(fixture); const added = fixture.add('launcher-0'); theTimeOf(added.said, 'mpm-shadow rebuilt');
+//! theLauncherState(fixture); const added = fixture.add('launcher-0'); theTimeOf(added.said, 'chromapm rebuilt');
 //! ```
 
 #![cfg(target_os = "linux")]
 
 use super::zfs_step_21_dependency_fixtures::{
+    CHROMAPM_START_LOG,
     ELSEWHERE,
     LAUNCHER,
-    MPM_START_LOG,
     the_launcher_state,
 };
 use super::zfs_step_21_guest_fixture::{
@@ -74,7 +74,7 @@ fn launcher_in_a_control_folder(
     std::fs::write(
         launchers.join(format!("{LAUNCHER}.launch")),
         format!(
-            "{{\"toolId\":\"step21:own\",\"lockFile\":\"{ELSEWHERE}/toolchain.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}}\n"
+            "{{\"toolId\":\"step21:own\",\"lockFile\":\"{ELSEWHERE}/chromapm.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}}\n"
         )
         .as_bytes(),
     )
@@ -83,7 +83,7 @@ fn launcher_in_a_control_folder(
         .root()
         .join(".cache")
         .join("toolchain-bin")
-        .join("mpm-shadow");
+        .join("chromapm");
     let started: Instant = Instant::now();
     let mut command: std::process::Command = std::process::Command::new(stand_in);
     command
@@ -105,7 +105,7 @@ fn launcher_in_a_control_folder(
 /// What:
 ///  Add a worktree whose launcher record names another checkout's lock,
 ///  and read what the repair did:
-///  the time it credited `mpm-shadow`,
+///  the time it credited `chromapm`,
 ///  the arguments and the root the stand-in was given,
 ///  and the record the install left.
 /// Why:
@@ -116,14 +116,14 @@ fn launcher_in_a_control_folder(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const added = fixture.add('launcher-0'); const millis = theTimeOf(added.said, 'mpm-shadow rebuilt'); recordNamesTheClone(); startLineNamesTheRoot();
+/// const added = fixture.add('launcher-0'); const millis = theTimeOf(added.said, 'chromapm rebuilt'); recordNamesTheClone(); startLineNamesTheRoot();
 /// ```
 fn launcher_after_an_add(
     fixture: &Fixture,
     round: usize,
 ) -> u128 {
     let name: String = format!("launcher-{round}");
-    let _cleared: std::io::Result<()> = std::fs::remove_file(MPM_START_LOG);
+    let _cleared: std::io::Result<()> = std::fs::remove_file(CHROMAPM_START_LOG);
     let added: AddRound = fixture.add(name.as_str(), None);
     assert_eq!(
         added.status,
@@ -131,10 +131,7 @@ fn launcher_after_an_add(
         "the add of {name} was refused: {}",
         added.said
     );
-    let millis: u128 = the_time_of(
-        added.said.as_str(),
-        "mpm-shadow rebuilt the toolchain links",
-    );
+    let millis: u128 = the_time_of(added.said.as_str(), "chromapm rebuilt the toolchain links");
     let slot: PathBuf = fixture.slot(name.as_str());
     let record: String = std::fs::read_to_string(
         slot.join(".cache")
@@ -146,7 +143,8 @@ fn launcher_after_an_add(
         record.contains(slot.to_str().expect("a text path")),
         "the record does not name the clone's own lock: {record}"
     );
-    let started: String = std::fs::read_to_string(MPM_START_LOG).expect("the stand-in's own line");
+    let started: String =
+        std::fs::read_to_string(CHROMAPM_START_LOG).expect("the stand-in's own line");
     println!(
         "STEP21 launcher arm round={round} ms={millis} start={started} record-names-the-clone={}",
         record.contains(slot.to_str().expect("a text path"))

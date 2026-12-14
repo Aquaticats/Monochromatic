@@ -23,8 +23,12 @@ use super::launcher_records::{
     CopyOfAnEarlierLayout,
     declared_launcher_names,
 };
-/// Import which lock name this worktree's layout holds.
-use super::layout::the_lock_file_of;
+/// Import the one lock file name, the launcher directory and the log tag.
+use super::names_and_bounds::{
+    CHROMAPM_LOCK_FILE,
+    LAUNCHERS,
+    TAG,
+};
 /// Import the two slots a control stands a concurrent writer and a kill in,
 /// which only a control build has:
 /// the two words stand for a build of this crate as a library,
@@ -34,11 +38,6 @@ use super::layout::the_lock_file_of;
 use super::names_and_bounds::{
     KILLED_AFTER_THE_RECORD_IS_ASIDE,
     WHEN_THE_REMOVAL_BEGINS,
-};
-/// Import the launcher directory and the log tag.
-use super::names_and_bounds::{
-    LAUNCHERS,
-    TAG,
 };
 /// Import the object comparisons the removal proves its bytes with.
 use super::object_identity::{
@@ -160,7 +159,7 @@ pub(super) fn remove_what_no_install_rewrites(
                     "{}: removed {}, whose launcher name {} declares nowhere",
                     destination.display(),
                     copy.record.display(),
-                    the_lock_file_of(destination)
+                    CHROMAPM_LOCK_FILE
                 )
                 .as_str(),
             ),
@@ -355,7 +354,7 @@ fn still_a_copy_of_an_earlier_layout(
 /// Why:
 ///   A pass killed between taking a record aside and removing or putting it back leaves that name behind,
 ///   and nothing else would read it:
-///   it may be a copy of an earlier layout,
+///   it may be a copy of an earlier release's layout,
 ///  which a later pass removes under its own proof,
 ///   or the record a concurrent install had just written,
 ///  which nothing else would recreate.

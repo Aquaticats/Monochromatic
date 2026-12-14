@@ -189,12 +189,10 @@ fn a_mix_says_the_success_is_partial() {
 fn a_tool_stopped_at_its_ceiling_is_named_with_what_it_did_and_the_command_to_run() {
     let ceiling: std::time::Duration =
         crate::repairing_installed_packages::package_repair_request::REPAIR_TOOL_CEILING;
-    // The toolchain arm names both programs a checkout of either layout installs with, because which one ran is the
-    //  layout's answer and this sentence is written before the worktree is read.
     for (tool, names) in [
         (Tool::Pnpm, ["pnpm", "pnpm"]),
         (Tool::Cargo, ["cargo", "cargo"]),
-        (Tool::Toolchain, ["chromapm", "mpm-shadow"]),
+        (Tool::Toolchain, ["chromapm", "launchers"]),
     ] {
         let run: ToolRun = ToolRun {
             end: ToolEnd::CeilingReached(ceiling),

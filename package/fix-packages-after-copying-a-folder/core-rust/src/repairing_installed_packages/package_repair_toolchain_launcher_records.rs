@@ -16,15 +16,15 @@
 //! const launchersOf = (destination: string) => ({ stale: [...], unrewritable: [...] });
 //! ```
 
-/// Import the lock names a worktree may hold,
-/// in the order they are asked about.
-use super::layout::the_lock_file_of;
 /// Import the byte bound the lock is read at.
 use super::names_and_bounds::LONGEST_LOCK;
 /// Import the log tag.
 use super::names_and_bounds::TAG;
-/// Import the launcher directory and the record extension.
+/// Import the one lock file name, the launcher directory, the program's name,
+/// and the record extension.
 use super::names_and_bounds::{
+    CHROMAPM_LOCK_FILE,
+    CHROMAPM_PROGRAM,
     LAUNCHERS,
     RECORD_EXTENSION,
 };
@@ -35,6 +35,7 @@ use super::object_identity::{
     Identity,
     ThisWorktreesLock,
     identity_of,
+    program_named_by_record,
 };
 /// Import the set of launcher names a lock declares.
 use std::collections::HashSet;
@@ -74,17 +75,28 @@ pub(super) struct CopyOfAnEarlierLayout {
 }
 
 /// What:
-/// The program chosen to repair this checkout can rewrite the launchers in its own lock.
+///  The launcher names this worktree's lock declares,
+///  which are the names an install may rewrite a record for,
+///  or nothing when the lock cannot be read as one carrying names.
 /// Why:
-/// A missing or conflicted primary lock cannot authorize deletion from an older list of names.
-/// An unknown set keeps every record eligible for repair.
+///   The toolchain install writes a launcher and its record for each bin the lock declares and touches nothing else,
+///  so a record for any other name is a copy of an earlier release's layout and no install answers for it.
+///   A missing or conflicted lock cannot authorize deletion from a list of names it does not hold:
+///  no lock that can be read as one carrying names leaves every record something an install answers,
+///  which keeps the check as strict as it was before the names were read at all.
+///  The lock is read the way the record beside it is:
+///  only a plain file is opened and only so many bytes of it are read,
+///  so a named pipe at that name holds neither the add's thread nor a job of the service's pool,
+///  and a runaway file cannot be read into memory whole.
+///  A lock behind a link of the person's own is read,
+///  because that is the lock the worktree means.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// return namesDeclaredBy(join(destination, lockFileOf(destination)));
+/// return namesDeclaredBy(join(destination, 'chromapm.lock.json'));
 /// ```
 pub(super) fn declared_launcher_names(destination: &Path) -> Option<HashSet<String>> {
-    return names_declared_by(&destination.join(the_lock_file_of(destination)));
+    return names_declared_by(&destination.join(CHROMAPM_LOCK_FILE));
 }
 
 /// What:
@@ -128,6 +140,37 @@ fn names_declared_by(lock_file: &Path) -> Option<HashSet<String>> {
     // Why:  a lock declaring no bin at all answers nothing, which is the same answer as a lock that cannot be read.
     // In TS: `return names.size > 0 ? names : undefined;`
     return (!names.is_empty()).then_some(names);
+}
+
+/// What:
+///  The program the worktree's own launcher record names,
+///  when that record can be read and the program it names is there.
+/// Why:
+///   A launcher the install wrote names the installed program it runs,
+///  which for the toolchain program is the machine-wide install's own
+///  `chromapm/current/chromapm`,
+///  so a worktree whose link under `.cache/toolchain-bin` is missing still has a program to repair it with.
+///  A record that cannot be read, or one that names a program another install has deleted since,
+///  answers nothing, which leaves the repair reporting the command a person runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const installedProgramOf = (destination) => { const named = programNamedByRecord(join(destination, '.cache/toolchain-launchers', 'chromapm.launch')); return named !== undefined && isFile(named) ? named : undefined; };
+/// ```
+pub(super) fn installed_program_of(destination: &Path) -> Option<PathBuf> {
+    // What: the record beside the launcher the program is exposed as, named after the program itself.
+    // Why:  that is the launcher a worktree copied from another checkout carries, and the record is what says which
+    //       installed program it runs.
+    // In TS: `const record = join(destination, '.cache/toolchain-launchers', 'chromapm.launch');`
+    let record: PathBuf = destination
+        .join(LAUNCHERS)
+        .join(CHROMAPM_PROGRAM)
+        .with_extension(RECORD_EXTENSION);
+    let named: PathBuf = program_named_by_record(record.as_path())?;
+    // What: `is_file()` asks whether a plain file is at the path, and `then_some` wraps the path only when it is.
+    // Why:  a record an install wrote before the program was deleted names a path nothing runs.
+    // In TS: `return isFile(named) ? named : undefined;`
+    return named.as_path().is_file().then_some(named);
 }
 
 /// What:

@@ -87,13 +87,8 @@
 //!   for the build state Cargo keeps outside a worktree.
 //! - `package_repair_toolchain_names_and_bounds.rs`:
 //!   the words and size bounds the toolchain repair reads,
-//!   in both the layout this release writes and the one older than the rename,
-//! - `package_repair_toolchain_layout.rs`:
-//!   which of the two toolchain layouts a worktree holds,
-//!   and which program and command follow from it,
 //! - `the_commands_a_repair_prints.rs`:
 //!   the command a person runs to finish a toolchain repair,
-//!   in the task namespace the worktree's own layout has,
 //!   which the repair and the notice of a relink given up on both print.
 //! - `package_repair_toolchain_object_identity.rs`:
 //!   the object a name holds,

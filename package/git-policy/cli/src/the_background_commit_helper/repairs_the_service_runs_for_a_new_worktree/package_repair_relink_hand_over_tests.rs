@@ -94,7 +94,7 @@ fn a_repair_no_service_took_runs_here_and_leaves_no_record() {
     let started: String =
         std::fs::read_to_string(scene.record.as_path()).expect("the tools the add started");
     assert!(
-        started.contains("pnpm") && started.contains("mpm-shadow"),
+        started.contains("pnpm") && started.contains("chromapm"),
         "{started}"
     );
     let common: PathBuf = scene.destination.join(".git");

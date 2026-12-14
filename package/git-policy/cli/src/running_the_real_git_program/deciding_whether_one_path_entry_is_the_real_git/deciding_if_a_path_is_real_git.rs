@@ -482,8 +482,8 @@ fn read_up_to(
 /// `<launcher>.launch`.
 ///       `&str` is a borrowed text baked into the program.
 /// Why:
-///   The repository's `mpm-shadow` writes the record when it installs a launcher
-///  (`package/mpm-shadow/cli/src/toolchain/launcher.rs`,
+///   The repository's `chromapm` writes the record when it installs a launcher
+///  (`package/chromapm/cli/src/toolchain/launcher.rs`,
 /// `RECORD_SUFFIX`);
 /// the wrapper reads the same file to learn what
 ///  a launcher on PATH leads to.

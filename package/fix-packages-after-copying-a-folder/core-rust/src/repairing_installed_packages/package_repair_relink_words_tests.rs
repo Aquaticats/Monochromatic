@@ -14,7 +14,7 @@
 
 use super::words_for;
 use crate::repairing_installed_packages::package_repair_relink_here::RelinkTool;
-use crate::repairing_installed_packages::the_commands_a_repair_prints::manual_command;
+use crate::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::path::PathBuf;
@@ -69,7 +69,7 @@ fn the_words_name_the_worktree_what_failed_and_every_command() {
         "the words do not name the pnpm command: {words}"
     );
     assert!(
-        words.contains(manual_command(worktree.as_path())),
+        words.contains(MANUAL_COMMAND),
         "the words do not name the toolchain command: {words}"
     );
     remove(root.as_path());
@@ -77,49 +77,30 @@ fn the_words_name_the_worktree_what_failed_and_every_command() {
 
 /// What:
 ///  The toolchain command a notice names is the task the worktree it names actually has:
-///  `mise run chromapm:install` in a checkout of this release,
-///  and `mise run toolchain:install` in one older than the rename.
+///  `mise run chromapm:install`.
 /// Why:
 ///  A person told to run a task their checkout does not have is handed no remedy,
-///  and both layouts of the repository are in use at once.
+///  so the notice prints the one task a checkout of this release keeps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// writeFile('chromapm.lock.json', '{}'); expect(wordsFor(worktree, ['toolchain'])).toContain('mise run chromapm:install');
-/// writeFile('toolchain.lock.json', '{}'); expect(wordsFor(worktree2, ['toolchain'])).toContain('mise run toolchain:install');
 /// ```
 #[test]
 fn the_toolchain_command_is_the_task_the_named_worktree_has() {
     let root: PathBuf = fixture("relink-notice-toolchain-command");
-    let this_release: PathBuf = root.join("this-release");
-    let earlier: PathBuf = root.join("earlier");
-    std::fs::create_dir_all(this_release.as_path()).expect("the checkout of this release");
-    std::fs::create_dir_all(earlier.as_path()).expect("the checkout older than the rename");
-    std::fs::write(this_release.join("chromapm.lock.json"), b"{}\n").expect("this release's lock");
-    std::fs::write(earlier.join("toolchain.lock.json"), b"{}\n").expect("the earlier lock");
-    let fresh: String = words_for(
-        this_release.as_path(),
+    let worktree: PathBuf = root.join("worktree");
+    std::fs::create_dir_all(worktree.as_path()).expect("the checkout");
+    std::fs::write(worktree.join("chromapm.lock.json"), b"{}\n").expect("the checkout's lock");
+    let words: String = words_for(
+        worktree.as_path(),
         &[RelinkTool::Toolchain],
         1,
         Some("exit status 1"),
     );
     assert!(
-        fresh.contains("mise run chromapm:install"),
-        "a checkout of this release is told to run the task it has: {fresh}"
-    );
-    assert!(
-        !fresh.contains("mise run toolchain:install"),
-        "a checkout of this release is told to run a task it does not have: {fresh}"
-    );
-    let old: String = words_for(
-        earlier.as_path(),
-        &[RelinkTool::Toolchain],
-        1,
-        Some("exit status 1"),
-    );
-    assert!(
-        old.contains("mise run toolchain:install"),
-        "a checkout older than the rename is told to run the task it has: {old}"
+        words.contains("mise run chromapm:install"),
+        "a checkout is told to run the task it has: {words}"
     );
     remove(root.as_path());
 }
