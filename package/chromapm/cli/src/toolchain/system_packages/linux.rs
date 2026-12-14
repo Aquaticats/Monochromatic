@@ -3,6 +3,8 @@
 //! A package version includes a distribution revision and sometimes an epoch. Both select a
 //! packaging build. Only the upstream part can satisfy a locked upstream version.
 
+/// A package override in the plan must also apply to a system installation.
+use super::super::observe::package_name;
 /// The row's declared binary names and version.
 use super::LockedTool;
 /// Aliases name an executable within the same row.
@@ -75,17 +77,18 @@ fn system_program(
         && meta.mode() & 0o001 != 0;
 }
 
+/// Bound individual package records separately from an entire system index.
+const MANIFEST_LIMIT: u64 = 8 * 1024 * 1024;
+
 /// Unknown, unowned and oversize metadata cannot vouch for a release.
-/// The largest ordinary manifests here are below the limit even for a full compiler installation.
 fn record(
     path: &Path,
     owner: u32,
+    limit: u64,
 ) -> Option<String> {
-    /// Per-file maximum before a distribution record is treated as unavailable.
-    const LIMIT: u64 = 8 * 1024 * 1024;
     let metadata = path.symlink_metadata().ok()?;
     if !metadata.is_file()
-        || metadata.len() > LIMIT
+        || metadata.len() > limit
         || metadata.uid() != owner
         || metadata.mode() & 0o022 != 0
     {
@@ -94,10 +97,10 @@ fn record(
     let mut text = String::new();
     fs::File::open(path)
         .ok()?
-        .take(LIMIT + 1)
+        .take(limit + 1)
         .read_to_string(&mut text)
         .ok()?;
-    if text.len() as u64 > LIMIT {
+    if text.len() as u64 > limit {
         return None;
     }
     return Some(text);
@@ -114,6 +117,23 @@ fn field<'a>(
     });
 }
 
+/// Arch uses a decimal epoch and one or two numbers for the package release.
+fn arch_upstream<'a>(
+    version: &'a str,
+    revision: &str,
+) -> Option<&'a str> {
+    let numeric =
+        |part: &str| return !part.is_empty() && part.bytes().all(|b| return b.is_ascii_digit());
+    let (major, minor) = revision.split_once('.').unwrap_or((revision, "0"));
+    if !numeric(major) || !numeric(minor) {
+        return None;
+    }
+    return match version.split_once(':') {
+        Some((epoch, tail)) => numeric(epoch).then_some(tail),
+        None => Some(version),
+    };
+}
+
 /// Read only file lists for names whose version could satisfy a request. The directory name is
 /// a prefilter. The description and ownership list, together, must confirm every selection.
 fn from_arch(
@@ -124,7 +144,9 @@ fn from_arch(
 ) -> Option<Owners> {
     let local = db.join("local");
     let lock = db.join("db.lck");
-    if lock.try_exists().ok()? || record(&local.join("ALPM_DB_VERSION"), owner)?.trim() != "9" {
+    if lock.try_exists().ok()?
+        || record(&local.join("ALPM_DB_VERSION"), owner, MANIFEST_LIMIT)?.trim() != "9"
+    {
         return None;
     }
     let stamp = local.metadata().ok()?.modified().ok()?;
@@ -141,20 +163,20 @@ fn from_arch(
         let Some((package, version)) = release.rsplit_once('-') else {
             continue;
         };
-        let upstream = version
-            .split_once(':')
-            .map_or(version, |(_, tail)| return tail);
-        if !versions.contains(upstream) || revision.is_empty() || !item.file_type().ok()?.is_dir() {
+        let Some(upstream) = arch_upstream(version, revision) else {
+            continue;
+        };
+        if !versions.contains(upstream) || !item.file_type().ok()?.is_dir() {
             continue;
         }
         let dir = item.path();
-        let description = record(&dir.join("desc"), owner)?;
+        let description = record(&dir.join("desc"), owner, MANIFEST_LIMIT)?;
         if field(&description, "%NAME%")? != package
             || field(&description, "%VERSION%")? != format!("{version}-{revision}")
         {
             return None;
         }
-        let manifest = record(&dir.join("files"), owner)?;
+        let manifest = record(&dir.join("files"), owner, MANIFEST_LIMIT)?;
         for entry in field(&manifest, "%FILES%")?.lines() {
             if let Some(bin) = entry.strip_prefix("usr/bin/") {
                 insert_owner(&mut owners, commands, bin, package, upstream)?;
@@ -165,6 +187,20 @@ fn from_arch(
         return None;
     }
     return Some(owners);
+}
+
+/// Command names can belong to unrelated projects.
+/// Both fd-find and harper-cli have a shorter package name on Arch.
+fn same_package(
+    tool: &LockedTool,
+    owner: &str,
+) -> bool {
+    let requested = package_name(tool);
+    return requested == owner
+        || matches!(
+            (requested.as_str(), owner),
+            ("fd-find", "fd") | ("harper-cli", "harper")
+        );
 }
 
 /// All primary commands of a selected row must be executables from one installed package.
@@ -228,6 +264,7 @@ pub(super) fn installed(
             continue;
         };
         if package.1 == tool.version
+            && same_package(tool, &package.0)
             && names
                 .iter()
                 .all(|name| return owners.get(*name) == Some(package))

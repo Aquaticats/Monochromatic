@@ -3,6 +3,7 @@
 
 /// A package must have an unambiguous claim on each command.
 use super::{
+    MANIFEST_LIMIT,
     Owners,
     insert_owner,
     record,
@@ -15,6 +16,35 @@ use std::fs;
 use std::os::unix::fs::MetadataExt;
 /// Package records live below the manager's database root.
 use std::path::Path;
+
+/// A status file covers the whole machine and can exceed the size of a single file list.
+const INDEX_LIMIT: u64 = 64 * 1024 * 1024;
+
+/// A diversion leaves the original file list intact while another package or a local
+/// administrator supplies the command. Neither path can establish ownership on its own.
+fn exclude_diversions(
+    database: &Path,
+    owners: &mut Owners,
+    owner: u32,
+) -> Option<()> {
+    let file = database.join("diversions");
+    if !file.try_exists().ok()? {
+        return Some(());
+    }
+    let before = identity(&file)?;
+    let contents = record(&file, owner, MANIFEST_LIMIT)?;
+    let mut lines = contents.lines();
+    while let Some(original) = lines.next() {
+        let replacement = lines.next()?;
+        let _diverter = lines.next()?;
+        for path in [original, replacement] {
+            if let Some(name) = path.strip_prefix("/usr/bin/") {
+                owners.remove(name);
+            }
+        }
+    }
+    return (identity(&file)? == before).then_some(());
+}
 
 /// A transaction cannot lend the files of one version to the metadata of another.
 fn identity(file: &Path) -> Option<(u64, u64, std::time::SystemTime)> {
@@ -53,7 +83,10 @@ fn debian_version(version: &str) -> Option<&str> {
 
 /// A package or architecture cannot contribute a directory component.
 fn component(name: &str) -> bool {
-    return !name.is_empty()
+    return name
+        .as_bytes()
+        .first()
+        .is_some_and(u8::is_ascii_alphanumeric)
         && name
             .bytes()
             .all(|byte| return byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'+'));
@@ -77,7 +110,7 @@ pub(super) fn debian(
         return None;
     }
     let mut owners = Owners::new();
-    let data = record(&status, owner)?;
+    let data = record(&status, owner, INDEX_LIMIT)?;
     for section in data.split("\n\n") {
         if !matches!(
             value(section, "Status: "),
@@ -104,7 +137,7 @@ pub(super) fn debian(
             (false, true) => multi,
             _ => continue,
         };
-        let Some(files) = record(&list, owner) else {
+        let Some(files) = record(&list, owner, MANIFEST_LIMIT) else {
             continue;
         };
         for name in files
@@ -114,6 +147,7 @@ pub(super) fn debian(
             insert_owner(&mut owners, commands, name, package, version)?;
         }
     }
+    exclude_diversions(database, &mut owners, owner)?;
     if identity(&status)? != original || !idle()? {
         return None;
     }
@@ -130,7 +164,7 @@ pub(super) fn alpine(
 ) -> Option<Owners> {
     let original = identity(file)?;
     let mut owners = Owners::new();
-    let data = record(file, owner)?;
+    let data = record(file, owner, INDEX_LIMIT)?;
     for section in data
         .split("\n\n")
         .filter(|text| return !text.trim().is_empty())
