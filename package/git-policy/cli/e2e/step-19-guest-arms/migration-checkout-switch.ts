@@ -13,6 +13,7 @@ import {
   migrationNested,
   migrationStaging,
 } from './migration-layout-names.ts';
+import type { MigrationStep, } from './migration-step.ts';
 
 //region Original checkout and empty mount directory
 
@@ -126,7 +127,7 @@ const switchToTheCopy: readonly string[] = [
 /**
  Both markers belong with the commands that establish the new checkout and protect the original.
  */
-export const theCheckoutSwitchStep = {
+export const theCheckoutSwitchStep: MigrationStep = {
   name: 'switch-the-mounts',
   section: 'Switch the mounts at the same path',
   commands: switchToTheCopy,
@@ -134,7 +135,7 @@ export const theCheckoutSwitchStep = {
     'STEP19-MIGRATION protected=yes',
     'STEP19-MIGRATION switched=yes',
   ],
-} as const;
+};
 
 //endregion The switch
 
