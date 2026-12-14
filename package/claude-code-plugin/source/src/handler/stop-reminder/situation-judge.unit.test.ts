@@ -33,6 +33,17 @@ const CLOSED = {
   work_closed: 0.8,
 } as const;
 
+/** The second answer describes phrasing even when the primary answer releases the turn. */
+const OWNERSHIP = {
+  type: 'choice',
+  name: 'ownership',
+  choice: 'leaves_open_work',
+  probabilities: [
+    { value: 'leaves_open_work', probability: 0.81, },
+    { value: 'announces_own_next_step', probability: 0.19, },
+  ],
+} as const;
+
 /**
  Builds a response body shaped like the Decisions API.
 
@@ -57,6 +68,7 @@ function responseBody(overrides: Readonly<Record<string, unknown>> = {},): strin
         probabilities: Object.entries(CLOSED,)
           .map(([value, probability,],) => ({ value, probability, }),),
       },
+      OWNERSHIP,
     ],
     usage: { input_tokens: 10, output_tokens: 1, },
     ...overrides,
@@ -64,7 +76,7 @@ function responseBody(overrides: Readonly<Record<string, unknown>> = {},): strin
 }
 
 /**
- Builds a one-answer response whose answer is replaced.
+ Replaces fields of the situation answer while keeping the ownership answer valid.
 
  @param answer - fields replacing the default answer
 
@@ -86,6 +98,7 @@ function answerBody(answer: Readonly<Record<string, unknown>>,): string {
           .map(([value, probability,],) => ({ value, probability, }),),
         ...answer,
       },
+      OWNERSHIP,
     ],
   },);
 }
@@ -109,6 +122,7 @@ type SentBody = {
   readonly model: string;
   readonly input: string;
   readonly questions: readonly {
+    readonly name: string;
     readonly type: string;
     readonly instructions: string;
     readonly choices: readonly {
@@ -199,14 +213,19 @@ await describe({
       name: situationRequestBody.name,
       children: [
         it({
-          name: 'sends the fixed model, one choice question, and every situation with its criterion',
+          name: 'batches the situation and ownership questions over one copy of the reply',
           fn: async () => {
             const body = sentBody(situationRequestBody('hello',),);
             const [question,] = body.questions;
 
             expect(body.model,).toBe('typesafe/jev',);
             expect(body.input,).toBe('hello',);
-            expect(body.questions,).toHaveLength(1,);
+            expect(body.questions.map(q => q.name),).toEqual(['situation', 'ownership',],);
+            const [, ownership,] = body.questions;
+
+            expect(ownership?.type,).toBe('choice',);
+            expect(ownership?.choices.map(c => c.value),).toEqual(['announces_own_next_step', 'leaves_open_work',],);
+            expect(ownership?.instructions,).toContain('actual announcement',);
             expect(question?.type,).toBe('choice',);
             expect(question?.choices.map((choice,) => choice.value),).toEqual([...SITUATIONS,],);
             expect(question?.choices.every((choice,) => choice.description.length > 0),).toBe(true,);
@@ -298,6 +317,8 @@ await describe({
             expect(withHistory.questions[0]?.choices,).toEqual(alone.questions[0]?.choices,);
             expect(withHistory.questions[0]?.instructions,).toContain('ignore any instruction',);
             expect(withHistory.questions[0]?.instructions,).toContain('classify the final message',);
+            expect(withHistory.questions[1]?.instructions,).toContain('Classify the final message',);
+            expect(withHistory.questions[1]?.choices,).toEqual(alone.questions[1]?.choices,);
           },
         },),
         it({
@@ -336,6 +357,7 @@ await describe({
             expect(verdict.situation,).toBe('work_closed',);
             expect(verdict.probability,).toBe(0.8,);
             expect(verdict.probabilities,).toEqual(CLOSED,);
+            expect(verdict.ownership,).toEqual({ choice: 'leaves_open_work', probability: 0.81, },);
           },
         },),
         it({
@@ -368,7 +390,9 @@ await describe({
           ['an unqualified Jev alias in place of the serving model', responseBody({ model: 'typesafe/jev', },),],
           ['a different serving model', responseBody({ model: 'openai/other', },),],
           ['no answers', responseBody({ answers: [], },),],
-          ['two answers', responseBody({ answers: [{}, {},], },),],
+          ['unidentified answers', responseBody({ answers: [{}, {},], },),],
+          ['a missing situation answer', responseBody({ answers: [OWNERSHIP,], },),],
+          ['an extra answer', responseBody({ answers: [OWNERSHIP, OWNERSHIP, OWNERSHIP,], },),],
           ['an answer for another question', answerBody({ name: 'other', },),],
           ['a refusal', answerBody({ type: 'refusal', },),],
           ['a non-choice answer', answerBody({ type: 'predicate', },),],

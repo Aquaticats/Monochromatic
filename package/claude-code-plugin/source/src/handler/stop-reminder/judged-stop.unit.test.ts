@@ -129,6 +129,7 @@ function gatewayBody(
           probability: (value === situation) ? probability : rest,
         }),),
       },
+      { type: 'refusal', name: 'ownership', },
     ],
     usage: { input_tokens: 1, output_tokens: 0, },
   },);
@@ -308,6 +309,7 @@ function distributionReply(scores: Readonly<Record<Situation, number>>,): Respon
         confidence: 0.5,
         probabilities: SITUATIONS.map((value,) => ({ value, probability: scores[value], }),),
       },
+      { type: 'refusal', name: 'ownership', },
     ],
     usage: { input_tokens: 1, output_tokens: 0, },
   },);
