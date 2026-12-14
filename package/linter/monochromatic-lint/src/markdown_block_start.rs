@@ -35,7 +35,10 @@ fn starts_footnote(line: &[u8]) -> bool {
         return false;
     };
     // Each byte can be inspected without converting UTF-8 offsets to character positions.
-    let Some(end) = label.iter().position(|byte: &u8| return matches!(*byte, b'[' | b']' | b'\r' | b'\n')) else {
+    let Some(end) = label
+        .iter()
+        .position(|byte: &u8| return matches!(*byte, b'[' | b']' | b'\r' | b'\n'))
+    else {
         return false;
     };
     return label[end..].starts_with(b"]:");

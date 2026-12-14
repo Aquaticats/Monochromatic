@@ -657,7 +657,10 @@ fn new_prose_wraps_cannot_expose_footnotes_or_table_delimiters() {
         assert_eq!(result.stop, FixStop::Unchanged);
     }
     // A reference without a definition colon can start a new line.
-    assert_eq!(fixed("Ordinary,    [^note] follows.\n"), "Ordinary,\n[^note] follows.\n");
+    assert_eq!(
+        fixed("Ordinary,    [^note] follows.\n"),
+        "Ordinary,\n[^note] follows.\n"
+    );
 }
 
 /// An existing fragment join owns its following indentation.
