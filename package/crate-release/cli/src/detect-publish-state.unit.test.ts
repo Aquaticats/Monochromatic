@@ -1472,16 +1472,16 @@ await describe({
           versions: allCrateManifestsExcept({
             version: plainVersion,
             missing: [
-              'monochromatic-mpm-shadow',
+              'monochromatic-chromapm',
               'monochromatic-xml-edit',
             ],
           }),
-          selectedCrate: 'monochromatic-mpm-shadow',
+          selectedCrate: 'monochromatic-chromapm',
         });
         expect(run.status).toBe(0);
         expect(run.outputs[detectionOutputFields.failed]).toBe('true');
         expect(run.outputs[detectionOutputFields.errors])
-          .toContain('monochromatic-mpm-shadow');
+          .toContain('monochromatic-chromapm');
         expect(run.outputs[detectionOutputFields.errors])
           .toContain('monochromatic-xml-edit');
         expect(run.outputs[outputName({

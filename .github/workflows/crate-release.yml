@@ -38,7 +38,7 @@ on:
         - forbidden-strings
         - monochromatic-cargo-shadow
         - monochromatic-git-policy-cli
-        - monochromatic-mpm-shadow
+        - monochromatic-chromapm
         - monochromatic-jsonc-edit
         - monochromatic-dependency-catalog
         - monochromatic-browserslist

@@ -14,7 +14,7 @@ on:
         - monochromatic-lint
         - monochromatic-git-policy-cli
         - monochromatic-search-shadow
-        - monochromatic-mpm-shadow
+        - monochromatic-chromapm
         - monochromatic-xml-edit
         - monochromatic-dependency-catalog
         - monochromatic-browserslist
@@ -39,7 +39,7 @@ on:
     - 'package/linter/monochromatic-lint/Cargo.toml'
     - 'package/git-policy/cli/Cargo.toml'
     - 'package/search-shadow/cli/Cargo.toml'
-    - 'package/mpm-shadow/cli/Cargo.toml'
+    - 'package/chromapm/cli/Cargo.toml'
     - 'package/xml-edit/core-rust/Cargo.toml'
     - 'package/dependency-catalog/core-native/Cargo.toml'
     - 'package/browserslist/core-rust/Cargo.toml'
@@ -84,10 +84,10 @@ jobs:
       monochromatic_git_policy_cli_version: ${{ steps.detect.outputs.monochromatic_git_policy_cli_version }}
       monochromatic_git_policy_cli_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_git_policy_cli_goes_to_crates_io }}
       monochromatic_git_policy_cli_detected: ${{ steps.detect.outputs.monochromatic_git_policy_cli_detected }}
-      monochromatic_mpm_shadow_should_publish: ${{ steps.detect.outputs.monochromatic_mpm_shadow_should_publish }}
-      monochromatic_mpm_shadow_version: ${{ steps.detect.outputs.monochromatic_mpm_shadow_version }}
-      monochromatic_mpm_shadow_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io }}
-      monochromatic_mpm_shadow_detected: ${{ steps.detect.outputs.monochromatic_mpm_shadow_detected }}
+      monochromatic_chromapm_should_publish: ${{ steps.detect.outputs.monochromatic_chromapm_should_publish }}
+      monochromatic_chromapm_version: ${{ steps.detect.outputs.monochromatic_chromapm_version }}
+      monochromatic_chromapm_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_chromapm_goes_to_crates_io }}
+      monochromatic_chromapm_detected: ${{ steps.detect.outputs.monochromatic_chromapm_detected }}
       monochromatic_jsonc_edit_should_publish: ${{ steps.detect.outputs.monochromatic_jsonc_edit_should_publish }}
       monochromatic_jsonc_edit_version: ${{ steps.detect.outputs.monochromatic_jsonc_edit_version }}
       monochromatic_jsonc_edit_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_jsonc_edit_goes_to_crates_io }}
@@ -1287,7 +1287,7 @@ jobs:
 
   ms-publish-crate:
     needs: detect
-    if: ${{ needs.detect.outputs.monochromatic_mpm_shadow_should_publish == 'true' }}
+    if: ${{ needs.detect.outputs.monochromatic_chromapm_should_publish == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -1296,54 +1296,54 @@ jobs:
     steps:
     # The binary release needs a successful job even when the registry takes no package.
     - name: Explain why the registry steps are idle
-      if: ${{ needs.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io == 'false' }}
+      if: ${{ needs.detect.outputs.monochromatic_chromapm_goes_to_crates_io == 'false' }}
       run: echo "::notice::This version ships binary archives only. Skipping package registry setup."
 
     - name: Checkout
-      if: ${{ needs.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io == 'true' }}
+      if: ${{ needs.detect.outputs.monochromatic_chromapm_goes_to_crates_io == 'true' }}
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
         fetch-depth: 1
 
     - name: Install the Rust toolchain toolchain.lock.json names
-      if: ${{ needs.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io == 'true' }}
+      if: ${{ needs.detect.outputs.monochromatic_chromapm_goes_to_crates_io == 'true' }}
       uses: ./.github/actions/rust-toolchain-setup
 
     # Not cached: the cold build takes a few seconds (clap and serde_json are the only sizeable dependencies); a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
     - name: Build .crate package (verifies by compile)
-      if: ${{ needs.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io == 'true' }}
-      working-directory: package/mpm-shadow/cli
+      if: ${{ needs.detect.outputs.monochromatic_chromapm_goes_to_crates_io == 'true' }}
+      working-directory: package/chromapm/cli
       run: cargo package
 
     - name: Attest .crate provenance
-      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_chromapm_goes_to_crates_io == 'true' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
-        subject-path: 'package/mpm-shadow/cli/target/package/monochromatic-mpm-shadow-${{ needs.detect.outputs.monochromatic_mpm_shadow_version }}.crate'
+        subject-path: 'package/chromapm/cli/target/package/monochromatic-chromapm-${{ needs.detect.outputs.monochromatic_chromapm_version }}.crate'
 
     - name: Authenticate with crates.io (Trusted Publishing)
-      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_chromapm_goes_to_crates_io == 'true' }}
       id: auth
       uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe
 
     - name: Publish (dry run)
-      if: ${{ inputs.dry-run && needs.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io == 'true' }}
-      working-directory: package/mpm-shadow/cli
+      if: ${{ inputs.dry-run && needs.detect.outputs.monochromatic_chromapm_goes_to_crates_io == 'true' }}
+      working-directory: package/chromapm/cli
       run: cargo publish --dry-run --no-verify
 
     - name: Publish (skips if this version is already on crates.io)
       # Idempotent: skips when the version is already present, so re-runs never fail on a
       # duplicate upload, and a dispatch with dry-run off on 0.1.0 proves the OIDC route.
-      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io == 'true' }}
-      working-directory: package/mpm-shadow/cli
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_chromapm_goes_to_crates_io == 'true' }}
+      working-directory: package/chromapm/cli
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        VERSION: ${{ needs.detect.outputs.monochromatic_mpm_shadow_version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_chromapm_version }}
       run: |
         set -euo pipefail
         if curl -sSf -H 'User-Agent: monochromatic-ci' \
-          "https://crates.io/api/v1/crates/monochromatic-mpm-shadow/${VERSION}" >/dev/null 2>&1; then
-          echo "::notice::monochromatic-mpm-shadow ${VERSION} already on crates.io; skipping publish."
+          "https://crates.io/api/v1/crates/monochromatic-chromapm/${VERSION}" >/dev/null 2>&1; then
+          echo "::notice::monochromatic-chromapm ${VERSION} already on crates.io; skipping publish."
         else
           cargo publish --no-verify
         fi
@@ -1354,7 +1354,7 @@ jobs:
   # A dry run builds regardless, since dry-running the current version is the usual case.
   ms-release-state:
     needs: detect
-    if: ${{ needs.detect.outputs.monochromatic_mpm_shadow_should_publish == 'true' }}
+    if: ${{ needs.detect.outputs.monochromatic_chromapm_should_publish == 'true' }}
     runs-on: ubuntu-latest
     outputs:
       tag_exists: ${{ steps.state.outputs.tag_exists }}
@@ -1365,11 +1365,11 @@ jobs:
       id: state
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: ${{ needs.detect.outputs.monochromatic_mpm_shadow_version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_chromapm_version }}
         REPO: ${{ github.repository }}
       run: |
         set -euo pipefail
-        tag="monochromatic-mpm-shadow-v${VERSION}"
+        tag="monochromatic-chromapm-v${VERSION}"
         # A 404 means the tag is absent; any other failure (rate limit, outage) must fail
         # this job rather than read as "absent" and fail later at `gh release create`.
         if reply=$(gh api "repos/${REPO}/git/ref/tags/${tag}" 2>&1); then
@@ -1387,7 +1387,7 @@ jobs:
     needs: [detect, ms-release-state]
     # Not gated on !inputs.dry-run: a dry run builds every target too. A real run
     # builds only while the release tag is free.
-    if: ${{ needs.detect.outputs.monochromatic_mpm_shadow_should_publish == 'true' && (inputs.dry-run || needs.ms-release-state.outputs.tag_exists != 'true') }}
+    if: ${{ needs.detect.outputs.monochromatic_chromapm_should_publish == 'true' && (inputs.dry-run || needs.ms-release-state.outputs.tag_exists != 'true') }}
     strategy:
       fail-fast: false
       matrix:
@@ -1444,7 +1444,7 @@ jobs:
     # records; the release profile in Cargo.toml applies LTO and one codegen unit.
     - name: Build binary
       shell: bash
-      working-directory: package/mpm-shadow/cli
+      working-directory: package/chromapm/cli
       env:
         TARGET: ${{ matrix.target }}
         # cc-rs and cmake-rs read the target-specific compiler: musl-gcc is what gives the
@@ -1463,7 +1463,7 @@ jobs:
       if: ${{ matrix.needs_musl }}
       shell: bash
       env:
-        BIN_PATH: package/mpm-shadow/cli/target/${{ matrix.target }}/release/chromapm
+        BIN_PATH: package/chromapm/cli/target/${{ matrix.target }}/release/chromapm
       run: |
         set -euo pipefail
         report=$(mktemp -d)
@@ -1485,16 +1485,16 @@ jobs:
     # Each runner is native for its target, so the binary can run here. A build that
     # links but cannot start, or that reports another version than Cargo.toml, fails
     # before anything is packaged. Output format: `<bin name> <version>` (clap); the
-    # binary is `chromapm`, the crate is `monochromatic-mpm-shadow`.
+    # binary is `chromapm`, the crate is `monochromatic-chromapm`.
     - name: Smoke-run the binary
       shell: bash
       env:
-        VERSION: ${{ needs.detect.outputs.monochromatic_mpm_shadow_version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_chromapm_version }}
         TARGET: ${{ matrix.target }}
       run: |
         set -euo pipefail
         bin='chromapm'
-        got=$("package/mpm-shadow/cli/target/${TARGET}/release/${bin}" --version)
+        got=$("package/chromapm/cli/target/${TARGET}/release/${bin}" --version)
         want="${bin} ${VERSION}"
         printf 'got:  %s\nwant: %s\n' "$got" "$want"
         [ "$got" = "$want" ]
@@ -1506,17 +1506,17 @@ jobs:
       id: pkg
       shell: bash
       env:
-        VERSION: ${{ needs.detect.outputs.monochromatic_mpm_shadow_version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_chromapm_version }}
         TARGET: ${{ matrix.target }}
       run: |
         set -euo pipefail
-        crate='monochromatic-mpm-shadow'
+        crate='monochromatic-chromapm'
         bin='chromapm'
         stage_dir="${crate}-${VERSION}-${TARGET}"
         mkdir -p "dist/${stage_dir}/LICENSES"
-        cp "package/mpm-shadow/cli/target/${TARGET}/release/${bin}" "dist/${stage_dir}/"
-        cp package/mpm-shadow/cli/README.md "dist/${stage_dir}/"
-        cp package/mpm-shadow/cli/LICENSES/*.txt "dist/${stage_dir}/LICENSES/"
+        cp "package/chromapm/cli/target/${TARGET}/release/${bin}" "dist/${stage_dir}/"
+        cp package/chromapm/cli/README.md "dist/${stage_dir}/"
+        cp package/chromapm/cli/LICENSES/*.txt "dist/${stage_dir}/LICENSES/"
         archive="${stage_dir}.tar.gz"
         (cd dist && tar czf "${archive}" "${stage_dir}")
         archive_path="dist/${archive}"
@@ -1529,12 +1529,12 @@ jobs:
     - name: Verify the archive
       shell: bash
       env:
-        VERSION: ${{ needs.detect.outputs.monochromatic_mpm_shadow_version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_chromapm_version }}
         TARGET: ${{ matrix.target }}
         ARCHIVE_PATH: ${{ steps.pkg.outputs.archive_path }}
       run: |
         set -euo pipefail
-        crate='monochromatic-mpm-shadow'
+        crate='monochromatic-chromapm'
         bin='chromapm'
         stage_dir="${crate}-${VERSION}-${TARGET}"
         check_dir=$(mktemp -d)
@@ -1571,7 +1571,7 @@ jobs:
   # on crates.io: cargo-binstall reads the metadata from the registry copy of the manifest.
   ms-create-release:
     needs: [detect, ms-release-state, ms-publish-crate, ms-build-binary]
-    if: ${{ needs.detect.outputs.monochromatic_mpm_shadow_should_publish == 'true' && !inputs.dry-run && needs.ms-release-state.outputs.tag_exists != 'true' }}
+    if: ${{ needs.detect.outputs.monochromatic_chromapm_should_publish == 'true' && !inputs.dry-run && needs.ms-release-state.outputs.tag_exists != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -1588,10 +1588,10 @@ jobs:
     # expected set is named here instead of trusting whatever the artifacts hold.
     - name: Write the checksums file
       env:
-        VERSION: ${{ needs.detect.outputs.monochromatic_mpm_shadow_version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_chromapm_version }}
       run: |
         set -euo pipefail
-        crate='monochromatic-mpm-shadow'
+        crate='monochromatic-chromapm'
         cd assets
         for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu \
           x86_64-unknown-linux-musl aarch64-unknown-linux-musl; do
@@ -1604,15 +1604,15 @@ jobs:
     - name: Create GitHub release with all archives
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: ${{ needs.detect.outputs.monochromatic_mpm_shadow_version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_chromapm_version }}
         SHA: ${{ github.sha }}
         REPO: ${{ github.repository }}
-        GOES_TO_CRATES_IO: ${{ needs.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io }}
+        GOES_TO_CRATES_IO: ${{ needs.detect.outputs.monochromatic_chromapm_goes_to_crates_io }}
       run: |
         set -euo pipefail
-        tag="monochromatic-mpm-shadow-v${VERSION}"
+        tag="monochromatic-chromapm-v${VERSION}"
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
-          crates_io_note="crates.io: https://crates.io/crates/monochromatic-mpm-shadow/${VERSION}"
+          crates_io_note="crates.io: https://crates.io/crates/monochromatic-chromapm/${VERSION}"
         else
           crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
         fi
@@ -1620,7 +1620,7 @@ jobs:
         gh release create "$tag" assets/* \
           --repo "$REPO" \
           --title "chromapm v${VERSION}" \
-          --notes "chromapm v${VERSION}, from the monochromatic-mpm-shadow crate. ${crates_io_note}. Linux only (x86_64 and aarch64, gnu and static musl). Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
+          --notes "chromapm v${VERSION}, from the monochromatic-chromapm crate. ${crates_io_note}. Linux only (x86_64 and aarch64, gnu and static musl). Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
           --target "$SHA"
 
   # monochromatic-pnpm-shadow: the pnpm shadow that warns about dependency versions that are not catalog: or workspace:*
