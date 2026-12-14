@@ -3,25 +3,15 @@
 //! local cache holds no data the lookup needs.
 //! Why:
 //! An offline command must not make the wrapper's own requests, and a missing cache entry must not be read as a pass:
-//! the refusal names the crate, what is missing, the cache file that would answer, and the one run that fills it.
+//! the refusal names the crate, what is missing, why nothing was fetched, and the remedy for that lookup.
 //! Split out of `crates_io.rs` so that module stays under its code-line limit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // crates_io_offline.ts
-//! export function offlineRefusal(name: string, missing: string): RegistryError
+//! export function offlineRefusal(name: string, missing: string, remedy: string): RegistryError
 //! ```
 
-/// What:
-/// `use super::HISTORY_CACHE_DIR;` imports the folder under the repository root where version histories are cached.
-/// Why:
-/// The message names the one file a run with network access would write for the crate.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { HISTORY_CACHE_DIR } from './crates_io';
-/// ```
-use super::HISTORY_CACHE_DIR;
 /// What:
 /// `use crate::http::RegistryError;` imports the failure every registry lookup answers with.
 /// Why:
@@ -34,16 +24,16 @@ use super::HISTORY_CACHE_DIR;
 use crate::http::RegistryError;
 
 /// What:
-/// `pub(super) fn offline_refusal(name: &str, missing: &str) -> RegistryError` builds the failure for one lookup that an
-/// offline command may not make (`&str`: a borrowed, read-only text, sibling of the owned `String`).
+/// `pub(super) fn offline_refusal(name: &str, missing: &str, remedy: &str) -> RegistryError` builds the failure for one
+/// lookup that an offline command may not make (`&str`: a borrowed, read-only text, sibling of the owned `String`).
 /// Why:
-/// One sentence shape serves the publish times and the version history, and a reader is told why nothing was fetched,
-/// what the cache holds instead, and how to fill it.
+/// One sentence shape serves the publish times and the version history, and each caller supplies the remedy that is true
+/// for its own data, so the message never promises a cache the other lookup cannot fill.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const offlineRefusal = (name: string, missing: string): RegistryError => ({
-///   message: `\`${name}\` ${missing}, and this command asked cargo to stay offline (\`--offline\`, \`--frozen\`, or CARGO_NET_OFFLINE=true), so cargo-shadow made no request; the release-age and trust checks read ${HISTORY_CACHE_DIR}/<name>.json; run the same command once without the offline request so cargo-shadow caches the history, then run it offline again`,
+/// const offlineRefusal = (name: string, missing: string, remedy: string): RegistryError => ({
+///   message: `\`${name}\` ${missing}, and this command asked cargo to stay offline (\`--offline\`, \`--frozen\`, or CARGO_NET_OFFLINE=true), so cargo-shadow made no request; ${remedy}`,
 ///   status: undefined,
 ///   retryAfterSeconds: 0,
 /// });
@@ -51,12 +41,13 @@ use crate::http::RegistryError;
 pub(super) fn offline_refusal(
     name: &str,
     missing: &str,
+    remedy: &str,
 ) -> RegistryError {
     // `RegistryError` is the struct literal the trait's failures use; `status: None` says no server answered.
     return RegistryError {
-        // Macro `format!`: builds the sentence from its fixed words and the two names.
+        // Macro `format!`: builds the sentence from its fixed words and the three names.
         message: format!(
-            "`{name}` {missing}, and this command asked cargo to stay offline (`--offline`, `--frozen`, or CARGO_NET_OFFLINE=true), so cargo-shadow made no request; the release-age and trust checks read {HISTORY_CACHE_DIR}/<name>.json; run the same command once without the offline request so cargo-shadow caches the history, then run it offline again"
+            "`{name}` {missing}, and this command asked cargo to stay offline (`--offline`, `--frozen`, or CARGO_NET_OFFLINE=true), so cargo-shadow made no request; {remedy}"
         ),
         status: None,
         retry_after_seconds: 0,

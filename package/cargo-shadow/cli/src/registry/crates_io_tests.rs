@@ -170,6 +170,7 @@ fn an_offline_registry_refuses_a_history_that_no_cache_lists() {
     );
     assert!(error.message.contains("dep"), "{error}");
     assert!(error.message.contains("1.0.0"), "{error}");
+    assert!(error.message.contains("caches the history"), "{error}");
 }
 
 #[test]
@@ -205,6 +206,7 @@ fn an_offline_registry_refuses_publish_times_with_no_local_copy() {
 
     assert_eq!(calls.get(), 0, "the sparse index is not fetched");
     assert!(error.message.contains("publish-time list"), "{error}");
+    assert!(error.message.contains("release age"), "{error}");
 }
 
 #[test]

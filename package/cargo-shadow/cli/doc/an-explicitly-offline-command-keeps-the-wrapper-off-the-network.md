@@ -39,7 +39,7 @@ The request this change answers is about a cargo command line that the installed
 ## What an offline registry answers
 
 `src/registry/crates_io.rs` keeps the network-forbidden flag, and `src/registry/crates_io_offline.rs` builds the refusal text.
-
+Each refusal names the crate, what is missing, and the remedy that is true for that lookup.
 - `prefetch` opens no database dump and does nothing.
 - `history` reads `.cache/cargo-shadow/crates-io/<name>.json`.
   A cache that lists every version the lockfile holds answers as before, so a refusal already visible in the local history is still reported.

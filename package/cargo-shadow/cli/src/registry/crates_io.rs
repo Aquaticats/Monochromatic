@@ -657,6 +657,7 @@ impl Registry for CratesIo {
             return Err(offline_refusal(
                 name,
                 "has no cached publish-time list to read, because this tool keeps no copy of cargo's sparse index",
+                "run the command once without the offline request to check the release age, or add the crate to minimumReleaseAgeExclude in rust-catalog.toml",
             ));
         }
         // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
@@ -778,6 +779,7 @@ impl Registry for CratesIo {
                     "has no cached crates.io version history that lists every version the lockfile holds ({})",
                     versions.join(", ")
                 ),
+                "run the same command once without the offline request so cargo-shadow caches the history, then run it offline again",
             ));
         }
         // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
