@@ -1,8 +1,8 @@
 /**
- Running a candidate `mpm-shadow` for its version, downloading an archive, checking its SHA-256 and unpacking it.
+ Running a candidate program for its version, downloading an archive, checking its SHA-256 and unpacking it.
 
- Imports only `node:` modules, like the rest of the `mpm-shadow` bootstrap, so that it runs from source on a checkout that
- has no `node_modules` yet (see `mpm-shadow-lock-logic.ts`).
+ Imports only `node:` modules, like the rest of the bootstrap, so that it runs from source on a checkout that has no
+ `node_modules` yet (see `mpm-shadow-lock-logic.ts`).
 
  @module
  */
@@ -10,10 +10,9 @@
 import { spawn, } from 'node:child_process';
 import { createHash, } from 'node:crypto';
 import { once, } from 'node:events';
-import { stat, } from 'node:fs/promises';
 
 import {
-  MpmShadowLockError,
+  ChromapmLockError,
   parseVersionOutput,
 } from './mpm-shadow-lock-read.ts';
 
@@ -48,7 +47,7 @@ export type VersionAnswer = {
 };
 
 /**
- Runs `<binary> --version` and reports the version, or why the file is not a usable `mpm-shadow`.
+ Runs `<binary> --version` and reports the version, or why the file is not a usable copy of the tool.
 
  @param binary - Path of the candidate, followed through links
 
@@ -162,7 +161,7 @@ const DOWNLOAD_TIMEOUT_MS = 300_000;
 
  @returns The bytes
 
- @throws MpmShadowLockError when the request fails or answers a non-2xx status
+ @throws ChromapmLockError when the request fails or answers a non-2xx status
 
  @example
  ```ts
@@ -182,13 +181,13 @@ export async function downloadBytes(url: string,): Promise<Uint8Array> {
       },
     );
     if (!response.ok)
-      throw new MpmShadowLockError(`downloading ${url} answered HTTP ${String(response.status,)}`,);
+      throw new ChromapmLockError(`downloading ${url} answered HTTP ${String(response.status,)}`,);
     return new Uint8Array(await response.arrayBuffer(),);
   }
   catch (error) {
-    if (error instanceof MpmShadowLockError)
+    if (error instanceof ChromapmLockError)
       throw error;
-    throw new MpmShadowLockError(
+    throw new ChromapmLockError(
       `downloading ${url} failed (${String(error,)})`,
       { cause: error, },
     );
@@ -196,14 +195,14 @@ export async function downloadBytes(url: string,): Promise<Uint8Array> {
 }
 
 /**
- Unpacks a release archive into a directory with `tar`, whole and without stripping a folder, as `mpm-shadow install` does
+ Unpacks a release archive into a directory with `tar`, whole and without stripping a folder, as the program's installer does
  for an archive-route tool (`install_support.rs`, `extract_archive`).
 
  @param archive - Path of the `.tar.gz`
 
  @param directory - Existing directory that receives the contents
 
- @throws MpmShadowLockError when `tar` cannot start or exits non-zero
+ @throws ChromapmLockError when `tar` cannot start or exits non-zero
 
  @example
  ```ts
@@ -255,13 +254,13 @@ export async function extractArchive(
     );
   }
   catch (error) {
-    throw new MpmShadowLockError(
+    throw new ChromapmLockError(
       `could not run tar to unpack ${archive} (${String(error,)})`,
       { cause: error, },
     );
   }
   if (child.exitCode !== 0) {
-    throw new MpmShadowLockError(
+    throw new ChromapmLockError(
       `tar could not unpack ${archive} (exit ${String(child.exitCode,)}): ${stderr.join('',)
         .trim()}`,
     );
@@ -287,51 +286,3 @@ export function sha256Hex(bytes: Uint8Array,): string {
 }
 
 //endregion Fetching: download, check, unpack
-
-//region Paths: whether something is there
-
-/**
- Whether an error says a path does not exist.
-
- @param error - A caught value
-
- @returns True for an error whose code is `ENOENT` (nothing there) or `ENOTDIR` (a parent is not a folder)
-
- @example
- ```ts
- isNotFound(error,);
- ```
- */
-export function isNotFound(error: unknown,): boolean {
-  return Error.isError(error,) && ('code' in error)
-    && ((error.code === 'ENOENT') || (error.code === 'ENOTDIR'));
-}
-
-/**
- Whether a path exists, following links.
-
- @param path - Path to test
-
- @returns True when something is there
-
- @throws when the check fails for a reason other than the path being absent (for example a permission problem)
-
- @example
- ```ts
- await pathExists('/repo/toolchain.lock.json',); // true
- ```
- */
-export async function pathExists(path: string,): Promise<boolean> {
-  try {
-    await stat(path,);
-    return true;
-  }
-  catch (error) {
-    // Only "nothing there" means false; a permission problem is a real failure.
-    if (isNotFound(error,))
-      return false;
-    throw error;
-  }
-}
-
-//endregion Paths: whether something is there

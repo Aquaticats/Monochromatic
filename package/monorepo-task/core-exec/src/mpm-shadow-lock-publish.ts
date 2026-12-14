@@ -1,9 +1,9 @@
 /**
- Making an install visible, the way `mpm-shadow install` does for an archive-route tool that this repository publishes
+ Making an install visible, the way the program's installer does for an archive-route tool that this repository publishes
  (`archive_staging.rs`, `publish_staged`; `published_archive.rs`): a staged folder takes the version's name with one rename
  and a copy that was there is kept only when it is finished and prints the version; `current` is pointed at the newest
  finished version; and every older version folder is removed ("No older repo-maintained tools should ever exist when newer
- is present").
+ is present"), which is the store's prune rule the tool also states as its own `prune` command.
 
  Imports only `node:` modules, so it runs from source on a checkout without `node_modules`.
 
@@ -11,7 +11,6 @@
  */
 
 import {
-  lstat,
   rename,
   rm,
   symlink,
@@ -19,7 +18,6 @@ import {
 import { join, } from 'node:path';
 
 import {
-  isNotFound,
   VERSION_TIMEOUT_MS,
   versionOf,
 } from './mpm-shadow-lock-fetch.ts';
@@ -30,21 +28,24 @@ import {
   SEARCH_DEPTH,
 } from './mpm-shadow-lock-folder.ts';
 import {
-  compareVersions,
   CURRENT_LINK_NAME,
-  MpmShadowLockError,
+  statsAt,
+} from './mpm-shadow-lock-layout.ts';
+import {
+  ChromapmLockError,
+  compareVersions,
 } from './mpm-shadow-lock-read.ts';
 
 /**
  Points the `current` link at a version, replacing the link in one step (a new link is made beside it and renamed over it).
 
- @param toolDirectory - `<toolchain root>/mpm-shadow`
+ @param toolDirectory - The store folder of a toolchain root
 
  @param version - Name of the version folder, which is the link's relative target
 
  @example
  ```ts
- await pointCurrentAt({ toolDirectory, version: '0.2.1', },);
+ await pointCurrentAt({ toolDirectory, version: '0.3.0', },);
  ```
  */
 async function pointCurrentAt(
@@ -83,7 +84,7 @@ async function pointCurrentAt(
 /**
  Whether a version folder holds a finished install whose program prints the version.
 
- @param directory - A folder `<toolchain root>/mpm-shadow/<version>`
+ @param directory - A version folder of a store
 
  @param version - The version the program must print
 
@@ -91,7 +92,7 @@ async function pointCurrentAt(
 
  @example
  ```ts
- await isGoodCopy({ directory: final, version: '0.2.1', },); // true
+ await isGoodCopy({ directory: final, version: '0.3.0', },); // true
  ```
  */
 async function isGoodCopy(
@@ -123,13 +124,13 @@ async function isGoodCopy(
 
  @param aside - Where the copy was moved to
 
- @param final - `<toolchain root>/mpm-shadow/<version>`
+ @param final - The version folder the install ends in
 
  @param move - Renames a folder
 
  @param cause - The error of the failed rename
 
- @throws MpmShadowLockError when the copy cannot be put back; the message says where it is
+ @throws ChromapmLockError when the copy cannot be put back; the message says where it is
 
  @example
  ```ts
@@ -167,7 +168,7 @@ async function putBack(
     );
   }
   catch (restoreError) {
-    throw new MpmShadowLockError(
+    throw new ChromapmLockError(
       `could not move the finished install to ${final} (${String(cause,)}), and the copy that was there is at ${aside} and could not be put back (${String(restoreError,)})`,
       { cause: restoreError, },
     );
@@ -185,7 +186,7 @@ async function putBack(
 
  @param staging - The staged folder, with the marker written
 
- @param final - `<toolchain root>/mpm-shadow/<version>`
+ @param final - The version folder the install ends in
 
  @param version - The version that the program in the folder must print
 
@@ -193,11 +194,11 @@ async function putBack(
 
  @param move - Renames a folder; `rename` unless a test injects a failure
 
- @throws MpmShadowLockError when the staged folder cannot take the version's name and no good copy is there
+ @throws ChromapmLockError when the staged folder cannot take the version's name and no good copy is there
 
  @example
  ```ts
- await publishStaged({ staging, final, version: '0.2.1', aside, move: rename, },);
+ await publishStaged({ staging, final, version: '0.3.0', aside, move: rename, },);
  ```
  */
 export async function publishStaged(
@@ -232,19 +233,12 @@ export async function publishStaged(
     return;
   }
   /**
-   Whether anything is at the version's name.
+   Whether anything is at the version's name, the link itself and not what it names.
    */
-  const hadCopy = await lstat(final,)
-    .then(
-    function exists() {
-      return true;
-    },
-    function isMissing(error: unknown,) {
-      if (isNotFound(error,))
-        return false;
-      throw error;
-    },
-    );
+  const hadCopy = (await statsAt({
+    path: final,
+    followLinks: false,
+  },)).found;
   await rm(
     aside,
     {
@@ -292,7 +286,7 @@ export async function publishStaged(
         move,
         cause: error,
       },);
-    throw new MpmShadowLockError(
+    throw new ChromapmLockError(
       `could not move the finished install to ${final} (${String(error,)})`,
       { cause: error, },
     );
@@ -307,24 +301,28 @@ export async function publishStaged(
 }
 
 /**
- Points `current` at the newest finished version and removes every older version folder, as `mpm-shadow install` does after an
- archive install of a tool this repository publishes.
+ Points `current` at the newest finished version and removes every older version folder, as the program's installer does after
+ an archive install of a tool this repository publishes.
 
- @param toolDirectory - `<toolchain root>/mpm-shadow`
+ @param toolDirectory - The store folder of a toolchain root
+
+ @param programName - The program's name in this store, which the note about a removed copy names
 
  @param log - Prints one note for the person running the task
 
  @example
  ```ts
- await finishLayout({ toolDirectory, log, },);
+ await finishLayout({ toolDirectory, programName: PROGRAM_NAME, log, },);
  ```
  */
 export async function finishLayout(
   {
     toolDirectory,
+    programName,
     log,
   }: {
     readonly toolDirectory: string;
+    readonly programName: string;
     readonly log: (line: string,) => void;
   },
 ): Promise<void> {
@@ -373,6 +371,6 @@ export async function finishLayout(
           force: true,
         },
       );
-      log(`removed the older mpm-shadow ${name}; only the newest is kept`,);
+      log(`removed the older ${programName} ${name}; only the newest is kept`,);
     },),);
 }

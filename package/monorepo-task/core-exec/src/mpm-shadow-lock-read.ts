@@ -1,8 +1,11 @@
 /**
- Reading `toolchain.lock.json` for the `mpm-shadow` tool, and naming this machine's platform the way the lock does.
+ Reading the toolchain lock for this repository's tool, and naming this machine's platform the way the lock does.
 
- Imports only `node:` modules, like the rest of the `mpm-shadow` bootstrap, so that it runs from source on a checkout that
- has no `node_modules` yet (see `mpm-shadow-lock-logic.ts`).
+ The names the lock, the plan, the store and the exposure link go by, and which of them a folder holds, live in
+ `mpm-shadow-lock-layout.ts`, so that the rename from `mpm-shadow` to `chromapm` has one owner.
+
+ Imports only `node:` modules, like the rest of the bootstrap, so that it runs from source on a checkout that has no
+ `node_modules` yet (see `mpm-shadow-lock-logic.ts`).
 
  @module
  */
@@ -10,98 +13,54 @@
 import { readdir, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-//region Names: the tool, its install folder and the failure
+import {
+  CARGO_TOOL_ID,
+  CURRENT_LINK_NAME,
+  LEGACY_TOOL_ID,
+  PROGRAM_NAMES,
+  type ToolchainLayout,
+  TOOL_ID,
+  TOOL_IDS,
+  upgradeCommandOf,
+} from './mpm-shadow-lock-layout.ts';
+
+//region Names: the tool and the failure
 
 /**
- Tool id of the `mpm-shadow` archive entry in `toolchain.plan.jsonc` and `toolchain.lock.json`.
-
- @example
- ```ts
- const row = lock.tools[MPM_SHADOW_TOOL_ID];
- ```
- */
-export const MPM_SHADOW_TOOL_ID = 'mpm-shadow';
-
-/**
- Name of the directory that holds every installed version of the `mpm-shadow` tool, below the toolchain root.
-
- It is the install directory name `mpm-shadow` gives the tool id (`mpm-shadow`): the versions sit in
- `<toolchain root>/mpm-shadow/<version>/`, as `mpm-shadow install` puts them (`archive_staging.rs`, `layout.rs`).
-
- @example
- ```ts
- const toolDirectory = join(toolchainRoot, TOOL_DIRECTORY_NAME);
- ```
- */
-export const TOOL_DIRECTORY_NAME = 'mpm-shadow';
-
-/**
- File whose presence shows that an install of a version finished; `mpm-shadow install` writes it last
- (`archive_staging.rs`, `COMPLETE_MARKER`), and its content is `<tool id> <version>` and a line break.
-
- @example
- ```ts
- await writeFile(join(staging, COMPLETE_MARKER), `${MPM_SHADOW_TOOL_ID} ${version}\n`);
- ```
- */
-export const COMPLETE_MARKER = '.mpm-shadow-installed';
-
-/**
- Name of the link, inside the tool directory, that names the newest finished version (`published_archive.rs`).
-
- @example
- ```ts
- const link = join(toolDirectory, CURRENT_LINK_NAME);
- ```
- */
-export const CURRENT_LINK_NAME = 'current';
-
-/**
- The command that moves the lock to the newest `mpm-shadow` release, named in the note printed when a newer copy runs.
- It is the root task `toolchain:update` with the tool id appended, which runs `mpm-shadow update mpm-shadow`,
- and it moves the lock of the tree it is run in, which is the tree the entry searched upward from.
-
- @example
- ```ts
- log(`upgrade that lock with: ${UPGRADE_COMMAND}`,);
- ```
- */
-export const UPGRADE_COMMAND = 'mise run toolchain:update mpm-shadow';
-
-/**
- Name of the lock file, at the root of a worktree and in the machine-global toolchain folder.
-
- @example
- ```ts
- const lockFile = join(root, LOCK_FILE_NAME);
- ```
- */
-export const LOCK_FILE_NAME = 'toolchain.lock.json';
-
-/**
- Path of the lock of the tree at `root`.
+ Path of the lock of the tree at `root`, in the layout that tree holds.
 
  @param root - Repository root
+
+ @param layout - The era whose lock file the tree holds
 
  @returns Absolute path of its lock file
 
  @example
  ```ts
- const lockFile = lockFilePath('/repo',);
+ const lockFile = lockFilePath({ root: '/repo', layout: PRIMARY_LAYOUT, },);
  ```
  */
-export function lockFilePath(root: string,): string {
+export function lockFilePath(
+  {
+    root,
+    layout,
+  }: {
+    readonly root: string;
+    readonly layout: ToolchainLayout;
+  },
+): string {
   return join(
     root,
-    LOCK_FILE_NAME,
+    layout.lockFileName,
   );
 }
 
 /**
- The note that says a newer `mpm-shadow` runs than the lock names, which lock it compared, and how to move that lock.
+ The note that says a newer copy runs than the lock names, which lock it compared, and how to move that lock.
 
  The lock's path is part of the note because a repository of worktrees holds one lock each: the version pair alone does not
- say which worktree is behind, and the copy that runs can come from any worktree.
+ say which worktree is behind, and the copy that runs can come from any worktree. The upgrade command names the id the lock
+ holds the tool's row under, because that is the row the command moves.
 
  @param lockFile - Path of the lock the note compared
 
@@ -109,11 +68,13 @@ export function lockFilePath(root: string,): string {
 
  @param usedVersion - The version of the copy that runs
 
+ @param toolId - The id the lock holds this tool's row under
+
  @returns The note, one line
 
  @example
  ```ts
- log(olderLockNote({ lockFile: '/repo/toolchain.lock.json', lockedVersion: '0.2.2', usedVersion: '0.2.3', },),);
+ log(olderLockNote({ lockFile: '/repo/chromapm.lock.json', lockedVersion: '0.3.0', usedVersion: '0.3.1', toolId: 'chromapm', },),);
  ```
  */
 export function olderLockNote(
@@ -121,50 +82,43 @@ export function olderLockNote(
     lockFile,
     lockedVersion,
     usedVersion,
+    toolId,
   }: {
     readonly lockFile: string;
     readonly lockedVersion: string;
     readonly usedVersion: string;
+    readonly toolId: string;
   },
 ): string {
-  return `locked at ${lockedVersion} in ${lockFile}, ${usedVersion} runs; upgrade that lock with: ${UPGRADE_COMMAND}`;
+  return `locked at ${lockedVersion} in ${lockFile}, ${usedVersion} runs; upgrade that lock with: ${
+     upgradeCommandOf(toolId,)}`;
 }
 
 /**
- The exposure link that `mpm-shadow install` maintains, relative to the repository root.
+ The lock's row for this tool could not be found, or its copy could not be fetched, installed or trusted.
 
  @example
  ```ts
- const link = join(root, TOOLCHAIN_BIN_LINK);
+ throw new ChromapmLockError('chromapm.lock.json has no "chromapm" tool',);
  ```
  */
-export const TOOLCHAIN_BIN_LINK = '.cache/toolchain-bin/mpm-shadow';
-
-/**
- The lock's `mpm-shadow` could not be found, fetched or trusted.
-
- @example
- ```ts
- throw new MpmShadowLockError('toolchain.lock.json has no mpm-shadow tool',);
- ```
- */
-export class MpmShadowLockError extends Error {
+export class ChromapmLockError extends Error {
   /**
    Names the failure for logs and tests
    */
-  override readonly name = 'MpmShadowLockError';
+  override readonly name = 'ChromapmLockError';
 }
 
-//endregion Names: the tool, its install folder and the failure
+//endregion Names: the tool and the failure
 
 //region The lock: version and archive row
 
 /**
- What the lock records for the `mpm-shadow` archive of one platform.
+ What the lock records for the tool's archive of one platform.
 
  @example
  ```ts
- const row: ArchiveRow = { url: 'https://example.invalid/mpm-shadow.tar.gz', sha256: 'ab12', };
+ const row: ArchiveRow = { url: 'https://example.invalid/chromapm.tar.gz', sha256: 'ab12', };
  ```
  */
 export type ArchiveRow = {
@@ -179,16 +133,20 @@ export type ArchiveRow = {
 };
 
 /**
- The `mpm-shadow` tool as the lock records it, for one platform.
+ The tool as the lock records it, for one platform.
 
  `archive.found` is false when the lock holds no archive row for the platform.
 
  @example
  ```ts
- const locked: LockedMpmShadow = { version: '0.2.1', archive: { found: false, }, };
+ const locked: LockedChromapm = { toolId: 'chromapm', version: '0.3.0', archive: { found: false, }, };
  ```
  */
-export type LockedMpmShadow = {
+export type LockedChromapm = {
+  /**
+   The id the lock holds this tool's row under, which is the id its upgrade command names
+   */
+  readonly toolId: string;
   /**
    Version the lock names
    */
@@ -200,6 +158,19 @@ export type LockedMpmShadow = {
     readonly found: true;
     readonly row: ArchiveRow
   } | { readonly found: false; };
+};
+
+/**
+ One id a lock can hold this tool's row under, with whatever is there under it.
+
+ @example
+ ```ts
+ const row: ToolRow = { toolId: 'chromapm', row: { version: '0.3.0', }, };
+ ```
+ */
+type ToolRow = {
+  readonly toolId: string;
+  readonly row: unknown;
 };
 
 /**
@@ -224,70 +195,106 @@ function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
 
  @param lockText - Content of the lock file
 
+ @param lockFileName - Name of that lock file, which every refusal quotes
+
  @returns The parsed value, whose shape the caller checks
 
- @throws MpmShadowLockError when the text is not JSON
+ @throws ChromapmLockError when the text is not JSON
 
  @example
  ```ts
- const lock = parseLockText('{"tools":{}}',);
+ const lock = parseLockText({ lockText: '{"tools":{}}', lockFileName: 'chromapm.lock.json', },);
  ```
  */
-function parseLockText(lockText: string,): unknown {
+function parseLockText(
+  {
+    lockText,
+    lockFileName,
+  }: {
+    readonly lockText: string;
+    readonly lockFileName: string;
+  },
+): unknown {
   try {
     return JSON.parse(lockText,);
   }
   catch (error) {
-    throw new MpmShadowLockError(
-      `toolchain.lock.json is not valid JSON (${String(error,)})`,
+    throw new ChromapmLockError(
+      `${lockFileName} is not valid JSON (${String(error,)})`,
       { cause: error, },
     );
   }
 }
 
 /**
- Reads the `mpm-shadow` tool out of the text of `toolchain.lock.json`.
+ Reads this tool's row out of the text of a lock.
+
+ The row is looked for under the primary id first, then under the two ids the era before the rename wrote, so a lock keeps
+ working while either spelling is present.
 
  @param lockText - Content of the lock file
 
+ @param lockFileName - Name of that lock file, which every refusal quotes
+
  @param platformId - The lock's platform id, for example `linux-x64`
 
- @returns The locked version and the archive row for the platform
+ @returns The locked id, version and the archive row for the platform
 
- @throws MpmShadowLockError when the text is not JSON, has no `mpm-shadow` tool, or the tool has no version
+ @throws ChromapmLockError when the text is not JSON, holds no row for this tool, or the row has no version
 
  @example
  ```ts
- const locked = readLockedMpmShadow({ lockText, platformId: 'linux-x64', },);
+ const locked = readLockedChromapm({ lockText, lockFileName: 'chromapm.lock.json', platformId: 'linux-x64', },);
  ```
  */
-export function readLockedMpmShadow(
+export function readLockedChromapm(
   {
     lockText,
+    lockFileName,
     platformId,
   }: {
     readonly lockText: string;
+    readonly lockFileName: string;
     readonly platformId: string;
   },
-): LockedMpmShadow {
+): LockedChromapm {
   /**
    Parsed lock; its shape is checked below.
    */
-  const lock = parseLockText(lockText,);
+  const lock = parseLockText({
+    lockText,
+    lockFileName,
+  },);
   if ((!isRecord(lock,)) || (!isRecord(lock.tools,)))
-    throw new MpmShadowLockError('toolchain.lock.json has no "tools" object',);
+    throw new ChromapmLockError(`${lockFileName} has no "tools" object`,);
   /**
-   The `mpm-shadow` row of the lock.
+   The row this tool is recorded under, and its id.
    */
-  const tool = lock.tools[MPM_SHADOW_TOOL_ID];
+  const found = TOOL_IDS.map(function rowOf(toolId,): ToolRow {
+    return {
+      toolId,
+      row: isRecord(lock.tools,) ? lock.tools[toolId] : undefined,
+    };
+  },)
+    .find(function isRecorded(entry,) {
+      return isRecord(entry.row,);
+    },);
+  if (found === undefined)
+    throw new ChromapmLockError(
+      `${lockFileName} has no row for this tool: none of "${TOOL_ID}", "${LEGACY_TOOL_ID}" or "${CARGO_TOOL_ID}" is an object of "tools"`,
+    );
+  /**
+   The tool's row.
+   */
+  const tool = found.row;
   if (!isRecord(tool,))
-    throw new MpmShadowLockError(`toolchain.lock.json has no "${MPM_SHADOW_TOOL_ID}" tool`,);
+    throw new ChromapmLockError(`${lockFileName} has no row for this tool`,);
   /**
    The version the lock records.
    */
   const {version} = tool;
   if (((typeof version) !== 'string') || (version === ''))
-    throw new MpmShadowLockError(`the "${MPM_SHADOW_TOOL_ID}" tool of toolchain.lock.json has no version`,);
+    throw new ChromapmLockError(`the "${found.toolId}" row of ${lockFileName} has no version`,);
   /**
    The archive rows by platform id.
    */
@@ -299,6 +306,7 @@ export function readLockedMpmShadow(
   if (isRecord(row,) && ((typeof row.url) === 'string')
     && ((typeof row.sha256) === 'string'))
     return {
+      toolId: found.toolId,
       version,
       archive: {
         found: true,
@@ -310,6 +318,7 @@ export function readLockedMpmShadow(
       },
     };
   return {
+    toolId: found.toolId,
     version,
     archive: { found: false, },
   };
@@ -410,7 +419,10 @@ export async function hostLockPlatformId(): Promise<string> {
 //region The program's own answer
 
 /**
- Extracts the version from the first line `mpm-shadow --version` prints (`mpm-shadow 0.2.1`).
+ Extracts the version from the first line `<program> --version` prints (`chromapm 0.3.0`).
+
+ The banner may begin with either name the tool has had, because an archive written before the rename prints
+ `mpm-shadow 0.2.2` and is still installed by this bootstrap.
 
  @param output - Standard output of `--version`
 
@@ -418,7 +430,7 @@ export async function hostLockPlatformId(): Promise<string> {
 
  @example
  ```ts
- parseVersionOutput('mpm-shadow 0.2.1\n',); // '0.2.1'
+ parseVersionOutput('chromapm 0.3.0\n',); // '0.3.0'
  ```
  */
 export function parseVersionOutput(output: string,): string {
@@ -430,7 +442,7 @@ export function parseVersionOutput(output: string,): string {
     ?.trim()
     .split(' ',)
     ?? [];
-  return (words[0] === 'mpm-shadow') && (words.length === 2) ? (words[1] ?? '') : '';
+  return PROGRAM_NAMES.includes(words[0] ?? '',) && (words.length === 2) ? (words[1] ?? '') : '';
 }
 
 //endregion The program's own answer
@@ -606,8 +618,8 @@ function comparePreRelease(
 
 /**
  Orders two versions: by the numeric core as numbers (`0.2.10` is newer than `0.2.9`), then a release above its own
- pre-release, as `mpm-shadow` does (`version.rs`, `compare_versions`), and then pre-release texts by SemVer 2.0.0 precedence
- (`rc.2` below `rc.10`), where `mpm-shadow` compares them as plain text. The repository has SemVer comparisons in
+ pre-release, as the program does (`version.rs`, `compare_versions`), and then pre-release texts by SemVer 2.0.0 precedence
+ (`rc.2` below `rc.10`), where the program compares them as plain text. The repository has SemVer comparisons in
  `package/config/pnpr/src/version-order.ts` and `package/dependency-catalog/core-rust/src/semver.ts`; this module cannot import a
  workspace package because it must run before `pnpm install`, so it carries the same rule.
 
@@ -673,7 +685,7 @@ export function compareVersions(
 
  @param version - Version text from the lock
 
- @throws MpmShadowLockError when the version could not be a directory name
+ @throws ChromapmLockError when the version could not be a directory name
 
  @example
  ```ts
@@ -690,21 +702,21 @@ export function checkVersionName(version: string,): void {
       || version.startsWith('.',)
       || (version === CURRENT_LINK_NAME)
   ) {
-    throw new MpmShadowLockError(
-      `the version "${version}" that toolchain.lock.json names for ${MPM_SHADOW_TOOL_ID} is not one plain directory name, so nothing is installed under it`,
+    throw new ChromapmLockError(
+      `the version "${version}" that the lock names for ${TOOL_ID} is not one plain directory name, so nothing is installed under it`,
     );
   }
 }
 
 /**
- The data home `mpm-shadow` keeps its toolchain roots in: `$XDG_DATA_HOME`, else `$HOME/.local/share` (`$USERPROFILE` when there
+ The data home the tool keeps its toolchain roots in: `$XDG_DATA_HOME`, else `$HOME/.local/share` (`$USERPROFILE` when there
  is no `$HOME`) (`scope.rs`, `data_home`).
 
  @param environment - Environment variables
 
  @returns Absolute path of the data home
 
- @throws MpmShadowLockError when neither the data home nor a home directory can be found
+ @throws ChromapmLockError when neither the data home nor a home directory can be found
 
  @example
  ```ts
@@ -723,7 +735,7 @@ function dataHomeOf(environment: Readonly<NodeJS.ProcessEnv>,): string {
    */
   const home = environment.HOME ?? environment.USERPROFILE;
   if ((home === undefined) || (home === ''))
-    throw new MpmShadowLockError('neither HOME nor USERPROFILE nor XDG_DATA_HOME is set, so the toolchain root cannot be found',);
+    throw new ChromapmLockError('neither HOME nor USERPROFILE nor XDG_DATA_HOME is set, so the toolchain root cannot be found',);
   return join(
     home,
     '.local',
@@ -732,14 +744,14 @@ function dataHomeOf(environment: Readonly<NodeJS.ProcessEnv>,): string {
 }
 
 /**
- The toolchain root `mpm-shadow install` installs into for a worktree: `<data home>/monochromatic-dev/toolchain`
+ The toolchain root the installer installs into for a worktree: `<data home>/monochromatic-dev/toolchain`
  (`scope.rs`, `repo_scope`). A fetched copy is installed here.
 
  @param environment - Environment variables
 
  @returns Absolute path of the toolchain root
 
- @throws MpmShadowLockError when neither the data home nor a home directory can be found
+ @throws ChromapmLockError when neither the data home nor a home directory can be found
 
  @example
  ```ts
@@ -755,15 +767,15 @@ export function toolchainRootOf(environment: Readonly<NodeJS.ProcessEnv>,): stri
 }
 
 /**
- Every toolchain root a copy of this repository's `mpm-shadow` can sit in: the repository root `toolchain` and the machine-global
- `toolchain-global`, in the order `mpm-shadow` lists them (`scope.rs`, `toolchain_roots`). The owner's rule is that this
+ Every toolchain root a copy of this repository's tool can sit in: the repository root `toolchain` and the machine-global
+ `toolchain-global`, in the order the tool lists them (`scope.rs`, `toolchain_roots`). The owner's rule is that this
  repository's tools are one set across both roots and the newest copy wins wherever it is.
 
  @param environment - Environment variables
 
  @returns Absolute paths of the two roots
 
- @throws MpmShadowLockError when neither the data home nor a home directory can be found
+ @throws ChromapmLockError when neither the data home nor a home directory can be found
 
  @example
  ```ts

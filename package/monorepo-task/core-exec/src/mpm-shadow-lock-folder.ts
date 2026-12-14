@@ -1,7 +1,10 @@
 /**
- Looking inside the `mpm-shadow` folder of the toolchain root: which version folders exist, whether an install finished, where
- its program is, and removing what a killed task left. The layout is the one `mpm-shadow install` keeps for an archive-route
+ Looking inside a store folder of a toolchain root: which version folders exist, whether an install finished, where its
+ program is, and removing what a killed task left. The layout is the one the program's installer keeps for an archive-route
  tool that this repository publishes (`archive_staging.rs`, `published_archive.rs`, `layout.rs`).
+
+ Every name both eras use comes from `mpm-shadow-lock-layout.ts`, so a folder written before the rename to `chromapm` is
+ found by the same search as one written since.
 
  Imports only `node:` modules, so it runs from source on a checkout without `node_modules`.
 
@@ -9,20 +12,19 @@
  */
 
 import {
-  lstat,
   readdir,
   rm,
-  stat,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { isNotFound, } from './mpm-shadow-lock-fetch.ts';
 import {
-  COMPLETE_MARKER,
-  compareVersions,
+  COMPLETE_MARKERS,
   CURRENT_LINK_NAME,
-  TOOL_DIRECTORY_NAME,
-} from './mpm-shadow-lock-read.ts';
+  isNotFound,
+  PROGRAM_NAMES,
+  statsAt,
+} from './mpm-shadow-lock-layout.ts';
+import { compareVersions, } from './mpm-shadow-lock-read.ts';
 
 //region Finding the program in an install
 
@@ -32,8 +34,9 @@ import {
 export const SEARCH_DEPTH = 3;
 
 /**
- The `mpm-shadow` program inside a folder: a regular file of that name in the folder itself or up to three folders below, the
- same search `mpm-shadow` makes (`layout.rs`, `find_bin_under`).
+ The program inside a folder: a regular file named either of the program's names in the folder itself or up to three folders
+ below, the same search the program's installer makes (`layout.rs`, `find_bin_under`). The primary name is looked for first at
+ every level, so a folder written since the rename wins over one written before it.
 
  @param directory - Folder to search
 
@@ -56,24 +59,35 @@ export async function findProgramUnder(
   },
 ): Promise<string> {
   /**
-   The file straight in the folder.
+   The path each of the program's names would have straight in this folder, empty where it is not a regular file.
    */
-  const direct = join(
-    directory,
-    TOOL_DIRECTORY_NAME,
-  );
-  if (await stat(direct,)
-    .then(
-    function isFile(found,) {
-      return found.isFile();
-    },
-    function isMissing(error: unknown,) {
-      if (isNotFound(error,))
-        return false;
-      throw error;
-    },
-    ))
-    return direct;
+  const direct: readonly string[] = await Promise.all(PROGRAM_NAMES.map(async function named(name,) {
+    /**
+     The path this name would have.
+     */
+    const path = join(
+      directory,
+      name,
+    );
+    /**
+     What is there, following a link to the program an install nests.
+     */
+    const found = await statsAt({
+      path,
+      followLinks: true,
+    },);
+    return (found.found
+      && found.stats
+        .isFile()) ? path : '';
+  },),);
+  /**
+   The first name that is a regular file here.
+   */
+  const file = direct.find(function isThere(path,) {
+    return path !== '';
+  },);
+  if (file !== undefined)
+    return file;
   if (depth === 0)
     return '';
   /**
@@ -111,36 +125,41 @@ export async function findProgramUnder(
 }
 
 /**
- Whether a version folder holds a finished install: the completion marker as a regular file (a link of that name does not
- count) and the program (`published_archive.rs`, `is_finished`).
+ Whether a version folder holds a finished install: a completion marker as a regular file (a link of that name does not
+ count) and the program (`published_archive.rs`, `is_finished`). Either era's marker counts.
 
- @param versionDirectory - A folder `<toolchain root>/mpm-shadow/<version>`
+ @param versionDirectory - A version folder of a store
 
  @returns True when the install finished
 
  @example
  ```ts
- await isFinishedVersion(join(toolDirectory, '0.2.1',),); // true
+ await isFinishedVersion(join(toolDirectory, '0.3.0',),); // true
  ```
  */
 export async function isFinishedVersion(versionDirectory: string,): Promise<boolean> {
   /**
-   Whether the marker is a regular file.
+   Which of the marker names are regular files there, an era's link of that name not counting.
    */
-  const marked = await lstat(join(
-    versionDirectory,
-    COMPLETE_MARKER,
-  ),)
-    .then(
-    function isFile(found,) {
-      return found.isFile();
-    },
-    function isMissing(error: unknown,) {
-      if (isNotFound(error,))
-        return false;
-      throw error;
-    },
-    );
+  const marks: readonly boolean[] = await Promise.all(COMPLETE_MARKERS.map(async function checkMarker(name,) {
+    /**
+     What is at that name.
+     */
+    const found = await statsAt({
+      path: join(
+        versionDirectory,
+        name,
+      ),
+      followLinks: false,
+    },);
+    return found.found
+      && found.stats
+        .isFile();
+  },),);
+  /**
+   Whether any of them was there.
+   */
+  const marked = marks.includes(true,);
   return marked && (await findProgramUnder({
     directory: versionDirectory,
     depth: SEARCH_DEPTH,
@@ -148,15 +167,15 @@ export async function isFinishedVersion(versionDirectory: string,): Promise<bool
 }
 
 /**
- The version folders of the tool, newest first: plain folders that are not hidden and not `current`.
+ The version folders of a store, newest first: plain folders that are not hidden and not `current`.
 
- @param toolDirectory - `<toolchain root>/mpm-shadow`
+ @param toolDirectory - A store folder of a toolchain root
 
- @returns Folder names; empty when the tool folder does not exist
+ @returns Folder names; empty when the store folder does not exist
 
  @example
  ```ts
- const names = await listVersionNames(join(toolchainRoot, TOOL_DIRECTORY_NAME,),); // ['0.2.2', '0.2.1']
+ const names = await listVersionNames(join(toolchainRoot, TOOL_DIRECTORY_NAME,),); // ['0.3.1', '0.3.0']
  ```
  */
 export async function listVersionNames(toolDirectory: string,): Promise<readonly string[]> {
@@ -217,17 +236,16 @@ export const STALE_LEFTOVER_AGE_MS = 600_000;
  ```
  */
 async function isOldEnough(path: string,): Promise<boolean> {
-  return await lstat(path,)
-    .then(
-    function olderThanLimit(found,) {
-      return (Date.now() - found.mtimeMs) >= STALE_LEFTOVER_AGE_MS;
-    },
-    function isMissing(error: unknown,) {
-      if (isNotFound(error,))
-        return false;
-      throw error;
-    },
-    );
+  /**
+   What is at the leftover, the link itself and not what it names.
+   */
+  const found = await statsAt({
+    path,
+    followLinks: false,
+  },);
+  return found.found && ((Date.now()
+    - found.stats
+      .mtimeMs) >= STALE_LEFTOVER_AGE_MS);
 }
 
 /**
@@ -272,7 +290,8 @@ function isGone(pid: number,): boolean {
 }
 
 /**
- Whether a name is `.<version>.<purpose>.<pid>` for one of the purposes this module and `mpm-shadow` give a hidden sibling.
+ Whether a name is `.<version>.<purpose>.<pid>` for one of the purposes this module and the installer give a hidden
+ sibling.
 
  @param name - Entry name in the tool folder
 
@@ -280,7 +299,7 @@ function isGone(pid: number,): boolean {
 
  @example
  ```ts
- hasLeftoverPurpose('.0.2.1.staging.4242',); // true
+ hasLeftoverPurpose('.0.3.0.staging.4242',); // true
  ```
  */
 function hasLeftoverPurpose(name: string,): boolean {
@@ -314,12 +333,12 @@ function pidOf(name: string,): number {
 }
 
 /**
- Removes the hidden leftovers a killed task left in the tool folder: staging folders, downloads and moved-aside copies that
+ Removes the hidden leftovers a killed task left in a store folder: staging folders, downloads and moved-aside copies that
  were named after the id of a process that is gone (`.<version>.staging.<pid>`, `.<version>.download.<pid>`,
  `.<version>.replaced.<pid>`) and were last changed at least ten minutes ago. The age check covers a live task in another
  process id namespace that shares the data home, whose id this namespace does not know.
 
- @param toolDirectory - `<toolchain root>/mpm-shadow`
+ @param toolDirectory - A store folder of a toolchain root
 
  @param log - Prints one note for the person running the task
 

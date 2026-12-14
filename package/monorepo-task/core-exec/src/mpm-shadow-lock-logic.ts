@@ -1,26 +1,27 @@
 /**
- Finding, and when needed fetching, the `mpm-shadow` that `toolchain.lock.json` names.
+ Finding, and when needed fetching, the copy of this repository's toolchain tool a lock names.
 
- The root `toolchain:*` tasks run `mpm-shadow`, and the copy on a developer's `PATH` can be older than the lock: a plan
- field that a newer `mpm-shadow` writes (for example `tools.mpm-shadow.options.tagPrefix`) is "not a known field" to an
- older one, which exits 2 before doing anything. So these tasks do not run whatever `PATH` offers. The owner's rule
- ("At least the lock's version"):
+ The root `toolchain:*` tasks run the tool, and the copy on a developer's `PATH` can be older than the lock: a plan field
+ that a newer copy writes (for example `tools.chromapm.options.tagPrefix`) is "not a known field" to an older one, which
+ exits 2 before doing anything. So these tasks do not run whatever `PATH` offers. The owner's rule ("At least the lock's
+ version"):
 
- - Run the newest installed copy of this repository's `mpm-shadow` whose version is at or above the lock's. Copies are looked
-   for in `.cache/toolchain-bin/mpm-shadow`, the link `mpm-shadow install` maintains, and in the finished version folders of
-   `<toolchain root>/mpm-shadow/`. When the copy that runs is newer than the lock, a note says so, names the lock file it
-   compared (a repository of worktrees holds one lock each) and the upgrade command that moves that lock.
+ - Run the newest installed copy of this repository's tool whose version is at or above the lock's. Copies are looked for
+   under both exposure links (`.cache/toolchain-bin/chromapm` and the older `.cache/toolchain-bin/mpm-shadow`), and in the
+   finished version folders of both store folders of both toolchain roots. When the copy that runs is newer than the lock, a
+   note says so, names the lock file it compared (a repository of worktrees holds one lock each) and the upgrade command that
+   moves that lock.
  - Only when no such copy exists, fetch the lock's archive for this platform, check it against the SHA-256 beside it, and
-   install it into the toolchain root as `mpm-shadow install` does (`mpm-shadow-lock-install.ts`).
+   install it into the toolchain root as the program's own installer does (`mpm-shadow-lock-install.ts`).
  - A copy older than the lock never runs.
 
- The same fetch-and-check steps are in `.github/actions/repo-tools-setup/action.yml` for CI, which runs
- `repo-tools-setup.ts` beside this module (also from source, with the Node already on `PATH`); this module is the
- developer-machine counterpart. It and its sibling modules import only `node:`
- modules, so that they run from source on a checkout that has no `node_modules` yet.
+ The same fetch-and-check steps are in `.github/actions/repo-tools-setup/action.yml` for CI, which runs `repo-tools-setup.ts`
+ beside this module (also from source, with the Node already on `PATH`); this module is the developer-machine counterpart. It
+ and its sibling modules import only `node:` modules, so that they run from source on a checkout that has no `node_modules`
+ yet.
 
- A platform the lock has no archive row for (the plan's `mpm-shadow` entry is Linux-only) cannot be fetched, so there the
- `mpm-shadow` on `PATH` is used and a note says so.
+ A platform the lock has no archive row for (the tool's row is Linux-only) cannot be fetched, so there the copy on `PATH` is
+ used and a note says so.
 
  @module
  */
@@ -29,7 +30,7 @@ import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
-  pathExists,
+  type VersionAnswer,
   VERSION_TIMEOUT_MS,
   versionOf,
 } from './mpm-shadow-lock-fetch.ts';
@@ -41,46 +42,51 @@ import {
 } from './mpm-shadow-lock-folder.ts';
 import { installLockedArchive, } from './mpm-shadow-lock-install.ts';
 import {
+  EXPOSURE_LINKS,
+  pathExists,
+  PROGRAM_NAMES,
+  type ToolchainLayout,
+  TOOL_DIRECTORY_NAMES,
+} from './mpm-shadow-lock-layout.ts';
+import {
+  ChromapmLockError,
   compareVersions,
   lockFilePath,
-  MpmShadowLockError,
   olderLockNote,
-  readLockedMpmShadow,
-  TOOL_DIRECTORY_NAME,
-  TOOLCHAIN_BIN_LINK,
+  readLockedChromapm,
 } from './mpm-shadow-lock-read.ts';
 
 /**
  Where the copy to run came from.
 
- `toolchain-bin` is the link `mpm-shadow install` maintains in the worktree, `toolchain-root` a finished version folder of the
- toolchain root, `downloaded` the lock's archive fetched, checked and installed now, and `path` the `mpm-shadow` from `PATH`
- because the lock has no archive row for this platform.
+ `toolchain-bin` is an exposure link the tool maintains in the worktree, `toolchain-root` a finished version folder of a
+ toolchain root, `downloaded` the lock's archive fetched, checked and installed now, and `path` the copy from `PATH` because
+ the lock has no archive row for this platform.
 
  @example
  ```ts
- const source: MpmShadowSource = 'downloaded';
+ const source: ChromapmSource = 'downloaded';
  ```
  */
-export type MpmShadowSource = 'toolchain-bin' | 'toolchain-root' | 'downloaded' | 'path';
+export type ChromapmSource = 'toolchain-bin' | 'toolchain-root' | 'downloaded' | 'path';
 
 /**
  The copy to run and where it came from.
 
  @example
  ```ts
- const copy: ResolvedMpmShadow = { binary: '/repo/.cache/toolchain-bin/mpm-shadow', source: 'toolchain-bin', version: '0.2.1', };
+ const copy: ResolvedChromapm = { binary: '/repo/.cache/toolchain-bin/chromapm', source: 'toolchain-bin', version: '0.3.0', };
  ```
  */
-export type ResolvedMpmShadow = {
+export type ResolvedChromapm = {
   /**
-   Absolute path of the copy to run, or `mpm-shadow` when it is found through `PATH`
+   Absolute path of the copy to run, or the program's name when it is found through `PATH`
    */
   readonly binary: string;
   /**
    Where it came from
    */
-  readonly source: MpmShadowSource;
+  readonly source: ChromapmSource;
   /**
    The version of the copy that runs: the lock's version or a newer one
    */
@@ -88,20 +94,24 @@ export type ResolvedMpmShadow = {
 };
 
 /**
- Inputs of {@link resolveLockedMpmShadow}.
+ Inputs of {@link resolveLockedChromapm}.
 
  @example
  ```ts
- const options: ResolveOptions = { root: '/repo', toolchainRoot, platformId: 'linux-x64', download: downloadBytes, log: console.error, };
+ const options: ResolveOptions = { root: '/repo', layout: PRIMARY_LAYOUT, toolchainRoot, platformId: 'linux-x64', download: downloadBytes, log: console.error, };
  ```
  */
 export type ResolveOptions = {
   /**
-   Repository root, where `toolchain.lock.json` and `.cache` are
+   Repository root, where the lock and `.cache` are
    */
   readonly root: string;
   /**
-   The toolchain root `mpm-shadow install` installs into, where a fetched copy is installed
+   The tree's layout, which names its lock file and the store a fetched copy goes in
+   */
+  readonly layout: ToolchainLayout;
+  /**
+   The toolchain root a fetched copy is installed into
    */
   readonly toolchainRoot: string;
   /**
@@ -123,17 +133,30 @@ export type ResolveOptions = {
 };
 
 /**
- An installed copy of `mpm-shadow` that printed its version.
+ An installed copy of the tool that printed its version.
 
  @example
  ```ts
- const candidate: Candidate = { binary: '/x/mpm-shadow', version: '0.2.2', source: 'toolchain-root', };
+ const candidate: Candidate = { binary: '/x/chromapm', version: '0.3.1', source: 'toolchain-root', };
  ```
  */
 type Candidate = {
   readonly binary: string;
   readonly version: string;
   readonly source: 'toolchain-bin' | 'toolchain-root';
+};
+
+/**
+ What one of the program's names answered when it was asked through `PATH`.
+
+ @example
+ ```ts
+ const answer: NamedAnswer = { name: 'chromapm', answer: { usable: false, reason: 'ENOENT', }, };
+ ```
+ */
+type NamedAnswer = {
+  readonly name: string;
+  readonly answer: VersionAnswer;
 };
 
 /**
@@ -146,7 +169,7 @@ type Candidate = {
  */
 type Candidates = {
   /**
-   Copies that print a version, the exposure link first, then the toolchain root's newest first
+   Copies that print a version, the exposure links first, then each store's newest first
    */
   readonly candidates: readonly Candidate[];
   /**
@@ -156,29 +179,29 @@ type Candidates = {
 };
 
 /**
- Reads the text of the repository's lock.
+ Reads the text of the tree's lock.
 
- @param root - Repository root
+ @param lockFile - Path of the lock
 
  @returns The lock's text
 
- @throws MpmShadowLockError when the file cannot be read
+ @throws ChromapmLockError when the file cannot be read
 
  @example
  ```ts
- const lockText = await readLockText('/repo',);
+ const lockText = await readLockText('/repo/chromapm.lock.json',);
  ```
  */
-async function readLockText(root: string,): Promise<string> {
+async function readLockText(lockFile: string,): Promise<string> {
   try {
     return await readFile(
-      lockFilePath(root,),
+      lockFile,
       'utf8',
     );
   }
   catch (error) {
-    throw new MpmShadowLockError(
-      `could not read ${lockFilePath(root,)} (${String(error,)})`,
+    throw new ChromapmLockError(
+      `could not read ${lockFile} (${String(error,)})`,
       { cause: error, },
     );
   }
@@ -197,7 +220,7 @@ async function readLockText(root: string,): Promise<string> {
 
  @example
  ```ts
- const asked = await askVersion({ binary, label: '.cache/toolchain-bin/mpm-shadow', source: 'toolchain-bin', },);
+ const asked = await askVersion({ binary, label: '.cache/toolchain-bin/chromapm', source: 'toolchain-bin', },);
  ```
  */
 async function askVersion(
@@ -228,8 +251,50 @@ async function askVersion(
 }
 
 /**
- Looks at the copies installed for this repository: the exposure link in the worktree, and every finished version folder in
- the toolchain root.
+ What each version folder of one store folder says, as candidates or as the reasons they were passed over.
+
+ @param toolDirectory - A store folder of a toolchain root
+
+ @returns What every version folder there answered
+
+ @example
+ ```ts
+ const asked = await askStore(join(toolchainRoot, TOOL_DIRECTORY_NAME,),);
+ ```
+ */
+async function askStore(toolDirectory: string,): Promise<readonly ({ readonly candidate: Candidate; } | { readonly note: string; })[]> {
+  /**
+   The names of its version folders, newest first.
+   */
+  const names = await listVersionNames(toolDirectory,);
+  return await Promise.all(names.map(async function askFolder(name,) {
+    /**
+     The version folder.
+     */
+    const folder = join(
+      toolDirectory,
+      name,
+    );
+    /**
+     Path of the program, empty when the install did not finish.
+     */
+    const binary = (await isFinishedVersion(folder,)) ? await findProgramUnder({
+      directory: folder,
+      depth: SEARCH_DEPTH,
+    },) : '';
+    if (binary === '')
+      return { note: `${folder} is not a finished install`, };
+    return await askVersion({
+      binary,
+      label: folder,
+      source: 'toolchain-root',
+    },);
+  },),);
+}
+
+/**
+ Looks at the copies installed for this repository: each exposure link in the worktree, and every finished version folder of
+ both store folders of every toolchain root.
 
  @param root - Repository root
 
@@ -252,67 +317,43 @@ async function gatherCandidates(
   },
 ): Promise<Candidates> {
   /**
-   The exposure link, when there is one.
+   Each exposure link that is there, asked; both eras' links can name a copy.
    */
-  const link = join(
-    root,
-    TOOLCHAIN_BIN_LINK,
-  );
-  /**
-   What the exposure link says, as a candidate or as the reason it was passed over; none when there is no link.
-   */
-  const linkAsked = (await pathExists(link,))
-    ? [await askVersion({
-      binary: link,
-      label: TOOLCHAIN_BIN_LINK,
+  const linkAsked = await Promise.all(EXPOSURE_LINKS.map(async function askLink(relativeLink,) {
+    if (!(await pathExists(join(
+      root,
+      relativeLink,
+    ),)))
+      return [];
+    return [await askVersion({
+      binary: join(
+        root,
+        relativeLink,
+      ),
+      label: relativeLink,
       source: 'toolchain-bin',
-    },),]
-    : [];
+    },),];
+  },),);
   /**
-   What each finished-looking version folder of each root says, as a candidate or as the reason it was passed over.
+   Every store folder of every root, asked.
    */
-  const rootAsked = (await Promise.all(scannedRoots.map(async function askRoot(toolchainRoot,) {
-    /**
-     The tool folder of this root.
-     */
-    const toolDirectory = join(
-      toolchainRoot,
-      TOOL_DIRECTORY_NAME,
-    );
-    /**
-     The names of its version folders, newest first.
-     */
-    const names = await listVersionNames(toolDirectory,);
-    return await Promise.all(names.map(async function askFolder(name,) {
-      /**
-       The version folder.
-       */
-      const folder = join(
-        toolDirectory,
+  const rootAsked = await Promise.all(scannedRoots.flatMap(function storesOf(scannedRoot,) {
+    return TOOL_DIRECTORY_NAMES.map(function underRoot(name,) {
+      return join(
+        scannedRoot,
         name,
       );
-      /**
-       Path of the program, empty when the install did not finish.
-       */
-      const binary = (await isFinishedVersion(folder,)) ? await findProgramUnder({
-        directory: folder,
-        depth: SEARCH_DEPTH,
-      },) : '';
-      if (binary === '')
-        return { note: `${folder} is not a finished install`, };
-      return await askVersion({
-        binary,
-        label: folder,
-        source: 'toolchain-root',
-      },);
+    },);
+  },)
+    .map(function askEach(toolDirectory,) {
+      return askStore(toolDirectory,);
     },),);
-  },),)).flat();
   /**
-   Everything that was asked, the link first.
+   Everything that was asked, the links first.
    */
   const asked = [
-    ...linkAsked,
-    ...rootAsked,
+    ...linkAsked.flat(),
+    ...rootAsked.flat(),
   ];
   return {
     candidates: asked.flatMap(function candidatesOf(entry,) {
@@ -326,12 +367,16 @@ async function gatherCandidates(
 
 /**
  The last resort on a platform for which the lock has no archive row and no installed copy is at or above the lock's version:
- the `mpm-shadow` on `PATH`, but only when it prints a version at or above the lock's. A copy older than the lock never runs
- here either.
+ the copy on `PATH`, but only when it prints a version at or above the lock's. A copy older than the lock never runs here
+ either.
 
  @param lockedVersion - The version the lock names
 
  @param lockFile - Path of the lock, named in the note of a copy that runs
+
+ @param toolId - The id the lock holds this tool's row under, named in that note's upgrade command
+
+ @param programName - The program's name in this tree, which the notes and refusals use
 
  @param platformId - The lock's platform id of this machine
 
@@ -341,79 +386,117 @@ async function gatherCandidates(
 
  @returns The `PATH` copy as the one to run
 
- @throws MpmShadowLockError when the `mpm-shadow` on `PATH` does not run or is older than the lock's version
+ @throws ChromapmLockError when no copy on `PATH` runs or any of them is older than the lock's version
 
  @example
  ```ts
- const copy = await usePathCopy({ lockedVersion: '0.2.2', lockFile: '/repo/toolchain.lock.json', platformId: 'macos-arm64', passedOver: [], log, },);
+ const copy = await usePathCopy({ lockedVersion: '0.3.0', lockFile: '/repo/chromapm.lock.json', toolId: 'chromapm', programName: 'chromapm', platformId: 'macos-arm64', passedOver: [], log, },);
  ```
  */
 async function usePathCopy(
   {
     lockedVersion,
     lockFile,
+    toolId,
+    programName,
     platformId,
     passedOver,
     log,
   }: {
     readonly lockedVersion: string;
     readonly lockFile: string;
+    readonly toolId: string;
+    readonly programName: string;
     readonly platformId: string;
     readonly passedOver: readonly string[];
     readonly log: (line: string,) => void;
   },
-): Promise<ResolvedMpmShadow> {
+): Promise<ResolvedChromapm> {
   /**
-   What the `mpm-shadow` found through `PATH` says it is.
+   What each name the program has said through `PATH`, in the order the names are tried.
    */
-  const answer = await versionOf({
-    binary: 'mpm-shadow',
-    timeoutMs: VERSION_TIMEOUT_MS,
+  const answers = await Promise.all(PROGRAM_NAMES.map(async function askName(name,): Promise<NamedAnswer> {
+    return {
+      name,
+      answer: await versionOf({
+        binary: name,
+        timeoutMs: VERSION_TIMEOUT_MS,
+      },),
+    };
+  },),);
+  /**
+   The copies that run and are at or above the lock's version.
+   */
+  const usable = answers.filter(function isUsable(entry,) {
+    return entry.answer
+      .usable
+      && (compareVersions({
+        left: entry.answer
+          .usable ? entry.answer
+            .version : '',
+        right: lockedVersion,
+      },) >= 0);
   },);
   /**
    Why no copy can run, for the refusals.
    */
-  const context = `toolchain.lock.json has no mpm-shadow archive for ${platformId}, so none can be fetched${
+  const context = `${lockFile} has no ${programName} archive for ${platformId}, so none can be fetched${
      passedOver.length === 0 ? '' : ` (${passedOver.join('; ',)})`}`;
-  if (!answer.usable) {
-    throw new MpmShadowLockError(
-      `${context}, and the mpm-shadow on PATH does not run (${answer.reason}); install mpm-shadow ${lockedVersion} or newer`,
+  /**
+   Why each name was refused, for the message when none of them can run.
+   */
+  const refused = answers.map(function describe(entry,) {
+    return `${entry.name} on PATH ${entry.answer
+      .usable
+      ? `is ${entry.answer
+        .version}, older than the lock's ${lockedVersion}, which never runs`
+      : `does not run (${entry.answer
+        .reason})`}`;
+  },);
+  /**
+   The first name that can run, the primary one first.
+   */
+  const [best,] = usable;
+  if (best === undefined) {
+    throw new ChromapmLockError(
+      `${context}, and no ${PROGRAM_NAMES.join(' or ',)} on PATH can run it (${refused.join('; ',)}); install ${programName} ${lockedVersion} or newer, or run \`${programName} setup\``,
     );
   }
+  /**
+   The version of the copy that runs.
+   */
+  const usedVersion = best.answer
+    .usable ? best.answer
+      .version : '';
+  log(`${context}, so ${best.name} on PATH (${usedVersion}) is used`,);
   if (compareVersions({
-    left: answer.version,
-    right: lockedVersion,
-  },) < 0) {
-    throw new MpmShadowLockError(
-      `${context}, and the mpm-shadow on PATH is ${answer.version}, older than the lock's ${lockedVersion}, which never runs; install mpm-shadow ${lockedVersion} or newer`,
-    );
-  }
-  log(`${context}, so the mpm-shadow on PATH (${answer.version}) is used`,);
-  if (compareVersions({
-    left: answer.version,
+    left: usedVersion,
     right: lockedVersion,
   },) > 0)
     log(
       olderLockNote({
         lockFile,
         lockedVersion,
-        usedVersion: answer.version,
+        usedVersion,
+        toolId,
       },),
     );
   return {
-    binary: 'mpm-shadow',
+    binary: best.name,
     source: 'path',
-    version: answer.version,
+    version: usedVersion,
   };
 }
 
 /**
- Finds the `mpm-shadow` copy to run: the newest installed one at or above the version `toolchain.lock.json` names, else the
- lock's archive fetched, checked and installed.
+ Finds the copy to run: the newest installed one at or above the version the tree's lock names, else the lock's archive
+ fetched, checked and installed.
 
  @param root - Repository root
 
- @param toolchainRoot - The toolchain root `mpm-shadow install` installs into
+ @param layout - The tree's layout, which names its lock file and the store a fetched copy goes in
+
+ @param toolchainRoot - The toolchain root a fetched copy is installed into
 
  @param scannedRoots - Every toolchain root a copy can sit in: the repository root and the machine-global one
 
@@ -425,32 +508,37 @@ async function usePathCopy(
 
  @returns The copy to run and where it came from
 
- @throws MpmShadowLockError when the lock cannot be read, or a needed download fails its SHA-256 or version check
+ @throws ChromapmLockError when the lock cannot be read, or a needed download fails its SHA-256 or version check
 
  @example
  ```ts
- const copy = await resolveLockedMpmShadow({ root, toolchainRoot, scannedRoots, platformId: 'linux-x64', download: downloadBytes, log: console.error, },);
+ const copy = await resolveLockedChromapm({ root, layout, toolchainRoot, scannedRoots, platformId: 'linux-x64', download: downloadBytes, log: console.error, },);
  ```
  */
-export async function resolveLockedMpmShadow(
+export async function resolveLockedChromapm(
   {
     root,
+    layout,
     toolchainRoot,
     scannedRoots,
     platformId,
     download,
     log,
   }: ResolveOptions,
-): Promise<ResolvedMpmShadow> {
+): Promise<ResolvedChromapm> {
   /**
    Path of the lock this run compares, named in every note and in every failure that names a version.
    */
-  const lockFile: string = lockFilePath(root,);
+  const lockFile: string = lockFilePath({
+    root,
+    layout,
+  },);
   /**
    What the lock names for this platform.
    */
-  const locked = readLockedMpmShadow({
-    lockText: await readLockText(root,),
+  const locked = readLockedChromapm({
+    lockText: await readLockText(lockFile,),
+    lockFileName: layout.lockFileName,
     platformId,
   },);
   /**
@@ -464,7 +552,7 @@ export async function resolveLockedMpmShadow(
     scannedRoots,
   },);
   /**
-   The copies that are at or above the lock's version, the newest first; the exposure link wins a tie because it comes first.
+   The copies that are at or above the lock's version, the newest first; an exposure link wins a tie because it comes first.
    */
   const eligible = candidates.filter(function isAtOrAboveLock(candidate,) {
     return compareVersions({
@@ -495,6 +583,7 @@ export async function resolveLockedMpmShadow(
           lockFile,
           lockedVersion: locked.version,
           usedVersion: best.version,
+          toolId: locked.toolId,
         },),
       );
     return {
@@ -507,7 +596,7 @@ export async function resolveLockedMpmShadow(
    Why no installed copy runs: those that print a version are older than the lock.
    */
   const older = candidates.map(function describeOlder(candidate,) {
-    return `${candidate.binary} is mpm-shadow ${candidate.version}, older than the lock's ${locked.version}, and never runs`;
+    return `${candidate.binary} is ${layout.programName} ${candidate.version}, older than the lock's ${locked.version}, and never runs`;
   },);
   /**
    Every reason a copy was passed over.
@@ -521,6 +610,8 @@ export async function resolveLockedMpmShadow(
     return await usePathCopy({
       lockedVersion: locked.version,
       lockFile,
+      toolId: locked.toolId,
+      programName: layout.programName,
       platformId,
       passedOver,
       log,
@@ -530,19 +621,20 @@ export async function resolveLockedMpmShadow(
    The passed-over copies as one clause, empty when there were none.
    */
   const clause = passedOver.length === 0 ? '' : ` (${passedOver.join('; ',)})`;
-  log(`toolchain.lock.json names mpm-shadow ${locked.version} and no installed copy is at that version or above${clause}; fetching its archive for ${platformId}`,);
+  log(`${lockFile} names ${layout.programName} ${locked.version} and no installed copy is at that version or above${clause}; fetching its archive for ${platformId}`,);
   /**
    The new copy, installed into the toolchain root.
    */
   const binary = await installLockedArchive({
     toolchainRoot,
+    layout,
     version: locked.version,
     row: locked.archive
       .row,
     download,
     log,
   },);
-  log(`fetched and verified mpm-shadow ${locked.version} (SHA-256 ${locked.archive
+  log(`fetched and verified ${layout.programName} ${locked.version} (SHA-256 ${locked.archive
     .row
     .sha256}), running ${binary}`,);
   return {
