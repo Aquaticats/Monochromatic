@@ -384,7 +384,7 @@ fn a_worktree_of_the_earlier_era_is_asked_with_its_own_program_and_command() {
     assert_eq!(found.layout, EARLIER_LAYOUT);
     assert_eq!(found.program, root.join(EARLIER_LAYOUT.program));
     assert_eq!(layout(&root), EARLIER_LAYOUT);
-    let (state, seen) = resolve(&root, exited("the earlier program must not run"));
+    let (state, seen) = resolve(&root, exited("the earlier program failed"));
     assert!(matches!(state, ToolchainState::Failed(_)), "{state:?}");
     let (invocation, _) = &seen[0];
     assert_eq!(invocation.program, root.join(EARLIER_LAYOUT.program));
