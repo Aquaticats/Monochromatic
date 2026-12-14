@@ -27226,6 +27226,16 @@ The steps it reaches are `zfsPreflight`,
 `zfsMount`,
 `zfsFill` and `zfsFinish`.
 A resume can skip steps it has already finished.
+The time in `zfsFill` excludes its nested steps.
+They read the saved capture (`zfsReadCapture`),
+compare the clone with it (`zfsProof`),
+set aside excluded directories (`zfsLeaveOuts`),
+prepare the private index (`zfsPrivateIndex`),
+restore the requested commit (`zfsRestore`),
+run conversions (`zfsConversions`),
+check the writes (`zfsCheckWrites`) and
+prepare the pointer exchange (`zfsExchange`).
+Git commands inside those steps keep their own times.
 Work handed to the service can continue after the add returns.
 The record covers only the work done before that return.
 A decline ends the progress notice and discards the attempted route's measurements before the ordinary route begins.

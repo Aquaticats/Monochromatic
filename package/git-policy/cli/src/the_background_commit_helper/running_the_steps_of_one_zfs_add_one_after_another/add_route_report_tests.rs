@@ -33,6 +33,9 @@ fn a_zfs_attempt_records_only_its_own_answer() {
             let file: PathBuf = common.join(ADD_TIMING_FILE);
             let served = super::report_zfs_attempt(&common, true, || {
                 let entered = begin_step("zfsFill");
+                let verified: Result<(), String> =
+                    super::end_step_with(begin_step("zfsProof"), Ok(()));
+                assert!(verified.is_ok());
                 note_work("repair", std::time::Duration::from_millis(7));
                 end_step(entered);
                 return Ok(Answered::Served(Vec::new()));
@@ -43,10 +46,14 @@ fn a_zfs_attempt_records_only_its_own_answer() {
             assert_eq!(row["notes"]["route"], "zfs");
             assert_eq!(row["exitCode"], 0);
             assert_eq!(row["steps"]["zfsFill"]["calls"], 1);
+            assert_eq!(row["steps"]["zfsProof"]["calls"], 1);
             assert_eq!(row["work"]["repair"]["ms"], 7.0);
 
             let refusal = super::report_zfs_attempt(&common, false, || {
-                return Err(StepRefusal::git(23));
+                return super::end_step_with(
+                    begin_step("zfsRegistration"),
+                    Err(StepRefusal::git(23)),
+                );
             });
             assert_eq!(refusal, Some(ForwardedRun::Ran(23)));
             let before_decline =
@@ -75,6 +82,7 @@ fn a_zfs_attempt_records_only_its_own_answer() {
                 .collect();
             assert_eq!(rows.len(), 3);
             assert_eq!(rows[1]["exitCode"], 23);
+            assert_eq!(rows[1]["steps"]["zfsRegistration"]["calls"], 1);
             assert_eq!(rows[1]["notes"]["route"], "zfs");
             assert_eq!(rows[2]["notes"]["route"], "plain");
             assert!(rows[2]["work"].get("declined").is_none());

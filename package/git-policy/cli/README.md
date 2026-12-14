@@ -12335,6 +12335,9 @@ A refused add keeps the exit status of the failed step.
 When the ZFS route hands the command back to the ordinary checkout,
 only the ordinary route writes a line.
 A quiet add still records its time.
+For a slow clone,
+read the [file preparation steps](SPEC.md#timing-logs) alongside `zfsFill`.
+Each duration excludes the time already charged to a nested step.
 The published `0.6.1-alpha.100` predates the ZFS timing change.
 
 ```sh

@@ -59,6 +59,38 @@ pub(crate) const STEP_SENTENCES: &[(&str, &str)] = &[
         "it is preparing the files and index in the mounted clone",
     ),
     (
+        "zfsReadCapture",
+        "it is reading the saved facts about the checkout",
+    ),
+    (
+        "zfsProof",
+        "it is comparing the new clone with the saved checkout",
+    ),
+    (
+        "zfsLeaveOuts",
+        "it is setting aside folders the worktree must leave out",
+    ),
+    (
+        "zfsPrivateIndex",
+        "it is preparing the index for the new worktree",
+    ),
+    (
+        "zfsRestore",
+        "it is restoring the files of the requested commit",
+    ),
+    (
+        "zfsConversions",
+        "it is preparing files that Git needs to convert",
+    ),
+    (
+        "zfsCheckWrites",
+        "it is checking the files Git wrote against their index entries",
+    ),
+    (
+        "zfsExchange",
+        "it is preparing to replace the copied Git directory with the worktree pointer",
+    ),
+    (
         "zfsFinish",
         "it is finishing the clone and handing off its package repairs",
     ),

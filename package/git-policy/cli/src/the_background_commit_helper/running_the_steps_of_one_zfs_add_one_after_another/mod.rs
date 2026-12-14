@@ -11,6 +11,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `add_route_report.rs`:
+//!   time the phases and report only the route that answers.
 //! - `add_fill_conversion_write.rs`:
 //!   the paths a `.gitattributes` rule reaches,
 //!   written through Git's own conversion.
@@ -37,8 +39,6 @@
 //!   repairing the new worktree and handing its trash over.
 //! - `a_slot_that_already_has_a_root_record.rs`:
 //!   exclude a fresh clone that the recorded identities would prevent mounting.
-//! - `add_route_report.rs`:
-//!   time the phases and report only the route that answers.
 //! - `add_route_run.rs`:
 //!   the entry point,
 //!   the claim and the phase machine.

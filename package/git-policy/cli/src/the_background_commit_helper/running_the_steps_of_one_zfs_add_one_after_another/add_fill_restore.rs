@@ -32,6 +32,8 @@
 //! if (theRestoreStillRuns(adminPath, cloneRoot, alreadyExchanged)) restoreTheClone(input);
 //! ```
 
+use super::add_route_report::end_step_with;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::FillInput;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_index::{
     PENDING_INDEX_NAME,
@@ -119,22 +121,30 @@ pub(super) fn restore_the_clone(input: &FillInput<'_>) -> Result<(), String> {
         real_git: input.real_git,
         overlay: input.overlay,
     };
-    restore_dirty(
-        input.source,
-        &target,
-        input.clone_root,
-        &mut runner,
-        input.context,
-        &conversion,
+    end_step_with(
+        begin_step("zfsRestore"),
+        restore_dirty(
+            input.source,
+            &target,
+            input.clone_root,
+            &mut runner,
+            input.context,
+            &conversion,
+        ),
     )?;
-    let written: usize = write_the_conversion_paths(
-        input.source,
-        input.context,
-        (input.admin_path, input.clone_root),
-        input.hash_length,
+    let written: usize = end_step_with(
+        begin_step("zfsConversions"),
+        write_the_conversion_paths(
+            input.source,
+            input.context,
+            (input.admin_path, input.clone_root),
+            input.hash_length,
+        ),
     )?;
-    let checked: usize =
-        check_the_written_paths((input.admin_path, input.clone_root), input.hash_length)?;
+    let checked: usize = end_step_with(
+        begin_step("zfsCheckWrites"),
+        check_the_written_paths((input.admin_path, input.clone_root), input.hash_length),
+    )?;
     debug(
         TAG,
         format!(

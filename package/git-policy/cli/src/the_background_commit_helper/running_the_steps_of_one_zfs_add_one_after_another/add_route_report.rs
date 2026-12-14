@@ -29,8 +29,8 @@ use std::io::Write as _;
 /// ```
 pub(super) fn end_step_with<T>(
     entered: bool,
-    result: Result<T, StepRefusal>,
-) -> Result<T, StepRefusal> {
+    result: T,
+) -> T {
     end_step(entered);
     return result;
 }

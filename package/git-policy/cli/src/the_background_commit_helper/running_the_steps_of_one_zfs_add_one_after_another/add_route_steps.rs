@@ -22,6 +22,8 @@
 //! await stepSlot(steps); await stepGit(steps); await stepSnapshot(steps); ...
 //! ```
 
+use super::add_route_report::end_step_with;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::{
     MountedHere,
     the_mount_at,
@@ -339,7 +341,7 @@ pub fn step_fill(
             )));
         }
     };
-    let capture = crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::read_capture(steps.home_path, steps.route.slot.as_str())
+    let capture = end_step_with(begin_step("zfsReadCapture"), crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::read_capture(steps.home_path, steps.route.slot.as_str()))
         .map_err(StepRefusal::refused)?
         .ok_or_else(|| return StepRefusal::refused(format!("the frozen capture for {} is not among the records, so the clone cannot be proven; Ways forward: remove the records and run the add again", steps.route.slot)))?;
     let pointer: Vec<u8> = record.pointer.clone().ok_or_else(|| {

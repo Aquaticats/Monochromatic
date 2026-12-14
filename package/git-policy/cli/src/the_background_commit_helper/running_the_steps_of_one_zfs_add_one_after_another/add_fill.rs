@@ -40,6 +40,8 @@
 //! const trash = fillTheClone({ source, plan, cloneRoot, capture, pointer, admin });
 //! ```
 
+use super::add_route_report::end_step_with;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
     marker_is_ours,
     publish_marker,
@@ -107,7 +109,10 @@ pub fn fill_the_clone(input: &FillInput<'_>) -> Result<Filled, String> {
             // The proof passed before the first write; the tree has been written
             // since, so proving it again would refuse the add's own work.
         } else {
-            prove_the_clone(input.capture, input.clone_root)?;
+            end_step_with(
+                begin_step("zfsProof"),
+                prove_the_clone(input.capture, input.clone_root),
+            )?;
             input.stops.after("proof");
             publish_marker(
                 &crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(input.home).map_err(|error| {
@@ -126,7 +131,8 @@ pub fn fill_the_clone(input: &FillInput<'_>) -> Result<Filled, String> {
     let manifest: Option<TrashManifest> = match already_exchanged {
         true => the_existing_trash(input.clone_root)?,
         false => {
-            let left_out: Option<TrashManifest> = leave_out_the_clone(input)?;
+            let left_out: Option<TrashManifest> =
+                end_step_with(begin_step("zfsLeaveOuts"), leave_out_the_clone(input))?;
             input.stops.after("leave-outs");
             left_out
         }
@@ -137,7 +143,10 @@ pub fn fill_the_clone(input: &FillInput<'_>) -> Result<Filled, String> {
         let seed: Vec<u8> = read_regular_file(input.clone_root.join(".git").join("index").as_path(), input.capture.index.size.saturating_add(1)).map_err(|refusal| {
             return format!("the clone's copied index cannot be read for the fill ({refusal:?}); Ways forward: run the add again with nothing writing the main checkout");
         })?;
-        let bytes: Vec<u8> = index_for_the_fill(seed.as_slice(), input.hash_length)?;
+        let bytes: Vec<u8> = end_step_with(
+            begin_step("zfsPrivateIndex"),
+            index_for_the_fill(seed.as_slice(), input.hash_length),
+        )?;
         // A killed Git leaves its waiting index and its lock behind, and the write
         // below refuses a name that stands: the wrapper's own step clears both.
         crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_interrupted_add_settlement::clear_the_waiting_index(
@@ -156,8 +165,10 @@ pub fn fill_the_clone(input: &FillInput<'_>) -> Result<Filled, String> {
         restore_the_clone(input)?;
         input.stops.after("restore");
     }
-    let prepared: PreparedExchange =
-        prepare_the_exchange(input.clone_root, input.pointer, manifest)?;
+    let prepared: PreparedExchange = end_step_with(
+        begin_step("zfsExchange"),
+        prepare_the_exchange(input.clone_root, input.pointer, manifest),
+    )?;
     input.stops.after("trash-entry");
     let admin: std::fs::File = open_root(input.admin_path).map_err(|error| {
         return format!(
