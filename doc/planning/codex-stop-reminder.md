@@ -221,3 +221,31 @@ Keeping only the log avoids repeated notices at the cost of immediate visibility
 A transport failure with a configured key is a separate case.
 The tests in `luna-handler.unit.test.ts` exercise a failed request and an intentional `MONOCHROMATIC_STOP_LUNA=off`
 as state-only continuation paths.
+
+## Fallback answers and system notifications, 2026-12-14T05:52:15-05:00
+
+The owner chose task evidence when the key is missing and when a configured request fails.
+Without an open task even “I’ll run the tests next” can pass if no wording reminder fires.
+Do not add a phrase detector.
+Treat a successful Codex `update_plan` call as task evidence when visible,
+using its last checklist in the turn.
+A tool name printed in text does not count.
+Keep the existing intentional state-only mode separate from an unavailable verdict.
+
+The owner requested system notifications for missing keys.
+The host has `notify-send 0.8.9` and a notification service exposing `Notify`.
+The repository already uses this command in the [Pi extension](../../package/pi-plugin/agent-settled-notification/README.md).
+Its measured delivery behavior and [Plasma duplicate reports](../troubleshooting/plasma-excess-notification-generation.md)
+matter when deciding how often to warn.
+Use separate command arguments,
+a bounded attempt and no message text or credentials in the notification.
+The local verdict log remains a record even when desktop delivery fails.
+One alert per session reduces repetition but needs a local record of delivery.
+One per affected stop gives the earliest repeated signal but can flood the desktop.
+
+In a local Messages fixture Claude Code 2.1.346 passed the same hedge on retry.
+Its SDK prompt had a matching `promptId` and `turnPromptId` with `rowSource` of `local`.
+Its feedback had `rowSource` of `hook` and no `turnPromptId`.
+In a separate Codex legacy history fixture only the XML-wrapped user-role hook prompt was present.
+Handle that representation as well as the structured one in paginated history,
+counting a single reminder only once.
