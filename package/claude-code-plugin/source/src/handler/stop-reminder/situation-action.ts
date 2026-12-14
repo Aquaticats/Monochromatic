@@ -361,7 +361,7 @@ function withWorkWording({
 
  A verdict whose top label is under the cutoff releases, unless the always-blocking labels together reach
  {@link SPLIT_BLOCK_PROBABILITY}: Jev is then sure the stop is premature and only unsure which kind, so the stop
- blocks with the reason of the largest of those labels.
+ starts with the largest blocking label's reason. Only the two work reasons can be refined by the wording answer.
 
  @param verdict - validated Jev reading
 

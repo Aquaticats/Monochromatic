@@ -79,7 +79,7 @@ const SITUATION_CRITERIA: Readonly<Record<Situation, string>> = {
 };
 
 /**
- Name of the single question, echoed back on the answer.
+ Name of the primary situation question, echoed back on the answer.
  */
 export const QUESTION_NAME = 'situation' as const;
 

@@ -33,6 +33,15 @@ const CLOSED = {
   work_closed: 0.8,
 } as const;
 
+/** Valid primary answer, kept intact when testing the wording slot. */
+const PRIMARY = {
+  type: 'choice',
+  name: 'situation',
+  choice: 'work_closed',
+  confidence: 0.4,
+  probabilities: Object.entries(CLOSED,).map(([value, probability,],) => ({ value, probability, }),),
+} as const;
+
 /** The second answer describes phrasing even when the primary answer releases the turn. */
 const OWNERSHIP = {
   type: 'choice',
@@ -59,17 +68,7 @@ const OWNERSHIP = {
 function responseBody(overrides: Readonly<Record<string, unknown>> = {},): string {
   return JSON.stringify({
     model: 'typesafe/jev-1.14.0',
-    answers: [
-      {
-        type: 'choice',
-        name: 'situation',
-        choice: 'work_closed',
-        confidence: 0.4,
-        probabilities: Object.entries(CLOSED,)
-          .map(([value, probability,],) => ({ value, probability, }),),
-      },
-      OWNERSHIP,
-    ],
+    answers: [PRIMARY, OWNERSHIP,],
     usage: { input_tokens: 10, output_tokens: 1, },
     ...overrides,
   },);
@@ -89,17 +88,7 @@ function responseBody(overrides: Readonly<Record<string, unknown>> = {},): strin
  */
 function answerBody(answer: Readonly<Record<string, unknown>>,): string {
   return responseBody({
-    answers: [
-      {
-        type: 'choice',
-        name: 'situation',
-        choice: 'work_closed',
-        probabilities: Object.entries(CLOSED,)
-          .map(([value, probability,],) => ({ value, probability, }),),
-        ...answer,
-      },
-      OWNERSHIP,
-    ],
+    answers: [{ ...PRIMARY, ...answer, }, OWNERSHIP,],
   },);
 }
 
@@ -357,15 +346,13 @@ await describe({
             expect(verdict.situation,).toBe('work_closed',);
             expect(verdict.probability,).toBe(0.8,);
             expect(verdict.probabilities,).toEqual(CLOSED,);
-            expect(verdict.ownership,).toEqual({ choice: 'leaves_open_work', probability: 0.81, },);
+            expect(verdict.ownership,).toEqual({ choice: OWNERSHIP.choice, probability: OWNERSHIP.probabilities[0].probability, },);
           },
         },),
         it({
           name: 'keeps a valid situation on an explicit refusal of the narrower question',
           fn: async () => {
-            const primary = { ...OWNERSHIP, name: 'situation', choice: 'work_closed',
-              probabilities: Object.entries(CLOSED,).map(([value, probability,],) => ({ value, probability, }),), };
-            const body = responseBody({ answers: [primary, { name: 'ownership', type: 'refusal', },], },);
+            const body = responseBody({ answers: [PRIMARY, { name: 'ownership', type: 'refusal', },], },);
             const verdict = parseSituationResponse(body,);
 
             expect(verdict.situation,).toBe('work_closed',);
@@ -406,10 +393,13 @@ await describe({
           ['a missing situation answer', responseBody({ answers: [OWNERSHIP,], },),],
           ['an extra answer', responseBody({ answers: [OWNERSHIP, OWNERSHIP, OWNERSHIP,], },),],
           ['an answer for another question', answerBody({ name: 'other', },),],
-          ['a different second answer name', responseBody().replace('"ownership"', '"situation"',),],
-          ['a release as the second choice', responseBody().replace('"choice":"leaves_open_work"', '"choice":"work_closed"',),],
+          ['a different second answer name', responseBody({ answers: [PRIMARY, PRIMARY,], },),],
+          ['a release as the second choice',
+            responseBody({ answers: [PRIMARY, { ...OWNERSHIP, choice: 'work_closed', },], },),],
           ['the wrong labels in the narrower distribution',
-            responseBody().replace('"value":"leaves_open_work","probability":0.81', '"value":"work_closed","probability":0.81',),],
+            responseBody({ answers: [PRIMARY, { ...OWNERSHIP, probabilities: [
+              { ...OWNERSHIP.probabilities[0], value: 'work_closed', }, OWNERSHIP.probabilities[1],
+            ], },], },),],
           ['a refusal', answerBody({ type: 'refusal', },),],
           ['a non-choice answer', answerBody({ type: 'predicate', },),],
           ['an unknown chosen label', answerBody({ choice: 'invented', },),],
