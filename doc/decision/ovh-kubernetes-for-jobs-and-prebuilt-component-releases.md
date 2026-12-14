@@ -15,7 +15,8 @@ Do not start OVH resources or use on-demand capacity.
 The earlier provider and sizing instructions below are historical.
 
 Keep the prebuilt release and cache policy.
-Batch publication at milestones, for critical fixes or when planned work on the component has landed.
+Batch publication at milestones,
+for critical fixes or when planned work on the component has landed.
 
 ## Instructions received on 2026-12-12T02:37:26+00:00
 

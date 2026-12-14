@@ -235,7 +235,8 @@ The alpha went to GitHub Releases only.
 The new lock row in `259c94007a` matches the clean checkout's `toolchain:update` output.
 The local `rumdl` edit stayed outside that commit.
 Even with a named tool,
-[install checks every row](../../../mpm-shadow/cli/README.md#adding-a-tool-with-install).
+[install checks every row](../../../chromapm/cli/README.md#adding-a-tool-with-install).
+The command guide moved to `package/chromapm/cli/README.md` on 2026-12-14.
 It installed two tools and left 67 unchanged.
 That brought the shared `rumdl` to the working copy's `0.4.2`.
 Both the `cargo-shadow` and `cargo` launchers named `0.1.5-alpha.47`.

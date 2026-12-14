@@ -1,6 +1,6 @@
 # Git wrapper and shadows
 
-## Current workstation at 2026-12-14T16:08:15+00:00
+## Current workstation at 2026-12-14T18:40:53+00:00
 
 The checkout is on ZFS.
 The signed native package manager is live in the main checkout and all 28 linked worktrees.
@@ -19,6 +19,10 @@ The worker for the earlier combined checks was released at 12:46 UTC.
 The provider and Kubernetes showed no remaining pools,
 nodes or volumes.
 The cost and cleanup record is in `a209202e35`.
+The generic rule `LXO` is in `1884f69a94`.
+The [compute decision][compute] records the separate provider choice.
+Codex used local tests and cached images for the system package work and the wrapper checks.
+No external compute was provisioned after the change.
 
 ### One package manager in every checkout
 
@@ -41,7 +45,8 @@ The project lock verifies 68 tools and the account lock verifies 59.
 The daily timer runs `chromapm:update:daily` on its original schedule.
 Use the [workstation record][deployed-git] and its private evidence before undoing any change.
 
-Ten peers fast-forwarded to `fc8cb2282c`.
+Ten peers first fast-forwarded to `fc8cb2282c`.
+Their archive checks now follow the renamed `chromapm-build-binary` job.
 Seventeen others received scoped updates.
 The last peer was in a merge when this work started.
 In `join-of-the-two-cargo-shadow-alpha-18-fix-branches` the changes are in the working directory only.
@@ -49,6 +54,29 @@ The original merge parent and every index entry are unchanged.
 Leave that merge to its owner.
 Keep the existing local edits in both affected READMEs separate from the migration.
 The private record has the originals and a check of the owners' individual edits.
+
+Codex checked the 28 linked worktrees again after the instruction and link updates.
+Those changes have 27 scoped commits and one working copy in the open merge.
+All existing `AGENTS.md` files carry `LXO`,
+`LCR` and `RQB`.
+The one partial checkout with `AGENTS.md` already deleted still has that deletion.
+The older worktrees retain their existing package selections.
+The newer `monochromatic-lint` pin in `41687cf9dd` is the only difference in the tool entries on `main`.
+The private comparison covers 205 files and 318 link repairs under
+`~/temp/agent/shadows-after-zfs-20261214T1024Z/system-packages/historical-rules/`.
+
+Codex checked the release documentation separately with the test source in each checkout.
+The [current installer release][native-package] is the first one under the new archive name.
+Older checkouts can consume the published musl archives without changing their own GNU release jobs.
+The documentation check passes on the 23 complete working copies.
+Four others still have local deletions of the required sibling guides or base image record.
+Two lack the test source.
+The isolated copies with the missing documentation supplied passed for all 27 copies with a test.
+Keep those deletions intact.
+The evidence and supplemental copies are under
+`~/temp/agent/shadows-after-zfs-20261214T1024Z/system-packages/archive-doc-tests/`.
+
+[native-package]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-chromapm-v0.3.0-alpha.2
 
 The four incomplete checkouts without Oxlint sources can install the locked tools after
 [the dispatcher fix][dispatch-fix].
@@ -63,7 +91,10 @@ Three partial checkouts lack the test sources.
 The new project and account cleanup path units are enabled.
 Both services consumed the first install marker and exited successfully.
 The [Cargo cleanup record][cargo-mount-history] explains the retired clone paths.
-The four temporary development clones and the release trial have been removed.
+The four temporary development clones,
+the release trial and the package selection clone have been removed.
+The last removal left 29 working directories and zero unresolved requests.
+The last Cargo check read all pins and kept all eight remaining nightlies.
 The private task records are under `~/temp/agent/shadows-after-zfs-20261214T1024Z/retire`.
 Keep the workstation changes and undo steps under
 `~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/`.
@@ -79,11 +110,55 @@ The two files and dependency declarations together lost 161 production lines.
 The registry timestamp fixes and comparison with Git on PATH are in `1581441d2e`.
 All 23 focused tests and Clippy passed.
 
-The [distro preference](../decision/chromapm-adoption.md#distro-package-manager-preference-2026-11-17t163103-0500) in [issue 6316](https://github.com/Aquaticats/Monochromatic/issues/6316) is unfinished.
-The proposed rule is to prefer a verified installed distro copy at the locked upstream version on a non-atomic system and fall back to the managed copy otherwise.
-On CachyOS,
-`rg` matched 16.0.0 while system pnpm 12.28.0 differed from the 12.29.0 pin.
-Exercise both cases and the paths a manager links itself.
+### System package selection in source
+
+Codex merged [issue 6316](https://github.com/Aquaticats/Monochromatic/issues/6316) in `d642541d6d`.
+The [selection rules][distro-selection] apply on writable Arch,
+CachyOS,
+Debian,
+Ubuntu and Alpine systems.
+A full install or inventory checks ownership,
+the exact upstream version and every required command.
+The managed installer handles unknown systems and incomplete or differing packages.
+The verified project archives remain managed.
+A partial update retry keeps its own prerequisites.
+
+The installed `0.3.0-alpha.2` predates this change.
+Keep the next publication together with the next planned manager batch under rule `RQB`.
+Codex ran the candidate's read-only `list` against the real stores.
+It would change 11 project and 11 account tool selections.
+The current links still point to their managed copies.
+The mismatch between the installed system pnpm and the project lock kept pnpm managed.
+A private frozen installation used six system commands from five real CachyOS packages with no download.
+Both inputs and three competing binaries retained their hashes.
+The Ubuntu and Alpine controls read real cached package metadata with stand-in executables.
+The optimized suite passed all 1,497 runnable tests,
+including 22 selection tests.
+The eight ignored tests are child process fixtures.
+Both release Clippy configurations and rustfmt passed.
+
+[distro-selection]: ../decision/chromapm-adoption.md#distro-package-manager-preference-2026-11-17t163103-0500
+
+### Wrapper checks on the merged sources
+
+Codex fixed the [sidecar dependency comparison][sidecar-check] in `d98335d21b`
+and the Rustup test's source path in `80fb134e25`.
+The placement readers and mover agreed on all 4,611 Rust files after `8a1d4c3183`.
+The 11 migration steps and their markers produced the same 30,250 bytes before and after the TypeScript refactor.
+The package's 167 TypeScript test files reported 391 passing suites.
+Both its type check and Oxlint passed.
+
+The first full local container run passed 14,016 of 14,017 tests.
+The [helper setup fix][helper-setup] in `c6522b8294` passed all 328 selected checks.
+The full container rerun of that commit passed all 14,017 selected tests and Clippy.
+The original failure passed in 23 ms.
+Nextest reported 65 skips.
+The run reused 19 cached layers.
+The existing workstation release includes the production filesystem protection.
+The helper changes affect tests.
+
+[sidecar-check]: ../troubleshooting/git-wrapper-fuzz-lock-and-test-only-features.md
+[helper-setup]: ../troubleshooting/git-wrapper-helpers-on-the-wrong-test-filesystem.md
 
 ### Release and verification checkpoint
 
@@ -152,11 +227,22 @@ No request or staging claim was outstanding.
 [startup-cost]: ../../package/git-policy/cli/doc/what-the-git-wrapper-and-launcher-spend-on-a-background-command-2026-12-14.md#the-zfs-release-at-2026-12-14t0214260000
 [zfs-add-cost]: ../../package/git-policy/cli/doc/where-a-zfs-worktree-add-spends-its-time-2026-12-14.md#the-installed-release-at-2026-12-14t0217410000
 
-### Remaining build check
+### Remaining build checks
+
+The [push check of the distribution merge][merge-ci] failed the repository-wide Markdown check.
+Its full scan reported 18,429 errors outside the exemptions.
+The main command list and the updated guides have since had a scoped check.
+A package check does not settle the full-tree result.
+
+[merge-ci]: https://github.com/Aquaticats/Monochromatic/actions/runs/49346337087
 
 The [Dylint build failure][dylint-blocker] still prevents the separate closure check on the pinned nightly.
 The last release of `dylint_linting` checked was 6.6.0.
+The ordinary invocation also reproduced the [missing toolchain environment][dylint-driver] in the driver build.
+The separate library build reached the rejected macro.
 Keep the exemption narrow and check the upstream release before retrying.
+
+[dylint-driver]: ../troubleshooting/dylint-driver-build-needs-a-rustup-proxy-cargo.md
 
 ### Remaining workstation checks
 
@@ -310,7 +396,7 @@ and each stays in force until the owner changes it.
 - Use local resources first.
   For work that needs external compute or exceeds local capacity use `beam` on spot capacity only.
   Use guests only when required and install verified prebuilt archives.
-  The [earlier compute and release decisions][compute] describe the previous provider.
+  The [compute and release decisions][compute] distinguish today's policy from previous providers.
 - For new managed ZFS worktrees use fresh slot names.
   Follow the [verified workstation procedure][deployed-git].
   Keep the existing worktree registrations and their local changes intact.

@@ -9,9 +9,9 @@ and checks the commands and the commits that pass through it against policies th
 
 The executable a caller runs is `monochromatic-git-policy-cli`.
 The release holds that one executable,
- and the ZFS worktree route's root modes are modes of it
- (`SPEC.md`,
- "The single executable and shipped policies").
+and the ZFS worktree route's root modes are modes of it
+(`SPEC.md`,
+"The single executable and shipped policies").
 The library inside the crate is named `git_policy_cli`.
 
 How the owner wants this package designed and judged is in [DESIGN.md](DESIGN.md).
@@ -124,13 +124,13 @@ Every earlier name keeps working in this release:
 
 These names are not renamed,
 because an older program or an interrupted run may still need them:
- `--cli-git-keep-going`,
+`--cli-git-keep-going`,
 the Git configuration keys `hook.cli-git-lfs-pre-push.enabled` and `user.cli-git-test`,
- the reference names under `refs/cli-git/` and `refs/worktree/cli-git-service/`,
- the temporary file and folder prefixes that start with `.cli-git-` or `cli-git-`,
- the index lock marker `cli-git-service`,
+the reference names under `refs/cli-git/` and `refs/worktree/cli-git-service/`,
+the temporary file and folder prefixes that start with `.cli-git-` or `cli-git-`,
+the index lock marker `cli-git-service`,
 the conversion and migration journals,
- the trash folder `.claude/cli-git-trash`,
+the trash folder `.claude/cli-git-trash`,
 and thread names.
 The link folder `.cache/cli-git-bin` is `.cache/monochromatic-git-policy-cli-bin` from the release that carries the new name,
 and the toolchain lock names it.
@@ -139,8 +139,8 @@ and the toolchain lock names it.
 
 Every Git command goes through the wrapper first.
 Read-only commands,
- and commands the wrapper has no rule for,
- run the real Git unchanged.
+and commands the wrapper has no rule for,
+run the real Git unchanged.
 
 - Rules before forwarding.
   `require-root` demands the repository top level as the working directory.
@@ -1661,34 +1661,34 @@ Read-only commands,
 ## What a worktree snapshot holds, and when the wrapper removes one
 
 A `git worktree add` on btrfs is served by a snapshot of the worktree the command runs from,
- usually the main checkout.
+usually the main checkout.
 A snapshot shares every data block with the tree it was taken from,
- so it costs almost nothing at the moment it is made.
+so it costs almost nothing at the moment it is made.
 What that means over time surprises people,
- so this section says it plainly.
+so this section says it plainly.
 
 **A snapshot keeps the files the source had at the moment of the add.**
 The new worktree sees its own copy of them,
- but the blocks it shares are the ones the source held then.
+but the blocks it shares are the ones the source held then.
 When the source later rewrites a file,
- the new bytes go to new blocks and the old blocks stay,
- kept alive by the snapshot,
- until that worktree is removed.
+the new bytes go to new blocks and the old blocks stay,
+kept alive by the snapshot,
+until that worktree is removed.
 This holds for every file the add copied,
- ignored ones included:
- `node_modules/`,
- each `package/*/*/target/`,
- `dist/`,
- and the repository's `.cache/`.
+ignored ones included:
+`node_modules/`,
+each `package/*/*/target/`,
+`dist/`,
+and the repository's `.cache/`.
 So a finished worktree that nobody removes pins one generation of the source's files.
 The cost is invisible in any single worktree,
- because no snapshot owns those blocks;
- it shows up only as space that no file seems to use.
+because no snapshot owns those blocks;
+it shows up only as space that no file seems to use.
 
 **The wrapper removes a worktree by itself when the branch it holds lands.**
 When a `git merge` run through this wrapper lands a branch on the branch the merge ran in,
- every linked worktree whose checked-out branch that merge brought in is removed,
- provided all of these hold:
+every linked worktree whose checked-out branch that merge brought in is removed,
+provided all of these hold:
 
 - this program recorded that it made that worktree,
    which it does when its own `git worktree add` succeeds;
@@ -1765,7 +1765,7 @@ When a `git merge` run through this wrapper lands a branch on the branch the mer
 
 A worktree that fails one of those is kept and the report says why.
 A subvolume or a mount point below the worktree's own root that this wrapper did not make is no longer a reason to
- keep it:
+keep it:
 the removal goes around it.
 Everything else in the worktree is removed,
 the volume and the directories that lead to it stay exactly as they stand,
@@ -1776,7 +1776,7 @@ where it stands,
 that the worktree is otherwise gone,
 and what frees the path;
 the same words are recorded in
- `<git-dir>/monochromatic-git-policy-cli/left-in-place-notices`
+`<git-dir>/monochromatic-git-policy-cli/left-in-place-notices`
 and the next wrapper command of any worktree of that repository shows them once.
 The kernel cannot destroy a subvolume that contains another one,
 and Git's own removal would delete what is mounted at a mount point,
@@ -1786,116 +1786,116 @@ and stays registered,
 with its branch and its files.
 
 On btrfs the removal destroys the worktree's subvolume in one call,
- which is what gives the shared blocks back;
- that call runs in the commit service,
- behind one rename the merge does not wait for.
+which is what gives the shared blocks back;
+that call runs in the commit service,
+behind one rename the merge does not wait for.
 Every other case is real `git worktree remove`,
- which reads every tracked and untracked file of the worktree,
- refuses what Git would keep,
- and can take minutes on a large tree.
+which reads every tracked and untracked file of the worktree,
+refuses what Git would keep,
+and can take minutes on a large tree.
 That removal never runs on the merge's own thread:
- the merge records it for the commit service of the worktree it ran in,
- and the line it prints names the record,
- where `done` means the worktree is gone and `failed` means it was kept,
- with the reason on the standard error of your next command in that repository,
- and Git's own sentence in the service's journal.
+the merge records it for the commit service of the worktree it ran in,
+and the line it prints names the record,
+where `done` means the worktree is gone and `failed` means it was kept,
+with the reason on the standard error of your next command in that repository,
+and Git's own sentence in the service's journal.
 Either way,
- **the branch is kept**,
- and so is every commit on it;
- only the checked-out copy goes.
+**the branch is kept**,
+and so is every commit on it;
+only the checked-out copy goes.
 A removal recorded that way finishes after the merge returned,
- so the worktree stands at the prompt until the service has run it;
- `git worktree remove <path>` removes it now if nothing in it is yours.
+so the worktree stands at the prompt until the service has run it;
+`git worktree remove <path>` removes it now if nothing in it is yours.
 Your command may find the registered worktree and then lose it while checking for changes (issue 6648).
 If another command removes both the folder and its registration during those checks,
- `git worktree remove` succeeds and prints one line naming the worktree and saying nothing was removed here.
+`git worktree remove` succeeds and prints one line naming the worktree and saying nothing was removed here.
 There is no need to force the removal.
 If the folder or registration remains,
- the ordinary safety checks still apply.
+the ordinary safety checks still apply.
 If you run the command again after both are gone,
- Git can report `fatal: '<path>' is not a working tree`.
+Git can report `fatal: '<path>' is not a working tree`.
 That new command never saw a registered worktree there.
 
 The service proves every condition above again,
- in its own process,
- immediately before it destroys anything:
- the registrations,
- the lock,
- the unfinished marks,
- the process table,
- the ignored files (compared again with the worktree the merge ran in,
- which the sweep names in the worktree's own Git directory),
- the records its Git directory holds,
- the record that this program made the worktree,
- and every commit a reference lock holds.
+in its own process,
+immediately before it destroys anything:
+the registrations,
+the lock,
+the unfinished marks,
+the process table,
+the ignored files (compared again with the worktree the merge ran in,
+which the sweep names in the worktree's own Git directory),
+the records its Git directory holds,
+the record that this program made the worktree,
+and every commit a reference lock holds.
 It then makes the same look for a subvolume or a mount point it did not make,
- and goes around one exactly as the merge's own removal does:
- Git is never started on a tree that holds one,
- because its removal would delete what is mounted at a mount point.
+and goes around one exactly as the merge's own removal does:
+Git is never started on a tree that holds one,
+because its removal would delete what is mounted at a mount point.
 A volume that appeared after the merge handed the removal over is therefore left rather than deleted through,
- and the person reads what stands there and what frees the path on their next command.
+and the person reads what stands there and what frees the path on their next command.
 A worktree that no longer meets one of them stays,
- and the next wrapper command in that repository names it once,
- with the path,
- the branch and the reason,
- so nothing is kept in silence.
+and the next wrapper command in that repository names it once,
+with the path,
+the branch and the reason,
+so nothing is kept in silence.
 A worktree whose registration cannot be read is named the same way,
- with that reading as the reason and with no branch,
- because the registration is what would say which branch it had.
+with that reading as the reason and with no branch,
+because the registration is what would say which branch it had.
 The record names one worktree and not a path:
- it is keyed by the path and by the identity of the registration standing beside it,
- and the service recomputes that name before it removes anything.
+it is keyed by the path and by the identity of the registration standing beside it,
+and the service recomputes that name before it removes anything.
 A worktree you removed by hand and added again at the same path is therefore a different worktree,
- and the record of the earlier one leaves it exactly as it is.
+and the record of the earlier one leaves it exactly as it is.
 A Git command you run in a handed-over worktree between two landings of its branch
- writes that worktree's own index inside the registration,
- which moves the registration's change time,
- so the second landing is keyed by another name and queues a second record for the same worktree.
+writes that worktree's own index inside the registration,
+which moves the registration's change time,
+so the second landing is keyed by another name and queues a second record for the same worktree.
 That second record is a second removal and not a repeat of the first:
- whichever record the service takes first removes the worktree,
- and every later one finds the path gone and settles `done`.
+whichever record the service takes first removes the worktree,
+and every later one finds the path gone and settles `done`.
 So what a second landing after a Git command costs is one look at the worktree and one `done` record per extra name,
- and no worktree is removed twice and no other worktree is touched.
+and no worktree is removed twice and no other worktree is touched.
 
 **What goes with the worktree.**
 The files Git ignores in it go too,
- exactly as they do when a person runs `git worktree remove`:
- a `node_modules/` and a `target/` are rebuilt by the next task,
- and anything else ignored that you put there yourself is gone.
+exactly as they do when a person runs `git worktree remove`:
+a `node_modules/` and a `target/` are rebuilt by the next task,
+and anything else ignored that you put there yourself is gone.
 That is the whole reason a worktree is removed only when this program made it:
- a worktree you created by hand is never removed by itself,
- because this program cannot know which ignored files in it are yours.
+a worktree you created by hand is never removed by itself,
+because this program cannot know which ignored files in it are yours.
 An ignored file you write after the merge returned is one the service compares again before it removes the worktree,
- and it keeps the worktree;
- what goes with it is a file written in the moment between that reading and Git's deletion,
- which is the same window any check and the step relying on it leave.
+and it keeps the worktree;
+what goes with it is a file written in the moment between that reading and Git's deletion,
+which is the same window any check and the step relying on it leave.
 A worktree this program cannot prove it made is named instead,
- once per merge that lands its branch,
- with the `git worktree remove` line that removes it.
+once per merge that lands its branch,
+with the `git worktree remove` line that removes it.
 
 **What a removal keeps.**
 A worktree's own Git directory also holds the push failures nobody has seen yet
- and the pushes the service had not run,
- and a removal deletes it.
+and the pushes the service had not run,
+and a removal deletes it.
 So a removal copies them first,
- as `git worktree remove` does,
- and the next command shows what the worktree could no longer say:
- the failed push with Git's words,
- and an unfinished push as one that may not have finished.
+as `git worktree remove` does,
+and the next command shows what the worktree could no longer say:
+the failed push with Git's words,
+and an unfinished push as one that may not have finished.
 The copy is made again for the worktree a removal is about to take,
- because the push service records a refused push at any moment,
- and a record written after the sweep's one copy would go with the directory.
+because the push service records a refused push at any moment,
+and a record written after the sweep's one copy would go with the directory.
 A worktree whose records could not all be copied stays,
- and the notice names its Git directory,
- which is where those records still are.
+and the notice names its Git directory,
+which is where those records still are.
 A commit a reference lock held in that worktree is kept the same way,
- on `refs/cli-git/kept/<batch>` of this repository,
- before anything is removed.
+on `refs/cli-git/kept/<batch>` of this repository,
+before anything is removed.
 A held record this program cannot read still names its batch in its own file name,
- so the commit behind it is read from the worktree's per-worktree reference and kept there too,
- and the record is named with the path it is at;
- when nothing can be read for such a record,
- the worktree stays and the notice says which record and where.
+so the commit behind it is read from the worktree's per-worktree reference and kept there too,
+and the record is named with the path it is at;
+when nothing can be read for such a record,
+the worktree stays and the notice says which record and where.
 
 **Git work a removal never destroys.**
 Whatever else goes,
@@ -1983,7 +1983,7 @@ A forced removal asks neither question:
 `--force` is Git's own instruction to delete what Git would keep,
 and a person who types it gets exactly what real Git does.
 A `git worktree remove` you type without `--force` prints real Git's own
- `git worktree remove --force <path>` in its refusal,
+`git worktree remove --force <path>` in its refusal,
 which runs as real Git runs it.
 The commits of a worktree this repository registers inside the one being removed are asked about too,
 and a registration whose record cannot be read keeps the outer worktree rather than reading as "nothing inside" it.
@@ -2008,45 +2008,45 @@ An ignored directory that holds no repository keeps its one line and takes no ot
 
 **What a worktree left behind says.**
 Every merge that lands a branch names each worktree it kept,
- or could not prove it made,
- giving the path,
- the branch,
- and the reason nothing was removed.
+or could not prove it made,
+giving the path,
+the branch,
+and the reason nothing was removed.
 A worktree whose files the removal took and whose registration it could not remove is
- named as that,
+named as that,
 not as one left in place:
- the line says the worktree is gone,
- that Git still lists it as missing,
- and the report that follows names the registration and the commands that finish it.
+the line says the worktree is gone,
+that Git still lists it as missing,
+and the report that follows names the registration and the commands that finish it.
 A worktree whose branch holds no commit of its own is no candidate at all,
- so a merge that brings in another branch's commits leaves it where it is.
+so a merge that brings in another branch's commits leaves it where it is.
 A worktree kept for records that could not be copied says which Git directory still holds them.
 When no kept reference can be written for a commit a reference lock holds,
- the removal is stopped and the notice names the `git worktree remove` line that finishes it:
- running the merge again removes nothing,
- because a branch that already landed makes that merge up to date.
+the removal is stopped and the notice names the `git worktree remove` line that finishes it:
+running the merge again removes nothing,
+because a branch that already landed makes that merge up to date.
 Nothing is removed in silence,
- and nothing is removed while a person is working in it,
- or while a worktree of the person's own stands inside it.
+and nothing is removed while a person is working in it,
+or while a worktree of the person's own stands inside it.
 A worktree held by an unfinished merge,
- cherry-pick,
- revert,
- rebase,
- bisect or sequencer state says which file stands there,
- and the same merge run again looks at no worktree:
- the notice names the `git worktree remove` line that finishes it.
+cherry-pick,
+revert,
+rebase,
+bisect or sequencer state says which file stands there,
+and the same merge run again looks at no worktree:
+the notice names the `git worktree remove` line that finishes it.
 A worktree the command itself was started in is kept the same way,
- and says so:
- `-C` names the repository a command works on,
- never the folder a program set that command loose in,
- so that folder is one a process is working in.
+and says so:
+`-C` names the repository a command works on,
+never the folder a program set that command loose in,
+so that folder is one a process is working in.
 A worktree that holds another worktree keeps both,
- and `git worktree remove` of the inner one is the way forward,
- because it keeps that branch and refuses while anything there is uncommitted.
+and `git worktree remove` of the inner one is the way forward,
+because it keeps that branch and refuses while anything there is uncommitted.
 
 **Seeing what the snapshots hold.**
 The commands that answer this on this repository's filesystem,
- each read-only:
+each read-only:
 
 ```sh
 # every linked worktree Git knows, with its branch
@@ -2064,20 +2064,20 @@ df --human-readable .
 ```
 
 A worktree whose exclusive figure is small and whose total is large is one of many snapshots
- sharing the source's blocks:
- removing it alone frees little,
- and removing all of them frees the generations they pinned.
+sharing the source's blocks:
+removing it alone frees little,
+and removing all of them frees the generations they pinned.
 That is why the wrapper now removes them when their branches land.
 
 **The copies a repository keeps ahead of an add.**
 No add takes one.
 An earlier release kept up to three snapshots of a worktree waiting in
- `<git-dir>/monochromatic-git-policy-cli/ahead` and installed one,
- so that the person's thread skipped the btrfs commit of the whole filesystem;
- the owner answered a request to keep that with "Fresh snapshot every add" (2026-11-11),
- and every add now forces that commit itself.
+`<git-dir>/monochromatic-git-policy-cli/ahead` and installed one,
+so that the person's thread skipped the btrfs commit of the whole filesystem;
+the owner answered a request to keep that with "Fresh snapshot every add" (2026-11-11),
+and every add now forces that commit itself.
 A folder left by an earlier release still holds what earlier adds did not claim,
- and a removal of the worktree clears it as it always did.
+and a removal of the worktree clears it as it always did.
 To see one:
 
 ```sh
@@ -2087,44 +2087,44 @@ ls --almost-all .git/monochromatic-git-policy-cli/ahead
 btrfs filesystem du --summarize .git/monochromatic-git-policy-cli/ahead/<name>
 ```
 An add that takes one says so on standard error,
- with the copy's age,
- how many ignored files the source wrote after it,
- and the first three of them,
- and it lists every one of them,
- one path per line,
- in `.git/worktrees/<name>/monochromatic-git-policy-cli-ignored-state-after-the-copy.txt`.
+with the copy's age,
+how many ignored files the source wrote after it,
+and the first three of them,
+and it lists every one of them,
+one path per line,
+in `.git/worktrees/<name>/monochromatic-git-policy-cli-ignored-state-after-the-copy.txt`.
 The source keeps all of them,
- so a package that is missing in the new worktree is one its own
- package install or build makes again there:
- nothing was deleted,
- and the copy was only older.
+so a package that is missing in the new worktree is one its own
+package install or build makes again there:
+nothing was deleted,
+and the copy was only older.
 Removing one by hand is safe:
- it is a copy,
- and
- `btrfs subvolume delete` on it takes nothing of the source away.
+it is a copy,
+and
+`btrfs subvolume delete` on it takes nothing of the source away.
 The removal of a worktree that was the source of an add takes these copies with it,
- before it hands the worktree's own subvolume over,
- because the kernel cannot destroy a subvolume that contains another one and they stand in that worktree's
- Git directory.
+before it hands the worktree's own subvolume over,
+because the kernel cannot destroy a subvolume that contains another one and they stand in that worktree's
+Git directory.
 A pool a removal renamed to `removing-<identity>` and was killed before emptying goes with the next one,
- so the
- removal a person runs again finishes by itself rather than refusing a volume the wrapper made.
+so the
+removal a person runs again finishes by itself rather than refusing a volume the wrapper made.
 What else the Git
- directory holds stays:
- the push-failure notices nobody has read yet,
- the files a pull kept out of the way,
- and the
- service's work queue.
+directory holds stays:
+the push-failure notices nobody has read yet,
+the files a pull kept out of the way,
+and the
+service's work queue.
 A copy that cannot be taken stops the removal with a report naming the folder and the way to take each entry,
- so a worktree is never destroyed while its registration could not be cleared afterwards.
+so a worktree is never destroyed while its registration could not be cleared afterwards.
 A subvolume or a mount point below the Git directory that the wrapper did not make stops it the same way,
- while the worktree
- and every file of it are still there,
- because a registration holding one can never be emptied;
- what stands in the pool,
- or in a name a clear of it wrote,
- is treated as the wrapper's own,
- and nothing else in that Git directory is.
+while the worktree
+and every file of it are still there,
+because a registration holding one can never be emptied;
+what stands in the pool,
+or in a name a clear of it wrote,
+is treated as the wrapper's own,
+and nothing else in that Git directory is.
 
 ## Other processes changing files
 
@@ -2239,7 +2239,7 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
 
 The crate is published on crates.io.
 Install it as a `cargo:` tool of [mise][mise],
- the way the repository installs `monochromatic-lint`:
+the way the repository installs `monochromatic-lint`:
 
 ```toml
 # mise.toml
@@ -2252,17 +2252,17 @@ Otherwise it compiles the crate from source with the Rust toolchain.
 `cargo install monochromatic-git-policy-cli --locked` compiles the same executable into `~/.cargo/bin`.
 
 One archive carries one executable,
- and an install places it:
+and an install places it:
 `monochromatic-git-policy-cli`,
- the wrapper,
- whose modes also do the ZFS worktree route's root work
- (`SPEC.md`,
+the wrapper,
+whose modes also do the ZFS worktree route's root work
+(`SPEC.md`,
 "The single executable and shipped policies").
 It is the file a caller runs as `git`;
 root reaches its modes through the words
 `monochromatic-git-policy-cli zfs-root <mode>`
- or through one root-owned file under the ZED history event's name,
- and a machine that never mounts a ZFS worktree clone leaves the modes unused.
+or through one root-owned file under the ZED history event's name,
+and a machine that never mounts a ZFS worktree clone leaves the modes unused.
 
 The root modes run these kinds of work:
 no argument at all is the clone-mount sweep ZED's own start runs,
@@ -2280,11 +2280,11 @@ which reads and changes nothing.
 `adopt-worktree-parent` is the administrator's decision to record a replacement
 `.claude/worktrees` folder,
 `record-checkout` records the checkout's path,
- dataset,
- GUID,
- container and pool for the route,
- and `mount-path-descendant` mounts one nested dataset at its own mountpoint
- beneath the recorded checkout.
+dataset,
+GUID,
+container and pool for the route,
+and `mount-path-descendant` mounts one nested dataset at its own mountpoint
+beneath the recorded checkout.
 The sweep and `boot-reconcile` are described in `SPEC.md` under the section
 on the sweep and the boot it reconciles,
 and the guest arms that run them against a real pool are in
@@ -2308,7 +2308,7 @@ and a mounted dataset inside the clone container is a managed clone and never
 the checkout,
 so a name the account can create with its own delegation adds no instance.
 Only the wrapper is linked,
- and not as the installed file's own name:
+and not as the installed file's own name:
 link it as `git` in a directory that comes before the real Git on `PATH`:
 
 ```sh
@@ -2319,7 +2319,7 @@ ln --symbolic --force "$(mise which monochromatic-git-policy-cli)" .cache/monoch
 
 Never name a file `git` inside the tool's own `bin/` directory.
 `mise` would then create a `git` shim for the whole account,
- and every Git command would run through the wrapper.
+and every Git command would run through the wrapper.
 
 The wrapper never starts itself as Git.
 If every `git` after the wrapper on `PATH` leads back to monochromatic-git-policy-cli (the link directory comes alone,
@@ -2357,10 +2357,10 @@ The rule and the incident behind it are in `doc/planning/cli-git-no-self-invocat
 
 `PATH` shadowing covers only processes that find `git` through `PATH`.
 An absolute path to the real Git,
- a `PATH` without the link directory,
- a GUI with an embedded Git library and direct
+a `PATH` without the link directory,
+a GUI with an embedded Git library and direct
 libgit2 consumers bypass the wrapper completely,
- including its policies.
+including its policies.
 
 There is no switch that forces one command or one repository through the native route,
 and no plan for one:
@@ -2421,79 +2421,79 @@ A Clippy rule bans `std::env::current_exe` and `src/checking_the_source_tree_aga
 nothing is on its exception list that starts the wrapper.
 
 Exactly one scope is required:
- `--all`,
- or pathspecs after `--`.
+`--all`,
+or pathspecs after `--`.
 `check` and `fix` read the worktree files the scope selects,
- unstaged changes included;
- a commit or a push checks the staged or committed content instead,
- so a violation that exists only in the worktree fails `check` but not a commit that leaves it unstaged.
+unstaged changes included;
+a commit or a push checks the staged or committed content instead,
+so a violation that exists only in the worktree fails `check` but not a commit that leaves it unstaged.
 `--policy <id>` limits the run to one policy and may be repeated.
 A selected policy that is off stops the run with exit `2`,
- because it would check nothing and read as clean:
- a `config-invalid` event on standard output names the policy
- and the `monochromatic-git-policy-cli.config.jsonc` key that turns it on
- (`"policies": { "<id>": "error" }`,
- or the value the file now sets to `"off"`).
+because it would check nothing and read as clean:
+a `config-invalid` event on standard output names the policy
+and the `monochromatic-git-policy-cli.config.jsonc` key that turns it on
+(`"policies": { "<id>": "error" }`,
+or the value the file now sets to `"off"`).
 This holds for the four older optional policies as well,
- which used to exit `0` with no output in that case.
+which used to exit `0` with no output in that case.
 A selected policy that is on but does not run for the command is refused the same way,
- with the command that does run it:
- `fix --policy mono/catalog-specifiers` stops with exit `2` and points to `check`.
+with the command that does run it:
+`fix --policy mono/catalog-specifiers` stops with exit `2` and points to `check`.
 Without `--policy` an off policy is skipped without a word,
- and so it is when a commit,
- an add or a push runs.
+and so it is when a commit,
+an add or a push runs.
 Events are JSON lines on standard output.
 
 `git monochromatic-git-policy-cli service settle-earlier-batches` finishes the batches that the commit service of an
- earlier release (the program was called `cli-git-native` and its units `cli-git@<instance>`) accepted for the worktree
- it runs in and left open,
+earlier release (the program was called `cli-git-native` and its units `cli-git@<instance>`) accepted for the worktree
+it runs in and left open,
 for example after a logout or a kill,
 so that the person's index shows the landed commit again.
 It takes no options and acts on the current worktree only.
 **It is safe only when no wrapper of the earlier release is in use in that worktree at this moment**:
- such a wrapper sets its commit service up again and can start the earlier helper while the command runs,
- and two services could then settle one batch.
+such a wrapper sets its commit service up again and can start the earlier helper while the command runs,
+and two services could then settle one batch.
 Before it acts,
 the command checks that no socket of the earlier units listens and no earlier helper runs;
- when one does,
+when one does,
 it settles nothing,
 says which one it is,
 and says what to stop for that one:
- this worktree's earlier units,
+this worktree's earlier units,
 or the single service of the first releases (`cli-git.socket` and `cli-git.service`),
- which serves every worktree.
+which serves every worktree.
 A running program whose command line carries `--journal` with a folder the check cannot look up
- (an unrelated tool can carry the option too) also holds the command back,
- because it cannot be ruled out as an earlier helper;
- the message then names that program by process ID and executable path,
+(an unrelated tool can carry the option too) also holds the command back,
+because it cannot be ruled out as an earlier helper;
+the message then names that program by process ID and executable path,
 gives the folder and the system's answer,
- and says how to go on:
- wait for it,
+and says how to go on:
+wait for it,
 stop it,
 or run the command again after it ends.
 A word that is an absolute path to a folder that is not there is the one exception:
- such a folder holds none of the worktree's batches,
+such a folder holds none of the worktree's batches,
 so the program holds nothing back unless the path names one of the worktree's earlier journals,
- which is how a starting helper is recognised before it makes that folder,
+which is how a starting helper is recognised before it makes that folder,
 or the same command line names this worktree's instance (the 32 hexadecimal digits of its commit service).
 The earlier release's unit started a helper of one worktree with that instance,
- so a program that also names it is read as that helper:
+so a program that also names it is read as that helper:
 a link in the journal spelling it was given may have
- been removed after it started,
+been removed after it started,
 while the folder it writes is still there with the batch it may be finishing.
 A word that resolves to a folder that is there and is no earlier journal's holds nothing back:
- the program writes its batches in that folder.
+the program writes its batches in that folder.
 Its other arguments are never printed or logged,
 because any of them can be a secret.
 It offers to wait for a helper's idle exit (three hours after its last client) only when no socket is left listening,
- because a listening socket starts the helper again and does not stop by waiting.
+because a listening socket starts the helper again and does not stop by waiting.
 When the checks pass it says the condition above on standard error,
- then finishes the batches that landed,
+then finishes the batches that landed,
 one line each on standard output,
- and leaves the intent of a batch that looks as if it never landed on disk.
+and leaves the intent of a batch that looks as if it never landed on disk.
 A batch it could not examine (Git gave no answer,
 for example because its repository is gone) is named in that output,
- stays on disk,
+stays on disk,
 and makes the exit status 1.
 The command also refuses,
 changing nothing,
@@ -2636,40 +2636,40 @@ a service that outlasts it costs the removal no more than the kept journal.
 
 `git monochromatic-git-policy-cli doctor` takes no options.
 It scans `<git-common-dir>/hooks` and the directory a configured `core.hooksPath` names,
- and prints the path of every traditional hook it finds,
+and prints the path of every traditional hook it finds,
 one per line,
 on standard output:
- each executable regular file and each symbolic link,
+each executable regular file and each symbolic link,
 except names ending in `.sample`.
 A hook file that is byte for byte the shim git-lfs writes for its own name is not listed there:
- it is explained on standard error,
+it is explained on standard error,
 with its path,
 as normal and harmless (git-lfs writes these files again whenever
- it cleans a file in a Git the wrapper did not start;
+it cleans a file in a Git the wrapper did not start;
 the wrapper does the LFS upload itself and never runs them;
- delete them or leave them).
+delete them or leave them).
 It exits 0 when it finds none or only such shims,
 1 when it finds any other hook,
 and 2 when it cannot locate or read
- the repository.
+the repository.
 Traditional hooks are not supported,
- so a script that still checks something should become a monochromatic-git-policy-cli policy under `policies`.
+so a script that still checks something should become a monochromatic-git-policy-cli policy under `policies`.
 It also lists the hooks configured with `hook.<name>.event` (one `hook.<name> (events: ...)` line each,
 exit 1) and
- notes a `hooks` key in `monochromatic-git-policy-cli.config.jsonc`,
+notes a `hooks` key in `monochromatic-git-policy-cli.config.jsonc`,
 which is accepted for older files and ignored.
 A commit does not scan for traditional hooks:
 it only warns when the configuration sets `core.hooksPath` or defines
- hooks,
+hooks,
 which it already knows without any extra file system access.
 
 The doctor also says whether Git's own fsmonitor is off,
 on standard error and before the filesystem section
- (see "Git's own fsmonitor"):
+(see "Git's own fsmonitor"):
 one line when `core.fsmonitor` is false or unset,
 and a finding with the file,
 the scope
- and the command that turns it off when it is on.
+and the command that turns it off when it is on.
 It never changes the exit status and never writes configuration.
 
 The doctor also names the records of owed index updates the repository's own Git directory holds,
@@ -2718,7 +2718,7 @@ never say that sentence:
 and nothing of them reads the identity file.
 
 The doctor ends its standard error with a filesystem section for the main checkout of the repository Git selects
- (so `-C`,
+(so `-C`,
 `--git-dir` and a linked worktree report the main checkout;
 a bare repository has none).
 It is informational:
@@ -2730,47 +2730,47 @@ the checkout's inode number,
 Every line of the section after the first is indented,
 and the first begins with `git monochromatic-git-policy-cli doctor: filesystem:`.
 Four cases are told apart:
- a checkout on a filesystem that is neither btrfs nor overlayfs gets one line saying that `git worktree add` uses Git's
- own checkout and no faster method applies;
- a checkout on overlayfs gets the detection,
+a checkout on a filesystem that is neither btrfs nor overlayfs gets one line saying that `git worktree add` uses Git's
+own checkout and no faster method applies;
+a checkout on overlayfs gets the detection,
 that cloning file data inside the overlay works and a snapshot does not
- apply,
+apply,
 and no command;
- a checkout on btrfs that is an ordinary directory is told that making it a subvolume can help with performance
- (worktrees can then be made from btrfs snapshots,
+a checkout on btrfs that is an ordinary directory is told that making it a subvolume can help with performance
+(worktrees can then be made from btrfs snapshots,
 which took a median of 0.35 s to 1.09 s in the design measurements
- against 2.1 s to 2.7 s for Git's checkout,
+against 2.1 s to 2.7 s for Git's checkout,
 see `doc/planning/cli-git-btrfs-worktree.md`,
 and until then are made by
- clones of the tracked files) and is given `git monochromatic-git-policy-cli migrate-to-subvolume --dry-run` and
- `git monochromatic-git-policy-cli migrate-to-subvolume`;
- a checkout that already is a subvolume gets what a worktree add and a worktree remove do there,
+clones of the tracked files) and is given `git monochromatic-git-policy-cli migrate-to-subvolume --dry-run` and
+`git monochromatic-git-policy-cli migrate-to-subvolume`;
+a checkout that already is a subvolume gets what a worktree add and a worktree remove do there,
 and the commands that
- set `user_subvol_rm_allowed` when the mount lacks it.
+set `user_subvol_rm_allowed` when the mount lacks it.
 On btrfs it also checks the mount option `user_subvol_rm_allowed`,
 which lets a regular user delete a subvolume in one
- call.
+call.
 When it is absent,
 the doctor prints the command to set it,
 for the host it finds:
- `sudo mount --options remount,user_subvol_rm_allowed <mount point>` until the next boot;
- on an ostree or bootc host,
+`sudo mount --options remount,user_subvol_rm_allowed <mount point>` until the next boot;
+on an ostree or bootc host,
 for the filesystem the kernel command line configures (the one mounted at `/sysroot`)
- with exactly one `rootflags=` word on the running command line,
- `sudo rpm-ostree kargs --delete=rootflags=<old> --append=rootflags=<old>,user_subvol_rm_allowed` (delete and append,
- because the value contains `=` and libostree splits each argument at the first `=`,
+with exactly one `rootflags=` word on the running command line,
+`sudo rpm-ostree kargs --delete=rootflags=<old> --append=rootflags=<old>,user_subvol_rm_allowed` (delete and append,
+because the value contains `=` and libostree splits each argument at the first `=`,
 which makes `--replace` read the
- old value wrongly),
+old value wrongly),
 then a reboot;
- for any other filesystem,
+for any other filesystem,
 or on a conventional host,
 an `/etc/fstab` entry (or a systemd mount unit) for it.
 Nothing is run for the person.
 
 The former `trust`,
- `untrust` and `status` commands are retired.
+`untrust` and `status` commands are retired.
 Configuration is data,
- so nothing needs approval.
+so nothing needs approval.
 They print an explanation and change nothing.
 
 ### A managed clone's slot while it is unmounted, moved or pruned
@@ -4263,12 +4263,12 @@ after the clone's destruction is proven.
 `git monochromatic-git-policy-cli migrate-to-subvolume` turns the repository's main checkout into a btrfs subvolume at the same path.
 A subvolume is the precondition for creating worktrees from btrfs snapshots,
 and `git monochromatic-git-policy-cli doctor` says when it would
- help.
+help.
 It runs inside the wrapper:
 it calls the btrfs ioctls,
 `FICLONE`,
 `renameat2` with `RENAME_EXCHANGE` and its own tree
- walk,
+walk,
 and it starts no program (no `cp`,
 `rsync`,
 `btrfs` or `mv`),
@@ -4276,24 +4276,24 @@ so it needs no tool besides the wrapper.
 Run it inside the repository,
 from the main checkout or from any linked worktree:
 it finds the main checkout by reading
- `.git` itself.
+`.git` itself.
 It takes minutes on a large checkout and there is no time limit on it.
 One command at a time works on a checkout:
 it owns the checkout through a claim file beside the journal
- (`.cli-git-migrate-<name>.owner.<generation>`),
+(`.cli-git-migrate-<name>.owner.<generation>`),
 a second command is refused with the owner's process id,
 and a claim a
- killed command left needs no cleanup.
+killed command left needs no cleanup.
 The journal is replaced by writing a sibling file that is created exclusively under a name of its own (the journal's name,
- `.tmp`,
+`.tmp`,
 the process number and a clock reading),
 synchronizing it and renaming it over the journal,
 so a link or a file
- planted or left at a fixed name is never followed,
+planted or left at a fixed name is never followed,
 truncated or written through.
 Releases up to 0.5.20 wrote one fixed sibling name and followed a link planted there.
 The plain files a killed run left under the writer's own names (that fixed name included) are removed once a later write lands;
- a link,
+a link,
 a directory or any other name beside the journal is left alone.
 
 ```sh
@@ -4305,32 +4305,32 @@ git monochromatic-git-policy-cli migrate-to-subvolume --remove-old [--discard-un
 
 The steps,
 each recorded in a journal beside the checkout (`.cli-git-migrate-<name>.journal.json`):
- create `<root>.subvol-new` as a subvolume;
- create each linked worktree inside the checkout as a nested subvolume (`--no-nested-worktrees` keeps them ordinary
- directories),
+create `<root>.subvol-new` as a subvolume;
+create each linked worktree inside the checkout as a nested subvolume (`--no-nested-worktrees` keeps them ordinary
+directories),
 so that a later snapshot of the root holds an empty stub for each;
- copy the tree,
+copy the tree,
 cloning file data so that the new tree shares every data block with the old one (only metadata is
- copied);
- repeat the copy as a delta that also deletes what the checkout lost meanwhile;
- hold a marked `index.lock` (Git's own lock for writing an index,
+copied);
+repeat the copy as a delta that also deletes what the checkout lost meanwhile;
+hold a marked `index.lock` (Git's own lock for writing an index,
 the one lock that cannot be dropped) for the main
- index and for every linked worktree's index,
+index and for every linked worktree's index,
 in the original before the last delta and in the new tree before the swap,
 run the last delta and swap the two directories in one atomic call;
- rename the original to `<root>.before-subvolume`;
- carry over files that are newer in the original (writes that landed there after the swap),
+rename the original to `<root>.before-subvolume`;
+carry over files that are newer in the original (writes that landed there after the swap),
 while the new checkout
- holds the locks;
- rewrite the stat fields of every Git index of the checkout and its linked worktrees from the copied files
- (`--no-refresh-indexes` leaves them;
+holds the locks;
+rewrite the stat fields of every Git index of the checkout and its linked worktrees from the copied files
+(`--no-refresh-indexes` leaves them;
 the first `git status` then hashes every file,
 and runs the Git LFS clean filter
- on LFS files);
+on LFS files);
 an entry is rewritten only when Git could trust it (its time is earlier than the index file's own) and
- the original file still has the stat fields the entry records,
+the original file still has the stat fields the entry records,
 so a file edited behind Git's back stays dirty;
- release the locks and verify that the root is a subvolume with a readable `.git/HEAD`.
+release the locks and verify that the root is a subvolume with a readable `.git/HEAD`.
 A step that fails after the locks are taken gives them back before the command returns,
 so a failed migration leaves no `.git/index.lock` for real Git to trip over;
 a lock that holds another command's text is never removed.
@@ -4340,68 +4340,68 @@ so no pass waits for a writer while it holds those locks.
 The original tree is never deleted by the migration.
 One measured run,
 on a synthetic checkout of 121,260 entries (forty thousand tracked files in the checkout and in one
- linked worktree,
+linked worktree,
 forty thousand ignored files) under a scope of `CPUQuota=200%` and `IOWeight=20`:
- the copy took 8.34 s and 9.67 s in two runs,
+the copy took 8.34 s and 9.67 s in two runs,
 each delta pass 0.81 s to 1.02 s,
 the index rewrite 0.35 s and 0.40 s,
- and the whole migration 11.55 s and 14.74 s.
+and the whole migration 11.55 s and 14.74 s.
 The copy cost about 70 to 80 microseconds per entry and a delta pass about 7 to 8 microseconds per entry;
 the pass under
- the locks is the delta pass,
+the locks is the delta pass,
 so they are held for that long,
 for the exchange,
 and now also for the catch-up and the
- index rewrite.
+index rewrite.
 Each lock file holds a token that names the migration.
 A lock that another Git command holds when the migration needs
- it stops the migration with the file named,
+it stops the migration with the file named,
 and is never taken over,
 exempted or removed;
 the migration's own locks are
- recognised by their token when a run resumes.
+recognised by their token when a run resumes.
 Every entry is written under a temporary name and renamed into place,
 so a stop never leaves a half-written file under
- its real name,
+its real name,
 and a file that changes while it is copied is copied again.
 
 A process whose working directory is inside the checkout keeps that directory:
 after the swap its relative writes land
- in the original tree.
+in the original tree.
 The preview and the run list such processes by number;
 stop agent sessions and editors first,
 and run `cd "$PWD"` in
- shells afterwards.
+shells afterwards.
 
 The command refuses,
 with the cause and every way forward,
 and changes nothing,
 when:
- the checkout is not on btrfs (overlayfs is named separately),
+the checkout is not on btrfs (overlayfs is named separately),
 is a mount point,
 is on another device than its parent
- or is a symbolic link;
- the parent directory has fewer free bytes than the metadata of the checkout's entries needs
- (2048 bytes per entry:
+or is a symbolic link;
+the parent directory has fewer free bytes than the metadata of the checkout's entries needs
+(2048 bytes per entry:
 one kibibyte measured per copied entry on btrfs,
 written twice by the `DUP` profile;
 the command
- lists every directory once to count the entries,
+lists every directory once to count the entries,
 and the refusal names the count and both byte figures);
- `<root>.subvol-new` or `<root>.before-subvolume` exists without a journal that explains it;
- Git is in the middle of an operation (any of `index.lock`,
+`<root>.subvol-new` or `<root>.before-subvolume` exists without a journal that explains it;
+Git is in the middle of an operation (any of `index.lock`,
 `MERGE_HEAD`,
 `CHERRY_PICK_HEAD`,
 `REVERT_HEAD`,
- `BISECT_LOG`,
+`BISECT_LOG`,
 `rebase-merge`,
 `rebase-apply`,
 `sequencer`,
 `HEAD.lock`,
 `config.lock`,
 `packed-refs.lock` or
- `shallow.lock` in `.git` or in a linked worktree's administrative directory);
- the commit service has unfinished work in `.git/monochromatic-git-policy-cli/work/pending` or `claimed`.
+`shallow.lock` in `.git` or in a linked worktree's administrative directory);
+the commit service has unfinished work in `.git/monochromatic-git-policy-cli/work/pending` or `claimed`.
 A checkout that already is a subvolume with no migration recorded is no refusal:
 the command says there is nothing to do,
 exits 0,
@@ -4410,47 +4410,47 @@ Exit status 0 means done,
 already done or previewed;
 1 means a refusal;
 2 means a step failed after the journal began,
- and the message says to run the command again to resume or to add `--rollback`.
+and the message says to run the command again to resume or to add `--rollback`.
 
 Files this user may not read (for example root-owned mode 600 logs written by a privileged run) stay in the original
- tree and are listed in `.cli-git-migrate-<name>.unreadable.txt`,
+tree and are listed in `.cli-git-migrate-<name>.unreadable.txt`,
 and the run says so loudly.
 A directory this user cannot list stops the run before the swap,
 because copying around it with deletion on would
- erase its subtree from the new tree.
+erase its subtree from the new tree.
 Because the original tree is then the only copy of the unreadable files,
 `--remove-old` refuses while the list is not
- empty,
+empty,
 unless `--discard-unreadable` is given with it;
 copy the files over with the needed privilege first
- (for example `sudo cp --archive --reflink=always --parents`).
+(for example `sudo cp --archive --reflink=always --parents`).
 
 `--rollback` carries back files that are newer in the new root,
 swaps the trees again (recorded in the journal before the
- call,
+call,
 so a rerun after a stop never swaps twice),
 rewrites the restored indexes,
 removes the migration's own index
- locks and deletes the new subvolume,
+locks and deletes the new subvolume,
 nested subvolumes first.
 Files that only the new subvolume holds and this user may not read cannot be carried back,
 so `--rollback` refuses
- while there are any,
+while there are any,
 unless `--discard-unreadable` is given with it.
 Both `--remove-old` and `--rollback` refuse when the directory at the checkout path is not the one the migration
- installed
- (its device and inode are recorded with the migration's last step),
- because a checkout moved or replaced by hand since then
- is one the migration never recorded.
+installed
+(its device and inode are recorded with the migration's last step),
+because a checkout moved or replaced by hand since then
+is one the migration never recorded.
 The carry writes through a descriptor on the directory whose identity was checked,
- so a checkout moved aside and another
- put at its path receives nothing,
- and the old tree is kept when the name no longer leads to that directory.
+so a checkout moved aside and another
+put at its path receives nothing,
+and the old tree is kept when the name no longer leads to that directory.
 Before it deletes the new subvolume,
- `--rollback` compares the identity at that name with the recorded one on every path that
- reaches the deletion,
- so a run resumed after the exchange was recorded keeps a subvolume another process put there
- and names both identities.
+`--rollback` compares the identity at that name with the recorded one on every path that
+reaches the deletion,
+so a run resumed after the exchange was recorded keeps a subvolume another process put there
+and names both identities.
 Before it exchanges the two directories it proves that every byte the checkout still holds stands in the original
 tree,
 the same reading a deletion makes,
@@ -4465,25 +4465,25 @@ and says the value each of them had:
 Git reads a loose file before a packed value,
 so a `git pack-refs` since the migration would otherwise put a branch back at the commit it held then.
 `--remove-old` first carries into the checkout what was written to the original after the catch-up (files newer than
- their copy,
+their copy,
 and files the checkout lacks that are no older than the catch-up;
 older ones were deleted on purpose),
 then
- deletes the original.
+deletes the original.
 An entry it left out that way is either a file deleted from the checkout on purpose or a file restored into the original
- tree after the migration (an unpacked backup carries old timestamps),
+tree after the migration (an unpacked backup carries old timestamps),
 and no check can tell the two apart:
 the command counts them,
 writes their relative paths to `.cli-git-migrate-<name>.left-out.txt` beside the checkout,
 names them,
 and deletes nothing until `--discard-left-out` is given with `--remove-old`
- (or you delete the original tree yourself).
+(or you delete the original tree yourself).
 A rollback's carry back leaves an entry out the same way when the original tree holds another kind of entry at its
 path,
 and the new subvolume's directory there is the only copy of what it holds:
 the rollback names those entries and
- deletes nothing until `--discard-left-out` is given with `--rollback`
- (or you delete the new subvolume yourself).
+deletes nothing until `--discard-left-out` is given with `--rollback`
+(or you delete the new subvolume yourself).
 The folder of this program's own lock-holder records,
 `<common git dir>/cli-git-lock-holders/`,
 is left alone whole by that carry
@@ -4524,9 +4524,9 @@ Both refuse,
 before they delete anything,
 when a directory below the tree is a nested subvolume or a mount point,
 and
- name it:
+name it:
 its content is not part of the tree.
- Move it out,
+Move it out,
 which keeps every file of it,
 or unmount a mount point,
 which keeps its contents,
@@ -4539,7 +4539,7 @@ with the same reason and the same ways forward;
 the entries the deletion had already removed from that directory stay removed,
 and everything beside them is left as it is.
 Deleting a subvolume uses the kernel's destroy call where the mount has `user_subvol_rm_allowed` and otherwise empties
- it and calls `rmdir`,
+it and calls `rmdir`,
 which the kernel allows for an empty subvolume root.
 
 Risk you accept by running it:
@@ -4718,19 +4718,19 @@ under `.claude/worktrees/` once removes the work of setting each of them aside a
 ### Repairing package-manager state in a new worktree
 
 A copy keeps symbolic links and build state exactly as they were,
- which is wrong for tools that record where they were installed or built.
+which is wrong for tools that record where they were installed or built.
 pnpm's links climb out of the tree by a fixed number of levels to reach the shared store,
- so in a worktree at another depth they are dead,
- and Node then resolves the name through a parent `node_modules` to the source's packages without any error.
+so in a worktree at another depth they are dead,
+and Node then resolves the name through a parent `node_modules` to the source's packages without any error.
 Cargo bakes the source's paths into what it built (`CARGO_MANIFEST_DIR`,
 build script output).
 The toolchain launchers copied into `.cache/toolchain-launchers` name the lock the source holds
 (`chromapm.lock.json`).
 After the ladder (or Git's checkout) and the ignored-file copy,
- the wrapper repairs each tool's own state in the new worktree.
+the wrapper repairs each tool's own state in the new worktree.
 Cargo's build state is planned and cleaned here;
 the two tools that rewrite link layouts in place are the commit service's work whenever a service answers,
- and the add's own when none does:
+and the add's own when none does:
 
 - pnpm:
   `pnpm install --offline --frozen-lockfile`,
@@ -4782,8 +4782,10 @@ the two tools that rewrite link layouts in place are the commit service's work w
 - Toolchain:
   `chromapm install --frozen-lockfile`,
   written into the same `relink` record as pnpm when the worktree's launcher records still name another checkout's lock.
-  The wrapper looks for `chromapm` on PATH, then at `.cache/toolchain-bin/chromapm` in that worktree.
-  If the link is missing, the worktree's launcher record can still identify the installed program.
+  The wrapper looks for `chromapm` on PATH,
+  then at `.cache/toolchain-bin/chromapm` in that worktree.
+  If the link is missing,
+  the worktree's launcher record can still identify the installed program.
   The command repairs links and downloads missing tools at the versions in `chromapm.lock.json`.
   The success line includes the summary printed by `chromapm install`.
   The install answers only for the launcher names your worktree's lock declares,
@@ -4860,13 +4862,13 @@ a failure is always printed.
 When a tool is missing,
 its offline data is incomplete,
 a lock does not match or the run exceeds its limit,
- the add still succeeds and prints one line that names the reason and the command to run,
- such as `pnpm --dir <worktree> install --offline --frozen-lockfile`.
+the add still succeeds and prints one line that names the reason and the command to run,
+such as `pnpm --dir <worktree> install --offline --frozen-lockfile`.
 Another process changing files while a worktree is copied or repaired is your risk and is not defended against,
 except for the `Cargo.lock` a repair's clean rewrites:
 the bytes that clean displaces are kept under the repository's Git directory and the success line names them.
 Times measured on this repository are in `doc/planning/cli-git-main-worktree-ignored-copy.md`,
- section "Package-manager state of a new worktree".
+section "Package-manager state of a new worktree".
 
 #### The clone route's repair and its watches, reached by the add's end
 
@@ -4894,12 +4896,12 @@ exactly as before.
 ### Version and help
 
 The wrapper runs the real Git
- for the top-level `--version`,
+for the top-level `--version`,
 `-v`,
 `--help` and `-h`,
- so Git's own output and exit status come first and are never changed.
+so Git's own output and exit status come first and are never changed.
 Only when Git exits with status 0 does the wrapper add plain text to standard output,
- so a person can tell that a policy wrapper sits in front of Git.
+so a person can tell that a policy wrapper sits in front of Git.
 When Git exits with another status,
 or a signal ends it,
 nothing is added and the wrapper returns Git's status.
@@ -4909,15 +4911,15 @@ behave the same.
 A subcommand's own help,
 such as `git commit --help`,
 is untouched and so is every other query
- (`--exec-path`,
+(`--exec-path`,
 `--html-path`,
 `--man-path`,
 `--info-path`,
 `--list-cmds=<group>`):
- the wrapper replaces itself with Git and their output is byte for byte Git's.
+the wrapper replaces itself with Git and their output is byte for byte Git's.
 
 `--version` and `-v` add exactly one line,
- where `<version>` is this crate's version and `<path>` is the real Git the wrapper resolved:
+where `<version>` is this crate's version and `<path>` is the real Git the wrapper resolved:
 
 ```text
 monochromatic-git-policy-cli <version>, shadowing git at <path>
@@ -4934,9 +4936,9 @@ real git: <path>
 ```
 
 A script that compares the output of `git --version` with a fixed string should read the first line only,
- or call the real Git by its path.
+or call the real Git by its path.
 The wrapper's own findings stay JSON lines as described under "Output and exit status";
- this text appears only for these four spellings.
+this text appears only for these four spellings.
 
 ### Wrapper-only options
 
@@ -4970,25 +4972,25 @@ A wrapper-only option is removed before Git sees the arguments and applies to th
 Every block and every divergence from real Git's behavior says what you were probably trying to do and how to proceed.
 A JSONL event (a finding,
 an engine failure or a warn-unsafe notice) carries the hint in its own `hint` field,
- beside a `message` that is unchanged from the retired wrapper's text.
+beside a `message` that is unchanged from the retired wrapper's text.
 A plain notice (an internal error,
 a push stopped by its deadline or its output cap,
 a lock wait that gave up,
- a failed worktree copy,
+a failed worktree copy,
 a real Git that cannot start,
 a commit that normalization emptied) ends with the hint.
 The rejections that already carry their own alternatives (`require-root`,
 `linked-worktree-only`,
- `branch-worktree-only` and the commit-only rules) keep them in the message.
+`branch-worktree-only` and the commit-only rules) keep them in the message.
 The `final-newline` finding says what corrects the file where the finding is made:
 an `add` and a direct check name `git monochromatic-git-policy-cli fix -- <path>` and the `git add -- <path>` staging after it,
- which are the steps that work where the add is refused at `error` severity,
- and which also correct an index that already holds the bytes;
+which are the steps that work where the add is refused at `error` severity,
+and which also correct an index that already holds the bytes;
 the same two places name a commit's own correction for a commit that names the file,
- as in `git commit -- <path>`,
- because a commit whose selection is read-only (`-p`,
- `-i`,
- `--include`) records the bytes it takes as they are;
+as in `git commit -- <path>`,
+because a commit whose selection is read-only (`-p`,
+`-i`,
+`--include`) records the bytes it takes as they are;
 a commit whose selection is read-only says to edit the file and stage it again;
 and a landed commit and a pushed commit say to edit the file and commit the correction,
 because nothing corrects bytes that are already recorded.
@@ -5327,11 +5329,11 @@ also when `--no-enforce-worktree` is given:
   so `git update-ref <reference> <commit>` brings it back.
 
 Every rejection names the form,
- what it would destroy,
- the alternative that fits the most likely intent,
- and the deliberate way to discard anyway.
+what it would destroy,
+the alternative that fits the most likely intent,
+and the deliberate way to discard anyway.
 The deliberate way is always the same:
- save a copy (`git diff > backup.patch`) and pass `--no-enforce-worktree` directly after the subcommand.
+save a copy (`git diff > backup.patch`) and pass `--no-enforce-worktree` directly after the subcommand.
 `git apply backup.patch` brings the edits back.
 
 During a merge,
@@ -5340,16 +5342,16 @@ a cherry-pick or a revert there is no exception.
 `git checkout --ours|--theirs -- <path>`,
 `git checkout <rev> -- <path>`,
 `git checkout --merge -- <path>` and the
- `git restore` forms with `--ours`,
+`git restore` forms with `--ours`,
 `--theirs`,
 `--source` or `--merge` are refused,
- in the main worktree and in a linked one,
- because the file they replace holds the conflict resolution you have written,
- which exists nowhere else.
+in the main worktree and in a linked one,
+because the file they replace holds the conflict resolution you have written,
+which exists nowhere else.
 The refusal names every such file,
- says that no copy is kept,
- and names `--no-enforce-worktree`,
- which replaces the file exactly as real Git does and copies nothing.
+says that no copy is kept,
+and names `--no-enforce-worktree`,
+which replaces the file exactly as real Git does and copies nothing.
 It is one line;
 here it is wrapped to be read:
 
@@ -5378,20 +5380,20 @@ a missing `--`,
 `--patch`,
 `--pathspec-from-file`,
 `restore --staged` and a global pathspec mode
- (`--icase-pathspecs`,
+(`--icase-pathspecs`,
 `GIT_ICASE_PATHSPECS` and the glob,
 noglob and literal forms)
- keep the rejection without a sentence about a conflict,
- because none of them names one file,
- and the command is still refused.
- A token that is the value of `--source`,
- `-s` or `--conflict` is never read as `--worktree` or `--staged`,
- so `git restore --source -W --staged -- f` (a tag can be named `-W`) is an index-only restore and is refused
- as that form,
- not as a restore of file content.
- A `GIT_` variable the in-process reader does not tolerate (such as `GIT_CONFIG_GLOBAL`) keeps the refusal
- and names no file,
- because which file the line would replace cannot then be read.
+keep the rejection without a sentence about a conflict,
+because none of them names one file,
+and the command is still refused.
+A token that is the value of `--source`,
+`-s` or `--conflict` is never read as `--worktree` or `--staged`,
+so `git restore --source -W --staged -- f` (a tag can be named `-W`) is an index-only restore and is refused
+as that form,
+not as a restore of file content.
+A `GIT_` variable the in-process reader does not tolerate (such as `GIT_CONFIG_GLOBAL`) keeps the refusal
+and names no file,
+because which file the line would replace cannot then be read.
 The advice in that message is checked by running it:
 `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_conflict_side_tests.rs` reads each command out of the refusal and runs it in a fixture
 (the backup,
@@ -5409,8 +5411,8 @@ because a commit that names paths while a merge waits leaves the merge in progre
 This replaced the wrapper's earlier behaviour,
 which copied each conflicted file beside the audit log and
 then let the command run
- (`SPEC.md`,
- "What never discarding a person's data means").
+(`SPEC.md`,
+"What never discarding a person's data means").
 
 The abort forms of the same operations keep their own carve-out.
 `git merge --abort`,
@@ -5492,100 +5494,100 @@ because nothing is copied.
 
 The folder is bounded,
 because it would otherwise grow for as long as the repository lives,
- and a saved copy is the only remaining content of what the command that saved it deleted.
- When a new copy has been made and synced,
+and a saved copy is the only remaining content of what the command that saved it deleted.
+When a new copy has been made and synced,
 the wrapper removes the saves older than 30 days,
- then,
+then,
 while the folder is over 1 GiB,
 the oldest saves first.
- A save younger than 24 hours is never removed by either limit,
+A save younger than 24 hours is never removed by either limit,
 and neither is the save just written.
- Only directories named like the wrapper's own (`2026-11-02T14-01-07`) are touched.
- No commit waits for this,
+Only directories named like the wrapper's own (`2026-11-02T14-01-07`) are touched.
+No commit waits for this,
 and no lock is taken:
 passes that overlap share a save's files,
 and each copy is audited once.
- The folder is never followed through a link:
+The folder is never followed through a link:
 if `.git/monochromatic-git-policy-cli` or `.git/monochromatic-git-policy-cli/discarded` is a symbolic link,
- nothing is removed,
+nothing is removed,
 and the command's notice and `git monochromatic-git-policy-cli doctor` say so;
- make it a real directory to apply the limits again.
- A save that cannot be read,
+make it a real directory to apply the limits again.
+A save that cannot be read,
 a directory replaced while the pass ran,
 a removal that fails part way
- and an audit file that cannot be written are all kept and named the same way,
+and an audit file that cannot be written are all kept and named the same way,
 never counted as removed.
- Each removed save leaves one line in `monochromatic-git-policy-cli-audit.jsonl`
- (`"outcome":"pruned"`,
+Each removed save leaves one line in `monochromatic-git-policy-cli-audit.jsonl`
+(`"outcome":"pruned"`,
 with the time,
 `path`,
 `bytes`,
 `reason` `age` or `size`,
- the `limit` it was judged against and the names of the copies in it).
- The limits are the `discardedCopies` section of `monochromatic-git-policy-cli.config.jsonc`.
- The defaults are not yet based on a measurement of growth:
- on 2026-11-03 no repository on the development host had a saved copy,
- and a copy can be the only copy of your work,
+the `limit` it was judged against and the names of the copies in it).
+The limits are the `discardedCopies` section of `monochromatic-git-policy-cli.config.jsonc`.
+The defaults are not yet based on a measurement of growth:
+on 2026-11-03 no repository on the development host had a saved copy,
+and a copy can be the only copy of your work,
 so the numbers are open to change
- (`doc/planning/cli-git-shipped-limits-audit.md`,
+(`doc/planning/cli-git-shipped-limits-audit.md`,
 "Defaults for saved conflict copies").
- An example that keeps saves for 90 days and the folder under 256 MiB:
+An example that keeps saves for 90 days and the folder under 256 MiB:
 
  ```jsonc
  // monochromatic-git-policy-cli.config.jsonc: keep saves for 90 days and the folder under 256 MiB
  { "discardedCopies": { "maxAgeDays": 90, "maxSize": "256m" } }
  ```
 
- A value that is no limit (zero,
- a fraction,
- text that is not a size) is a configuration failure that names the key;
- to keep copies longer,
- set a large number.
- `git monochromatic-git-policy-cli doctor` reports the folder's size,
- the number of copies and saves,
- and the oldest save,
- once it holds any.
+A value that is no limit (zero,
+a fraction,
+text that is not a size) is a configuration failure that names the key;
+to keep copies longer,
+set a large number.
+`git monochromatic-git-policy-cli doctor` reports the folder's size,
+the number of copies and saves,
+and the oldest save,
+once it holds any.
 
 Each decision about a discarding form (rejected,
 run in a clean worktree,
 run in an exempt cache,
 or run with the
- escape) is appended as one JSON line to `monochromatic-git-policy-cli-audit.jsonl` in the common Git directory,
- with the time (`time` and `timeMillis`),
+escape) is appended as one JSON line to `monochromatic-git-policy-cli-audit.jsonl` in the common Git directory,
+with the time (`time` and `timeMillis`),
 a `level` (`warn` for a rejection),
 the release,
 the process and its parent,
- the worktree kind and the worktree's Git directory (`gitDir`),
+the worktree kind and the worktree's Git directory (`gitDir`),
 the form,
 the working directory and the arguments,
- each path field and each argument written beside its text as its bytes (`gitDirHex`,
+each path field and each argument written beside its text as its bytes (`gitDirHex`,
 `cwdHex`,
 `argumentsHex`),
- so a name that is not UTF-8 still names the command that was run
- (a decision that saved a copy also lists where each copy went).
- A `saved-conflict` line is one an earlier release wrote,
+so a name that is not UTF-8 still names the command that was run
+(a decision that saved a copy also lists where each copy went).
+A `saved-conflict` line is one an earlier release wrote,
 and no command writes it now.
 When uncommitted work disappears,
 `git rev-parse --git-common-dir` locates the file;
- a line that says `allowed` or `hatch` near the time of the loss names the command that was let through.
+a line that says `allowed` or `hatch` near the time of the loss names the command that was let through.
 At one mebibyte the file moves aside to the next free number (`monochromatic-git-policy-cli-audit.jsonl.1`,
 then `.2`,
 and on;
 the highest is
- the newest) and a new file starts.
+the newest) and a new file starts.
 The rotated files are kept up to 32 MiB together,
 oldest removed first,
 and
- a rotated file with a `saved-conflict` or `saved-nested-repository` line whose copy still exists is never removed,
+a rotated file with a `saved-conflict` or `saved-nested-repository` line whose copy still exists is never removed,
 which can take the log past 32 MiB.
- The reading of a rotated file to see whether it names a copy happens on a thread of its own,
+The reading of a rotated file to see whether it names a copy happens on a thread of its own,
 never on the command's path.
- A rotation killed between taking the file and placing it leaves the file at a private name (`.moving-<process>-<count>`);
- the next rotation gives it the next free number,
- so every line is read by number,
- and the time of a line is in the line,
- not in its number.
- Every other log of the wrapper keeps its rotations the same way,
+A rotation killed between taking the file and placing it leaves the file at a private name (`.moving-<process>-<count>`);
+the next rotation gives it the next free number,
+so every line is read by number,
+and the time of a line is in the line,
+not in its number.
+Every other log of the wrapper keeps its rotations the same way,
 under the same 32 MiB,
 with no copy to pin:
 the commit timing log,
@@ -5600,7 +5602,7 @@ The bound is about six days of commit timing at the pace measured on 2026-11-10
 (1,143,526 bytes of 229 records in 5.4 hours),
 and the whole history of an ordinary audit log
 (782,685 bytes in 1,619 lines over twenty days).
- A failed write never changes a command's result.
+A failed write never changes a command's result.
 
 The forms and their alternatives follow.
 Each alternative is run through the built executable by `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_discard_tests.rs`.
@@ -5673,21 +5675,21 @@ Each alternative is run through the built executable by `src/the_fixtures_and_co
    and one that would discard work is refused there naming the files.
 
 The forms are read with Git's own option grammar,
- so abbreviations,
- clustered short flags (`-rf`) and a path after `--` are handled as Git handles them.
+so abbreviations,
+clustered short flags (`-rf`) and a path after `--` are handled as Git handles them.
 Commands without a table of their own (`rm`,
- `mv`,
- `checkout-index`,
- `read-tree`,
- `restore` and the `--abort` commands) take the hatch directly after the subcommand.
+`mv`,
+`checkout-index`,
+`read-tree`,
+`restore` and the `--abort` commands) take the hatch directly after the subcommand.
 
 ### The remote settings every worktree shares
 
 The owner chose "Refuse in worktrees (Recommended)" on 2026-11-10
- (this section;
+(this section;
 the questions file's section "A push URL changed from a worktree" left for it on 2026-11-19).
 Every worktree of a repository shares one `.git/config`,
- so a remote setting changed from a linked worktree changes the main checkout and every other worktree too.
+so a remote setting changed from a linked worktree changes the main checkout and every other worktree too.
 An agent had made a worktree outside the repository folder,
 ran `git remote set-url --push origin DISABLED` in it believing it was a separate clone,
 and every push of `main` failed from then on with
@@ -5717,9 +5719,9 @@ The word rule `APQ` of `AGENTS.md` plants is neither of those,
 so its plan still ends (issue 6320).
 
 In a linked worktree,
- the one whose Git directory is not the common one,
- wherever it sits on disk,
- `linked-worktree-only` rejects:
+the one whose Git directory is not the common one,
+wherever it sits on disk,
+`linked-worktree-only` rejects:
 
 - `git remote set-url`,
   `git remote add`,
@@ -5815,8 +5817,8 @@ and Git never runs.
 The deliberate way through is the hatch every other rejection of this policy takes,
 `--no-enforce-worktree`,
 written directly after `remote` for a remote subcommand
- (the only place a command without a table of its own reads it)
- or in option position of `git config`:
+(the only place a command without a table of its own reads it)
+or in option position of `git config`:
 
 ```text
 git remote --no-enforce-worktree set-url origin <url>
@@ -5835,7 +5837,7 @@ the guard reads the `git` command a `!` alias runs,
 and `git -c 'alias.su=!git remote set-url' su origin <url>` is refused like `git remote set-url`.
 
 `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_shared_remote_tests.rs` runs every refused form in a linked worktree made inside and
- outside the repository folder,
+outside the repository folder,
 every allowed form,
 the hatch and the main checkout through the built executable,
 and compares the shared configuration byte for byte after each rejection.
@@ -5851,20 +5853,20 @@ The owner's rules (2026-11-03):
 "Auto merging should never fail."
 and "Manual merge should never fail too."
 Native Git's merge that creates a commit does two things that break them in a checkout many sessions share:
- it first runs `git stash create` on the index (`save_state()` in Git's `builtin/merge.c`;
+it first runs `git stash create` on the index (`save_state()` in Git's `builtin/merge.c`;
 no stash ref is ever stored),
- which dies with `could not write index` and `stash failed` when another process holds `index.lock`,
- and it changes the index and the worktree before it moves the branch,
- so a branch that moved meanwhile (another session's commit,
+which dies with `could not write index` and `stash failed` when another process holds `index.lock`,
+and it changes the index and the worktree before it moves the branch,
+so a branch that moved meanwhile (another session's commit,
 or the auto-push's own reconcile merge)
- leaves the checkout half merged with `fatal: update_ref failed for ref 'HEAD'`.
+leaves the checkout half merged with `fatal: update_ref failed for ref 'HEAD'`.
 The wrapper therefore completes the merge itself whenever the command is one it understands,
- whether the index differs from `HEAD` (other sessions' staged work) or not.
+whether the index differs from `HEAD` (other sessions' staged work) or not.
 Native Git also refuses,
 when the index differs from `HEAD`,
- a `git merge <branch>` that needs a merge commit with
- `error: Your local changes to the following files would be overwritten by merge`,
- whichever files are staged.
+a `git merge <branch>` that needs a merge commit with
+`error: Your local changes to the following files would be overwritten by merge`,
+whichever files are staged.
 The wrapper completes that merge instead,
 when all of these hold:
 
@@ -5914,15 +5916,15 @@ when all of these hold:
 The merge tree comes from `git merge-tree --write-tree`,
 the commit from `git commit-tree`,
 signed when `-S` is given
- or `commit.gpgSign` is true.
+or `commit.gpgSign` is true.
 Its message is Git's own (`git fmt-merge-msg`,
 then the whitespace cleanup of a commit that opens no editor),
- and the checkout then moves with `git merge --ff-only <merge commit>`.
+and the checkout then moves with `git merge --ff-only <merge commit>`.
 That is Git's two-way update:
- it writes exactly the paths the merge changes and keeps every other index entry and file.
+it writes exactly the paths the merge changes and keeps every other index entry and file.
 The merge commit skips `pre-merge-commit`,
 `prepare-commit-msg` and `commit-msg`,
- like the merge the auto-push makes from objects;
+like the merge the auto-push makes from objects;
 no hook runs around it at all,
 `post-merge` included,
 for the reason "Hooks" gives:
@@ -5931,27 +5933,27 @@ The branch reflog reads `merge <branch>: Fast-forward`.
 
 A merge that lands a branch also removes the worktrees that hold it.
 After the branch moved,
- every linked worktree whose checked-out branch this merge brought in is removed by itself when
- it is recorded as one this program made,
- its branch holds a commit of its own,
- it is not the worktree the merge runs in,
- it is not locked,
- no operation is in progress in it,
- no process works inside it,
- no subvolume of its own stands below its root,
- and Git would remove it without `--force`.
+every linked worktree whose checked-out branch this merge brought in is removed by itself when
+it is recorded as one this program made,
+its branch holds a commit of its own,
+it is not the worktree the merge runs in,
+it is not locked,
+no operation is in progress in it,
+no process works inside it,
+no subvolume of its own stands below its root,
+and Git would remove it without `--force`.
 Each worktree the merge removes,
- hands to the commit service,
- leaves,
- cannot prove it made,
- or removed the files of without removing its registration is named on standard error with its branch,
- the reason,
- and,
- for the last,
- the report that finishes the registration;
- a handed-over removal is named with the record its outcome is read from.
+hands to the commit service,
+leaves,
+cannot prove it made,
+or removed the files of without removing its registration is named on standard error with its branch,
+the reason,
+and,
+for the last,
+the report that finishes the registration;
+a handed-over removal is named with the record its outcome is read from.
 See "What a worktree snapshot holds,
- and when the wrapper removes one".
+and when the wrapper removes one".
 
 #### Carrying the person's own work
 
@@ -6134,25 +6136,25 @@ this wrapper opens the editor itself:
   so a round made again because the branch moved never asks the person to type it twice.
 
 A merge whose editor left nothing,
-  or one whose editor failed,
-  exits 1 with the reason and changes nothing;
-  the message file goes either way.
+or one whose editor failed,
+exits 1 with the reason and changes nothing;
+the message file goes either way.
 
 #### A pull that merges
 
 A `git pull` that merges is completed the same way when the command line or the settings say that it merges
- (`--no-rebase`,
+(`--no-rebase`,
 `pull.rebase` or `branch.<name>.rebase` set to false,
 or `--ff` or `--no-ff`) and every option
- and operand is one the wrapper reads exactly:
- the wrapper runs the pull's fetch,
- then the merge of `FETCH_HEAD` through the path of a typed `git merge`
- that carries the pull's own merge options,
- so the editor opens on a terminal exactly where `git pull` opens it.
+and operand is one the wrapper reads exactly:
+the wrapper runs the pull's fetch,
+then the merge of `FETCH_HEAD` through the path of a typed `git merge`
+that carries the pull's own merge options,
+so the editor opens on a terminal exactly where `git pull` opens it.
 Whether a setting says false is Git's own reading of it:
- the wrapper asks `git config --bool --get` for the branch's setting and then for `pull.rebase`,
- so the last of several values decides,
- and every spelling Git reads as false (`00`,
+the wrapper asks `git config --bool --get` for the branch's setting and then for `pull.rebase`,
+so the last of several values decides,
+and every spelling Git reads as false (`00`,
 `0x0`,
 `0k`,
 the empty value) takes this path.
@@ -6175,14 +6177,14 @@ Every other pull is native Git's whole (a rebase,
 `--autostash`,
 `pull.ff`,
 submodules,
- a refspec with a destination,
- an abbreviated option,
+a refspec with a destination,
+an abbreviated option,
 a pull with nothing stated,
 which Git refuses with its advice when the branches diverged),
- and it keeps native Git's failures (the held lock,
+and it keeps native Git's failures (the held lock,
 the staged index,
 the late ref update);
- run `git fetch`,
+run `git fetch`,
 then `git merge --no-edit origin/<branch>`.
 
 #### A merge asked for while another merge is open
@@ -6337,28 +6339,28 @@ What that costs them is the minute and the lines of the wait.
 
 Before Git's fast-forward changes anything,
 the merge waits for any program's hold on `index.lock`
- (the commit service's,
+(the commit service's,
 a foreign `git`'s,
 or a lock nothing proves held):
- until `MERGE_LOCK_CEILING` (1 minute),
+until `MERGE_LOCK_CEILING` (1 minute),
 whether its owner is proven alive or not
- (the line for an unproven owner says what is known and how to remove the lock if no program uses the repository);
- at the bound it names the holder and stops waiting:
- a merge the wrapper completes is saved on `refs/cli-git/kept/<n>`,
- exits 0 and changes nothing in the checkout
- (see "A merge saved for a later command"),
- and a merge native Git runs ends with Git's refusal,
+(the line for an unproven owner says what is known and how to remove the lock if no program uses the repository);
+at the bound it names the holder and stops waiting:
+a merge the wrapper completes is saved on `refs/cli-git/kept/<n>`,
+exits 0 and changes nothing in the checkout
+(see "A merge saved for a later command"),
+and a merge native Git runs ends with Git's refusal,
 non-zero,
 with nothing changed.
 The notice names the merge,
 says it has changed nothing yet,
 names the lock and the holder with its proof
- (an open descriptor or Git's PID file),
+(an open descriptor or Git's PID file),
 and repeats every `CLI_GIT_WAIT_NOTICE_SECONDS`.
 No lock is ever removed by the wait itself.
 A lock whose Git lock PID file names a process that no longer runs is released by nobody,
- so the merge clears it on the commit service's proof of disuse
- (an empty lock with no marker,
+so the merge clears it on the commit service's proof of disuse
+(an empty lock with no marker,
 no Git lock PID file naming a process this table has,
 and no process a complete scan finds holding it)
 and goes on;
@@ -6494,11 +6496,11 @@ records that the checkout is still to be finished,
 says so and exits 0.
 Nothing of that merge is in the checkout,
 so no later command waits for the lock:
- a command that meets the record says where the merge is saved and goes on at once,
+a command that meets the record says where the merge is saved and goes on at once,
 and the first command run once the lock is free finishes the merge.
 A merge that had already begun its checkout update is the other case:
 a command that meets one waits for the lock,
- bounded,
+bounded,
 because only finishing that merge lets the command read the checkout.
 
 A lock a program takes after the merge has looked,
@@ -6550,35 +6552,35 @@ The merge commit is built on the head the merge was computed on,
 and Git's fast-forward moves the branch only from that head.
 When the branch moved first,
 Git's fast-forward refuses without changing anything,
- or,
+or,
 if it lost the race in the instant between its checkout and its ref update,
- the paths it installed are put back to the moved head's content
- (only paths that hold the old,
+the paths it installed are put back to the moved head's content
+(only paths that hold the old,
 the merged or the moved head's content;
 any other content stops it
- with the paths named and the record kept).
+with the paths named and the record kept).
 The merge is then computed again on the moved head and lands as a merge commit whose first parent is that head,
- up to twenty times in a row;
+up to twenty times in a row;
 each round says so on standard error.
 No `MERGE_HEAD` is ever left behind by a merge that did not finish.
 A round that finds the index still held by another command cannot land the merge either,
- and a merge built on a head the branch has moved past cannot be saved for a later command,
- so the command refuses with status 2:
- the line names the branch,
- says the merge does not land,
- states what the checkout and the person's own bytes hold,
- and says that running the merge again is safe and merges onto the branch as it is now.
+and a merge built on a head the branch has moved past cannot be saved for a later command,
+so the command refuses with status 2:
+the line names the branch,
+says the merge does not land,
+states what the checkout and the person's own bytes hold,
+and says that running the merge again is safe and merges onto the branch as it is now.
 
 #### A conflict
 
 With another session's staged work,
 the word-level second pass (see "Word-level second merge pass") runs on the conflicts
- of the merge computed from objects,
+of the merge computed from objects,
 and the merge completes when every conflicted file resolves;
- otherwise it is refused (`merge-isolation/merge-conflict`) and nothing changes.
+otherwise it is refused (`merge-isolation/merge-conflict`) and nothing changes.
 With a clean index the merge is native Git's,
 which writes the markers for the person to resolve in the worktree;
- the second pass then runs on the stopped merge.
+the second pass then runs on the stopped merge.
 
 Both sites find the repository the way your command line names it:
 `git -c rerere.enabled=false merge topic`,
@@ -6653,57 +6655,57 @@ Each with its cause:
 
 Git's line merge calls two changes that touch a conflict:
 a line you edited and lines the other side inserted right after it,
- for example,
+for example,
 in a paragraph that is hard-wrapped one sentence to a line.
 When a `git merge`,
 `git rebase`,
 `git cherry-pick`,
 `git revert` or `git pull` stops on such a conflict,
 the wrapper re-merges only the
- conflicted parts word by word (the way Jujutsu does with `merge.hunk-level = "word"`),
- and accepts a file only when every part of it resolves.
+conflicted parts word by word (the way Jujutsu does with `merge.hunk-level = "word"`),
+and accepts a file only when every part of it resolves.
 A file that resolves is written to the worktree and staged as resolved.
 When every conflicted file resolves,
 the operation is finished the way Git finishes it after a clean run (through the wrapper's
- own command path,
+own command path,
 so the commit policies apply):
 a merge commits with its prepared message and the lines of every part the pass settled (see below),
 a cherry-pick or revert commits and
- continues,
+continues,
 a rebase continues,
 and the exit status is the finishing command's.
 `--no-commit` and `--squash` stop as they would after a clean run,
 with Git's line "Automatic merge went well;
 stopped before
- committing as requested" and status 0,
+committing as requested" and status 0,
 and `--edit` opens the editor.
 `git pull` is covered,
 both its merge and its rebase;
 `--autostash`,
 `merge.autoStash`,
 `rebase.autoStash` and `branch.<name>.mergeOptions` are applied
- as Git applies them;
+as Git applies them;
 a command with an option the wrapper does not read exactly is left stopped with the files staged and
- Git's status.
+Git's status.
 What Git printed when it stopped (`CONFLICT` lines) is already out and stays.
 An autostash (`--autostash`,
 `merge.autoStash`,
 or a pull's) is applied by the commit that ends the finished merge,
- as in Git.
+as in Git.
 When the stash conflicts with the merged files,
 the merge commit is still made,
 the stash is kept in your repository as
- `stash@{0}: autostash`,
+`stash@{0}: autostash`,
 the files it conflicted in are unmerged in your index with the markers in the worktree,
- and the exit status is the commit's,
+and the exit status is the commit's,
 as after Git's own apply.
 The same holds when you conclude such a merge yourself with `git commit`,
- and when you have edited a file the stash touches
- since the merge stopped (Git's apply then refuses and keeps the whole stash).
+and when you have edited a file the stash touches
+since the merge stopped (Git's apply then refuses and keeps the whole stash).
 Standard error lists every part that was merged,
 with the file and the lines in the base,
 your side and the other side,
- and the text it became:
+and the text it became:
 
 ```text
 monochromatic-git-policy-cli: word-level merge: notes.md: part 1 of 1: base line 3, ours line 3, theirs lines 3 to 4 became "Flags are optional, see below.\nExit code is zero on success.\n"
@@ -6756,17 +6758,17 @@ and the wrapper neither removes the file nor corrects what Git writes.
 
 The journal gets one entry per merged file (`journalctl --identifier=monochromatic-git-policy-cli`),
 with the fields
- `CLI_GIT_WORD_MERGE_FILE`,
+`CLI_GIT_WORD_MERGE_FILE`,
 `CLI_GIT_WORD_MERGE_OPERATION` and `CLI_GIT_WORD_MERGE_PARTS`.
 Only conflicts the command itself created are touched;
 a file you are resolving by hand is never replaced.
 A file that does not resolve stays exactly as Git left it.
 That includes two sides that append different text at the same place,
 two different edits of the same word,
- a file with a NUL byte in its first 8000 bytes (Git's own test),
+a file with a NUL byte in its first 8000 bytes (Git's own test),
 a file over 8 MiB,
 a path added on both sides or deleted on one,
- a link,
+a link,
 a path whose mode differs between the sides,
 and a path whose `merge` attribute names a driver,
 `the_fixtures_and_controls_a_test_of_the_built_program_uses` or `-merge`.
@@ -6855,11 +6857,11 @@ A file the bound refuses keeps both sides of every region the two sides disagree
 so the answer it refused never lands without a marker.
 The wrapper's own merges from objects (the merge of a staged-index checkout above,
 the merge of an auto-push that lost a race,
- and the replay of a commit another commit beat to the branch) use the same pass and publish or commit a merge only when every
- conflicted file resolves.
+and the replay of a commit another commit beat to the branch) use the same pass and publish or commit a merge only when every
+conflicted file resolves.
 They read no worktree,
 so they read the `.gitattributes` of the branch tip (`GIT_ATTR_SOURCE`) unless you named an attribute tree yourself
- (`--attr-source`,
+(`--attr-source`,
 `GIT_ATTR_SOURCE` or `attr.tree`),
 and the `union` line for `doc/handover/*.md` applies in them too.
 The rerere cache a conflicted merge leaves is real Git's own file:
@@ -7389,8 +7391,8 @@ none is waited out or retried on the moved head yet:
 ### Output and exit status
 
 Policy events of a wrapped command are JSON lines on standard error,
- one object per line,
- with `schemaVersion` 1.
+one object per line,
+with `schemaVersion` 1.
 Real Git keeps the normal standard streams.
 
 - When real Git does not run:
@@ -7407,14 +7409,14 @@ Real Git keeps the normal standard streams.
    every command says which commit holds the branch back and which check refused it.
 
 A command whose real Git could not be started keeps that status and the wrapper's own words
- even when nothing reads its standard error:
- the wrapper puts back the action it had for `SIGPIPE` after a failed replacement of its process,
- so a write to a pipe nobody reads answers `EPIPE` instead of ending the command by the signal.
+even when nothing reads its standard error:
+the wrapper puts back the action it had for `SIGPIPE` after a failed replacement of its process,
+so a write to a pipe nobody reads answers `EPIPE` instead of ending the command by the signal.
 
 The wrapper's own diagnostic lines on standard error (`[debug]` lines under `MONOCHROMATIC_VERBOSE=true`,
- and `[warn]` lines unless `MONOCHROMATIC_WARN=false`) often carry Git's words,
+and `[warn]` lines unless `MONOCHROMATIC_WARN=false`) often carry Git's words,
 which can name a remote.
- The userinfo of any URL in such a line,
+The userinfo of any URL in such a line,
 every path segment of 20 characters or more or carrying a percent encoding or another punctuation mark,
 and every query and fragment value are replaced by `<credentials>`,
 and every control character by a space.
@@ -7427,19 +7429,19 @@ so a command that fails at its process limit still says why (issue 6476).
 
 The wrapper reads `monochromatic-git-policy-cli.config.jsonc` at the repository top level.
 The file is JSON with comments,
- at most 1 MiB,
- and it is data:
- it never names code to run.
+at most 1 MiB,
+and it is data:
+it never names code to run.
 Without the file,
- the defaults apply.
+the defaults apply.
 The former TypeScript wrapper read `cli-git.config.mjs` and `cli-git.config.ts`;
- those files are never executed or read.
+those files are never executed or read.
 With no JSONC file beside them,
- they are a configuration failure that asks for the translation.
+they are a configuration failure that asks for the translation.
 Beside a JSONC file,
- `git monochromatic-git-policy-cli check` reports a `legacy-config-ignored` configuration warning that names the file,
- and every other command and `fix` stay silent about it;
- either way those files are ignored.
+`git monochromatic-git-policy-cli check` reports a `legacy-config-ignored` configuration warning that names the file,
+and every other command and `fix` stay silent about it;
+either way those files are ignored.
 The keys `plugins` and `trust` are refused.
 
 ```jsonc
@@ -7460,7 +7462,7 @@ The keys `plugins` and `trust` are refused.
 ```
 
 An unknown key,
- a wrong type or an unknown policy id is a configuration failure that exits `2` before any policy runs.
+a wrong type or an unknown policy id is a configuration failure that exits `2` before any policy runs.
 
 ### Policies
 
@@ -7468,7 +7470,7 @@ The wrapper ships these policies and no others.
 The first five run at their default severity without being listed.
 The last six run only where the file lists them.
 Listing one with a severity is the only way to turn it on,
- and a configuration that does not name a policy behaves exactly as it did before the policy shipped.
+and a configuration that does not name a policy behaves exactly as it did before the policy shipped.
 
 - `require-root`:
    default `error`.
@@ -8307,8 +8309,8 @@ fractional or non-numeric value is ignored.
   "Reference locks left by a Git that was killed").
 
 A command that passes through to Git unchanged,
- and the editor of a commit,
- run as long as they run and receive Ctrl-C like any Git command.
+and the editor of a commit,
+run as long as they run and receive Ctrl-C like any Git command.
 
 #### What a waiting command prints
 
@@ -8319,10 +8321,10 @@ because healthy commits queue behind each other briefly all the time.
 After that the first line comes,
 and it repeats every `CLI_GIT_WAIT_NOTICE_SECONDS` seconds until the wait ends.
 A wait whose holder is already known when it begins (a live `index.lock`,
- another process's push) prints its first line at once.
+another process's push) prints its first line at once.
 Each line names what the command waits for,
- the process that holds it when the wrapper can tell,
- how long the wait has lasted and where it gives up.
+the process that holds it when the wrapper can tell,
+how long the wait has lasted and where it gives up.
 
 - An `index.lock` held by a live process,
   which the commit service waits for before it lands a commit:
@@ -9002,13 +9004,13 @@ its measurements and the evidence needed to change it are in
 The wrapper keeps its state beside the repository's Git data under `monochromatic-git-policy-cli*` paths in the common Git directory.
 Delete nothing there while a Git command is running.
 A commit keeps a scratch directory `monochromatic-git-policy-cli-service-<id>-<attempt>` in the repository scratch directory
- `monochromatic-git-policy-cli-scratch` while it is made;
- the commit service removes the tree of an attempt once that attempt's landing is over,
+`monochromatic-git-policy-cli-scratch` while it is made;
+the commit service removes the tree of an attempt once that attempt's landing is over,
 and a command that no service took the tree from removes it itself as it ends.
 Nothing in a commit waits for that removal:
- it happens beside the landing loop,
+it happens beside the landing loop,
 bounded by `SCRATCH_REMOVAL_CEILING` (thirty seconds),
- so a device that stalls costs a partial removal and a line in the service journal,
+so a device that stalls costs a partial removal and a line in the service journal,
 never a slow commit.
 A tree no request ever named,
 because its command was killed before it submitted,
@@ -9018,8 +9020,8 @@ and renews it every hour while it lives,
 so a running command never loses it,
 except when a wall clock steps forward past that age;
 the trees a machine makes while no service answers are bounded by that rule (about 9 MiB each)
- and by at most eight removed per command sweep;
- other entries of the directory go once they are a day old.
+and by at most eight removed per command sweep;
+other entries of the directory go once they are a day old.
 A commit can take a finished private repository from a pool the service fills ahead:
 `monochromatic-git-policy-cli-shadow-pool` in the common Git directory,
 one folder per worktree (`main` for the main checkout and `worktree-<name>` for a linked one),
@@ -9039,16 +9041,16 @@ so one removed is built again the next time a commit in that worktree needs it.
 The service's after-commit work records and the notices of a failed backup push are kept under `monochromatic-git-policy-cli/`.
 The timing record of each wrapped commit is appended to `monochromatic-git-policy-cli-commit-timing.jsonl` (see "Splitting a slow commit").
 A directory `cli-git-transactions` in the worktree's Git directory belongs to an earlier release:
- this release no longer uses or reads it.
- A command that finds commit records in it prints a note on standard error,
- names the directory,
- gives the exact `rm --recursive --force -- '<directory>'` command that removes it (with the path quoted for the shell),
- and goes on.
- Look at `git log -1` and `git status` to see whether that commit was made,
- then run the command.
+this release no longer uses or reads it.
+A command that finds commit records in it prints a note on standard error,
+names the directory,
+gives the exact `rm --recursive --force -- '<directory>'` command that removes it (with the path quoted for the shell),
+and goes on.
+Look at `git log -1` and `git status` to see whether that commit was made,
+then run the command.
 
 A merge in progress keeps a one-line record in `monochromatic-git-policy-cli-merges` in the worktree's Git directory,
- from before Git starts updating the checkout until the branch has moved.
+from before Git starts updating the checkout until the branch has moved.
 Do not remove it by hand unless a command says so.
 The record is written and its directory flushed before Git starts,
 and its removal is not flushed:
@@ -9267,18 +9269,18 @@ a record written by an earlier release names no source and its worktree is named
 The line goes when the worktree is removed or is replaced by another one at the same path.
 
 A worktree this program made has one record of its own beside its registration in the common Git directory,
- `monochromatic-git-policy-cli/worktrees/<name>/monochromatic-git-policy-cli-worktree-added`,
- which names the worktree's path.
+`monochromatic-git-policy-cli/worktrees/<name>/monochromatic-git-policy-cli-worktree-added`,
+which names the worktree's path.
 It is written once the add that Git accepted has returned,
- and it goes with the registration,
- so nothing removes it on its own.
+and it goes with the registration,
+so nothing removes it on its own.
 It is the only proof a later command accepts that this program made that worktree,
- and a merge uses it to remove the worktree once its branch has landed
- (see "What a worktree snapshot holds,
+and a merge uses it to remove the worktree once its branch has landed
+(see "What a worktree snapshot holds,
 and when the wrapper removes one").
 
 A `git worktree add` killed between Git's registration of the worktree and the end of its checkout leaves a record in the
- common Git directory.
+common Git directory.
 The recovery finishes that checkout itself where everything standing at the destination is provably the interrupted add's
 own,
 and the line below is the answer for a destination holding something else.
@@ -9319,25 +9321,25 @@ A look at the destination that fails,
 rather than finding no pointer,
 keeps the record too:
 a directory the person or another process holds closed for a moment is no evidence
- that the add left nothing.
+that the add left nothing.
 
 A worktree added from the main checkout receives the main checkout's ignored state minus what a new worktree does not need.
 Left out by directory name,
 wherever the name sits below the main checkout:
- a directory that holds a `.git` file or directory (another checkout,
+a directory that holds a `.git` file or directory (another checkout,
 including every registered worktree);
- the caches `.pnpm-store`,
+the caches `.pnpm-store`,
 `.gradle`,
 `.kotlin` and `.zig-cache`;
- a `.cache` directory other than the one in the repository root (the root `.cache` holds the tool launchers and generated
- inputs that tasks read,
+a `.cache` directory other than the one in the repository root (the root `.cache` holds the tool launchers and generated
+inputs that tasks read,
 so it is copied);
- `incremental` and `zig-global-cache` below a `target` directory;
- and the records of earlier runs,
+`incremental` and `zig-global-cache` below a `target` directory;
+and the records of earlier runs,
 `.monochromatic` below a `node_modules` directory,
 `target/verification`,
 `mutants.out`,
- `mutants.out.old`,
+`mutants.out.old`,
 `playwright-report`,
 `test-results` and `.serena/cache`.
 The run records follow the constant `COPY_RUN_RECORDS` in `src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_prune.rs`,
@@ -9349,7 +9351,7 @@ an entry on another file system (see "What a copy leaves out because it stands o
 An ignored file or directory that the user cannot read,
 such as a log written by `root`,
 is left out of any copy instead of
- failing it,
+failing it,
 and one stderr line says how many and which first paths:
 `monochromatic-git-policy-cli: left out 2 unreadable ignored entries from
  "/path/to/source": "a/b", "c"`.
@@ -9357,10 +9359,10 @@ An ignored socket,
 named pipe or device node,
 such as the socket a dev server leaves in `node_modules`,
 cannot be copied into
- another worktree and means nothing there,
+another worktree and means nothing there,
 so it is left out of the copy instead of failing it,
 and one stderr line
- says which ones:
+says which ones:
 `monochromatic-git-policy-cli: left out 1 ignored entry that cannot be copied into a worktree from
  "/path/to/source": "node_modules/dev.sock"`.
 The rest of the ignored state is copied.
@@ -9407,12 +9409,12 @@ The copy clones files with a copy-on-write request,
 in parallel on a large tree,
 and trusts the clone:
 it proves a cloned
- source file unchanged by its size,
+source file unchanged by its size,
 modification time,
 change time and inode instead of reading both files again.
 A source file written to during the copy still fails the copy,
 and a file the filesystem would not clone is compared byte
- for byte.
+for byte.
 Those lines are the staging step's own,
 and the stage keeps them for the command that finishes a copy a kill cut off:
 a command run in that worktree later installs the stage and prints the same lines,
@@ -9424,7 +9426,7 @@ and the command that finishes it says nothing about what its copy left out.
 
 The commands below run in the repository that holds the crate,
 [Aquaticat/Monochromatic][repository],
- from the repository top level.
+from the repository top level.
 Every task runs through `mise`.
 
 ```sh
@@ -10624,11 +10626,10 @@ mise run //:format:monochromatic-lint -- package/git-policy/cli
   locks one of this package's dependencies at another version,
   or when Cargo refuses the sidecar's `Cargo.lock`
   (`bin/native-sidecar-lock-check.ts`).
-  A sidecar links this package by path,
-  so a dependency this package gains,
-  drops or moves makes the sidecar's lock stale;
-  the sidecar's own build only meets that later,
-  and nothing else in this package's checks read its lock.
+  Cargo lists the wrapper's normal and build dependencies across all targets.
+  The check compares those versions with the sidecar's locked metadata.
+  A [helper enabled by the wrapper's own tests](../../../doc/troubleshooting/git-wrapper-fuzz-lock-and-test-only-features.md)
+  need not appear in the sidecar's lock.
   `mise run //package/git-policy/cli.fuzz:lock:members`
   records the versions again,
   and the container gate runs the same check before it builds anything.
@@ -10710,12 +10711,12 @@ A missing result can follow a successful operation.
 ### Git commands that may need a login
 
 NDG:
- Git,
+Git,
 git-lfs or ssh commands this package's tests,
 scripts or agents start that may reach a login set `GIT_ASKPASS` to the empty string,
- `GIT_TERMINAL_PROMPT=0`,
- `SSH_ASKPASS=false` and `SSH_ASKPASS_REQUIRE=force`
- ([why][askpass-dialog]).
+`GIT_TERMINAL_PROMPT=0`,
+`SSH_ASKPASS=false` and `SSH_ASKPASS_REQUIRE=force`
+([why][askpass-dialog]).
 
 Set only `GIT_TERMINAL_PROMPT=0` and the desktop's password dialog still opens on a host whose `SSH_ASKPASS` names one;
 leave out the two OpenSSH variables and an `ssh://` remote still asks for a key's passphrase,
@@ -10810,9 +10811,9 @@ where it may read another `known_hosts` file.
 ### Controls that depend on timing
 
 WFR:
- A control's verdict comes from the order of events:
- release its fixture from the wait's own line,
- never from a sleep whose passing only the host's speed decides.
+A control's verdict comes from the order of events:
+release its fixture from the wait's own line,
+never from a sleep whose passing only the host's speed decides.
 
 The same defect was fixed twice in the index-lock tests (`2b33c7bd32` and `35cd5ae7e5`).
 
@@ -11662,10 +11663,10 @@ composed and resumed is in
 
 The crate is one library and one executable
 (`monochromatic-git-policy-cli`,
- which is also the commit service in its service mode and the ZFS route's root
- modes,
- whose decisions are the library's
- `src/removing_a_worktree_clone_and_settling_what_it_leaves/running_the_root_handler_and_the_sweep_it_begins/, src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`),
+which is also the commit service in its service mode and the ZFS route's root
+modes,
+whose decisions are the library's
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/running_the_root_handler_and_the_sweep_it_begins/, src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`),
 and its sources live under `src/`.
 Each folder there is one subsystem,
 so a contributor opens a folder for a concern instead of searching a flat list of
@@ -11986,7 +11987,7 @@ for a development run,
 that the wrapper starts on demand.
 Running that service command by hand with neither an inherited socket nor an address starts nothing.
 The release archive holds that one executable,
- which is the only `[[bin]]` the crate declares.
+which is the only `[[bin]]` the crate declares.
 
 What the service has to do after a command returns is a record in the worktree's Git directory,
 and a command that writes one wakes the service with one line over its socket.
@@ -12317,13 +12318,13 @@ behind other writers on a loaded machine.
 ### Splitting a slow worktree add
 
 The wrapper appends one JSON line per `git worktree add` it serves to `<common Git directory>/monochromatic-git-policy-cli-worktree-add-timing.jsonl`,
- in one append with no flush to disk,
+in one append with no flush to disk,
 beside the commit timing file.
 `steps` gives each step's milliseconds and calls (steps do not overlap,
 and `otherMs` is the rest of `totalMs`),
- `work` gives the time spent on worker threads by name (the Cargo workspaces,
+`work` gives the time spent on worker threads by name (the Cargo workspaces,
 the tools' repairs and the source checks run side by
- side,
+side,
 so a name's sum can exceed the step that waited for it),
 and `notes.route` names the rung that served the add.
 
@@ -12858,13 +12859,13 @@ From lines 49582 to 49588 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  The release's host gate (`bin/native-release-host-controls.ts`) refused the first `0.6.1-alpha.9` dispatch
-  on nine failing tests outside its three btrfs controls;
-  since `50161f7161` it refuses only when a required control fails,
-  is missing or did not run,
-  or the run timed out,
-  was stopped or failed without naming a test,
-  and prints other failing tests as notices above the pass.
+The release's host gate (`bin/native-release-host-controls.ts`) refused the first `0.6.1-alpha.9` dispatch
+on nine failing tests outside its three btrfs controls;
+since `50161f7161` it refuses only when a required control fails,
+is missing or did not run,
+or the run timed out,
+was stopped or failed without naming a test,
+and prints other failing tests as notices above the pass.
 
 From lines 25903 to 25910 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),

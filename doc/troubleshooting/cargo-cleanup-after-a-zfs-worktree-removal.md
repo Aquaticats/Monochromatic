@@ -58,3 +58,23 @@ SHA-256 and recovery archive are in
 `~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/ready/remembered/`.
 Use `nightlies/archive.sha256` and `nightlies/relative-entries` to verify any recovery.
 Extract to a private directory first and check for an existing installation before putting a version back.
+
+## One later checkout on 2026-12-14
+
+Codex reproduced the hold after the `chromapm-system-packages-1214` trial.
+The wrapper removed its clone,
+registration,
+origin snapshot and staging claim.
+The 29 original checkouts remained.
+The ZFS report listed zero pending requests and retained the protected root record.
+
+With 70 remembered mounts,
+the control reported eight unreadable pin checks.
+Omitting the one verified removal in a second private state directory cleared the hold.
+Both dry runs kept all eight nightlies.
+Codex saved the history,
+removed that one entry and checked all 69 remaining entries byte for byte.
+The enabled Cargo service resumed,
+and a live dry run kept the same eight versions.
+The private evidence and rollback instructions are under
+`~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/chromapm-system-packages-1214/`.

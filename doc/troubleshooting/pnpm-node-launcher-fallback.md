@@ -118,8 +118,8 @@ Allowing pnpm's own lifecycle scripts during installation
 lets it perform this replacement.
 A setting that broadly enables dependency scripts also permits other packages
 to execute their hooks.
-Monochromatic's toolchain lock already selects the standalone pnpm release archive.
-[Toolchain lock](../../toolchain.lock.json)
+The [project lock](../../chromapm.lock.json) selects the standalone pnpm release archive.
+The lock moved to `chromapm.lock.json` on 2026-12-14.
 
 ## Launch failures
 

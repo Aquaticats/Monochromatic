@@ -179,7 +179,9 @@ The initial install needs rustup and `cargo binstall`.
 The `rust` entry installs the locked nightly and selects it for `cargo` and `rustc`.
 Mise runs the tasks.
 [chromapm](package/chromapm/cli/README.md) provisions the tools in `chromapm.lock.json`,
-including Node, pnpm, Java and Bun.
+including Node,
+pnpm,
+Java and Bun.
 A GitHub login lets the installer use the authenticated API quota while resolving release assets.
 
 ### Clone and bootstrap
@@ -202,9 +204,11 @@ under `package/`.
 See [mise trust docs](https://mise.jdx.dev/cli/trust.html)
 for details on what this enables and why it is required.
 
-On a fresh Linux machine, fetch the archive named by `chromapm.lock.json`.
+On a fresh Linux machine,
+fetch the archive named by `chromapm.lock.json`.
 Choose `linux-x64` or `linux-arm64` for glibc.
-On musl, choose `linux-x64-musl` or `linux-arm64-musl`.
+On musl,
+choose `linux-x64-musl` or `linux-arm64-musl`.
 Run the following from the repository root with the matching platform selected.
 
 ```sh
@@ -223,17 +227,20 @@ Run the following from the repository root with the matching platform selected.
 )
 ```
 
-The initial install provides Node, `file-enforcer` and the managed `chromapm` executable.
+The initial install provides Node,
+`file-enforcer` and the managed `chromapm` executable.
 Its checkout link lives in `.cache/toolchain-bin`.
 The root tasks can now run the Node bootstrap.
-In an existing checkout, run the following command to install the locked versions.
+In an existing checkout,
+run the following command to install the locked versions.
 
 ```sh
 mise run chromapm:install -- --frozen-lockfile
 ```
 
 The task selects the newest complete local installation at or above the locked version.
-If it needs a download, it verifies the archive against the lock before installing it.
+If it needs a download,
+it verifies the archive against the lock before installing it.
 `bootstrap` and `prepare:android` also run the install task.
 
 Then install dependencies and build all packages:
@@ -250,17 +257,17 @@ Use `chromapm update` to regenerate `chromapm.lock.json` and review its diff.
 The global plan and lock have the same filenames under
 `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/`.
 
-| Goal | Command |
-| --- | --- |
-| Compare installed tools with the project lock | `mise run chromapm:list` |
-| Preview upstream changes | `mise run chromapm:outdated` |
-| Update just the Git wrapper | `mise run chromapm:update -- cargo:monochromatic-git-policy-cli` |
-| Check the plan and lock offline | `mise run chromapm:lock:check` |
-| Install tools for this account | `mise run chromapm:install:global` |
-| Add a global tool | `chromapm add --global cargo:fastmod` |
-| Find the executable paths used by the IDE | `chromapm bin --json` |
+- `mise run chromapm:list` compares installed tools with the project lock.
+- `mise run chromapm:outdated` previews upstream changes.
+- `mise run chromapm:update -- cargo:monochromatic-git-policy-cli` updates just the Git wrapper.
+- `mise run chromapm:lock:check` checks the plan and lock offline.
+- `mise run chromapm:install:global` installs tools for this account.
+- `chromapm add --global cargo:fastmod` adds a global tool.
+- `chromapm bin --json` prints the executable paths used by the IDE.
 
-`install`, `list`, `update` and `outdated` each have a `:global` task.
+`install`,
+`list`,
+`update` and `outdated` each have a `:global` task.
 Use `--global` or `-g` with the executable for the same scope.
 [The command reference](package/chromapm/cli/README.md) describes the archive checks,
 installation routes and cleanup previews.
@@ -369,7 +376,8 @@ package-deprecated/         Deprecated packages retained for reference
   (`shell = "node --input-type=module-typescript -e"`)
   for cross-platform task logic
 - **Toolchain manager**
-  [chromapm](package/chromapm/cli/README.md) manages the project plan, locked tool versions,
+  [chromapm](package/chromapm/cli/README.md) manages the project plan,
+  locked tool versions,
   per-worktree links and account-wide installations.
 - **Runtime**:
   [Node.js](https://nodejs.org/) for TypeScript task and CLI execution.

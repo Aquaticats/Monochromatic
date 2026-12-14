@@ -1,5 +1,8 @@
 # cli-git: fewer processes and fewer syncs per commit, and retry on process exhaustion
 
+The wait measurements moved to `package/chromapm/cli/doc` on 2026-12-14.
+The owner kept the five-second process start limit for Git and `chromapm`.
+
 Note 2026-11-04T22:23:58-05:00:
 the program `cli-git-native` is renamed `monochromatic-git-policy-cli`,
 the command word `git cli-git` becomes `git monochromatic-git-policy-cli`,
@@ -113,11 +116,11 @@ so retrying is always safe.
 ## Measure the published process start budgets at 2026-12-13T04:55:53+00:00
 
 Codex checked [issue 6597][refused-starts].
-The budget choice and the findings await owner review.
+The owner chose to keep the five-second limit until a measured refusal warrants another choice.
 The Git value arrived in `4cde4e16e3` and moved into
 `package/starting-and-watching-programs/core-rust` in `b5e650de3c`.
 The mpm copy arrived in `c57a652469`.
-The [mpm measurements][mpm-bounds] leave the five second process budget open.
+The [measurements][process-bounds] cover both ends of the five-second limit.
 The busy file branch has its own terms.
 
 The [refused forks on this machine][refused-forks] show a real task limit and a spent budget.
@@ -180,7 +183,7 @@ Keeping the same ceiling indefinitely would leave the next real incident out of 
 Leaving the question open would keep the same behavior without a recorded reason for the ceiling.
 
 [refused-starts]: https://github.com/Aquaticats/Monochromatic/issues/6597
-[mpm-bounds]: ../../package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md
+[process-bounds]: ../../package/chromapm/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md
 [refused-forks]: ../troubleshooting/run-wrapper-pids-max-refuses-fork-and-threads.md
 
 ## Candidate replacements, with the exactness condition for each
@@ -2407,9 +2410,9 @@ the lowered count is 3 for the `findmnt` row).
 ### The named-path staging's own one start, and the `git add` it removes, 2026-12-07
 
 A commit that names one plain tracked file stages that file in process now,
-  before the
+before the
 policies read it,
-  so the `git add` that used to stage it does not run at all:
+so the `git add` that used to stage it does not run at all:
 
 - `add` falls from 1 to 0 in the five scenarios that stage `a.txt` that way,
 which is the one hundredth of the shape this round exists to make cheaper:
@@ -2420,18 +2423,18 @@ which is the one hundredth of the shape this round exists to make cheaper:
 because a correcting commit also asks the candidate layer's own `text` question.
 
 The one `git check-attr -z --stdin filter text eol` start answers,
-  for the whole selection,
+for the whole selection,
 which paths Git itself would store as other bytes than the worktree holds:
-  a named clean
+a named clean
 filter,
-  or a `text`/`eol` attribute over bytes that hold a carriage return.
-  Each such path is
+or a `text`/`eol` attribute over bytes that hold a carriage return.
+Each such path is
 left to `git add`,
-  which keeps today's bytes and today's refusals.
+which keeps today's bytes and today's refusals.
 
 The rise buys correctness:
-  without the question the staging would store unfiltered bytes
+without the question the staging would store unfiltered bytes
 where native Git filters them,
-  which is a byte a person never asked for.
-  One process of a few
+which is a byte a person never asked for.
+One process of a few
 milliseconds buys back a start of 2,993.0 ms.
