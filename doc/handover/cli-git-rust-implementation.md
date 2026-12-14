@@ -1,6 +1,6 @@
 # Git wrapper and shadows
 
-## Current workstation at 2026-12-14T22:34:07+00:00
+## Current workstation at 2026-12-14T23:00:48+00:00
 
 The checkout is on ZFS.
 The signed native package manager is live in the main checkout and all 28 linked worktrees.
@@ -63,12 +63,20 @@ All existing `AGENTS.md` files carry `LXO`,
 `LCR` and `RQB`.
 The one partial checkout with `AGENTS.md` already deleted still has that deletion.
 Keep the 28 linked worktrees on their own pins.
-Their frozen installs refreshed 232 launchers without changing their Git state.
+Codex verified 232 launcher binaries across all 29 checkouts after the frozen installs.
 All 116 version probes returned the expected versions.
 Each older checkout warns about the newer manager,
 Cargo and search releases.
 Some older locks also predate the lint update in `41687cf9dd`.
 Keep the prior locks and their managed copies available for rollback.
+
+The two standalone Rust measurement programs and their guide now use the `chromapm` path and Rust 2024.
+Codex compiled both with warnings denied.
+The corrected instructions are committed in 26 checkouts.
+The existing merge has the edits in its working copy.
+Two partial checkouts still lack the files.
+All 25 named branches matched GitHub and four checkouts were detached.
+The three affected paths in each revision are recorded under `example-paths-20261214/` in the private inventory.
 
 Codex checked the release documentation separately with the test source in each checkout.
 The [first release under the new archive name][native-package] remains available.
@@ -149,17 +157,18 @@ Codex fixed the [sidecar dependency comparison][sidecar-check] in `d98335d21b`
 and the Rustup test's source path in `80fb134e25`.
 The placement readers and mover agreed on all 4,611 Rust files after `8a1d4c3183`.
 The 11 migration steps and their markers produced the same 30,250 bytes before and after the TypeScript refactor.
-The package's 167 TypeScript test files reported 391 passing suites.
-Both its type check and Oxlint passed.
+The [fixture directory correction][helper-setup] remains in place.
 
-The first full local container run passed 14,016 of 14,017 tests.
-The [helper setup fix][helper-setup] in `c6522b8294` passed all 328 selected checks.
-The full container rerun of that commit passed all 14,017 selected tests and Clippy.
-The original failure passed in 23 ms.
-Nextest reported 65 skips.
-The run reused 19 cached layers.
-The existing workstation release includes the production filesystem protection.
-The helper changes affect tests.
+Codex ran the local container suite on `b6271d9ccb`.
+All 14,019 selected tests and Clippy passed.
+Nextest reported five slow tests and 65 skips.
+The build reused 14 image layers.
+Both worktree notice tests passed,
+including the merge with a missing creation marker.
+The TypeScript suite on `4e064ef8a6` reported 392 passing suites in 168 files.
+Type checking and Oxlint passed.
+The two runs used the same Git package tree.
+Neither the temporary test folder nor any container from the run remained active.
 
 [sidecar-check]: ../troubleshooting/git-wrapper-fuzz-lock-and-test-only-features.md
 [helper-setup]: ../troubleshooting/git-wrapper-helpers-on-the-wrong-test-filesystem.md
@@ -174,7 +183,10 @@ The GNU and musl binaries for x86-64 also ran locally.
 The ARM64 checks here covered file format and provenance.
 The installed Git and pnpm releases are unchanged.
 
-Codex ran 3,722 selected tests across the four Rust packages for the release batch with 40 skipped.
+The latest full suites for the manager and the three shadows passed 3,732 selected tests with 40 skipped.
+The manager passed 1,515,
+Cargo 1,642,
+search 352 and pnpm 223.
 Release Clippy and formatting passed.
 Each Pi writer had one assignment covering a test or a note on mount evidence.
 Sonnet reviewed each release separately.
@@ -184,8 +196,12 @@ This report cites no owner review of these revisions.
 
 Keep `988f152dac` for the next planned manager release under `RQB`.
 It checks a cached download against the locked digest before contacting the network.
-The source build installed all three releases in a container with networking disabled.
+A production build from the merged source installed all three releases in a container with networking disabled.
+The binaries matched the signed copies on this workstation.
 A second frozen install left them unchanged.
+With one byte changed in the cached search archive and the length unchanged,
+the manager installed the two valid packages and left search inactive.
+The frozen install exited 1 and kept the previous archive.
 The installed `0.3.0-alpha.3` predates this fix.
 
 The next planned Cargo release should include [grouped pin diagnostics][pin-report].
@@ -247,7 +263,7 @@ a managed ZFS clone can remain because the ordinary creation marker is absent.
 Read the [automatic removal conditions][automatic-removal] before using the command in the notice.
 Keep both the registration check and the ignored-file check.
 The installed Git `0.6.1-alpha.103` can say that nothing recorded the add.
-The source at `b6b52fa8cc` identifies the missing proof specifically.
+The source at `b6b52fa8cc` identifies the registration check that failed.
 Keep it for the next planned Git release.
 
 Codex reproduced that message on two real ZFS clones.
@@ -289,13 +305,16 @@ No request or staging claim was outstanding.
 The [push check for the lock update][merge-ci] failed only the full-tree Markdown check.
 It found 17,855 semantic line break errors in 1,283 files.
 All were outside the four CLI packages.
-The separate source check of 1,103 Rust and Markdown files in the four packages found no errors.
+The [scan of the example path correction][example-check] reported the same count.
+A source check of 1,105 Rust and Markdown files across those four packages
+and 12 changed wrapper or handover files found no errors.
 It excluded manifests to keep the Dylint driver build separate.
 
 [merge-ci]: https://github.com/Aquaticats/Monochromatic/actions/runs/49394249446
+[example-check]: https://github.com/Aquaticats/Monochromatic/actions/runs/49412762406
 
 The [Dylint build failure][dylint-blocker] still prevents the separate closure check on the pinned nightly.
-The last release of `dylint_linting` checked was 6.6.0.
+At 22:37 UTC on December 14 crates.io still listed `dylint_linting` 6.6.0 as its latest release.
 The ordinary invocation also reproduced the [missing toolchain environment][dylint-driver] in the driver build.
 The separate library build reached the rejected macro.
 Keep the exemption narrow and check the upstream release before retrying.
