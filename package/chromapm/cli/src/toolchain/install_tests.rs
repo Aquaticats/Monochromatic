@@ -1126,3 +1126,66 @@ fn rust_components_and_targets_use_the_package_id_channel_that_was_installed() {
         ]
     );
 }
+
+/// A download left from an earlier install can serve a repair without a network request.
+/// A same-length rewrite needs a new digest even when nothing about the lock has changed.
+#[test]
+fn the_download_cache_reuses_only_bytes_that_match_the_lock() {
+    let rig = Rig::new();
+    let url = "https://files.example/tool.tar.gz";
+    let target = rig.scope.root.join("tool.tar.gz");
+    let expected = sha256_hex(b"payload");
+    fs::write(&target, b"payload").expect("prime the cache");
+
+    let verified = download_verified(&rig.context(), url, &target, &expected)
+        .expect("the verified archive is already available");
+    assert_eq!(verified, target);
+    assert!(rig.http.requests().is_empty());
+
+    fs::write(&target, b"changed").expect("replace the cached bytes");
+    rig.http.serve(url, b"payload");
+    download_verified(&rig.context(), url, &target, &expected).expect("fetch a fresh copy");
+    assert_eq!(rig.http.requests(), [url]);
+    assert_eq!(fs::read(&target).expect("read the replacement"), b"payload");
+    download_verified(&rig.context(), url, &target, &expected).expect("reuse the repair");
+    assert_eq!(rig.http.requests(), [url]);
+}
+
+/// A mode change or a damaged transfer must not turn unverified data into a cache hit.
+#[test]
+fn an_unverified_download_never_replaces_an_older_cached_archive() {
+    let rig = Rig::new();
+    let url = "https://files.example/moved.tar.gz";
+    let target = rig.scope.root.join("moved.tar.gz");
+    fs::write(&target, b"previous").expect("an archive valid for the old lock");
+    rig.http.serve(url, b"unexpected");
+
+    let error = download_verified(&rig.context(), url, &target, &sha256_hex(b"new"))
+        .expect_err("the new download does not match the lock");
+    assert!(error.text().contains("SHA-256 mismatch"), "{error}");
+    assert_eq!(
+        fs::read(&target).expect("the previous archive remains"),
+        b"previous"
+    );
+    assert!(!target.with_file_name("moved.tar.gz.download").exists());
+}
+
+#[test]
+fn a_link_to_matching_bytes_is_replaced_with_an_ordinary_download() {
+    let rig = Rig::new();
+    let url = "https://files.example/linked.tar.gz";
+    let original = rig.scope.root.join("outside-the-downloads");
+    fs::write(&original, b"payload").expect("write a separate copy");
+    let target = rig.scope.root.join("linked.tar.gz");
+    std::os::unix::fs::symlink(&original, &target).expect("point at the separate copy");
+    rig.http.serve(url, b"payload");
+
+    download_verified(&rig.context(), url, &target, &sha256_hex(b"payload"))
+        .expect("download into the cache");
+    assert_eq!(rig.http.requests(), [url]);
+    assert!(!target.is_symlink());
+    assert_eq!(
+        fs::read(original).expect("the separate copy stays"),
+        b"payload"
+    );
+}
