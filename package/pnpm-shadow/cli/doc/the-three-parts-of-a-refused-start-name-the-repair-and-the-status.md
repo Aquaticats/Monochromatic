@@ -87,15 +87,13 @@ in a world with its own `HOME`,
 `XDG_RUNTIME_DIR` and `PATH`,
 and reads the printed bytes and the status at both start sites.
 The two arms issue 6753 answered are controlled in `tests/the_line_when_the_interpreter_is_missing.rs`.
-The arms no fixture holds open are read by unit tests in `src/refused_start_tests.rs`,
-each named where it stands as a stand-in for its state.
+The unit tests in `src/refused_start_tests.rs` check each sentence directly.
 
-- a program that is,
-  or leads to,
-  a shadow:
-  no fixture reaches it,
-  because the search passes such a candidate over and only a swap between the search and the check reaches the arm;
-  the unit control stands in for that.
+- A program that is or leads to a shadow normally drops out of the search.
+  The Linux command test holds an unlinked copy open and points `pnpm` at its descriptor.
+  The start check reads the shadow's identity after the search fails to resolve the original name.
+  Both start sites must print the cause,
+  repair and exit status and return 126.
 - a program that went between the search and the check:
   a race no fixture holds open;
   the unit control stands in for it.
