@@ -1,13 +1,12 @@
 /**
  Fetching one tool's archive for the repository tools action, checking it and unpacking its program.
 
- The archive of `chromapm`, `git-policy-cli` and `monochromatic-lint` is the row of that tool in the checkout's toolchain
- lock (`chromapm.lock.json`, or `toolchain.lock.json` in a checkout of the era before the rename), checked against the
- SHA-256 recorded there; the archives of `file-enforcer` and `cargo-shadow` are release assets of the version the lock names,
- checked against the checksums file of that release. The installer route of `cargo nextest`, whose lock row names no archive,
- lives in `repo-tools-setup-cargo-installs.ts`. `curl`, `sha256sum` and `tar` run as they did in the shell step, so their
- output and statuses are unchanged. Imports only `node:` modules and sibling files that do, because the action runs on a
- runner that has no dependencies installed.
+ The archive of `chromapm`, `git-policy-cli` and `monochromatic-lint` is the row of that tool in
+ `chromapm.lock.json`, checked against the SHA-256 recorded there; the archives of `file-enforcer` and `cargo-shadow` are
+ release assets of the version the lock names, checked against the checksums file of that release. The installer route of
+ `cargo nextest`, whose lock row names no archive, lives in `repo-tools-setup-cargo-installs.ts`. `curl`, `sha256sum` and
+ `tar` run as they did in the shell step, so their output and statuses are unchanged. Imports only `node:` modules and
+ sibling files that do, because the action runs on a runner that has no dependencies installed.
 
  @module
  */
@@ -24,11 +23,6 @@ import {
   sayOnStandardError,
   StepExitError,
 } from './github-actions-step-support.ts';
-import type {
-  LockFile,
-  LockLayout,
-} from './repo-tools-setup-lock-layout.ts';
-import { missingRowLine, } from './repo-tools-setup-lock-rows.ts';
 
 //region The names a runner platform has
 
@@ -37,7 +31,7 @@ import { missingRowLine, } from './repo-tools-setup-lock-rows.ts';
  */
 export type PlatformNames = {
   /**
-   Platform id of the artifact rows in `toolchain.lock.json`.
+   Platform id of the artifact rows in `chromapm.lock.json`.
    */
   readonly lockPlatform: string;
   /**
@@ -51,7 +45,6 @@ export type PlatformNames = {
  */
 export const KNOWN_TOOLS: ReadonlySet<string> = new Set([
   'chromapm',
-  'mpm-shadow',
   'file-enforcer',
   'cargo-shadow',
   'git-policy-cli',
@@ -168,7 +161,7 @@ async function checkSha256(
 /**
  Fetches the release archive of a crate version and checks it against the checksums file of that release.
 
- @param lockFile - The checkout's lock and the era whose file it is, which the message names
+ @param lock - Parsed `chromapm.lock.json`
 
  @param crate - Crate name, whose lock row is `cargo:<crate>`
 
@@ -188,12 +181,12 @@ async function checkSha256(
  */
 async function fetchReleaseArchive(
   {
-    lockFile,
+    lock,
     crate,
     work,
     target,
   }: {
-    readonly lockFile: LockFile;
+    readonly lock: unknown;
     readonly crate: string;
     readonly work: string;
     readonly target: string;
@@ -203,7 +196,7 @@ async function fetchReleaseArchive(
    Version the lock records for the crate.
    */
   const version = rawJsonTextOrEmpty(jsonAt({
-    value: lockFile.lock,
+    value: lock,
     keys: [
       'tools',
       `cargo:${crate}`,
@@ -211,10 +204,9 @@ async function fetchReleaseArchive(
     ],
   },),);
   if (version === '') {
-    sayOnStandardError(missingRowLine({
-      lockFile,
-      missing: `cargo:${crate} row`,
-    },),);
+    sayOnStandardError(
+      `::error::repo-tools-setup: chromapm.lock.json has no cargo:${crate} row; run 'chromapm update'`,
+    );
     throw new StepExitError(1,);
   }
   /**
@@ -317,8 +309,6 @@ async function checksumLinesFor(
 
  @param archiveLabel - How the archive is named in a message: the tool it was fetched for
 
- @param layout - The era whose lock named the archive, which the message names
-
  @throws {@link StepExitError} With status 1 and a message when the archive has no such member, or with the failing `tar` or
    program's own status
 
@@ -333,13 +323,11 @@ export async function unpack(
     binDirectory,
     program,
     archiveLabel,
-    layout,
   }: {
     readonly archive: string;
     readonly binDirectory: string;
     readonly program: string;
     readonly archiveLabel: string;
-    readonly layout: LockLayout;
   },
 ): Promise<void> {
   /**
@@ -366,7 +354,7 @@ export async function unpack(
     },);
   if (member === undefined) {
     sayOnStandardError(
-      `::error::repo-tools-setup: the archive of ${archiveLabel} holds no file named ${program}, so nothing was installed. Either the archive could not be read (tar says why above) or the release lays its files out differently from what this action expects; open the release named in ${layout.lockFileName} and check the file names in it.`,
+      `::error::repo-tools-setup: the archive of ${archiveLabel} holds no file named ${program}, so nothing was installed. Either the archive could not be read (tar says why above) or the release lays its files out differently from what this action expects; open the release named in chromapm.lock.json and check the file names in it.`,
     );
     throw new StepExitError(1,);
   }
@@ -408,7 +396,7 @@ export async function unpack(
 /**
  Fetches the archive a lock row names for this platform, and checks it against the SHA-256 recorded beside it.
 
- @param lockFile - The checkout's lock and the era whose file it is, which the message names
+ @param lock - Parsed `chromapm.lock.json`
 
  @param rowId - Id of the tool's row in the lock
 
@@ -425,18 +413,18 @@ export async function unpack(
 
  @example
  ```ts
- const archive = await fetchLockedArchive({ lock, rowId: 'mpm-shadow', tool: 'mpm-shadow', platform, work, },);
+ const archive = await fetchLockedArchive({ lock, rowId: 'chromapm', tool: 'chromapm', platform, work, },);
  ```
  */
 export async function fetchLockedArchive(
   {
-    lockFile,
+    lock,
     rowId,
     tool,
     platform,
     work,
   }: {
-    readonly lockFile: LockFile;
+    readonly lock: unknown;
     readonly rowId: string;
     readonly tool: string;
     readonly platform: PlatformNames;
@@ -447,7 +435,7 @@ export async function fetchLockedArchive(
    Where the lock says to download it.
    */
   const url = rawJsonTextOrEmpty(jsonAt({
-    value: lockFile.lock,
+    value: lock,
     keys: [
       'tools',
       rowId,
@@ -460,7 +448,7 @@ export async function fetchLockedArchive(
    The SHA-256 the lock records for it.
    */
   const sum = rawJsonTextOrEmpty(jsonAt({
-    value: lockFile.lock,
+    value: lock,
     keys: [
       'tools',
       rowId,
@@ -471,10 +459,7 @@ export async function fetchLockedArchive(
   },),);
   if ((url === '') || (sum === '')) {
     sayOnStandardError(
-      missingRowLine({
-        lockFile,
-        missing: `${rowId} archive row for ${platform.lockPlatform}`,
-      },),
+      `::error::repo-tools-setup: chromapm.lock.json has no ${rowId} archive row for ${platform.lockPlatform}; run 'chromapm update'`,
     );
     throw new StepExitError(1,);
   }
@@ -499,10 +484,9 @@ export async function fetchLockedArchive(
 /**
  Fetches and checks the archive of one tool.
 
- @param lockFile - The lock the tool's row is in, and the era whose file it is
+ @param lock - Parsed `chromapm.lock.json`
 
- @param tool - One of `chromapm`, `mpm-shadow`, `file-enforcer`, `cargo-shadow`, `git-policy-cli`, `monochromatic-lint`,
-   `caddy`
+ @param tool - One of `chromapm`, `file-enforcer`, `cargo-shadow`, `git-policy-cli`, `monochromatic-lint`, `caddy`
 
  @param platform - Names this runner platform has in the lock and in archives
 
@@ -515,36 +499,33 @@ export async function fetchLockedArchive(
 
  @example
  ```ts
- const archive = fetchTool({ lockFile, tool: 'mpm-shadow', platform, work, },);
+ const archive = fetchTool({ lock, tool: 'chromapm', platform, work, },);
  ```
  */
 export async function fetchTool(
   {
-    lockFile,
+    lock,
     tool,
     platform,
     work,
   }: {
-    readonly lockFile: LockFile;
+    readonly lock: unknown;
     readonly tool: string;
     readonly platform: PlatformNames;
     readonly work: string;
   },
 ): Promise<string> {
-  // The toolchain tool's row is its own name in both eras, `chromapm` since the rename and `mpm-shadow` before it, and
-  // the lock this route was given belongs to the era the name belongs to, so neither name ever installs the other era's
-  // archive.
-  if ((tool === 'chromapm') || (tool === 'mpm-shadow'))
+  if (tool === 'chromapm')
     return await fetchLockedArchive({
-      lockFile,
-      rowId: tool,
+      lock,
+      rowId: 'chromapm',
       tool,
       platform,
       work,
     },);
   if (tool === 'git-policy-cli')
     return await fetchLockedArchive({
-      lockFile,
+      lock,
       rowId: 'cargo:monochromatic-git-policy-cli',
       tool,
       platform,
@@ -552,17 +533,17 @@ export async function fetchTool(
     },);
   if (tool === 'monochromatic-lint')
     return await fetchLockedArchive({
-      lockFile,
+      lock,
       rowId: 'cargo:monochromatic-lint',
       tool,
       platform,
       work,
     },);
-  // Caddy's row names a release archive of its own (`bin-sourced` in the plan), whose program sits at the archive root
-  // beside the license and the readme; `unpack` reads that layout.
+  // Caddy's row names a release archive of its own (`bin-sourced` in `chromapm.plan.jsonc`), whose program sits at the
+  // archive root beside the license and the readme; `unpack` reads that layout.
   if (tool === 'caddy')
     return await fetchLockedArchive({
-      lockFile,
+      lock,
       rowId: 'caddy',
       tool,
       platform,
@@ -570,14 +551,14 @@ export async function fetchTool(
     },);
   if (tool === 'file-enforcer')
     return await fetchReleaseArchive({
-      lockFile,
+      lock,
       crate: 'monochromatic-file-enforcer-cli',
       work,
       target: platform.target,
     },);
   if (tool === 'cargo-shadow')
     return await fetchReleaseArchive({
-      lockFile,
+      lock,
       crate: 'monochromatic-cargo-shadow',
       work,
       target: platform.target,

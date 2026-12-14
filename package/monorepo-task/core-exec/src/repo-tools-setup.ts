@@ -1,24 +1,23 @@
 #!/usr/bin/env node
 
 /**
- The step of `.github/actions/repo-tools-setup`: fetches the prebuilt tools the checkout's toolchain lock names, checks each
+ The step of `.github/actions/repo-tools-setup`: fetches the prebuilt tools `chromapm.lock.json` names, checks each
  against a SHA-256 and puts the folder each program lands in on `PATH`.
 
- The lock is `chromapm.lock.json`, or `toolchain.lock.json` in a checkout of the era before the rename
- (`repo-tools-setup-lock-layout.ts`). `chromapm`, `git-policy-cli`, `monochromatic-lint` and `caddy` come from the archive
- row of their own tool in the lock, checked against the SHA-256 recorded there. `file-enforcer` and `cargo-shadow` come from
- the release of the version the lock names for `cargo:monochromatic-file-enforcer-cli` and
- `cargo:monochromatic-cargo-shadow`, checked against the checksums file of that release. `nextest` has no archive in the
- lock: it installs through the locked `cargo-binstall`, at the version the lock records
- (`repo-tools-setup-cargo-installs.ts`). `pagefind` and `agent-browser` are npm packages the lock names without an archive,
- so they are installed with `npm install --global` at the lock's version (`repo-tools-setup-npm-installs.ts`). The
- developer-machine counterpart is `mpm-shadow.ts`: the same lock row, the same SHA-256 check.
+ `chromapm`, `git-policy-cli`, `monochromatic-lint` and `caddy` come from the archive row of their own tool in the lock,
+ checked against the SHA-256 recorded there. `file-enforcer` and `cargo-shadow` come from the release of the version the
+ lock names for `cargo:monochromatic-file-enforcer-cli` and `cargo:monochromatic-cargo-shadow`, checked against the
+ checksums file of that release. `nextest` has no archive in the lock: it installs through the locked `cargo-binstall`, at
+ the version the lock records (`repo-tools-setup-cargo-installs.ts`). `pagefind` and `agent-browser` are npm packages the
+ lock names without an archive, so they are installed with `npm install --global` at the lock's version
+ (`repo-tools-setup-npm-installs.ts`). The developer-machine counterpart is `chromapm.ts`: the same lock row, the same
+ SHA-256 check.
 
  Reads `TOOLS` (space-separated tool names), `RUNNER_PLATFORM` (`<runner.os>-<runner.arch>`), `RUNNER_TEMP`,
- `GITHUB_REPOSITORY` and `GITHUB_PATH` from the environment and the lock file from the current directory. Imports only
- `node:` modules and sibling files that do, because the action runs on a runner that has no dependencies installed. `curl`,
- `sha256sum` and `tar` run as they did in the shell step, so their output and statuses are unchanged; `jq` is no longer
- needed.
+ `GITHUB_REPOSITORY` and `GITHUB_PATH` from the environment and `chromapm.lock.json` from the current directory.
+ Imports only `node:` modules and sibling files that do, because the action runs on a runner that has no dependencies
+ installed. `curl`, `sha256sum` and `tar` run as they did in the shell step, so their output and statuses are unchanged;
+ `jq` is no longer needed.
 
  @example
  ```bash
@@ -49,15 +48,12 @@ import {
 } from './repo-tools-setup-npm-installs.ts';
 import {
   appendToRunnerFile,
+  readJsonFile,
   requiredEnvironment,
   runStep,
   sayOnStandardError,
   StepExitError,
 } from './github-actions-step-support.ts';
-import {
-  type LockFile,
-  readLockFile,
-} from './repo-tools-setup-lock-layout.ts';
 
 //region What each runner platform downloads
 
@@ -81,40 +77,36 @@ const PLATFORMS: ReadonlyMap<string, PlatformNames> = new Map([
   ],
 ]);
 
+/**
+ Where the tools' versions and archives are recorded, relative to the checkout the step runs in.
+ */
+const LOCK_PATH = 'chromapm.lock.json';
+
 //endregion What each runner platform downloads
 
 //region The whole step
 
 /**
- Reads the lock the requested tool's era holds, and remembers it, so a step that installs nothing never opens it.
+ Reads the lock the first time a tool needs it and remembers it, so a step that installs nothing never opens it.
 
- @param cache - Holds each lock file under its name once read
+ @param cache - Holds the lock under one key once it is read
 
- @param tool - Name from the `tools` input, which decides the file a toolchain tool reads
+ @returns The parsed lock
 
- @returns The parsed lock and the era it came from
-
- @throws {@link StepExitError} With status 2 when the checkout holds neither lock file, 5 when the file is not JSON, and 1
-   when the tool asked for belongs to the era whose file this checkout does not hold
+ @throws {@link StepExitError} With status 2 when the lock cannot be read as JSON
 
  @example
  ```ts
- const lockFile = await lockOnce({ cache: new Map(), tool: 'chromapm', },);
+ const lock = await lockOnce(new Map(),);
  ```
  */
-async function lockOnce(
-  {
-    cache,
-    tool,
-  }: {
-    readonly cache: Map<string, LockFile>;
-    readonly tool: string;
-  },
-): Promise<LockFile> {
-  return await readLockFile({
-    cache,
-    tool,
-  },);
+async function lockOnce(cache: Map<string, unknown>,): Promise<unknown> {
+  if (!cache.has(LOCK_PATH,))
+    cache.set(
+      LOCK_PATH,
+      await readJsonFile(LOCK_PATH,),
+    );
+  return cache.get(LOCK_PATH,);
 }
 
 /**
@@ -128,7 +120,7 @@ async function lockOnce(
 
  @param cabinet - Cargo root the installer of a `cargo-binstall`-route tool installs that tool into
 
- @param lockCache - Holds each lock file once read
+ @param lockCache - Holds the lock once read
 
  @returns The folder that holds the installed program, which goes on `PATH`
 
@@ -151,7 +143,7 @@ async function installOneTool(
     readonly platform: PlatformNames;
     readonly binDirectory: string;
     readonly cabinet: string;
-    readonly lockCache: Map<string, LockFile>;
+    readonly lockCache: Map<string, unknown>;
   },
 ): Promise<string> {
   /**
@@ -168,19 +160,16 @@ async function installOneTool(
     throw new StepExitError(1,);
   }
   /**
-   The lock this tool's era holds, which every route reads.
+   The lock, which every route reads.
    */
-  const lockFile = await lockOnce({
-    cache: lockCache,
-    tool,
-  },);
+  const lock = await lockOnce(lockCache,);
   /**
    The package this tool is, when the lock names the tool an npm package rather than an archive.
    */
   const npmPackage = NPM_INSTALL_TOOLS.get(tool,);
   if (npmPackage !== undefined) {
     return await installNpmTool({
-      lockFile,
+      lock,
       tool,
       npmPackage,
       work,
@@ -192,7 +181,7 @@ async function installOneTool(
   const crate = CARGO_INSTALL_TOOLS.get(tool,);
   if (crate !== undefined) {
     return await installCargoInstallTool({
-      lockFile,
+      lock,
       crate,
       platform,
       cabinet,
@@ -201,7 +190,7 @@ async function installOneTool(
   }
   await unpack({
     archive: await fetchTool({
-      lockFile,
+      lock,
       tool,
       platform,
       work,
@@ -209,7 +198,6 @@ async function installOneTool(
     binDirectory,
     program: programOf(tool,),
     archiveLabel: tool,
-    layout: lockFile.layout,
   },);
   return binDirectory;
 }
@@ -259,9 +247,9 @@ async function installRepositoryTools(): Promise<void> {
     'repo-tools-cargo',
   );
   /**
-   The locks this run read, held once each.
+   The lock, held once read.
    */
-  const lockCache = new Map<string, LockFile>();
+  const lockCache = new Map<string, unknown>();
   /**
    Folders this step puts on `PATH`: the archives' folder first, then one per installer route.
    */
