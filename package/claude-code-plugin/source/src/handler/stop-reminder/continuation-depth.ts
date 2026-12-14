@@ -439,6 +439,30 @@ type TranscriptTail = {
 };
 
 /**
+ A real tool result absorbs the pending queue. A quotation cannot reset it.
+
+ @param record - parsed Claude Code transcript record
+
+ @returns whether a tool result reached the agent
+
+ @example
+ ```ts
+ isToolResultRecord({ type: 'user', message: { content: [{ type: 'tool_result' }] } });
+ ```
+ */
+export function isToolResultRecord(record: TranscriptRecord,): boolean {
+  /**
+   The tool result is a block in a user-role message.
+   */
+  const content = record.message?.content;
+  if ((record.type !== 'user') || (content === undefined) || (typeof content === 'string'))
+    return false;
+  return content.some(function isToolResult(block,) {
+    return block.type === 'tool_result';
+  },);
+}
+
+/**
  Reads the tail of a transcript as lines.
  
  Separated from the counters so one stop reads the file once and answers both
@@ -470,6 +494,10 @@ async function readTranscriptTail(transcriptPath: string,): Promise<TranscriptTa
      Empty or unrelated rows give no evidence that the retry counter can be reconstructed.
      */
     let retryEvidence = false;
+    /**
+     Only the latest result can invalidate an older queued notification. Never retain every tool output.
+     */
+    let keptQueueReset = false;
     for await (const batch of transcriptBatches({
       path: transcriptPath,
       chunkBytes: TAIL_BYTES,
@@ -489,7 +517,20 @@ async function readTranscriptTail(transcriptPath: string,): Promise<TranscriptTa
             retryEvidence ||= reachedStart || isFeedback(record,);
           }
         }
+        if (truncated && !keptQueueReset && line.includes('"tool_result"',)) {
+          /**
+           Retain the first real result outside the session window, not a tool name quoted in prose.
+           */
+          const record = parseRecord(line,);
+          if ((record !== UNPARSABLE) && isToolResultRecord(record,)) {
+            keptQueueReset = true;
+            newestFirst.push(line,);
+            continue;
+          }
+        }
         if ((!truncated) || reachedStart
+          || line.includes('"queue-operation"',)
+          || line.includes('"task-notification"',)
           || line.includes(FEEDBACK_PREFIX,)
           || line.includes('"tool_use"',)
           || line.includes('"task"',)
