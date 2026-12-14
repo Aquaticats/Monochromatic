@@ -4,6 +4,10 @@
 //! and the actions that were in place before come back when the watch ends.
 
 use super::*;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
+    in_a_helper,
+    in_a_helper_then,
+};
 #[cfg(unix)]
 use std::os::unix::process::ExitStatusExt as _;
 use std::path::PathBuf;
@@ -60,7 +64,7 @@ fn the_first_signal_is_noted_and_the_command_goes_on() {
             ),
         );
     }
-    let failures: Vec<String> = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::in_a_helper(
+    let failures: Vec<String> = in_a_helper(
         FIRST_SIGNAL_CHILD,
         "service-interrupted-first-signal",
         "asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_interrupted::tests::the_first_signal_is_noted_and_the_command_goes_on",
@@ -129,7 +133,7 @@ fn a_stop_wakes_the_read_the_wait_is_inside() {
             ),
         );
     }
-    let failures: Vec<String> = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::in_a_helper_then(
+    let failures: Vec<String> = in_a_helper_then(
         WAKING_READ_CHILD,
         "service-interrupted-waking-read",
         "asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_interrupted::tests::a_stop_wakes_the_read_the_wait_is_inside",
@@ -320,7 +324,7 @@ fn the_wait_answers_a_hangup_and_a_quit_too() {
             ),
         );
     }
-    let failures: Vec<String> = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::in_a_helper(
+    let failures: Vec<String> = in_a_helper(
         HANGUP_CHILD,
         "service-interrupted-hangup",
         "asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_interrupted::tests::the_wait_answers_a_hangup_and_a_quit_too",
@@ -429,7 +433,7 @@ fn the_actions_in_place_come_back_when_the_watch_ends() {
             ),
         );
     }
-    let failures: Vec<String> = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::in_a_helper(
+    let failures: Vec<String> = in_a_helper(
         DISPOSITION_CHILD,
         "service-interrupted-disposition",
         "asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_interrupted::tests::the_actions_in_place_come_back_when_the_watch_ends",
@@ -490,7 +494,7 @@ fn a_signal_the_caller_ignored_stays_ignored_and_is_never_a_stop() {
             ),
         );
     }
-    let failures: Vec<String> = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::in_a_helper(
+    let failures: Vec<String> = in_a_helper(
         IGNORE_CHILD,
         "service-interrupted-ignored",
         "asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_interrupted::tests::a_signal_the_caller_ignored_stays_ignored_and_is_never_a_stop",

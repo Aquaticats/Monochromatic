@@ -243,3 +243,29 @@ pub(crate) fn fixture_with_prefix(
     crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
     return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix(prefix, name);
 }
+
+/// Run one check in a separate process with this run's fixture settings.
+pub(crate) fn in_a_helper(
+    variable: &str,
+    fixture_name: &str,
+    exact_test: &str,
+) -> Vec<String> {
+    return in_a_helper_then(variable, fixture_name, exact_test, |_root, _helper| {});
+}
+
+/// Pass the Git test settings before the library chooses a directory for the helper.
+/// A first read without these settings would keep the default mount for the entire process.
+pub(crate) fn in_a_helper_then(
+    variable: &str,
+    fixture_name: &str,
+    exact_test: &str,
+    before: impl FnOnce(&std::path::Path, &mut std::process::Child),
+) -> Vec<String> {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::in_a_helper_then(
+        variable,
+        fixture_name,
+        exact_test,
+        before,
+    );
+}
