@@ -48,7 +48,9 @@ fn nested_copies_keep_order_and_only_the_caller_removes_a_stage() {
         let external = root.join("outside");
         fs::create_dir_all(external.join(&stage)).expect("an unrelated directory");
         std::os::unix::fs::symlink(&external, root.join(&copies[1]).join("link")).expect("link");
-        assert!(aside.inspect_copy(&copies[0]).expect("inspect").is_none());
+        let _checked = aside
+            .inspect_copy(&copies[0])
+            .expect("inspection found the stage");
         assert!(inside.join("data").is_file(), "inspection must only read");
         assert!(
             root.join("z/.git").is_file(),
@@ -80,28 +82,32 @@ fn nested_copies_keep_order_and_only_the_caller_removes_a_stage() {
 /// A renamed replacement must retain its pointer and all its contents.
 #[test]
 fn a_new_directory_at_the_checked_name_never_inherits_the_check() {
-    let root = fixture("nested-copy-replacement");
-    let mut aside = checkout(&root);
-    let relative = Path::new("copy");
-    let copy = root.join(relative);
-    fs::create_dir(&copy).expect("old directory");
-    let checked = aside
-        .inspect_copy(relative)
-        .expect("listed")
-        .expect("no stage");
-    fs::rename(&copy, root.join("old")).expect("move the checked directory");
-    fs::create_dir(&copy).expect("replacement");
-    fs::write(copy.join(".git"), b"new pointer").expect("replacement pointer");
-    let error = aside
-        .put_copy(relative, Some(checked))
-        .expect_err("not the same directory");
-    assert!(error.contains("changed after"), "{error}");
-    assert_eq!(
-        fs::read(copy.join(".git")).expect("pointer stays"),
-        b"new pointer"
-    );
-    assert_eq!(aside.count, 0);
-    remove(&root);
+    // A reader finding a private stage hands it to the caller for removal.
+    // That handoff still belongs to the directory the reader opened.
+    for with_stage in [false, true] {
+        let root = fixture("nested-copy-replacement");
+        let mut aside = checkout(&root);
+        let relative = Path::new("copy");
+        let copy = root.join(relative);
+        fs::create_dir(&copy).expect("old directory");
+        if with_stage {
+            fs::create_dir(copy.join(format!("{STAGE_PREFIX}held"))).expect("a stage to sweep");
+        }
+        let checked = aside.inspect_copy(relative).expect("listed");
+        fs::rename(&copy, root.join("old")).expect("move the checked directory");
+        fs::create_dir(&copy).expect("replacement");
+        fs::write(copy.join(".git"), b"new pointer").expect("replacement pointer");
+        let error = aside
+            .put_copy(relative, Some(checked))
+            .expect_err("not the same directory");
+        assert!(error.contains("changed after"), "{error}");
+        assert_eq!(
+            fs::read(copy.join(".git")).expect("pointer stays"),
+            b"new pointer"
+        );
+        assert_eq!(aside.count, 0);
+        remove(&root);
+    }
 }
 
 /// A failure at the first name leaves later names and their pointers alone.

@@ -30,7 +30,7 @@
 //! ```
 
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
-    ObjectId, identity_at, identity_of,
+    ObjectId, identity_of,
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
@@ -59,16 +59,18 @@ use std::path::{
 /// What:
 /// A copied worktree held open across the wait for its neighbours.
 /// Why:
-/// A reader that found no private stage must never authorize moving a replacement.
+/// The caller must check the held directory even when a private stage needs removal.
 /// A change to the directory itself also calls for a new sweep before the move.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CheckedCopy = { folder: OpenDirectory; changed: [number, number] };
+/// type CheckedCopy = { folder: OpenDirectory; clearAt?: [number, number] };
 /// ```
 pub(super) struct CheckedCopy {
+    /// Held until the caller checks the name.
     directory: File,
-    changed: (i64, i64),
+    /// Only an inspection that found no private stage can save a second walk.
+    clear_at: Option<(i64, i64)>,
 }
 
 /// The change time of the held directory itself.
@@ -167,10 +169,7 @@ impl Aside {
     pub(super) fn inspect_copy(
         &self,
         relative: &Path,
-    ) -> Result<Option<CheckedCopy>, String> {
-        if names_the_container(relative) {
-            return Ok(None);
-        }
+    ) -> Result<CheckedCopy, String> {
         let (holder, name) = self.holder(relative)?;
         let shown = self.stage.join(relative);
         let directory = path_failure(
@@ -179,13 +178,14 @@ impl Aside {
             "is not a plain directory",
         )?;
         let stamp = path_failure(changed(&directory), &shown, "cannot be examined")?;
-        if sweep_containers(&directory, &shown, Sweep::Inspect)? {
-            return Ok(None);
-        }
-        return Ok(Some(CheckedCopy {
+        // Keep the same handle for both outcomes. A stage changes what the
+        // caller must do with this copy, never which copy it may touch.
+        let needs_sweep =
+            names_the_container(relative) || sweep_containers(&directory, &shown, Sweep::Inspect)?;
+        return Ok(CheckedCopy {
             directory,
-            changed: stamp,
-        }));
+            clear_at: (!needs_sweep).then_some(stamp),
+        });
     }
 
     /// The calling thread handles each copied pointer and its trash entry in input order.
@@ -200,16 +200,21 @@ impl Aside {
                 let (holder, name) = self.holder(relative)?;
                 let original =
                     path_failure(identity_of(&copy.directory), &shown, "cannot be examined")?;
-                let current =
-                    path_failure(identity_at(&holder, &name), &shown, "cannot be examined")?;
+                // Open the name through the same no-link and no-mount walk.
+                let at_name = path_failure(
+                    open_directory_at(&holder, &name),
+                    &shown,
+                    "is not a plain directory",
+                )?;
+                let current = path_failure(identity_of(&at_name), &shown, "cannot be examined")?;
                 if current != original {
                     return Err(format!(
                         "{} changed after its directory scan. Nothing there was set aside. Check the folder before retrying the add.",
                         shown.display()
                     ));
                 }
-                path_failure(changed(&copy.directory), &shown, "cannot be examined")?
-                    == copy.changed
+                let now = path_failure(changed(&copy.directory), &shown, "cannot be examined")?;
+                Some(now) == copy.clear_at
             }
             None => false,
         };

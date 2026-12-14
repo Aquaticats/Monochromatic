@@ -2222,7 +2222,7 @@ The copy worker limit and the host CPU and memory budget bound each group.
 The readers hold directory handles and only inspect names and metadata.
 The caller waits for the group and handles each result in registration order.
 A failed inspection stops the moves at that entry.
-For a clear copy,
+For every copy inspected in parallel,
 the caller checks the directory identity against the open handle before unlinking the copied Git pointer.
 A replacement is refused.
 If the directory's change time moved,
@@ -2231,6 +2231,8 @@ the caller sweeps it in order before moving it.
 The same rule against changing a checkout during an add still applies.
 The directory identity cannot prove that no file deeper in the same tree changed after inspection.
 Single copies and foreground deletion keep the sequential sweep.
+The timing record reports the copy count as `notes.copiedWorktrees` and the maximum group size as `notes.copyScanWorkers`.
+Both values are zero when the snapshot has no eligible copies.
 
 Everything else the leave-out sets aside,
 the caches,
@@ -27250,8 +27252,7 @@ set aside excluded directories (`zfsLeaveOuts`),
 prepare the private index (`zfsPrivateIndex`),
 restore the requested commit (`zfsRestore`),
 run conversions (`zfsConversions`),
-check the writes (`zfsCheckWrites`) and
-prepare the pointer exchange (`zfsExchange`).
+check the writes (`zfsCheckWrites`) and prepare the pointer exchange (`zfsExchange`).
 Git commands inside those steps keep their own times.
 Work handed to the service can continue after the add returns.
 The record covers only the work done before that return.

@@ -10,6 +10,7 @@
 //! await setAsideNested(aside, copies);
 //! ```
 
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note;
 use super::set_aside_entries::{Aside, CheckedCopy};
 use std::path::{Path, PathBuf};
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
@@ -32,11 +33,15 @@ pub(super) fn set_aside_nested(
             &HostResources::read(),
         )
     };
+    // A single copy or a small budget can make this a sequential run.
+    // Keep those measurements distinct from a genuinely concurrent scan.
+    note("copiedWorktrees", &copies.len().to_string());
+    note("copyScanWorkers", &workers.min(copies.len()).to_string());
     return set_aside_copies(aside, copies, workers);
 }
 
 /// One borrowed reader job for the shared thread budget.
-fn inspect_copy((aside, path): (&Aside, &Path)) -> Result<Option<CheckedCopy>, String> {
+fn inspect_copy((aside, path): (&Aside, &Path)) -> Result<CheckedCopy, String> {
     return aside.inspect_copy(path);
 }
 
@@ -63,6 +68,8 @@ fn set_aside_copies(
             aside.put_copy(single, None)?;
             continue;
         }
+        // The workers only borrow the snapshot. Joining them in start order
+        // gives the caller its exclusive access back before the first move.
         let mut jobs = Vec::with_capacity(group.len());
         for relative in group {
             jobs.push((&*aside, relative.as_path()));
@@ -70,11 +77,12 @@ fn set_aside_copies(
         let results = run_all_side_by_side(jobs, inspect_copy);
         for (relative, answer) in group.iter().zip(results) {
             let checked = answer.map_err(|_| {
-                return String::from(
-                    "a copied worktree could not be checked because its reader panicked",
+                return format!(
+                    "the reader checking the copied worktree {} panicked. Check the folder before retrying the add.",
+                    aside.stage.join(relative).display(),
                 );
             })??;
-            aside.put_copy(relative, checked)?;
+            aside.put_copy(relative, Some(checked))?;
         }
     }
     return Ok(());
