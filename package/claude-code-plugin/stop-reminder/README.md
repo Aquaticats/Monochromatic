@@ -66,7 +66,7 @@ A trailing question takes precedence so the agent gets one instruction to ask th
 
 ## Jev situation check
 
-The hook sends one choice question to LLM Gateway's Decisions route with `model: "typesafe/jev"`.
+The hook sends two questions about the same reply in one LLM Gateway request with `model: "typesafe/jev"`.
 The response must identify `typesafe/jev-1.14.0`,
 the version that won the [comparison with Luna](doc/jev-comparison.md).
 The hook key must allow that model.
@@ -74,11 +74,13 @@ If the alias starts serving a different version,
 the hook reports a failed judgment and uses local evidence.
 It makes no second provider call.
 
-The prompt asks what the agent itself still owes.
+The `situation` question asks what the agent itself still owes.
 For example,
 a finished report can quote “I’ll run the tests next” as text it verified in a dialog.
 An actual promise to run those tests calls for another pass.
 A running job justifies a wait only when the remaining work depends on it.
+A promise to review the output of an unfinished build can wait.
+The agent can start reviewing an available result immediately.
 The judge picks one of the following situations.
 
 - `announces_own_next_step` asks the agent to perform the action it announced.
@@ -108,8 +110,17 @@ revisit from the verdict log).
 A verdict whose top label is under 0.60 still blocks when `announces_own_next_step`,
 `leaves_open_work` and `waits_on_user` together reach 0.90.
 This covers replies where the judge gives several reasons to continue without choosing one confidently.
-The reason is that of the largest of the three,
-and the verdict log's `detail` says "blocking labels together".
+The largest contributing label selects the initial reminder.
+The verdict log's `detail` says "blocking labels together".
+
+The `ownership` question distinguishes a promise to act from a report of what remains.
+Only an existing `announces_own_next_step` or `leaves_open_work` block can use that answer.
+When the chosen option reaches 0.60,
+it selects the wording of that work reminder.
+A weaker answer or an explicit refusal leaves the original reminder in place.
+This question cannot start a new pass,
+override a user question or redirect a background wait.
+A refused primary answer or a malformed response uses the local fallback.
 The message is sent in full,
 the end kept when it exceeds 16000 characters,
 with no thinking blocks.
@@ -117,7 +128,7 @@ On a repeated Claude Code stop (a hook already blocked this turn,
 so `stop_hook_active` is true) with a background task running,
 the request also carries the assistant text of the turn's earlier stops,
 each cut to its last 1,500 characters and all of them to the last 8,000,
-as context for the same question.
+as context for both questions.
 Any other stop sends the final message alone.
 In the historical Luna study of repeated stops,
 history removed all three verified repeated false blocks,
@@ -135,22 +146,23 @@ The verdict log records the host,
 background state,
 verdict and up to the last 600 characters of the proposed reply.
 Accepted judgments have `outcome: "jev"` and a `model` field naming the serving version.
+The optional `ownership` field records the wording answer even if the decision was to release.
+The `detail` field records a change of reminder.
 Older `luna` rows stay in place.
 
 Environment:
 
-- `STOP_REMINDER_LLMGATEWAY_API_KEY`:
-   read from the hook environment first,
-  else from one `mise env --json` in the session directory.
-   The mise read is a stopgap until a mise-independent credential mechanism exists.
+- The hook reads `STOP_REMINDER_LLMGATEWAY_API_KEY` from the environment first.
+  If absent,
+  it tries `mise env --json` once in the session directory.
+  On HTTP 403 check whether this key allows `typesafe/jev-1.14.0` in LLM Gateway.
 - `MONOCHROMATIC_STOP_LUNA` keeps its legacy name so previous opt-outs still apply.
   Set it to `off`,
   `0`,
   `false`,
   or `no` to skip Jev and use the explicit state-only mode.
-- `MONOCHROMATIC_STOP_VERDICT_LOG`:
-   overrides the verdict log path,
-  `~/.local/state/monochromatic/stop-reminder/verdicts.jsonl` by default.
+- `MONOCHROMATIC_STOP_VERDICT_LOG` overrides the default log path at
+  `~/.local/state/monochromatic/stop-reminder/verdicts.jsonl`.
 
 Measurements,
 limits,
