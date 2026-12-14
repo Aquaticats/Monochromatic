@@ -44,7 +44,7 @@ use the static `musl` archives for `linux-x64-musl` and `linux-arm64-musl`.
 The first release with both static archives is `0.1.3-alpha.10`.
 Older versions ship GNU archives only.
 If your lock selects one of those versions,
-run `mpm-shadow update cargo:monochromatic-pnpm-shadow` before installing.
+run `chromapm update cargo:monochromatic-pnpm-shadow` before installing.
 See [the published versions and checks](../../../doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md).
 
 ## Modes
@@ -427,8 +427,8 @@ in that order:
   which says that the command reports `126` rather than an exit status of pnpm's own,
   and that nothing of pnpm ran.
 
-The shape is `mpm-shadow`'s for the same event
-(`mpm-shadow: could not start ...` then `mpm-shadow: what to do: ...`,
+The shape is `chromapm`'s for the same event
+(`chromapm: could not start ...` then `chromapm: what to do: ...`,
 `package/mpm-shadow/cli/src/toolchain/launcher/starting_it.rs`),
 and the third part borrows its words from that same program's longer refusal
 (`package/mpm-shadow/cli/src/start_failure.rs`).

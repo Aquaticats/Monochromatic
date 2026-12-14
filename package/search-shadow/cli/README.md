@@ -44,7 +44,7 @@ use the static `musl` archives for `linux-x64-musl` and `linux-arm64-musl`.
 The first release with both static archives is `0.2.3-alpha.12`.
 Older versions ship GNU archives only.
 If your lock selects one of those versions,
-run `mpm-shadow update cargo:monochromatic-search-shadow` before installing.
+run `chromapm update cargo:monochromatic-search-shadow` before installing.
 See [the published versions and checks](../../../doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md).
 
 ## Why
@@ -478,11 +478,11 @@ so the rule has three parts that do not depend on either:
   once the scope it ran in refused another process,
   where the same `0.2.2` program alone printed the match.
   A candidate with a launcher record beside it (`<launcher>.launch`,
-  written by `mpm-shadow`)
+  written by `chromapm`)
   is judged by the program the record names,
   through further launchers (at most eight,
   a longer chain counts as a shadow);
-  a launcher is a copy of `mpm-shadow`,
+  a launcher is a copy of `chromapm`,
   which carries the text,
   so its own bytes never decide.
   A candidate that cannot be read,
@@ -1255,7 +1255,7 @@ with none of the refusals (issue 6772).
 
 ### After an install or an upgrade
 
-`mise run toolchain:install` installs the release archive of the locked version,
+`mise run chromapm:install` installs the release archive of the locked version,
 and its postinstall runs `search-shadow link .cache/search-shadow-bin` in the checkout that ran it,
 so that checkout's links are made or repaired by the install itself.
 Every other checkout keeps its own link folder,
@@ -1305,9 +1305,9 @@ named both paths and restored the version line that identifies the shadow.
 
 ### Install from the repository plan
 
-In this repository it is installed by `mpm-shadow` from the toolchain plan
-(entry `cargo:monochromatic-search-shadow` in `toolchain.plan.jsonc`):
-`mise run toolchain:install` downloads the release archive of the locked version,
+In this repository it is installed by `chromapm` from the toolchain plan
+(entry `cargo:monochromatic-search-shadow` in `chromapm.plan.jsonc`):
+`mise run chromapm:install` downloads the release archive of the locked version,
 checks its `sha256` against the lock,
 and unpacks it into a folder named for the version,
 with a `current` link beside it;

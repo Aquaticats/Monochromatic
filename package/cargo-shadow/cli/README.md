@@ -27,7 +27,7 @@ use the static `musl` archives for `linux-x64-musl` and `linux-arm64-musl`.
 The first release with both static archives is `0.1.5-alpha.48`.
 Older versions ship GNU archives only.
 If your lock selects one of those versions,
-run `mpm-shadow update cargo:monochromatic-cargo-shadow` before installing.
+run `chromapm update cargo:monochromatic-cargo-shadow` before installing.
 See [the published versions and checks](../../../doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md).
 
 ## Why it exists
@@ -58,7 +58,7 @@ Started under any other name it is the catalog CLI:
 `--version`.
 
 The binary is named `cargo-shadow` (the owner kept the name,
-matching `pnpm-shadow` and `mpm-shadow`),
+matching `pnpm-shadow` and `search-shadow`),
 so cargo itself also runs it as the subcommand `cargo shadow <command>` (cargo runs any `cargo-<name>` executable on PATH).
 The shadow drops the leading `shadow` word,
 so `cargo shadow install` and `cargo-shadow install` mean the same.
@@ -3377,7 +3377,8 @@ Beyond the build folders,
 `lean run` also retires dated nightly toolchains that nothing pins
 (the toolchain lock,
 which is read under `chromapm.lock.json` and under `toolchain.lock.json`,
-its `.cache` environment record under both of those names,
+its `.cache` environment record,
+which is read under `chromapm.env.json` and under `toolchain.env.json`,
 `rust-toolchain` and `rust-toolchain.toml` files,
 rustup's default and overrides),
 and removes Podman images and volumes that no container uses and no current source names,
