@@ -811,6 +811,38 @@ await describe({
       },
     },),
     it({
+      name: 'runs a tool task without lint sources and discovers new sidecars when lint asks',
+      fn: async function lazyLintInputs() {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'dispatch-lint-',),);
+        const probe = [
+          variableBody('dispatch_workspace_node',),
+          "const { mkdirSync, writeFileSync, utimesSync } = await import('node:fs')",
+          "mkdirSync('src')",
+          "writeFileSync('src/probe.ts', 'process.stdout.write(process.argv[2])')",
+          "runWorkspaceNode('.', 'probe', ['ran'])",
+          "const config = 'package/config/oxlint'",
+          "const sources = join(config, 'src')",
+          "const built = join(config, 'dist', 'final', 'node')",
+          "mkdirSync(sources, { recursive: true })",
+          "mkdirSync(built, { recursive: true })",
+          "writeFileSync(join(built, 'index.mjs'), '')",
+          "utimesSync(join(built, 'index.mjs'), 2000000000, 2000000000)",
+          'process.stdout.write(String(shouldBuildOxlintConfig()))',
+          "writeFileSync(join(sources, 'plugin-new.ts'), '')",
+          'process.stdout.write(String(shouldBuildOxlintConfig()))',
+        ].join('\n',);
+        const result = spawnSync(process.execPath, ['--input-type=module-typescript', '--eval', probe,], {
+          cwd: folder.path,
+          env: { ...process.env, MISE_MONOREPO_ROOT: folder.path, },
+          encoding: 'utf8',
+          timeout: 60_000,
+        },);
+        expect(result.stderr,).toBe('',);
+        expect(result.status,).toBe(0,);
+        expect(result.stdout,).toBe('ranfalsetrue',);
+      },
+    },),
+    it({
       name: 'ends every parser body with the marker comment mise appends forwarded arguments after',
       fn: async function everyParserBodyIsMarked() {
         const endings = parserBodyEndings(taskFile,);
