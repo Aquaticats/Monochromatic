@@ -2,11 +2,11 @@
 //!  Hand the relinking of a new worktree's copied package state to the commit service instead of
 //!  waiting for it inside the add.
 //! Why:
-//!  pnpm and mpm-shadow both rewrite state that a copy left naming another location:
+//!  pnpm and the toolchain program both rewrite state that a copy left naming another location:
 //! pnpm's `node_modules` for the new depth,
 //! and the toolchain launchers for the new checkout.
 //! A traced `git worktree add` of the installed wrapper spent 49.6 s in `pnpm install` and 11.8 s in
-//!  `mpm-shadow install`
+//!  the toolchain install
 //! (`doc/planning/cli-git-worktree-add-package-repair.md`),
 //! and the second of them started `pnpm list --global` eleven times.
 //! Neither run needs the worktree's files:

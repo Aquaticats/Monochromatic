@@ -6,7 +6,8 @@
 //! (`package_repair_relink.rs`),
 //! so the two tools that rewrite link layouts in place are the service's work:
 //! pnpm's own `install --offline --frozen-lockfile` for the new depth,
-//! and mpm-shadow's `install --frozen-lockfile` for the new checkout.
+//! and the toolchain program's `install --frozen-lockfile` for the new checkout
+//! (`chromapm`, or `mpm-shadow` in a worktree that keeps the lock older than the rename).
 //! Both runs keep every guarantee the add gave them:
 //! each tool's own command,
 //! the same quiet window and the same ceiling,
@@ -198,7 +199,7 @@ pub(crate) async fn relink_with(
 /// Why:
 ///   The bounds are the service's own and are not the add's to set,
 /// while the search path is the person's:
-/// it decides which pnpm and mpm-shadow run,
+/// it decides which pnpm and which toolchain program run,
 /// and their own children read it too.
 /// The three answers a record can carry stay three here:
 /// a record written before this release carried one keeps the service's path,

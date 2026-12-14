@@ -1,7 +1,7 @@
 //! What:
 //!  The toolchain repair itself:
 //!  what a worktree's launcher records ask of it,
-//!  the `mpm-shadow install --frozen-lockfile` that answers them,
+//!  the `install --frozen-lockfile` of the program the worktree's own layout has,
 //!  the count of records that still name another lock after it,
 //!  and the two faces that wait for it,
 //!  one for a caller on its own thread and one for a caller on the runtime.
@@ -26,11 +26,15 @@ use super::launcher_records::{
 };
 /// Import the log tag.
 use super::names_and_bounds::TAG;
-/// Import the program and the variables it runs with.
-use super::names_and_bounds::{
-    OWN_LINK,
-    PROGRAM,
-    ROOT_VARIABLE,
+/// Import the summary prefixes both layouts of the program print.
+use super::names_and_bounds::SUMMARY_PREFIXES;
+/// Import the variable the program is started with.
+use super::names_and_bounds::ROOT_VARIABLE;
+/// Import the programs to try, where the worktree keeps its own link, and the one its layout needs.
+use super::layout::{
+    expected_program_of,
+    own_link_of,
+    programs_of,
 };
 /// Import the refusal a place of the blocking pool gives.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;
@@ -66,8 +70,8 @@ use crate::repairing_installed_packages::package_repair_request::RepairEnvironme
 /// which a notice about a record a killed pass kept aside is asked of,
 /// and the shared pointer it travels as.
 use crate::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
-/// Import the command a person runs.
-use crate::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND;
+/// Import the command a person runs, in the layout the worktree holds.
+use crate::repairing_installed_packages::the_commands_a_repair_prints::manual_command;
 /// Import the owned argument a command is started with.
 use std::ffi::OsString;
 /// Import native paths.
@@ -79,16 +83,16 @@ use std::sync::Arc;
 /// Import the moment a run began.
 use std::time::Instant;
 /// What:
-///  The command that starts mpm-shadow with the worktree as the toolchain root.
+///  The command that starts the worktree's toolchain program with the worktree as the toolchain root.
 /// Why:
 ///   An inherited `MONOCHROMATIC_WORKTREE_ROOT` names the checkout the person works in,
 /// which is not the new worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function mpmCommand(destination: string, verb: string[]): ToolCommand;
+/// function installCommand(destination: string, verb: string[]): ToolCommand;
 /// ```
-fn mpm_command(
+fn install_command(
     destination: &Path,
     arguments: &[&str],
     environment: &RepairEnvironment,
@@ -110,24 +114,32 @@ fn mpm_command(
 }
 
 /// What:
-///  The part of mpm-shadow's last summary line that says what was installed,
-/// such as `3 installed, 62 unchanged, 0 failed`.
+///  The part of the program's last summary line that says what was installed,
+///  such as `3 installed, 62 unchanged, 0 failed`,
+///  from either prefix a program of either layout prints.
 /// Why:
 ///   The person is told what an add installed,
-/// in mpm-shadow's own words.
+/// in the program's own words,
+/// and a checkout older than the rename runs a program that starts its line with `toolchain install: `
+/// while this release's program starts it with `chromapm install: `.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function installSummary(stdout: string): string | undefined;
 /// ```
 fn install_summary(stdout: &[u8]) -> Option<String> {
-    const PREFIX: &str = "toolchain install: ";
     let text: String = String::from_utf8_lossy(stdout).into_owned();
     for line in text.lines().rev() {
-        if let Some(rest) = line.strip_prefix(PREFIX)
-            && rest.contains("installed")
-        {
-            return Some(rest.to_owned());
+        // What: `iter()` borrows each entry of the slice, and `copied()` turns the borrowed `&&str` into the `&str`
+        //  it points at, because `strip_prefix` takes a borrowed string and not a borrow of a borrow.
+        // Why:  both prefixes are tried, so a program of either layout is understood by one reader.
+        // In TS: `for (const prefix of SUMMARY_PREFIXES)`
+        for prefix in SUMMARY_PREFIXES.iter().copied() {
+            if let Some(rest) = line.strip_prefix(prefix)
+                && rest.contains("installed")
+            {
+                return Some(rest.to_owned());
+            }
         }
     }
     return None;
@@ -144,11 +156,15 @@ fn install_summary(stdout: &[u8]) -> Option<String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Install = { program: string; command: ToolCommand; destination: string; limits: ToolLimits };
+/// type Install = { program: string; programName: string; command: ToolCommand; destination: string; limits: ToolLimits };
 /// ```
 pub(super) struct Install {
-    /// The mpm-shadow the search path or the worktree's own link resolved.
+    /// The program the search path or the worktree's own link resolved.
     pub(super) program: PathBuf,
+    /// That program's own name,
+    /// which the success line and the missing-program line say:
+    /// a worktree of either layout has its own program, and the line must name the one this repair needed.
+    pub(super) program_name: &'static str,
     /// What it is started with and where.
     pub(super) command: ToolCommand,
     /// The worktree whose launchers the install rewrites.
@@ -174,7 +190,7 @@ pub(super) enum ToolchainRepair {
     /// Every launcher record names this worktree,
     /// so no tool runs and nothing is reported.
     NothingToDo,
-    /// The worktree needs the install and the environment provides no mpm-shadow;
+    /// The worktree needs the install and the environment provides neither layout's program;
     /// the finding names the command to run.
     NoProgram(Finding),
     /// The install to start.
@@ -307,28 +323,70 @@ fn prepare_install_on_a_caller_thread(
         );
         return ToolchainRepair::NothingToDo;
     }
-    let own_link: PathBuf = destination.join(OWN_LINK);
-    // The link in the worktree is looked at only when the search path gave no program, as `.or_else(...)` ran it.
-    let found_program: Option<PathBuf> =
-        match find_program(PROGRAM, environment.path(), &environment.start_directory) {
-            Some(program) => Some(program),
-            None => {
-                if own_link.is_file() {
-                    Some(own_link.clone())
-                } else {
-                    None
-                }
-            }
-        };
-    let Some(program) = found_program else {
-        return ToolchainRepair::NoProgram(missing_tool(Tool::Toolchain, PROGRAM, MANUAL_COMMAND));
+    let Some((program, program_name)) = the_install_program(destination, environment) else {
+        return ToolchainRepair::NoProgram(missing_tool(
+            Tool::Toolchain,
+            expected_program_of(destination),
+            manual_command(destination),
+        ));
     };
     return ToolchainRepair::Install(Install {
         program,
-        command: mpm_command(destination, &["install", "--frozen-lockfile"], environment),
+        program_name,
+        command: install_command(destination, &["install", "--frozen-lockfile"], environment),
         destination: PathBuf::from(destination),
         limits: environment.limits(),
     });
+}
+
+/// What:
+///  The program that installs `destination`'s toolchain,
+///  with its own name,
+///  or nothing when neither program is on the search path or linked in the worktree.
+/// Why:
+///   The worktree's own layout decides which program is tried first,
+///  because only that program reads the lock the worktree holds;
+///  the other is the fallback for a worktree renamed before its program was installed.
+///  Each program is looked for on the search path before the worktree's own link,
+///  as the repair has always resolved one program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theInstallProgram(destination, environment): [string, string] | undefined {
+///   for (const program of programsOf(destination)) {
+///     const found = findProgram(program, environment.path(), environment.startDirectory);
+///     if (found !== undefined) return [found, program];
+///     const ownLink = join(destination, ownLinkOf(program));
+///     if (isFile(ownLink)) return [ownLink, program];
+///   }
+///   return undefined;
+/// }
+/// ```
+fn the_install_program(
+    destination: &Path,
+    environment: &RepairEnvironment,
+) -> Option<(PathBuf, &'static str)> {
+    for program in programs_of(destination) {
+        if let Some(found) = find_program(program, environment.path(), &environment.start_directory)
+        {
+            // What: `Some((found, program))` is the present variant of `Option` wrapping a pair: the program's path
+            //  and its own name.
+            // Why:  the report names the program that ran, and the path alone would name whichever file it is.
+            // In TS: `return [found, program]`
+            return Some((found, program));
+        }
+        let own_link: PathBuf = destination.join(own_link_of(program));
+        if own_link.is_file() {
+            // What: the worktree's own link answers for this program, so it is the program that runs.
+            // Why:  an add that recorded no search path leaves the worktree's own link as the only one.
+            // In TS: `return [own_link, program]`
+            return Some((own_link, program));
+        }
+    }
+    // What: the tail expression answers "no program" when both layouts' programs were looked for and neither was found.
+    // Why:  a missing program is a verdict the caller words, never a failure to start.
+    // In TS: `return undefined;`
+    return None;
 }
 
 /// What:
@@ -338,7 +396,7 @@ fn prepare_install_on_a_caller_thread(
 ///   The add no longer runs the install itself,
 /// so it asks this before it writes the record the service runs:
 /// a worktree whose launchers already name it leaves no work,
-/// and one whose mpm-shadow is missing gets the line that names the command.
+/// and one whose toolchain program is missing gets the line that names the command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -351,7 +409,7 @@ pub enum ToolchainNeed {
     /// The install is needed and a program was found;
     /// running it is the commit service's work.
     Needed,
-    /// The install is needed and no mpm-shadow was found;
+    /// The install is needed and no toolchain program was found;
     /// the finding names the command to run.
     NoProgram(Finding),
 }
@@ -436,10 +494,18 @@ pub(super) fn install_finding(
         .as_str(),
     );
     let detail: String = match install_summary(run.stdout.as_slice()) {
-        Some(summary) => format!("mpm-shadow rebuilt the toolchain links ({summary})"),
-        None => String::from("mpm-shadow rebuilt the toolchain links"),
+        Some(summary) => format!(
+            "{} rebuilt the toolchain links ({summary})",
+            work.program_name
+        ),
+        None => format!("{} rebuilt the toolchain links", work.program_name),
     };
-    let finding: Finding = finding_from(Tool::Toolchain, run, detail.as_str(), MANUAL_COMMAND);
+    let finding: Finding = finding_from(
+        Tool::Toolchain,
+        run,
+        detail.as_str(),
+        manual_command(work.destination.as_path()),
+    );
     if !matches!(finding.outcome, Outcome::Repaired { .. }) {
         return Some(finding);
     }
@@ -458,7 +524,7 @@ pub(super) fn install_finding(
             tool: Tool::Toolchain,
             outcome: Outcome::Failed {
                 reason: said,
-                run_instead: String::from(MANUAL_COMMAND),
+                run_instead: String::from(manual_command(work.destination.as_path())),
             },
         }),
     };
@@ -547,7 +613,7 @@ pub async fn repair_toolchain_awaiting(
                 reason: format!(
                     "the launcher records of the worktree could not be read ({refusal})"
                 ),
-                run_instead: String::from(MANUAL_COMMAND),
+                run_instead: String::from(manual_command(destination)),
             },
         }),
     };

@@ -23,17 +23,17 @@
 //! const identityOf = (path: string) => [statSync(path).dev, statSync(path).ino, statSync(path).size, statSync(path).mtime];
 //! ```
 
+/// Import the lock names a worktree may hold,
+/// in the order they are asked about.
+use super::layout::lock_files_of;
+/// Import the record's key that names its lock.
+use super::names_and_bounds::LOCK_KEY;
 /// Import the slot a control stands a concurrent writer in,
 /// which only a control build has,
 /// and which a build of this crate as a library keeps as well,
 /// because a depending crate's tests reach the reader.
 #[cfg(any(test, feature = "test-only-switches"))]
 use super::names_and_bounds::WHEN_THE_RECORD_IS_OPENED;
-/// Import the lock file's name and the record's key.
-use super::names_and_bounds::{
-    LOCK_FILE,
-    LOCK_KEY,
-};
 /// Import the byte bound a record is read at and the log tag.
 use super::names_and_bounds::{
     LONGEST_RECORD,
@@ -51,7 +51,7 @@ use std::path::{
 ///  and the moment it was written.
 /// Why:
 ///   A launcher a concurrent install writes is a new object under the same name
-///   (`mpm-shadow` places it with a rename),
+///   (the toolchain program places it with a rename),
 ///   so an object equal in all four is the one the pass classified and no other.
 ///
 /// In TS you'd write (pseudocode):
@@ -126,42 +126,82 @@ fn identity_from(found: std::fs::Metadata) -> Option<Identity> {
 }
 
 /// What:
-///  This worktree's own `toolchain.lock.json`,
-///  as its path is written and as the filesystem resolves it,
-///  so a record that names either spelling of it is not a copy of another checkout's.
+///  This worktree's own toolchain lock,
+///  under every name the worktree may hold,
+///  as each path is written and as the filesystem resolves it,
+///  so a record that names either spelling of either name is not a copy of another checkout's.
 /// Why:
-///  One read of that pair serves every record of a pass,
+///  One read of that set serves every record of a pass,
 ///  and the removal asks the same question again of the bytes it holds,
 ///  so the two answers cannot be given by different comparisons.
+///  A worktree renamed from the old layout to the new one may hold both files for a while,
+///  and a record written by either program then names this worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const own = (destination) => ({ own: join(destination, 'toolchain.lock.json'), real: realpath(destination) + '/toolchain.lock.json' });
+/// const own = (destination) => lockFilesOf(destination).map((name) => ({ own: join(destination, name), real: realpath(destination) + '/' + name }));
 /// ```
 pub(super) struct ThisWorktreesLock {
-    /// The lock as a record spells it.
-    own: PathBuf,
-    /// The same lock as the filesystem resolves it,
+    /// Each lock name the worktree may have,
+    /// as a record spells it.
+    spellings: Vec<PathBuf>,
+    /// The same names as the filesystem resolves them,
     /// for a name whose object cannot be read.
-    real: Option<PathBuf>,
-    /// The object the worktree's own lock is,
+    real: Vec<PathBuf>,
+    /// The object each name is,
     /// when it is there.
-    identity: Option<Identity>,
+    identities: Vec<Option<Identity>>,
 }
 
 impl ThisWorktreesLock {
     /// The lock of `destination`.
     pub(super) fn of(destination: &Path) -> ThisWorktreesLock {
-        let own: PathBuf = destination.join(LOCK_FILE);
-        let real: Option<PathBuf> = match std::fs::canonicalize(destination) {
-            Ok(resolved) => Some(resolved.join(LOCK_FILE)),
-            Err(_) => None,
-        };
-        let identity: Option<Identity> = identity_following_links_of(own.as_path());
+        // What: the lock names this worktree holds, read once, and each name joined onto the worktree.
+        // Why:  a record may name either of them, because either program may have written the record.
+        // In TS: `const names = lockFilesOf(destination);`
+        let names: Vec<&'static str> = lock_files_of(destination);
+        // What: `canonicalize` resolves every link and `..` of the worktree itself, and `ok()` turns its answer into
+        //  the present or absent variant of `Option`, dropping the error.
+        // Why:  a record may name the lock through a link to the worktree, and the resolved spelling is what that is.
+        // In TS: `const resolved = (() => { try { return realpathSync(destination); } catch { return undefined; } })()`
+        let resolved: Option<PathBuf> = std::fs::canonicalize(destination).ok();
+        // What: `Vec::with_capacity` is an empty growable list with room for `names.len()` entries already asked for.
+        // Why:  every entry is pushed once in the loop below, so the room is known before the first push.
+        // In TS: `const spellings: string[] = new Array(names.length)`
+        let mut spellings: Vec<PathBuf> = Vec::with_capacity(names.len());
+        let mut real: Vec<PathBuf> = Vec::with_capacity(names.len());
+        let mut identities: Vec<Option<Identity>> = Vec::with_capacity(names.len());
+        for name in names {
+            // What: `join` appends the lock's name to the worktree's path, and `push` adds it to the list.
+            // Why:  each name is compared as a path, because a record's `lockFile` is a path.
+            // In TS: `spellings.push(join(destination, name))`
+            let own: PathBuf = destination.join(name);
+            // What: `as_ref()` borrows the resolved worktree without taking it, and `join` names the lock inside it.
+            // Why:  the loop needs the worktree again for the next name.
+            // In TS: `real.push(resolved === undefined ? undefined : join(resolved, name))`
+            let as_resolved: Option<PathBuf> = resolved
+                .as_ref()
+                .map(|root: &PathBuf| return root.join(name));
+            // What: `identity_following_links_of` is `stat(2)` of the name with its links followed.
+            // Why:  a lock behind a link of the person's own is the lock the worktree means.
+            // In TS: `identities.push(identityFollowingLinks(spellings[spellings.length - 1]))`
+            let identity: Option<Identity> = identity_following_links_of(own.as_path());
+            spellings.push(own);
+            if let Some(found) = as_resolved {
+                // What: `Some(found)` is the present variant of `Option`, and `push` adds the resolved spelling.
+                // Why:  a record naming the resolved path is a record naming this worktree's lock.
+                // In TS: `real.push(found)`
+                real.push(found);
+            }
+            identities.push(identity);
+        }
+        // What: the tail expression builds the record of this worktree's own lock from the three lists.
+        // Why:  every question below reads one value made once, so two records cannot be judged by two reads.
+        // In TS: `return { spellings, real, identities };`
         return ThisWorktreesLock {
-            own,
+            spellings,
             real,
-            identity,
+            identities,
         };
     }
 
@@ -185,12 +225,31 @@ impl ThisWorktreesLock {
         record: &Path,
     ) -> Option<bool> {
         let named: PathBuf = lock_named_by_record(record)?;
-        if let (Some(mine), Some(theirs)) =
-            (self.identity, identity_following_links_of(named.as_path()))
-        {
-            return Some(mine != theirs);
+        if let Some(theirs) = identity_following_links_of(named.as_path()) {
+            // What: the objects this worktree's own lock names are today, gathered out of the per-name list.
+            // Why:  a worktree holding both layouts has two of them, and a record naming either is its own.
+            // In TS: `const ours = identities.filter((one) => one !== undefined)`
+            let mut ours: Vec<Identity> = Vec::with_capacity(self.identities.len());
+            for identity in &self.identities {
+                if let Some(found) = identity {
+                    ours.push(*found);
+                }
+            }
+            if !ours.is_empty() {
+                // What: `contains` asks whether the record's object is one of ours, and `!` inverts the answer.
+                // Why:  an object that is not ours is another checkout's lock, which is the stale state.
+                // In TS: `return !ours.includes(theirs)`
+                return Some(!ours.contains(&theirs));
+            }
         }
-        let mine: bool = named == self.own || Some(&named) == self.real.as_ref();
+        // What: the record's own spelling is compared with every spelling this worktree's lock has, written and
+        //  resolved, because no object answered the question above.
+        // Why:  a lock that is gone leaves only its name to compare.
+        // In TS: `const mine = spellings.includes(named) || real.includes(named);`
+        let mine: bool = self.spellings.contains(&named) || self.real.contains(&named);
+        // What: the tail expression answers "another lock" when the spelling is not one of this worktree's.
+        // Why:  a record naming a lock that is not here is a copy of another checkout's layout.
+        // In TS: `return !mine;`
         return Some(!mine);
     }
 }

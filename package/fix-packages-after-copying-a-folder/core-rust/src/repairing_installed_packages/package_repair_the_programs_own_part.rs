@@ -152,7 +152,7 @@ pub enum WhatTheCommitServiceAnswered {
     Held {
         /// pnpm's lines.
         pnpm: Vec<Finding>,
-        /// mpm-shadow's lines.
+        /// The toolchain program's lines.
         toolchain: Vec<Finding>,
     },
     /// No service took the record,

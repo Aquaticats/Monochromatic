@@ -1797,7 +1797,8 @@ fn an_environment_with_no_programs() -> RepairEnvironment {
 /// whatever workspace the record's first entry names.
 /// Why:
 ///   The link sits at the worktree's root,
-///   which the toolchain repair names `OWN_LINK` (`package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_toolchain.rs`),
+///   which the toolchain repair names `TOOLCHAIN_BIN`
+///   (`package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_toolchain_names_and_bounds.rs`),
 /// and a record's workspaces can be nested anywhere below it,
 /// so a lookup at the first workspace's root finds no link and fails the whole filling.
 #[test]

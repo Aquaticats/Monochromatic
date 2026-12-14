@@ -16,17 +16,17 @@
 //! const launchersOf = (destination: string) => ({ stale: [...], unrewritable: [...] });
 //! ```
 
+/// Import the lock names a worktree may hold,
+/// in the order they are asked about.
+use super::layout::lock_files_of;
+/// Import the byte bound the lock is read at.
+use super::names_and_bounds::LONGEST_LOCK;
 /// Import the log tag.
 use super::names_and_bounds::TAG;
 /// Import the launcher directory and the record extension.
 use super::names_and_bounds::{
     LAUNCHERS,
     RECORD_EXTENSION,
-};
-/// Import the lock's name and the byte bound the lock is read at.
-use super::names_and_bounds::{
-    LOCK_FILE,
-    LONGEST_LOCK,
 };
 /// Import the object comparisons a record is judged by.
 ///  The one bounded read both readers of this directory take is named by its whole path below,
@@ -76,11 +76,13 @@ pub(super) struct CopyOfAnEarlierLayout {
 /// What:
 ///  The launcher names this worktree's lock declares,
 ///  which are the names an install may rewrite a record for,
-///  or nothing when the lock cannot be read as one carrying names.
+///  or nothing when no lock the worktree holds can be read as one carrying names.
 /// Why:
-///   `mpm-shadow install` writes a launcher and its record for each bin the lock declares and touches nothing else,
+///   The toolchain install writes a launcher and its record for each bin the lock declares and touches nothing else,
 ///  so a record for any other name is a copy of a layout an earlier release had and no install answers for it.
-///   A lock this release cannot read leaves every record something an install answers,
+///   The worktree holds one of two lock names, and a worktree renamed from one to the other may hold both,
+///  so each name is read in turn and the first one carrying names answers.
+///   No lock that can be read as one carrying names leaves every record something an install answers,
 ///  which keeps the check as strict as it was before the names were read at all.
 ///  The lock is read the way the record beside it is:
 ///  only a plain file is opened and only so many bytes of it are read,
@@ -91,18 +93,47 @@ pub(super) struct CopyOfAnEarlierLayout {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const declared = (destination) => { const lock = JSON.parse(readAtMost(join(destination, 'toolchain.lock.json'), SMALL_FILE_LIMIT, true)); return new Set(Object.values(lock.tools).flatMap((tool) => tool.bins ?? [])); };
+/// const declared = (destination) => { for (const name of lockFilesOf(destination)) { const names = namesInLock(join(destination, name)); if (names !== undefined) return names; } return undefined; };
 /// ```
 pub(super) fn declared_launcher_names(destination: &Path) -> Option<HashSet<String>> {
+    for name in lock_files_of(destination) {
+        if let Some(names) = names_declared_by(destination.join(name).as_path()) {
+            // What: the tail-shaped `return` answers the names the first readable lock declares.
+            // Why:  which names an install rewrites is the answer of one lock, never of two added up.
+            // In TS: `return names`
+            return Some(names);
+        }
+    }
+    // What: the tail expression answers "no names known" when no lock the worktree holds could be read as one.
+    // Why:  a worktree whose lock cannot be read keeps every record counted, as it always has.
+    // In TS: `return undefined;`
+    return None;
+}
+
+/// What:
+///  The launcher names the lock at `lock_file` declares,
+///  or nothing when it cannot be read as one carrying names.
+/// Why:
+///  Each name a worktree may hold is read the same way,
+///  so one body decides the bound and the reader for all of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namesInLock = (lock) => { const bytes = readAtMost(lock, SMALL_FILE_LIMIT, true); return new Set(Object.values(JSON.parse(bytes).tools).flatMap((tool) => tool.bins ?? [])); };
+/// ```
+fn names_declared_by(lock_file: &Path) -> Option<HashSet<String>> {
+    // What: the lock's bytes, read through the one bounded read with a link of the person's own followed.
+    // Why:  the lock is a tracked file the worktree means, and `ok()` turns a refusal into the absent variant.
+    // In TS: `const bytes = (() => { try { return readAtMost(lock, LONGEST_LOCK, true); } catch { return undefined; } })()`
     let bytes: Vec<u8> = crate::repairing_installed_packages::package_repair_toolchain::object_identity::read_at_most(
-        destination.join(LOCK_FILE).as_path(),
+        lock_file,
         LONGEST_LOCK,
         true,
     )
     .ok()?;
-    let lock: serde_json::Value =
+    let parsed: serde_json::Value =
         serde_json::from_slice::<serde_json::Value>(bytes.as_slice()).ok()?;
-    let tools: &serde_json::Map<String, serde_json::Value> = lock.get("tools")?.as_object()?;
+    let tools: &serde_json::Map<String, serde_json::Value> = parsed.get("tools")?.as_object()?;
     let mut names: HashSet<String> = HashSet::new();
     for tool in tools.values() {
         for bin in tool
@@ -116,6 +147,9 @@ pub(super) fn declared_launcher_names(destination: &Path) -> Option<HashSet<Stri
             }
         }
     }
+    // What: `then_some` turns the boolean into the present or absent variant of `Option`, wrapping `names`.
+    // Why:  a lock declaring no bin at all answers nothing, which is the same answer as a lock that cannot be read.
+    // In TS: `return names.size > 0 ? names : undefined;`
     return (!names.is_empty()).then_some(names);
 }
 

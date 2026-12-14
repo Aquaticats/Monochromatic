@@ -6,7 +6,7 @@
 //!  and the hand-over of the filling of the worktree's Cargo build directories to that same service.
 //! Why:
 //!  Both tools rewrite link layouts in place,
-//!  and a traced add spent 49.6 s in pnpm's relink and 11.8 s in mpm-shadow's install,
+//!  and a traced add spent 49.6 s in pnpm's relink and 11.8 s in the toolchain install,
 //!  so they are the service's work exactly as the Cargo build-state clone is.
 //!  The record,
 //!  its wake and the queue the line points at wait under the repository's common Git directory and speak to a service
@@ -128,7 +128,7 @@ pub(crate) fn handed_over(
         ),
         RelinkTool::Toolchain => (
             Tool::Toolchain,
-            "mpm-shadow will try to rebuild the toolchain links here",
+            "the toolchain install will try to rebuild the toolchain links here",
         ),
     };
     tracing::debug!(

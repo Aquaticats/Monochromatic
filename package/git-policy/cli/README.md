@@ -330,7 +330,8 @@ Read-only commands,
    where the wrapper can reach a commit service,
    one record that hands the two tools rewriting link layouts in place to that service:
    `pnpm install --offline --frozen-lockfile` for the copied `node_modules`
-   and `mpm-shadow install --frozen-lockfile` for toolchain launchers that still name another checkout's lock
+   and the toolchain install for toolchain launchers that still name another checkout's lock
+   (`chromapm install --frozen-lockfile`, or `mpm-shadow install --frozen-lockfile` in a checkout older than the rename)
    run there after the add returns.
   Where no commit service can be reached,
    the add runs those two tools itself,
@@ -4778,12 +4779,20 @@ the two tools that rewrite link layouts in place are the commit service's work w
   The workspaces are planned side by side,
   on as many threads as your machine's available parallelism.
 - Toolchain:
-  `mpm-shadow install --frozen-lockfile`,
+  `chromapm install --frozen-lockfile`,
   written into the same `relink` record as pnpm when the worktree's launcher records still name another checkout's lock.
+  The lock your worktree holds is what picks the program:
+  `chromapm.lock.json` is installed by `chromapm`,
+  and a checkout made before the rename keeps `toolchain.lock.json` and is installed by `mpm-shadow`,
+  because only the program that wrote a lock reads it.
+  A worktree holding neither lock is installed by this release's `chromapm`,
+  and the other program is tried after it,
+  so a checkout renamed before its new program was installed is still repaired.
   It also downloads the tools the worktree's lock names that are not installed yet,
    and can retire tool copies another checkout still links (both accepted by the owner),
-   and its summary of what was installed is part of the success line.
-  The install answers only for the launcher names your `toolchain.lock.json` declares,
+   and the program's own summary of what was installed is part of the success line,
+  in either prefix (`chromapm install: ` or `toolchain install: `).
+  The install answers only for the launcher names your worktree's lock declares,
    so a launcher record for any other name is a copy of an older release's layout:
   it is removed,
    with the launcher beside it,
@@ -4829,8 +4838,12 @@ a frozen offline install can need a [missing registry mirror](../../../doc/troub
 The remedy depends on the tool that failed.
 
 ```text
-monochromatic-git-policy-cli: the package state of <worktree> was not relinked successfully. Package links may be missing or may resolve to another checkout. The wrapper tried 3 times and gave up. The last try failed with: pnpm: exit status 1: ERR_PNPM_OUTDATED_LOCKFILE. Check the cause and correct it before retrying the affected tool with `pnpm --dir <worktree> install --offline --frozen-lockfile` or `cd -- <worktree> && mise run toolchain:install`.
+monochromatic-git-policy-cli: the package state of <worktree> was not relinked successfully. Package links may be missing or may resolve to another checkout. The wrapper tried 3 times and gave up. The last try failed with: pnpm: exit status 1: ERR_PNPM_OUTDATED_LOCKFILE. Check the cause and correct it before retrying the affected tool with `pnpm --dir <worktree> install --offline --frozen-lockfile` or `cd -- <worktree> && mise run chromapm:install`.
 ```
+
+The task the line names is the one the worktree's own layout has:
+`mise run chromapm:install` in a checkout of this release,
+and `mise run toolchain:install` in one made before the rename.
 
 The line waits in that worktree's own Git directory,
 so only a command run there shows it,
