@@ -353,7 +353,7 @@ await describe({
         /**
          Rust source holding the policy words.
          */
-        const companion = await readCompanionReport();
+        const companion = (await readCompanionReport()).replaceAll(/ =\s+"/gu, ' = "',);
         expect(companion,).toContain(`pub const POLICY_PROCESS_WATCH: &str = "${POLICY_PROCESS_WATCH}";`,);
         expect(companion,).toContain(`pub const POLICY_NOT_IN_FORCE_MARKER: &str = "${POLICY_NOT_IN_FORCE_MARKER}";`,);
       },

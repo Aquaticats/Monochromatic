@@ -14,7 +14,6 @@ export const PLAN_UPDATE_HOSTS: readonly string[] = [
   'conda.anaconda.org',
   'crates.io',
   'dl.google.com',
-  'files.pythonhosted.org',
   'github.com',
   'go.dev',
   'nodejs.org',
