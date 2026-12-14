@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## Start here for the wrapper and shadows at 2026-12-14T13:30:00+00:00
+## Start here for the wrapper and shadows at 2026-12-14T15:15:21+00:00
 
 The ZFS checkout is live.
 The current work is the switch to `chromapm`.
@@ -44,18 +44,19 @@ Use only `chromapm`, including for a worktree that predates it.
 The public operations include `add`, `setup`, `store status`, `store prune`, `cache delete` and `prune`.
 Only an adjacent launch record selects a tool to start.
 
-The single-layout installer is in `5f2a413272` and `5de2c253bd`.
-The release candidate is on `fix/chromapm-package-1214`.
-The first push of the new crate path to main triggers publishing.
-Verify that run before considering another dispatch.
-The lock transition preserved the artifacts and versions of 67 project tools and 59 account tools.
-A release rehearsal of the new name passed all 1,475 active tests after a targeted rerun.
-The native test harness passed 42 checks.
-The live install is still pending.
+The main checkout and account now use the signed `chromapm` `0.3.0-alpha.2` release.
+`fc8cb2282c` pins the verified wrapper and shadow downloads.
+Both frozen installations reused the existing store.
+The project lock verifies 68 tools and the account lock verifies 59.
+The daily timer runs `chromapm:update:daily` on its original schedule.
+Use the [workstation record][deployed-git] and its private evidence before undoing any change.
 
-The original worktrees have 28 peers beside the main checkout.
-Sixteen peers held changes at the inventory.
+Ten of the 28 peer checkouts fast-forwarded to this lock and passed frozen installs.
+Finish the other 18 without merging unrelated history.
+Sixteen peers held local changes at inventory.
 Preserve the unfinished merge, missing files, local edits, untracked files and distinct branch tips.
+Resume the Cargo cleanup service and set up both new path units after verifying the peer locks.
+The four temporary development clones and the release trial have been removed.
 The private inventory, generated seeds and release checks live under
 `~/temp/agent/shadows-after-zfs-20261214T1024Z/retire`.
 Keep system changes and undo instructions under
@@ -77,10 +78,11 @@ Exercise both cases and the paths a manager links itself.
 
 ### Release and verification checkpoint
 
-All five preceding releases were published.
+All five installed versions are published.
 Both GNU Git archives and four Linux archives of each other tool passed checksums and attestations.
 The Cargo shadow now batches absent lock lookups, checks file identity before accepting a stamp
 and respects the offline and frozen switches.
+It hashes the workspace contents before reusing a pass on ZFS.
 A recent directory sweep opened one of 201 fixture directories.
 Keep pairwise launcher ownership checks intact during the switch.
 Use the latest signed release for each installed client and the matching Git event handler.
@@ -108,67 +110,39 @@ Leave these edits to their owners.
 The [event daemon][zed-operator] and the boot gate are enabled.
 The checkout mount is private and the live probe passed.
 The live mounts and their unmounts returned matching receipts under [enforcing profiles][guest-policy].
-The key helper and Cargo cleanup are running again.
+The key helper is running.
+Cargo cleanup is paused while the old checkouts change lock filenames.
 The Git service answered.
 The [guest switch and rollback][kept-tree] remain the recovery reference.
 For rollback [withdraw the verified drop-in first][cancel-stop] while the mount is active.
 
 ### Installed Git release and parallel worktree checks
 
-The [published client and handler][deployed-git] are at `0.6.1-alpha.101`.
-The client in both scopes,
-the running commit service and the root handler matched the attested x86-64 GNU download.
-The saved sibling for this release holds alpha.100.
-Use the checks in `~/.local/state/monochromatic-dev/git-client-0.6.1-alpha.101-20261214T0201Z/` before any reversal.
-Its `evidence/` folder holds the timing records,
-receipts and release checks with a checksum manifest.
-Keep the original cutover record separately.
-
-`28dd8abb01` pins Git after `957b310c0a` updated Git and mpm.
-Only the checkout has an mpm-shadow pin.
-The global shadow command uses that store.
-The committed rumdl 0.4.2 pin now agrees with the main checkout's installation.
-Older worktrees can still carry different pins in the shared store.
+The [published client and handler][deployed-git] are at `0.6.1-alpha.103`.
+The client in both scopes, the main commit service and the root handler match the signed x86-64 GNU archive.
+The previous root handler is beside it at `.provider-before-0.6.1-alpha.103`.
+Its digest and the reversal instructions are in the private migration record above.
+Keep the original ZFS cutover record separately.
 
 Use [background status](../../package/git-policy/cli/README.md#checking-status-in-the-background) for callers that poll.
 Keep optional locks enabled in interactive shells.
 See the [published measurements][startup-cost] for the status results and the unchanged compiler profile.
 
-The released client records managed ZFS adds and checks copied worktrees in bounded groups.
-The [live measurement][zfs-add-cost] separates the directory checks from the background jobs.
-The worktree came out on the first attempt without force.
-The pool was online.
-The parent had no children and the root records for eight completed trials remained by design.
+The installed release passed an add and removal of a managed ZFS clone.
+The relink and prewarm finished before the wrapper cleared the trash.
+The [earlier measurements][zfs-add-cost] use a different load.
+The parent had no children after the trial.
 No request or staging claim was outstanding.
 
-[deployed-git]: ../runbook/zfs-checkout-migration-and-boot-setup.md#git-alpha101-on-the-workstation-at-2026-12-14t0220030000
+[deployed-git]: ../runbook/zfs-checkout-migration-and-boot-setup.md#git-alpha103-and-the-native-package-manager
 [startup-cost]: ../../package/git-policy/cli/doc/what-the-git-wrapper-and-launcher-spend-on-a-background-command-2026-12-14.md#the-zfs-release-at-2026-12-14t0214260000
 [zfs-add-cost]: ../../package/git-policy/cli/doc/where-a-zfs-worktree-add-spends-its-time-2026-12-14.md#the-installed-release-at-2026-12-14t0217410000
 
-### Work on main after alpha.101
+### Remaining build check
 
-`5e76e7d7a9` lets the ZFS and ordinary snapshot routes [give package repair a turn before cleanup][repair-order].
-The client records cleanup first so an interruption leaves a pending job.
-It asks for repair before waking the service for cleanup.
-A new service skips that one record while the client holds it.
-Another worktree's jobs can still run.
-The hold is advisory.
-A cleanup already claimed can still run first.
-
-The source checks passed 648 selected tests and a separate Btrfs run passed 32.
-The runs overlap.
-Both Clippy configurations and the formatter passed.
 The [Dylint build failure][dylint-blocker] still prevents the separate closure check on the pinned nightly.
-The latest released `dylint_linting` was still 6.6.0 at 2026-12-14T02:47:50+00:00.
-
-Keep this change with the next planned Git release.
-The installed client and service still use alpha.101.
-When both have been upgraded,
-check that a new worktree's relink and prewarm finish before its cleanup.
-Record the time each job finished separately from the foreground add.
-The alpha.101 measurements do not establish a time saving from the change on main.
-
-[repair-order]: ../../package/git-policy/cli/doc/where-a-zfs-worktree-add-spends-its-time-2026-12-14.md#giving-package-repair-a-turn-before-cleanup-at-2026-12-14t0252520000
+The last release of `dylint_linting` checked was 6.6.0.
+Keep the exemption narrow and check the upstream release before retrying.
 
 ### Remaining workstation checks
 
@@ -231,13 +205,9 @@ The alpha.101 measurements do not establish a time saving from the change on mai
 
 ### Check the installed shadows
 
-- `toolchain.lock.json` pins Cargo `0.1.5-alpha.49`,
-  mpm `0.2.7-alpha.49`,
-  pnpm `0.1.3-alpha.10` and search `0.2.3-alpha.12`.
-  All four installed shadows reported the expected versions after the checkout switch.
-  The [published launcher checks][launcher-verified] cover mpm in both scopes.
-  The repository launchers and global Git launcher still matched mpm alpha.49 after the alpha.101 trial.
-  Keep the [archive checks][shadow-archives] on both Linux architectures and both C libraries.
+- `chromapm.lock.json` pins `chromapm` `0.3.0-alpha.2`, Cargo `0.1.5-alpha.51`,
+  pnpm `0.1.3-alpha.11` and search `0.2.3-alpha.13`.
+  The [archive checks][shadow-archives] cover both Linux architectures and both C libraries.
 - Cargo includes the [grouped base reads][grouped-reader],
   [compiler cache check][compiler-cache] and
   [packed commit check](../troubleshooting/cargo-shadow-packed-delta-commit.md).
@@ -260,7 +230,6 @@ The alpha.101 measurements do not establish a time saving from the change on mai
 
 [kubectl-allow]: ../troubleshooting/opensnitch-asks-again-for-kubectl-at-a-new-path.md
 [filter-test]: ../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md#the-btrfs-filter-deadline-control-at-2026-12-14t0116450000
-[launcher-verified]: ../../package/mpm-shadow/cli/doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md#published-launcher-verification-at-2026-12-14t0048520000
 
 [guest-policy]: ../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
 [namespace-read]: ../troubleshooting/apparmor-refuses-the-mount-namespace-of-a-zfs-removal.md
@@ -358,7 +327,7 @@ and each stays in force until the owner changes it.
   Ask before other releases.
 - This session answers for the wrapper,
   the Pi driver,
-  mpm and the way Cargo is run here.
+  `chromapm` and the way Cargo is run here.
   The owner,
   2026-11-13:
   "You're responsible for the driver,
