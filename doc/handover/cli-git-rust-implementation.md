@@ -17,10 +17,62 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## Start here for the wrapper and shadows at 2026-12-14T03:03:41+00:00
+## Start here for the wrapper and shadows at 2026-12-14T10:37:54+00:00
 
-Codex verified Git and all four shadows with source reviews from Pi on DeepSeek.
-This handover is open for owner review.
+The ZFS checkout is live.
+The shadow work is still in progress.
+Passing GitHub checks do not settle the remaining work.
+The owner asked to keep working and to use judgment about which choices warrant a question.
+
+### Move away from Meta Package Manager
+
+On 2026-12-14T10:36:24+00:00 the owner directed the migration away from calling Meta Package Manager under the hood and a rename of the binary.
+The owner rejected `toolchain` as too generic.
+The owner approved `chromapm` at 2026-12-14T10:37:33+00:00 and asked to change `toolchain.*` to `chromapm.*`.
+Use `chromapm.plan.jsonc` and `chromapm.lock.json` for the plan and the lock.
+Existing repository and global files still have their old names at this checkpoint.
+The installed program is still `mpm-shadow` alpha.49.
+
+Trace the remaining uses in the binary,
+installer,
+toolchain plan,
+bootstrap and command aliases.
+Cover repository and global installs and the launchers that already point to the old name.
+Test with no Meta Package Manager available.
+Keep the working prebuilt bootstrap usable through the transition.
+Do not release a partial rename.
+
+The [distro preference](../decision/mpm-toolchain-adoption.md#distro-package-manager-preference-2026-11-17t163103-0500) in [issue 6316](https://github.com/Aquaticats/Monochromatic/issues/6316) is unfinished.
+The proposed rule is to prefer a verified installed distro copy at the locked upstream version on a non-atomic system and fall back to the managed copy otherwise.
+On CachyOS,
+`rg` matched 16.0.0 while system pnpm 12.28.0 differed from the 12.29.0 pin.
+Exercise both cases and the paths a manager links itself.
+
+### What to verify next on the other shadows
+
+Pi on DeepSeek read all four packages.
+These leads need reproduction before changing the code.
+
+- Check the duplicate program name in pnpm's refusal for a link to a shadow.
+  Keep the identity code in the four packages identical.
+- Measure how many fresh startup folders the shared sweep opens.
+  Preserve the checks immediately before clearing an old one.
+- Verify Cargo's fallback for missing lockfiles in grouped reads and whether freshness checks can miss an edit.
+  Keep confirmed absence distinct from an unreadable base.
+- Check whether cleanup can use an outdated plan after another install has declared a link.
+  Reproduce this in disposable roots.
+
+### Checkout and checks
+
+The owner requested the pending files committed.
+`e003c0248d` pins rumdl 0.4.2,
+`899011e7de` records IntelliJ settings,
+`5d8fe509f1` preserves the triage records and `3f0d99c882` saves the workflow skill.
+`7e160b5752` formats the two Markdown files.
+The main checkout was clean after those commits.
+The [push checks](https://github.com/Aquaticats/Monochromatic/actions/runs/49265418435) are separate from the [passing checks for the previous handover](https://github.com/Aquaticats/Monochromatic/actions/runs/49203183592).
+The OVH control plane answered with no pools or nodes when work resumed.
+Use a shared Kubernetes build for the shadows and reuse its build outputs.
 
 [zed-operator]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
 [snapshot-read]: ../troubleshooting/apparmor-git-cannot-read-the-commit-in-an-hourly-checkout-snapshot.md
@@ -61,11 +113,8 @@ Keep the original cutover record separately.
 `28dd8abb01` pins Git after `957b310c0a` updated Git and mpm.
 Only the checkout has an mpm-shadow pin.
 The global shadow command uses that store.
-The owner's separate `rumdl` update from 0.4.1 to 0.4.2 remains uncommitted.
-A new worktree can install the committed version in the shared store.
-After a disposable test,
-check the main checkout's pin and restore it with `mise run toolchain:install -- --frozen-lockfile rumdl` when needed.
-The last restoration matched the saved executable and registry byte for byte.
+The committed rumdl 0.4.2 pin now agrees with the main checkout's installation.
+Older worktrees can still carry different pins in the shared store.
 
 Use [background status](../../package/git-policy/cli/README.md#checking-status-in-the-background) for callers that poll.
 Keep optional locks enabled in interactive shells.
@@ -175,7 +224,6 @@ The alpha.101 measurements do not establish a time saving from the change on mai
   The [published launcher checks][launcher-verified] cover mpm in both scopes.
   The repository launchers and global Git launcher still matched mpm alpha.49 after the alpha.101 trial.
   Keep the [archive checks][shadow-archives] on both Linux architectures and both C libraries.
-  The independent local `rumdl` change remains outside the commit.
 - Cargo includes the [grouped base reads][grouped-reader],
   [compiler cache check][compiler-cache] and
   [packed commit check](../troubleshooting/cargo-shadow-packed-delta-commit.md).
