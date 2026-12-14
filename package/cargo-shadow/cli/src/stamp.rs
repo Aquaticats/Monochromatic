@@ -446,3 +446,20 @@ pub fn manifests_from_metadata(metadata_json: &str) -> Vec<PathBuf> {
     manifests.dedup();
     return manifests;
 }
+
+/// What:
+///     `#[cfg(test)] #[path = "stamp_tests.rs"] mod stamp_tests;` declares this module's controls,
+///     which live in a sidecar file beside it (`rust/tests-in-sidecars`):
+///     an untouched workspace is fresh,
+///     and a rewrite or a replacement that keeps the size and the modification time is not.
+/// Why:
+///     The stamp is the one place where a wrong `true` loses work,
+///     so each answer it can give is shown by a control of its own next to the code that gives it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // stamp.unit.test.ts, next to stamp.ts
+/// ```
+#[cfg(test)]
+#[path = "stamp_tests.rs"]
+mod stamp_tests;
