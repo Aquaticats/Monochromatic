@@ -49,16 +49,16 @@ This repository's `claude-opus-5` transcripts contained announcements of intende
 The owner then had to type `Continue.`
 See [the Claude Code measurements][probes] for differences between models and limits of that comparison.
 Measured across this repository's transcripts,
- blocking a stop puts the agent back to work most of the time,
- with a median of nine tool calls per forced continuation.
+blocking a stop puts the agent back to work most of the time,
+with a median of nine tool calls per forced continuation.
 The rate depends on what did the blocking,
- and the conservative figure is the right one to plan against:
- text-detector blocks issued a tool call 88% of the time
+and the conservative figure is the right one to plan against:
+text-detector blocks issued a tool call 88% of the time
 and a state-changing call 84% of the time,
- falling to 82% and 82% on Opus 5,
- where 27% still needed a human nudge afterwards.
+falling to 82% and 82% on Opus 5,
+where 27% still needed a human nudge afterwards.
 Goal-condition blocks scored 100% on every metric,
- which is why pooling the two overstates the case.
+which is why pooling the two overstates the case.
 
 The state checks look for tool and task evidence.
 They do not treat words such as `Next:` as proof of unfinished work.
