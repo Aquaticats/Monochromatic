@@ -529,21 +529,63 @@ The maintainer then chose a shadow of `mpm` written in Rust with clap,
 
 ## Distro package manager preference (2026-11-17T16:31:03-05:00)
 
-The maintainer directed `mpm-shadow` to prefer distro package managers on non-atomic distributions.
-Implementation is pending.
-The preference's interaction with locked versions and unavailable distro packages
-remains open.
+The maintainer asked to prefer distribution packages on non-atomic systems.
+[Issue 6316](https://github.com/Aquaticats/Monochromatic/issues/6316) covers both the links chromapm creates
+and commands that pnpm or uv have already placed on `PATH`.
 
-pnpm provides a concrete case.
-On the CachyOS host,
-`pacman --sync --print pnpm` resolved to
-`cachyos-extra-znver4`'s `pnpm` `12.21.0-1.1`,
-whose upstream version matches
-[`toolchain.lock.json`](../../toolchain.lock.json).
+### Selection on 2026-12-14
+
+A full `chromapm install` and `chromapm list` read the installed package index once per invocation.
+This choice is local to the machine.
+It changes neither the plan nor the lock.
+The commands do no distribution package installation and need no elevated privileges.
+The smaller install that supports an `update` retry keeps its prerequisites in the managed store.
+
+- On Linux,
+  require a writable `/usr` and no OSTree boot or deployment marker.
+  Read the ALPM version 9 local database,
+  dpkg status and installed file lists,
+  or the apk installed database.
+  Unsupported systems and unreadable records use the managed installer.
+- Match the upstream version exactly after removing the packaging revision and any numeric epoch.
+  Keep repack suffixes such as `+dfsg`.
+  Require every primary executable under `/usr/bin` to belong to the same matching package.
+  An alias uses its primary executable.
+  Accept `fd` for `fd-find` and `harper` for `harper-cli`.
+  A missing companion,
+  an ambiguous owner or a dpkg diversion rules out the package for that tool.
+- Keep the verified archives for project releases.
+  Keep the dedicated installers for SDKs,
+  requested toolchain components,
+  feature selections,
+  environment definitions,
+  bootstraps and postinstall commands.
+- In both scopes,
+  report stale or missing links even when a matching system package exists.
+  A frozen install repairs them and can reuse an existing managed copy when the system version moves.
+  A manager's earlier command on `PATH` produces a warning with both paths.
+  The existing manager command and shell order stay under the user's control.
+
+A private CachyOS checkout exercised `fd`,
+`rg`,
+`dprint`,
+`hyperfine`,
+`uv` and `uvx` against real installed packages.
+All six links reached `/usr/bin` with no downloads.
+The two input files and three competing executables kept their SHA-256 hashes.
+The Ubuntu and Alpine checks used installed package records from local images and stand-in executables.
+The [command reference](../../package/chromapm/cli/README.md#using-installed-linux-packages) describes repairs in both scopes.
+
+### Earlier pnpm example
+
+On 2026-11-17,
+`pacman --sync --print pnpm` on CachyOS resolved to
+`cachyos-extra-znver4`'s `pnpm` `12.21.0-1.1`.
+The upstream version matched the lock at the time.
 The downloaded archive matched the sync database's SHA-256.
 Its `usr/bin/pnpm --version` returned `12.21.0` with Node.js absent from `PATH`.
-The currently active npm copy in `~/.local/bin` takes precedence over `/usr/bin` on this host.
-See the [pnpm launcher investigation](../troubleshooting/pnpm-node-launcher-fallback.md) for the warning it emits.
+The npm copy in `~/.local/bin` took precedence over `/usr/bin`.
+See the [pnpm launcher investigation](../troubleshooting/pnpm-node-launcher-fallback.md).
 
 ## Exit and rollback
 

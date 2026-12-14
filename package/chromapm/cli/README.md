@@ -52,6 +52,42 @@ Run `chromapm setup` for each scope that used automatic cleanup.
 A manual `chromapm store prune --dry-run` previews store cleanup.
 Use `chromapm prune --dry-run` to preview removals by package managers.
 
+## Using installed Linux packages
+
+On a writable Linux system,
+`chromapm install` can link a tool you already have in `/usr/bin`.
+It reads the local package records on Arch and CachyOS,
+Debian and Ubuntu,
+and Alpine.
+It never asks the distribution to install,
+upgrade or remove a package.
+
+For example,
+if the lock pins ripgrep 16.0.0 and Arch lists `ripgrep 16.0.0-2` as the owner of `/usr/bin/rg`,
+the checkout's `.cache/toolchain-bin/rg` points there.
+The distribution revision can differ.
+Every primary command of a tool must belong to the same matching package.
+If one of `uv` and `uvx` is missing,
+both use the managed installation.
+This choice leaves the plan and lock portable.
+
+`chromapm list` reports matching packages and checks the links.
+After a system upgrade,
+run `chromapm install --frozen-lockfile` to repair drift.
+For account tools,
+use `chromapm list -g` and `chromapm install -g --frozen-lockfile`.
+If a pnpm or uv command earlier on `PATH` still wins,
+the warning names the existing command and the preferred path.
+You can run that path directly.
+The install leaves your shell configuration and the other manager's command alone.
+
+Read-only and OSTree installations,
+unsupported or incomplete package records,
+and different upstream versions keep the normal managed installation.
+The same applies to project releases,
+SDKs and tools with environment or setup requirements.
+See the [selection rules](../../../doc/decision/chromapm-adoption.md#distro-package-manager-preference-2026-11-17t163103-0500).
+
 ## The C library the Linux archive needs
 
 The two GNU Linux archives of this tool (`linux-x64` and `linux-arm64`)
