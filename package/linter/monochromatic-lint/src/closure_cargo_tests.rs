@@ -104,7 +104,7 @@ fn dylint_availability_has_three_outcomes() {
 /// not absent,
 /// and so is any other failure that does not say there is no such subcommand:
 /// a stale installed tool answers like that,
-/// and the failure names `mise run toolchain:install`.
+/// and the failure names `mise run chromapm:install`.
 #[test]
 fn a_cargo_that_fails_without_saying_no_such_command_is_broken() {
     for status in ["126", "127"] {
@@ -123,7 +123,7 @@ fn a_cargo_that_fails_without_saying_no_such_command_is_broken() {
         );
         assert!(failure.reason().contains("its own words"), "{failure:?}");
         assert!(
-            failure.reason().contains("mise run toolchain:install"),
+            failure.reason().contains("mise run chromapm:install"),
             "{failure:?}"
         );
     }
@@ -139,7 +139,7 @@ fn a_cargo_that_fails_without_saying_no_such_command_is_broken() {
         );
         assert!(failure.reason().contains("its own words"), "{failure:?}");
         assert!(
-            failure.reason().contains("mise run toolchain:install"),
+            failure.reason().contains("mise run chromapm:install"),
             "{status}: {failure:?}"
         );
     }
@@ -1066,7 +1066,7 @@ fn a_compiler_that_cannot_answer_is_a_check_that_could_not_be_made() {
 fn a_compiler_that_is_absent_or_unstartable_is_told_apart() {
     let absent = compiler_check(Path::new("/nonexistent/monochromatic-lint/rustc"));
     assert!(
-        matches!(&absent, CompilerCheck::Missing(reason) if reason.contains("mise run toolchain:install")),
+        matches!(&absent, CompilerCheck::Missing(reason) if reason.contains("mise run chromapm:install")),
         "{absent:?}"
     );
     let directory: Fixture = Fixture::new();

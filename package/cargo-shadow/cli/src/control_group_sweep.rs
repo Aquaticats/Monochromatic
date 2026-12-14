@@ -56,7 +56,7 @@
 //! leaves every unit alone and prints one line saying so;
 //! the run itself goes on,
 //! because a control group is used "where available" and its absence must never
-//! stop a cargo command (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`).
+//! stop a cargo command (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`).
 //! A unit is stopped only by `retire_unit`,
 //! the same one-question stop the end of a run uses,
 //! and a stop the manager refuses leaves the unit and prints one warning naming the command that ran.

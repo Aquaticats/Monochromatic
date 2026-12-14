@@ -585,7 +585,7 @@ pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String> {
         Ok(found) => found,
         Err(message) => {
             return Err(format!(
-                "cargo-shadow: toolchain.lock.json is not readable: {message}"
+                "cargo-shadow: chromapm.lock.json is not readable: {message}"
             ));
         }
     };

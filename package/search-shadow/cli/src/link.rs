@@ -212,12 +212,12 @@ fn is_a_shadow_link(
 /// A link names the program that wrote it,
 /// and that program sits in a folder named for its version,
 /// which the next install of any checkout removes
-/// (`package/mpm-shadow/cli/src/toolchain/published_archive.rs`,
+/// (`package/chromapm/cli/src/toolchain/published_archive.rs`,
 /// `remove_older_archives`).
 /// The toolchain keeps two names that survive that removal:
 /// the `current` link beside the version folders,
 /// and the version-independent link of the program's own name inside each version folder
-/// (`package/mpm-shadow/cli/src/toolchain/install_archive.rs`,
+/// (`package/chromapm/cli/src/toolchain/install_archive.rs`,
 /// `link_stable_programs`),
 /// so `current/<program name>` is the one path a link can name and keep resolving.
 /// It is chosen only when it leads to this very program:

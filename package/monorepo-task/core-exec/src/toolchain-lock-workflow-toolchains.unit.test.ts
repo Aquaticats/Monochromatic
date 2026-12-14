@@ -1,5 +1,5 @@
 /**
- Checks that no workflow installs a runtime at a version of its own instead of the one `toolchain.lock.json` records.
+ Checks that no workflow installs a runtime at a version of its own instead of the one `chromapm.lock.json` records.
 
  `.github/actions/task-cli-setup` installs the Node and pnpm the lock lists whenever its `node-version` and
  `pnpm-version` inputs are empty, and `.github/actions/rust-toolchain-setup` installs the Rust toolchain the lock names,
@@ -125,7 +125,7 @@ const overridableInputs: readonly { readonly input: string; readonly lockRow: st
 ];
 
 /**
- Row of `toolchain.lock.json` that names the Rust toolchain every build of this repository compiles with: a dated
+ Row of `chromapm.lock.json` that names the Rust toolchain every build of this repository compiles with: a dated
  nightly, which the daily update keeps at the newest nightly
  (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md`: "Everything nightly." and "the lock's nightly
  is always the latest nightly anyway.").
@@ -247,7 +247,7 @@ await describe({
       },
     }),
     it({
-      name: 'take both versions from toolchain.lock.json when a job passes neither, so emptying an input cannot leave a guess in place',
+      name: 'take both versions from chromapm.lock.json when a job passes neither, so emptying an input cannot leave a guess in place',
       fn: async function defaultsReadTheLock() {
         for (const { lockRow } of overridableInputs) expect(setupAction,).toContain(lockRow,);
       },

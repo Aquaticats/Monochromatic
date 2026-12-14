@@ -2,12 +2,12 @@
 //! The removal of dated nightly Rust toolchains that no checkout's lock pins,
 //! after the grace period.
 //! Why:
-//! The repository installs a dated nightly per `toolchain:update` and rustup never removes one
+//! The repository installs a dated nightly per `chromapm:update` and rustup never removes one
 //! (20 toolchains of about 2.7 GiB each on 2026-11-04,
 //! `doc/planning/lean-build-dirs.md`).
 //! A toolchain is kept when any checkout pins it
-//! (`toolchain.lock.json` `.tools.rust.version`,
-//! `.cache/toolchain.env.json` `RUSTUP_TOOLCHAIN`,
+//! (`chromapm.lock.json` `.tools.rust.version`,
+//! `.cache/chromapm.env.json` `RUSTUP_TOOLCHAIN`,
 //! or a `rust-toolchain`/`rust-toolchain.toml` file),
 //! when rustup's own settings name it as the default or an override,
 //! when a process runs a program from it or has it in its environment,

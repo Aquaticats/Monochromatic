@@ -466,7 +466,7 @@ pub fn run_command(command: Command) -> i32 {
         // `Err(...)`: builds the success or the failure variant of a `Result`.
         Err(message) => {
             // Macro `eprintln!`: builds or prints text (or a list) from a template.
-            eprintln!("cargo-shadow: toolchain.lock.json is not readable: {message}");
+            eprintln!("cargo-shadow: chromapm.lock.json is not readable: {message}");
             return INSTALL_FAILED_EXIT_CODE;
         }
     };

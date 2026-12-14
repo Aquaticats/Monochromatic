@@ -34,9 +34,9 @@
 //! and one that cuts the tail at its last ` tool=`,
 //! and then at its last ` hop=`.
 //! Only the first kind is covered.
-//! The by-name reader is this release (`cargo-shadow` `0.1.5-alpha.28`) and `mpm-shadow` `0.2.7-alpha.31`.
+//! The by-name reader is this release (`cargo-shadow` `0.1.5-alpha.28`) and `chromapm` `0.2.7-alpha.31`.
 //! The tail-cutting reader is what the other three installed tools answer with:
-//! `mpm-shadow` `0.2.7-alpha.30`,
+//! `chromapm` `0.2.7-alpha.30`,
 //! `pnpm-shadow` `0.1.3-alpha.3` and `search-shadow` `0.2.3-alpha.3`,
 //! each of which cuts ` tool=` and ` hop=` from the end of the marker.
 //! For those three,
@@ -101,7 +101,7 @@ pub const ARRIVAL_EXIT_CODE: i32 = 2;
 /// as the real `grep`",
 /// so the real tool was never started and no marker naming the real tool exists in that run;
 /// the count of two is read from that line and not from a marker,
-/// and the release that ran it predates the marker field that counts starts (`package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// and the release that ran it predates the marker field that counts starts (`package/chromapm/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
 /// the section "The longest honest chain,
 /// two starts").
 /// Since merge `6d274caacf` the count survives a hand-off through a child,
@@ -137,7 +137,7 @@ pub const MAX_ARRIVAL_HOPS: u32 = 8;
 /// so the figure `MAX_ARRIVAL_HOPS` is judged against has to be of that quantity and not of a rename chain;
 /// the runs,
 /// the tasks and the depths are in
-/// `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// `package/chromapm/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
 /// the section "The nesting this repository's tasks make,
 /// one shadow start".
 /// A control holds the shipped bound above eight times this,
@@ -157,7 +157,7 @@ pub const THE_DEEPEST_NESTING_MEASURED: u32 = 1;
 /// and the figure is what one run printed rather than a reading of the code:
 /// the run,
 /// and the line its count is read from,
-/// are in `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// are in `package/chromapm/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
 /// and that line is a refusal and not a marker naming the real tool.
 /// A control holds the shipped bound above four times this,
 /// so a bound that shrank toward a real chain would fail the suite rather than only the sentence beside it.

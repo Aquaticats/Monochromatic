@@ -538,9 +538,9 @@ and the run then ends `3`.
 The only evidence of a missing `cargo-dylint` is cargo's own `no such command` for `dylint`.
 Any other failure of `cargo dylint --version`,
 including the statuses 126 and 127 of a launcher that cannot start its program,
-is a `cargo` that is broken or older than `toolchain.lock.json`,
+is a `cargo` that is broken or older than `chromapm.lock.json`,
 and it fails the run with status `2`,
-with what cargo printed and the command `mise run toolchain:install`,
+with what cargo printed and the command `mise run chromapm:install`,
 because a skip that exits `0` would hide the stale install.
 A skip is reported as a finding of the rule `rust/avoidable-closure` at warning severity,
 at the start of the package's `Cargo.toml`,
@@ -696,7 +696,7 @@ so a toolchain file it could not read,
 a directory that selects no toolchain at all,
 and a download error after a progress note were each skipped with exit status `0`
 and an install command that fills none of them.
-A `rustup` that is not installed keeps that skip with `mise run toolchain:install`,
+A `rustup` that is not installed keeps that skip with `mise run chromapm:install`,
 because no toolchain of the machine can be named without it,
 and it is a driver gap,
 so the run ends `3`.
@@ -763,7 +763,7 @@ which cargo itself never returns (a missing `cargo-dylint` answers 101),
 so the `cargo` link or launcher is broken:
 its real program was deleted by a newer install of a repository tool,
 for one
-(`doc/troubleshooting/mpm-shadow-launcher-names-a-deleted-release-folder-after-a-newer-install.md`).
+(`doc/troubleshooting/chromapm-launcher-names-a-deleted-release-folder-after-a-newer-install.md`).
 The run then fails with a processing failure that quotes what that `cargo` printed on standard error,
 because skipping would exit 0 with nothing checked.
 A `cargo` that is not on the machine at all stays a skip.
@@ -2869,7 +2869,7 @@ and a release older than the list matches no key the newer shape changed.
 A list regenerated for `0.5.2-alpha.10`,
 for example,
 leaves 1,297 dead entries under `0.5.2-alpha.9`.
-So `toolchain.lock.json` and the two lists move together,
+So `chromapm.lock.json` and the two lists move together,
 and a release that changes a key shape regenerates the lists in its own round.
 
 ## Explicit Rust types

@@ -1,5 +1,5 @@
 /**
- Logic of `mise run toolchain:timer:install`: renders the versioned systemd unit files of the daily update into
+ Logic of `mise run chromapm:timer:install`: renders the versioned systemd unit files of the daily update into
  `~/.config/systemd/user` and enables the timer (never the service).
 
  Run it from the main checkout: the units name that checkout's absolute path. Options: `--no-enable` (write and reload,

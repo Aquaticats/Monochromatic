@@ -46,7 +46,7 @@ const FAILED_TEST_STATUS = 100
 // EX_UNAVAILABLE (`/usr/include/sysexits.h`), whose meaning is that a support program this run needs is not here. Nothing else in
 // play uses 69: a passed run is 0, this task's own error is 1, mise's own errors are 1 and 2, and nextest's own are 4 (no tests
 // selected), 100 (a failed test) and 101 (a build failure).
-// The project decided it on 2026-11-15 (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`), and issue 6439
+// The project decided it on 2026-11-15 (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`), and issue 6439
 // carries the change.
 const TESTS_LEFT_OUT_STATUS = 69
 // A captured run of the whole suite is larger than node's one-megabyte default, and a capture that overflows it kills the child, so

@@ -51,7 +51,7 @@ pub const NOTICE_DIRECTORY: &str = "monochromatic-git-policy-cli/relink-notices"
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const commands = (worktree, tools) => tools.map((tool) => tool === 'pnpm' ? manualCommand(worktree) : 'mise run toolchain:install');
+/// const commands = (worktree, tools) => tools.map((tool) => tool === 'pnpm' ? manualCommand(worktree) : 'mise run chromapm:install');
 /// ```
 fn commands_for(
     worktree: &Path,

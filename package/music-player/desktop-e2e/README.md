@@ -55,7 +55,7 @@ Run it alone:
    ImageMagick (`magick`),
    and `wl-paste`.
 - The nested compositor `monochromatic-nested-wayland-session`,
-  installed by `mise run toolchain:install` (`cargo:monochromatic-nested-wayland-session` in `toolchain.lock.json`),
+  installed by `mise run chromapm:install` (`cargo:monochromatic-nested-wayland-session` in `chromapm.lock.json`),
   or any executable named by `E2E_COMPOSITOR`.
   The run starts the first `monochromatic-nested-wayland-session` on `PATH`,
   which `mise run` gives `.cache/toolchain-bin`,
@@ -76,7 +76,7 @@ Run it alone:
   is always accepted.
   An older version,
   or output with no version,
-  is refused with a plain message that names `mise run toolchain:update -- cargo:monochromatic-nested-wayland-session` and `E2E_COMPOSITOR` as the ways out.
+  is refused with a plain message that names `mise run chromapm:update -- cargo:monochromatic-nested-wayland-session` and `E2E_COMPOSITOR` as the ways out.
   Version 0.4.0 added the key names the checks press (Menu,
   F10 and the other F keys,
   chords,

@@ -6,7 +6,7 @@
 //! and the line the add answers when the service holds them.
 //! Why:
 //!  Both tools rewrite link layouts in place,
-//! and a traced add spent 49.6 s in pnpm's relink and 11.8 s in mpm-shadow's install,
+//! and a traced add spent 49.6 s in pnpm's relink and 11.8 s in chromapm's install,
 //! so they are the service's work exactly as the Cargo build-state clone is.
 //! A worktree that needs neither leaves no record,
 //! one whose tool is missing gets the line that names the command,
@@ -88,7 +88,7 @@ use std::time::Instant;
 pub(super) struct LinksHandedOver {
     /// pnpm's findings.
     pub(super) pnpm: Vec<Finding>,
-    /// mpm-shadow's findings.
+    /// chromapm's findings.
     pub(super) toolchain: Vec<Finding>,
 }
 
@@ -114,7 +114,7 @@ fn handed_over(
         RelinkTool::Pnpm => (Tool::Pnpm, "pnpm will relink the copied node_modules here"),
         RelinkTool::Toolchain => (
             Tool::Toolchain,
-            "mpm-shadow will rebuild the toolchain links here",
+            "chromapm will rebuild the toolchain links here",
         ),
     };
     debug(
@@ -265,7 +265,7 @@ async fn relink_here(
 /// or do it here when no service can be told.
 /// Why:
 ///   Both tools rewrite link layouts in place,
-/// and a traced add spent 49.6 s in pnpm's relink and 11.8 s in mpm-shadow's install
+/// and a traced add spent 49.6 s in pnpm's relink and 11.8 s in chromapm's install
 /// (`doc/planning/cli-git-worktree-add-package-repair.md`),
 /// so they are the service's work exactly as the Cargo build-state clone is.
 /// A worktree that needs neither leaves no record,

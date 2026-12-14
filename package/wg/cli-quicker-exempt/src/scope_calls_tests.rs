@@ -335,8 +335,7 @@ fn the_description_names_the_origin_and_the_method() {
     assert_ne!(description, pi);
     for reason in [
         MatchReason::MiseTask,
-        MatchReason::MpmShadowVerb,
-        MatchReason::MpmShim,
+        MatchReason::ChromapmVerb,
         MatchReason::ToolchainScript,
     ] {
         assert!(!reason.method_label().is_empty());

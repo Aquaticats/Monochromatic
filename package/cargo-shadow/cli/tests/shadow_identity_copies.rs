@@ -2,7 +2,7 @@
 //! The check that the four shadow crates carry one copy of the rule "a shadow never starts a shadow".
 //! Why:
 //! `cargo-shadow`,
-//! `mpm-shadow`,
+//! `chromapm`,
 //! `pnpm-shadow` and `search-shadow` share no dependency,
 //! so `src/shadow_identity.rs`,
 //! every file in `src/shadow_identity/` and the tests are byte-identical copies,
@@ -90,9 +90,9 @@ const LISTED_FILES: &[&str] = &[
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const SHADOW_CRATES = ["cargo-shadow", "mpm-shadow", "pnpm-shadow", "search-shadow"]
+/// const SHADOW_CRATES = ["cargo-shadow", "chromapm", "pnpm-shadow", "search-shadow"]
 /// ```
-const SHADOW_CRATES: &[&str] = &["cargo-shadow", "mpm-shadow", "pnpm-shadow", "search-shadow"];
+const SHADOW_CRATES: &[&str] = &["cargo-shadow", "chromapm", "pnpm-shadow", "search-shadow"];
 
 /// What:
 /// `fn this_crate() -> PathBuf` gives this crate's own folder.

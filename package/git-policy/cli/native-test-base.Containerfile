@@ -1,5 +1,5 @@
 # What:  base image of the native wrapper gate (`mise run //package/git-policy/cli:native:test:container`) and of the
-#        mutation campaigns that start from the gate image: CachyOS with the Rust toolchain `toolchain.lock.json` names,
+#        mutation campaigns that start from the gate image: CachyOS with the Rust toolchain `chromapm.lock.json` names,
 #        the build tools, and every tool the tests start (Git, Git LFS, Node, pnpm, strace, cargo-nextest), plus the
 #        pinned npm data tarballs that `file-enforcer check` resolves a `.browserslistrc` against.
 # Why:   the gate image itself builds without network, so every download happens here, once per CachyOS image: the
@@ -7,7 +7,7 @@
 #        brings a different image, when this file changes, when the browserslist data lock changes, or when the lock
 #        moves the Rust toolchain's date (doc/decision/container-base-distro.md; the arguments the image tag covers).
 # Pins:  none from the distribution. Owner decisions of 2026-11-04: "We don't need to pin git because my current system
-#        is already using git latest.", "We don't need to pin Node too.", and, asked where the tools toolchain.lock.json
+#        is already using git latest.", "We don't need to pin Node too.", and, asked where the tools chromapm.lock.json
 #        locks should come from in test images, "Pacman for everything it has" (an exception to AGENTS.md rule CM7 for
 #        these images). So Git is whatever pacman's current `git` is, and Node, pnpm, strace, Git LFS and
 #        cargo-nextest are pacman's current packages too; `mise run //package/git-policy/cli:test:git-image` prints the
@@ -35,7 +35,7 @@ ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest
 FROM ${CACHYOS_IMAGE}
 
 # What:  the one build argument that decides which compiler this image carries: the Rust toolchain's name in
-#        toolchain.lock.json's .tools.rust.version, for example nightly-2026-11-30.
+#        chromapm.lock.json's .tools.rust.version, for example nightly-2026-11-30.
 # Why:   a required argument rather than a default, because an image built without it would compile with whatever rustup
 #        would pick, and the lock would govern nothing.
 ARG RUST_TOOLCHAIN
@@ -63,13 +63,13 @@ RUN --mount=type=cache,target=/var/cache/pacman/pkg,sharing=locked \
 # What:  the Rust toolchain the lock names, installed into an absolute RUSTUP_HOME so every stage and every user of this
 #        image finds the one copy: the test image runs as uid 1000 with its own HOME, and the end-to-end image compiles
 #        as root.
-# Why:   this is the compiler the gate compiles the wrapper with, so it is the name toolchain.lock.json records and
+# Why:   this is the compiler the gate compiles the wrapper with, so it is the name chromapm.lock.json records and
 #        never a floating channel; the minimal profile carries cargo, rustc, rustdoc and the standard library, and the
 #        clippy component is the one the image's own `cargo clippy` finds, as pacman's `rust` package provided it.
 # Gotcha: the name comes from the argument, so a build without it fails here rather than compiling with whatever rustup
 #        would pick.
 ENV RUSTUP_HOME=/opt/rustup
-RUN test -n "$RUST_TOOLCHAIN" || { echo 'error: --build-arg RUST_TOOLCHAIN is required; pass .tools.rust.version from toolchain.lock.json, which bin/native-test-base.ts does.' >&2; exit 1; }
+RUN test -n "$RUST_TOOLCHAIN" || { echo 'error: --build-arg RUST_TOOLCHAIN is required; pass .tools.rust.version from chromapm.lock.json, which bin/native-test-base.ts does.' >&2; exit 1; }
 RUN rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component clippy --no-self-update
 
 # What:  the directory rustup put that toolchain in, named here `toolchain`, so no other line of the image names a

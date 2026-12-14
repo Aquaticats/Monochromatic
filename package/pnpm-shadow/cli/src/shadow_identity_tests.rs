@@ -135,7 +135,7 @@ fn copy_program(
 }
 
 /// Writes a launcher record beside a launcher:
-/// the shape `mpm-shadow` writes.
+/// the shape `chromapm` writes.
 fn write_record(
     launcher: &Path,
     real: &Path,
@@ -294,7 +294,7 @@ fn a_launcher_is_judged_by_the_program_its_record_leads_to() {
 
 #[test]
 fn a_launcher_that_is_itself_a_copy_of_a_shadow_is_judged_by_its_record_not_by_its_own_bytes() {
-    // The toolchain's launcher is a hard link of mpm-shadow, which carries the identity; it must not make every tool look like a shadow.
+    // The toolchain's launcher is a hard link of chromapm, which carries the identity; it must not make every tool look like a shadow.
     let folder = scratch();
     let real: PathBuf = copy_program(
         Path::new("/usr/bin/true"),
@@ -430,7 +430,7 @@ fn vet_refuses_a_shadow_and_a_launcher_that_leads_to_one_and_accepts_a_real_prog
 
 #[test]
 fn vet_accepts_a_launcher_that_is_a_copy_of_a_shadow_when_its_record_leads_to_a_real_program() {
-    // The toolchain's launcher carries the identity (it is a copy of mpm-shadow) and must not make every tool look like a shadow.
+    // The toolchain's launcher carries the identity (it is a copy of chromapm) and must not make every tool look like a shadow.
     let folder = scratch();
     let real: PathBuf = copy_program(
         Path::new("/usr/bin/true"),
@@ -1350,7 +1350,7 @@ const _: () = assert!(
 /// and the only figure beside it was of a rename chain.
 /// The measurement is one shadow start,
 /// from the runs recorded in
-/// `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// `package/chromapm/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
 /// and the room past it is what the figure leaves.
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1462,7 +1462,7 @@ fn the_sentence_beside_the_bounds_quotes_no_marker_the_recorded_run_could_not_ha
     // ```
     let arrival_rule: &str = include_str!("shadow_identity/arrival_marker.rs");
     let record: &str = include_str!(
-        "../../../mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md"
+        "../../../chromapm/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md"
     );
     // What:
     // the part of that file that documents the two bounds:

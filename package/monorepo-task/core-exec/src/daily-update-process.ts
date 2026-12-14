@@ -56,7 +56,7 @@ export async function main(argv: readonly string[],): Promise<number> {
         ),
       'monochromatic-dev',
       'toolchain',
-      'toolchain.lock.json',
+      'chromapm.lock.json',
     );
   /**
    The run lock, released when this function ends.

@@ -79,7 +79,7 @@ use std::process::Command;
 use std::process::Output;
 
 /// What:
-///     `const STARTER_ANOTHER_TOOL: &str = "monochromatic-mpm-shadow 0.2.7-alpha.30";` is the identity another
+///     `const STARTER_ANOTHER_TOOL: &str = "monochromatic-chromapm 0.2.7-alpha.30";` is the identity another
 ///     tool's shadow writes into its markers,
 ///     as `own_identity()` writes it:
 ///     the crate name,
@@ -88,17 +88,17 @@ use std::process::Output;
 /// Why:
 ///     A marker that names another tool is the state this round found the README wrong about,
 ///     so the tests need one a real release would leave.
-///     `0.2.7-alpha.30` is the newest `mpm-shadow` release tag on the day of this round,
+///     `0.2.7-alpha.30` is the newest `chromapm` release tag on the day of this round,
 ///     as section 3 of that release's own second-pass read names it,
-///     `package/mpm-shadow/cli/doc/second-pass-read-of-0.2.7-alpha.30-of-2026-11-30.md`.
+///     `package/chromapm/cli/doc/second-pass-read-of-0.2.7-alpha.30-of-2026-11-30.md`.
 ///     The version text is a stand-in,
 ///     which only has to be a version a release could carry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const STARTER_ANOTHER_TOOL = 'monochromatic-mpm-shadow 0.2.7-alpha.30';
+/// const STARTER_ANOTHER_TOOL = 'monochromatic-chromapm 0.2.7-alpha.30';
 /// ```
-const STARTER_ANOTHER_TOOL: &str = "monochromatic-mpm-shadow 0.2.7-alpha.30";
+const STARTER_ANOTHER_TOOL: &str = "monochromatic-search-shadow 0.2.3-alpha.13";
 
 /// What:
 ///     `const STARTER_THE_RELEASED_CARGO_SHADOW: &str = "monochromatic-cargo-shadow 0.1.5-alpha.27";` is the
@@ -312,7 +312,7 @@ fn a_marker_meant_for_this_process_after_a_script_execs_it_stops_it() {
 #[test]
 fn a_marker_naming_another_tool_lets_the_shadow_run_and_the_count_continues_on_the_route_that_replaces_it()
  {
-    let marker: String = marker_naming_a_tool(STARTER_ANOTHER_TOOL, 1, "mpm");
+    let marker: String = marker_naming_a_tool(STARTER_ANOTHER_TOOL, 1, "rg");
 
     let output: Output = run_in_its_own_folder(&marker, PASS_THROUGH_ARGUMENTS);
 
@@ -337,7 +337,7 @@ fn a_marker_naming_another_tool_lets_the_shadow_run_and_the_count_continues_on_t
 #[test]
 fn a_marker_naming_another_tool_lets_the_shadow_run_and_the_count_continues_on_the_route_that_waits_for_cargo()
  {
-    let marker: String = marker_naming_a_tool(STARTER_ANOTHER_TOOL, 1, "mpm");
+    let marker: String = marker_naming_a_tool(STARTER_ANOTHER_TOOL, 1, "rg");
 
     // A lone version word is the route that waits for cargo,
     // and it prints the notice after cargo.
@@ -359,7 +359,7 @@ fn a_marker_naming_another_tool_lets_the_shadow_run_and_the_count_continues_on_t
 
 #[test]
 fn a_chain_one_start_below_the_limit_runs_and_writes_the_last_count() {
-    let marker: String = marker_naming_a_tool(STARTER_ANOTHER_TOOL, MAX_ARRIVAL_HOPS - 1, "mpm");
+    let marker: String = marker_naming_a_tool(STARTER_ANOTHER_TOOL, MAX_ARRIVAL_HOPS - 1, "rg");
 
     let output: Output = run_in_its_own_folder(&marker, PASS_THROUGH_ARGUMENTS);
 
@@ -376,7 +376,7 @@ fn a_chain_one_start_below_the_limit_runs_and_writes_the_last_count() {
 
 #[test]
 fn a_chain_that_keeps_changing_names_stops_at_the_limit_with_the_cap_line() {
-    let marker: String = marker_naming_a_tool(STARTER_ANOTHER_TOOL, MAX_ARRIVAL_HOPS, "mpm");
+    let marker: String = marker_naming_a_tool(STARTER_ANOTHER_TOOL, MAX_ARRIVAL_HOPS, "rg");
 
     let output: Output = run_in_its_own_folder(&marker, PASS_THROUGH_ARGUMENTS);
 
@@ -391,14 +391,14 @@ fn a_chain_that_keeps_changing_names_stops_at_the_limit_with_the_cap_line() {
         stderr.contains("has made as many shadow starts as one chain of starts may"),
         "stderr: {stderr}"
     );
-    // The start the marker describes looked `mpm` up, not this shadow's own name,
+    // The start the marker describes looked `rg` up, not this shadow's own name,
     // and the line says which one it was (finding M3 of the second pass read of the four releases of 2026-12-01).
     assert!(
-        stderr.contains("the real `mpm`"),
+        stderr.contains("the real `rg`"),
         "the tool the marker was written for is not named: {stderr}"
     );
     assert!(
-        stderr.contains("called `mpm`"),
+        stderr.contains("called `rg`"),
         "the programs of the marker's tool are not listed: {stderr}"
     );
     // A chain a person meant to run is told the cap, the variable the count rides in, and the way past it (finding M2).
@@ -445,7 +445,7 @@ fn a_marker_left_for_another_process_passes_and_its_count_goes_on() {
     // passes it on unchanged, so the process it names is one further up than the parent.
     let elsewhere: u32 = std::process::id() + 1;
     let marker: String = format!(
-        "spawn {elsewhere} {} {STARTER_ANOTHER_TOOL} hop=5 tool=mpm",
+        "spawn {elsewhere} {} {STARTER_ANOTHER_TOOL} hop=5 tool=rg",
         birth_of(std::process::id())
     );
 

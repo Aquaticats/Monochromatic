@@ -77,7 +77,7 @@ jobs:
 
       # The wrapper this job builds compiles with the same toolchain the container gate and the release workflows use
       # (owner decision of 2026-11-15: "Everything nightly."), so the cache key below names that compiler.
-      - name: Install the Rust toolchain toolchain.lock.json names
+      - name: Install the Rust toolchain chromapm.lock.json names
         uses: ./.github/actions/rust-toolchain-setup
 
       # The push to main that runs this job seeds the cache. Key shape and size budget: doc/decision/ci-caching.md
@@ -94,7 +94,7 @@ jobs:
             cargo-v2-cli-git-release-${{ runner.os }}-${{ steps.toolchain.outputs.id }}-
 
       # changeset:version runs the dependent-version ripple through the native cli-git executable, built from this
-      # checkout with the Rust toolchain toolchain.lock.json names. --locked builds the versions Cargo.lock records; the
+      # checkout with the Rust toolchain chromapm.lock.json names. --locked builds the versions Cargo.lock records; the
       # release profile keeps panic = "unwind", which the linked scanner requires.
       - name: Build the native cli-git executable from the checkout
         working-directory: package/git-policy/cli

@@ -1,7 +1,7 @@
 /**
  Finding the nested compositor that the repository's toolchain installs, without naming its version.
  
- `mise run toolchain:install` links every locked tool into `.cache/toolchain-bin`,
+ `mise run chromapm:install` links every locked tool into `.cache/toolchain-bin`,
  and `mise run` puts that folder on `PATH`,
  so the runner takes the first `monochromatic-nested-wayland-session` on `PATH` and checks its capability instead of
  its version number (see `compositor-version.ts`).
@@ -35,7 +35,7 @@ import {
 import { CheckFailureError, } from './errors.ts';
 
 /**
- The toolchain's name for the compositor, as `toolchain.lock.json` lists it.
+ The toolchain's name for the compositor, as `chromapm.lock.json` lists it.
  */
 export const COMPOSITOR_TOOL = 'cargo:monochromatic-nested-wayland-session';
 
@@ -160,7 +160,7 @@ export async function installedCompositorPath({ searchPath, }: { readonly search
   throw new CheckFailureError(
     `no executable ${COMPOSITOR_EXECUTABLE} in any of the ${candidates.length} absolute folders of PATH (`
       + `${folders.length === 0 ? 'none' : folders.join(', ',)}); `
-      + `install it with "mise run toolchain:install" and start the run through "mise run", which puts `
+      + `install it with "mise run chromapm:install" and start the run through "mise run", which puts `
       + `.cache/toolchain-bin on PATH, or set E2E_COMPOSITOR to the compositor executable`,
   );
 }

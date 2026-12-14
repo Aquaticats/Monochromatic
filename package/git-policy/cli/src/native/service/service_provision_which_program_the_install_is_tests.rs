@@ -2,7 +2,7 @@
 //! the two shapes of a checkout's Git directory,
 //! and every state in which no install is known.
 //! Each scene is built by the writer that makes it in life
-//! (`package/mpm-shadow/cli/src/toolchain/launcher.rs`,
+//! (`package/chromapm/cli/src/toolchain/launcher.rs`,
 //! `render_record`),
 //! and no control starts a program or reaches a manager.
 
@@ -16,17 +16,17 @@ use std::path::{
     PathBuf,
 };
 
-/// The tool id `mpm-shadow` writes for this wrapper,
+/// The tool id `chromapm` writes for this wrapper,
 /// copied from the record of this repository's own launcher
 /// (`package/git-policy/cli/.cache/toolchain-launchers/monochromatic-git-policy-cli.launch`,
 /// read 2026-11-30).
 const THIS_TOOL: &str = "cargo:monochromatic-git-policy-cli";
 
 /// The tool id a record of another tool holds,
-/// which is the same file's field for `mpm-shadow`.
-const ANOTHER_TOOL: &str = "cargo:mpm-shadow";
+/// which is the same file's field for `chromapm`.
+const ANOTHER_TOOL: &str = "cargo:chromapm";
 
-/// A record as `mpm-shadow` renders one:
+/// A record as `chromapm` renders one:
 /// the tool's id,
 /// the tree's lock file,
 /// the binary to run,
@@ -101,9 +101,9 @@ fn write_the_record(
 }
 
 /// The lock file a record names,
-/// which is the checkout's own `toolchain.lock.json`.
+/// which is the checkout's own `chromapm.lock.json`.
 fn the_lock_file(scene: &Scene) -> PathBuf {
-    let lock: PathBuf = scene.root.join("checkout/toolchain.lock.json");
+    let lock: PathBuf = scene.root.join("checkout/chromapm.lock.json");
     std::fs::write(lock.as_path(), b"{\"tools\":[]}\n").expect("the lock file");
     return lock;
 }
@@ -146,7 +146,7 @@ fn the_file_the_install_names_is_read_from_a_main_worktrees_git_directory() {
             .as_path(),
         a_record(
             THIS_TOOL,
-            main.join("toolchain.lock.json").as_path(),
+            main.join("chromapm.lock.json").as_path(),
             scene.install.as_path(),
         )
         .as_bytes(),

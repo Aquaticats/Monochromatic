@@ -10,19 +10,19 @@ import type { Runtime, } from './types.ts';
 //region Runtime install scripts
 
 /**
- Shell command installing the Node release `toolchain.lock.json` pins.
+ Shell command installing the Node release `chromapm.lock.json` pins.
 
  Follows the pattern `.github/actions/repo-tools-setup/action.yml` uses for the
- `mpm-shadow` row: `jq` reads the current platform's `linux-<arch>` artifact
- row from the mounted `/workspace/toolchain.lock.json`, the archive is fetched
+ `chromapm` row: `jq` reads the current platform's `linux-<arch>` artifact
+ row from the mounted `/workspace/chromapm.lock.json`, the archive is fetched
  and its SHA-256 checked against the lock before extraction into `$HOME/node`.
  Nothing here resolves a version ad hoc: the lock is the only version source.
  */
 const NODE_LOCKED_INSTALL = [
   'cd /workspace',
   'node_platform=$(case "$(uname -m)" in aarch64) echo linux-arm64;; *) echo linux-x64;; esac)',
-  'node_url="$(jq --raw-output --arg p "$node_platform" \'.tools.node.artifacts[$p].url\' toolchain.lock.json)"',
-  'node_sum="$(jq --raw-output --arg p "$node_platform" \'.tools.node.artifacts[$p].sha256\' toolchain.lock.json)"',
+  'node_url="$(jq --raw-output --arg p "$node_platform" \'.tools.node.artifacts[$p].url\' chromapm.lock.json)"',
+  'node_sum="$(jq --raw-output --arg p "$node_platform" \'.tools.node.artifacts[$p].sha256\' chromapm.lock.json)"',
   'curl --fail --silent --show-error --location --output /tmp/node.tar.gz "$node_url"',
   'echo "$node_sum  /tmp/node.tar.gz" | sha256sum --check',
   'mkdir -p "$HOME/node"',
@@ -33,7 +33,7 @@ const NODE_LOCKED_INSTALL = [
 /**
  Install commands for each supported runtime.
  Bun and deno use their upstream installer scripts; node is the locked
- release from `toolchain.lock.json` (see {@link NODE_LOCKED_INSTALL}).
+ release from `chromapm.lock.json` (see {@link NODE_LOCKED_INSTALL}).
 
  Post-install, every runtime binary lives at a predictable path under `$HOME`
  (bun: `$HOME/.bun/bin/bun`, deno: `$HOME/.deno/bin/deno`,
@@ -79,7 +79,7 @@ export function runtimeInstallCommand(runtime: Runtime,): string {
  Returns the shell command to execute a file with the given runtime.
 
  Every runtime runs its own locked binary under `$HOME`: node is the release
- `toolchain.lock.json` pins, extracted by {@link runtimeInstallCommand}.
+ `chromapm.lock.json` pins, extracted by {@link runtimeInstallCommand}.
 
  @param runtime - Runtime to use
 

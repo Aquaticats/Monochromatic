@@ -191,7 +191,7 @@ fn every_resolved_path_in_the_skip_list_is_skipped_not_only_the_first() {
     assert_eq!(found, Some(expected));
 }
 
-/// The text of a launch record (`mpm-shadow`'s format) whose `real` binary is `real`;
+/// The text of a launch record (`chromapm`'s format) whose `real` binary is `real`;
 /// built field by field because the `json!` macro
 /// unwraps a conversion that clippy.toml disallows.
 fn launch_record(real: &Path) -> String {

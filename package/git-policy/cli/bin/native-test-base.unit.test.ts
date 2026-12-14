@@ -557,7 +557,7 @@ await describe({
       },
     }),
     it({
-      name: 'bin/native-test-base.ts gives the gate base the version toolchain.lock.json records, so no date stands in the module',
+      name: 'bin/native-test-base.ts gives the gate base the version chromapm.lock.json records, so no date stands in the module',
       fn: async () => {
         /**
          Text of the module that builds the gate base.

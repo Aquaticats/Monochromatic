@@ -105,9 +105,9 @@ jobs:
 
     - name: Resolve the pinned Rust toolchain
       if: steps.scope.outputs.run == 'true'
-      # The repository's pin, single-sourced from toolchain.lock.json, so the
+      # The repository's pin, single-sourced from chromapm.lock.json, so the
       # compile uses the toolchain the wrapper's own checks use.
-      run: jq --raw-output '"RUST_TOOLCHAIN=\(.tools.rust.version)"' toolchain.lock.json >> "$GITHUB_ENV"
+      run: jq --raw-output '"RUST_TOOLCHAIN=\(.tools.rust.version)"' chromapm.lock.json >> "$GITHUB_ENV"
 
     - name: Install the pinned Rust toolchain
       if: steps.scope.outputs.run == 'true'

@@ -1,6 +1,6 @@
 /**
  Checks that the catalog-specifiers workflow gets its git policy CLI from the GitHub release archive that
- `toolchain.lock.json` pins, the way the repository tools action fetches and verifies the other repository tools, and never
+ `chromapm.lock.json` pins, the way the repository tools action fetches and verifies the other repository tools, and never
  from crates.io.
 
  A version that carries an `-alpha.N` label is published to GitHub releases only, so asking crates.io for the version the
@@ -30,7 +30,7 @@ const WORKFLOW = await readFile(new URL('../../../../.github/workflows/catalog-s
 /**
  The lock the workflow installs from.
  */
-const LOCK = JSON.parse(await readFile(new URL('../../../../toolchain.lock.json', import.meta.url,), 'utf8',),) as {
+const LOCK = JSON.parse(await readFile(new URL('../../../../chromapm.lock.json', import.meta.url,), 'utf8',),) as {
   readonly tools: Readonly<Record<string, { readonly artifacts: Readonly<Record<string, { readonly url: string; readonly sha256: string; }>>; }>>;
 };
 

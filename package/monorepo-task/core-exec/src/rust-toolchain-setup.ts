@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- The step of `.github/actions/rust-toolchain-setup`: installs the Rust toolchain `toolchain.lock.json` records, and makes
+ The step of `.github/actions/rust-toolchain-setup`: installs the Rust toolchain `chromapm.lock.json` records, and makes
  it the toolchain every later step of the job compiles with.
 
  The lock holds one Rust toolchain for every build of this repository: `.tools.rust.version`, a dated nightly the daily
@@ -10,7 +10,7 @@
  always the latest nightly anyway."). A workflow that typed the date itself drifted from the lock silently, and one that
  installed the floating `nightly` channel built a release with a compiler the container gate never ran.
 
- Reads `toolchain.lock.json` from the current directory and appends `RUSTUP_TOOLCHAIN` to the file `GITHUB_ENV` names,
+ Reads `chromapm.lock.json` from the current directory and appends `RUSTUP_TOOLCHAIN` to the file `GITHUB_ENV` names,
  which is how the later steps of the job come to use this toolchain without naming it: rustup answers the `cargo`,
  `rustc`, `rustdoc` and `rustup` shims on the runner's `PATH` with it, `rustup target add` included. Imports only
  `node:` modules and sibling files that do, because the action runs on a runner that has no dependencies installed.
@@ -35,7 +35,7 @@ import {
 /**
  File the lock's toolchain is read from, at the repository root, where every workflow checks the repository out.
  */
-const LOCK_PATH = 'toolchain.lock.json';
+const LOCK_PATH = 'chromapm.lock.json';
 
 /**
  The row of the lock that names the Rust toolchain, as a `jq` path, so the line that writes `RUSTUP_TOOLCHAIN` and the
@@ -60,7 +60,7 @@ const TOOLCHAIN_VARIABLE = 'RUSTUP_TOOLCHAIN';
 /**
  What a person does when the lock records no toolchain, which is the same remedy the other readers of the lock give.
  */
-const REMEDY = 'Re-resolve the lock with `mise run toolchain:update`, then run this step again';
+const REMEDY = 'Re-resolve the lock with `mise run chromapm:update`, then run this step again';
 
 //endregion The lock's row and the step's name for it
 
@@ -93,7 +93,7 @@ async function installLockedRustToolchain(): Promise<void> {
     keys: RUST_TOOLCHAIN_KEYS,
   },);
   if (((typeof recorded) !== 'string') || (recorded === ''))
-    throw new Error(`toolchain.lock.json records ${JSON.stringify(recorded,) ?? 'nothing'} at ${RUST_TOOLCHAIN_ROW}, which names no toolchain to install. ${REMEDY}.`,);
+    throw new Error(`chromapm.lock.json records ${JSON.stringify(recorded,) ?? 'nothing'} at ${RUST_TOOLCHAIN_ROW}, which names no toolchain to install. ${REMEDY}.`,);
   say(`rust-toolchain-setup: ${RUST_TOOLCHAIN_ROW} names ${recorded}`,);
   await runProgramOrEnd({
     file: 'rustup',

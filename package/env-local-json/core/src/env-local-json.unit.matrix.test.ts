@@ -3,7 +3,7 @@
  
  Runs inside an Ubuntu matrix container as root and as a non-root user.
  The test installs the sops and age releases the mounted repo's
- `toolchain.lock.json` pins (sha256 checked before use), creates a synthetic
+ `chromapm.lock.json` pins (sha256 checked before use), creates a synthetic
  age identity and encrypted store, then exercises the reader through its built
  artifact. No real credential is read or written.
  
@@ -64,7 +64,7 @@ const REAL_HOME = process.env.HOME
 const TOOL_BIN_DIRECTORY = join(REAL_HOME, '.local', 'bin',);
 
 /**
- Platform row of `toolchain.lock.json` for this container's CPU, chosen the way
+ Platform row of `chromapm.lock.json` for this container's CPU, chosen the way
  the matrix harness chooses the locked Node archive.
  */
 const LOCK_PLATFORM = process.arch === 'arm64' ? 'linux-arm64' : 'linux-x64';
@@ -78,7 +78,7 @@ const VALUES = {
 } as const;
 
 /**
- One archive row of `toolchain.lock.json`.
+ One archive row of `chromapm.lock.json`.
  */
 type LockedArtifact = {
   /**
@@ -126,23 +126,23 @@ async function readLockedArtifact({ tool, }: { readonly tool: string; },): Promi
    Parsed lock of the mounted repository.
    */
   const lock: unknown = JSON.parse(await readFile(
-    join(REPO_ROOT, 'toolchain.lock.json',),
+    join(REPO_ROOT, 'chromapm.lock.json',),
     'utf8',
   ),);
   if ((!isRecord(lock,)) || (!isRecord(lock.tools,)))
-    throw new Error('toolchain.lock.json has no tools object',);
+    throw new Error('chromapm.lock.json has no tools object',);
   /**
    The lock's entry for the tool.
    */
   const entry = lock.tools[tool];
   if ((!isRecord(entry,)) || (!isRecord(entry.artifacts,)))
-    throw new Error(`toolchain.lock.json has no ${tool} artifacts`,);
+    throw new Error(`chromapm.lock.json has no ${tool} artifacts`,);
   /**
    The lock's archive row for this platform.
    */
   const row = entry.artifacts[LOCK_PLATFORM];
   if ((!isRecord(row,)) || ((typeof row.url) !== 'string') || ((typeof row.sha256) !== 'string'))
-    throw new Error(`toolchain.lock.json has no ${LOCK_PLATFORM} artifact for ${tool}`,);
+    throw new Error(`chromapm.lock.json has no ${LOCK_PLATFORM} artifact for ${tool}`,);
   return { url: row.url, sha256: row.sha256.toLowerCase(), };
 }
 
@@ -181,12 +181,12 @@ async function downloadVerified({ artifact, destination, }: {
     .update(bytes,)
     .digest('hex',);
   if (digest !== artifact.sha256)
-    throw new Error(`${artifact.url} has sha256 ${digest}, not the ${artifact.sha256} toolchain.lock.json pins`,);
+    throw new Error(`${artifact.url} has sha256 ${digest}, not the ${artifact.sha256} chromapm.lock.json pins`,);
   await writeFile(destination, bytes,);
 }
 
 /**
- Install the sops and age releases `toolchain.lock.json` pins and put them first on `PATH`.
+ Install the sops and age releases `chromapm.lock.json` pins and put them first on `PATH`.
  */
 async function installStoreTools(): Promise<void> {
   await mkdir(TOOL_BIN_DIRECTORY, { recursive: true, },);
