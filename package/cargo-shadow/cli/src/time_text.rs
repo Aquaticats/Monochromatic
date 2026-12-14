@@ -4,26 +4,10 @@
 //! milliseconds since 1970 and back.
 //! Why:
 //! The release-age and trust rules compare publish times with "now" and with each other.
-//! The calendar is the published `jiff` crate the rust catalog names,
-//! never hand-written civil-date arithmetic:
-//! a catalog crate that removes owned code is the one to use.
-//! The shapes accepted are the ones crates.io writes and the ones this crate read before:
-//! `T`, `t` or a space between the date and the time,
-//! an upper- or lower-case `z`,
-//! or a `+HH:MM` / `-HH:MM` offset,
-//! with a fraction of up to nine digits whose milliseconds are kept and the rest dropped.
-//! The drop is a floor: a moment before 1970 keeps the earlier millisecond,
-//! and so does a moment with more precision than a millisecond.
-//! A date or time the calendar does not have,
-//! text without an offset,
-//! a seconds field of 60 (a leap second),
-//! and a fraction of more than nine digits are `None`,
-//! which callers treat as a missing time.
-//! The last two are narrower than the hand-written reader,
-//! which took a leap second as the next minute's start and dropped every fraction digit past the millisecond:
-//! the published calendar has neither,
-//! and no shape a producer here writes carries either
-//! (the crates.io API's `created_at` writes six fraction digits and the sparse index none).
+//! Jiff handles the calendar. The wire format requires seconds and either Z or a full numeric offset.
+//! Fractions are floored to milliseconds, including before the epoch.
+//! An input leap second rolls into the next minute just as it did in the previous reader.
+//! Invalid dates and missing offsets remain unreadable.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -128,21 +112,34 @@ fn instant_of_millis(milliseconds: i64) -> jiff::Timestamp {
 /// }
 /// ```
 pub fn parse_rfc3339_millis(text: &str) -> Option<i64> {
-    // What: `text.parse::<jiff::Timestamp>()` reads the text as an instant, and `.ok()` turns its `Result` into an
-    //       `Option`, so text the crate refuses becomes `None`; the `?` returns that absence to the caller.
-    // Why: The published parser already knows every accepted shape and every date the calendar lacks, so this module
-    //      checks none of them by hand.
-    // Gotcha: the crate refuses a seconds field of 60, where the hand-written reader took it as the next minute's
-    //         start, and it stops reading a fraction after nine digits, where the hand-written reader took any length
-    //         and dropped every digit past the millisecond; the calendar has no leap second, and no shape a producer
-    //         here writes carries either.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const instant = new Date(text);
-    // if (Number.isNaN(instant.getTime())) return undefined;
-    // ```
-    let instant: jiff::Timestamp = text.parse().ok()?;
+    // Jiff also accepts partial offsets and times without seconds. Those would turn a damaged
+    // registry timestamp into a usable publication date. Require the registry spelling first.
+    let (clock, tail) = text.split_at_checked(19)?;
+    let offset = tail.rfind(['+', '-', 'Z', 'z'])?;
+    let (fraction, zone) = tail.split_at(offset);
+    if !matches!(
+        zone.as_bytes(),
+        b"Z" | b"z" | [b'+' | b'-', _, _, b':', _, _]
+    ) {
+        return None;
+    }
+    if !fraction.is_empty() {
+        let digits = fraction.strip_prefix('.')?;
+        if digits.is_empty() || !digits.bytes().all(|byte| return byte.is_ascii_digit()) {
+            return None;
+        }
+    }
+    // Jiff accepts nanosecond precision. Only longer fractions need a new string.
+    let shorter: String;
+    let stamp = if fraction.len() > 10 {
+        shorter = format!("{clock}{}{zone}", &fraction[..10]);
+        &shorter
+    } else {
+        text
+    };
+    let instant: jiff::Timestamp = stamp.parse().ok()?;
+    // Jiff maps :60 to :59. The registry reader historically rolls it forward to :00.
+    let leap = i64::from(clock.ends_with(":60"));
     // What: `instant.as_second()` is the whole second of the instant, and `instant.subsec_nanosecond()` the rest with
     //       the same sign; dividing that rest by a millisecond with `div_euclid` rounds toward negative infinity.
     // Why: The crate's own `as_millisecond` truncates a sub-millisecond rest toward zero, which would move a moment
@@ -154,7 +151,7 @@ pub fn parse_rfc3339_millis(text: &str) -> Option<i64> {
     // const nanos = instant.getTime() % 1000 * 1_000_000;
     // return seconds * 1000 + Math.floor(nanos / 1_000_000);
     // ```
-    let seconds: i64 = instant.as_second();
+    let seconds: i64 = instant.as_second() + leap;
     let nanoseconds: i32 = instant.subsec_nanosecond();
     return Some(seconds * 1_000 + i64::from(nanoseconds.div_euclid(NANOS_PER_MILLISECOND)));
 }

@@ -61,7 +61,10 @@ fn name_git_gives(
     kind: &str,
     body: &[u8],
 ) -> String {
-    let mut git = Command::new("/usr/bin/git")
+    // Ask Git through PATH just as a user does. Hashing stdin needs no checkout.
+    let root = crate::test_scratch::scratch();
+    let mut git = Command::new("git")
+        .current_dir(root.path())
         .args(["hash-object", "-t", kind, "--literally", "--stdin"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -74,6 +77,7 @@ fn name_git_gives(
         .expect("write");
     let output = git.wait_with_output().expect("git ends");
 
+    assert!(output.status.success(), "Git could not name a {kind}");
     return String::from_utf8_lossy(&output.stdout).trim().to_string();
 }
 

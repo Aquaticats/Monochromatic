@@ -66,6 +66,9 @@ fn text_that_is_not_a_timestamp_is_none() {
         "2026-13-29T12:00:00Z",
         "2026-10-29T12:00:00",
         "2026-10-29T12:00:00.Z",
+        "2026-10-29T12:00:00+02",
+        "2026-10-29T12:00Z",
+        "2026-10-29T12:00:00.1234567891qZ",
     ] {
         assert_eq!(parse_rfc3339_millis(text), None, "{text:?}");
     }
@@ -86,19 +89,22 @@ fn a_date_or_a_time_the_calendar_does_not_have_is_none() {
 }
 
 #[test]
-fn a_leap_second_is_none_because_the_calendar_has_none() {
-    assert_eq!(parse_rfc3339_millis("2016-12-31T23:59:60Z"), None);
+fn a_leap_second_rolls_forward_to_the_next_minute() {
+    assert_eq!(
+        parse_rfc3339_millis("2016-12-31T23:59:60Z"),
+        Some(1_483_228_800_000)
+    );
 }
 
 #[test]
-fn a_fraction_of_nine_digits_reads_and_a_longer_one_is_none() {
+fn precision_beyond_nine_digits_does_not_change_the_millisecond() {
     assert_eq!(
         parse_rfc3339_millis("2026-10-29T12:00:00.123456789Z"),
         Some(NOON_2026_10_29 + 123)
     );
     assert_eq!(
         parse_rfc3339_millis("2026-10-29T12:00:00.1234567891Z"),
-        None
+        Some(NOON_2026_10_29 + 123)
     );
 }
 
