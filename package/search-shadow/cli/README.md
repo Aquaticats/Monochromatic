@@ -481,9 +481,8 @@ so the rule has three parts that do not depend on either:
   is judged by the program the record names,
   through further launchers (at most eight,
   a longer chain counts as a shadow);
-  a launcher is a copy of `chromapm`,
-  which carries the text,
-  so its own bytes never decide.
+  the adjacent record identifies the program the launcher starts.
+  The launcher itself is a copy of `chromapm`.
   A candidate that cannot be read,
   or a record that names a missing file,
   is no verdict.

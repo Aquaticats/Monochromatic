@@ -42,9 +42,8 @@ pub const MAX_LAUNCHER_HOPS: usize = 8;
 /// when there is one,
 /// and a `real` field written as a relative path names a file in the folder the record lies in.
 /// Why:
-/// The toolchain puts a launcher (a copy of the `chromapm` program,
-/// which carries the identity text) between a link and a tool;
-/// the record beside it,
+/// The toolchain puts a launcher between a link and a tool.
+/// The record beside it,
 /// a JSON object with a `real` field,
 /// names what it starts.
 /// A launcher is judged by where it leads,
@@ -153,9 +152,8 @@ pub(super) fn has_launcher_record(program: &Path) -> bool {
 /// starting `program` would start,
 /// judged on the open file when no launcher record stands beside the path and by where the record leads when one does.
 /// Why:
-/// A launcher is a copy of the `chromapm` program,
-/// which carries the identity:
-/// its own bytes say nothing about the tool it starts.
+/// A launcher is a copy of `chromapm`.
+/// Its record identifies the tool it starts.
 /// Without a record the open file is the whole answer,
 /// and it is the file that is about to be started.
 pub fn identity_of_open_file_unless_launcher(

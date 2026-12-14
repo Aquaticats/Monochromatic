@@ -14,10 +14,9 @@
 //! (`doc/second-pass-read-of-0.2.3-alpha.8-of-2026-12-07.md`).
 //! No check of this crate reads a sibling's source,
 //! so the only sentence about a refused start this crate can keep true is the one about its own.
-//! Each of the other three shadows says what its own refused start prints in its own README:
+//! Each of the other two shadows says what its own refused start prints in its own README:
 //! `package/pnpm-shadow/cli/README.md`,
-//! `package/cargo-shadow/cli/README.md`,
-//! `package/chromapm/cli/README.md`.
+//! `package/cargo-shadow/cli/README.md`.
 //! What this reading covers,
 //! and what it does not:
 //! `README.md`,
