@@ -349,12 +349,27 @@ function dependencyPackages(tree: string,): readonly LockedPackage[] {
   /**
    Use the same ordering and duplicate handling as the full lock reader.
    */
-  const packages = tree.trimEnd().split('\n').map(function packageLabel(line) {
-    const [name, version,] = line.trimEnd().split(' ', 2,);
-    if (!name || !version?.startsWith('v') || version.length < 2)
-      throw new NativeVerificationError(`cargo tree printed an invalid package label: ${JSON.stringify(line,)}`);
-    return { name, version: version.slice(1,), };
-  });
+  const packages = tree.trimEnd()
+    .split('\n')
+    .map(function packageLabel(line) {
+    /**
+     Ignore any path or duplicate marker following these two fields.
+     */
+      const [name, version,] = line.trimEnd()
+        .split(
+        ' ',
+        2,
+        );
+      if ((name === undefined) || (name === '')
+        || (version === undefined)
+        || (!version.startsWith('v'))
+        || (version.length < 2))
+        throw new NativeVerificationError(`cargo tree printed an invalid package label: ${JSON.stringify(line,)}`);
+      return {
+        name,
+        version: version.slice(1,),
+      };
+    });
   return lockedPackages({ document: { packages, }, });
 }
 
@@ -373,7 +388,10 @@ function dependencyPackages(tree: string,): readonly LockedPackage[] {
  const resolution = await readResolution({ directory: '/repo/package/git-policy/cli.fuzz' });
  ```
  */
-export async function readResolution({ directory, asDependency = false, }: {
+export async function readResolution({
+  directory,
+  asDependency = false,
+}: {
   readonly directory: string;
   readonly asDependency?: boolean;
 },): Promise<Resolution> {
@@ -384,8 +402,24 @@ export async function readResolution({ directory, asDependency = false, }: {
     command: 'cargo',
     args: [
       ...(asDependency
-        ? ['tree', '--edges', 'normal,build', '--target', 'all', '--prefix', 'none', '--format', '{p}', '--color', 'never',]
-        : ['metadata', '--format-version', '1',]),
+        ? [
+          'tree',
+          '--edges',
+          'normal,build',
+          '--target',
+          'all',
+          '--prefix',
+          'none',
+          '--format',
+          '{p}',
+          '--color',
+          'never',
+        ]
+        : [
+          'metadata',
+          '--format-version',
+          '1',
+        ]),
       '--locked',
       '--offline',
       '--manifest-path',
@@ -435,7 +469,10 @@ export async function sidecarLockProblems({ packageDirectory, }: {
   /**
    This package's own resolution, which every sidecar's is compared with.
    */
-  const subject = await readResolution({ directory: resolve(packageDirectory), asDependency: true, });
+  const subject = await readResolution({
+    directory: resolve(packageDirectory),
+    asDependency: true,
+  });
   if (subject.refusal !== '')
     throw new NativeVerificationError(`cargo refused this package's own lock, so no sidecar can be compared with it: ${subject.refusal}`);
   /**

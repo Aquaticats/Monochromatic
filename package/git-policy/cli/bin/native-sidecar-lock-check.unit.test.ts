@@ -164,8 +164,12 @@ await describe({
           });
         }));
         const problems = await sidecarLockProblems({ packageDirectory: join(tree.path, 'cli',), });
-        expect(problems.map(function nameOf(problem) { return problem.sidecar; })).toEqual(['cli.bench',]);
-        expect(problems[0]?.stale.map(function required(entry) { return entry.name; })).toEqual(['builder', 'cli', 'shared',]);
+        expect(problems.map(function nameOf(problem) {
+          return problem.sidecar;
+        })).toEqual(['cli.bench',]);
+        expect(problems[0]?.stale.map(function required(entry) {
+          return entry.name;
+        })).toEqual(['builder', 'cli', 'shared',]);
       },
     }),
     describe({
