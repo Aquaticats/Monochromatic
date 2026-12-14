@@ -1,10 +1,10 @@
 /**
  The npm route of `.github/actions/repo-tools-setup`: a locked tool the npm registry serves is installed with
- `npm install --global` at the version `toolchain.lock.json` records.
+ `npm install --global` at the version `chromapm.lock.json` records.
 
  `pagefind` and `agent-browser` are such tools. Their rows name a version and the programs, and hold no archive
- (`toolchain.lock.json`, `.tools."npm:pagefind"` and `.tools."npm:agent-browser"`), because their route is `mpm-pnpm`:
- the plan asks for an npm package, not for a release asset. There is no checksum of this route in the lock, so there is
+ (`chromapm.lock.json`, `.tools."npm:pagefind"` and `.tools."npm:agent-browser"`), because the plan asks for an npm
+ package, not for a release asset. There is no checksum of this route in the lock, so there is
  none to check here; the registry serves the tarball and npm checks it against the integrity the registry publishes, which
  is what a global install outside the repository's own `pnpm-lock.yaml` can check.
 
@@ -115,7 +115,7 @@ async function installPackage({ arguments_ }: { readonly arguments_: readonly st
   // this step first: say which step to move rather than leave the generic missing-program line as the only hint.
   if (status === COMMAND_NOT_FOUND_STATUS) {
     sayOnStandardError(
-      '::error::repo-tools-setup: npm is not on PATH, so no npm-route tool could be installed. Run ./.github/actions/task-cli-setup before this step in the same job: it installs the Node and pnpm versions toolchain.lock.json records, and npm comes with that Node.',
+      '::error::repo-tools-setup: npm is not on PATH, so no npm-route tool could be installed. Run ./.github/actions/task-cli-setup before this step in the same job: it installs the Node and pnpm versions chromapm.lock.json records, and npm comes with that Node.',
     );
   }
   if (status !== 0)
@@ -130,7 +130,7 @@ async function installPackage({ arguments_ }: { readonly arguments_: readonly st
  Installs one locked npm package at the version the lock records, proves the installed program runs, and runs whatever
  else the tool needs.
 
- @param lock - Parsed `toolchain.lock.json`
+ @param lock - Parsed `chromapm.lock.json`
 
  @param tool - Name from {@link NPM_INSTALL_TOOLS}, which decides what else the install runs
 

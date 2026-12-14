@@ -34,12 +34,13 @@
 //! and one that cuts the tail at its last ` tool=`,
 //! and then at its last ` hop=`.
 //! Only the first kind is covered.
-//! The by-name reader is this release (`cargo-shadow` `0.1.5-alpha.28`) and `mpm-shadow` `0.2.7-alpha.31`.
-//! The tail-cutting reader is what the other three installed tools answer with:
-//! `mpm-shadow` `0.2.7-alpha.30`,
-//! `pnpm-shadow` `0.1.3-alpha.3` and `search-shadow` `0.2.3-alpha.3`,
-//! each of which cuts ` tool=` and ` hop=` from the end of the marker.
-//! For those three,
+//! The by-name reader is this release (`cargo-shadow` `0.1.5-alpha.28`) and the toolchain tool from its `0.2.7-alpha.31`
+//! release on,
+//! which the executable rename leaves as the `chromapm` program.
+//! The tail-cutting reader is what that crate's releases before `0.2.7-alpha.31` answer with (`0.2.7-alpha.30`),
+//! and what `pnpm-shadow` `0.1.3-alpha.3` and `search-shadow` `0.2.3-alpha.3` answer with:
+//! each of them cuts ` tool=` and ` hop=` from the end of the marker.
+//! For those,
 //! a field written after `tool=` becomes part of the tool's name
 //! (so the same-tool stop never fires there and only the hop cap of eight ends a chain),
 //! and a field written between the two makes the count unreadable
@@ -48,7 +49,7 @@
 //! which is why nothing misreads now.
 //! When `pnpm-shadow` and `search-shadow` release a by-name reader,
 //! this passage names their first such release too,
-//! and the three tail-cutting releases age out of the installed set.
+//! and the releases that cut the tail age out of the installed set.
 //! A later field keeps every release that reads by name working when it holds to four things:
 //! it is written as one word of the shape ` name=value`,
 //! after every field that release already wrote,

@@ -1173,7 +1173,7 @@ jobs:
     - name: Install the repository tools
       uses: ./.github/actions/repo-tools-setup
       with:
-        tools: mpm-shadow
+        tools: chromapm
     - name: Provision the toolchain and the Android SDK components
       env:
         GITHUB_TOKEN: ${{ github.token }}
@@ -1186,7 +1186,7 @@ jobs:
     - name: Put the provisioned toolchain on PATH
       run: |
         set -euo pipefail
-        echo "$(mpm-shadow bin)" >> "$GITHUB_PATH"
+        echo "$(chromapm bin)" >> "$GITHUB_PATH"
 
     # `prepare:android` installs the lock's `androidPackages` (platform 37.2, build-tools 37.0.0, NDK 29.0.13846066,
     # platform-tools) into the toolchain's own SDK, and `toolchain:install` writes the tool environment file from the

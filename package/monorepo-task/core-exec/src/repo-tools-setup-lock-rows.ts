@@ -1,5 +1,5 @@
 /**
- Reading one field of a tool's row in `toolchain.lock.json`, for the routes of `.github/actions/repo-tools-setup` that
+ Reading one field of a tool's row in `chromapm.lock.json`, for the routes of `.github/actions/repo-tools-setup` that
  install a tool rather than unpack a release archive of it.
 
  The two routes that read a row this way are the cargo-install route (`repo-tools-setup-cargo-installs.ts`, whose rows are
@@ -23,11 +23,11 @@ import {
 //region Reading one row
 
 /**
- Reads one field of a tool's row in `toolchain.lock.json`.
+ Reads one field of a tool's row in `chromapm.lock.json`.
 
  @param row - Lock row id, as the lock spells it
 
- @param lock - Parsed `toolchain.lock.json`
+ @param lock - Parsed `chromapm.lock.json`
 
  @param keys - Field names to follow inside the row
 
@@ -62,7 +62,7 @@ export function rowText(
 /**
  Reads the version the lock records for a tool, and ends the step when it records none.
 
- @param lock - Parsed `toolchain.lock.json`
+ @param lock - Parsed `chromapm.lock.json`
 
  @param row - Lock row id of the tool
 
@@ -94,7 +94,7 @@ export function lockedVersion(
   },);
   if (version === '') {
     sayOnStandardError(
-      `::error::repo-tools-setup: toolchain.lock.json has no ${row} version; run 'mpm-shadow update'`,
+      `::error::repo-tools-setup: chromapm.lock.json has no ${row} version; run 'chromapm update'`,
     );
     throw new StepExitError(1,);
   }
@@ -105,7 +105,7 @@ export function lockedVersion(
  Reads the program an installed tool leaves on `PATH`: the first of the row's `bins`, and ends the step when the lock
  records none.
 
- @param lock - Parsed `toolchain.lock.json`
+ @param lock - Parsed `chromapm.lock.json`
 
  @param row - Lock row id of the tool
 
@@ -144,7 +144,7 @@ export function lockedProgram(
   const program = Array.isArray(bins,) && ((typeof bins[0]) === 'string') ? bins[0] : '';
   if (program === '') {
     sayOnStandardError(
-      `::error::repo-tools-setup: toolchain.lock.json has no ${row} bins; run 'mpm-shadow update'`,
+      `::error::repo-tools-setup: chromapm.lock.json has no ${row} bins; run 'chromapm update'`,
     );
     throw new StepExitError(1,);
   }

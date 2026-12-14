@@ -1,10 +1,10 @@
 /**
- The cargo-install route of `.github/actions/repo-tools-setup`: a locked tool whose own row in `toolchain.lock.json`
+ The cargo-install route of `.github/actions/repo-tools-setup`: a locked tool whose own row in `chromapm.lock.json`
  names no archive is installed through the release archive of the locked `cargo-binstall`, at the version the lock
  records.
 
  `cargo nextest` is such a tool: its row's route is `cargo-binstall`, so the lock holds its version and no archive
- (`toolchain.lock.json`, `.tools."cargo:cargo-nextest"`). The installer's own row does name an archive, with a URL and a
+ (`chromapm.lock.json`, `.tools."cargo:cargo-nextest"`). The installer's own row does name an archive, with a URL and a
  SHA-256, and that archive is what this module downloads and checks; it then runs the installer with the locked version,
  so no version is typed anywhere but the lock. `.github/workflows/music-player-release.yml` is the other place in this
  repository that installs a crate this way, and it reads the same two rows.
@@ -86,7 +86,7 @@ one thing on the local sync, which does compile crates with no archive, and in C
 silently ignored here. A row that leaves the field out installs with its default features on, which is what every row did
 before the field existed, so a missing field is `false` and not an error.
 
- @param lock - Parsed `toolchain.lock.json`
+ @param lock - Parsed `chromapm.lock.json`
 
  @param crate - Crate name, whose row is `cargo:<crate>`
 
@@ -106,9 +106,9 @@ function cargoNoDefaultFeatures(
     readonly crate: string;
   },
 ): boolean {
-  // The lock writes the switch as a JSON boolean (`mpm-shadow/src/toolchain/model_encode.rs`), so any other kind
-  // reads as `false`: a text `"true"` is what a hand edit of the lock would leave, and the compile it asks for is not
-  // one this route can prove.
+  // The lock writes the switch as a JSON boolean (`package/chromapm/cli/src/toolchain/model_encode.rs`), so any other
+  // kind reads as `false`: a text `"true"` is what a hand edit of the lock would leave, and the compile it asks for is
+  // not one this route can prove.
   return jsonAt({
     value: lock,
     keys: [
@@ -219,7 +219,7 @@ async function unpackRootProgram(
 /**
  Installs one locked tool through the locked installer, and proves the installed program runs.
 
- @param lock - Parsed `toolchain.lock.json`
+ @param lock - Parsed `chromapm.lock.json`
 
  @param crate - Crate to install, the value of one of {@link CARGO_INSTALL_TOOLS}
 
