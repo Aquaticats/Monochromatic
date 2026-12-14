@@ -30,6 +30,8 @@ use super::super::context::Context;
 /// Imports `ToolchainError` from the toolchain error module,
 /// the failure a refused download answers with.
 use super::super::error::ToolchainError;
+/// Recheck the cached archive against the digest the caller supplied.
+use super::super::hash::cached_digest;
 /// Imports the largest download this command accepts from the HTTP module,
 /// so a stream that never ends is cut off rather than filling the disk.
 use super::super::http::DEFAULT_MAX_DOWNLOAD_BYTES;
@@ -63,6 +65,11 @@ pub fn download_verified(
     target: &Path,
     sha256: &str,
 ) -> Result<PathBuf, ToolchainError> {
+    // Only the lock can authorize a hit. A miss keeps the existing verified
+    // download and atomic rename so a failed transfer cannot replace the old copy.
+    if cached_digest(target, DEFAULT_MAX_DOWNLOAD_BYTES).as_deref() == Some(sha256) {
+        return Ok(target.to_path_buf());
+    }
     let mut temporary_name = file_name_os(target);
     temporary_name.push(".download");
     let temporary: PathBuf = target.with_file_name(temporary_name);

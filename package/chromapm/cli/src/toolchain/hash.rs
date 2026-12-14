@@ -82,7 +82,7 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 /// export async function sha256File(path: string): Promise<string>
 /// ```
 pub fn sha256_file(path: &Path) -> Result<String, String> {
-    let mut file: File = match File::open(path) {
+    let file: File = match File::open(path) {
         Ok(opened) => opened,
         Err(error) => {
             return Err(format!(
@@ -91,6 +91,61 @@ pub fn sha256_file(path: &Path) -> Result<String, String> {
             ));
         }
     };
+    return hash_stream(file, path);
+}
+
+/// What:
+/// The digest of an ordinary cached download within the network download limit.
+/// Why:
+/// A matching name and byte count do not prove that the archive matches this lock.
+/// Another installer can replace or extend the file during a read.
+/// Read at most one byte past the limit and decline a file whose length changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function cachedDigest(path: string, limit: number): string | undefined
+/// ```
+pub(super) fn cached_digest(
+    path: &Path,
+    limit: u64,
+) -> Option<String> {
+    let saved = path.symlink_metadata().ok()?;
+    if !saved.is_file() || saved.len() > limit {
+        return None;
+    }
+    // Open without following a late symlink or waiting for a pipe writer.
+    #[cfg(unix)]
+    let file = {
+        /// A nonblocking open of the original file without following a link.
+        use rustix::fs::{
+            Mode,
+            OFlags,
+            open,
+        };
+        let flags = OFlags::RDONLY | OFlags::CLOEXEC | OFlags::NOFOLLOW | OFlags::NONBLOCK;
+        File::from(open(path, flags, Mode::empty()).ok()?)
+    };
+    #[cfg(not(unix))]
+    let file = File::open(path).ok()?;
+    let opened = file.metadata().ok()?;
+    if !opened.is_file() || opened.len() != saved.len() {
+        return None;
+    }
+    // A stream that ended at the observed length has exactly one byte left in its allowance.
+    let mut stream = file.take(opened.len().checked_add(1)?);
+    let digest = hash_stream(&mut stream, path).ok()?;
+    if stream.limit() != 1 {
+        return None;
+    }
+    return Some(digest);
+}
+
+/// Both the archive verifier and the cache reader hash the input a fixed-size chunk at a time.
+/// The caller chooses the maximum length when it opens a cached file.
+fn hash_stream(
+    mut file: impl Read,
+    path: &Path,
+) -> Result<String, String> {
     let mut hasher: Sha256 = Sha256::new();
     let mut buffer: Vec<u8> = vec![0; READ_CHUNK_BYTES];
     loop {

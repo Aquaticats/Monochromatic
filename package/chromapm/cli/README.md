@@ -2456,6 +2456,13 @@ whichever route installed them.
   and its program is still found below `current`.
 - Downloaded archives are kept in `<toolchain root>/downloads/<tool>/<version>/`
   and removed with their version.
+  When an install needs an archive again,
+  it checks the regular file there against the lock's SHA-256 before making a network request.
+  A missing file,
+  a symlink,
+  an unreadable or oversized file,
+  or a different digest triggers a fresh download.
+  A failed download leaves the previous file in place.
 - A regular file directly inside `<toolchain root>/downloads` is a flat download,
   whatever its name:
   the layout an earlier release wrote is `<tool id>-<version>-<file>`,
