@@ -68,14 +68,13 @@ fn main() {
     // UTF-8, and `env::args()` would panic on them.
     let all_arguments: Vec<OsString> = env::args_os().collect();
 
-    // The name the program was started under: argv[0] keeping only its final path segment, as text.
-    let invoked_as: String = invoked_as_name(&all_arguments);
-
     // A hard link the toolchain made for a repository-published tool carries a record beside it: run as a launcher.
     if let Some(record) = launch_record_of_current_exe() {
         std::process::exit(run_launcher(&record, &all_arguments));
     }
 
+    // Only a non-launcher needs to distinguish an mpm command from mpm-shadow.
+    let invoked_as: String = invoked_as_name(&all_arguments);
     if invoked_as == SHADOWED_NAME {
         // What:     `all_arguments.get(1)` is the first word after argv[0] as an `Option` (absent when there is
         //           none); `.and_then(|word| return word.to_str())` keeps it only when it is valid UTF-8 text.

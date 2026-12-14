@@ -67,17 +67,36 @@ pub fn chain_problem(
     program: &Path,
     repair: &str,
 ) -> Option<String> {
+    return chain_problem_with(own, program, || return repair.to_owned());
+}
+
+/// What:
+/// Check every link before building any instructions for a failed launch.
+/// Why:
+/// Most programs have no launch record of their own.
+/// Only the error path needs to quote a repair command for this checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const problem = chainProblemWith(own, program, () => repairCommand(scope, lock));
+/// ```
+pub(super) fn chain_problem_with(
+    own: &Path,
+    program: &Path,
+    repair_command: impl FnOnce() -> String,
+) -> Option<String> {
     let own_resolved: PathBuf = match fs::canonicalize(own) {
         Ok(resolved) => resolved,
         Err(_) => own.to_path_buf(),
     };
-    let mut followed: Vec<PathBuf> = vec![own_resolved.clone()];
-    let mut current: PathBuf = program.to_path_buf();
+    let mut followed: Vec<PathBuf> = Vec::new();
+    let mut current: std::borrow::Cow<'_, Path> = std::borrow::Cow::Borrowed(program);
     for _hop in 0..=MAX_LAUNCHER_CHAIN {
         let Ok(resolved) = fs::canonicalize(&current) else {
             return None;
         };
         if resolved == own_resolved {
+            let repair = repair_command();
             return Some(format!(
                 "the launcher {} leads back to itself: the program its record names, directly or through other launchers, is this launcher. \
                  Nothing was started. Repair the record {} ({repair})",
@@ -86,6 +105,7 @@ pub fn chain_problem(
             ));
         }
         if followed.contains(&resolved) {
+            let repair = repair_command();
             return Some(format!(
                 "the launchers {} and {} lead in a circle: their records name each other, directly or through other launchers, and no program ever starts. \
                  Nothing was started. Repair the records ({repair})",
@@ -93,13 +113,14 @@ pub fn chain_problem(
                 shown_in_a_sentence(&resolved)
             ));
         }
-        followed.push(resolved.clone());
         let Ok(text) = fs::read_to_string(record_path(&resolved)) else {
             return None;
         };
         let record = parse_record(&text)?;
-        current = record.real;
+        followed.push(resolved);
+        current = std::borrow::Cow::Owned(record.real);
     }
+    let repair = repair_command();
     return Some(format!(
         "the launcher {} leads through more than {MAX_LAUNCHER_CHAIN} launchers in a row without reaching a program. Nothing was started. \
          Repair the records ({repair})",

@@ -61,6 +61,55 @@ use super::util::file_name_text;
 /// which shows every character of it nobody can see.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
+/// What:
+/// A borrowed view of the version strings in a generated toolchain lock.
+/// Why:
+/// A launcher needs a single pin before starting the tool.
+/// Decoding download URLs and installation settings allocates most of the lock on every invocation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Pins = { tools: Record<string, { version: string }> };
+/// ```
+#[derive(serde::Deserialize)]
+struct Pins<'lock> {
+    /// Borrow both the tool names and the versions from the input.
+    #[serde(borrow)]
+    tools: std::collections::BTreeMap<&'lock str, Pin<'lock>>,
+}
+
+/// A single tool's version in the generated document.
+#[derive(serde::Deserialize)]
+struct Pin<'lock> {
+    /// The comparison uses the exact version string.
+    version: &'lock str,
+}
+
+/// What:
+/// Whether a borrowed pin rules out an older-lock warning.
+/// Why:
+/// A matching version cannot warrant a warning.
+/// Skipping unrelated fields can let malformed metadata through,
+/// so every warning and every repair message still uses the full reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const matches = pins?.tools[id]?.version === running;
+/// ```
+pub(super) fn borrowed_pin_matches(
+    lock_text: &str,
+    tool_id: &str,
+    running: &str,
+) -> bool {
+    let Ok(pins) = serde_json::from_str::<Pins<'_>>(lock_text) else {
+        return false;
+    };
+    return pins
+        .tools
+        .get(tool_id)
+        .is_some_and(|pin| return pin.version == running);
+}
+
 /// The version the lock pins for the tool,
 /// read from the lock's text.
 pub fn locked_version(

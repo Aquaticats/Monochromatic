@@ -45,7 +45,7 @@ use std::process::Command;
 /// Imports `ToolchainError` from `super::super::error`.
 use super::super::error::ToolchainError;
 /// Imports the check that follows a launcher chain and names a loop or a broken record.
-use super::super::launcher_chain::chain_problem;
+use super::super::launcher_chain::chain_problem_with;
 /// Imports what this module uses from `super::super::launcher_current_link`.
 use super::super::launcher_current_link::{
     MissingProgram,
@@ -315,11 +315,6 @@ pub fn run_launcher(
     if !launch.program.is_file() {
         return report_program_not_found(record, &launch.program, lock_text.as_deref());
     }
-    if let Some(warning) = &launch.warning {
-        // What: the crate's notice writer says the older-lock warning and drops a write the stream refuses.
-        // Why: the program is started next, so a stream that refuses a warning must not keep it from running.
-        crate::notices::say(&format!("mpm-shadow: warning: {warning}"));
-    }
     // A launcher never starts itself: a chain of records that leads back to this launcher, or in a circle, is refused before anything is started.
     // What: the one command that writes this launcher's records again, worded for the scope this launcher belongs to:
     //  a worktree's `mpm install`, or the machine-global `mpm-shadow install -g`, whose record no checkout owns.
@@ -328,18 +323,21 @@ pub fn run_launcher(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const repair = repairCommand(record.scope, record.lockFile);
+    // const repair = () => repairCommand(record.scope, record.lockFile);
     // if (problem) { notice(`${problem}`); return EXEC_FAILED_EXIT_CODE; }
     // ```
     if let Ok(own) = std::env::current_exe()
-        && let Some(problem) = chain_problem(
-            &own,
-            &launch.program,
-            &repair_command(record.scope, &record.lock_file),
-        )
+        && let Some(problem) = chain_problem_with(&own, &launch.program, || {
+            return repair_command(record.scope, &record.lock_file);
+        })
     {
         crate::notices::say(&format!("mpm-shadow: {problem}"));
         return EXEC_FAILED_EXIT_CODE;
+    }
+    if let Some(warning) = &launch.warning {
+        // What: the crate's notice writer says the older-lock warning and drops a write the stream refuses.
+        // Why: the program is started next, so a stream that refuses a warning must not keep it from running.
+        crate::notices::say(&format!("mpm-shadow: warning: {warning}"));
     }
     if let Err(error) = refresh_stale_record(record, &launch.program) {
         // What: the same notice writer for the record that could not be refreshed.

@@ -57,6 +57,7 @@ use super::cargo_installs::{
 };
 /// Imports what this module uses from `super::launcher_current_link`.
 use super::launcher_current_link::{
+    borrowed_pin_matches,
     locked_version,
     program_to_run,
     version_that_runs,
@@ -184,6 +185,7 @@ pub fn prepare_launch(
     let mut warning: Option<String> = None;
     if let Some(used) = version_that_runs(&record.real)
         && let Some(text) = lock_text
+        && !borrowed_pin_matches(text, &record.tool_id, &used)
         && let Some(locked) = locked_version(text, &record.tool_id)
         && is_newer_than_locked(&used, &locked)
     {

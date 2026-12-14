@@ -30,6 +30,49 @@ use super::scope::ScopeKind;
 /// The id the tests use for the tool.
 const TOOL: &str = "cargo:monochromatic-git-policy-cli";
 
+/// A matching pin in a generated lock takes the borrowed path.
+/// Older documents and invalid metadata still get the full reader's warning decision.
+#[test]
+fn only_a_matching_pin_can_skip_the_full_warning_check() {
+    use super::cargo_installs::is_newer_than_locked;
+    use super::launcher_current_link::borrowed_pin_matches;
+    let rig = Rig::new();
+    let mut record = record_with_current(rig._directory.path(), &["2.0.0"], "2.0.0");
+    assert!(borrowed_pin_matches(&lock_text("2.0.0"), TOOL, "2.0.0"));
+    assert!(!borrowed_pin_matches(&lock_text("1.0.0"), TOOL, "2.0.0"));
+    record.tool_id = "git".to_string();
+    let deep = format!("{}0{}", "[".repeat(130), "]".repeat(130));
+    for text in [
+        r#"{"tools":{"git":{"version":"1.0.0","url":"unused"},"other":{"version":"2"}}}"#,
+        r#"{"tools":{"git":{"version":"2.0.0"},"other":false}}"#,
+        r#"{"tools":{"other":{"version":"3"},"git":{"url":"missing"}}}"#,
+        r#"{"tools":{"other":{"version":false},"git":{"version":"1.0.0"}}}"#,
+        r#"{"tools":{"g\u0069t":{"version":"1\u002e0.0"}}}"#,
+        r#"{"tools":{"git":{"version":"2.0.0"},"git":{"version":"1.0.0"}}}"#,
+        r#"{"tools":{"git":{"version":"2.0.0","version":"1.0.0"}}}"#,
+        r#"{"tools":{"git":{"version":"1.0.0"}},"tools":{}}"#,
+        r#"{"tools":{"git":{"version":7}}}"#,
+        r#"{"tools":{"git":{"version":"1.0.0"}}} extra"#,
+        r#"{"tools":{"git":{"version":"1.0.0"},"unclosed":"#,
+        r#"{"tools":{"git":{"version":"1.0.0","bad":"\ud800"}}}"#,
+        r#"{"tools":{"git":{"version":"1.0.0","bad":1e999}}}"#,
+        &format!(r#"{{"tools":{{"git":{{"version":"1.0.0","bad":{deep}}}}}}}"#),
+        "{}",
+        "",
+    ] {
+        let full = serde_json::from_str::<serde_json::Value>(text).ok();
+        let expected = full
+            .as_ref()
+            .and_then(|doc| return doc.get("tools")?.get("git")?.get("version")?.as_str())
+            .is_some_and(|locked| return is_newer_than_locked("2.0.0", locked));
+        assert_eq!(
+            prepare_launch(&record, Some(text)).warning.is_some(),
+            expected,
+            "{text}"
+        );
+    }
+}
+
 /// A lock text pinning the tool at `version`.
 fn lock_text(version: &str) -> String {
     return format!(

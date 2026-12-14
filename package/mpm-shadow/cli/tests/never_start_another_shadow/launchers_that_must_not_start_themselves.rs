@@ -46,10 +46,19 @@ fn make_launcher(
     path: &Path,
     real: &Path,
 ) {
+    make_launcher_with_lock(path, real, Path::new("/dev/null"));
+}
+
+/// A launcher whose warning can compare an installed version with a lock.
+fn make_launcher_with_lock(
+    path: &Path,
+    real: &Path,
+    lock: &Path,
+) -> mpm_shadow::toolchain::launcher::LaunchRecord {
     copy_program(Path::new(SHADOW_EXECUTABLE), path);
     let record = mpm_shadow::toolchain::launcher::LaunchRecord {
         tool_id: "cargo:monochromatic-demo-tool".to_string(),
-        lock_file: PathBuf::from("/dev/null"),
+        lock_file: lock.to_path_buf(),
         real: real.to_path_buf(),
         scope: mpm_shadow::toolchain::scope::ScopeKind::Repo,
     };
@@ -58,6 +67,7 @@ fn make_launcher(
         mpm_shadow::toolchain::launcher::render_record(&record),
     )
     .expect("write the record");
+    return record;
 }
 
 /// The command that starts a launcher with a bare environment.
@@ -86,6 +96,37 @@ fn a_launcher_whose_record_names_the_launcher_itself_stops_at_once_with_a_messag
         "stderr: {}",
         String::from_utf8_lossy(&output.stderr)
     );
+}
+
+/// A lock behind the installed version normally warrants a warning naming the program about to start.
+/// A refusal must never promise that start.
+#[test]
+fn a_refused_chain_never_promises_to_start_the_newer_version() {
+    let root = scratch();
+    let version = root.path().join("2.0.0");
+    let current = root.path().join("current");
+    let lock = root.path().join("toolchain.lock.json");
+    let text = r#"{"tools":{"cargo:monochromatic-demo-tool":{"version":"1.0.0"}}}"#;
+    fs::create_dir(&version).expect("make the installed version");
+    std::os::unix::fs::symlink("2.0.0", &current).expect("point current at the installed version");
+    fs::write(&lock, text).expect("write the older lock");
+    let path = version.join("tool");
+    let target = current.join("tool");
+    let record = make_launcher_with_lock(&path, &target, &lock);
+    // The same program and lock must produce a warning before the chain check.
+    let launch = mpm_shadow::toolchain::launcher::prepare_launch(&record, Some(text));
+    assert!(
+        launch
+            .warning
+            .expect("an older lock")
+            .contains("; starting ")
+    );
+
+    let output = finished(run_bounded(command_for_launcher(&path)));
+    let diagnostic = String::from_utf8_lossy(&output.stderr);
+    assert!(!output.status.success());
+    assert!(diagnostic.contains("leads back to itself"), "{diagnostic}");
+    assert!(!diagnostic.contains("; starting "), "{diagnostic}");
 }
 
 #[test]

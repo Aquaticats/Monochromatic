@@ -3207,8 +3207,14 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   so a hard link per tree is what lets the running process learn which tree's link started it
   (`/proc/self/exe`).
 - Started under that path,
-  `mpm-shadow` reads the record and the lock,
-  prints the warning above on standard error when the version behind `current` is newer than the lock pins
+  `mpm-shadow` reads the record and the lock.
+  A matching version string in a generated lock rules out a warning.
+  The launcher can compare it without allocating all the download and install settings.
+  Every warning and every repair message still uses the full lock reader.
+  The launcher checks the program and follows its launch records before announcing a start.
+  A loop prints only the refusal and repair advice.
+  When the version behind `current` is newer than the lock pins,
+  the launcher prints a warning on standard error
   (the line ends with `; starting <path>`,
   the program it is about to start,
   never a path a stale record named),

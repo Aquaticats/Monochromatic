@@ -57,6 +57,10 @@ fn a_launcher_that_names_a_program_has_no_problem() {
     make(&own, Some(&program));
 
     assert_eq!(chain_problem(&own, &program, REPAIR), None);
+    let problem = super::chain_problem_with(&own, &program, || {
+        panic!("a normal launch needs no repair command")
+    });
+    assert_eq!(problem, None);
 }
 
 #[test]
