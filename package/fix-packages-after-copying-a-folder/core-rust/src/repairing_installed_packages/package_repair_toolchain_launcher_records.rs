@@ -18,7 +18,7 @@
 
 /// Import the lock names a worktree may hold,
 /// in the order they are asked about.
-use super::layout::lock_files_of;
+use super::layout::the_lock_file_of;
 /// Import the byte bound the lock is read at.
 use super::names_and_bounds::LONGEST_LOCK;
 /// Import the log tag.
@@ -74,40 +74,17 @@ pub(super) struct CopyOfAnEarlierLayout {
 }
 
 /// What:
-///  The launcher names this worktree's lock declares,
-///  which are the names an install may rewrite a record for,
-///  or nothing when no lock the worktree holds can be read as one carrying names.
+/// The program chosen to repair this checkout can rewrite the launchers in its own lock.
 /// Why:
-///   The toolchain install writes a launcher and its record for each bin the lock declares and touches nothing else,
-///  so a record for any other name is a copy of a layout an earlier release had and no install answers for it.
-///   The worktree holds one of two lock names, and a worktree renamed from one to the other may hold both,
-///  so each name is read in turn and the first one carrying names answers.
-///   No lock that can be read as one carrying names leaves every record something an install answers,
-///  which keeps the check as strict as it was before the names were read at all.
-///  The lock is read the way the record beside it is:
-///  only a plain file is opened and only so many bytes of it are read,
-///  so a named pipe at that name holds neither the add's thread nor a job of the service's pool,
-///  and a runaway file cannot be read into memory whole.
-///  A lock behind a link of the person's own is read,
-///  because that is the lock the worktree means.
+/// A missing or conflicted primary lock cannot authorize deletion from an older list of names.
+/// An unknown set keeps every record eligible for repair.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const declared = (destination) => { for (const name of lockFilesOf(destination)) { const names = namesInLock(join(destination, name)); if (names !== undefined) return names; } return undefined; };
+/// return namesDeclaredBy(join(destination, lockFileOf(destination)));
 /// ```
 pub(super) fn declared_launcher_names(destination: &Path) -> Option<HashSet<String>> {
-    for name in lock_files_of(destination) {
-        if let Some(names) = names_declared_by(destination.join(name).as_path()) {
-            // What: the tail-shaped `return` answers the names the first readable lock declares.
-            // Why:  which names an install rewrites is the answer of one lock, never of two added up.
-            // In TS: `return names`
-            return Some(names);
-        }
-    }
-    // What: the tail expression answers "no names known" when no lock the worktree holds could be read as one.
-    // Why:  a worktree whose lock cannot be read keeps every record counted, as it always has.
-    // In TS: `return undefined;`
-    return None;
+    return names_declared_by(&destination.join(the_lock_file_of(destination)));
 }
 
 /// What:

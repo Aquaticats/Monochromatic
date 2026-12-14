@@ -1706,3 +1706,30 @@ fn a_missing_matching_program_never_starts_the_other_layouts_installer() {
         remove(&root);
     }
 }
+
+/// A broken current lock never authorizes deletion using a different lock's binary list.
+#[test]
+fn an_unreadable_primary_lock_cannot_retire_launchers_from_the_previous_layout() {
+    let (root, destination, _bin, environment) = scene("chromapm-conflict");
+    lock(&destination, EARLIER_LOCK_FILE, &["unrelated"]);
+    std::fs::write(destination.join(CHROMAPM_LOCK_FILE), "<<<<<<< conflict\n")
+        .expect("conflicted lock");
+    record(
+        &destination,
+        "foreign",
+        &root.join("elsewhere").join(CHROMAPM_LOCK_FILE),
+    );
+    launcher(&destination, "foreign");
+    let result = repair_toolchain(&destination, &environment, &the_program());
+    let launchers = destination.join(LAUNCHERS);
+    assert!(
+        launchers.join("foreign.launch").is_file(),
+        "the launch record was dropped"
+    );
+    assert!(
+        launchers.join("foreign").is_file(),
+        "the launcher was dropped"
+    );
+    assert!(result.is_some(), "the unresolved repair must be reported");
+    remove(&root);
+}

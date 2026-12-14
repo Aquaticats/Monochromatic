@@ -72,7 +72,10 @@ pub(super) fn lock_files_of(destination: &Path) -> Vec<&'static str> {
         // What: `metadata()` asks `stat(2)` about the name and follows a link, and `is_ok()` says the name answered.
         // Why: a name that answers is a lock the worktree holds, whether or not this repair can read it as one.
         // In TS: `if (existsSync(join(destination, name)))`
-        if destination.join(name).metadata().is_ok() {
+        // A denial or dangling link is evidence of a file we cannot inspect,
+        // never permission to switch to a different installer.
+        if !matches!(destination.join(name).symlink_metadata(), Err(error) if error.kind() == std::io::ErrorKind::NotFound)
+        {
             // What: `*name` reads the borrowed name out of the list to push it into `held`, and the pushed value is
             //  the same `&'static str` rather than a copy of its bytes.
             // Why: the caller answers with names that outlive the list this function builds.
