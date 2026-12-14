@@ -88,7 +88,7 @@ while `exec 10>&-` and `exec 200>&-` answer 127 with `exec: 200: not found`,
 because dash reads the number as a command name.
 
 So both halves of the line,
- the write and the close,
+the write and the close,
 have to name a number below 10.
 **What it costs:**
 the number is low,
@@ -251,7 +251,7 @@ test result: FAILED. 0 passed; 2 failed
 ```
 
 Green after it,
- on the same machine,
+on the same machine,
 the number at 9:
 
 ```text
@@ -285,7 +285,7 @@ and the four mark tests that need a scope pass there:
 ## Shadow mode on both machines, after the mend
 
 The same probe,
- the same binary name and the same stale-lock fixture,
+the same binary name and the same stale-lock fixture,
 on each machine.
 
 Ubuntu 26.04,

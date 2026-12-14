@@ -191,19 +191,19 @@ and its allowance list names each of the three files with the reader it may name
   which is a state of the mount rule and not of this file.
 
 Three of the states above are stated limits of the bar for turning the cleanup service on:
- a first pass on an account,
- or the pass after the file `lean-clock` was removed by hand,
- the first pass after a reboot,
- and a machine with no state directory to keep the record in.
+a first pass on an account,
+or the pass after the file `lean-clock` was removed by hand,
+the first pass after a reboot,
+and a machine with no state directory to keep the record in.
 In each of them the pass holds no earlier reading to compare with,
 and the owner accepted them on 2026-12-01,
 with the mount-point state and in the same way:
- a clock set forward by days before the tool's first pass,
- before a boot,
- or on a machine with no state folder can make a pass delete what only the step made old,
- and no line says so.
+a clock set forward by days before the tool's first pass,
+before a boot,
+or on a machine with no state folder can make a pass delete what only the step made old,
+and no line says so.
 An unreadable record is not among them;
- it still withholds a pass.
+it still withholds a pass.
 The decision is in
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 section "One answer of 2026-12-01T09:11:48-05:00",

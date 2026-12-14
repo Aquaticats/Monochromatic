@@ -38,7 +38,7 @@ It is `/` for a mount of a whole file system,
 and the folder the bind's source stands at for a mount of a subtree,
 which a bind mount makes.
 So a bind mount's line,
- read as the fifth field alone,
+read as the fifth field alone,
 says exactly one thing:
 a file system is mounted at that mount point now.
 That is true,
@@ -145,28 +145,28 @@ Whole output:
 ```text
 cargo-shadow lean:
 ```
- removed tree /home/ubuntu/world-2/base/0d/000000000199 (device 2049 inode 256143):
- its workspace /mnt/b/ws is gone;
- idle for 864000 s,
- longer than 604800 s;
+removed tree /home/ubuntu/world-2/base/0d/000000000199 (device 2049 inode 256143):
+its workspace /mnt/b/ws is gone;
+idle for 864000 s,
+longer than 604800 s;
 ...
 
 ```text
 idle trees:
 ```
- 200 of 200 trees judged;
- removed 1 (0.00 GiB by disk blocks);
- partly removed 0 (0.00 GiB by disk blocks freed,
- what stayed is named);
- kept 199;
+200 of 200 trees judged;
+removed 1 (0.00 GiB by disk blocks);
+partly removed 0 (0.00 GiB by disk blocks freed,
+what stayed is named);
+kept 199;
 skipped 0
 
 ```text
 why /home/ubuntu/world-2/base/0d/000000000199:
 ```
- removed:
- its workspace /mnt/b/ws is gone;
- idle for 864000 s,
+removed:
+its workspace /mnt/b/ws is gone;
+idle for 864000 s,
 longer than 604800 s
 
 The tree was removed.
@@ -404,22 +404,22 @@ and the state's world before the change's simplification:
 ```text
 idle trees:
 ```
- 200 of 200 trees judged;
- removed 0 (0.00 GiB by disk blocks);
- partly removed 0 (0.00 GiB by disk blocks freed,
- what stayed is named);
- kept 200;
+200 of 200 trees judged;
+removed 0 (0.00 GiB by disk blocks);
+partly removed 0 (0.00 GiB by disk blocks freed,
+what stayed is named);
+kept 200;
 skipped 0
 
 ```text
 why /home/ubuntu/world-4/base/0d/000000000199:
 ```
- kept,
- because its workspace /mnt/b/ws exists or cannot be shown to be gone:
- no entry answers at it,
- and a pass of this tool saw a file system mounted at /data and none is mounted there now,
- so a file system that is not mounted there answers as this does:
- mount it and run again,
+kept,
+because its workspace /mnt/b/ws exists or cannot be shown to be gone:
+no entry answers at it,
+and a pass of this tool saw a file system mounted at /data and none is mounted there now,
+so a file system that is not mounted there answers as this does:
+mount it and run again,
 or delete its line in the state file lean-mount-points if nothing will be mounted there again
 
 ```text
@@ -457,7 +457,7 @@ with the two-hundredth tree's ledger naming `/mnt/b/ws`:
 
 On the workstation,
 each in its own `systemd-run --user --scope --slice=agent-work.slice` with `CPUQuota`,
- `MemoryMax`,
+`MemoryMax`,
 `TasksMax` and `IOWeight`:
 
 - `mise run //package/cargo-shadow/cli:build` (release,
@@ -509,7 +509,7 @@ Not verified:
   for the cost.
 
 Chosen by this round,
- where the brief did not decide,
+where the brief did not decide,
 with the way not taken:
 
 - the fact is one the rule already had (`APassSawItMounted`,
@@ -553,7 +553,7 @@ No machine of this round's prefix stands:
 the listing answered `no VM begins this round's prefix` after the destroy,
 and again before this page's last sentence was written.
 No process,
- unit,
+unit,
 container or guest this round started is left:
 `ps` shows no process of this round's scripts,
 `systemctl --user list-units` shows no unit of it,
