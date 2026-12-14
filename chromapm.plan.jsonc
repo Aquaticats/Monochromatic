@@ -1,4 +1,4 @@
-// toolchain.plan.jsonc: the toolchain plan. People edit this file; mpm-shadow writes toolchain.lock.json from it.
+// chromapm.plan.jsonc: the toolchain plan. People edit this file; chromapm writes chromapm.lock.json from it.
 // Converted from the retired TypeScript plan (package/file-enforcer/core/src/toolchain/plan.tools.data.ts) by the cutover converter in doc/planning/file-enforcer-rust-cutover.md.
 {
   "schemaVersion": 1,
@@ -12,20 +12,6 @@
       "options": {
         "bootstrap": {
           "distribution": "standalone-binary"
-        }
-      }
-    },
-    "mpm": {
-      "request": "pipx:meta-package-manager@latest",
-      "route": "mpm-uvx",
-      "bins": [
-        "mpm",
-        "meta-package-manager"
-      ],
-      "options": {
-        "bootstrap": {
-          "requiresTool": "uv",
-          "distribution": "wheel"
         }
       }
     },
@@ -175,7 +161,7 @@
     // Floating nightly channel, resolved to the dated toolchain string; the pin
     // rides in the MPM rustup package id because that adapter keeps only the id.
     // The bins are the programs the installed toolchain holds; `rustup` itself is the
-    // manager, which the bootstrap installs before the first `mpm-shadow` run, so the
+    // manager, which the bootstrap installs before the first `chromapm` run, so the
     // row does not declare it (issue 6626).
     // `rustfmt` is declared because it is the only component that installs `cargo-fmt` and
     // `rustfmt`, two of the bins below; rustup's `minimal` profile installs neither, and the
@@ -276,7 +262,7 @@
       }
     },
     // The seven repository-published tools install from the GitHub release archive of this repository, the way
-    // `mpm-shadow` does, since 2026-11-07 (owner: "Right after the release"; doc/planning/crates-io-footprint.md): later
+    // `chromapm` does, since 2026-11-07 (owner: "Right after the release"; doc/planning/crates-io-footprint.md): later
     // releases carry `-alpha.N` and skip crates.io, so a `cargo:` request could not see them. `tagPrefix` picks one
     // program's releases out of the repository's many tags; the lock records the SHA-256 of each Linux archive. The ids
     // keep their `cargo:` spelling because `.github/actions/repo-tools-setup/action.yml` and the steps of
@@ -410,35 +396,19 @@
         }
       }
     },
-    // The postinstall links `mpm-shadow` as `mpm` under `.cache/mpm-shadow-bin`, the way `cli-git-native` is linked as
-    // `git`. That directory precedes `.cache/toolchain-bin` on PATH, so `mpm` in the mise environment runs the real mpm
-    // as a child and then deletes the superseded cached copies of the repository's own crates from cargo's registry
-    // (doc/decision/mpm-toolchain-adoption.md, section on pruning the repository's own crates). Linux only: the release
-    // archives are Linux builds.
-    // The bootstrap entry: a fresh clone, a container or a CI runner has no mpm-shadow, so the lock must record the
-    // SHA-256 of one prebuilt archive that `sha256sum --check` can check before it runs
-    // (doc/decision/file-enforcer-rust-rewrite.md, "Bootstrap"); a cargo-binstall row records no artifact. It floats
-    // like every repository-published tool: `@latest` with `tagPrefix` takes the newest non-prerelease release of this
-    // crate out of the repository's many tags, and `mise run toolchain:update` moves the lock.
-    "mpm-shadow": {
+    // Bootstrap chromapm from a checked release archive on a fresh host.
+    // Each lock entry carries a digest for every supported Linux target.
+    "chromapm": {
       "request": "github:Aquaticats/Monochromatic@latest",
       "route": "archive",
       "bins": [
-        "mpm-shadow"
+        "chromapm"
       ],
       "os": [
         "linux"
       ],
       "options": {
-        "tagPrefix": "monochromatic-mpm-shadow-v",
-        "postinstall": {
-          "when": "always",
-          "link": {
-            "sourceBin": "mpm-shadow",
-            "linkName": "mpm",
-            "linkDir": ".cache/mpm-shadow-bin"
-          }
-        }
+        "tagPrefix": "monochromatic-chromapm-v"
       }
     },
     // The repository's file generator and checker (package/file-enforcer/cli). `mise run sync:files`, the
@@ -570,28 +540,28 @@
     },
     "npm:yaml-language-server": {
       "request": "npm:yaml-language-server@latest",
-      "route": "mpm-pnpm",
+      "route": "pnpm",
       "bins": [
         "yaml-language-server"
       ]
     },
     "npm:@actions/languageserver": {
       "request": "npm:@actions/languageserver@latest",
-      "route": "mpm-pnpm",
+      "route": "pnpm",
       "bins": [
         "actions-languageserver"
       ]
     },
     "npm:@ansible/ansible-language-server": {
       "request": "npm:@ansible/ansible-language-server@latest",
-      "route": "mpm-pnpm",
+      "route": "pnpm",
       "bins": [
         "ansible-language-server"
       ]
     },
     "npm:vscode-langservers-extracted": {
       "request": "npm:vscode-langservers-extracted@latest",
-      "route": "mpm-pnpm",
+      "route": "pnpm",
       "bins": [
         "vscode-css-language-server",
         "vscode-eslint-language-server",
@@ -609,21 +579,21 @@
     },
     "npm:bash-language-server": {
       "request": "npm:bash-language-server@latest",
-      "route": "mpm-pnpm",
+      "route": "pnpm",
       "bins": [
         "bash-language-server"
       ]
     },
     "npm:dockerfile-language-server-nodejs": {
       "request": "npm:dockerfile-language-server-nodejs@latest",
-      "route": "mpm-pnpm",
+      "route": "pnpm",
       "bins": [
         "docker-langserver"
       ]
     },
     "npm:@microsoft/compose-language-service": {
       "request": "npm:@microsoft/compose-language-service@latest",
-      "route": "mpm-pnpm",
+      "route": "pnpm",
       "bins": [
         "docker-compose-langserver"
       ]
@@ -683,7 +653,7 @@
     },
     "npm:typescript-language-server": {
       "request": "npm:typescript-language-server@latest",
-      "route": "mpm-pnpm",
+      "route": "pnpm",
       "bins": [
         "typescript-language-server"
       ]
@@ -702,7 +672,7 @@
     },
     "npm:socket": {
       "request": "npm:socket@latest",
-      "route": "mpm-pnpm",
+      "route": "pnpm",
       "bins": [
         "socket",
         "socket-npm",
@@ -713,7 +683,7 @@
     },
     "npm:wrangler": {
       "request": "npm:wrangler@latest",
-      "route": "mpm-pnpm",
+      "route": "pnpm",
       "bins": [
         "cf-wrangler",
         "wrangler",
@@ -722,7 +692,7 @@
     },
     "npm:pagefind": {
       "request": "npm:pagefind@latest",
-      "route": "mpm-pnpm",
+      "route": "pnpm",
       "bins": [
         "pagefind"
       ]
@@ -732,7 +702,7 @@
     // way the build gets pagefind; its own `install` fetches the browser it drives, which no lock row can name.
     "npm:agent-browser": {
       "request": "npm:agent-browser@latest",
-      "route": "mpm-pnpm",
+      "route": "pnpm",
       "bins": [
         "agent-browser"
       ]
@@ -835,7 +805,7 @@
     // this provider) honor `==` pins, unlike the pipx adapter.
     "pipx:slopo": {
       "request": "pipx:slopo@latest",
-      "route": "mpm-uvx",
+      "route": "uv",
       "bins": [
         "slopo"
       ]

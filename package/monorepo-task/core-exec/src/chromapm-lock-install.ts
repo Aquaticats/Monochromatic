@@ -1,14 +1,13 @@
 /**
- Installing the lock's archive into the toolchain root, the way the program's own installer installs it.
+ Installing the lock's `chromapm` archive into the toolchain root, the way `chromapm install` installs it.
 
- The layout is the one the program keeps for an archive-route tool that this repository publishes
- (`archive_staging.rs`, `published_archive.rs`): one folder per version, `<toolchain root>/<store>/<version>/`, holding the
- unpacked archive, a stable entry under the program's name and the era's completion marker written last.
- A `current` link in the store folder names the newest finished version. A copy fetched here is therefore the copy the
- program's `setup` would have put there: there is one place for it, and one rule that removes the older ones ("No older
- repo-maintained tools should ever exist when newer is present"), which this module applies as well. The store folder is
- the one the tree's layout names, so an install in a tree written before the rename stays where the installer of that era
- looks for it. Imports only `node:` modules, so it runs from source on a checkout without `node_modules`.
+ The layout is the one `chromapm` keeps for an archive-route tool that this repository publishes
+ (`archive_staging.rs`, `published_archive.rs`): one folder per version, `<toolchain root>/chromapm/<version>/`, holding the
+ unpacked archive, a stable `chromapm` entry and the completion marker written last.
+ A `current` link in `<toolchain root>/chromapm/` names the newest finished version. A copy fetched here is therefore the copy `chromapm install` would have put there: there is one
+ place for it, and one rule that removes the older ones ("No older repo-maintained tools should ever exist when newer is
+ present"), which this module applies as well. Imports only `node:` modules, so it runs from source on a checkout without
+ `node_modules`.
 
  @module
  */
@@ -31,22 +30,24 @@ import {
   sha256Hex,
   VERSION_TIMEOUT_MS,
   versionOf,
-} from './mpm-shadow-lock-fetch.ts';
+} from './chromapm-lock-fetch.ts';
 import {
   findProgramUnder,
   removeStaleHidden,
   SEARCH_DEPTH,
-} from './mpm-shadow-lock-folder.ts';
-import type { ToolchainLayout, } from './mpm-shadow-lock-layout.ts';
+} from './chromapm-lock-folder.ts';
 import {
   finishLayout,
   publishStaged,
-} from './mpm-shadow-lock-publish.ts';
+} from './chromapm-lock-publish.ts';
 import {
   type ArchiveRow,
   checkVersionName,
+  COMPLETE_MARKER,
+  CHROMAPM_TOOL_ID,
   ChromapmLockError,
-} from './mpm-shadow-lock-read.ts';
+  TOOL_DIRECTORY_NAME,
+} from './chromapm-lock-read.ts';
 
 /**
  File mode of the unpacked program: read, write and execute for the owner, read and execute for others.
@@ -57,14 +58,12 @@ const EXECUTABLE_MODE = 0o755;
 //region Installing
 
 /**
- Installs the lock's archive for this platform into the toolchain root, as the program's own installer would: checks the
+ Installs the lock's `chromapm` archive for this platform into the toolchain root, as `chromapm install` would: checks the
  SHA-256 against the lock, unpacks into a hidden staging folder, requires a program that prints the locked version, writes the
- completion marker last, renames the folder to the version's name, points `current` at the newest finished version, and
- removes the older version folders.
+ completion marker last, renames the folder to the version's name, points `current` at the newest finished version, and removes
+ the older version folders.
 
  @param toolchainRoot - `<data home>/monochromatic-dev/toolchain`
-
- @param layout - The tree's layout, which names the store folder and the stable entry
 
  @param version - The version the lock names
 
@@ -81,20 +80,18 @@ const EXECUTABLE_MODE = 0o755;
 
  @example
  ```ts
- const program = await installLockedArchive({ toolchainRoot, layout: PRIMARY_LAYOUT, version: '0.3.0', row, download, log, },);
+ const program = await installLockedArchive({ toolchainRoot, version: '0.2.1', row, download, log, },);
  ```
  */
 export async function installLockedArchive(
   {
     toolchainRoot,
-    layout,
     version,
     row,
     download,
     log,
   }: {
     readonly toolchainRoot: string;
-    readonly layout: ToolchainLayout;
     readonly version: string;
     readonly row: ArchiveRow;
     readonly download: (url: string,) => Promise<Uint8Array>;
@@ -103,11 +100,11 @@ export async function installLockedArchive(
 ): Promise<string> {
   checkVersionName(version,);
   /**
-   The store folder, and the paths of this task's hidden staging, download and moved-aside copy.
+   The tool folder, and the paths of this task's hidden staging, download and moved-aside copy.
    */
   const toolDirectory = join(
     toolchainRoot,
-    layout.toolDirectoryName,
+    TOOL_DIRECTORY_NAME,
   );
   /**
    The version folder the install ends in.
@@ -151,8 +148,8 @@ export async function installLockedArchive(
   const actual = sha256Hex(bytes,);
   if (actual !== row.sha256) {
     throw new ChromapmLockError(
-      `the archive ${row.url} has SHA-256 ${actual}, but ${layout.lockFileName} records ${row.sha256}; nothing was installed. `
-        + `A changed archive under the same version is refused; run \`${layout.programName} update ${layout.programName}\` to record the new one after checking where it came from.`,
+      `the archive ${row.url} has SHA-256 ${actual}, but chromapm.lock.json records ${row.sha256}; nothing was installed. `
+        + 'A changed archive under the same version is refused; run `chromapm update chromapm` to record the new one after checking where it came from.',
     );
   }
   await mkdir(
@@ -208,7 +205,6 @@ export async function installLockedArchive(
   const unpacked = await findProgramUnder({
     directory: staging,
     depth: SEARCH_DEPTH,
-    programName: layout.programName,
   },);
   if (unpacked === '') {
     await rm(
@@ -218,7 +214,7 @@ export async function installLockedArchive(
         force: true,
       },
     );
-    throw new ChromapmLockError(`the archive ${row.url} holds no file named ${layout.programName}, so nothing was installed`,);
+    throw new ChromapmLockError(`the archive ${row.url} holds no file named ${TOOL_DIRECTORY_NAME}, so nothing was installed`,);
   }
   await chmod(
     unpacked,
@@ -229,7 +225,6 @@ export async function installLockedArchive(
    */
   const answer = await versionOf({
     binary: unpacked,
-    programName: layout.programName,
     timeoutMs: VERSION_TIMEOUT_MS,
   },);
   if ((!answer.usable) || (answer.version !== version)) {
@@ -243,17 +238,17 @@ export async function installLockedArchive(
     throw new ChromapmLockError(
       `the archive ${row.url} unpacked to a program that ${
         answer.usable ? `prints version ${answer.version}` : `does not run (${answer.reason})`
-      }, but ${layout.lockFileName} names ${version}; nothing was installed`,
+      }, but chromapm.lock.json names ${version}; nothing was installed`,
     );
   }
   /**
-   Other toolchain roots can link to `current/<program>` through this store.
+   Other toolchain roots can link to `current/chromapm` through this store.
    Match the Rust installer's `link_stable_programs` before a reader can see the marker.
    A relative target survives the move from staging into the version folder.
    */
   const entry = join(
     staging,
-    layout.programName,
+    TOOL_DIRECTORY_NAME,
   );
   if (unpacked !== entry) {
     try {
@@ -274,28 +269,24 @@ export async function installLockedArchive(
         },
       );
       throw new ChromapmLockError(
-        `cannot create the stable ${layout.programName} entry for ${row.url}: ${String(error,)}. `
+        `cannot create the stable ${TOOL_DIRECTORY_NAME} entry for ${row.url}: ${String(error,)}. `
           + 'No version was published. Check the archive layout and whether this filesystem permits symbolic links.',
         { cause: error, },
       );
     }
   }
-  /**
-   The era's own marker, written last, so a folder without it is never read as a finished install.
-   */
   await writeFile(
     join(
       staging,
-      layout.writeMarker,
+      COMPLETE_MARKER,
     ),
-    `${layout.programName} ${version}\n`,
+    `${CHROMAPM_TOOL_ID} ${version}\n`,
   );
   await publishStaged({
     staging,
     final,
     version,
     aside,
-    layout,
     move: rename,
   },);
   /**
@@ -304,23 +295,20 @@ export async function installLockedArchive(
   const installed = await findProgramUnder({
     directory: final,
     depth: SEARCH_DEPTH,
-    programName: layout.programName,
   },);
   /**
    What the installed program says it is.
    */
   const check = await versionOf({
     binary: installed,
-    programName: layout.programName,
     timeoutMs: VERSION_TIMEOUT_MS,
   },);
   if ((installed === '') || (!check.usable)
     || (check.version !== version)) {
-    throw new ChromapmLockError(`${final} does not hold a ${layout.programName} that prints ${version} after the install; remove it and run the task again`,);
+    throw new ChromapmLockError(`${final} does not hold a chromapm that prints ${version} after the install; remove it and run the task again`,);
   }
   await finishLayout({
     toolDirectory,
-    layout,
     log,
   },);
   return installed;

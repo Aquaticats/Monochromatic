@@ -121,8 +121,6 @@ jniLibs/
 # Runtime outputs, caches, and temporary files
 cache/
 .cache/
-# A mixed installation links this earlier discovery name to chromapm.lock.json for older cleanup programs.
-/toolchain.lock.json
 # What `test:sweep` writes beside the tree it swept: per-arm records, summary and report.
 sweep-report/
 .wrangler/
