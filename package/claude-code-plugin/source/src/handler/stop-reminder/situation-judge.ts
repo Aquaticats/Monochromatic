@@ -200,7 +200,12 @@ const OWNERSHIP_QUESTION = {
 /**
  Work labels accepted for the narrower choice.
  */
-const WORK_LABELS = OWNERSHIP_QUESTION.choices.map(function label(item,) {
+type WorkLabel = (typeof OWNERSHIP_QUESTION.choices)[number]['value'];
+
+/**
+ Label set used by the narrower decoder, derived from the actual wire options.
+ */
+const WORK_LABELS: readonly WorkLabel[] = OWNERSHIP_QUESTION.choices.map(function label(item,) {
   return item.value;
 },) satisfies readonly Situation[];
 
@@ -407,7 +412,7 @@ type SituationVerdict = {
    Optional evidence for choosing between the two work reminders.
    */
   readonly ownership?: {
-    readonly choice: (typeof WORK_LABELS)[number];
+    readonly choice: WorkLabel;
     readonly probability: number;
   };
   /**

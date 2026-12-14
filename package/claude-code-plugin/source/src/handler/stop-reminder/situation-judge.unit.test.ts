@@ -361,6 +361,18 @@ await describe({
           },
         },),
         it({
+          name: 'keeps a valid situation on an explicit refusal of the narrower question',
+          fn: async () => {
+            const primary = { ...OWNERSHIP, name: 'situation', choice: 'work_closed',
+              probabilities: Object.entries(CLOSED,).map(([value, probability,],) => ({ value, probability, }),), };
+            const body = responseBody({ answers: [primary, { name: 'ownership', type: 'refusal', },], },);
+            const verdict = parseSituationResponse(body,);
+
+            expect(verdict.situation,).toBe('work_closed',);
+            expect(verdict.ownership,).toBeUndefined();
+          },
+        },),
+        it({
           name: 'does not use the independent confidence field',
           fn: async () => {
             expect(parseSituationResponse(responseBody(),).probability,).not.toBe(0.4,);
@@ -394,6 +406,10 @@ await describe({
           ['a missing situation answer', responseBody({ answers: [OWNERSHIP,], },),],
           ['an extra answer', responseBody({ answers: [OWNERSHIP, OWNERSHIP, OWNERSHIP,], },),],
           ['an answer for another question', answerBody({ name: 'other', },),],
+          ['a different second answer name', responseBody().replace('"ownership"', '"situation"',),],
+          ['a release as the second choice', responseBody().replace('"choice":"leaves_open_work"', '"choice":"work_closed"',),],
+          ['the wrong labels in the narrower distribution',
+            responseBody().replace('"value":"leaves_open_work","probability":0.81', '"value":"work_closed","probability":0.81',),],
           ['a refusal', answerBody({ type: 'refusal', },),],
           ['a non-choice answer', answerBody({ type: 'predicate', },),],
           ['an unknown chosen label', answerBody({ choice: 'invented', },),],
