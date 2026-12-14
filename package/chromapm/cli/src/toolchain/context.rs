@@ -288,6 +288,15 @@ impl Context<'_> {
         extra_dirs: &[PathBuf],
         the_toolchains_bin: Option<&Path>,
     ) -> Option<PathBuf> {
+        if let Some(directory) = self.scope.system_tools.get(&tool.declaration.id)
+            && tool
+                .declaration
+                .bins
+                .iter()
+                .any(|label| return super::system_packages::primary(tool, label) == name)
+        {
+            return Some(directory.join(name));
+        }
         return find_tool_bin(
             tool,
             name,

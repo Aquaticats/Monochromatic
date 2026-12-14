@@ -108,7 +108,7 @@ pub fn run_status(
     host: &Host,
 ) -> Result<StatusReport, ToolchainError> {
     let (_plan, lock): (Plan, Lock) = load_agreeing(scope)?;
-    let context: Context = Context {
+    let unselected: Context = Context {
         scope,
         env,
         runner,
@@ -127,6 +127,11 @@ pub fn run_status(
     // ```ts
     // const observations = observeAll(context, lock.tools);  // throws the deadline failure
     // ```
+    let selected = super::system_packages::for_install_or_list(&unselected);
+    let context = Context {
+        scope: &selected,
+        ..unselected
+    };
     let mut observations = observe_all(&context, &lock.tools)?;
     // What:
     // the same observations, with each `rustup-toolchain` row that is otherwise at its version asked

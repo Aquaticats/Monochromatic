@@ -50,6 +50,11 @@ pub struct ProcessRunner;
 
 /// Implements `Runner` for `ProcessRunner`.
 impl Runner for ProcessRunner {
+    #[cfg(target_os = "linux")]
+    fn system_root(&self) -> Option<&std::path::Path> {
+        return Some(std::path::Path::new("/"));
+    }
+
     /// What:
     /// Starts the program with captured output,
     /// says one line on standard error when the wait for its answer passes `A_WAIT_LONGER_THAN_ORDINARY`,

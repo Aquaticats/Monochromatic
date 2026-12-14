@@ -378,6 +378,8 @@ impl ScopeKind {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Scope {
+    /// Tool IDs whose complete set of commands is supplied by the system in this pass.
+    pub(super) system_tools: BTreeMap<String, PathBuf>,
     /// Which scope this is.
     pub kind: ScopeKind,
     /// The worktree root (repository scope) or the config directory (global scope):
@@ -542,6 +544,7 @@ pub fn repo_scope(
         .join("toolchain")
         .join(LOCK_FILE_NAME);
     return Ok(Scope {
+        system_tools: BTreeMap::new(),
         kind: ScopeKind::Repo,
         root: root.to_path_buf(),
         other_scope_lock: Some(other_scope_lock),
@@ -588,6 +591,7 @@ pub fn global_scope(env: &EnvMap) -> Result<Scope, ToolchainError> {
         .join("toolchain");
     let state_dir: PathBuf = tool_state_dir(env, &home);
     return Ok(Scope {
+        system_tools: BTreeMap::new(),
         kind: ScopeKind::Global,
         root: config_dir.clone(),
         // What: nothing to read back.

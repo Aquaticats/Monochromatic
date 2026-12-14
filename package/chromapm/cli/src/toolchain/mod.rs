@@ -343,6 +343,9 @@ pub mod verify_archive;
 #[cfg(test)]
 mod fixtures;
 
+/// Read the installed packages only while choosing sources for install and list.
+mod system_packages;
+
 /// Checks of installed package selection on a private host.
 #[cfg(all(test, target_os = "linux"))]
 mod system_packages_tests;

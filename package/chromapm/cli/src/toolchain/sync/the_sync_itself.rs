@@ -321,9 +321,14 @@ fn settle_the_newest_only_rule(
 /// export function syncTools(ctx: Context, only?: string[]): SyncReport
 /// ```
 pub fn sync_tools(
-    ctx: &Context,
+    supplied: &Context,
     only: Option<&[String]>,
 ) -> SyncReport {
+    let selected = super::super::system_packages::for_install_or_list(supplied);
+    let ctx = &Context {
+        scope: &selected,
+        ..*supplied
+    };
     let mut report: SyncReport = SyncReport::default();
     let mut entries: Vec<&LockedTool> = Vec::new();
     for tool in sync_order(ctx.tools) {
