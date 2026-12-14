@@ -1966,12 +1966,8 @@ fn the_other_store_s_previous_generation_pair_stays() {
         &machine_wide_path_text,
         &machine_wide_service_text,
     );
-    let output = fixture.run_with_programs(&[
-        "setup",
-        "--no-enable",
-        "--unit-directory",
-        &units.display().to_string(),
-    ]);
+    let output =
+        fixture.run_with_programs(&["setup", "--unit-directory", &units.display().to_string()]);
     assert_eq!(
         output.status.code(),
         Some(0),
@@ -1989,10 +1985,72 @@ fn the_other_store_s_previous_generation_pair_stays() {
         machine_wide_service_text,
         "the other store's service unit is there, byte for byte"
     );
+    let asked: String = fs::read_to_string(&log).expect("read what the stand-in was asked");
+    assert_eq!(
+        asked,
+        "--user --no-ask-password enable --no-reload chromapm-prune-repo.path\n\
+         --user --no-ask-password start chromapm-prune-repo.path\n",
+        "the checkout's install asks for its own path unit and never for the other store's: {asked}"
+    );
     let said: String = text(&output.stdout);
     assert!(
         !said.contains("mpm-shadow-prune-global"),
         "the report says nothing about the other store's pair, and removed nothing there: {said}"
+    );
+}
+
+/// What:
+/// The control that a pair an earlier release wrote with no enable link leaves no watch for this command to stop.
+/// Why:
+/// The stop is asked for a name whose enable link this install removed,
+/// which is the proof that a manager had that unit;
+/// an account that wrote an earlier release's pair with `--no-enable` has the files and no such link,
+/// so a stop there would be an ask about a unit nothing here can claim, and the manager would answer one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(units + '/mpm-shadow-prune.path', earlierPathText); writeFileSync(units + '/mpm-shadow-prune.service', earlierServiceText)
+/// install('repo'); expect(readFileSync(log, 'utf8')).toBe('--user --no-ask-password enable --no-reload chromapm-prune-repo.path\n--user --no-ask-password start chromapm-prune-repo.path\n')
+/// ```
+#[test]
+fn a_pair_with_no_enable_link_leaves_no_watch_to_stop() {
+    let fixture = Fixture::new();
+    fixture.plant_the_exposure_link();
+    let units = fixture
+        .directory
+        .path()
+        .join("units-a-pair-with-no-enable-link");
+    fs::create_dir_all(&units).expect("make the unit folder");
+    fs::write(
+        units.join(THE_EARLIER_PATH_UNIT),
+        the_earlier_path_unit_text(&fixture.marker()),
+    )
+    .expect("plant the path unit an earlier release wrote");
+    fs::write(
+        units.join(THE_EARLIER_SERVICE_UNIT),
+        the_earlier_service_unit_text(&fixture.repo_scope()),
+    )
+    .expect("plant the service an earlier release wrote");
+    let log = fixture.write_stand_in_systemctl(0, "the stand-in agreed");
+    let output =
+        fixture.run_with_programs(&["setup", "--unit-directory", &units.display().to_string()]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the command ends 0 with a pair it removed and no link beside it: {}",
+        text(&output.stderr)
+    );
+    assert!(
+        !units.join(THE_EARLIER_PATH_UNIT).exists(),
+        "the pair itself still goes: {}",
+        text(&stdout_and_stderr(&output))
+    );
+    let asked: String = fs::read_to_string(&log).expect("read what the stand-in was asked");
+    assert_eq!(
+        asked,
+        "--user --no-ask-password enable --no-reload chromapm-prune-repo.path\n\
+         --user --no-ask-password start chromapm-prune-repo.path\n",
+        "the command enabled this store's path unit and asked the manager for nothing else: {asked}"
     );
 }
 
@@ -2142,7 +2200,7 @@ fn a_working_executable_at_the_earlier_path_units_name_stays() {
 /// The control that a line a person added to the later generation's service keeps its whole pair where it is.
 /// Why:
 /// The pair named for a store is judged the same way as the earlier unsuffixed one,
-/// so a file a person edited is theirs and takes its pair's other file and its enable link with it;
+/// so a file a person edited is theirs and takes its pair's other file with it;
 /// a judgement that removed the path unit because its own text matched would leave the person's edit as half a unit.
 ///
 /// In TS you'd write (pseudocode):
@@ -2206,7 +2264,7 @@ fn a_line_a_person_added_to_the_previous_generation_suffixed_pair_keeps_it() {
 /// so a command that only unlinked them would leave three path units watching one store's marker and a pass running
 /// twice per install.
 /// The exact sequence is read from the stand-in's log,
-/// because the two enable calls and the two stops are the whole of what a manager sees.
+/// because the enable, the start and the two stops are the whole of what a manager sees.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
