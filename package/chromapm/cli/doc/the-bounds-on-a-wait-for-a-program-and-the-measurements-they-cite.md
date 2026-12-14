@@ -891,8 +891,8 @@ with no dependency outside the standard library:
 
 ```sh
 mkdir --parents "${HOME}/temp/agent/the-bounds-on-a-wait"
-rustc -O -o "${HOME}/temp/agent/the-bounds-on-a-wait/the_measurements" \
-  package/mpm-shadow/cli/doc/the-measurement-harness-of-the-bounds-on-a-wait.rs
+rustc --edition=2024 -O -o "${HOME}/temp/agent/the-bounds-on-a-wait/the_measurements" \
+  package/chromapm/cli/doc/the-measurement-harness-of-the-bounds-on-a-wait.rs
 "${HOME}/temp/agent/the-bounds-on-a-wait/the_measurements" end-of-a-killed-program 600
 "${HOME}/temp/agent/the-bounds-on-a-wait/the_measurements" sleep-overshoot 200
 "${HOME}/temp/agent/the-bounds-on-a-wait/the_measurements" cost-of-an-ask 2000
