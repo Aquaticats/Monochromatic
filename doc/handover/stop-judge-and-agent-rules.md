@@ -1,6 +1,6 @@
 # Shared stop judge and agent writing rules
 
-## Working state at 2026-12-14T08:19:18-05:00
+## Working state at 2026-12-14T08:26:10-05:00
 
 Codex is handling the owner's request to test additional questions in the shared stop hook,
 revise the owner evidence and length rules in `AGENTS.md`,
@@ -18,7 +18,7 @@ rejection or requested edits for this revision of the handover.
 - [x] Reproduce Markdown indentation behavior
 - [ ] Fix top-level prose indentation and test structural Markdown
 - [ ] Normalize AGENTS.md with the revised fixer and regenerate copies
-- [ ] Validate the extra Jev questions on fresh replies
+- [x] Validate the extra Jev questions on fresh replies
 - [ ] Record the stop policy choice and check the deployed command
 
 ## Rule changes and current uncertainty
@@ -62,7 +62,9 @@ More files may change when formatted.”
 The owner also chose “Fix existing and new indentation (Recommended).
 Normalize AGENTS.md and regenerate its copies.
 Leave unrelated documents alone unless formatted.”
-Codex is adding Rust tests and changing the whitespace fix in `package/linter/monochromatic-lint`.
+Codex added regression tests in `225b0badc0`.
+The baseline nextest invocation is compiling the Rust dependencies.
+Codex is changing the whitespace fix in `package/linter/monochromatic-lint`.
 Protect lists,
 quotes,
 literal text and embedded documents.
@@ -79,7 +81,10 @@ On 120 new replies both got 117 right twice.
 Neither forced a needless pass in those runs.
 The guard in that candidate uses extra agreement only on a low-confidence release.
 
-Codex still needs to check whether agreement can safely distinguish an apparent wait inside quoted text.
+On another 32 replies contrasting real and quoted waits,
+the control got 29 and 30 right and the candidate got 30 and 31 right.
+The gain equals the control's variation.
+Codex is checking whether a more specific question about quoted job status helps.
 The compared cases are synthetic.
 No stored conversation was submitted.
 Keep the one-second allowance,
