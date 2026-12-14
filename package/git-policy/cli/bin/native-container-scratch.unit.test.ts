@@ -44,7 +44,7 @@ await describe({
             expect(second.path,).not.toBe(first.path,);
             await writeFile(join(second.path, 'Containerfile',), 'FROM scratch',);
           }
-          expect((await readdir(request.base,)).sort(),).toEqual([
+          expect((await readdir(request.base,)).toSorted(),).toEqual([
             'keep.log',
             basename(first.path,),
           ],);

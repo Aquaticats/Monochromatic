@@ -13,7 +13,7 @@ import { join, } from 'node:path';
  An empty `git-policy` directory below it made Cargo treat 192 vanished test paths as possible unmounted workspaces.
  Each check owns only its uniquely named child of this directory.
  */
-export const nativeScratchBase = join(
+export const nativeScratchBase: string = join(
   import.meta.dirname,
   '..',
   'node_modules',
@@ -23,7 +23,10 @@ export const nativeScratchBase = join(
 /**
  Open one disposable build context directly under the shared scratch directory.
 
- @param $ - Context name prefix and optional scratch directory for a fixture
+ @param prefix - First part of the run's private directory name
+
+ @param base - Shared scratch folder, overridden by the isolated fixture
+
  @returns A fresh directory for `await using`
 
  @example
@@ -38,6 +41,12 @@ export async function createNativeContext({
   readonly prefix: string;
   readonly base?: string;
 },): Promise<DisposableTempDir> {
-  await mkdir(base, { recursive: true, });
-  return await mkdtempDisposable(join(base, prefix,),);
+  await mkdir(
+    base,
+    { recursive: true, },
+  );
+  return await mkdtempDisposable(join(
+    base,
+    prefix,
+  ),);
 }
