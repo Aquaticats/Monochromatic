@@ -5019,3 +5019,73 @@ fn two_locks_that_spell_one_rustup_toolchain_two_ways_name_the_same_toolchain() 
 }
 
 //endregion
+
+/// The first uninstall gives another checkout time to publish a lock.
+/// The second package needs a fresh decision even though both were listed together.
+#[test]
+fn each_uninstall_sees_a_lock_changed_by_the_previous_uninstall() {
+    let rig = Rig::new();
+    rig.install_binary("pnpm", "pnpm");
+    let entries = ["first", "wrangler"].map(|name| {
+        return an_entry(
+            &rig,
+            &format!("npm:{name}"),
+            Route::Pnpm,
+            Manager::Pnpm,
+            name,
+            "1.2.3",
+            &[name],
+        );
+    });
+    plant_a_record(&rig, &entries);
+    let checkout = with_another_worktree(&rig, &a_lock_naming_a_pnpm_package("unrelated"));
+    rig.runner.answer(
+        "pnpm list --global",
+        r#"[{"dependencies":{"first":{"version":"1.2.3"},"wrangler":{"version":"1.2.3"}}}]"#,
+        0,
+    );
+    rig.runner.answer_after(
+        "pnpm remove --global first",
+        "pnpm list --global",
+        &a_pnpm_listing("wrangler", "1.2.3"),
+        0,
+    );
+    rig.runner.on(
+        "pnpm remove --global first",
+        Box::new(move |_| {
+            fs::write(
+                checkout.join("chromapm.lock.json"),
+                a_lock_naming_a_pnpm_package("wrangler"),
+            )
+            .expect("the other checkout now uses wrangler");
+        }),
+    );
+
+    let host = Host::current();
+    let result = retire_with(
+        &without_a_lock(&rig, &host),
+        false,
+        Some(an_install_run_nobody_failed()),
+        &[],
+    )
+    .expect("read the records");
+    let calls = questions_asked(&rig);
+    assert!(
+        calls
+            .iter()
+            .any(|line| return line.starts_with("pnpm remove --global first")),
+        "{calls:?}"
+    );
+    assert!(
+        !calls
+            .iter()
+            .any(|line| return line.starts_with("pnpm remove --global wrangler")),
+        "{calls:?}"
+    );
+    assert!(result.failed.is_empty(), "{result:?}");
+    assert_eq!(result.removed.len(), 1, "{result:?}");
+    assert!(result.left.iter().any(|line| return line.contains("still names it") && line.contains("another-worktree")), "{result:?}");
+    let kept = installs_on_disk(&rig);
+    assert_eq!(kept.len(), 1);
+    assert!(kept.contains_key("npm:wrangler"));
+}
