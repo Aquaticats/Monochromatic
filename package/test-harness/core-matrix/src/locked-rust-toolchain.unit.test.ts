@@ -156,6 +156,11 @@ await describe({
         it({
           name: 'reports no lock above the directory, naming both file names',
           fn: async () => {
+            /**
+             A directory whose every ancestor holds no lock: the scratch root lives in the user cache directory, outside
+             every checkout (`@monochromatic-dev/test-harness-core/ts/scratch-root.ts`), so only a host that keeps a lock
+             file above that cache directory fails this case.
+             */
             await using directory = await createScratchDirectory();
             /**
              The refusal a directory holding neither name answers with.
