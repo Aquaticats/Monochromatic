@@ -1,5 +1,5 @@
 /**
- What `mise run toolchain:timer:install` leaves behind when one of its systemd commands fails: the units are written and
+ What `mise run chromapm:timer:install` leaves behind when one of its systemd commands fails: the units are written and
  the timer is not enabled, and the install has to say so and name the one command that finishes the job.
 
  The defect these controls hold: the units are rendered and written before the verification, the reload and the enable, so

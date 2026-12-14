@@ -122,11 +122,11 @@ const STOP_POLL: Duration = Duration::from_millis(10);
 /// and the control beside them,
 /// `sleep 30`,
 /// at 1.2606 ms.
-/// The second is the sibling `mpm-shadow`'s,
+/// The second is the sibling `chromapm`'s,
 /// taken on 2026-12-01 for the program that crate really stops:
 /// 2,226 stops of an installed Node program took 0.2768 ms at the median and 26.1044 ms at the slowest,
 /// one of them inside an uninterruptible wait the kernel answered in 17.5065 ms
-/// (`package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`).
+/// (`package/chromapm/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`).
 /// So the slowest stop measured of any program on this machine is 26.1044 ms,
 /// and 300 ms is 454 times the slowest stop of this crate's own tools and 11.5 times that figure.
 /// The margin is for a machine slower than the one these were taken on and for a stop the kernel holds longer than

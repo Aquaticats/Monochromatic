@@ -245,7 +245,7 @@ fn the_line_is_due_only_where_the_program_is_not_the_install() {
             .join(".cache/toolchain-launchers/monochromatic-git-policy-cli.launch")
             .as_path(),
         format!(
-            "{{\"toolId\":\"cargo:monochromatic-git-policy-cli\",\"lockFile\":\"{}/toolchain.lock.json\",\"real\":\"{}\",\"scope\":\"repo\"}}",
+            "{{\"toolId\":\"cargo:monochromatic-git-policy-cli\",\"lockFile\":\"{}/chromapm.lock.json\",\"real\":\"{}\",\"scope\":\"repo\"}}",
             checkout.display(),
             current.display()
         )

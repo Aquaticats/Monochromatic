@@ -39,7 +39,7 @@
 //!
 //! This module is one of four byte-identical copies,
 //! one per shadow crate (`cargo-shadow`,
-//! `mpm-shadow`,
+//! `chromapm`,
 //! `pnpm-shadow`,
 //! `search-shadow`),
 //! because the four crates share no dependency and a crates.io footprint that stays small is the owner's decision

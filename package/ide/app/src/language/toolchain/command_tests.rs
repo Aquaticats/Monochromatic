@@ -18,9 +18,9 @@ use std::{
 };
 
 /// The program the lookup would run:
-///  the worktree's own `mpm-shadow` link,
+///  the worktree's own `chromapm` link,
 /// absolute.
-const PROGRAM: &str = "/home/someone/Monochromatic/.cache/toolchain-bin/mpm-shadow";
+const PROGRAM: &str = "/home/someone/Monochromatic/.cache/toolchain-bin/chromapm";
 
 /// The arguments of the lookup after the program name.
 const BIN: [&str; 2] = ["bin", "--json"];
@@ -143,7 +143,7 @@ fn the_lookup_runs_in_the_servers_sandbox_without_network_and_with_a_cleared_env
     assert_eq!(
         args[after + 1..],
         [PROGRAM, BIN[0], BIN[1]].map(str::to_string),
-        "the sandbox runs the worktree's mpm-shadow by its explicit path, then the two lookup arguments"
+        "the sandbox runs the worktree's chromapm by its explicit path, then the two lookup arguments"
     );
 }
 

@@ -9,9 +9,9 @@
 //!  the owner's answer of 2026-11-30 in
 //!  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`),
 //!  and it can say that only by comparing itself with the file the account's install runs.
-//!  `mpm-shadow` writes one record beside every launcher it installs,
+//!  `chromapm` writes one record beside every launcher it installs,
 //!  and the record's `real` field names the binary the toolchain's `current` link points at
-//!  (`package/mpm-shadow/cli/src/toolchain/launcher.rs`,
+//!  (`package/chromapm/cli/src/toolchain/launcher.rs`,
 //!  `LaunchRecord::real` and `render_record`).
 //!  The toolchain's daily update owns that install and that link,
 //!  the owner's answer of 2026-11-28
@@ -39,7 +39,7 @@
 
 /// What:
 ///  The folder a checkout keeps the toolchain's launchers and their records in,
-///  relative to the checkout's root (`package/mpm-shadow/cli/src/toolchain/launcher.rs`,
+///  relative to the checkout's root (`package/chromapm/cli/src/toolchain/launcher.rs`,
 ///  which writes a record beside the launcher it installs).
 ///       `&str` is borrowed text compiled into the program;
 ///       the sibling `String` would own a copy nothing needs.
@@ -56,7 +56,7 @@ const LAUNCHERS: &str = ".cache/toolchain-launchers";
 /// What:
 ///  The key of a launcher record that names the binary the install runs.
 /// Why:
-///   It is the field `mpm-shadow` writes the `current` link's target into,
+///   It is the field `chromapm` writes the `current` link's target into,
 ///  and the one field this module needs.
 ///
 /// In TS you'd write (pseudocode):
@@ -138,7 +138,7 @@ pub(crate) fn install_the_record_names(git_dir: &std::path::Path) -> Option<std:
     }
     // What: The record as JSON, and the text of its `real` field.
     // Why:  The field is the only part of the record this module reads,
-    //       and `serde_json` is what wrote it (`package/mpm-shadow/cli/src/toolchain/launcher.rs`).
+    //       and `serde_json` is what wrote it (`package/chromapm/cli/src/toolchain/launcher.rs`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -160,7 +160,7 @@ pub(crate) fn install_the_record_names(git_dir: &std::path::Path) -> Option<std:
 ///  The record of this tool inside a checkout's launcher folder.
 /// Why:
 ///  The name is the tool's crate name and the record's suffix,
-///  which is how `mpm-shadow` names the file beside the launcher it writes.
+///  which is how `chromapm` names the file beside the launcher it writes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

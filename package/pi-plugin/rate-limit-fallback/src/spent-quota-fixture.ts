@@ -21,7 +21,7 @@ export const SPENT_QUOTA_STATUS = 402;
  `error` field is a JSON string (`openai` `core/error.mjs`, `makeMessage`), the shape the recorded
  size refusal and the recorded server error carry as well.
 
- Both runs end on it: `${HOME}/temp/agent/pi-runs/mpm-shadow-cli-two-more-source-files-come-under-the-linters-line-bound-each-split-by-what-its-parts-do-1`
+ Both runs end on it: `${HOME}/temp/agent/pi-runs/chromapm-cli-two-more-source-files-come-under-the-linters-line-bound-each-split-by-what-its-parts-do-1`
  and
  `${HOME}/temp/agent/pi-runs/git-policy-cli-a-rented-machines-preparation-builds-openssh-and-the-machine-still-answers-ssh-after-it-1`.
  */

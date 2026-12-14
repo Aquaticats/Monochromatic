@@ -8,7 +8,7 @@ import {
  
  Twelve entries: one internal testing seam plus one per declared `bin`
  (task-command, task-append, task-depends, task-oxlint, task-pnpm,
- task-tsc, task-playwright-image, task-mpm-shadow, task-daily-update,
+ task-tsc, task-playwright-image, task-chromapm, task-daily-update,
  task-daily-update-status, task-daily-update-timer-install). The testing seam
  and eleven command-line entries land under
  `dist/final/node/` as `.mjs`; command-line shebangs remain preserved.
@@ -28,11 +28,12 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/pnpm-filter.ts',
     './src/tsc-filter.ts',
     './src/playwright-image.ts',
-    './src/mpm-shadow.ts',
+    './src/chromapm.ts',
     './src/daily-update.ts',
     './src/daily-update-status.ts',
     './src/daily-update-timer-install.ts',
     './src/testing.ts',
+    './src/testing-chromapm.ts',
   ],
 },);
 

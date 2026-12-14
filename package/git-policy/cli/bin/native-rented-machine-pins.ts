@@ -3,7 +3,7 @@
 
  A rented machine compiles this crate for a round, so it has to carry the compiler and the test runner this repository
  pins rather than whatever its distribution ships: the round's `check`, `clippy` and tests must mean the same thing on
- the machine as they mean here. Every release is a row of `toolchain.lock.json` (`tools.rust`,
+ the machine as they mean here. Every release is a row of `chromapm.lock.json` (`tools.rust`,
  `tools.cargo:cargo-nextest` and `tools.pnpm`), and mise hands this host exactly those, so the lock is read here and
  no version is typed into a script (`AGENTS.md` rule `OLR`: a version someone else owns is read from its owner).
 
@@ -29,7 +29,7 @@ export const TOOLCHAIN_LOCK_PATH: string = resolve(
   '..',
   '..',
   '..',
-  'toolchain.lock.json',
+  'chromapm.lock.json',
 );
 
 /**
@@ -67,17 +67,17 @@ export type RentedMachinePins = {
 };
 
 /**
- The row of `toolchain.lock.json` that names `cargo-nextest`.
+ The row of `chromapm.lock.json` that names `cargo-nextest`.
  */
 const NEXTEST_ROW = 'cargo:cargo-nextest';
 
 /**
- The row of `toolchain.lock.json` that names `pnpm`.
+ The row of `chromapm.lock.json` that names `pnpm`.
  */
 const PNPM_ROW = 'pnpm';
 
 /**
- The row of `toolchain.lock.json` that names Node.
+ The row of `chromapm.lock.json` that names Node.
  */
 const NODE_ROW = 'node';
 
@@ -269,7 +269,7 @@ function lockOf({
 }
 
 /**
- The Rust toolchain and the `cargo-nextest` release this repository pins, as `toolchain.lock.json` names them.
+ The Rust toolchain and the `cargo-nextest` release this repository pins, as `chromapm.lock.json` names them.
 
  @param lockPath - the lock to read, which a control names to read its own fixture
 

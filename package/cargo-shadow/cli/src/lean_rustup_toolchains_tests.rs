@@ -48,7 +48,7 @@ use crate::test_scratch::scratch;
 /// The grace period of these tests.
 const GRACE: i64 = 5 * DAY;
 
-/// The nightly a checkout's `toolchain.lock.json` names.
+/// The nightly a checkout's `chromapm.lock.json` names.
 const LOCKED: &str = "nightly-2026-11-71";
 
 /// The nightly an environment record names.
@@ -288,7 +288,7 @@ fn a_refused_uninstall_says_the_route_was_refused_and_never_that_the_toolchain_w
 #[test]
 fn only_dated_nightlies_are_candidates() {
     // What: every name of this crate's copy of the list of names lean retires and names it leaves alone.
-    // Why: `package/mpm-shadow/cli` refuses to uninstall a name this function accepts and removes every other
+    // Why: `package/chromapm/cli` refuses to uninstall a name this function accepts and removes every other
     //  rustup toolchain with its row, so the two commands have to answer the same way about every name here.
     //  A copy of this file sits beside that crate's predicate, and a control there reads both copies and fails
     //  when either changes alone.
@@ -468,7 +468,7 @@ fn a_nightly_a_checkouts_lock_pins_is_kept() {
     let checkout: PathBuf = root.path().join("checkout");
     fs::create_dir_all(&checkout).expect("checkout");
     fs::write(
-        checkout.join("toolchain.lock.json"),
+        checkout.join("chromapm.lock.json"),
         "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-01\"}}}",
     )
     .expect("lock");
@@ -494,7 +494,7 @@ fn a_nightly_only_a_checkouts_environment_file_names_is_kept_and_so_are_rustups_
     let checkout: PathBuf = root.path().join("checkout");
     fs::create_dir_all(checkout.join(".cache")).expect("cache");
     fs::write(
-        checkout.join(".cache").join("toolchain.env.json"),
+        checkout.join(".cache").join("chromapm.env.json"),
         "{\"RUSTUP_TOOLCHAIN\":\"nightly-2026-10-31\"}",
     )
     .expect("environment file");
@@ -1098,7 +1098,7 @@ fn an_override_whose_directory_name_holds_an_equals_sign_pins_its_nightly() {
 
 /// Medium 2 of the alpha.23 read:
 /// every pin file was read under one bound of 64 KiB,
-/// and this repository's own `toolchain.lock.json` is 65,049 bytes at the release,
+/// and this repository's own `chromapm.lock.json` is 65,049 bytes at the release,
 /// so the first tool entry added to it would put every dated nightly in the kept set for good and say so in one line a pass.
 /// The bound is now sized from the four kinds of pin file the pass reads:
 /// a lock is 65,049 bytes for 67 tools and grows with the tools,
@@ -1129,7 +1129,7 @@ fn a_lock_between_the_old_bound_and_the_new_one_is_read_and_one_past_the_new_one
     };
     let checkout: PathBuf = root.path().join("checkout");
     fs::create_dir_all(&checkout).expect("the checkout");
-    let lock: PathBuf = checkout.join("toolchain.lock.json");
+    let lock: PathBuf = checkout.join("chromapm.lock.json");
     let settings: PathBuf = root.path().join("no-settings.toml");
     // What: 65,049 bytes is the size this repository's own lock had at the release commit, 65,537 is the smallest lock the old
     // bound refused, and 1,048,576 is the bound the record kind has now.
@@ -1206,19 +1206,19 @@ fn a_workspace_a_ledger_names_pins_through_its_lock_and_its_environment_record()
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     // What: two workspaces no `git worktree add` registered, each known to the pass only through the ledger of its keyed folder:
-    // the first pins its nightly in `toolchain.lock.json`, the second in `.cache/toolchain.env.json`.
+    // the first pins its nightly in `chromapm.lock.json`, the second in `.cache/chromapm.env.json`.
     // Why: those two are the pins of an unregistered clone of this repository, and the pass read only the two `rust-toolchain` names
     // for a workspace a ledger names, so the clone's nightly was retired and its tree removed while the line said the workspace
     // exists (High 2 of the second-pass read of `0.1.5-alpha.24`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const locked = join(root, 'clone-lock'); writeFileSync(join(locked, 'toolchain.lock.json'), JSON.stringify({ tools: { rust: { version: LOCKED } } }));
+    // const locked = join(root, 'clone-lock'); writeFileSync(join(locked, 'chromapm.lock.json'), JSON.stringify({ tools: { rust: { version: LOCKED } } }));
     // ```
     let locked: PathBuf = root.path().join("clone-lock");
     fs::create_dir_all(&locked).expect("the clone");
     fs::write(
-        locked.join("toolchain.lock.json"),
+        locked.join("chromapm.lock.json"),
         format!("{{\"tools\":{{\"rust\":{{\"version\":\"{LOCKED}\"}}}}}}"),
     )
     .expect("the lock");
@@ -1226,7 +1226,7 @@ fn a_workspace_a_ledger_names_pins_through_its_lock_and_its_environment_record()
     let recorded: PathBuf = root.path().join("clone-env");
     fs::create_dir_all(recorded.join(".cache")).expect("the clone");
     fs::write(
-        recorded.join(".cache").join("toolchain.env.json"),
+        recorded.join(".cache").join("chromapm.env.json"),
         format!("{{\"RUSTUP_TOOLCHAIN\":\"{FROM_ENVIRONMENT}\"}}"),
     )
     .expect("the environment record");
@@ -1239,10 +1239,10 @@ fn a_workspace_a_ledger_names_pins_through_its_lock_and_its_environment_record()
     );
     assert!(pins.names.contains(LOCKED), "{:?}", pins.names);
     assert!(pins.names.contains(FROM_ENVIRONMENT), "{:?}", pins.names);
-    assert_eq!(pins.named_by(LOCKED), vec![locked.join("toolchain.lock.json")]);
+    assert_eq!(pins.named_by(LOCKED), vec![locked.join("chromapm.lock.json")]);
     assert_eq!(
         pins.named_by(FROM_ENVIRONMENT),
-        vec![recorded.join(".cache").join("toolchain.env.json")]
+        vec![recorded.join(".cache").join("chromapm.env.json")]
     );
     // The control: the same shape with a `rust-toolchain.toml`, which the release read too.
     let named: PathBuf = root.path().join("clone-toml");
@@ -1416,14 +1416,14 @@ const ELSEWHERE_THAN_THE_TREE: &str = "nightly-2026-11-78";
 /// a copy of this repository that no `git worktree add` registered is built through this Cargo home,
 /// and this repository has no `Cargo.toml` at its root,
 /// so the ledger of a build inside a copy names `<copy>/package/<category>/<name>`
-/// while the copy's `toolchain.lock.json` and `.cache/toolchain.env.json` sit at `<copy>`,
+/// while the copy's `chromapm.lock.json` and `.cache/chromapm.env.json` sit at `<copy>`,
 /// which is a folder above the ledger's workspace.
 /// The pass read the four pin files at that workspace and only the two `rust-toolchain` names above it,
 /// so the copy's nightly looked unpinned,
 /// the toolchains pass asked for it to be uninstalled,
 /// and the trees pass removed its trees on a line that said the workspace exists.
 /// This repository's tooling sets `RUSTUP_TOOLCHAIN` from the lock
-/// (`tools.rust.env` in `toolchain.lock.json`,
+/// (`tools.rust.env` in `chromapm.lock.json`,
 /// `src/lean_keyed_folder.rs` where the shim reads it),
 /// so the pin a copy's build actually took is the lock's.
 /// The controls are the four shapes the read built:
@@ -1438,7 +1438,7 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let settings: PathBuf = root.path().join("no-settings.toml");
-    // What: `copy` is this repository's layout: a root with a `.git` and a `toolchain.lock.json`, and a package folder two levels
+    // What: `copy` is this repository's layout: a root with a `.git` and a `chromapm.lock.json`, and a package folder two levels
     // below it whose ledger is the only record of the build.
     // Why: the shape is the finding, and the `.git` is what bounds the walk in the fix.
     //
@@ -1455,7 +1455,7 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
     fs::write(package.join("Cargo.toml"), "").expect("the package's manifest");
     fs::create_dir_all(copy.join(".git")).expect("the copy's .git");
     fs::write(
-        copy.join("toolchain.lock.json"),
+        copy.join("chromapm.lock.json"),
         format!("{{\"tools\":{{\"rust\":{{\"version\":\"{LOCKED_ABOVE_THE_LEDGER}\"}}}}}}"),
     )
     .expect("the copy's lock");
@@ -1475,7 +1475,7 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
     );
     assert_eq!(
         pins.named_by(LOCKED_ABOVE_THE_LEDGER),
-        vec![copy.join("toolchain.lock.json")],
+        vec![copy.join("chromapm.lock.json")],
         "the line names the lock above the ledger's workspace"
     );
     assert!(
@@ -1489,12 +1489,12 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
         .is_empty(),
         "a nightly the copy's own lock names is not retired"
     );
-    // What: the second copy pins its nightly in `.cache/toolchain.env.json` above its ledger's workspace.
+    // What: the second copy pins its nightly in `.cache/chromapm.env.json` above its ledger's workspace.
     // Why: the environment record is the other pin such a copy has, and the read has to reach it the same way.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const recorded = join(root, 'copy-env'); mkdirSync(join(recorded, 'package', 'cat', 'name'), { recursive: true }); mkdirSync(join(recorded, '.cache')); writeFileSync(join(recorded, '.cache', 'toolchain.env.json'), JSON.stringify({ RUSTUP_TOOLCHAIN: RECORDED }));
+    // const recorded = join(root, 'copy-env'); mkdirSync(join(recorded, 'package', 'cat', 'name'), { recursive: true }); mkdirSync(join(recorded, '.cache')); writeFileSync(join(recorded, '.cache', 'chromapm.env.json'), JSON.stringify({ RUSTUP_TOOLCHAIN: RECORDED }));
     // ```
     let recorded: PathBuf = root.path().join("copy-env");
     let recorded_package: PathBuf = recorded.join("package").join("cat").join("name");
@@ -1503,7 +1503,7 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
     fs::create_dir_all(recorded.join(".git")).expect("the second copy's .git");
     fs::create_dir_all(recorded.join(".cache")).expect("the second copy's cache folder");
     fs::write(
-        recorded.join(".cache").join("toolchain.env.json"),
+        recorded.join(".cache").join("chromapm.env.json"),
         format!("{{\"RUSTUP_TOOLCHAIN\":\"{RECORDED_ABOVE_THE_LEDGER}\"}}"),
     )
     .expect("the second copy's environment record");
@@ -1521,7 +1521,7 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
     );
     assert_eq!(
         second.named_by(RECORDED_ABOVE_THE_LEDGER),
-        vec![recorded.join(".cache").join("toolchain.env.json")],
+        vec![recorded.join(".cache").join("chromapm.env.json")],
         "the line names the record above the ledger's workspace"
     );
     assert!(
@@ -1541,10 +1541,10 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // writeFileSync(join(root, 'toolchain.lock.json'), JSON.stringify({ tools: { rust: { version: ABOVE_THE_COPY } } })); assert(!pins.names.has(ABOVE_THE_COPY));
+    // writeFileSync(join(root, 'chromapm.lock.json'), JSON.stringify({ tools: { rust: { version: ABOVE_THE_COPY } } })); assert(!pins.names.has(ABOVE_THE_COPY));
     // ```
     fs::write(
-        root.path().join("toolchain.lock.json"),
+        root.path().join("chromapm.lock.json"),
         format!("{{\"tools\":{{\"rust\":{{\"version\":\"{ABOVE_THE_COPY}\"}}}}}}"),
     )
     .expect("a lock above the copy");
@@ -1558,7 +1558,7 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
     let at_the_root: PathBuf = root.path().join("copy-at-root");
     fs::create_dir_all(at_the_root.join(".git")).expect("the third copy");
     fs::write(
-        at_the_root.join("toolchain.lock.json"),
+        at_the_root.join("chromapm.lock.json"),
         format!("{{\"tools\":{{\"rust\":{{\"version\":\"{LOCKED_ABOVE_THE_LEDGER}\"}}}}}}"),
     )
     .expect("the third copy's lock");
@@ -1587,7 +1587,7 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
     fs::write(checkout_package.join("Cargo.toml"), "").expect("the package's manifest");
     fs::create_dir_all(checkout.join(".git")).expect("the checkout's .git");
     fs::write(
-        checkout.join("toolchain.lock.json"),
+        checkout.join("chromapm.lock.json"),
         format!("{{\"tools\":{{\"rust\":{{\"version\":\"{FROM_ENVIRONMENT}\"}}}}}}"),
     )
     .expect("the checkout's lock");
@@ -1618,7 +1618,7 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
     fs::write(other_package.join("Cargo.toml"), "").expect("the package's manifest");
     fs::create_dir_all(other.join(".git")).expect("the fifth copy's .git");
     fs::write(
-        other.join("toolchain.lock.json"),
+        other.join("chromapm.lock.json"),
         format!("{{\"tools\":{{\"rust\":{{\"version\":\"{ELSEWHERE_THAN_THE_TREE}\"}}}}}}"),
     )
     .expect("the fifth copy's lock");
@@ -1762,7 +1762,7 @@ fn a_members_own_lock_and_environment_record_pin_the_nightly_they_name() {
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     // What: a workspace whose members are `crates/*`, and in one member both records a build in that directory has: a
-    // `toolchain.lock.json` and a `.cache/toolchain.env.json`.
+    // `chromapm.lock.json` and a `.cache/chromapm.env.json`.
     // Why: a registered checkout's root is read for four pin files and a member directory only for the two `rust-toolchain` names, so a
     // nightly a member's own record named was retired and its tree removed (Medium 1 of the second-pass read of `0.1.5-alpha.25`).
     //
@@ -1779,13 +1779,13 @@ fn a_members_own_lock_and_environment_record_pin_the_nightly_they_name() {
     )
     .expect("the manifest");
     fs::write(member.join("Cargo.toml"), "[package]\nname = \"m\"\n").expect("the member's manifest");
-    let lock: PathBuf = member.join("toolchain.lock.json");
+    let lock: PathBuf = member.join("chromapm.lock.json");
     fs::write(
         &lock,
         format!("{{\"tools\":{{\"rust\":{{\"version\":\"{LOCKED}\"}}}}}}"),
     )
     .expect("the member's lock");
-    let record: PathBuf = member.join(".cache").join("toolchain.env.json");
+    let record: PathBuf = member.join(".cache").join("chromapm.env.json");
     fs::write(
         &record,
         format!("{{\"RUSTUP_TOOLCHAIN\":\"{FROM_ENVIRONMENT}\"}}"),
@@ -1913,7 +1913,7 @@ fn a_pin_file_that_is_not_confirmed_gone_is_a_file_that_could_not_be_read() {
     let root = scratch();
     let empty: PathBuf = root.path().join("a-file-system-that-is-away");
     fs::create_dir_all(&empty).expect("an empty folder");
-    let lock: PathBuf = empty.join("toolchain.lock.json");
+    let lock: PathBuf = empty.join("chromapm.lock.json");
     match super::pins::pin_file_text(&lock) {
         super::pins::PinText::NotRead(why) => assert!(
             why.contains(&empty.display().to_string()),

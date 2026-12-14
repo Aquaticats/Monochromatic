@@ -182,7 +182,7 @@ export async function createStepFixture(): Promise<StepFixture> {
       await writeFile(
         join(
           checkout,
-          'toolchain.lock.json',
+          'chromapm.lock.json',
         ),
         JSON.stringify(lock,),
       );

@@ -52,7 +52,7 @@ pub const MANIFEST_NAME: &str = "Cargo.toml";
 pub const LOCKFILE_NAME: &str = "Cargo.lock";
 
 /// The file that pins the toolchains the repository builds with.
-pub const TOOLCHAIN_LOCK_NAME: &str = "toolchain.lock.json";
+pub const TOOLCHAIN_LOCK_NAME: &str = "chromapm.lock.json";
 
 /// Directory names the walks never enter.
 pub const SKIPPED_DIRECTORIES: [&str; 3] = [".git", "node_modules", "target"];

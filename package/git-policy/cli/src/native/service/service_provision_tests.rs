@@ -2529,7 +2529,7 @@ fn a_shared_earlier_socket_file_without_unit_files_retires_the_service_at_its_ow
 
 /// What:
 ///  A checkout the machine's Git directory belongs to,
-///  with the launcher record `mpm-shadow` writes and the file that record names.
+///  with the launcher record `chromapm` writes and the file that record names.
 /// Why:
 ///   The line is said only where the repository names an install,
 ///  so a control about it must build that state the way an install leaves it.
@@ -2548,7 +2548,7 @@ struct CheckoutWithAnInstall {
 }
 
 /// The record of this tool beside the checkout's launchers,
-/// written as `package/mpm-shadow/cli/src/toolchain/launcher.rs`'s `render_record` writes it.
+/// written as `package/chromapm/cli/src/toolchain/launcher.rs`'s `render_record` writes it.
 fn a_record_naming(
     lock_file: &Path,
     real: &Path,
@@ -2586,7 +2586,7 @@ fn a_checkout_with_an_install(
         format!("{}/.git\n", checkout.display()),
     )
     .expect("the pointer back");
-    let lock: PathBuf = checkout.join("toolchain.lock.json");
+    let lock: PathBuf = checkout.join("chromapm.lock.json");
     std::fs::write(lock.as_path(), b"{\"tools\":[]}\n").expect("the lock file");
     std::fs::write(
         checkout

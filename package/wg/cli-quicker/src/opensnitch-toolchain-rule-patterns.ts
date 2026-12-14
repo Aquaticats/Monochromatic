@@ -244,7 +244,7 @@ function directoryAlternation({ directories, }: { readonly directories: readonly
  and Rust tools.
 
  The first rule matches everything below `monochromatic-dev/toolchain/` and `monochromatic-dev/toolchain-global/`,
- where `mpm-shadow` and the TypeScript sync install every tool version,
+ where `chromapm` and the TypeScript sync install every tool version,
  so a new version needs no new rule.
  The second matches direct children of `.cache/toolchain-bin/` and `.cache/toolchain-launchers/`
  for the main checkout and each `.claude/worktrees/<id>`.

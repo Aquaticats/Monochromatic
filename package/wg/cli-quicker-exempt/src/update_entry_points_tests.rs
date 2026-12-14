@@ -3,7 +3,7 @@
 //! verbs and launcher in the `source_tests` module.
 
 /// Checks the list against the repository's `mise.toml` tasks,
-/// the `mpm-shadow` grammar and the launcher script.
+/// the `chromapm` grammar and the launcher script.
 #[path = "update_entry_points_source_tests.rs"]
 mod source_tests;
 
@@ -11,8 +11,8 @@ mod source_tests;
 use crate::install_roots::install_roots;
 /// The list and the classifier.
 use crate::update_entry_points::{
+    CHROMAPM_VERBS,
     MISE_TASKS,
-    MPM_SHADOW_VERBS,
     MatchReason,
     TOOLCHAIN_SCRIPT_TAILS,
     classify,
@@ -67,11 +67,11 @@ fn mise_runs_of_fetching_tasks_match() {
         );
     }
     assert_eq!(
-        classify_line("/usr/bin/mise", &["mise", "r", "toolchain:update:global"]),
+        classify_line("/usr/bin/mise", &["mise", "r", "chromapm:update:global"]),
         Some(MatchReason::MiseTask)
     );
     assert_eq!(
-        classify_line("/usr/bin/mise", &["mise", "toolchain:install"]),
+        classify_line("/usr/bin/mise", &["mise", "chromapm:install"]),
         Some(MatchReason::MiseTask)
     );
 }
@@ -81,77 +81,69 @@ fn mise_runs_of_fetching_tasks_match() {
 #[test]
 fn other_mise_commands_do_not_match() {
     for line in [
-        vec!["mise", "run", "toolchain:list"],
-        vec!["mise", "run", "toolchain:list:global"],
-        vec!["mise", "run", "toolchain:lock:check"],
+        vec!["mise", "run", "chromapm:list"],
+        vec!["mise", "run", "chromapm:list:global"],
+        vec!["mise", "run", "chromapm:lock:check"],
         vec!["mise", "run", "lint"],
         vec!["mise", "ls"],
-        vec!["mise", "run", "toolchain:installing"],
-        vec!["mise", "run", "x:toolchain:install"],
-        vec!["mise", "run", "toolchain:sync"],
+        vec!["mise", "run", "chromapm:installing"],
+        vec!["mise", "run", "x:chromapm:install"],
+        vec!["mise", "run", "chromapm:sync"],
     ] {
         assert_eq!(classify_line("/usr/bin/mise", &line), None, "{line:?}");
     }
     assert_eq!(
-        classify_line("/usr/bin/other", &["other", "run", "toolchain:install"]),
+        classify_line("/usr/bin/other", &["other", "run", "chromapm:install"]),
         None
     );
 }
 
-/// Accepts the fetching `mpm-shadow` verbs with or without `-g`.
+/// Accepts the fetching `chromapm` verbs with or without `-g`.
 #[test]
-fn mpm_shadow_fetching_verbs_match() {
-    for verb in MPM_SHADOW_VERBS {
+fn chromapm_fetching_verbs_match() {
+    for verb in CHROMAPM_VERBS {
         assert_eq!(
-            classify_line("/x/mpm-shadow", &["mpm-shadow", verb]),
-            Some(MatchReason::MpmShadowVerb),
+            classify_line("/x/chromapm", &["chromapm", verb]),
+            Some(MatchReason::ChromapmVerb),
             "{verb}"
         );
         assert_eq!(
-            classify_line("/x/mpm-shadow", &["mpm-shadow", "-g", verb]),
-            Some(MatchReason::MpmShadowVerb)
+            classify_line("/x/chromapm", &["chromapm", "-g", verb]),
+            Some(MatchReason::ChromapmVerb)
         );
         assert_eq!(
-            classify_line("/x/mpm-shadow", &["mpm-shadow", verb, "--global"]),
-            Some(MatchReason::MpmShadowVerb)
+            classify_line("/x/chromapm", &["chromapm", verb, "--global"]),
+            Some(MatchReason::ChromapmVerb)
         );
     }
 }
 
-/// Rejects the offline and read-only `mpm-shadow` verbs.
+/// Rejects the offline and read-only `chromapm` verbs.
 #[test]
-fn mpm_shadow_offline_verbs_do_not_match() {
-    for verb in ["list", "ls", "bin", "verify-archive", "prune"] {
+fn chromapm_offline_verbs_do_not_match() {
+    for verb in ["list", "ls", "bin", "store", "cache", "setup", "prune"] {
         assert_eq!(
-            classify_line("/x/mpm-shadow", &["mpm-shadow", verb]),
+            classify_line("/x/chromapm", &["chromapm", verb]),
             None,
             "{verb}"
         );
         assert_eq!(
-            classify_line("/x/mpm-shadow", &["mpm-shadow", "-g", verb]),
+            classify_line("/x/chromapm", &["chromapm", "-g", verb]),
             None,
             "{verb}"
         );
     }
-    assert_eq!(classify_line("/x/mpm-shadow", &["mpm-shadow"]), None);
+    assert_eq!(classify_line("/x/chromapm", &["chromapm"]), None);
     assert_eq!(classify_line("/x/other", &["other", "install"]), None);
 }
 
-/// Accepts the `mpm` shadow by its name and rejects a lookalike name.
+/// A similarly named executable is a different program.
 #[test]
-fn the_mpm_shadow_matches_by_name() {
+fn a_similarly_named_program_does_not_match() {
     assert_eq!(
-        classify_line("/x/mpm-shadow", &["mpm", "list"]),
-        Some(MatchReason::MpmShim)
+        classify_line("/usr/bin/chromapmx", &["chromapmx", "install"]),
+        None
     );
-    assert_eq!(
-        classify_line(
-            "/home/tester/.cargo/bin/mpm",
-            &["/home/tester/.cargo/bin/mpm"]
-        ),
-        Some(MatchReason::MpmShim)
-    );
-    assert_eq!(classify_line("/usr/bin/mpmx", &["mpmx", "install"]), None);
 }
 
 /// A first command-line word set by `exec -a` never makes another executable an entry point,
@@ -160,19 +152,19 @@ fn the_mpm_shadow_matches_by_name() {
 fn a_forged_first_word_does_not_match() {
     let launcher = launcher_path(TOOLCHAIN_SCRIPT_TAILS[0]);
     assert_eq!(
-        classify_line("/usr/bin/curl", &["mpm", "https://example.org"]),
+        classify_line("/usr/bin/curl", &["chromapm", "https://example.org"]),
         None
     );
     assert_eq!(
-        classify_line("/usr/bin/sleep", &["/usr/bin/mpm", "30"]),
+        classify_line("/usr/bin/sleep", &["/usr/bin/chromapm", "30"]),
         None
     );
     assert_eq!(
-        classify_line("/usr/bin/curl", &["mise", "run", "toolchain:install"]),
+        classify_line("/usr/bin/curl", &["mise", "run", "chromapm:install"]),
         None
     );
     assert_eq!(
-        classify_line("/usr/bin/curl", &["mpm-shadow", "install"]),
+        classify_line("/usr/bin/curl", &["chromapm", "install"]),
         None
     );
     assert_eq!(classify_line("/usr/bin/curl", &["node", &launcher]), None);
@@ -185,19 +177,16 @@ fn a_forged_first_word_does_not_match() {
 fn the_real_executables_match_whatever_the_first_word_says() {
     let launcher = launcher_path(TOOLCHAIN_SCRIPT_TAILS[0]);
     assert_eq!(
-        classify_line(
-            "/usr/bin/mise",
-            &["/opt/x/mise", "run", "toolchain:install"]
-        ),
+        classify_line("/usr/bin/mise", &["/opt/x/mise", "run", "chromapm:install"]),
         Some(MatchReason::MiseTask)
     );
     assert_eq!(
-        classify_line("/x/mpm-shadow", &["/x/mpm-shadow", "update"]),
-        Some(MatchReason::MpmShadowVerb)
+        classify_line("/x/chromapm", &["/x/chromapm", "update"]),
+        Some(MatchReason::ChromapmVerb)
     );
     assert_eq!(
-        classify_line("/x/mpm-shadow", &["/home/tester/.cargo/bin/mpm", "list"]),
-        Some(MatchReason::MpmShim)
+        classify_line("/x/chromapm", &["/home/tester/.cargo/bin/chromapm", "list"]),
+        None
     );
     assert_eq!(
         classify_line("/usr/bin/node", &["node", &launcher, "update"]),
@@ -240,9 +229,9 @@ fn toolchain_scripts_run_by_node_match() {
         );
     }
     for script in [
-        "/repo/package/monorepo-task/core-exec/src/mpm-shadow.unit.test.ts",
-        "/repo/package/monorepo-task/core-exec/src/mpm-shadow-lock-read.ts",
-        "/repo/package/other/mpm-shadow.ts",
+        "/repo/package/monorepo-task/core-exec/src/chromapm.unit.test.ts",
+        "/repo/package/monorepo-task/core-exec/src/chromapm-lock-read.ts",
+        "/repo/package/other/chromapm.ts",
         "/repo/package/file-enforcer/core/src/toolchain/sync.ts",
     ] {
         assert_eq!(

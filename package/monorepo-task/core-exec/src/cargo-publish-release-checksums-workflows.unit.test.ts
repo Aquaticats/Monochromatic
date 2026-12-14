@@ -4,7 +4,7 @@
 
  A reader who downloads one archive to compare two releases has no file of the release to check it against otherwise,
  and the digest GitHub records per asset is not the file a release's notes can send them to (issue 6704). The
- repository's own install does not need the file: `toolchain.lock.json` carries the archive's own SHA-256.
+ repository's own install does not need the file: `chromapm.lock.json` carries the archive's own SHA-256.
 
  The release groups as this check's subject reads them: the `nws-`, `ss-`, `ms-`, `ps-`, `fec-` and `cgs-` jobs write the
  file, and the three the issue is about, `create-release` (forbidden-strings), `ml-create-release` (monochromatic-lint) and

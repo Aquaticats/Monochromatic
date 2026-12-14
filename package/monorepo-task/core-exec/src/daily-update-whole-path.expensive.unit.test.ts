@@ -157,8 +157,8 @@ await describe({
         expect(result.exitCode,).toBe(0,);
         // The one line names the file that is not there and what makes one.
         expect(result.journal,).toContain('machine-global toolchain: no plan at ',);
-        expect(result.journal,).toContain('toolchain.plan.jsonc',);
-        expect(result.journal,).toContain('mpm-shadow only adds tools to a plan that already exists',);
+        expect(result.journal,).toContain('chromapm.plan.jsonc',);
+        expect(result.journal,).toContain('chromapm only adds tools to a plan that already exists',);
         // Nothing of the run threw on the absent file, and nothing was written where the machine had nothing.
         expect(result.journal,).not.toContain('ENOENT',);
         expect(result.journal,).not.toContain('could not be read',);

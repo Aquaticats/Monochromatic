@@ -242,7 +242,7 @@ before installing the binary in `~/.local/bin`.
 - `Containerfile`:
    CachyOS build environment with Rust,
    Slint runtime libraries,
-   and the Zig archive `toolchain.lock.json` records (the image tasks pass it as build arguments).
+   and the Zig archive `chromapm.lock.json` records (the image tasks pass it as build arguments).
 - `Containerfile.release`:
    the Ubuntu 24.04 release build environment,
    kept so binaries that ship (the IDE release builds on it) run on the oldest glibc they promise.
@@ -275,7 +275,7 @@ The container lint also mounts the repository-root `clippy.toml` read-only and n
  so the fleet-wide `disallowed-methods` ban applies there exactly as it does on the host,
 where Clippy finds the file in an ancestor directory.
  Zig comes from the repo-wide mise `zig` tool,
-which follows `toolchain.lock.json`.
+which follows `chromapm.lock.json`.
  On an immutable-style
 Fedora the host libraries are layered with:
 

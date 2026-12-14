@@ -49,7 +49,7 @@ pub const RELINK_REFERENCE: &str = "refs/monochromatic/relink";
 pub enum RelinkTool {
     /// pnpm relinks the copied `node_modules` for the new depth.
     Pnpm,
-    /// mpm-shadow rebuilds the toolchain links and launchers for the new checkout.
+    /// chromapm rebuilds the toolchain links and launchers for the new checkout.
     Toolchain,
 }
 
@@ -79,7 +79,7 @@ impl RelinkTool {
 ///   The record must say which programs the add resolved,
 /// and "the add held no search path" is not "this record is too old to carry one".
 /// With no path,
-/// the add selects the worktree's own `.cache/toolchain-bin/mpm-shadow`,
+/// the add selects the worktree's own `.cache/toolchain-bin/chromapm`,
 /// while a record that names none makes the service search its own path and start another program;
 /// so the three answers travel as three,
 /// not as the two an optional field could carry.
