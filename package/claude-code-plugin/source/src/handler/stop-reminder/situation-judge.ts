@@ -92,6 +92,11 @@ function judgeEnabled(rawSetting: string,): boolean {
 const HTTP_OK = 200;
 
 /**
+ The gateway refused Jev with this status until the stop key allowed the serving version.
+ */
+const HTTP_FORBIDDEN = 403;
+
+/**
  Milliseconds before a request is abandoned and the hook falls back.
 
  Matches the five-second deadline the auto-mode experiments used; measured
@@ -502,12 +507,16 @@ function parseSituationResponse(raw: string,): SituationVerdict {
    Parsed body; a non-JSON body is a contract violation, not a crash.
    */
   const parsed = parseJson(raw,);
-  if ((!isRecord(parsed,)) || (parsed.model !== SERVED_MODEL)
-    || (!Array.isArray(parsed.answers,))
+  if ((!isRecord(parsed,)) || (parsed.model !== SERVED_MODEL)) {
+    throw new JudgeResponseError(
+      `Expected ${SERVED_MODEL} from LLM Gateway. Check which version ${REQUESTED_MODEL} now serves.`,
+    );
+  }
+  if ((!Array.isArray(parsed.answers,))
     || (parsed.answers
       .length
       !== 1)) {
-    throw new JudgeResponseError('Jev response did not identify the expected serving model and exactly one answer',);
+    throw new JudgeResponseError('Expected exactly one answer to the Jev situation question',);
   }
   /**
    The single answer, echoing the question name.
@@ -645,6 +654,11 @@ async function exchange(
         body,
       },
     );
+    if (response.status === HTTP_FORBIDDEN) {
+      throw new JudgeRequestError(
+        `LLM Gateway returned HTTP ${String(response.status,)}. Check that the key in ${GATEWAY_KEY_ENV} allows ${SERVED_MODEL}.`,
+      );
+    }
     if (response.status !== HTTP_OK) {
       throw new JudgeRequestError(`Jev returned HTTP ${String(response.status,)}`,);
     }
