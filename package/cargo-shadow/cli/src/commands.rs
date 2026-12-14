@@ -465,8 +465,15 @@ pub fn run_command(command: Command) -> i32 {
         }
         // `Err(...)`: builds the success or the failure variant of a `Result`.
         Err(message) => {
+            // What: the message already names the lock file that could not be read, which is one of the lock's two names.
+            // Why: printing the name here again would name one of the two files whatever the read actually found.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // console.error(`cargo-shadow: ${message}`);
+            // ```
             // Macro `eprintln!`: builds or prints text (or a list) from a template.
-            eprintln!("cargo-shadow: toolchain.lock.json is not readable: {message}");
+            eprintln!("cargo-shadow: {message}");
             return INSTALL_FAILED_EXIT_CODE;
         }
     };

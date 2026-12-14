@@ -6,8 +6,9 @@
 //! (20 toolchains of about 2.7 GiB each on 2026-11-04,
 //! `doc/planning/lean-build-dirs.md`).
 //! A toolchain is kept when any checkout pins it
-//! (`toolchain.lock.json` `.tools.rust.version`,
-//! `.cache/toolchain.env.json` `RUSTUP_TOOLCHAIN`,
+//! (its toolchain lock's `.tools.rust.version`,
+//! which is read under `chromapm.lock.json` and under `toolchain.lock.json`,
+//! its `.cache` environment record's `RUSTUP_TOOLCHAIN`,
 //! or a `rust-toolchain`/`rust-toolchain.toml` file),
 //! when rustup's own settings name it as the default or an override,
 //! when a process runs a program from it or has it in its environment,

@@ -754,8 +754,12 @@ makes the lockfiles satisfy them.
 ## Toolchain and registry settings
 
 The step's own cargo calls run the first `cargo` on PATH that is not the shadow,
-under the toolchain `toolchain.lock.json` pins (`.tools.rust.version`).
-The pin wins over an inherited `RUSTUP_TOOLCHAIN` (a warning says so),
+under the toolchain the repository's toolchain lock pins (`.tools.rust.version`).
+The lock is `chromapm.lock.json` since the tool that writes it was renamed,
+and a checkout an older install wrote still holds `toolchain.lock.json`:
+the current name is read first and the older one when the current one is not there,
+so a checkout in the middle of the rename keeps the toolchain it builds with.
+The pin wins over an inherited `RUSTUP_TOOLCHAIN` (a warning says so, and names the file it read),
 so every lockfile the step writes has one format.
 The user's own cargo command is not changed:
 the shadow starts the PATH candidate under its own name,
@@ -3356,8 +3360,9 @@ Six mechanisms
 
 Beyond the build folders,
 `lean run` also retires dated nightly toolchains that nothing pins
-(`toolchain.lock.json`,
-`.cache/toolchain.env.json`,
+(the toolchain lock,
+which is read under `chromapm.lock.json` and under `toolchain.lock.json`,
+its `.cache` environment record under both of those names,
 `rust-toolchain` and `rust-toolchain.toml` files,
 rustup's default and overrides),
 and removes Podman images and volumes that no container uses and no current source names,
@@ -3379,9 +3384,11 @@ as far as a pass can see it:
 the root of every registered checkout,
 every folder above every registered checkout,
 the workspace every keyed folder's ledger names,
-with the same four pin files a registered checkout has
-(its `toolchain.lock.json`,
-its `.cache/toolchain.env.json`,
+with the same four kinds of pin file a registered checkout has
+(its toolchain lock,
+under both of its names,
+its `.cache` environment record,
+under both of those names,
 and the two `rust-toolchain` names),
 the member directories of that workspace and of every registered checkout,
 and every folder above it,
@@ -3431,7 +3438,7 @@ and the cost is the toolchain's download
 Medium 1 of the second-pass read of `0.1.5-alpha.23`,
 and Low 6 of the read of `0.1.5-alpha.25`).
 The pin files of another name are read under a bound of their own:
-`toolchain.lock.json` is 65,049 bytes for 67 tools at `2026-11-29`,
+the toolchain lock is 65,049 bytes for 67 tools at `2026-11-29`,
 so the three records other tools write are read up to 1 MiB and a `rust-toolchain` file up to 64 KiB
 (Medium 2 of the same read).
 A pin file that is there and that the reader cannot read as rustup reads it keeps every dated nightly,
@@ -5206,7 +5213,9 @@ Use a checkout of the same revision on both machines with the same operating sys
 architecture and compatible runtime libraries.
 Keep the repository's scripts,
 task files,
-`toolchain.lock.json` and sibling shadows in the replay checkout.
+the toolchain lock (`chromapm.lock.json`,
+or `toolchain.lock.json` in a checkout an older install wrote),
+and sibling shadows in the replay checkout.
 
 Run the archive task on the worker after fetching the locked dependencies.
 It builds offline and writes `target/verification/cargo-shadow-tests.tar.zst` under this package.

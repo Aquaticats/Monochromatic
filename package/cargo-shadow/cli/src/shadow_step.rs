@@ -587,9 +587,9 @@ pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String> {
     let (toolchain, warning) = match cargo_toolchain(&catalog_root, &explicit) {
         Ok(found) => found,
         Err(message) => {
-            return Err(format!(
-                "cargo-shadow: toolchain.lock.json is not readable: {message}"
-            ));
+            // What: the message already names the lock file that could not be read, which is one of the lock's two names.
+            // Why: this line named one of the two files whatever the read actually found.
+            return Err(format!("cargo-shadow: {message}"));
         }
     };
     // `Some`: the present or the absent value of an `Option`.

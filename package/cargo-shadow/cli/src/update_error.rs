@@ -130,7 +130,7 @@ impl fmt::Display for UpdateError {
                 // Macro `write!`: builds or prints text (or a list) from a template.
                 return write!(
                     formatter,
-                    "When cargo says `-Z` needs the nightly channel, set RUSTUP_TOOLCHAIN to the nightly toolchain.lock.json pins."
+                    "When cargo says `-Z` needs the nightly channel, set RUSTUP_TOOLCHAIN to the nightly the toolchain lock pins, which is the `tools.rust.version` of `chromapm.lock.json` or of `toolchain.lock.json` where an install older than the rename wrote it."
                 );
             }
             // Macro `write!`: builds or prints text (or a list) from a template.
