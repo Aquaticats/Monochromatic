@@ -8454,6 +8454,7 @@ and `ccsr`,
 the stop reminder,
 which waits up to 5 seconds on an HTTP request to the decision service
 (`LUNA_DEADLINE_MS` in `package/claude-code-plugin/source/src/handler/stop-reminder/luna-situation.ts`).
+On 2026-12-14 the same deadline moved to `JUDGE_DEADLINE_MS` in `situation-judge.ts` in that directory.
 It also said that the watcher had met one stalled hook run since its start (2026-12-05T04:42:15Z) and left it alone.
 
 The owner chose "Switch ending on (Recommended)".

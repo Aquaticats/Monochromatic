@@ -318,7 +318,8 @@ a final message that also asks something unrelated in prose is not nudged.
 
 The unit suites cover the detector and the decision
 (`open-question.unit.test.ts`,
-the "open question tool" cases in `luna-handler.unit.test.ts`),
+the "open question tool" cases in `luna-handler.unit.test.ts`,
+renamed to `judged-stop.unit.test.ts` on 2026-12-14),
 and `package/claude-code-plugin/stop-reminder/src/release-matrix.unit.test.ts` drives the built bundle with an open and an ended question.
 With the detector forced to report nothing open,
 6 detection cases,

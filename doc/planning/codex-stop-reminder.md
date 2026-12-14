@@ -9,7 +9,7 @@ Ongoing [Codex maintenance](../../.out-of-scope/codex-harness.md) is outside the
 
 - Use one [`ccsr` hook](../../package/claude-code-plugin/stop-reminder/README.md) and one policy.
   The host-specific readers supply facts to the same detectors,
-  Luna client,
+  Gateway Decisions client,
   decision thresholds and fallback.
 - Install a synchronous `Stop` command in every local Codex project through the user configuration.
   Keep the asynchronous cost observer and the shell resource hooks.
@@ -111,6 +111,11 @@ No live conversation was replayed to a provider.
   A failing recorder fixture verified retry after failed delivery.
 
 ### Live Luna probes
+
+These observations describe the original deployment.
+On 2026-12-14T07:14:43-05:00 the shared hook switched to `typesafe/jev`.
+The [paired comparison](../../package/claude-code-plugin/stop-reminder/doc/jev-comparison.md)
+records the new prompt and checks in both hosts.
 
 Only synthetic text was submitted.
 The configured judge released a closed report and a background wait.

@@ -6758,6 +6758,7 @@ wrapper + .scope footgun + synthetic-load ban + 60-minute budget + 250-word fina
   root-configs.jsonl from root-configs-142.
 - `w3-cc-tests`:
   claude-code-plugin test slice 4 (resume luna-situation.unit.test.ts,
+  now `situation-judge.unit.test.ts` since 2026-12-14,
   then
   bash-output-filter's 4,
   correction-reminder,
@@ -7518,6 +7519,7 @@ not what it is working on now.
   then `binary_policy_tests.rs` 646).
   Prior: 62.
 - `docs-ops` -> claude-code-plugin tests slice 4 (resume `luna-situation.unit.test.ts`,
+  now `situation-judge.unit.test.ts` since 2026-12-14,
   then
   bash-output-filter's 4,
   correction-reminder,

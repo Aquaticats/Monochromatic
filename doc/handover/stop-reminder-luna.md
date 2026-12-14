@@ -1,5 +1,10 @@
 # Stop-reminder hook: wording checks and the Luna situation check
 
+On 2026-12-14T07:14:43-05:00 the shared hook switched to Jev.
+See the [current command](../../package/claude-code-plugin/stop-reminder/README.md)
+and the [comparison](../../package/claude-code-plugin/stop-reminder/doc/jev-comparison.md).
+The Luna measurements describe the previous model.
+
 ## Purpose
 
 State of the Claude Code `Stop` hook `ccsr` (package `claude-code-plugin/stop-reminder`) on 2026-10-29,
@@ -33,7 +38,7 @@ and the next actions.
   Their once-per-trigger scan is `reminder-history.ts`,
   and `reminder-lead.ts` holds the opening sentence of each
   reminder that the scan looks for.
-  The Luna path is `luna-situation.ts`,
+  The Luna path is `luna-situation.ts` (now `situation-judge.ts` since 2026-12-14),
   `situation-action.ts`,
   `turn-history.ts` and `verdict-log.ts`.
   State releases are `continuation-depth.ts`,

@@ -136,6 +136,12 @@ what the plugin manifests register is listed above whatever is installed.
 
 ### `ccsr`, the stop-reminder hook
 
+On 2026-12-14 the shared judge moved to `package/claude-code-plugin/source/src/handler/stop-reminder/situation-judge.ts`.
+The request uses `DECISIONS_ENDPOINT`,
+`JUDGE_DEADLINE_MS` and `judgeEnabled`.
+The five-second deadline and the environment switch stayed the same.
+The measurements describe the original Luna calls.
+
 - Where it is registered on this workstation:
   the checkout's `.claude/settings.local.json` registers it for `Stop`,
   as the plugin does.
