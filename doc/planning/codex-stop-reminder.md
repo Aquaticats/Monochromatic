@@ -76,7 +76,7 @@ That reproduces the missed duplicate even with the native Codex history.
   The plan and default fixtures both sent `permission_mode` of `bypassPermissions`.
 - The ephemeral session sent a null transcript.
   If a retry lacks reliable history, allow it to finish instead of treating it as a fresh stop.
-  Keep the existing depth and progress checks where history proves them.
+  A bounded read that has yet to reach the turn start is still in progress.
 
 ## Installation and waits chosen in the interview, 2026-12-14T05:39:01-05:00
 
@@ -111,7 +111,7 @@ The unmodified hook replied to a subsequent question with Claude's tool name in 
 Use the available question tool in Codex and allow a plain question if the host offers none.
 Avoid repeating a question already on screen or just closed unanswered.
 Count real tool calls since the last forced continuation, ignoring their output as evidence of new work.
-Use only the current turn for retries and keep the transcript read bounded.
+Use only the current turn for retries and bound the size of each read.
 Do not send tool output, question replies or hidden reasoning to Luna.
 The integrated design still needs review and owner confirmation.
 
@@ -133,3 +133,26 @@ No count of affected production sessions is available.
   Adding a tool call in the new turn brought the block back.
   The progress scan sees the old block across the human boundary.
   Resetting it on new input prevents this suppression while retaining the no-progress release within a turn.
+
+## Retry decisions and proposed checks, 2026-12-14T05:42:35-05:00
+
+The owner chose to read back to the turn boundary in bounded chunks on both hosts.
+Recover earlier reminders and the count even when a tool result displaced them.
+Release a retry if the history is unavailable.
+On a fresh human request, reset progress even after a previous forced pass made no tool call.
+The no-progress release still applies within the same turn.
+
+One shared reader can walk newer records first and stop at the boundary,
+keeping the existing window for separate session-level task replay.
+Each host supplies the facts about its own records.
+Keep the same decision function, the same numeric cutoffs and the same opt-in settings.
+With no key and no visible task list, no independent wording trigger means no forced pass.
+That includes announcements a local state check cannot classify.
+Known pending work can still force a pass.
+Preserve the explicit state-only opt-in and the existing warning on an unavailable Luna check.
+
+Checks proposed for the existing bundle and the installed host include a fresh turn,
+a duplicate reminder, a different reminder during a retry, a long tool result,
+missing transcripts, a new human request after an idle continuation, plan mode, pending questions,
+unknown waits and a missing key with and without pending tasks.
+Verify that only the new synchronous registration is added and that a separate working directory loads it.
