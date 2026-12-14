@@ -47,11 +47,12 @@ Codex normalized the separate Claude preamble in `788082bbcd`.
 In `.config/file-enforcer/claude-preamble.md`,
 the instruction in `RPW` is 189 clusters.
 The paragraph reaches 359 because the troubleshooting reference immediately follows.
-Codex verified on a copy that a blank line before “The cause,” leaves the text intact
-and puts all 314 tagged paragraphs in `CLAUDE.md` within the limits.
+On a copy,
+Codex started a new paragraph at “The cause,”
+and checked all 314 tagged paragraphs in `CLAUDE.md`.
+They fit and every word was preserved.
 This handover cites no owner decision on that optional change.
-Keep the reference with the rule until the owner chooses.
-If asked to separate it,
+To separate the reference,
 edit the preamble source and run `mise run sync:files` and `mise run check:files`.
 
 ## Markdown formatter
