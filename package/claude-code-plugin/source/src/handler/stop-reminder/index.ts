@@ -1,4 +1,4 @@
-import type { StopInput, } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
+import type { StopEvent, } from './stop-host.ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import type { ReadonlyDeep, } from 'type-fest';
 
@@ -51,9 +51,7 @@ import {
 } from './uncertainty.ts';
 
 import {
-  makeHookInputParser,
   makeJsonWriter,
-  type Parser,
   type JsonWriter,
 } from '../../runtime/handler-runtime.ts';
 
@@ -116,7 +114,7 @@ function createStopRemindersHandler(
     readonly fetchImpl?: StopRemindersDependencies['fetchImpl'];
     readonly readKey?: StopRemindersDependencies['readKey'];
   } = {},
-): (event: ReadonlyDeep<StopInput>,) => Promise<StopRemindersOutput> {
+): (event: ReadonlyDeep<StopEvent>,) => Promise<StopRemindersOutput> {
   /**
    Resolved ambient inputs.
    */
@@ -133,7 +131,7 @@ function createStopRemindersHandler(
     l: logger,
   },);
 
-  return async function stopRemindersHandler(event: ReadonlyDeep<StopInput>,): Promise<StopRemindersOutput> {
+  return async function stopRemindersHandler(event: ReadonlyDeep<StopEvent>,): Promise<StopRemindersOutput> {
     /**
      Handler-scoped logger.
      */
@@ -421,20 +419,10 @@ function createStopRemindersHandler(
 /**
  Stop-reminders handler wired to the real environment, `fetch`, and credential lookup.
  */
-const stopRemindersHandler: (event: ReadonlyDeep<StopInput>,) => Promise<StopRemindersOutput> =
+const stopRemindersHandler: (event: ReadonlyDeep<StopEvent>,) => Promise<StopRemindersOutput> =
   createStopRemindersHandler();
 
-/**
- Parses raw stdin as a {@link StopInput}.
- 
- Input is trusted; it comes from Claude Code's hook dispatch system.
- 
- @example
- ```ts
- const event = stopRemindersParser(await text(process.stdin));
- ```
- */
-const stopRemindersParser: Parser<StopInput> = makeHookInputParser<StopInput>();
+export { stopRemindersParser, } from './stop-host.ts';
 
 /**
  Serializes the stop-reminders output for stdout.
@@ -457,6 +445,5 @@ export type { StopRemindersDependencies, };
 export {
   createStopRemindersHandler,
   stopRemindersHandler,
-  stopRemindersParser,
   stopRemindersWriter,
 };

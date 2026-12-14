@@ -24,6 +24,8 @@
  @module
  */
 
+import { CODEX_QUESTION, type StopHost, } from './stop-host.ts';
+
 /**
  Opt-in switch. Set to any value in {@link ENABLING_VALUES} to force
  continuation without editing settings or code.
@@ -117,7 +119,7 @@ function autoContinueActive(): boolean {
  autoContinueReason().join(' ');
  ```
  */
-function autoContinueReason(): readonly string[] {
+function autoContinueReason(host: StopHost = 'Claude Code',): readonly string[] {
   return [
     'You are stopping while tracked work may remain.',
     'Resume the next item now rather than reporting that you will resume it.',
@@ -126,9 +128,11 @@ function autoContinueReason(): readonly string[] {
     'do not delete, shorten, or rephrase it to avoid this check,',
     'because a silent stop is worse than an announced one.',
     'If nothing can proceed without a decision from the user,',
+    ...(host === 'Codex' ? CODEX_QUESTION : [
     'ask them with the AskUserQuestion tool instead of stopping.',
     'That tool waits for their answer, which is what you actually need;',
     'a stopped turn only ends your work and waits to be restarted.',
+    ]),
     'If the blocker is an external event rather than a decision,',
     'name the concrete blocker and what will clear it.',
   ];

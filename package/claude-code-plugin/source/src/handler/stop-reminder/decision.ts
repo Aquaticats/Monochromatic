@@ -8,7 +8,6 @@
  */
 
 import type {
-  StopInput,
   StopOutput,
 } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
 import type { ReadonlyDeep, } from 'type-fest';
@@ -25,6 +24,7 @@ import {
   questionLead,
   uncertaintyLead,
 } from './reminder-lead.ts';
+import { CODEX_QUESTION, type StopEvent, } from './stop-host.ts';
 import type { SituationAction, } from './situation-action.ts';
 import {
   findCategoricalDismissal,
@@ -89,7 +89,7 @@ type StopRemindersOutput = StopOutput;
  branch testable only by mutating `process.env` and left those tests racing
  once the handler became asynchronous.
 
- @param event - parsed {@link StopInput} event from Claude Code
+ @param event - parsed {@link StopEvent} event from Claude Code
 
  @param forcedContinuationAllowed - whether to append the continuation reason
 
@@ -109,19 +109,23 @@ function stopRemindersDecision(
     situation,
     notice,
     transcriptLines = [],
+    previousReminders = [],
     questionAlreadyAsked = false,
   }: {
-    readonly event: ReadonlyDeep<StopInput>;
+    readonly event: ReadonlyDeep<StopEvent>;
     readonly forcedContinuationAllowed: boolean;
     readonly questionAlreadyAsked?: boolean;
     readonly situation?: SituationAction;
     readonly notice?: string;
     readonly transcriptLines?: readonly string[];
+    readonly previousReminders?: readonly string[];
   },
 ): StopRemindersOutput {
   /**
    Final assistant message with code blocks, inline code, and quotes stripped before scanning.
    */
+  /** Codex identifies each turn in its Stop payload. */
+  const host = event.turn_id === undefined ? 'Claude Code' : 'Codex';
   const prose = stripNonProseRegions(event.last_assistant_message
     ?? '',);
 
@@ -140,6 +144,7 @@ function stopRemindersDecision(
       && alreadyRaised({
         lead,
         transcriptLines,
+        previousReminders,
       },);
   }
 
@@ -216,15 +221,20 @@ function stopRemindersDecision(
   if (question !== NO_MATCH) {
     reasons.push(
       questionLead(question.sentence,),
+      ...(host === 'Codex' ? CODEX_QUESTION : [
       'Use the AskUserQuestion tool to ask the user instead of ending your response with a question.',
       'The AskUserQuestion tool ensures the user sees and can respond to your question directly.',
       'Rephrase your question as an AskUserQuestion tool call and continue.',
+      ]),
     );
   }
 
   // A trailing question already routes the agent to the question tool, so a second reminder would repeat it.
   if ((parked !== NO_MATCH) && (question === NO_MATCH)) {
-    reasons.push(...parkedDecisionReminder(parked.phrase,),);
+    if (host === 'Codex')
+      reasons.push(parkedDecisionLead(parked.phrase,), ...CODEX_QUESTION,);
+    else
+      reasons.push(...parkedDecisionReminder(parked.phrase,),);
   }
 
   // A trailing question takes precedence over forced continuation: instructing the
@@ -239,7 +249,7 @@ function stopRemindersDecision(
       }
     }
     else if (forcedContinuationAllowed) {
-      reasons.push(...autoContinueReason(),);
+      reasons.push(...autoContinueReason(host,),);
     }
   }
 

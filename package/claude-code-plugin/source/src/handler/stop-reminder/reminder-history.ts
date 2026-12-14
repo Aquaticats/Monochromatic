@@ -79,11 +79,15 @@ function alreadyRaised(
   {
     lead,
     transcriptLines,
+    previousReminders = [],
   }: {
     readonly lead: string;
     readonly transcriptLines: readonly string[];
+    readonly previousReminders?: readonly string[];
   },
 ): boolean {
+  if (previousReminders.some(function containsLead(text,) { return text.includes(lead,); },))
+    return true;
   for (let index = transcriptLines.length - 1; index >= 0; index--) {
     /**
      Raw transcript line under inspection.
