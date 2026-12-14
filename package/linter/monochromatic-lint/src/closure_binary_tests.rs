@@ -459,7 +459,7 @@ fn a_stale_installed_cargo_fails_the_run_with_status_two() {
         output.stdout
     );
     assert!(
-        output.stdout.contains("mise run toolchain:install"),
+        output.stdout.contains("mise run chromapm:install"),
         "{}",
         output.stdout
     );

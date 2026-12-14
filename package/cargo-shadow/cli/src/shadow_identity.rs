@@ -31,7 +31,7 @@
 //!
 //! This file is one of four byte-identical copies,
 //! one per shadow crate (`cargo-shadow`,
-//! `mpm-shadow`,
+//! `chromapm`,
 //! `pnpm-shadow`,
 //! `search-shadow`),
 //! because the four crates share no dependency and a crates.io footprint that stays small is the owner's decision
@@ -72,7 +72,7 @@ pub const IDENTITY_SECTION: &str = ".monochromatic_shadow_identity";
 /// what follows is the crate's name and version.
 pub const IDENTITY_PREFIX: &str = "MONOCHROMATIC-SHADOW-IDENTITY/1 ";
 
-/// The suffix of the record the toolchain writes beside a launcher (`package/mpm-shadow/cli/README.md`,
+/// The suffix of the record the toolchain writes beside a launcher (`package/chromapm/cli/README.md`,
 /// section "The launcher").
 pub const LAUNCH_RECORD_SUFFIX: &str = ".launch";
 
@@ -221,7 +221,7 @@ pub fn identity_of_open_file(file: &fs::File) -> Option<String> {
 /// `fn record_target(program: &Path) -> Option<PathBuf>` is the program that the launcher record beside `program` names,
 /// when there is one.
 /// Why:
-/// The toolchain puts a launcher (a copy of the `mpm-shadow` program,
+/// The toolchain puts a launcher (a copy of the `chromapm` program,
 /// which carries the identity text) between a link and a tool;
 /// the record beside it,
 /// a JSON object with a `real` field,
@@ -277,7 +277,7 @@ fn has_launcher_record(program: &Path) -> bool {
 /// starting `program` would start,
 /// judged on the open file when no launcher record stands beside the path and by where the record leads when one does.
 /// Why:
-/// A launcher is a copy of the `mpm-shadow` program,
+/// A launcher is a copy of the `chromapm` program,
 /// which carries the identity:
 /// its own bytes say nothing about the tool it starts.
 /// Without a record the open file is the whole answer,

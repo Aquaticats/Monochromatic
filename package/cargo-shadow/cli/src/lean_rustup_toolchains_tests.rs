@@ -98,7 +98,7 @@ fn a_nightly_a_checkouts_lock_pins_is_kept() {
     let kept: PathBuf = toolchain(root.path(), "nightly-2026-11-01", 30 * DAY);
     let checkout: PathBuf = root.path().join("checkout");
     fs::create_dir_all(&checkout).expect("checkout");
-    fs::write(checkout.join("toolchain.lock.json"), "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-01\"}}}").expect("lock");
+    fs::write(checkout.join("chromapm.lock.json"), "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-01\"}}}").expect("lock");
     let pinned: HashSet<String> = pinned_by(&[checkout], &root.path().join("no-settings.toml"));
     assert!(pinned.contains("nightly-2026-11-01"));
     let names: Vec<&str> = pinned.iter().map(String::as_str).collect();
@@ -112,7 +112,7 @@ fn a_nightly_only_a_checkouts_environment_file_names_is_kept_and_so_are_rustups_
     let root = scratch();
     let checkout: PathBuf = root.path().join("checkout");
     fs::create_dir_all(checkout.join(".cache")).expect("cache");
-    fs::write(checkout.join(".cache").join("toolchain.env.json"), "{\"RUSTUP_TOOLCHAIN\":\"nightly-2026-10-31\"}").expect("environment file");
+    fs::write(checkout.join(".cache").join("chromapm.env.json"), "{\"RUSTUP_TOOLCHAIN\":\"nightly-2026-10-31\"}").expect("environment file");
     let settings: PathBuf = root.path().join("settings.toml");
     fs::write(&settings, "default_toolchain = \"nightly-2026-10-12\"\n\n[overrides]\n\"/some/dir\" = \"nightly-2026-10-13\"\n").expect("settings");
     let pinned: HashSet<String> = pinned_by(&[checkout], &settings);

@@ -1,7 +1,7 @@
 //! Servers that the project's toolchain provides.
 //!
-//! When the opened folder sits in a worktree that carries a `toolchain.plan.jsonc` at or above it,
-//! the tools that the worktree's `mpm-shadow` lists are where the language servers are looked up
+//! When the opened folder sits in a worktree that carries a `chromapm.plan.jsonc` at or above it,
+//! the tools that the worktree's `chromapm` lists are where the language servers are looked up
 //! (before the application's `PATH`),
 //! and their
 //! directories are on the `PATH` the confined server gets,
@@ -11,10 +11,10 @@
 //! The lookup is asked once per registry build,
 //! never per server,
 //! and only for what it resolves:
-//! `mpm-shadow bin --json`,
-//! run by the explicit path `.cache/toolchain-bin/mpm-shadow` of the worktree,
+//! `chromapm bin --json`,
+//! run by the explicit path `.cache/toolchain-bin/chromapm` of the worktree,
 //! the published bin interface
-//! (`package/mpm-shadow/cli/README.md`).
+//! (`package/chromapm/cli/README.md`).
 //! It runs in the servers' sandbox
 //! (`command.rs`),
 //! with a time
@@ -23,8 +23,8 @@
 //! It never runs a located tool
 //! (that would execute project code to answer a question about paths)
 //! and never installs or repairs anything.
-//! A worktree whose plan exists but whose `mpm-shadow` link does not (nothing installed yet)
-//! is a failed lookup with a notice that names `mise run toolchain:install`.
+//! A worktree whose plan exists but whose `chromapm` link does not (nothing installed yet)
+//! is a failed lookup with a notice that names `mise run chromapm:install`.
 
 /// The lookup's command line,
 ///  the sandbox,
@@ -62,21 +62,21 @@ use std::{
 
 /// The file that makes a directory a toolchain worktree,
 ///  relative to a worktree root.
-pub const PLAN_FILE: &str = "toolchain.plan.jsonc";
+pub const PLAN_FILE: &str = "chromapm.plan.jsonc";
 
 /// The program that answers the lookup,
 ///  relative to a worktree root:
-///  the exposure link of the plan's `mpm-shadow`,
+///  the exposure link of the plan's `chromapm`,
 ///  named explicitly because no `PATH` of the application holds it.
-pub const PROGRAM: &str = ".cache/toolchain-bin/mpm-shadow";
+pub const PROGRAM: &str = ".cache/toolchain-bin/chromapm";
 
 /// The lookup's arguments after the program name:
-///  the IDE launcher document of `mpm-shadow`.
+///  the IDE launcher document of `chromapm`.
 pub const ARGUMENTS: [&str; 2] = ["bin", "--json"];
 
 /// The lookup as a person types it,
 ///  for messages.
-pub const COMMAND_LINE: &str = "mpm-shadow bin --json";
+pub const COMMAND_LINE: &str = "chromapm bin --json";
 
 /// Longest time the lookup run may take.
 ///  Chosen,
@@ -148,7 +148,7 @@ pub trait Runner {
 }
 
 /// The runner of the production policy:
-///  the worktree's `mpm-shadow` run in the sandbox.
+///  the worktree's `chromapm` run in the sandbox.
 struct ConfinedRunner<'a> {
     /// The project whose toolchain is asked about.
     request: &'a ToolchainRequest,
@@ -180,7 +180,7 @@ impl Runner for ConfinedRunner<'_> {
 pub struct EntryPoint {
     /// The worktree root the plan file belongs to.
     pub worktree_root: PathBuf,
-    /// The worktree's `mpm-shadow` link,
+    /// The worktree's `chromapm` link,
     ///  an absolute path that may not exist yet.
     pub program: PathBuf,
 }
@@ -225,7 +225,7 @@ pub fn resolve_disabled(_request: &ToolchainRequest) -> ToolchainState {
 
 /// What:
 ///  The production policy:
-///  run the worktree's `mpm-shadow` in the sandbox,
+///  run the worktree's `chromapm` in the sandbox,
 /// and read what it says.
 /// Why:
 ///  The program is found by the worktree's own path,
@@ -289,7 +289,7 @@ pub fn resolve_with(request: &ToolchainRequest, runner: &dyn Runner) -> Toolchai
     if !entry.program.is_file() {
         tracing::warn!(
             program = %entry.program.display(),
-            "the worktree has a toolchain plan but no mpm-shadow link; the toolchain is not installed"
+            "the worktree has a toolchain plan but no chromapm link; the toolchain is not installed"
         );
         return ToolchainState::Failed(Failed {
             message: format!(

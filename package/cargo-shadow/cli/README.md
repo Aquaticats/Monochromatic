@@ -41,7 +41,7 @@ Started under any other name it is the catalog CLI:
 `--version`.
 
 The binary is named `cargo-shadow` (the owner kept the name,
-matching `pnpm-shadow` and `mpm-shadow`),
+matching `pnpm-shadow` and `chromapm`),
 so cargo itself also runs it as the subcommand `cargo shadow <command>` (cargo runs any `cargo-<name>` executable on PATH).
 The shadow drops the leading `shadow` word,
 so `cargo shadow install` and `cargo-shadow install` mean the same.
@@ -567,7 +567,7 @@ makes the lockfiles satisfy them.
 ## Toolchain and registry settings
 
 The step's own cargo calls run the first `cargo` on PATH that is not the shadow,
-under the toolchain `toolchain.lock.json` pins (`.tools.rust.version`).
+under the toolchain `chromapm.lock.json` pins (`.tools.rust.version`).
 The pin wins over an inherited `RUSTUP_TOOLCHAIN` (a warning says so),
 so every lockfile the step writes has one format.
 The user's own cargo command is not changed:
@@ -582,7 +582,7 @@ directly or through further launchers,
 before it is run:
 the shadow does not start itself a second time.
 A shadow of any other version (or of another crate:
-`mpm-shadow`,
+`chromapm`,
 `pnpm-shadow`,
 `search-shadow`) is skipped the same way,
 by what the file is and not by its path:
@@ -593,7 +593,7 @@ whatever the path or the version of the candidate
 "We should never invoke ourselves recursively.
 That's bad design.").
 Every shadow program (`cargo-shadow`,
-`mpm-shadow`,
+`chromapm`,
 `pnpm-shadow` and `search-shadow`) carries the same identity text in the ELF section `.monochromatic_shadow_identity`
 (`src/shadow_identity.rs`,
 a byte-identical copy in each crate;
@@ -1247,8 +1247,8 @@ Six mechanisms
 
 Beyond the build folders,
 `lean run` also retires dated nightly toolchains that no checkout pins
-(`toolchain.lock.json`,
-`.cache/toolchain.env.json`,
+(`chromapm.lock.json`,
+`.cache/chromapm.env.json`,
 `rust-toolchain` files,
 rustup's default and overrides),
 and removes Podman images and volumes that no container uses and no current source names,

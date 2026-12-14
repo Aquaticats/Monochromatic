@@ -30,11 +30,11 @@
     "checkBins": ["monochromatic-git-policy-cli", "mount-git-worktree-clone-datasets"],
     "lockDirs": ["package/git-policy/cli.fuzz"]
   },
-  "monochromatic-mpm-shadow": {
-    "crateDir": "package/mpm-shadow/cli",
-    "scope": "mpm-shadow/cli",
+  "monochromatic-chromapm": {
+    "crateDir": "package/chromapm/cli",
+    "scope": "chromapm/cli",
     "pinFiles": [],
-    "checkBins": ["mpm-shadow"],
+    "checkBins": ["chromapm"],
     "lockDirs": []
   },
   "monochromatic-jsonc-edit": {
@@ -48,7 +48,7 @@
       "package/jsonc-edit/core-rust.fuzz/Cargo.toml",
       "package/linter/monochromatic-lint/Cargo.toml",
       "package/linter/monochromatic-lint.fuzz/Cargo.toml",
-      "package/mpm-shadow/cli/Cargo.toml"
+      "package/chromapm/cli/Cargo.toml"
     ],
     "checkBins": [],
     "lockDirs": [
@@ -60,7 +60,7 @@
       "package/jsonc-edit/core-rust.fuzz",
       "package/linter/monochromatic-lint",
       "package/linter/monochromatic-lint.fuzz",
-      "package/mpm-shadow/cli",
+      "package/chromapm/cli",
       "package/pnpm-shadow/cli"
     ]
   },

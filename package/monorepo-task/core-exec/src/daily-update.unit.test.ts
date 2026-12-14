@@ -57,7 +57,7 @@ const REPOSITORY = '/repo';
 /**
  Absolute path of the pretend machine-global lock.
  */
-const GLOBAL_LOCK = '/config/toolchain.lock.json';
+const GLOBAL_LOCK = '/config/chromapm.lock.json';
 
 /**
  What a fake run recorded and what the fake files hold.
@@ -160,8 +160,8 @@ function fakeWorld({
  Tracked files of a small repository: the toolchain lock, the pnpm files, the Rust catalog, one crate.
  */
 const TRACKED: Readonly<Record<string, string>> = {
-  'toolchain.lock.json': 'lock-before',
-  'toolchain.plan.jsonc': 'plan',
+  'chromapm.lock.json': 'lock-before',
+  'chromapm.plan.jsonc': 'plan',
   'pnpm-lock.yaml': 'pnpm-lock-before',
   'pnpm-workspace.yaml': 'workspace-before',
   'rust-catalog.toml': 'catalog-before',
@@ -205,9 +205,9 @@ await describe({
           fn: async () => {
             const { effects, world, } = fakeWorld({ tracked: TRACKED, },);
             await runDailyUpdate({ effects, groups: GROUPS, },);
-            expect(world.ran.indexOf('mise run toolchain:update',),).toBeLessThan(world.ran.indexOf('mise run toolchain:install',),);
-            expect(world.ran.indexOf('mise run toolchain:update:global',),).toBeLessThan(
-              world.ran.indexOf('mise run toolchain:install:global',),
+            expect(world.ran.indexOf('mise run chromapm:update',),).toBeLessThan(world.ran.indexOf('mise run chromapm:install',),);
+            expect(world.ran.indexOf('mise run chromapm:update:global',),).toBeLessThan(
+              world.ran.indexOf('mise run chromapm:install:global',),
             );
           },
         },),
@@ -235,14 +235,14 @@ await describe({
             const { effects, world, } = fakeWorld({
               tracked: TRACKED,
               edits: {
-                'mise run toolchain:update': { 'toolchain.lock.json': 'lock-after', },
+                'mise run chromapm:update': { 'chromapm.lock.json': 'lock-after', },
                 'mise run deps:update': { 'pnpm-lock.yaml': 'pnpm-lock-after', },
                 'mise exec -- cargo-shadow update': { 'package/a/Cargo.lock': 'cargo-lock-after', },
               },
             },);
             const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
             expect(world.commits.map((commit,) => [...commit.paths,].toSorted(),),).toEqual([
-              ['toolchain.lock.json',],
+              ['chromapm.lock.json',],
               ['package/a/Cargo.lock', 'pnpm-lock.yaml',],
             ],);
             expect(world.notifications,).toEqual([],);
@@ -254,11 +254,11 @@ await describe({
           fn: async () => {
             const { effects, world, } = fakeWorld({
               tracked: TRACKED,
-              edits: { 'mise run toolchain:update': { 'toolchain.lock.json': 'lock-after', }, },
-              failing: ['mise run toolchain:install',],
+              edits: { 'mise run chromapm:update': { 'chromapm.lock.json': 'lock-after', }, },
+              failing: ['mise run chromapm:install',],
             },);
             const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
-            expect(world.files.get(`${REPOSITORY}/toolchain.lock.json`,),).toBe('lock-before',);
+            expect(world.files.get(`${REPOSITORY}/chromapm.lock.json`,),).toBe('lock-before',);
             expect(world.commits,).toEqual([],);
             expect(reports[0]?.outcome,).toBe('failed',);
             expect(world.ran,).toContain('mise run deps:update',);
@@ -272,8 +272,8 @@ await describe({
           fn: async () => {
             const { effects, world, } = fakeWorld({
               tracked: TRACKED,
-              edits: { 'mise run toolchain:update:global': { [GLOBAL_LOCK]: 'global-after', }, },
-              failing: ['mise run toolchain:install:global',],
+              edits: { 'mise run chromapm:update:global': { [GLOBAL_LOCK]: 'global-after', }, },
+              failing: ['mise run chromapm:install:global',],
             },);
             await runDailyUpdate({ effects, groups: GROUPS, },);
             expect(world.files.get(GLOBAL_LOCK,),).toBe('global-before',);
@@ -300,7 +300,7 @@ await describe({
         it({
           name: 'reports a command that ran past its time bound as stopped, not as an exit status',
           fn: async () => {
-            const { effects, world, } = fakeWorld({ tracked: TRACKED, timedOut: ['mise run toolchain:update',], },);
+            const { effects, world, } = fakeWorld({ tracked: TRACKED, timedOut: ['mise run chromapm:update',], },);
             await runDailyUpdate({ effects, groups: GROUPS, },);
             expect(world.notifications[0]?.body,).toContain('ran past its time bound',);
           },
@@ -321,12 +321,12 @@ await describe({
             const { effects, world, } = fakeWorld({
               tracked: TRACKED,
               edits: {
-                'mise run toolchain:update': { 'toolchain.lock.json': 'lock-after', },
-                'mise run toolchain:install': { 'README.md': 'readme-changed', },
+                'mise run chromapm:update': { 'chromapm.lock.json': 'lock-after', },
+                'mise run chromapm:install': { 'README.md': 'readme-changed', },
               },
             },);
             await runDailyUpdate({ effects, groups: GROUPS, },);
-            expect(world.commits[0]?.paths,).toEqual(['toolchain.lock.json',],);
+            expect(world.commits[0]?.paths,).toEqual(['chromapm.lock.json',],);
             expect(world.notifications[0]?.body,).toContain('README.md',);
           },
         },),
@@ -335,12 +335,12 @@ await describe({
           fn: async () => {
             const { effects, world, } = fakeWorld({
               tracked: TRACKED,
-              edits: { 'mise run toolchain:update': { 'toolchain.lock.json': 'lock-after', }, },
+              edits: { 'mise run chromapm:update': { 'chromapm.lock.json': 'lock-after', }, },
               commitFails: true,
             },);
             const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
             expect(reports[0]?.outcome,).toBe('failed',);
-            expect(world.files.get(`${REPOSITORY}/toolchain.lock.json`,),).toBe('lock-after',);
+            expect(world.files.get(`${REPOSITORY}/chromapm.lock.json`,),).toBe('lock-after',);
             expect(world.notifications[0]?.body,).toContain('commit failed',);
           },
         },),

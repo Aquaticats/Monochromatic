@@ -209,7 +209,7 @@ async function main_(): Promise<void> {
     console.log(`the program pointer the older release's texts name: ${pointer.trim()}`);
     // What: The install of a release removes the release before it, which is what leaves those texts naming a program that
     //       is gone.
-    // Why:  `mise run toolchain:install` does exactly this on a machine, and the proof is about the state it leaves.
+    // Why:  `mise run chromapm:install` does exactly this on a machine, and the proof is about the state it leaves.
     await inside({ machine, script: `rm -rf ${olderRelease}`, },);
     const since: string = (await inside({ machine, script: 'date +%s', },)).trim();
     // The installing command: the first commit of this release, in the first worktree only.

@@ -478,9 +478,9 @@ every package is skipped with one warning finding each.
 The only evidence of a missing `cargo-dylint` is cargo's own `no such command` for `dylint`.
 Any other failure of `cargo dylint --version`,
 including the statuses 126 and 127 of a launcher that cannot start its program,
-is a `cargo` that is broken or older than `toolchain.lock.json`,
+is a `cargo` that is broken or older than `chromapm.lock.json`,
 and it fails the run with status `2`,
-with what cargo printed and the command `mise run toolchain:install`,
+with what cargo printed and the command `mise run chromapm:install`,
 because a skip that exits `0` would hide the stale install.
 A skip is reported as a finding of the rule `rust/avoidable-closure` at warning severity,
 at the start of the package's `Cargo.toml`,
@@ -533,7 +533,7 @@ which cargo itself never returns (a missing `cargo-dylint` answers 101),
 so the `cargo` link or launcher is broken:
 its real program was deleted by a newer install of a repository tool,
 for one
-(`doc/troubleshooting/mpm-shadow-launcher-names-a-deleted-release-folder-after-a-newer-install.md`).
+(`doc/troubleshooting/chromapm-launcher-names-a-deleted-release-folder-after-a-newer-install.md`).
 The run then fails with a processing failure that quotes what that `cargo` printed on standard error,
 because skipping would exit 0 with nothing checked.
 A `cargo` that is not on the machine at all stays a skip.

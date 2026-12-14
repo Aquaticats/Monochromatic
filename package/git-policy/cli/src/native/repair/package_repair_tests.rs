@@ -248,7 +248,7 @@ fn a_repair_no_service_took_runs_here_and_leaves_no_record() {
         assert!(matches!(finding.outcome, Outcome::Repaired { .. }), "{finding:?} {printed}");
     }
     let started: String = std::fs::read_to_string(scene.record.as_path()).expect("the tools the add started");
-    assert!(started.contains("pnpm") && started.contains("mpm-shadow"), "{started}");
+    assert!(started.contains("pnpm") && started.contains("chromapm"), "{started}");
     let common: PathBuf = scene.destination.join(".git");
     let pending: PathBuf = state_directory(work_directory(common.as_path()).as_path(), PENDING);
     let mut queued: Vec<String> = std::fs::read_dir(pending.as_path())
@@ -274,17 +274,17 @@ fn a_repository_at(scene: &Scene) {
 
 /// Give the scene's destination a launcher record that names another checkout's lock,
 /// which is what a copy leaves behind,
-/// and a fixture mpm-shadow that names every start in the scene's record and then rewrites the record as an install does.
+/// and a fixture chromapm that names every start in the scene's record and then rewrites the record as an install does.
 fn with_a_recording_stale_launcher(scene: &Scene) {
     let launchers: PathBuf = scene.destination.join(".cache/toolchain-launchers");
     std::fs::create_dir_all(&launchers).expect("launchers");
-    std::fs::write(launchers.join("mpm.launch"), b"{\"lockFile\":\"/elsewhere/toolchain.lock.json\"}\n").expect("record");
-    let record: PathBuf = launchers.join("mpm.launch");
-    let own: PathBuf = scene.destination.join("toolchain.lock.json");
+    std::fs::write(launchers.join("chromapm.launch"), b"{\"lockFile\":\"/elsewhere/chromapm.lock.json\"}\n").expect("record");
+    let record: PathBuf = launchers.join("chromapm.launch");
+    let own: PathBuf = scene.destination.join("chromapm.lock.json");
     executable(
-        scene.bin.join("mpm-shadow").as_path(),
+        scene.bin.join("chromapm").as_path(),
         format!(
-            "#!/bin/sh\necho \"mpm-shadow $* in $(pwd -P)\" >> '{started}'\nprintf '{{\"lockFile\":\"%s\"}}\\n' '{own}' > '{record}'\nexit 0\n",
+            "#!/bin/sh\necho \"chromapm $* in $(pwd -P)\" >> '{started}'\nprintf '{{\"lockFile\":\"%s\"}}\\n' '{own}' > '{record}'\nexit 0\n",
             started = scene.record.display(),
             own = own.display(),
             record = record.display()
