@@ -121,9 +121,9 @@ run `mise run //package/<path>:lint:types`;
 nothing type-checks automatically.
 
 CM7:
-Install tools via `mise run toolchain:install` only (CI and containers use locked archive and sha256).
+Install tools via `mise run chromapm:install` only (CI and containers use locked archive and sha256).
 Never compile locked tools we ship.
-mpm-shadow may build third-party tools if no archive fits.
+chromapm may build third-party tools if no archive fits.
 
 ## Before editing code
 
