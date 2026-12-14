@@ -36,6 +36,7 @@ import type {
 
 import {
   isForcedContinuationRecord,
+  isHumanTurnRecord,
   SCAN_FINISHED,
   scanTranscriptNewestFirst,
 } from './continuation-depth.ts';
@@ -215,7 +216,7 @@ function workedSinceLastForcedContinuation(transcriptLines: readonly string[],):
 function classifyProgressRecord(record: TranscriptRecord,): boolean | typeof SCAN_FINISHED {
   if (isForcedContinuationRecord(record,))
     return false;
-  if (recordCarriesToolUse(record,))
+  if (isHumanTurnRecord(record,) || recordCarriesToolUse(record,))
     return true;
   return SCAN_FINISHED;
 }

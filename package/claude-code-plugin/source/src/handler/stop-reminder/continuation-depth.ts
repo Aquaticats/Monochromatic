@@ -138,7 +138,7 @@ function isForcedContinuationRecord(record: TranscriptRecord,): boolean {
 }
 
 /**
- Reports whether a record is a genuine turn typed by the user.
+ Reports a prompt that starts a new turn or human input received while one runs.
  
  Tool results also carry `type: 'user'`, and subagent branches repeat the
  origin marker, so both are excluded explicitly.
@@ -153,17 +153,25 @@ function isForcedContinuationRecord(record: TranscriptRecord,): boolean {
  ```
  */
 function isHumanTurnRecord(record: TranscriptRecord,): boolean {
-  /**
-   Origin marker, present only on records Claude Code attributes to a speaker.
-   */
-  const originKind = record
-    .origin
-    ?.kind;
+  if ((record.isSidechain === true) || (record.toolUseResult !== undefined))
+    return false;
+  if (record.type === 'attachment') {
+    return (record.attachment?.type === 'queued_command')
+      && (record.attachment.origin?.kind === 'human');
+  }
+  if (record.type !== 'user')
+    return false;
+  // Claude Code 2.1.346 in print mode marks the local SDK prompt with both IDs.
+  // Hook feedback shares the prompt ID but has no turnPromptId and its rowSource is hook.
+  return (record.origin?.kind === 'human')
+    || (('rowSource' in record) && (record.rowSource === 'local')
+      && ('turnPromptId' in record) && (typeof record.turnPromptId === 'string')
+      && ('promptId' in record) && (record.turnPromptId === record.promptId));
+}
 
-  return (record.type === 'user')
-    && (originKind === 'human')
-    && (record.isSidechain !== true)
-    && (record.toolUseResult === undefined);
+/** Pre-filter for all turn scans, including human commands queued during an active turn. */
+export function mentionsTurnBoundary(line: string,): boolean {
+  return line.includes('"human"',) || line.includes('"turnPromptId"',);
 }
 
 /**
@@ -306,7 +314,7 @@ function scanTranscriptNewestFirst<TVerdict,>(
  */
 function mentionsCountableMarker(line: string,): boolean {
   return line.includes(CONTINUATION_MARKER,)
-    || line.includes('"kind":"human"',);
+    || mentionsTurnBoundary(line,);
 }
 
 /**

@@ -12,6 +12,7 @@
 import type { TranscriptRecord, } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
 import {
   isHumanTurnRecord,
+  mentionsTurnBoundary,
   parseRecord,
   UNPARSABLE,
 } from './continuation-depth.ts';
@@ -105,7 +106,7 @@ function earlierStopTexts(
     // Only an assistant record or a human turn can change the answer, so other lines are never parsed.
     if ((line === '')
       || ((!line.includes('"type":"assistant"',))
-        && (!line.includes('"kind":"human"',)))) {
+        && (!mentionsTurnBoundary(line,)))) {
       continue;
     }
     /**

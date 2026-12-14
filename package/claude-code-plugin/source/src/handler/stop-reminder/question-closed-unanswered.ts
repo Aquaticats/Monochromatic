@@ -33,6 +33,7 @@ import type { TranscriptRecord, } from '@monochromatic-dev/claude-code-plugin-ho
 
 import {
   isHumanTurnRecord,
+  mentionsTurnBoundary,
   parseRecord,
   UNPARSABLE,
 } from './continuation-depth.ts';
@@ -83,20 +84,6 @@ const QUESTION_CALL_DECLINED = `declined the permission prompt for ${QUESTION_TO
  */
 const NOT_SEEN = -1;
 
-/**
- Attachment kind of a command queued while a turn runs, such as a message the user typed then.
- */
-const QUEUED_COMMAND = 'queued_command' as const;
-
-/**
- Producer kind Claude Code gives a record or queued command the user typed.
- */
-const HUMAN_KIND = 'human' as const;
-
-/**
- Text that only a record naming a speaker can hold, used to skip lines that cannot be a typed turn.
- */
-const HUMAN_ORIGIN = `"${HUMAN_KIND}"` as const;
 
 //endregion Record shapes
 
@@ -176,40 +163,6 @@ function unansweredCloseEvalNumbers(record: TranscriptRecord,): readonly number[
   },);
 }
 
-/**
- Reports whether a record is a turn the user typed, whether it opened a turn or arrived while one ran.
-
- A message typed while a turn runs is written as a `queued_command` attachment whose origin is `human`, not as a
- user record, so the reader of opening turns alone misses it; on 2026-12-05 the owner's reply to a closed question
- arrived that way.
-
- @param record - parsed transcript record
-
- @returns whether the user spoke in this record
-
- @example
- ```ts
- isTypedTurn({ type: 'attachment', attachment: { type: 'queued_command', origin: { kind: 'human' } } }); // true
- ```
- */
-function isTypedTurn(record: TranscriptRecord,): boolean {
-  if (isHumanTurnRecord(record,))
-    return true;
-  /**
-   Attachment payload, absent on every other record kind.
-   */
-  const { attachment, } = record;
-  if ((record.type !== 'attachment')
-    || (record.isSidechain === true)
-    || (attachment?.type !== QUEUED_COMMAND))
-    return false;
-  /**
-   Who queued the command.
-   */
-  const { origin, } = attachment;
-  return origin?.kind === HUMAN_KIND;
-}
-
 //endregion Record readers
 
 //region Detection
@@ -268,7 +221,7 @@ function hasQuestionClosedUnanswered(
      Raw line under inspection.
      */
     const line = transcriptLines[position] ?? '';
-    if ((!mentionsQuestionEvidence(line,)) && (!line.includes(HUMAN_ORIGIN,)))
+    if ((!mentionsQuestionEvidence(line,)) && (!mentionsTurnBoundary(line,)))
       continue;
     /**
      Parsed record, or the sentinel for an unreadable line.
@@ -276,7 +229,7 @@ function hasQuestionClosedUnanswered(
     const record = parseRecord(line,);
     if (record === UNPARSABLE)
       continue;
-    if (isTypedTurn(record,))
+    if (isHumanTurnRecord(record,))
       humanTurnPositions.push(position,);
     for (const found of dispatchReceipts(record,)) {
       evalByCall.set(
