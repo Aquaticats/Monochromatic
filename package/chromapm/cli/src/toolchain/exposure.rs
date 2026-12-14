@@ -273,12 +273,6 @@ fn link_the_farm(
         )));
     }
     for tool in tools {
-        let aliases: Vec<(String, String)> = tool
-            .declaration
-            .options
-            .bin_aliases
-            .clone()
-            .unwrap_or_default();
         // What:
         // the toolchain `rustup` says this row's channel is, asked once for the whole row.
         // Why:
@@ -297,14 +291,8 @@ fn link_the_farm(
         // ```
         let channel_bin: Option<PathBuf> = ctx.the_toolchains_bin_dir(tool)?;
         for name in &tool.declaration.bins {
-            let mut primary: String = name.clone();
-            for (alias, primary_name) in &aliases {
-                if alias == name {
-                    primary = primary_name.clone();
-                    break;
-                }
-            }
-            match ctx.find_bin_of_in(tool, &primary, &extra_dirs(ctx), channel_bin.as_deref()) {
+            let primary = super::system_packages::primary(tool, name);
+            match ctx.find_bin_of_in(tool, primary, &extra_dirs(ctx), channel_bin.as_deref()) {
                 Some(found) => {
                     let target: PathBuf = exposed_target(ctx.scope, tool, name, &found)?;
                     atomic_symlink(&ctx.scope.exposure_dir.join(name), &target)?;

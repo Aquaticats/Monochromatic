@@ -407,7 +407,7 @@ fn a_brand_new_downloaded_tool_is_just_a_new_plan_entry() {
 
 /// A scope whose lock holds node and pnpm (pinned archives that a fake `tar` unpacks) and an unlocked-looking npm tool
 /// whose registry lookup the test controls.
-fn auto_sync_rig() -> (tempfile::TempDir, Scope, EnvMap, FakeHttp, FakeRunner) {
+pub(super) fn auto_sync_rig() -> (tempfile::TempDir, Scope, EnvMap, FakeHttp, FakeRunner) {
     let (directory, scope, env) = sample_scope_on_disk();
     let plan = "{ \"schemaVersion\": 1, \"tools\": {
       \"pnpm\": { \"request\": \"github:pnpm/pnpm@1.2.3\", \"route\": \"archive\", \"bins\": [\"pnpm\"] },

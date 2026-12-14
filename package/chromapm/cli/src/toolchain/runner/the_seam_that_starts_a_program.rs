@@ -32,6 +32,12 @@ use super::the_request_and_what_a_program_answers::{
 /// interface Runner { run(request: RunRequest): RunOutcome }
 /// ```
 pub trait Runner {
+    /// The host filesystem for read-only package inspection.
+    /// An injected runner has no host programs unless it names a fixture.
+    fn system_root(&self) -> Option<&std::path::Path> {
+        return None;
+    }
+
     /// Starts the program,
     /// waits for it and reports the outcome.
     fn run(

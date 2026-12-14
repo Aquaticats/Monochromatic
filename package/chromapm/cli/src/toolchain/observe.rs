@@ -164,6 +164,9 @@ pub fn observe_tool(
     ctx: &Context,
     tool: &LockedTool,
 ) -> Result<Option<String>, ToolchainError> {
+    if ctx.scope.system_tools.contains_key(&tool.declaration.id) {
+        return Ok(Some(tool.version.clone()));
+    }
     match tool.declaration.route {
         Route::BinSourced => return observe_bin_sourced(ctx, tool),
         Route::CargoBinstall => return Ok(observe_cargo_binstall(ctx, tool)),

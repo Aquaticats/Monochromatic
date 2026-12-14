@@ -3,16 +3,20 @@
 ## Current decision, 2026-12-14
 
 Use `chromapm` for both project and account tools.
-The owner selected this name, requested pnpm-style commands and extended the upgrade to every worktree.
-The active files are `chromapm.plan.jsonc`, `chromapm.lock.json` and `chromapm.env.json`.
-Use `chromapm add` for a new request, `chromapm update <id>` for a selected refresh
+The owner selected this name,
+requested pnpm-style commands and extended the upgrade to every worktree.
+The active files are `chromapm.plan.jsonc`,
+`chromapm.lock.json` and `chromapm.env.json`.
+Use `chromapm add` for a new request,
+`chromapm update <id>` for a selected refresh
 and `chromapm install --frozen-lockfile` to apply the recorded versions.
 The project and account use their own plan and lock.
 Invoke the account operation with `--global`.
 
 The executable uses the tools declared by the plan directly.
 It has no package-manager passthrough or command alias for the retired program.
-The package, prebuilt artifacts and release tags use the name `monochromatic-chromapm`.
+The package,
+prebuilt artifacts and release tags use the name `monochromatic-chromapm`.
 See the [installation guide](../../README.md#clone-and-bootstrap) and
 [command reference](../../package/chromapm/cli/README.md).
 
@@ -22,8 +26,8 @@ The dated material below explains how the workflow evolved.
 The current commands and file names above supersede those recorded in the migration history.
 
 Status:
- accepted 2026-10-26 on the maintainer's direct instruction
- ("Migrate from Mise to <https://mpm.run> for the toolchain management part").
+accepted 2026-10-26 on the maintainer's direct instruction
+("Migrate from Mise to <https://mpm.run> for the toolchain management part").
 The earlier choice of package manager was superseded on 2026-12-14.
 Amended 2026-10-29 by [`file-enforcer-rust-rewrite.md`](file-enforcer-rust-rewrite.md) (accepted):
 `mpm.packages.toml` and `mpm.managers.toml` are deleted,
@@ -43,29 +47,29 @@ done at the Rust file-enforcer cutover (2026-10-31).
 ## Decision
 
 Meta Package Manager (`mpm`,
- the CLI behind [mpm.run](https://mpm.run),
- [kdeldycke/meta-package-manager](https://github.com/kdeldyde/meta-package-manager)) becomes the owner of
- toolchain management:
- the tool manifest,
- machine inventory,
- outdated detection,
- upgrade coordination,
- release-age cooldown,
- and SBOM export.
+the CLI behind [mpm.run](https://mpm.run),
+[kdeldycke/meta-package-manager](https://github.com/kdeldyde/meta-package-manager)) becomes the owner of
+toolchain management:
+the tool manifest,
+machine inventory,
+outdated detection,
+upgrade coordination,
+release-age cooldown,
+and SBOM export.
 Mise keeps only task running,
- `[env]`/`[vars]`,
- and secret injection;
- its `[tools]`,
- `mise.lock`,
- tool backends,
- and tool settings are removed.
+`[env]`/`[vars]`,
+and secret injection;
+its `[tools]`,
+`mise.lock`,
+tool backends,
+and tool settings are removed.
 
 Exact-pin install mechanics that MPM's adapters cannot express stay with focused repository providers
- driven by the typed tool plan,
- because MPM restore does not forward per-entry versions to every manager
- (`doc/troubleshooting/previous-tool-manager-manager-extensibility.md`).
+driven by the typed tool plan,
+because MPM restore does not forward per-entry versions to every manager
+(`doc/troubleshooting/previous-tool-manager-manager-extensibility.md`).
 This is the "MPM plus focused native providers" composition the vet recommended,
- not a two-executable substitution.
+not a two-executable substitution.
 
 ## Authorizing request and evidence base
 
@@ -152,7 +156,7 @@ This is the "MPM plus focused native providers" composition the vet recommended,
 ### Focused repository providers own
 
 The install mechanics MPM cannot express,
- invoked by the toolchain sync command from the same typed tool plan:
+invoked by the toolchain sync command from the same typed tool plan:
 
 - `cargo-binstall` installs for the `cargo:` tools
  (feature flags,
@@ -216,14 +220,14 @@ The maintainer confirmed the migration forks after the capability research lande
  not a raw `sdkmanager` invocation.
 
 The maintainer's "no pinning" wording is recorded as:
- declarations carry no `@version` pin syntax and keep floating requests,
- while `toolchain.lock.json` fixes the installed versions
- (the `mise install` against `mise.lock` semantics),
- so explicit pins install exactly.
- Sync semantics follow pnpm (maintainer 2026-10-26):
- the sync installs the locked versions the way `pnpm install` honors
- `pnpm-lock.yaml`,
- and re-resolving versions is a separate update action.
+declarations carry no `@version` pin syntax and keep floating requests,
+while `toolchain.lock.json` fixes the installed versions
+(the `mise install` against `mise.lock` semantics),
+so explicit pins install exactly.
+Sync semantics follow pnpm (maintainer 2026-10-26):
+the sync installs the locked versions the way `pnpm install` honors
+`pnpm-lock.yaml`,
+and re-resolving versions is a separate update action.
 
 ### Mise keeps
 
@@ -265,22 +269,22 @@ the second quoted in `package/mpm-shadow/cli/README.md`.
 ## Tool plan and generated artifacts
 
 Amended at the cutover:
- `mpm-shadow`,
+`mpm-shadow`,
 not file-enforcer,
 owns the toolchain policy and the lock.
- People edit `toolchain.plan.jsonc` (repository root;
+People edit `toolchain.plan.jsonc` (repository root;
 the machine-global one sits beside the global lock);
- `mpm-shadow update` is the only writer of `toolchain.lock.json`,
- `mpm-shadow install --lockfile-only --frozen-lockfile` is the offline drift gate,
- and `mpm.packages.toml` and `mpm.managers.toml` are deleted
- (`file-enforcer-rust-rewrite.md`,
+`mpm-shadow update` is the only writer of `toolchain.lock.json`,
+`mpm-shadow install --lockfile-only --frozen-lockfile` is the offline drift gate,
+and `mpm.packages.toml` and `mpm.managers.toml` are deleted
+(`file-enforcer-rust-rewrite.md`,
 "Toolchain (mpm-shadow)";
 `package/mpm-shadow/cli/README.md`).
- The TypeScript description that follows is the state before the cutover.
+The TypeScript description that follows is the state before the cutover.
 
 `file-enforcer` owned the typed toolchain policy
- (the `doc/planning/mise-removal-coverage.md` file-enforcer provisioning row),
- in `package/file-enforcer/core/src/toolchain/`:
+(the `doc/planning/mise-removal-coverage.md` file-enforcer provisioning row),
+in `package/file-enforcer/core/src/toolchain/`:
 
 - `toolchain.lock.json` (generated,
  committed):
@@ -301,8 +305,8 @@ the machine-global one sits beside the global lock);
  (`doc/troubleshooting/previous-tool-manager-manager-extensibility.md`).
 
 The sync entry point was `toolchain:sync`
- (with `bootstrap` and `prepare:android` kept as thin aliases so existing callers keep working);
- it is now `toolchain:install`,
+(with `bootstrap` and `prepare:android` kept as thin aliases so existing callers keep working);
+it is now `toolchain:install`,
 which runs `mpm-shadow install`.
 
 ## Migration
@@ -337,14 +341,14 @@ which runs `mpm-shadow install`.
 ## Machine-global scope (2026-10-28)
 
 The maintainer extended this decision to the machine-global toolchain
- (the `[tools]` slice of `~/.config/mise/config.toml`,
- 58 declarations):
- "Migrate my global toolchain management off mise to mpm.run too".
- The ownership split,
- version policy,
- and cutover semantics are unchanged;
- only the file locations differ
- (`doc/planning/chromapm-account-history.md` carries the shapes):
+(the `[tools]` slice of `~/.config/mise/config.toml`,
+58 declarations):
+"Migrate my global toolchain management off mise to mpm.run too".
+The ownership split,
+version policy,
+and cutover semantics are unchanged;
+only the file locations differ
+(`doc/planning/chromapm-account-history.md` carries the shapes):
 
 - The typed plan,
  `toolchain.lock.json`,
@@ -371,30 +375,30 @@ From lines 49092 to 49103 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  global tool environment "Repository only (Recommended)";
-  the owner is "migrating away from mise soon TM"
-  (the hint fix of 2026-11-03 removed a mise task name from a user-facing remedy).
-  Mise is a task runner here,
-  not a package or tool manager;
-  the repository's package managers are pnpm,
-  Cargo,
-  Gradle,
-  uv,
-  Bun,
-  npm,
-  Zig and the `mpm-shadow` toolchain wrapper.
+global tool environment "Repository only (Recommended)";
+the owner is "migrating away from mise soon TM"
+(the hint fix of 2026-11-03 removed a mise task name from a user-facing remedy).
+Mise is a task runner here,
+not a package or tool manager;
+the repository's package managers are pnpm,
+Cargo,
+Gradle,
+uv,
+Bun,
+npm,
+Zig and the `mpm-shadow` toolchain wrapper.
 
 ## Pruning the repository's own crates (2026-10-29)
 
 The maintainer decided that for anything provisioned through mpm that originates from the repository itself,
- meaning a package this repository owns,
- stale versions are deleted immediately after a new version is provisioned.
+meaning a package this repository owns,
+stale versions are deleted immediately after a new version is provisioned.
 This settles the "pruning is a later decision" note for those packages only;
- third-party tools and the old Mise installs stay parked as the rollback.
+third-party tools and the old Mise installs stay parked as the rollback.
 The maintainer then chose a shadow of `mpm` written in Rust with clap,
- following the `git` wrapper precedent,
- as the single owner of the rule,
- and removed the TypeScript prune from `toolchain:sync`.
+following the `git` wrapper precedent,
+as the single owner of the rule,
+and removed the TypeScript prune from `toolchain:sync`.
 
 - Owner:
  the crate `monochromatic-mpm-shadow` (`package/mpm-shadow/cli`,
@@ -529,21 +533,63 @@ The maintainer then chose a shadow of `mpm` written in Rust with clap,
 
 ## Distro package manager preference (2026-11-17T16:31:03-05:00)
 
-The maintainer directed `mpm-shadow` to prefer distro package managers on non-atomic distributions.
-Implementation is pending.
-The preference's interaction with locked versions and unavailable distro packages
-remains open.
+The maintainer asked to prefer distribution packages on non-atomic systems.
+[Issue 6316](https://github.com/Aquaticats/Monochromatic/issues/6316) covers both the links chromapm creates
+and commands that pnpm or uv have already placed on `PATH`.
 
-pnpm provides a concrete case.
-On the CachyOS host,
-`pacman --sync --print pnpm` resolved to
-`cachyos-extra-znver4`'s `pnpm` `12.21.0-1.1`,
-whose upstream version matches
-[`toolchain.lock.json`](../../toolchain.lock.json).
+### Selection on 2026-12-14
+
+A full `chromapm install` and `chromapm list` read the installed package index once per invocation.
+This choice is local to the machine.
+It changes neither the plan nor the lock.
+The commands do no distribution package installation and need no elevated privileges.
+The smaller install that supports an `update` retry keeps its prerequisites in the managed store.
+
+- On Linux,
+  require a writable `/usr` and no OSTree boot or deployment marker.
+  Read the ALPM version 9 local database,
+  dpkg status and installed file lists,
+  or the apk installed database.
+  Unsupported systems and unreadable records use the managed installer.
+- Match the upstream version exactly after removing the packaging revision and any numeric epoch.
+  Keep repack suffixes such as `+dfsg`.
+  Require every primary executable under `/usr/bin` to belong to the same matching package.
+  An alias uses its primary executable.
+  Accept `fd` for `fd-find` and `harper` for `harper-cli`.
+  A missing companion,
+  an ambiguous owner or a dpkg diversion rules out the package for that tool.
+- Keep the verified archives for project releases.
+  Keep the dedicated installers for SDKs,
+  requested toolchain components,
+  feature selections,
+  environment definitions,
+  bootstraps and postinstall commands.
+- In both scopes,
+  report stale or missing links even when a matching system package exists.
+  A frozen install repairs them and can reuse an existing managed copy when the system version moves.
+  A manager's earlier command on `PATH` produces a warning with both paths.
+  The existing manager command and shell order stay under the user's control.
+
+A private CachyOS checkout exercised `fd`,
+`rg`,
+`dprint`,
+`hyperfine`,
+`uv` and `uvx` against real installed packages.
+All six links reached `/usr/bin` with no downloads.
+The two input files and three competing executables kept their SHA-256 hashes.
+The Ubuntu and Alpine checks used installed package records from local images and stand-in executables.
+The [command reference](../../package/chromapm/cli/README.md#using-installed-linux-packages) describes repairs in both scopes.
+
+### Earlier pnpm example
+
+On 2026-11-17,
+`pacman --sync --print pnpm` on CachyOS resolved to
+`cachyos-extra-znver4`'s `pnpm` `12.21.0-1.1`.
+The upstream version matched the lock at the time.
 The downloaded archive matched the sync database's SHA-256.
 Its `usr/bin/pnpm --version` returned `12.21.0` with Node.js absent from `PATH`.
-The currently active npm copy in `~/.local/bin` takes precedence over `/usr/bin` on this host.
-See the [pnpm launcher investigation](../troubleshooting/pnpm-node-launcher-fallback.md) for the warning it emits.
+The npm copy in `~/.local/bin` took precedence over `/usr/bin`.
+See the [pnpm launcher investigation](../troubleshooting/pnpm-node-launcher-fallback.md).
 
 ## Exit and rollback
 

@@ -45,6 +45,8 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 pub struct SyncReport {
     /// Tool ids already at the locked version.
     pub unchanged: Vec<String>,
+    /// Selected tools supplied by installed distribution packages.
+    pub system_packages: Vec<String>,
     /// Tool ids installed by this run.
     pub installed: Vec<String>,
     /// One sentence per declared Rust component or target this run added to a toolchain it did not install

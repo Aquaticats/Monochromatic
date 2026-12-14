@@ -321,9 +321,20 @@ fn settle_the_newest_only_rule(
 /// export function syncTools(ctx: Context, only?: string[]): SyncReport
 /// ```
 pub fn sync_tools(
-    ctx: &Context,
+    supplied: &Context,
     only: Option<&[String]>,
 ) -> SyncReport {
+    // An update retry looks up its prerequisites with the original context after sync.
+    // Keep those installs available there after this temporary selection goes away.
+    let selected_scope = if only.is_none() {
+        super::super::system_packages::for_install_or_list(supplied)
+    } else {
+        std::borrow::Cow::Borrowed(supplied.scope)
+    };
+    let ctx = &Context {
+        scope: &selected_scope,
+        ..*supplied
+    };
     let mut report: SyncReport = SyncReport::default();
     let mut entries: Vec<&LockedTool> = Vec::new();
     for tool in sync_order(ctx.tools) {
@@ -335,6 +346,9 @@ pub fn sync_tools(
             None => true,
         };
         if selected {
+            if ctx.scope.system_tools.contains_key(&tool.declaration.id) {
+                report.system_packages.push(tool.declaration.id.clone());
+            }
             entries.push(tool);
         }
     }
@@ -529,6 +543,14 @@ pub fn sync_tools(
     report.retired_launchers = phase.retired_launchers;
     report.warnings.extend(phase.warnings);
     report.failed.extend(phase.failed);
+    // Compare the PATH the installer leaves behind, including newly created links.
+    if !ctx.scope.system_tools.is_empty() {
+        for tool in &entries {
+            if let Some(warning) = super::super::system_packages::manager_precedence(ctx, tool) {
+                report.warnings.push(warning);
+            }
+        }
+    }
     // Only a full sync writes the tool environment: it is built from the whole lock, and `update`'s partial sync
     // (which installs just the tools its lookups need) must not rewrite it from a subset.
     if only.is_none() {

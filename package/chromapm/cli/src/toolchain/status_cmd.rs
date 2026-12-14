@@ -108,7 +108,7 @@ pub fn run_status(
     host: &Host,
 ) -> Result<StatusReport, ToolchainError> {
     let (_plan, lock): (Plan, Lock) = load_agreeing(scope)?;
-    let context: Context = Context {
+    let unselected: Context = Context {
         scope,
         env,
         runner,
@@ -127,6 +127,11 @@ pub fn run_status(
     // ```ts
     // const observations = observeAll(context, lock.tools);  // throws the deadline failure
     // ```
+    let selected = super::system_packages::for_install_or_list(&unselected);
+    let context = Context {
+        scope: &selected,
+        ..unselected
+    };
     let mut observations = observe_all(&context, &lock.tools)?;
     // What:
     // the same observations, with each `rustup-toolchain` row that is otherwise at its version asked
@@ -157,6 +162,18 @@ pub fn run_status(
         else {
             continue;
         };
+        if let Some(problem) = super::system_packages::system_link_drift(&context, tool) {
+            let remedy = super::the_command_a_remedy_prints::the_command(
+                scope.kind,
+                "install",
+                "--frozen-lockfile",
+            );
+            observation.in_sync = false;
+            observation
+                .missing_parts
+                .push(format!("{problem}, run {remedy}"));
+            continue;
+        }
         if tool.declaration.route != Route::RustupToolchain {
             continue;
         }
@@ -184,6 +201,18 @@ pub fn run_status(
         }
     }
     let mut text: String = format_status(&observations);
+    if !selected.system_tools.is_empty() {
+        let ids: Vec<&str> = selected.system_tools.keys().map(String::as_str).collect();
+        text.push_str(&format!(
+            "chromapm list: matching system packages for {}\n",
+            ids.join(", ")
+        ));
+        for tool in &lock.tools {
+            if let Some(warning) = super::system_packages::manager_precedence(&context, tool) {
+                text.push_str(&format!("chromapm list: warning: {warning}\n"));
+            }
+        }
+    }
     for warning in older_lock_warnings(scope, &lock.tools, host.family) {
         text.push_str(&format!("chromapm list: warning: {warning}\n"));
     }

@@ -39,7 +39,9 @@ and every prune takes `--lockfile <file>` for a lock a checkout `git` does not l
 Keep `chromapm.plan.jsonc` and `chromapm.lock.json` together.
 Account-wide files live in `$XDG_CONFIG_HOME/monochromatic-dev/toolchain`,
 or `~/.config/monochromatic-dev/toolchain` when the variable is unset.
-The plan, lock and installation records use the same manager names, `pnpm` and `uv`.
+The plan,
+lock and installation records use the same manager names,
+`pnpm` and `uv`.
 The repository bootstraps the single `chromapm` binary from a verified archive tagged `monochromatic-chromapm-v<version>`.
 Each store keeps its own install marker and service.
 
@@ -51,6 +53,42 @@ Use `chromapm install --frozen-lockfile` to check an already migrated pair and i
 Run `chromapm setup` for each scope that used automatic cleanup.
 A manual `chromapm store prune --dry-run` previews store cleanup.
 Use `chromapm prune --dry-run` to preview removals by package managers.
+
+## Using installed Linux packages
+
+On a writable Linux system,
+`chromapm install` can link a tool you already have in `/usr/bin`.
+It reads the local package records on Arch and CachyOS,
+Debian and Ubuntu,
+and Alpine.
+It never asks the distribution to install,
+upgrade or remove a package.
+
+For example,
+if the lock pins ripgrep 16.0.0 and Arch lists `ripgrep 16.0.0-2` as the owner of `/usr/bin/rg`,
+the checkout's `.cache/toolchain-bin/rg` points there.
+The distribution revision can differ.
+Every primary command of a tool must belong to the same matching package.
+If one of `uv` and `uvx` is missing,
+both use the managed installation.
+This choice leaves the plan and lock portable.
+
+`chromapm list` reports matching packages and checks the links.
+After a system upgrade,
+run `chromapm install --frozen-lockfile` to repair drift.
+For account tools,
+use `chromapm list -g` and `chromapm install -g --frozen-lockfile`.
+If a pnpm or uv command earlier on `PATH` still wins,
+the warning names the existing command and the preferred path.
+You can run that path directly.
+The install leaves your shell configuration and the other manager's command alone.
+
+Read-only and OSTree installations,
+unsupported or incomplete package records,
+and different upstream versions keep the normal managed installation.
+The same applies to project releases,
+SDKs and tools with environment or setup requirements.
+See the [selection rules](../../../doc/decision/chromapm-adoption.md#distro-package-manager-preference-2026-11-17t163103-0500).
 
 ## The C library the Linux archive needs
 
@@ -1155,29 +1193,29 @@ naming the program and every argument it was started with:
   chromapm: still waiting for `cargo binstall --no-confirm fd-find` to answer, 2.0 s after this command started it; no deadline ends that wait
   ```
 
-  The 2 s comes from what an ordinary answer costs.
-  The round that shipped the line measured it on 2026-11-28 with three arms interleaved in each of 40 rounds:
-  this machine's `rustup 1.29.3` answering `--version` took 4.39 ms at the median and 45.61 ms at its slowest,
-  and a stand-in answering `which` and `component list` took 12.85 ms and 12.63 ms at their medians
-  and 26.58 ms and 26.28 ms at their slowest.
-  So 2 s was 44 times the slowest answer a real `rustup` gave in that round,
-  30 times the slowest sample of the two stand-in arms,
-  and above the spread of the control arm,
-  whose slowest sample was 10.4 times its median.
-  This round then timed the two real questions,
-  as above:
-  2 s is 58 times the slowest of their 1,200 answers and 95 times the slower question's median.
-  What that costs when `rustup` answers:
-  20 to 116 ms for the whole `list` command with the row's components and targets declared,
-  against 6 to 15 ms for a row that declares none and so asks only which toolchain the channel is,
-  measured on 2026-11-27 in seven interleaved rounds run three times over,
-  with this account's own `rustup 1.29.3`
-  and a hard-linked copy of this machine's pinned toolchain,
-  on a machine other sessions were loading;
-  one question alone cost 4 to 31 ms at the median of those rounds.
-  A cut-off for those other programs is not shipped:
-  a crate that compiles for minutes would be ended,
-  and an ended `cargo install` leaves a partial build.
+The 2 s comes from what an ordinary answer costs.
+The round that shipped the line measured it on 2026-11-28 with three arms interleaved in each of 40 rounds:
+this machine's `rustup 1.29.3` answering `--version` took 4.39 ms at the median and 45.61 ms at its slowest,
+and a stand-in answering `which` and `component list` took 12.85 ms and 12.63 ms at their medians
+and 26.58 ms and 26.28 ms at their slowest.
+So 2 s was 44 times the slowest answer a real `rustup` gave in that round,
+30 times the slowest sample of the two stand-in arms,
+and above the spread of the control arm,
+whose slowest sample was 10.4 times its median.
+This round then timed the two real questions,
+as above:
+2 s is 58 times the slowest of their 1,200 answers and 95 times the slower question's median.
+What that costs when `rustup` answers:
+20 to 116 ms for the whole `list` command with the row's components and targets declared,
+against 6 to 15 ms for a row that declares none and so asks only which toolchain the channel is,
+measured on 2026-11-27 in seven interleaved rounds run three times over,
+with this account's own `rustup 1.29.3`
+and a hard-linked copy of this machine's pinned toolchain,
+on a machine other sessions were loading;
+one question alone cost 4 to 31 ms at the median of those rounds.
+A cut-off for those other programs is not shipped:
+a crate that compiles for minutes would be ended,
+and an ended `cargo install` leaves a partial build.
 - `chromapm store prune [--global] [--dry-run] [--lockfile <file>]...`:
   deletes the cargo tool versions and the version directories the `archive`,
   `cargo-git`,
