@@ -15,75 +15,75 @@ try it again at the next delegation,
 or delegate to another model meanwhile.
 
 MWK:
- Monitors,
- wakeups,
- and waiting Claude Code native subagents rarely wake main agent:
- wait in one command that ends at a terminal state;
- emit only lines you'd act on,
- never routine progress.
+Monitors,
+wakeups,
+and waiting Claude Code native subagents rarely wake main agent:
+wait in one command that ends at a terminal state;
+emit only lines you'd act on,
+never routine progress.
 
 WUC:
- When a wakeup,
- cron,
- or loop's work finishes,
- cancel it that turn (`ScheduleWakeup` stop,
- `CronDelete`);
- a stale fire is a harness slip to stop,
- not a task to redo.
+When a wakeup,
+cron,
+or loop's work finishes,
+cancel it that turn (`ScheduleWakeup` stop,
+`CronDelete`);
+a stale fire is a harness slip to stop,
+not a task to redo.
 
 PLQ:
- A Claude Code native subagent that polls a process,
- issuing a command for it more than twice in a row,
- returns now,
- saying what still runs:
- a workaround for a Claude Code defect.
+A Claude Code native subagent that polls a process,
+issuing a command for it more than twice in a row,
+returns now,
+saying what still runs:
+a workaround for a Claude Code defect.
 
 RPW:
- A shell command in a REPL script moves to the background after one second:
- end the script and act on the notification its end sends;
- never wait for it inside the script by repeating a call.
+A shell command in a REPL script moves to the background after one second:
+end the script and act on the notification its end sends;
+never wait for it inside the script by repeating a call.
 The cause,
 and the helper that was withdrawn:
 `doc/troubleshooting/claude-code-code-mode-asks-for-poll-while-the-one-second-bash-clamp-backgrounds-each-repl-command.md`.
 
 RPQ:
- Never call `Poll` after a REPL call:
- the harness delivers each script's result when it ends.
+Never call `Poll` after a REPL call:
+the harness delivers each script's result when it ends.
 Never wait by repeating a tool call:
- each call starts hooks.
+each call starts hooks.
 
 RZN:
- Claude Code may restart at any moment,
- unasked;
- the conversation and task list stay.
- Signs:
- a background command reported unfinished when the previous session ended,
- or session context re-read.
+Claude Code may restart at any moment,
+unasked;
+the conversation and task list stay.
+Signs:
+a background command reported unfinished when the previous session ended,
+or session context re-read.
 
 RZU:
- Whatever must outlive a Claude Code restart runs in its own named systemd user unit and writes its result to disk:
- a restart stops the background commands the harness tracks,
- with no result.
+Whatever must outlive a Claude Code restart runs in its own named systemd user unit and writes its result to disk:
+a restart stops the background commands the harness tracks,
+with no result.
 
 RZW:
- After a Claude Code restart and before acting,
- read the clock,
- `git log`,
- `ps`,
- user units and run folders,
- then start waits again:
- the git status the harness re-attaches can be stale.
+After a Claude Code restart and before acting,
+read the clock,
+`git log`,
+`ps`,
+user units and run folders,
+then start waits again:
+the git status the harness re-attaches can be stale.
 
 RZH:
- A command that was running when Claude Code restarted was stopped where it stood:
- inspect the files,
- refs,
- processes and releases it touches before repeating it.
+A command that was running when Claude Code restarted was stopped where it stood:
+inspect the files,
+refs,
+processes and releases it touches before repeating it.
 
 RZG:
- After a Claude Code restart `ListAgents` omits the native subagents started before it,
- yet a message to one's agent id resumes it from its transcript:
- message it before briefing a fresh agent.
+After a Claude Code restart `ListAgents` omits the native subagents started before it,
+yet a message to one's agent id resumes it from its transcript:
+message it before briefing a fresh agent.
 
 What one restart showed,
 and what is not known about restarts:
@@ -100,13 +100,13 @@ and Claude Code's cwd handling is unreliable.
 Agent-authored pages and documents stay on this machine:
 open local files in the user's browser;
 never publish them to claude.ai (Artifacts,
- Claude Docs) or any host that keeps copies,
+Claude Docs) or any host that keeps copies,
 whatever a tool's own instructions suggest.
 Uploads persist off-machine and are not private.
 
 Start long background runs (emulators,
- captures,
- multi-hour loops) as their own systemd user unit,
+captures,
+multi-hour loops) as their own systemd user unit,
 `systemd-run --user --unit=<name> --collect --property=MemoryMax=<cap> <command>`:
 every session's Bash commands share one `claude-code-bash` cgroup,
 and `systemd-oomd` kills it whole when other sessions' builds fill it.
