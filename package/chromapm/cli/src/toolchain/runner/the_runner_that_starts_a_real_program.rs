@@ -50,7 +50,8 @@ pub struct ProcessRunner;
 
 /// Implements `Runner` for `ProcessRunner`.
 impl Runner for ProcessRunner {
-    /// Production looks only at the running system, independently of the caller's home.
+    /// Production looks only at the running system,
+    /// independently of the caller's home.
     #[cfg(target_os = "linux")]
     fn system_root(&self) -> Option<&std::path::Path> {
         return Some(std::path::Path::new("/"));

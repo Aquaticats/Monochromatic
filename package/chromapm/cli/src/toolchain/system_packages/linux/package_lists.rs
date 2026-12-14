@@ -21,7 +21,8 @@ use std::path::Path;
 const INDEX_LIMIT: u64 = 64 * 1024 * 1024;
 
 /// A diversion leaves the original file list intact while another package or a local
-/// administrator supplies the command. Neither path can establish ownership on its own.
+/// administrator supplies the command.
+/// Neither path can establish ownership on its own.
 fn exclude_diversions(
     database: &Path,
     owners: &mut Owners,
@@ -154,7 +155,8 @@ pub(super) fn debian(
     return Some(owners);
 }
 
-/// apk groups files by directory within each package. Only a numeric packaging revision
+/// apk groups files by directory within each package.
+/// Only a numeric packaging revision
 /// follows the last -r in a stable release.
 pub(super) fn alpine(
     file: &Path,

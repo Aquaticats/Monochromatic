@@ -1,7 +1,9 @@
 //! Match installed Linux tools from local package records in a single pass.
 //!
-//! A package version includes a distribution revision and sometimes an epoch. Both select a
-//! packaging build. Only the upstream part can satisfy a locked upstream version.
+//! A package version includes a distribution revision and sometimes an epoch.
+//! Both select a
+//! packaging build.
+//! Only the upstream part can satisfy a locked upstream version.
 
 /// A package override in the plan must also apply to a system installation.
 use super::super::observe::package_name;
@@ -19,7 +21,8 @@ use std::collections::{
     BTreeMap,
     BTreeSet,
 };
-/// File ownership, executable type and transaction markers come from this filesystem.
+/// File ownership,
+/// executable type and transaction markers come from this filesystem.
 use std::fs;
 /// Bound metadata reads on an unexpected package database.
 use std::io::Read;
@@ -55,7 +58,8 @@ fn insert_owner(
     return Some(());
 }
 
-/// The file must be a normal executable under the system tree. A user-writable executable
+/// The file must be a normal executable under the system tree.
+/// A user-writable executable
 /// or a symlink outside that tree does not establish an installed system command.
 fn system_program(
     path: &Path,
@@ -80,7 +84,8 @@ fn system_program(
 /// Bound individual package records separately from an entire system index.
 const MANIFEST_LIMIT: u64 = 8 * 1024 * 1024;
 
-/// Unknown, unowned and oversize metadata cannot vouch for a release.
+/// Unknown,
+/// unowned and oversize metadata cannot vouch for a release.
 fn record(
     path: &Path,
     owner: u32,
@@ -134,8 +139,12 @@ fn arch_upstream<'a>(
     };
 }
 
-/// Read only file lists for names whose version could satisfy a request. The directory name is
-/// a prefilter. The description and ownership list, together, must confirm every selection.
+/// Read only file lists for names whose version could satisfy a request.
+/// The directory name is
+/// a prefilter.
+/// The description and ownership list,
+/// together,
+/// must confirm every selection.
 fn from_arch(
     db: &Path,
     versions: &BTreeSet<&str>,

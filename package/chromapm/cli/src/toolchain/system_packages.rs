@@ -1,11 +1,14 @@
 //! Prefer installed distribution packages when every command has the locked upstream version.
 //!
-//! The decision lasts for one install or inventory. Neither the portable lock nor a manager's
-//! ownership record identifies a machine's package. They must stay useful on another machine.
+//! The decision lasts for one install or inventory.
+//! Neither the portable lock nor a manager's
+//! ownership record identifies a machine's package.
+//! They must stay useful on another machine.
 
 /// The shared ownership and identity rules for published archives.
 use super::cargo_installs::is_repository_published;
-/// The current lock, host and filesystem locations.
+/// The current lock,
+/// host and filesystem locations.
 use super::context::Context;
 /// A row can be specific to one operating system.
 use super::layout::applies_to_family;
@@ -49,7 +52,8 @@ pub(super) fn primary<'a>(
         .map_or(name, |(_, target)| return target.as_str());
 }
 
-/// Keep project releases, environment roots and toolchains with requested components managed.
+/// Keep project releases,
+/// environment roots and toolchains with requested components managed.
 /// A distribution version alone cannot prove their extra requirements.
 fn eligible(tool: &LockedTool) -> bool {
     let declaration = &tool.declaration;
@@ -74,7 +78,8 @@ fn eligible(tool: &LockedTool) -> bool {
         && options.rust_targets.is_none();
 }
 
-/// The directory is local to this pass. A later package upgrade must cause a fresh decision.
+/// The directory is local to this pass.
+/// A later package upgrade must cause a fresh decision.
 pub(super) fn for_install_or_list<'a>(context: &Context<'a>) -> Cow<'a, Scope> {
     let mut scope = Cow::Borrowed(context.scope);
     if context.host.family == Some(OsFamily::Linux)
@@ -112,7 +117,8 @@ fn installed(
 }
 
 /// The installed package can supply the exposed command even if a manager's own directory
-/// wins in the invoking shell. Preserve that program and name both paths.
+/// wins in the invoking shell.
+/// Preserve that program and name both paths.
 pub(super) fn manager_precedence(
     context: &Context,
     tool: &LockedTool,
