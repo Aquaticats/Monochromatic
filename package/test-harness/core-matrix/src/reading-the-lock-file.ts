@@ -46,7 +46,57 @@ export type LockInDirectory = {
 export const NO_LOCK_IN_DIRECTORY: unique symbol = Symbol('neither lock file name stands in this directory');
 
 /**
+ Answers whether a read refused because the file does not stand there.
+
+ @param refusal - value a read refused with
+
+ @returns `true` for the filesystem's own "no such file or directory" answer, `false` for anything else
+ */
+function isMissingFile(refusal: unknown,): boolean {
+  if (!Error.isError(refusal,)) {
+    return false;
+  }
+  if (!('code' in refusal)) {
+    return false;
+  }
+  return refusal.code === 'ENOENT';
+}
+
+/**
+ Reads a lock's text under one of its names.
+
+ @param directory - directory the lock may stand in
+
+ @param lockFileName - one name of {@link LOCK_FILE_NAMES}
+
+ @returns that name and the text it stands under
+
+ @throws the read's own error, which is a missing file when that name stands nowhere in the directory
+ */
+async function readLockUnderName({
+  directory,
+  lockFileName,
+}: {
+  readonly directory: string;
+  readonly lockFileName: string;
+},): Promise<LockInDirectory> {
+  return {
+    lockFileName,
+    lockText: await readFile(
+      join(
+        directory,
+        lockFileName,
+      ),
+      'utf8',
+    ),
+  };
+}
+
+/**
  Reads the lock in one directory, under the first of its names that stands there.
+
+ Every name is read at once, so a name that stands is not held up behind a name that does not, and the order of
+ {@link LOCK_FILE_NAMES} alone decides which name answers.
 
  @param directory - directory that may hold a lock
 
@@ -61,31 +111,27 @@ export const NO_LOCK_IN_DIRECTORY: unique symbol = Symbol('neither lock file nam
  ```
  */
 export async function readLockIn(directory: string,): Promise<LockInDirectory | typeof NO_LOCK_IN_DIRECTORY> {
+  /**
+   One read per name, each started before any of them is awaited, so a name that is absent discards no text of a name
+   that stands.
+   */
+  const reads: Promise<LockInDirectory>[] = [];
   for (const lockFileName of LOCK_FILE_NAMES) {
-    try {
-      /* oxlint-disable no-await-in-loop -- sequential by intent: the first name that stands answers, and a file that is there and cannot be read refuses rather than passing to the other name */
-      /**
-       The lock's text, read under one name.
-       */
-      const lockText = await readFile(
-        join(
-          directory,
-          lockFileName,
-        ),
-        'utf8',
-      );
-      /* oxlint-enable no-await-in-loop */
-      return {
-        lockFileName,
-        lockText,
-      };
+    reads.push(readLockUnderName({
+      directory,
+      lockFileName,
+    },),);
+  }
+  /**
+   Every read settled, so no refusal is discarded before the order of the names has decided which one answers.
+   */
+  const settledReads = await Promise.allSettled(reads,);
+  for (const read of settledReads) {
+    if (read.status === 'fulfilled') {
+      return read.value;
     }
-    catch (error) {
-      if (((Error.isError(error,)) && ('code' in error))
-        && (error.code === 'ENOENT')) {
-        continue;
-      }
-      throw error;
+    if (!isMissingFile(read.reason,)) {
+      throw read.reason;
     }
   }
   return NO_LOCK_IN_DIRECTORY;
