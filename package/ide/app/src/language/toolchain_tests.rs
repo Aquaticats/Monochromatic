@@ -4,10 +4,11 @@
 
 use super::{
     ARGUMENTS,
-    EARLIER_LAYOUT,
+    COMMAND_LINE,
     Failed,
-    LAYOUT,
-    Layout,
+    INSTALL_TASK,
+    PLAN_FILE,
+    PROGRAM,
     Provided,
     RETRY_AFTER,
     Runner,
@@ -21,7 +22,6 @@ use super::{
     },
     due,
     entry_point,
-    layout,
     resolve_disabled,
     resolve_with,
 };
@@ -81,31 +81,17 @@ impl Runner for Double {
     }
 }
 
-/// A disposable worktree of the current era:
+/// A disposable worktree:
 ///  `root` with its plan file and an installed program link in it.
 fn worktree(root: &Path) -> PathBuf {
-    return worktree_of(root, LAYOUT);
-}
-
-/// A disposable worktree of the earlier era:
-///  `root` with `toolchain.plan.jsonc` and an `mpm-shadow` link in it.
-fn earlier_worktree(root: &Path) -> PathBuf {
-    return worktree_of(root, EARLIER_LAYOUT);
-}
-
-/// `root` prepared as a toolchain worktree of `layout`.
-fn worktree_of(
-    root: &Path,
-    layout: Layout,
-) -> PathBuf {
-    let program = root.join(layout.program);
+    let program = root.join(PROGRAM);
     fs::create_dir_all(program.parent().expect("parent")).expect("directory");
-    fs::write(&program, format!("fixture {}\n", layout.command_line)).expect("program");
-    fs::write(root.join(layout.plan_file), "{}\n").expect("plan");
+    fs::write(&program, format!("fixture {COMMAND_LINE}\n")).expect("program");
+    fs::write(root.join(PLAN_FILE), "{}\n").expect("plan");
     return root.to_path_buf();
 }
 
-/// The pinned answer of `doc/planning/mpm-toolchain-migration.md`.
+/// The pinned answer of `package/chromapm/cli/README.md`.
 fn answer(
     dirs: &[&str],
     bins: &[(&str, &str)],
@@ -126,7 +112,7 @@ fn answer(
 ///  the worktree's own link path,
 ///  which the launcher behind the link reads the tree from.
 fn program_of(root: &Path) -> PathBuf {
-    return root.join(LAYOUT.program);
+    return root.join(PROGRAM);
 }
 
 /// The two arguments of the lookup.
@@ -211,8 +197,7 @@ fn a_folder_below_the_worktree_root_is_served_by_the_worktrees_program() {
     let folder = base.path().join("package/ide/app");
     let found = entry_point(&folder).expect("entry point");
     assert_eq!(found.worktree_root, root);
-    assert_eq!(found.layout, LAYOUT);
-    assert_eq!(found.program, root.join(LAYOUT.program));
+    assert_eq!(found.program, root.join(PROGRAM));
     let (state, _) = resolve(&folder, done(&answer(&[], &[]), ""));
     assert!(matches!(state, ToolchainState::Provided(_)), "{state:?}");
 }
@@ -308,10 +293,9 @@ fn a_failure_without_a_message_still_says_what_ended() {
         panic!("not failed: {state:?}");
     };
     assert!(
-        failed.message.contains(&format!(
-            "`{}` ended with exit status: 1",
-            LAYOUT.command_line
-        )),
+        failed
+            .message
+            .contains(&format!("`{COMMAND_LINE}` ended with exit status: 1")),
         "{}",
         failed.message
     );
@@ -328,10 +312,7 @@ fn a_run_that_timed_out_or_could_not_start_fails_and_a_refused_sandbox_does_not(
     };
     assert_eq!(
         failed.message,
-        format!(
-            "`{}` did not finish within 10 s and was stopped",
-            LAYOUT.command_line
-        )
+        format!("`{COMMAND_LINE}` did not finish within 10 s and was stopped")
     );
     let (refused, seen) = resolve(
         &root,
@@ -349,7 +330,7 @@ fn a_run_that_timed_out_or_could_not_start_fails_and_a_refused_sandbox_does_not(
 #[test]
 fn a_worktree_without_the_installed_program_fails_with_the_install_remedy_and_runs_nothing() {
     let base = crate::test_scratch::scratch().expect("directory");
-    fs::write(base.path().join(LAYOUT.plan_file), "{}\n").expect("plan");
+    fs::write(base.path().join(PLAN_FILE), "{}\n").expect("plan");
     let (state, seen) = resolve(base.path(), exited("must not run"));
     let ToolchainState::Failed(failed) = &state else {
         panic!("not failed: {state:?}");
@@ -357,69 +338,26 @@ fn a_worktree_without_the_installed_program_fails_with_the_install_remedy_and_ru
     assert!(
         failed
             .message
-            .starts_with(&format!("`{}` cannot run: ", LAYOUT.command_line)),
+            .starts_with(&format!("`{COMMAND_LINE}` cannot run: ")),
         "{}",
         failed.message
     );
-    assert!(
-        failed.message.contains(LAYOUT.program),
-        "{}",
-        failed.message
-    );
+    assert!(failed.message.contains(PROGRAM), "{}", failed.message);
     assert!(state.serves_project());
     assert!(seen.is_empty(), "the lookup ran without a program");
     let remedy = state.advisory(base.path()).join("\n");
     assert!(
-        remedy.contains(&format!("mise run {}", LAYOUT.install_task)),
+        remedy.contains(&format!("mise run {INSTALL_TASK}")),
         "{remedy}"
     );
-    assert!(remedy.contains(LAYOUT.command_line), "{remedy}");
-}
-
-#[test]
-fn a_worktree_of_the_earlier_era_is_asked_with_its_own_program_and_command() {
-    let base = crate::test_scratch::scratch().expect("directory");
-    let root = earlier_worktree(base.path());
-    let found = entry_point(&root).expect("entry point");
-    assert_eq!(found.layout, EARLIER_LAYOUT);
-    assert_eq!(found.program, root.join(EARLIER_LAYOUT.program));
-    assert_eq!(layout(&root), EARLIER_LAYOUT);
-    let (state, seen) = resolve(&root, exited("the earlier program failed"));
-    assert!(matches!(state, ToolchainState::Failed(_)), "{state:?}");
-    let (invocation, _) = &seen[0];
-    assert_eq!(invocation.program, root.join(EARLIER_LAYOUT.program));
-    assert_eq!(invocation.arguments, lookup_arguments());
-    let remedy = state.advisory(&root).join("\n");
-    assert!(remedy.contains(EARLIER_LAYOUT.command_line), "{remedy}");
-    assert!(
-        remedy.contains(&format!("mise run {}", EARLIER_LAYOUT.install_task)),
-        "{remedy}"
-    );
-    assert!(!remedy.contains(LAYOUT.command_line), "{remedy}");
-}
-
-#[test]
-fn a_folder_holding_both_plans_is_the_current_era() {
-    let base = crate::test_scratch::scratch().expect("directory");
-    let root = earlier_worktree(base.path());
-    worktree(&root);
-    let found = entry_point(&root).expect("entry point");
-    assert_eq!(found.layout, LAYOUT);
-    assert_eq!(found.program, root.join(LAYOUT.program));
-    assert_eq!(layout(&root), LAYOUT);
-}
-
-#[test]
-fn a_folder_without_a_plan_is_named_with_the_current_era() {
-    let base = crate::test_scratch::scratch().expect("directory");
-    assert_eq!(layout(base.path()), LAYOUT);
+    assert!(remedy.contains(COMMAND_LINE), "{remedy}");
 }
 
 #[test]
 fn a_dangling_program_link_counts_as_not_installed() {
     let base = crate::test_scratch::scratch().expect("directory");
-    fs::write(base.path().join(LAYOUT.plan_file), "{}\n").expect("plan");
-    let link = base.path().join(LAYOUT.program);
+    fs::write(base.path().join(PLAN_FILE), "{}\n").expect("plan");
+    let link = base.path().join(PROGRAM);
     fs::create_dir_all(link.parent().expect("parent")).expect("directory");
     std::os::unix::fs::symlink(base.path().join("gone"), &link).expect("link");
     let (state, seen) = resolve(base.path(), exited("must not run"));

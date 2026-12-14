@@ -1129,14 +1129,10 @@ When the project folder sits in a worktree that carries a `chromapm.plan.jsonc` 
 the language servers are looked up in the tool directories that the worktree's `chromapm` prints
 and started from there;
 a folder without one keeps the plain `PATH` lookup.
-A worktree made before the rename to `chromapm` carries `toolchain.plan.jsonc` instead
-and is asked with the `mpm-shadow` link it was installed with;
-the plan file a worktree holds is what names its era,
-and a worktree is never asked with the other era's program.
 The desktop launcher's `PATH` is a snapshot of the login session:
 it holds neither the machine's toolchain root nor the worktree's tool directory,
 and a leftover mise shim run inside the sandbox stops with "No version is set for shim".
-The plan file names and the program paths are published (`package/mpm-shadow/cli/README.md`) and named in the code;
+The plan file name and the program path are published (`package/chromapm/cli/README.md`) and named in the code;
 no tool list and no server name is.
 `src/language/toolchain.rs` has the decision,
 `src/language/toolchain/command.rs` the sandboxed run,
@@ -1156,7 +1152,7 @@ A folder is a toolchain project when `chromapm.plan.jsonc` exists at it or at th
 a folder without one is never asked about.
 A worktree that has the plan but no `chromapm` link yet (nothing installed)
 is a failed lookup whose notice names `mise run chromapm:install`.
-The program prints the pinned answer of `package/mpm-shadow/cli/README.md`:
+The program prints the pinned answer of `package/chromapm/cli/README.md`:
 the worktree's exposure directory,
 the `PATH` directories,
 and one absolute path per linked binary.
@@ -1169,11 +1165,6 @@ an answer of another shape fails the lookup instead of being half-read.
 No program of the machine is looked up for the lookup itself:
 `mise run chromapm:install` links `chromapm` into the worktree,
 and that link is the only program run.
-A worktree of the earlier era answers with `mpm-shadow bin --json` at `.cache/toolchain-bin/mpm-shadow`
-instead,
-and its own install task is `mise run toolchain:install`:
-the era names the program and the task together,
-so a notice never sends a reader of one era to the other era's command.
 
 The answer is kept for the session.
 It is asked again only when it may have changed:
@@ -1237,8 +1228,7 @@ that the toolchain lookup could not be used for the folder,
 the remedy,
 and the lookup's own message.
 The remedy names the commands the user runs
-(`chromapm bin --json` at the worktree root and `mise run chromapm:install` when nothing is installed yet,
-or the earlier era's `mpm-shadow bin --json` and `mise run toolchain:install` in a worktree made before the rename);
+(`chromapm bin --json` at the worktree root and `mise run chromapm:install` when nothing is installed yet);
 the application never repairs the toolchain.
 A lookup that does not finish in 10 seconds is stopped and reported the same way.
 A sandbox that cannot be set up is not a lookup failure:
@@ -1272,8 +1262,7 @@ the lookup order,
 the shim refusal,
 the retry rule and the notice text.
 `inspect:language-toolchain` runs the production setup on disposable worktrees with the launcher's `PATH`,
-built from the plan file and the program link this checkout itself holds,
-so the run inspects the era the machine is installed in:
+built from the plan file and the program link this checkout itself holds:
 a Node server (`bash-language-server`) answers a hover,
 a binary server (`taplo`) and the Markdown server (`marksman`,
 which also answers a hover on a wiki link) start,
@@ -6278,7 +6267,7 @@ Just it."
 #### How the build carries them
 
 - `Containerfile` and `Containerfile.release` install the cargo-about version the repository lock records
-  (`chromapm.lock.json`, or `toolchain.lock.json` in a checkout not yet re-installed)
+  (`chromapm.lock.json`)
   into the build image
   (`mise run //package/ide/app:image` passes it as the build argument `CARGO_ABOUT_VERSION`;
   0.9.2 is the version this section vetted,

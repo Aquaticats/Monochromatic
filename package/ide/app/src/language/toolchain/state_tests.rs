@@ -1,18 +1,15 @@
 //! The notice text and the lookup facts of every state.
 
 use super::{
-    EARLIER_LAYOUT,
+    COMMAND_LINE,
     Failed,
-    LAYOUT,
+    INSTALL_TASK,
     Provided,
     ToolchainState,
 };
-use std::{
-    fs,
-    path::{
-        Path,
-        PathBuf,
-    },
+use std::path::{
+    Path,
+    PathBuf,
 };
 
 fn provided() -> ToolchainState {
@@ -66,12 +63,9 @@ fn a_failure_is_named_quoted_and_left_to_the_user_to_fix() {
         paragraphs[0].contains("looked up on PATH only"),
         "{paragraphs:?}"
     );
+    assert!(paragraphs[1].contains(COMMAND_LINE), "{paragraphs:?}");
     assert!(
-        paragraphs[1].contains(LAYOUT.command_line),
-        "{paragraphs:?}"
-    );
-    assert!(
-        paragraphs[1].contains(&format!("mise run {}", LAYOUT.install_task)),
+        paragraphs[1].contains(&format!("mise run {INSTALL_TASK}")),
         "{paragraphs:?}"
     );
     assert!(
@@ -85,28 +79,6 @@ fn a_failure_is_named_quoted_and_left_to_the_user_to_fix() {
     assert_eq!(
         paragraphs[2],
         "the toolchain lookup said: Error: chromapm.lock.json is unreadable"
-    );
-}
-
-#[test]
-fn the_advice_names_the_program_of_the_era_that_marks_the_project() {
-    let state = ToolchainState::Failed(Failed {
-        message: "`mpm-shadow bin --json` did not finish within 10 s and was stopped".to_string(),
-    });
-    let base = crate::test_scratch::scratch().expect("directory");
-    fs::write(base.path().join(EARLIER_LAYOUT.plan_file), "{}\n").expect("plan");
-    let earlier = state.advisory(base.path()).join("\n");
-    assert!(earlier.contains(EARLIER_LAYOUT.command_line), "{earlier}");
-    assert!(
-        earlier.contains(&format!("mise run {}", EARLIER_LAYOUT.install_task)),
-        "{earlier}"
-    );
-    assert!(!earlier.contains(LAYOUT.command_line), "{earlier}");
-    let current = state.advisory(Path::new("/work/project")).join("\n");
-    assert!(current.contains(LAYOUT.command_line), "{current}");
-    assert!(
-        current.contains(&format!("mise run {}", LAYOUT.install_task)),
-        "{current}"
     );
 }
 
