@@ -266,9 +266,23 @@ which the round removed with `podman rm --force` in a script of its own.
 A machine is a container whose init is a system manager,
 so a container left behind keeps a manager and its units running on this host,
 and the `/etc/machine-id` it was given is a file in this package's
-`node_modules/.monochromatic/git-policy/`,
+`node_modules/.monochromatic/`
+(`node_modules/.monochromatic/git-policy/` before 2026-12-14),
 named `machine-id-<container>`,
 which `stopMachine` removes after `podman rm --force`.
+
+The shared scratch path avoids an [empty parent that can stop Cargo cleanup][empty-git-parent].
+See `package/git-policy/cli/bin/service-manager-machine.ts:457-460` at `9e75979fc9`.
+
+```ts
+const identity = join(
+  nativeScratchBase,
+  `machine-id-${container}`,
+);
+```
+
+[empty-git-parent]:
+  ./cargo-cleanup-after-a-zfs-worktree-removal.md#two-independent-holds-on-2026-12-14
 
 Measured on 2026-11-27 with a planted failure:
 `mise run //package/git-policy/cli:test:service-manager -- --main-wrapper /home/user/temp/no-such-wrapper-for-the-planted-failure --units 5`

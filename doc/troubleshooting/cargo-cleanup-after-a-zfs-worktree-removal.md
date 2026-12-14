@@ -78,3 +78,98 @@ The enabled Cargo service resumed,
 and a live dry run kept the same eight versions.
 The private evidence and rollback instructions are under
 `~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/chromapm-system-packages-1214/`.
+
+## Two independent holds on 2026-12-14
+
+Cargo shadow `0.1.5-alpha.52` reported the following hold.
+
+```text
+retirement frozen by 369 pin file(s) or ledger(s) this pass could not read
+```
+
+One path was the completed ZFS clone removal.
+The other was an empty directory that Git's container tests left behind.
+
+### Why the two checks matter
+
+Cargo treats a remembered mount as uncertain even if nothing is mounted there now.
+See `package/cargo-shadow/cli/src/lean_mounts/absence.rs:563-569`.
+
+```rs
+let line: Option<&Path> = readings.remembered.spellings().named_point(&folder);
+if let Some(recorded_line) = line {
+    return Absence::MaybeNotMounted {
+        folder: recorded_line.to_path_buf(),
+        why: WhyNotConfirmed::APassSawItMounted,
+    };
+}
+```
+
+An empty folder can also hide an unmounted filesystem.
+See `package/cargo-shadow/cli/src/lean_mounts/absence.rs:611-616`.
+
+```rs
+if holds_nothing(&folder) {
+    return Absence::MaybeNotMounted {
+        folder,
+        why: WhyNotConfirmed::TheFolderHoldsNothing,
+    };
+}
+```
+
+Codex ran the [private comparisons](#verify-any-candidate-separately) on all 29 checkouts.
+With the empty test folder still present,
+omitting just the retired clone in the private copy reduced 369 unreadable checks to 192.
+With the folder gone,
+the same comparison reduced 177 to zero.
+Either change alone still froze retirement.
+All four runs kept the same eight compilers.
+
+### Recovery and verification
+
+The former scratch folder was `package/git-policy/cli/node_modules/.monochromatic/git-policy`.
+Codex confirmed it was an unused,
+ignored directory owned by the current user,
+empty and outside the mount list.
+Codex removed only that directory.
+Use this command only after the same checks and with the tests stopped.
+
+```bash
+rmdir -- package/git-policy/cli/node_modules/.monochromatic/git-policy
+```
+
+Keep any unproven directory.
+A directory can return on the next run of an older test script.
+The checkout in `9e75979fc9` instead gives each build a disposable directory beside the package logs.
+See `package/git-policy/cli/bin/native-container-scratch.ts:48-51`.
+
+```ts
+return await mkdtempDisposable(join(
+  base,
+  prefix,
+),);
+```
+
+Codex ran these checks after the fix.
+
+```bash
+mise run //package/git-policy/cli:test:unit -- bin/native-container-scratch.unit.test.ts
+cargo-shadow lean run --only toolchains --dry-run
+```
+
+The overlapping runs left their shared log intact.
+The live check read all pins and kept eight compilers.
+The mounted checkout,
+all 69 other mount records and the protected Git identity survived.
+The service resumed.
+The four dry runs and the original history are in `shadows-preserve-links-1214/mount-coverage/` under
+`~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/`.
+
+### Upstream filing decision
+
+There is nothing to file upstream.
+Both the producer and the consumer are in this repository.
+The Git test change fixes the local layout while preserving the supported mount check.
+There is no external maintainer to ask about contributions or willingness to fix the issue.
+The working change and its regression test are here.
+This record cites no owner review of these revisions.

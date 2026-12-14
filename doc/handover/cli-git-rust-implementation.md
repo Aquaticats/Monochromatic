@@ -1,6 +1,6 @@
 # Git wrapper and shadows
 
-## Current workstation at 2026-12-14T18:40:53+00:00
+## Current workstation at 2026-12-14T21:40:29+00:00
 
 The checkout is on ZFS.
 The signed native package manager is live in the main checkout and all 28 linked worktrees.
@@ -38,10 +38,12 @@ The public operations include `add`,
 `cache delete` and `prune`.
 Only an adjacent launch record selects a tool to start.
 
-The main checkout and account now use the signed `chromapm` `0.3.0-alpha.2` release.
-`fc8cb2282c` pins the verified wrapper and shadow downloads.
-Both frozen installations reused the existing store.
-The project lock verifies 68 tools and the account lock verifies 59.
+The signed `chromapm` `0.3.0-alpha.3` starts in all 29 checkouts and in the account.
+The main lock in `c372d12a2f` changes only the manager,
+Cargo and search releases.
+The other 65 entries and the account lock stayed unchanged.
+Each checkout reports all 68 tools in sync with its own lock.
+The account reports 59.
 The daily timer runs `chromapm:update:daily` on its original schedule.
 Use the [workstation record][deployed-git] and its private evidence before undoing any change.
 
@@ -60,13 +62,16 @@ Those changes have 27 scoped commits and one working copy in the open merge.
 All existing `AGENTS.md` files carry `LXO`,
 `LCR` and `RQB`.
 The one partial checkout with `AGENTS.md` already deleted still has that deletion.
-The older worktrees retain their existing package selections.
-The newer `monochromatic-lint` pin in `41687cf9dd` is the only difference in the tool entries on `main`.
-The private comparison covers 205 files and 318 link repairs under
-`~/temp/agent/shadows-after-zfs-20261214T1024Z/system-packages/historical-rules/`.
+Keep the 28 linked worktrees on their own pins.
+Their frozen installs refreshed 232 launchers without changing their Git state.
+All 116 version probes returned the expected versions.
+Each older checkout warns about the newer manager,
+Cargo and search releases.
+Some older locks also predate the lint update in `41687cf9dd`.
+Keep the prior locks and their managed copies available for rollback.
 
 Codex checked the release documentation separately with the test source in each checkout.
-The [current installer release][native-package] is the first one under the new archive name.
+The [first release under the new archive name][native-package] remains available.
 Older checkouts can consume the published musl archives without changing their own GNU release jobs.
 The documentation check passes on the 23 complete working copies.
 Four others still have local deletions of the required sibling guides or base image record.
@@ -91,16 +96,20 @@ Three partial checkouts lack the test sources.
 The new project and account cleanup path units are enabled.
 Both services consumed the first install marker and exited successfully.
 The [Cargo cleanup record][cargo-mount-history] explains the retired clone paths.
-The four temporary development clones,
-the release trial and the package selection clone have been removed.
-The last removal left 29 working directories and zero unresolved requests.
-The last Cargo check read all pins and kept all eight remaining nightlies.
-The private task records are under `~/temp/agent/shadows-after-zfs-20261214T1024Z/retire`.
-Keep the workstation changes and undo steps under
+The last clone removal left the same 29 registrations and no unresolved requests or staging claims.
+The Cargo service is running and its last dry run read all pins and kept all eight nightlies.
+Check for [two independent holds][cargo-holds] after a later removal.
+The Git container tests now leave their logs and disposable folders under the same package directory.
+The private inventory and undo instructions are under
 `~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/`.
+The private `before-verified-shadow-releases/` directory holds the old launchers,
+the prior binaries and the saved account copy of llama.cpp ROCm `b1405`.
+Scheduled pruning kept `b1407` and retired `b1405`.
 
 [dispatch-fix]: ../../mise.toml
 [cargo-mount-history]: ../troubleshooting/cargo-cleanup-after-a-zfs-worktree-removal.md
+[cargo-holds]:
+  ../troubleshooting/cargo-cleanup-after-a-zfs-worktree-removal.md#two-independent-holds-on-2026-12-14
 
 The owner asked to use libraries already in the catalog whenever they reduce owned production lines.
 Rule `LCR` landed in `3706f92320`.
@@ -110,7 +119,7 @@ The two files and dependency declarations together lost 161 production lines.
 The registry timestamp fixes and comparison with Git on PATH are in `1581441d2e`.
 All 23 focused tests and Clippy passed.
 
-### System package selection in source
+### System packages selected on this workstation
 
 Codex merged [issue 6316](https://github.com/Aquaticats/Monochromatic/issues/6316) in `d642541d6d`.
 The [selection rules][distro-selection] apply on writable Arch,
@@ -123,19 +132,14 @@ The managed installer handles unknown systems and incomplete or differing packag
 The verified project archives remain managed.
 A partial update retry keeps its own prerequisites.
 
-The installed `0.3.0-alpha.2` predates this change.
-Keep the next publication together with the next planned manager batch under rule `RQB`.
-Codex ran the candidate's read-only `list` against the real stores.
-It would change 11 project and 11 account tool selections.
-The current links still point to their managed copies.
+The signed release selects 11 matching tools in each inventory.
+Alpine virtual packages with no files no longer interfere with the ownership check.
 The mismatch between the installed system pnpm and the project lock kept pnpm managed.
 A private frozen installation used six system commands from five real CachyOS packages with no download.
 Both inputs and three competing binaries retained their hashes.
 The Ubuntu and Alpine controls read real cached package metadata with stand-in executables.
-The optimized suite passed all 1,497 runnable tests,
-including 22 selection tests.
-The eight ignored tests are child process fixtures.
-Both release Clippy configurations and rustfmt passed.
+The installed manager checks current worktree declarations again before removing a command or a package.
+An unreadable declaration keeps the affected installation.
 
 [distro-selection]: ../decision/chromapm-adoption.md#distro-package-manager-preference-2026-11-17t163103-0500
 
@@ -162,21 +166,39 @@ The helper changes affect tests.
 
 ### Release and verification checkpoint
 
-All five installed versions are published.
-Both GNU Git archives and four Linux archives of each other tool passed checksums and attestations.
+Codex checked the [manager][manager-live],
+[Cargo][cargo-live] and [search][search-live] release archives against their signed source attestations,
+tags and SHA-256 digests.
+All 12 passed.
+The GNU and musl binaries for x86-64 also ran locally.
+The ARM64 checks here covered file format and provenance.
+The installed Git and pnpm releases are unchanged.
+
+Codex ran 3,722 selected tests across the four Rust packages with 40 skipped.
+Release Clippy and formatting passed.
+Each Pi assignment covered one test or one measurement note.
+Sonnet reviewed each release separately.
+Codex integrated the changes,
+ran the tests and verified the installs.
+This report cites no owner review of these revisions.
+
+Keep `988f152dac` for the next planned manager release under `RQB`.
+It checks a cached download against the locked digest before contacting the network.
+The source build installed all three releases in a container with networking disabled.
+A second frozen install left them unchanged.
+The installed `0.3.0-alpha.3` predates this fix.
+
+[manager-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-chromapm-v0.3.0-alpha.3
+[cargo-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-cargo-shadow-v0.1.5-alpha.52
+[search-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-search-shadow-v0.2.3-alpha.14
+
 The Cargo shadow now batches absent lock lookups,
 checks file identity before accepting a stamp
 and respects the offline and frozen switches.
 It hashes the workspace contents before reusing a pass on ZFS.
 A recent directory sweep opened one of 201 fixture directories.
 Keep launch records tied to each worktree’s own lock.
-Use the latest signed release for each installed client and the matching Git event handler.
-The upstream Dylint issue remains separate.
-The owner requested the pending files committed and the seven original changes landed in
-`e003c0248d`,
-`899011e7de`,
-`5d8fe509f1`,
-`3f0d99c882` and `7e160b5752`.
+Use the matching Git event handler for the installed Git release.
 
 [zed-operator]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
 [snapshot-read]: ../troubleshooting/apparmor-git-cannot-read-the-commit-in-an-hourly-checkout-snapshot.md
@@ -229,12 +251,13 @@ No request or staging claim was outstanding.
 
 ### Remaining build checks
 
-The [push check of the distribution merge][merge-ci] failed the repository-wide Markdown check.
-Its full scan reported 18,429 errors outside the exemptions.
-The main command list and the updated guides have since had a scoped check.
-A package check does not settle the full-tree result.
+The [push check for the lock update][merge-ci] failed only the full-tree Markdown check.
+It found 17,855 semantic line break errors in 1,283 files.
+All were outside the four CLI packages.
+The separate source check of 1,103 Rust and Markdown files in the four packages found no errors.
+It excluded manifests to keep the Dylint driver build separate.
 
-[merge-ci]: https://github.com/Aquaticats/Monochromatic/actions/runs/49346337087
+[merge-ci]: https://github.com/Aquaticats/Monochromatic/actions/runs/49394249446
 
 The [Dylint build failure][dylint-blocker] still prevents the separate closure check on the pinned nightly.
 The last release of `dylint_linting` checked was 6.6.0.
@@ -305,21 +328,26 @@ Keep the exemption narrow and check the upstream release before retrying.
 
 ### Check the installed shadows
 
-- `chromapm.lock.json` pins `chromapm` `0.3.0-alpha.2`,
-  Cargo `0.1.5-alpha.51`,
-  pnpm `0.1.3-alpha.11` and search `0.2.3-alpha.13`.
+- The main `chromapm.lock.json` pins `chromapm` `0.3.0-alpha.3`,
+  Cargo `0.1.5-alpha.52`,
+  pnpm `0.1.3-alpha.11` and search `0.2.3-alpha.14`.
   The [archive checks][shadow-archives] cover both Linux architectures and both C libraries.
 - Cargo includes the [grouped base reads][grouped-reader],
   [compiler cache check][compiler-cache] and
   [packed commit check](../troubleshooting/cargo-shadow-packed-delta-commit.md).
-  The optimized suite passed 1,593 selected checks with 30 default exclusions.
+  It verifies [full commit IDs][explicit-id] locally when the native reader can prove the object is a commit.
+  The median wrapper time in that fixture fell from 51.19 ms to 8.82 ms.
+  The test used a stand-in for Cargo and measured no compilation.
   Keep the configured compiler and the [failed-check diagnostic][frozen-error].
   The [performance decision][judgment] allows an unused private directory after a killed install.
+- An older search writer follows an upgrade of its own managed executable.
+  A vanished binary fails before any link changes.
+  The new pnpm refusal test covers both launch paths on Linux.
 - No release is running.
   Keep planned changes together under [the release timing rule](../../AGENTS.md#when-to-release).
-  The [Git registry job](https://github.com/Aquaticats/Monochromatic/actions/runs/49195699900) emitted its notice and skipped twelve steps.
-  Both archive jobs and attestations succeeded.
-  Check the equivalent registry step the next time each shadow has a release to make.
+  The manager,
+  Cargo and search registry jobs each explained the alpha policy and skipped all seven publication steps.
+  Check the pnpm registry job at its next release.
 - The [OVH worker][compute] was retired.
   The provider reported no pools or nodes.
   [OpenSnitch denied kubectl at a new path][kubectl-allow].
@@ -340,6 +368,8 @@ Keep the exemption narrow and check the upstream release before retrying.
 [staging-rules]: ../decision/cli-git-zfs-staging-under-cache.md
 [judgment]: ../decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md
 [shadow-archives]: ../decision/static-musl-release-archives-of-the-four-shadow-tools.md
+[explicit-id]:
+  ../../package/cargo-shadow/cli/doc/an-explicit-commit-id-and-the-cost-of-verifying-it-2026-12-14.md
 [grouped-reader]:
   ../../package/cargo-shadow/cli/doc/reading-a-group-of-base-lockfiles-during-cargo-install-and-update-2026-12-13.md
 [compiler-cache]:
