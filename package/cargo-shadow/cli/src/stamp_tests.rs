@@ -1,7 +1,7 @@
 //! The controls of the freshness stamp:
 //! an untouched workspace answers fresh,
 //! a file rewritten or replaced under the same size and modification time answers stale,
-//! and a stamp written before the identity keys existed still answers.
+//! and a stamp written before the identity keys existed requires a fresh check.
 //! Why:
 //! A wrong `true` lets the next plain `cargo` run resolve through cargo's own resolver,
 //! past the release-age and trust policy the authoritative check applied,
@@ -220,7 +220,7 @@ fn a_file_replaced_by_another_of_the_same_length_and_time_is_not_fresh() {
 /// and must still answer fresh:
 /// otherwise every checkout pays one full check for a stamp no pass can refresh.
 #[test]
-fn a_stamp_without_the_identity_keys_still_answers() {
+fn a_stamp_without_identity_requires_one_recheck() {
     let place: Fixture = fixture();
     let mut files: Vec<Value> = Vec::new();
     for path in [&place.lock, &place.manifest] {
@@ -244,8 +244,17 @@ fn a_stamp_without_the_identity_keys_still_answers() {
     fs::write(&place.stamp, Value::Object(stamp).to_string()).expect("write the older stamp");
 
     assert!(
+        !is_fresh(&place.stamp, &place.lock),
+        "an old stamp has no way to recognize a file replaced at the same size and time"
+    );
+    record(
+        &place.stamp,
+        &place.lock,
+        std::slice::from_ref(&place.manifest),
+    );
+    assert!(
         is_fresh(&place.stamp, &place.lock),
-        "a stamp this change did not write, holding only the path, the modification time and the length, was answered stale instead of being read"
+        "a refreshed stamp is usable"
     );
 }
 

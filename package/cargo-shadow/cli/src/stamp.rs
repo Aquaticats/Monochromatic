@@ -13,7 +13,7 @@
 //! cargo start plus index reads;
 //! measured on the largest lockfile in the repository it took 0.20 to 0.29 seconds.
 //! If every
-//! recorded file still has the same size and modification time,
+//! recorded file still has the same identity, size and times,
 //! nothing the check reads has changed,
 //! so the answer is still
 //! "satisfied" and no process is started.
@@ -270,48 +270,17 @@ fn unchanged(
         // `None`: the present or the absent value of an `Option`.
         None => return false,
     };
-    // What:     `for (key, now) in fields` walks the values this file has now, each beside the key the stamp
-    //           stores it under.
-    // Why:      Every value the stamp holds for this file is compared against one reading of the file, in a
-    //           single pass.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const [key, now] of fields) { /* compare with entry[key] */ }
-    // ```
-    for (key, now) in fields {
-        // `.and_then(Value::as_str)`: reads the text one stamp entry holds under one key, or nothing.
-        let recorded: Option<&str> = entry.get(key).and_then(Value::as_str);
-        // `match`: picks the arm whose pattern fits the value.
-        match recorded {
-            // `Some(...)`: the present or the absent value of an `Option`.
-            Some(then) if then == now.as_str() => {}
-            // `Some(...)`: the present or the absent value of an `Option`.
-            Some(_) => return false,
-            // What:     `None if condition` is a match arm that fits only when the value is absent AND the
-            //           condition holds; `||` is "or".
-            // Why:      Every stamp ever written holds the size and the modification time, so a stamp that
-            //           lacks one is damaged, while a stamp written before this change holds none of the
-            //           identity keys and must still answer.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (recorded === undefined && (key === 'mtimeNanos' || key === 'length')) return false;
-            // ```
-            None if key == "mtimeNanos" || key == "length" => return false,
-            // `None`: the present or the absent value of an `Option`.
-            None => {}
-        }
-    }
-    return true;
+    // A stamp without file identity cannot rule out a replacement. Recheck it once,
+    // then use the fresh stamp recorded by the successful check.
+    return fields.iter().all(|(key, now)| {
+        return entry.get(*key).and_then(Value::as_str) == Some(now.as_str());
+    });
 }
 
 /// What:
 /// `pub fn is_fresh(stamp: &Path, lock: &Path) -> bool` says whether the stamp lists the lockfile and every listed file still
 /// holds every value the stamp recorded for it:
 /// its size and modification time,
-/// and,
-/// where the stamp holds them,
 /// its change time,
 /// device and inode.
 /// Why:
