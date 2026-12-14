@@ -183,3 +183,41 @@ plan mode,
 pending questions,
 unknown waits and a missing key with and without pending tasks.
 Verify that only the new synchronous registration is added and that a separate working directory loads it.
+
+## Changes after the independent design review, 2026-12-14T05:48:32-05:00
+
+Claude Sonnet 5.5 read the design diff,
+the existing handler and supporting source and the Codex stop dispatcher.
+It reviewed the supplied evidence without running the probes.
+Codex checked the following findings against the code and the disposable runs.
+
+- Use the host's event shape to tell Codex from Claude.
+  Represent an unreported job state separately from Claude's known empty list.
+  Mark the host and the evidence state in the verdict log.
+  A claim of a background wait can end a Codex turn without independent evidence of a running job.
+- Read to a matching Codex `task_started` or Claude user boundary.
+  Count a structured hook prompt once and never treat its user-role copy as a new human message.
+  A fresh human message resets progress.
+  Do not impose another total byte cutoff on a long turn.
+  Release a retry on missing or unrecognized history and record the reason.
+  With no Codex transcript to distinguish plan mode,
+  retain first-stop wording checks and avoid forcing work from an unknown mode.
+- The event provides no tool catalog.
+  Name Codex's request tool conditionally in feedback and permit a plain question when unavailable.
+  An open or unanswered question must also be removed from the split verdict calculation.
+  Check a direct call and Code Mode separately.
+- Rebuild and commit the shared bundle before installing.
+  A future build in this checkout will change both hosts.
+  Verify discovery,
+  exact trust and behavior through a disposable host.
+  Document disabling this registration in `/hooks` without changing the other entries.
+
+The missing-key decision rules out the existing unconditional push for a closed report with no tasks.
+The same evidence also accompanies an announcement with no local wording trigger.
+Local phrase matching could catch a literal announcement but misses paraphrases and can block quotations or plans.
+Using only recorded work avoids that guess but may let a next step go unperformed.
+Missing-key fallback currently emits a warning on every affected stop as well as a log entry.
+Keeping only the log avoids repeated notices at the cost of immediate visibility.
+A transport failure with a configured key is a separate case.
+The tests in `luna-handler.unit.test.ts` exercise a failed request and an intentional `MONOCHROMATIC_STOP_LUNA=off`
+as state-only continuation paths.
