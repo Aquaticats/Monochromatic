@@ -17,8 +17,8 @@
 //!
 //! ```sh
 //! mkdir --parents "${HOME}/temp/agent/the-limits-the-second-pass-named"
-//! rustc -O -o "${HOME}/temp/agent/the-limits-the-second-pass-named/the_limits" \
-//!   package/mpm-shadow/cli/doc/the-measurement-harness-of-the-limits-the-second-pass-named.rs
+//! rustc --edition=2024 -O -o "${HOME}/temp/agent/the-limits-the-second-pass-named/the_limits" \
+//!   package/chromapm/cli/doc/the-measurement-harness-of-the-limits-the-second-pass-named.rs
 //! "${HOME}/temp/agent/the-limits-the-second-pass-named/the_limits" pause-overshoot 100
 //! "${HOME}/temp/agent/the-limits-the-second-pass-named/the_limits" cost-of-an-ask 2000
 //! "${HOME}/temp/agent/the-limits-the-second-pass-named/the_limits" program-start 40
