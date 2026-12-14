@@ -1,6 +1,6 @@
 # Shared stop judge and agent writing rules
 
-## Working state at 2026-12-14T08:41:48-05:00
+## Working state at 2026-12-14T08:54:45-05:00
 
 Codex is handling the owner's request to test additional questions in the shared stop hook,
 revise the owner evidence and length rules in `AGENTS.md`,
@@ -16,7 +16,7 @@ rejection or requested edits for this revision of the handover.
 - [x] Make the word and character caps inclusive
 - [x] Specify and verify grapheme counting
 - [x] Reproduce Markdown indentation behavior
-- [ ] Fix top-level prose indentation and test structural Markdown
+- [x] Fix top-level prose indentation and test structural Markdown
 - [x] Normalize `AGENTS.md` with the revised fixer and regenerate copies
 - [x] Validate the extra Jev questions on fresh replies
 - [ ] Record the stop policy choice and check the deployed command
@@ -53,32 +53,35 @@ All 266 focused Markdown tests passed.
 The package run passed 1,380 tests with 3 skipped.
 Type checks,
 Clippy and Rust formatting passed.
-Codex is running the separate real-tree property test on standard input.
-Check the token and block comparisons and finish checking the documentation.
+The separate property test passed across 12,675 files on standard input.
+It preserved the token and structure checks including 19,685 quoted blocks.
+Codex also normalized the separate Claude preamble in `788082bbcd` and verified zero drift.
+The root Rust lint run returned `core/processing-failure` on `rust/avoidable-closure`.
+The [Dylint registration issue][dylint] still occurs on `dylint_linting` 6.6.0.
+The project waits for an upstream fix.
+Do not substitute Clippy for this missing check.
+
+[dylint]: ../troubleshooting/dylint-linting-call-to-declare-lint-misses-the-trailing-comma.md
+
 The locked root formatter still uses the earlier policy.
 This report cites no owner acceptance,
 rejection or requested edits for the Rust patch itself.
 
 ## Extra questions in the stop hook
 
-[The installed hook](../../package/claude-code-plugin/stop-reminder/README.md) uses two questions.
-Codex ran the paired control and four-question candidate through LLM Gateway in both orders.
-On 284 development inputs the control got 280 and 282 decisions right and the candidate got 282 twice.
-On 120 new replies both got 117 right twice.
-Neither forced a needless pass in those runs.
-The guard in that candidate uses extra agreement only on a low-confidence release.
+The [experiment record](../../package/claude-code-plugin/stop-reminder/doc/additional-stop-questions.md)
+contains the owner's paired evidence decisions,
+the earlier controls and the comparison of 572 synthetic cases in both orders.
+Codex added the questions in `73ba09f90a` and the paired decision in `912e470022`.
+The shared source passed the new tests.
+All 2,288 Gateway requests matched the source at replay.
+Six questions got 559 actions right twice.
+Two got 545 and 546.
+The stronger checks still interrupted two finished reports and missed 11 actionable stops.
+Codex is testing one more prompt refinement on that boundary.
+The next checks are the built hook,
+host runs,
+the data record and final package lint.
 
-On another 32 replies contrasting real and quoted waits,
-the control got 29 and 30 right and the candidate got 30 and 31 right.
-The gain equals the control's variation.
-Jev sometimes mistook examples of waits for the author's own wait.
-Codex is testing whether positive agreement about pending work and job state can resolve those cases.
-The confirmation suite has 24 groups pairing an actionable reply with a finished reply and an actual wait.
-No changes to the deployed decision have been made during these trials.
-The compared cases are synthetic.
-No stored conversation was submitted.
-Keep the one-second allowance,
-shared host policy and actual wait releases.
-See [the experiment plan](../../package/claude-code-plugin/stop-reminder/doc/additional-stop-questions.md).
 The temporary experiment folder is `~/temp/agent/stop-reminder-extra-question-checks-2026-12-14`.
 Do not depend on scratch surviving.
