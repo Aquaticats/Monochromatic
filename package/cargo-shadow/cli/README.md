@@ -306,9 +306,18 @@ and the reader says which file it was.
 When the reader declines,
 it says so on standard error with the file it read and the setting that made it decline,
 so a run that starts Git can be explained from its own log.
-Git is started once for everything the files cannot answer exactly,
-and that one start (`git cat-file --batch-check`) answers every candidate base:
-an explicit `CARGO_SHADOW_TRUST_BASE` (git verifies that it names a commit),
+When `CARGO_SHADOW_TRUST_BASE` names a full SHA-1 commit,
+the same reader checks its loose or packed contents.
+A warm lookup in a supported repository starts no Git process.
+For a revision expression,
+abbreviated ID,
+tag or unconfirmed object,
+`git rev-parse --verify` checks that exact revision.
+If verification fails,
+the shadow reports the failure without choosing another base.
+
+For the default local choice,
+one `git cat-file --batch-check` answers all candidates when the reader encounters
 a configuration `include` or `includeIf` in any of the configuration files,
 an `extensions.*` variable this reader does not follow (reftable,
 other object formats,

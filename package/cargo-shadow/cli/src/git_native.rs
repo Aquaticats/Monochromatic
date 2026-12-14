@@ -71,6 +71,7 @@ use crate::git_refs::{
     NativeBase,
     NativeEnvironment,
     find_layout,
+    is_object_name,
     lookup_ref,
     lookup_short,
     read_config,
@@ -307,4 +308,35 @@ pub fn native_base_counting(
     }
     // Borrow `&layout`: lends the value without copying or giving it away.
     return head_base(&layout, starts.get());
+}
+
+/// What:
+/// Prove an exact commit ID using the same repository and object checks as a resolved ref.
+/// Why:
+/// CI already supplies a full previous commit. Looking up branches would choose a different base,
+/// and the spelling alone cannot prove an object is present or is a commit.
+/// Git still handles revision expressions, tags and unsupported layouts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function exactCommit(root: string, base: string, environment: NativeEnvironment): string | undefined
+/// ```
+pub(crate) fn exact_commit(
+    root: &Path,
+    base: &str,
+    environment: &NativeEnvironment,
+    starts: &std::cell::Cell<u32>,
+) -> Option<String> {
+    // A branch, tag or short name should incur only its existing revision lookup.
+    if !is_object_name(base) {
+        return None;
+    }
+    // The object database is meaningful only after checking the repository format,
+    // configuration and environment that select it.
+    let layout = find_layout(root, environment).ok()?;
+    read_config(&layout, environment, root, starts).ok()?;
+    // Git prints a canonical lowercase ID even when the input used capital letters.
+    let object = base.to_ascii_lowercase();
+    confirm_commit(&layout.common_dir, &object).ok()?;
+    return Some(object);
 }
