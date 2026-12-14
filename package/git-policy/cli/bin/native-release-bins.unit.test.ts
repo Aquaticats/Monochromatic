@@ -138,7 +138,7 @@ function disagreements({
     ['the release job builds (cargo build --bin)', built,],
     ['the release job packages (bin=)', packaged,],
     ['releasable-crates.json checkBins lists', checkBins,],
-    ['toolchain.lock.json installs', installed,],
+    ['chromapm.lock.json installs', installed,],
   ] as const) {
     const sorted = [...listed ?? [],].toSorted();
     if (JSON.stringify(sorted) !== JSON.stringify(declared,))
@@ -181,7 +181,7 @@ function realSources(): {
     lock: readFileSync(
       resolve(
         repositoryRoot,
-        'toolchain.lock.json',
+        'chromapm.lock.json',
       ),
       'utf8',
     ),
@@ -223,7 +223,7 @@ await describe({
           lock: earlierLock,
         });
         expect(lockFound.length).toBe(1);
-        expect(lockFound[0]).toContain('toolchain.lock.json');
+        expect(lockFound[0]).toContain('chromapm.lock.json');
         const releasable = JSON.stringify({ [crateName]: { checkBins: executablesBeforeRename, }, },);
         const releasableFound = disagreements({
           ...sources,

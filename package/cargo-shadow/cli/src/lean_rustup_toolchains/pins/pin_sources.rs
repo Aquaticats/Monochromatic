@@ -165,7 +165,7 @@ pub(super) fn pins_in(
     checkout: &Path,
     pins: &mut Pins,
 ) {
-    let lock: PathBuf = checkout.join("toolchain.lock.json");
+    let lock: PathBuf = checkout.join("chromapm.lock.json");
     match pin_file_text(&lock) {
         PinText::Absent => {}
         PinText::NotRead(why) => pins.not_read(&lock, &why),
@@ -181,7 +181,7 @@ pub(super) fn pins_in(
             Err(error) => pins.not_read(&lock, &error.to_string()),
         },
     }
-    let environment_file: PathBuf = checkout.join(".cache").join("toolchain.env.json");
+    let environment_file: PathBuf = checkout.join(".cache").join("chromapm.env.json");
     match pin_file_text(&environment_file) {
         PinText::Absent => {}
         PinText::NotRead(why) => pins.not_read(&environment_file, &why),
@@ -228,7 +228,7 @@ pub(crate) fn fallback_settings_path() -> PathBuf {
 /// The build that wrote a keyed folder ran in the workspace its ledger names,
 /// so rustup read that folder and its ancestors when it did,
 /// and a workspace that no `git worktree add` registered is known only this way:
-/// its own `toolchain.lock.json` and `.cache/toolchain.env.json` are the pins of an unregistered clone,
+/// its own `chromapm.lock.json` and `.cache/chromapm.env.json` are the pins of an unregistered clone,
 /// and a past release read only the two `rust-toolchain` names here,
 /// retired the clone's nightly and removed its tree
 /// (High 2 of the second-pass read of `0.1.5-alpha.24`).

@@ -9,7 +9,7 @@ use super::{
 };
 use std::fs;
 
-/// The pinned answer of `doc/planning/mpm-toolchain-migration.md`,
+/// The pinned answer of `doc/planning/chromapm-toolchain-migration.md`,
 ///  with the directories of a disposable machine.
 fn answer(
     dirs: &[&str],
@@ -121,9 +121,9 @@ fn an_answer_of_another_shape_fails_instead_of_guessing() {
 ///  captured from a disposable run.
 const UNREADABLE: &str =
     "file:///work/project/package/file-enforcer/core/src/toolchain/bin-paths.ts:12
-  throw new Error('toolchain.lock.json is unreadable');
+  throw new Error('chromapm.lock.json is unreadable');
         ^
-Error: toolchain.lock.json is unreadable
+Error: chromapm.lock.json is unreadable
     at readLock (file:///work/project/package/file-enforcer/core/src/toolchain/bin-paths.ts:12:9)
 Node.js v26.12.0
 ";
@@ -131,7 +131,7 @@ Node.js v26.12.0
 #[test]
 fn a_message_keeps_the_lookup_words_and_drops_the_node_version_footer() {
     let text = message(UNREADABLE);
-    assert!(text.contains("toolchain.lock.json is unreadable"), "{text}");
+    assert!(text.contains("chromapm.lock.json is unreadable"), "{text}");
     assert!(text.contains("readLock"), "{text}");
     assert!(!text.contains("Node.js v"), "{text}");
 }

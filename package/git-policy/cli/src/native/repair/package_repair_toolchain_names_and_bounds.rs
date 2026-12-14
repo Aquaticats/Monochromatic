@@ -15,12 +15,12 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export const LOCK_FILE = 'toolchain.lock.json';
+//! export const LOCK_FILE = 'chromapm.lock.json';
 //! ```
 
 /// Import the one size every file this repair reads is bounded by.
 use crate::plain_file::SMALL_FILE_LIMIT;
-/// The bytes of a `toolchain.lock.json` this repair reads,
+/// The bytes of a `chromapm.lock.json` this repair reads,
 ///  past which the lock is no lock it can read.
 ///  Measured on this repository on 2026-11-13:
 ///  its lock is 63,625 bytes,
@@ -64,7 +64,7 @@ thread_local! {
     pub(crate) static WHEN_THE_RECORD_IS_OPENED: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
 }
 
-/// Where mpm-shadow keeps the launchers and their records,
+/// Where chromapm keeps the launchers and their records,
 /// relative to a worktree.
 pub(super) const LAUNCHERS: &str = ".cache/toolchain-launchers";
 
@@ -74,17 +74,17 @@ pub(super) const RECORD_EXTENSION: &str = "launch";
 
 /// The lock file a launcher record names,
 /// relative to a worktree.
-pub(super) const LOCK_FILE: &str = "toolchain.lock.json";
+pub(super) const LOCK_FILE: &str = "chromapm.lock.json";
 
 /// The key of a launcher record that names the lock file.
 pub(super) const LOCK_KEY: &str = "lockFile";
 
 /// The program that owns the toolchain,
 /// and where a worktree keeps a link to it.
-pub(super) const PROGRAM: &str = "mpm-shadow";
+pub(super) const PROGRAM: &str = "chromapm";
 
 /// Where the worktree's own link to the program sits when the search path does not provide one.
-pub(super) const OWN_LINK: &str = ".cache/toolchain-bin/mpm-shadow";
+pub(super) const OWN_LINK: &str = ".cache/toolchain-bin/chromapm";
 
 /// The variable that names the worktree whose toolchain a command acts on.
 pub(super) const ROOT_VARIABLE: &str = "MONOCHROMATIC_WORKTREE_ROOT";

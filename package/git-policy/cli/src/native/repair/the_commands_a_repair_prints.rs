@@ -12,7 +12,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export const MANUAL_COMMAND = 'mise run toolchain:install';
+//! export const MANUAL_COMMAND = 'mise run chromapm:install';
 //! ```
 
 /// What:
@@ -31,6 +31,6 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MANUAL_COMMAND = "mise run toolchain:install";
+/// const MANUAL_COMMAND = "mise run chromapm:install";
 /// ```
-pub const MANUAL_COMMAND: &str = "mise run toolchain:install";
+pub const MANUAL_COMMAND: &str = "mise run chromapm:install";

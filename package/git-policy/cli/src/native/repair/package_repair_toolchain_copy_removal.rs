@@ -68,7 +68,7 @@ use std::path::{
 ///  it is no install's work,
 ///  so the relink neither fails nor waits on it.
 ///  The classification reads the lock and the directory once,
-///  and a person's `toolchain:update` and install can write a correct record and launcher for a name the lock
+///  and a person's `chromapm:update` and install can write a correct record and launcher for a name the lock
 ///  declares after that read,
 ///  so each record is taken aside only when it is the object this pass judged,
 ///  read again under that name,
@@ -88,7 +88,7 @@ pub(super) fn remove_what_no_install_rewrites(
     destination: &Path,
     copies: &[CopyOfAnEarlierLayout],
 ) {
-    // A control's own concurrent `toolchain:update` and install, run once as the removal begins: the window a
+    // A control's own concurrent `chromapm:update` and install, run once as the removal begins: the window a
     //  classification cannot see lies between its read and the removal, and a control has to stand in it to show what
     //  the pass does when something is written there. Taken out, so it runs once; only a control build has it.
     #[cfg(test)]
