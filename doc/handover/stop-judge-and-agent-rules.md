@@ -28,7 +28,8 @@ Unclear Codex waits release and real waits with an empty Claude task list block.
 
 ### Loaded Codex threads checked at 2026-12-14T20:01:07+00:00
 
-The owner requested “Keep VB1. Document the checks for Codex alone.”
+The owner requested “Keep VB1.
+Document the checks for Codex alone.”
 Codex left `AGENTS.md` unchanged and recorded the [missed stop and recovery][activation].
 The resumed shadows thread and the investigating thread both reported the installed synchronous command
 as trusted and enabled through `hooks/list` with their own thread IDs.

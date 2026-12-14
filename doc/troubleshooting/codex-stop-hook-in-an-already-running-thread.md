@@ -14,7 +14,7 @@ It cannot request a continuation.
 
 ## What happened at 2026-12-14T19:21:37+00:00
 
-The owner clarified “Codex stopped at \"Worked for ...\"”.
+The owner identified the `Worked for` line as the stop.
 Codex matched the final answer to the saved shadows turn by text and duration.
 The turn began at 10:24:06 UTC.
 The [installation check](../planning/codex-stop-reminder.md#installation-checked-at-2026-12-14t062455-0500)
@@ -33,7 +33,7 @@ There is no Jev verdict to attribute this stop to.
 The private verdict log alone could not establish that.
 
 The follow-up at 19:43:06 UTC ran on a different server.
-Its opening message was commentary.
+Codex marked the first assistant message in that turn as commentary.
 The first server's in-memory inventory is no longer available.
 The installation timing and the reproduction support a stale hook list.
 They cannot recover the exact contents of that list.
@@ -199,7 +199,7 @@ try {
 JS
 ```
 
-The result on the original server was
+The original server reported these inventories.
 
 ```text
 # Codex hook inventory fixture output
@@ -212,7 +212,8 @@ After reload, directory and thread [ true, true ]
 Codex also used a loopback model,
 the installed synchronous command and an asynchronous observer in a disposable home.
 With automatic continuation off,
-the wording check on “This probably works.” isolated hook dispatch from model judgments.
+the wording check on “This probably works.”
+isolated hook dispatch from model judgments.
 
 - Installing through another server during a turn left the original thread without the command.
   Both that turn and another turn on the same loaded thread ended after one model response.
@@ -286,7 +287,8 @@ There is nothing to file upstream.
   The existing reload path addressed the reproduced case.
 
 Codex wrote and checked this record.
-The owner requested “Keep VB1. Document the checks for Codex alone.”
+The owner requested “Keep VB1.
+Document the checks for Codex alone.”
 This record cites no owner acceptance,
 rejection or further requested edits for this revision.
 
