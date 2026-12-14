@@ -14,13 +14,8 @@ import { readdir, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
-  CARGO_TOOL_ID,
   CURRENT_LINK_NAME,
-  LEGACY_TOOL_ID,
-  PROGRAM_NAMES,
   type ToolchainLayout,
-  TOOL_ID,
-  TOOL_IDS,
   upgradeCommandOf,
 } from './mpm-shadow-lock-layout.ts';
 
@@ -229,12 +224,14 @@ function parseLockText(
 /**
  Reads this tool's row out of the text of a lock.
 
- The row is looked for under the primary id first, then under the two ids the era before the rename wrote, so a lock keeps
- working while either spelling is present.
+ The ids looked for are the tree's own: `chromapm` in a tree of the era since the rename, and the two spellings the era
+ before it wrote, so a lock keeps working while either of those is present.
 
  @param lockText - Content of the lock file
 
  @param lockFileName - Name of that lock file, which every refusal quotes
+
+ @param toolIds - The ids this tree's lock can hold the tool's row under, its own era's only
 
  @param platformId - The lock's platform id, for example `linux-x64`
 
@@ -244,17 +241,19 @@ function parseLockText(
 
  @example
  ```ts
- const locked = readLockedChromapm({ lockText, lockFileName: 'chromapm.lock.json', platformId: 'linux-x64', },);
+ const locked = readLockedChromapm({ lockText, lockFileName: 'chromapm.lock.json', toolIds: PRIMARY_LAYOUT.toolIds, platformId: 'linux-x64', },);
  ```
  */
 export function readLockedChromapm(
   {
     lockText,
     lockFileName,
+    toolIds,
     platformId,
   }: {
     readonly lockText: string;
     readonly lockFileName: string;
+    readonly toolIds: readonly string[];
     readonly platformId: string;
   },
 ): LockedChromapm {
@@ -270,7 +269,7 @@ export function readLockedChromapm(
   /**
    The row this tool is recorded under, and its id.
    */
-  const found = TOOL_IDS.map(function rowOf(toolId,): ToolRow {
+  const found = toolIds.map(function rowOf(toolId,): ToolRow {
     return {
       toolId,
       row: isRecord(lock.tools,) ? lock.tools[toolId] : undefined,
@@ -281,7 +280,11 @@ export function readLockedChromapm(
     },);
   if (found === undefined)
     throw new ChromapmLockError(
-      `${lockFileName} has no row for this tool: none of "${TOOL_ID}", "${LEGACY_TOOL_ID}" or "${CARGO_TOOL_ID}" is an object of "tools"`,
+      `${lockFileName} has no row for this tool under ${
+        toolIds.map(function quoted(toolId,) {
+          return `"${toolId}"`;
+        },)
+          .join(' or ',)}`,
     );
   /**
    The tool's row.
@@ -421,19 +424,29 @@ export async function hostLockPlatformId(): Promise<string> {
 /**
  Extracts the version from the first line `<program> --version` prints (`chromapm 0.3.0`).
 
- The banner may begin with either name the tool has had, because an archive written before the rename prints
- `mpm-shadow 0.2.2` and is still installed by this bootstrap.
+ The banner must begin with the tree's own program name: a copy of the other era's program at a path this tree looks at is
+ not this tree's program, whatever version it prints.
 
  @param output - Standard output of `--version`
+
+ @param programName - The name this tree's program answers to
 
  @returns The version, or an empty string when the output is not that line
 
  @example
  ```ts
- parseVersionOutput('chromapm 0.3.0\n',); // '0.3.0'
+ parseVersionOutput({ output: 'chromapm 0.3.0\n', programName: PROGRAM_NAME, },); // '0.3.0'
  ```
  */
-export function parseVersionOutput(output: string,): string {
+export function parseVersionOutput(
+  {
+    output,
+    programName,
+  }: {
+    readonly output: string;
+    readonly programName: string;
+  },
+): string {
   /**
    The words of the first line.
    */
@@ -442,7 +455,7 @@ export function parseVersionOutput(output: string,): string {
     ?.trim()
     .split(' ',)
     ?? [];
-  return PROGRAM_NAMES.includes(words[0] ?? '',) && (words.length === 2) ? (words[1] ?? '') : '';
+  return ((words[0] === programName) && (words.length === 2)) ? (words[1] ?? '') : '';
 }
 
 //endregion The program's own answer
@@ -703,7 +716,7 @@ export function checkVersionName(version: string,): void {
       || (version === CURRENT_LINK_NAME)
   ) {
     throw new ChromapmLockError(
-      `the version "${version}" that the lock names for ${TOOL_ID} is not one plain directory name, so nothing is installed under it`,
+      `the version "${version}" that the lock names for this tool is not one plain directory name, so nothing is installed under it`,
     );
   }
 }

@@ -30,6 +30,7 @@ import {
 import {
   CURRENT_LINK_NAME,
   statsAt,
+  type ToolchainLayout,
 } from './mpm-shadow-lock-layout.ts';
 import {
   ChromapmLockError,
@@ -88,23 +89,30 @@ async function pointCurrentAt(
 
  @param version - The version the program must print
 
+ @param layout - The tree's layout, which names the marker and the program
+
  @returns True when the install finished and the program says it is that version
 
  @example
  ```ts
- await isGoodCopy({ directory: final, version: '0.3.0', },); // true
+ await isGoodCopy({ directory: final, version: '0.3.0', layout: PRIMARY_LAYOUT, },); // true
  ```
  */
 async function isGoodCopy(
   {
     directory,
     version,
+    layout,
   }: {
     readonly directory: string;
     readonly version: string;
+    readonly layout: ToolchainLayout;
   },
 ): Promise<boolean> {
-  if (!(await isFinishedVersion(directory,)))
+  if (!(await isFinishedVersion({
+    versionDirectory: directory,
+    layout,
+  },)))
     return false;
   /**
    What the folder's program says it is.
@@ -113,7 +121,9 @@ async function isGoodCopy(
     binary: await findProgramUnder({
       directory,
       depth: SEARCH_DEPTH,
+      programName: layout.programName,
     },),
+    programName: layout.programName,
     timeoutMs: VERSION_TIMEOUT_MS,
   },);
   return answer.usable && (answer.version === version);
@@ -192,13 +202,15 @@ async function putBack(
 
  @param aside - Name for the moved-aside copy
 
+ @param layout - The tree's layout, which names the marker and the program
+
  @param move - Renames a folder; `rename` unless a test injects a failure
 
  @throws ChromapmLockError when the staged folder cannot take the version's name and no good copy is there
 
  @example
  ```ts
- await publishStaged({ staging, final, version: '0.3.0', aside, move: rename, },);
+ await publishStaged({ staging, final, version: '0.3.0', aside, layout: PRIMARY_LAYOUT, move: rename, },);
  ```
  */
 export async function publishStaged(
@@ -207,12 +219,14 @@ export async function publishStaged(
     final,
     version,
     aside,
+    layout,
     move,
   }: {
     readonly staging: string;
     readonly final: string;
     readonly version: string;
     readonly aside: string;
+    readonly layout: ToolchainLayout;
     readonly move: (
       from: string,
       to: string,
@@ -222,6 +236,7 @@ export async function publishStaged(
   if (await isGoodCopy({
     directory: final,
     version,
+    layout,
   },)) {
     await rm(
       staging,
@@ -268,6 +283,7 @@ export async function publishStaged(
     if (await isGoodCopy({
       directory: final,
       version,
+      layout,
     },)) {
       // Another task renamed its own checked staging to the name first; what is there is good.
       await rm(
@@ -306,23 +322,23 @@ export async function publishStaged(
 
  @param toolDirectory - The store folder of a toolchain root
 
- @param programName - The program's name in this store, which the note about a removed copy names
+ @param layout - The tree's layout, which names the marker, the program and the note about a removed copy
 
  @param log - Prints one note for the person running the task
 
  @example
  ```ts
- await finishLayout({ toolDirectory, programName: PROGRAM_NAME, log, },);
+ await finishLayout({ toolDirectory, layout: PRIMARY_LAYOUT, log, },);
  ```
  */
 export async function finishLayout(
   {
     toolDirectory,
-    programName,
+    layout,
     log,
   }: {
     readonly toolDirectory: string;
-    readonly programName: string;
+    readonly layout: ToolchainLayout;
     readonly log: (line: string,) => void;
   },
 ): Promise<void> {
@@ -334,10 +350,13 @@ export async function finishLayout(
    For each version folder, whether its install finished.
    */
   const finished = await Promise.all(names.map(function check(name,) {
-    return isFinishedVersion(join(
-      toolDirectory,
-      name,
-    ),);
+    return isFinishedVersion({
+      versionDirectory: join(
+        toolDirectory,
+        name,
+      ),
+      layout,
+    },);
   },),);
   /**
    The newest finished version, when there is one.
@@ -371,6 +390,6 @@ export async function finishLayout(
           force: true,
         },
       );
-      log(`removed the older ${programName} ${name}; only the newest is kept`,);
+      log(`removed the older ${layout.programName} ${name}; only the newest is kept`,);
     },),);
 }

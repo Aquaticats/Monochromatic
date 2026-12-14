@@ -1,17 +1,19 @@
 #!/usr/bin/env node
 
 /**
- Runs `chromapm` at least at the version the tree's lock names, whatever `chromapm` the machine's `PATH` offers.
+ Runs the tree's own toolchain program at least at the version the tree's lock names, whatever copy the machine's `PATH` offers.
 
  Every root `toolchain:*` task of `mise.toml` runs through this entry. It finds the repository root (the folder holding the
- lock, searched upward from the current directory), finds or fetches a copy at or above the lock's version (see
- {@link resolveLockedChromapm}), and runs it with the arguments it was given, passing its exit status on. Notes about which
- copy runs go to standard error, so standard output stays the program's own (`bin --json` is read by other programs).
+ lock, searched upward from the current directory), finds or fetches a copy of the tree's own program at or above the lock's
+ version (see {@link resolveLockedChromapm}), and runs it with the arguments it was given, passing its exit status on. Notes
+ about which copy runs go to standard error, so standard output stays the program's own (`bin --json` is read by other
+ programs).
 
- The lock is the only file read to start: `chromapm.lock.json` since the rename, or `toolchain.lock.json` in a worktree made
- before it, and the plan beside it belongs to the same era (`mpm-shadow-lock-layout.ts`). A failure the entry itself reports
- (an unreadable lock, a download or checksum failure, a copy that does not run) prints one short line and exits 1, without a
- stack trace.
+ The lock file the folder holds names its era: `chromapm.lock.json` a `chromapm` tree, and `toolchain.lock.json` one made
+ before the rename. Everything else follows that era (`mpm-shadow-lock-layout.ts`: the plan beside the lock, the program, the
+ store its installs sit in, its exposure link and its completion marker), so a tree of either era runs only its own program
+ from its own store, and never the other era's, however new that one is. A failure the entry itself reports (an unreadable
+ lock, a download or checksum failure, a copy that does not run) prints one short line and exits 1, without a stack trace.
 
  It needs Node 24 or newer (`import.meta.main`, `Error.isError`) with unflagged TypeScript stripping when it runs from source;
  the Node that the lock names is newer than that.
@@ -28,10 +30,10 @@ import { dirname, } from 'node:path';
 
 import { downloadBytes, } from './mpm-shadow-lock-fetch.ts';
 import {
-  type ToolchainLayout,
-  layoutsPresentIn,
   LEGACY_LOCK_FILE_NAME,
   LOCK_FILE_NAME,
+  layoutsPresentIn,
+  type ToolchainLayout,
 } from './mpm-shadow-lock-layout.ts';
 import { resolveLockedChromapm, } from './mpm-shadow-lock-logic.ts';
 import {
@@ -62,7 +64,8 @@ type TreeRoot = {
 };
 
 /**
- Finds the repository root: the nearest folder at or above a directory that holds either era's lock file.
+ Finds the repository root: the nearest folder at or above a directory that holds either era's lock file, and the era that
+ lock belongs to.
 
  @param directory - Directory to look in first
 

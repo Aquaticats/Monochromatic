@@ -3,7 +3,7 @@
 
  The layout is the one the program keeps for an archive-route tool that this repository publishes
  (`archive_staging.rs`, `published_archive.rs`): one folder per version, `<toolchain root>/<store>/<version>/`, holding the
- unpacked archive, a stable entry under the program's name and the completion marker written last.
+ unpacked archive, a stable entry under the program's name and the era's completion marker written last.
  A `current` link in the store folder names the newest finished version. A copy fetched here is therefore the copy the
  program's `setup` would have put there: there is one place for it, and one rule that removes the older ones ("No older
  repo-maintained tools should ever exist when newer is present"), which this module applies as well. The store folder is
@@ -37,10 +37,7 @@ import {
   removeStaleHidden,
   SEARCH_DEPTH,
 } from './mpm-shadow-lock-folder.ts';
-import {
-  COMPLETE_MARKERS,
-  type ToolchainLayout,
-} from './mpm-shadow-lock-layout.ts';
+import type { ToolchainLayout, } from './mpm-shadow-lock-layout.ts';
 import {
   finishLayout,
   publishStaged,
@@ -62,7 +59,7 @@ const EXECUTABLE_MODE = 0o755;
 /**
  Installs the lock's archive for this platform into the toolchain root, as the program's own installer would: checks the
  SHA-256 against the lock, unpacks into a hidden staging folder, requires a program that prints the locked version, writes the
- completion markers last, renames the folder to the version's name, points `current` at the newest finished version, and
+ completion marker last, renames the folder to the version's name, points `current` at the newest finished version, and
  removes the older version folders.
 
  @param toolchainRoot - `<data home>/monochromatic-dev/toolchain`
@@ -211,6 +208,7 @@ export async function installLockedArchive(
   const unpacked = await findProgramUnder({
     directory: staging,
     depth: SEARCH_DEPTH,
+    programName: layout.programName,
   },);
   if (unpacked === '') {
     await rm(
@@ -231,6 +229,7 @@ export async function installLockedArchive(
    */
   const answer = await versionOf({
     binary: unpacked,
+    programName: layout.programName,
     timeoutMs: VERSION_TIMEOUT_MS,
   },);
   if ((!answer.usable) || (answer.version !== version)) {
@@ -282,23 +281,21 @@ export async function installLockedArchive(
     }
   }
   /**
-   Both marker names, written last, so that an installer which kept the era's other constant still reads the folder as
-   finished: the primary one names the program as it is called now, and the legacy one is beside it for the transition.
+   The era's own marker, written last, so a folder without it is never read as a finished install.
    */
-  await Promise.all(COMPLETE_MARKERS.map(function writeMarker(name,) {
-    return writeFile(
-      join(
-        staging,
-        name,
-      ),
-      `${layout.programName} ${version}\n`,
-    );
-  },),);
+  await writeFile(
+    join(
+      staging,
+      layout.writeMarker,
+    ),
+    `${layout.programName} ${version}\n`,
+  );
   await publishStaged({
     staging,
     final,
     version,
     aside,
+    layout,
     move: rename,
   },);
   /**
@@ -307,12 +304,14 @@ export async function installLockedArchive(
   const installed = await findProgramUnder({
     directory: final,
     depth: SEARCH_DEPTH,
+    programName: layout.programName,
   },);
   /**
    What the installed program says it is.
    */
   const check = await versionOf({
     binary: installed,
+    programName: layout.programName,
     timeoutMs: VERSION_TIMEOUT_MS,
   },);
   if ((installed === '') || (!check.usable)
@@ -321,7 +320,7 @@ export async function installLockedArchive(
   }
   await finishLayout({
     toolDirectory,
-    programName: layout.programName,
+    layout,
     log,
   },);
   return installed;

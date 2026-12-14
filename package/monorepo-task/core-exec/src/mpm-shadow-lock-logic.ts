@@ -1,16 +1,14 @@
 /**
  Finding, and when needed fetching, the copy of this repository's toolchain tool a lock names.
 
- The root `toolchain:*` tasks run the tool, and the copy on a developer's `PATH` can be older than the lock: a plan field
- that a newer copy writes (for example `tools.chromapm.options.tagPrefix`) is "not a known field" to an older one, which
- exits 2 before doing anything. So these tasks do not run whatever `PATH` offers. The owner's rule ("At least the lock's
- version"):
+ The root `toolchain:*` tasks run the tool, and the copy on a developer's `PATH` can be older than the lock: a plan field that
+ a newer copy writes (for example `tools.chromapm.options.tagPrefix`) is "not a known field" to an older one, which exits 2
+ before doing anything. So these tasks do not run whatever `PATH` offers. The owner's rule ("At least the lock's version"):
 
- - Run the newest installed copy of this repository's tool whose version is at or above the lock's. Copies are looked for
-   under both exposure links (`.cache/toolchain-bin/chromapm` and the older `.cache/toolchain-bin/mpm-shadow`), and in the
-   finished version folders of both store folders of both toolchain roots. When the copy that runs is newer than the lock, a
-   note says so, names the lock file it compared (a repository of worktrees holds one lock each) and the upgrade command that
-   moves that lock.
+ - Run the newest installed copy of the tree's own program whose version is at or above the lock's. Copies are looked for
+   under the tree's exposure link and in the finished version folders of the tree's own store folder, in both toolchain
+   roots, and in no other era's. When the copy that runs is newer than the lock, a note says so, names the lock file it
+   compared (a repository of worktrees holds one lock each) and the upgrade command that moves that lock.
  - Only when no such copy exists, fetch the lock's archive for this platform, check it against the SHA-256 beside it, and
    install it into the toolchain root as the program's own installer does (`mpm-shadow-lock-install.ts`).
  - A copy older than the lock never runs.
@@ -20,8 +18,8 @@
  and its sibling modules import only `node:` modules, so that they run from source on a checkout that has no `node_modules`
  yet.
 
- A platform the lock has no archive row for (the tool's row is Linux-only) cannot be fetched, so there the copy on `PATH` is
- used and a note says so.
+ A platform the lock has no archive row for (the tool's row is Linux-only) cannot be fetched, so there the tree's own program
+ on `PATH` is used and a note says so.
 
  @module
  */
@@ -30,7 +28,6 @@ import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
-  type VersionAnswer,
   VERSION_TIMEOUT_MS,
   versionOf,
 } from './mpm-shadow-lock-fetch.ts';
@@ -42,11 +39,8 @@ import {
 } from './mpm-shadow-lock-folder.ts';
 import { installLockedArchive, } from './mpm-shadow-lock-install.ts';
 import {
-  EXPOSURE_LINKS,
   pathExists,
-  PROGRAM_NAMES,
   type ToolchainLayout,
-  TOOL_DIRECTORY_NAMES,
 } from './mpm-shadow-lock-layout.ts';
 import {
   ChromapmLockError,
@@ -59,9 +53,9 @@ import {
 /**
  Where the copy to run came from.
 
- `toolchain-bin` is an exposure link the tool maintains in the worktree, `toolchain-root` a finished version folder of a
- toolchain root, `downloaded` the lock's archive fetched, checked and installed now, and `path` the copy from `PATH` because
- the lock has no archive row for this platform.
+ `toolchain-bin` is the tree's exposure link, `toolchain-root` a finished version folder of a toolchain root, `downloaded`
+ the lock's archive fetched, checked and installed now, and `path` the program from `PATH` because the lock has no archive
+ row for this platform.
 
  @example
  ```ts
@@ -98,7 +92,7 @@ export type ResolvedChromapm = {
 
  @example
  ```ts
- const options: ResolveOptions = { root: '/repo', layout: PRIMARY_LAYOUT, toolchainRoot, platformId: 'linux-x64', download: downloadBytes, log: console.error, };
+ const options: ResolveOptions = { root: '/repo', layout: PRIMARY_LAYOUT, toolchainRoot, scannedRoots, platformId: 'linux-x64', download: downloadBytes, log: console.error, };
  ```
  */
 export type ResolveOptions = {
@@ -107,7 +101,7 @@ export type ResolveOptions = {
    */
   readonly root: string;
   /**
-   The tree's layout, which names its lock file and the store a fetched copy goes in
+   The tree's layout, which names its lock file, program, store folder, exposure link and marker
    */
   readonly layout: ToolchainLayout;
   /**
@@ -147,19 +141,6 @@ type Candidate = {
 };
 
 /**
- What one of the program's names answered when it was asked through `PATH`.
-
- @example
- ```ts
- const answer: NamedAnswer = { name: 'chromapm', answer: { usable: false, reason: 'ENOENT', }, };
- ```
- */
-type NamedAnswer = {
-  readonly name: string;
-  readonly answer: VersionAnswer;
-};
-
-/**
  What a look at the installed copies found.
 
  @example
@@ -169,7 +150,7 @@ type NamedAnswer = {
  */
 type Candidates = {
   /**
-   Copies that print a version, the exposure links first, then each store's newest first
+   Copies that print a version, the exposure link first, then each store's newest first
    */
   readonly candidates: readonly Candidate[];
   /**
@@ -177,6 +158,16 @@ type Candidates = {
    */
   readonly notes: readonly string[];
 };
+
+/**
+ What one place a copy can sit answered: the copy, or why it is not one.
+
+ @example
+ ```ts
+ const entry: Asked = { note: '/x/chromapm is not a finished install', };
+ ```
+ */
+type Asked = { readonly candidate: Candidate; } | { readonly note: string; };
 
 /**
  Reads the text of the tree's lock.
@@ -216,11 +207,13 @@ async function readLockText(lockFile: string,): Promise<string> {
 
  @param source - Where it was found
 
+ @param programName - The name the tree's program answers to
+
  @returns The candidate when it printed a version, else the note on why it was passed over
 
  @example
  ```ts
- const asked = await askVersion({ binary, label: '.cache/toolchain-bin/chromapm', source: 'toolchain-bin', },);
+ const asked = await askVersion({ binary, label: '.cache/toolchain-bin/chromapm', source: 'toolchain-bin', programName: PROGRAM_NAME, },);
  ```
  */
 async function askVersion(
@@ -228,17 +221,20 @@ async function askVersion(
     binary,
     label,
     source,
+    programName,
   }: {
     readonly binary: string;
     readonly label: string;
     readonly source: 'toolchain-bin' | 'toolchain-root';
+    readonly programName: string;
   },
-): Promise<{ readonly candidate: Candidate; } | { readonly note: string; }> {
+): Promise<Asked> {
   /**
    What the program says it is.
    */
   const answer = await versionOf({
     binary,
+    programName,
     timeoutMs: VERSION_TIMEOUT_MS,
   },);
   if (answer.usable)
@@ -253,16 +249,26 @@ async function askVersion(
 /**
  What each version folder of one store folder says, as candidates or as the reasons they were passed over.
 
- @param toolDirectory - A store folder of a toolchain root
+ @param toolDirectory - The store folder of a toolchain root
+
+ @param layout - The tree's layout, which names the marker and the program
 
  @returns What every version folder there answered
 
  @example
  ```ts
- const asked = await askStore(join(toolchainRoot, TOOL_DIRECTORY_NAME,),);
+ const asked = await askStore({ toolDirectory: join(root, TOOL_DIRECTORY_NAME,), layout, },);
  ```
  */
-async function askStore(toolDirectory: string,): Promise<readonly ({ readonly candidate: Candidate; } | { readonly note: string; })[]> {
+async function askStore(
+  {
+    toolDirectory,
+    layout,
+  }: {
+    readonly toolDirectory: string;
+    readonly layout: ToolchainLayout;
+  },
+): Promise<readonly Asked[]> {
   /**
    The names of its version folders, newest first.
    */
@@ -278,9 +284,13 @@ async function askStore(toolDirectory: string,): Promise<readonly ({ readonly ca
     /**
      Path of the program, empty when the install did not finish.
      */
-    const binary = (await isFinishedVersion(folder,)) ? await findProgramUnder({
+    const binary = (await isFinishedVersion({
+      versionDirectory: folder,
+      layout,
+    },)) ? await findProgramUnder({
       directory: folder,
       depth: SEARCH_DEPTH,
+      programName: layout.programName,
     },) : '';
     if (binary === '')
       return { note: `${folder} is not a finished install`, };
@@ -288,78 +298,81 @@ async function askStore(toolDirectory: string,): Promise<readonly ({ readonly ca
       binary,
       label: folder,
       source: 'toolchain-root',
+      programName: layout.programName,
     },);
   },),);
 }
 
 /**
- Looks at the copies installed for this repository: each exposure link in the worktree, and every finished version folder of
- both store folders of every toolchain root.
+ Looks at the copies installed for this tree: its exposure link, and every finished version folder of its own store folder
+ in every toolchain root.
 
  @param root - Repository root
 
  @param scannedRoots - Every toolchain root a copy can sit in
 
+ @param layout - The tree's layout, which names what to look at
+
  @returns The copies that print a version and the reasons the others were passed over
 
  @example
  ```ts
- const { candidates, notes, } = await gatherCandidates({ root, scannedRoots, },);
+ const { candidates, notes, } = await gatherCandidates({ root, scannedRoots, layout, },);
  ```
  */
 async function gatherCandidates(
   {
     root,
     scannedRoots,
+    layout,
   }: {
     readonly root: string;
     readonly scannedRoots: readonly string[];
+    readonly layout: ToolchainLayout;
   },
 ): Promise<Candidates> {
   /**
-   Each exposure link that is there, asked; both eras' links can name a copy.
+   The tree's exposure link.
    */
-  const linkAsked = await Promise.all(EXPOSURE_LINKS.map(async function askLink(relativeLink,) {
-    if (!(await pathExists(join(
-      root,
-      relativeLink,
-    ),)))
-      return [];
-    return [await askVersion({
-      binary: join(
-        root,
-        relativeLink,
-      ),
-      label: relativeLink,
+  const link = join(
+    root,
+    layout.programLink,
+  );
+  /**
+   The link, asked when it is there.
+   */
+  const asked: readonly Asked[] = (await pathExists(link,))
+    ? [await askVersion({
+      binary: link,
+      label: layout.programLink,
       source: 'toolchain-bin',
-    },),];
-  },),);
+      programName: layout.programName,
+    },),]
+    : [];
   /**
    Every store folder of every root, asked.
    */
-  const rootAsked = await Promise.all(scannedRoots.flatMap(function storesOf(scannedRoot,) {
-    return TOOL_DIRECTORY_NAMES.map(function underRoot(name,) {
-      return join(
+  const storeAsked = await Promise.all(scannedRoots.map(function storeOf(scannedRoot,) {
+    return askStore({
+      toolDirectory: join(
         scannedRoot,
-        name,
-      );
+        layout.toolDirectoryName,
+      ),
+      layout,
     },);
-  },)
-    .map(function askEach(toolDirectory,) {
-      return askStore(toolDirectory,);
-    },),);
+  },),);
   /**
-   Everything that was asked, the links first.
+   Everything that was asked, the link first.
    */
-  const asked = [
-    ...linkAsked.flat(),
-    ...rootAsked.flat(),
+  const entries = [
+    ...asked,
+    ...storeAsked.flat(),
   ];
   return {
-    candidates: asked.flatMap(function candidatesOf(entry,) {
+    candidates: entries.flatMap(function candidatesOf(entry,) {
       return 'candidate' in entry ? [entry.candidate,] : [];
     },),
-    notes: asked.flatMap(function notesOf(entry,) {
+    notes: entries.flatMap(function notesOf(entry,) {
       return 'note' in entry ? [entry.note,] : [];
     },),
   };
@@ -367,8 +380,8 @@ async function gatherCandidates(
 
 /**
  The last resort on a platform for which the lock has no archive row and no installed copy is at or above the lock's version:
- the copy on `PATH`, but only when it prints a version at or above the lock's. A copy older than the lock never runs here
- either.
+ the tree's own program on `PATH`, but only when it prints a version at or above the lock's. A copy older than the lock never
+ runs here either, and the other era's program is never asked.
 
  @param lockedVersion - The version the lock names
 
@@ -376,7 +389,7 @@ async function gatherCandidates(
 
  @param toolId - The id the lock holds this tool's row under, named in that note's upgrade command
 
- @param programName - The program's name in this tree, which the notes and refusals use
+ @param layout - The tree's layout, which names the program to ask `PATH` for
 
  @param platformId - The lock's platform id of this machine
 
@@ -386,11 +399,11 @@ async function gatherCandidates(
 
  @returns The `PATH` copy as the one to run
 
- @throws ChromapmLockError when no copy on `PATH` runs or any of them is older than the lock's version
+ @throws ChromapmLockError when the program on `PATH` does not run or is older than the lock's version
 
  @example
  ```ts
- const copy = await usePathCopy({ lockedVersion: '0.3.0', lockFile: '/repo/chromapm.lock.json', toolId: 'chromapm', programName: 'chromapm', platformId: 'macos-arm64', passedOver: [], log, },);
+ const copy = await usePathCopy({ lockedVersion: '0.3.0', lockFile: '/repo/chromapm.lock.json', toolId: 'chromapm', layout: PRIMARY_LAYOUT, platformId: 'macos-arm64', passedOver: [], log, },);
  ```
  */
 async function usePathCopy(
@@ -398,7 +411,7 @@ async function usePathCopy(
     lockedVersion,
     lockFile,
     toolId,
-    programName,
+    layout,
     platformId,
     passedOver,
     log,
@@ -406,95 +419,67 @@ async function usePathCopy(
     readonly lockedVersion: string;
     readonly lockFile: string;
     readonly toolId: string;
-    readonly programName: string;
+    readonly layout: ToolchainLayout;
     readonly platformId: string;
     readonly passedOver: readonly string[];
     readonly log: (line: string,) => void;
   },
 ): Promise<ResolvedChromapm> {
   /**
-   What each name the program has said through `PATH`, in the order the names are tried.
+   What the program's name says through `PATH`.
    */
-  const answers = await Promise.all(PROGRAM_NAMES.map(async function askName(name,): Promise<NamedAnswer> {
-    return {
-      name,
-      answer: await versionOf({
-        binary: name,
-        timeoutMs: VERSION_TIMEOUT_MS,
-      },),
-    };
-  },),);
-  /**
-   The copies that run and are at or above the lock's version.
-   */
-  const usable = answers.filter(function isUsable(entry,) {
-    return entry.answer
-      .usable
-      && (compareVersions({
-        left: entry.answer
-          .usable ? entry.answer
-            .version : '',
-        right: lockedVersion,
-      },) >= 0);
+  const answer = await versionOf({
+    binary: layout.programName,
+    programName: layout.programName,
+    timeoutMs: VERSION_TIMEOUT_MS,
   },);
   /**
-   Why no copy can run, for the refusals.
+   How much newer or older than the lock its version is, when it printed one.
    */
-  const context = `${lockFile} has no ${programName} archive for ${platformId}, so none can be fetched${
-     passedOver.length === 0 ? '' : ` (${passedOver.join('; ',)})`}`;
-  /**
-   Why each name was refused, for the message when none of them can run.
-   */
-  const refused = answers.map(function describe(entry,) {
-    return `${entry.name} on PATH ${entry.answer
-      .usable
-      ? `is ${entry.answer
-        .version}, older than the lock's ${lockedVersion}, which never runs`
-      : `does not run (${entry.answer
-        .reason})`}`;
-  },);
-  /**
-   The first name that can run, the primary one first.
-   */
-  const [best,] = usable;
-  if (best === undefined) {
+  const order = answer.usable ? compareVersions({
+    left: answer.version,
+    right: lockedVersion,
+  },) : 0;
+  if ((!answer.usable) || (order < 0)) {
+    /**
+     Why nothing can be fetched here.
+     */
+    const context = `${lockFile} has no ${layout.programName} archive for ${platformId}, so none can be fetched${
+       passedOver.length === 0 ? '' : ` (${passedOver.join('; ',)})`}`;
+    /**
+     Why the copy on `PATH` was refused.
+     */
+    const refused = answer.usable
+      ? `it is ${answer.version}, older than the lock's ${lockedVersion}, which never runs`
+      : `it does not run (${answer.reason})`;
     throw new ChromapmLockError(
-      `${context}, and no ${PROGRAM_NAMES.join(' or ',)} on PATH can run it (${refused.join('; ',)}); install ${programName} ${lockedVersion} or newer, or run \`${programName} setup\``,
+      `${context}, and no ${layout.programName} on PATH can run it: ${refused}; install ${layout.programName} ${lockedVersion} or newer and put it on PATH`,
     );
   }
-  /**
-   The version of the copy that runs.
-   */
-  const usedVersion = best.answer
-    .usable ? best.answer
-      .version : '';
-  log(`${context}, so ${best.name} on PATH (${usedVersion}) is used`,);
-  if (compareVersions({
-    left: usedVersion,
-    right: lockedVersion,
-  },) > 0)
+  log(`${lockFile} has no ${layout.programName} archive for ${platformId}, so ${layout.programName} on PATH (${answer.version}) is used`,);
+  if (order > 0)
     log(
       olderLockNote({
         lockFile,
         lockedVersion,
-        usedVersion,
+        usedVersion: answer.version,
         toolId,
       },),
     );
   return {
-    binary: best.name,
+    binary: layout.programName,
     source: 'path',
-    version: usedVersion,
+    version: answer.version,
   };
 }
 
 /**
- Finds the copy to run: the newest installed one at or above the version the tree's lock names, else the lock's archive
- fetched, checked and installed.
+ Finds the copy to run: the newest installed copy of the tree's own program at or above the version the tree's lock names,
+ else the lock's archive fetched, checked and installed.
 
  @param root - Repository root
 
- @param layout - The tree's layout, which names its lock file and the store a fetched copy goes in
+ @param layout - The tree's layout, which names its lock file, program and store folder
 
  @param toolchainRoot - The toolchain root a fetched copy is installed into
 
@@ -512,7 +497,7 @@ async function usePathCopy(
 
  @example
  ```ts
- const copy = await resolveLockedChromapm({ root, layout, toolchainRoot, scannedRoots, platformId: 'linux-x64', download: downloadBytes, log: console.error, },);
+ const copy = await resolveLockedChromapm({ root, layout: PRIMARY_LAYOUT, toolchainRoot, scannedRoots, platformId: 'linux-x64', download: downloadBytes, log: console.error, },);
  ```
  */
 export async function resolveLockedChromapm(
@@ -539,6 +524,7 @@ export async function resolveLockedChromapm(
   const locked = readLockedChromapm({
     lockText: await readLockText(lockFile,),
     lockFileName: layout.lockFileName,
+    toolIds: layout.toolIds,
     platformId,
   },);
   /**
@@ -550,9 +536,10 @@ export async function resolveLockedChromapm(
   } = await gatherCandidates({
     root,
     scannedRoots,
+    layout,
   },);
   /**
-   The copies that are at or above the lock's version, the newest first; an exposure link wins a tie because it comes first.
+   The copies that are at or above the lock's version, the newest first; the exposure link wins a tie because it comes first.
    */
   const eligible = candidates.filter(function isAtOrAboveLock(candidate,) {
     return compareVersions({
@@ -611,7 +598,7 @@ export async function resolveLockedChromapm(
       lockedVersion: locked.version,
       lockFile,
       toolId: locked.toolId,
-      programName: layout.programName,
+      layout,
       platformId,
       passedOver,
       log,

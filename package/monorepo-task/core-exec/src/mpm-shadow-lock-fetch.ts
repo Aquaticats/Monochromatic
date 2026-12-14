@@ -51,21 +51,25 @@ export type VersionAnswer = {
 
  @param binary - Path of the candidate, followed through links
 
+ @param programName - The name the tree's program answers to, which the banner must begin with
+
  @param timeoutMs - How long to wait for the answer before ending the candidate
 
  @returns The version it prints, or the reason it printed none (a missing file, a broken link, a non-zero exit, no answer in time)
 
  @example
  ```ts
- const answer = await versionOf({ binary: join(root, TOOLCHAIN_BIN_LINK,), timeoutMs: VERSION_TIMEOUT_MS, },);
+ const answer = await versionOf({ binary: join(root, TOOLCHAIN_BIN_LINK,), programName: PROGRAM_NAME, timeoutMs: VERSION_TIMEOUT_MS, },);
  ```
  */
 export async function versionOf(
   {
     binary,
+    programName,
     timeoutMs,
   }: {
     readonly binary: string;
+    readonly programName: string;
     readonly timeoutMs: number;
   },
 ): Promise<VersionAnswer> {
@@ -127,7 +131,10 @@ export async function versionOf(
   /**
    The version in the output, when there is one.
    */
-  const version = parseVersionOutput(stdout.join('',),);
+  const version = parseVersionOutput({
+    output: stdout.join('',),
+    programName,
+  },);
   if ((child.exitCode === 0) && (version !== ''))
     return {
       usable: true,
