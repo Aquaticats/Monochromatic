@@ -50,7 +50,12 @@ globalThis.fetch = async function answer(
     || (payload.model !== 'typesafe/jev')
     || (!('questions' in payload))
     || (!Array.isArray(payload.questions,))
-    || (payload.questions.map(q => q.name,).join(',',) !== 'situation,ownership')
+    || (payload.questions.map(function questionName(question: unknown,) {
+      if (((typeof question) !== 'object') || (question === null) || (!('name' in question))
+        || ((typeof question.name) !== 'string'))
+        throw new TypeError('Expected a named decision question',);
+      return question.name;
+    },).join(',',) !== 'situation,ownership')
     || body.includes('offline-only',))
     throw new TypeError('Unexpected gateway request',);
   if (choice === 'offline')
@@ -68,6 +73,9 @@ globalThis.fetch = async function answer(
           probability: Number(value === choice,),
         };
       },),
-    }, { type: 'refusal', name: 'ownership', },],
+    }, {
+      type: 'refusal',
+      name: 'ownership',
+    },],
   },);
 };
