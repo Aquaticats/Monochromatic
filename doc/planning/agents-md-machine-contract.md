@@ -1,6 +1,45 @@
 # AGENTS.md machine-contract proposals from the 2026-10-31 measurement
 
-## Counting rule in force, 2026-12-14T08:35:00-05:00
+## Link destinations and rule lengths, 2026-12-14T11:00:03-05:00
+
+The owner clarified “Markdown link sources don't count.”
+The owner contrasted `Thing: [Link](...)` with the preferred `[Thing](...)`.
+In `6adf69bf13`,
+Codex updated `RLM` to exclude Markdown link destinations from both limits
+and `MD4` to put the link on the subject itself.
+Codex replaced the bare path in the Claude preamble with a link explaining why the wait helper was withdrawn.
+Its destination resolves relative to the generated `CLAUDE.md` at the repository root.
+
+Count the body after the leading tag,
+colon and separator.
+Skip indentation and link destinations.
+Keep the descriptive text,
+link punctuation,
+optional titles,
+inline code,
+interior spaces and line endings.
+A quoted Markdown example in a code span stays literal.
+Count whitespace-separated words and Unicode extended grapheme clusters.
+Both caps include equality.
+
+Codex parsed the source with micromark and measured graphemes with `Intl.Segmenter`.
+All 304 shared rules and all 314 rules in the generated `CLAUDE.md` fit.
+The maxima are 37 words and 199 clusters.
+The linked `RPW` is 35 words and 193 clusters.
+Tests covered a long destination with nested parentheses,
+a destination with spaces,
+a title,
+a code span,
+a bare path,
+an accent,
+a multi-code-point emoji and CRLF.
+A linked fixture passed at 50 words and 200 clusters and failed at 51 words or 201 clusters.
+Codex ran these measurements separately from the repository formatter.
+The permanent checker proposal remains in issue #566.
+This report cites no owner acceptance,
+rejection or requested edits for the resulting revision.
+
+## Grapheme count before the link exemption, 2026-12-14T08:35:00-05:00
 
 The owner changed the unit in `RLM`.
 “Char counting of a rule (except leading tag and leading formatting) follows Grapheme clusters.”

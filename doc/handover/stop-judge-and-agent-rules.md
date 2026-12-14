@@ -1,6 +1,6 @@
 # Shared stop hook and Markdown rules
 
-## Current state at 2026-12-14T09:15:38-05:00
+## Current state at 2026-12-14T11:03:28-05:00
 
 The owner asked “Also,
 write a handover now and update it as you go.”
@@ -42,18 +42,13 @@ The maxima were 37 words and 199 grapheme clusters.
 Codex normalized the separate Claude preamble in `788082bbcd`.
 `mise run check:files` reported zero drift.
 
-### Separate Claude preamble question
-
-In `.config/file-enforcer/claude-preamble.md`,
-the instruction in `RPW` is 189 clusters.
-The paragraph reaches 359 because the troubleshooting reference immediately follows.
-On a copy,
-Codex started a new paragraph at “The cause,”
-and checked all 314 tagged paragraphs in `CLAUDE.md`.
-They fit and every word was preserved.
-This handover cites no owner decision on that optional change.
-To separate the reference,
-edit the preamble source and run `mise run sync:files` and `mise run check:files`.
+The owner clarified “Markdown link sources don't count.”
+The owner preferred `[Thing](...)` to `Thing: [Link](...)`.
+Codex changed `RLM`,
+`MD4` and the Claude preamble in `6adf69bf13`,
+then measured all 314 paragraphs in the generated `CLAUDE.md`.
+The linked `RPW` fits at 35 words and 193 grapheme clusters.
+The same counting record includes the boundary checks.
 
 ## Markdown formatter
 
@@ -83,8 +78,17 @@ Codex compared the CLI output in CommonMark and GFM and confirmed the updated co
 
 ### Distribution and outstanding checks
 
-The root formatter uses the release in `toolchain.lock.json` (`0.5.2-alpha.31`).
-The new source has not been published as a release.
+The owner requested “Publish new linter.”
+Codex dispatched the [alpha.32 release](https://github.com/Aquaticats/Monochromatic/actions/runs/49328009628).
+The version bump and the dependent pins landed in `d1e841dd71`.
+The [first publication run](https://github.com/Aquaticats/Monochromatic/actions/runs/49328322648)
+failed at checkout on both Windows architectures with `Filename too long`.
+Codex applied the long-path setting from the music player workflow to the linter in `60faf645e5`.
+The [replacement workflow](https://github.com/Aquaticats/Monochromatic/actions/runs/49329476812)
+uses the same linter tree.
+Codex started a wait for the run and the eight archives.
+Remaining work includes verifying the release,
+updating the linter row in `chromapm.lock.json` and testing the installed command.
 Codex passed all 4,441 tracked Markdown and MDX paths explicitly to the package's read-only command
 with the repository configuration.
 The new rule reported 18,438 indented paragraphs across 1,338 files at error severity.
