@@ -21,7 +21,10 @@
 
 import type { BackgroundTask, } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
 
-import { CODEX_QUESTION, type StopHost, } from './stop-host.ts';
+import {
+  CODEX_QUESTION,
+  type StopHost,
+} from './stop-host.ts';
 import { autoContinueReason, } from './auto-continue.ts';
 import { hasRunningBackgroundTask, } from './continuation-progress.ts';
 import type {
@@ -119,7 +122,9 @@ const NOTHING_RUNNING_REASON: readonly string[] = [
  Hook state each table entry reads.
  */
 type SituationState = {
-  /** Codex does not supply a background-task registry with its Stop event. */
+  /**
+   Codex does not supply a background-task registry with its Stop event.
+   */
   readonly host?: StopHost;
   /**
    `background_tasks` from the `Stop` event.
@@ -141,17 +146,26 @@ const ACTIONS: Readonly<Record<Situation, (state: SituationState,) => SituationA
     return {
       kind: 'block',
       why: 'announced next step',
-      reason: blockReason({ label: 'announces_own_next_step', host, },),
+      reason: blockReason({
+        label: 'announces_own_next_step',
+        host,
+      },),
     };
   },
   leaves_open_work: function leavesOpenWork({ host = 'Claude Code', },): SituationAction {
     return {
       kind: 'block',
       why: 'lists open work it could do itself',
-      reason: blockReason({ label: 'leaves_open_work', host, },),
+      reason: blockReason({
+        label: 'leaves_open_work',
+        host,
+      },),
     };
   },
-  waits_on_user: function waitsOnUser({ questionAlreadyAsked, host = 'Claude Code', },): SituationAction {
+  waits_on_user: function waitsOnUser({
+    questionAlreadyAsked,
+    host = 'Claude Code',
+  },): SituationAction {
     return questionAlreadyAsked
       ? {
         kind: 'release',
@@ -160,11 +174,17 @@ const ACTIONS: Readonly<Record<Situation, (state: SituationState,) => SituationA
       : {
         kind: 'block',
         why: 'waits on user in prose',
-        reason: blockReason({ label: 'waits_on_user', host, },),
+        reason: blockReason({
+          label: 'waits_on_user',
+          host,
+        },),
       };
   },
   waits_on_background_work: function waitsOnBackground(
-    { backgroundTasks, host, },
+    {
+      backgroundTasks,
+      host,
+    },
   ): SituationAction {
     if (host === 'Codex') {
       return {
@@ -351,7 +371,10 @@ function situationAction(
       return {
         kind: 'block',
         why: `blocking labels together ${blockingMass.toFixed(2,)} with none at ${String(ACT_PROBABILITY,)}; largest ${largest}`,
-        reason: blockReason({ label: largest, host, },),
+        reason: blockReason({
+          label: largest,
+          host,
+        },),
       };
     }
     return {

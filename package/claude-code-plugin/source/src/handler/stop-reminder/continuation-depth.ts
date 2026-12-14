@@ -145,20 +145,31 @@ function isHumanTurnRecord(record: TranscriptRecord,): boolean {
   if ((record.isSidechain === true) || (record.toolUseResult !== undefined))
     return false;
   if (record.type === 'attachment') {
-    return (record.attachment?.type === 'queued_command')
-      && (record.attachment.origin?.kind === 'human');
+    return (record.attachment
+      ?.type
+      === 'queued_command')
+      && (record.attachment
+        .origin
+        ?.kind
+        === 'human');
   }
   if (record.type !== 'user')
     return false;
   // Claude Code 2.1.346 in print mode marks the local SDK prompt with both IDs.
   // Hook feedback shares the prompt ID but has no turnPromptId and its rowSource is hook.
-  return (record.origin?.kind === 'human')
+  return (record.origin
+    ?.kind
+    === 'human')
     || (('rowSource' in record) && (record.rowSource === 'local')
-      && ('turnPromptId' in record) && (typeof record.turnPromptId === 'string')
-      && ('promptId' in record) && (record.turnPromptId === record.promptId));
+      && ('turnPromptId' in record)
+      && ((typeof record.turnPromptId) === 'string')
+      && ('promptId' in record)
+      && (record.turnPromptId === record.promptId));
 }
 
-/** Pre-filter for all turn scans, including human commands queued during an active turn. */
+/**
+ Pre-filter for all turn scans, including human commands queued during an active turn.
+ */
 export function mentionsTurnBoundary(line: string,): boolean {
   return line.includes('"human"',) || line.includes('"turnPromptId"',);
 }
@@ -387,7 +398,9 @@ type TranscriptTail = {
    `true` when earlier bytes were skipped or the file could not be read.
    */
   readonly truncated: boolean;
-  /** A failed read cannot authorize another retry. */
+  /**
+   A failed read cannot authorize another retry.
+   */
   readonly unavailable?: boolean;
 };
 
@@ -454,23 +467,37 @@ function buildTranscriptTail(
  */
 async function readTranscriptTail(transcriptPath: string,): Promise<TranscriptTail> {
   try {
-    /** Keep the ordinary session tail for task replay and any older evidence of this turn. */
+    /**
+     Keep the ordinary session tail for task replay and any older evidence of this turn.
+     */
     const newestFirst: string[] = [];
-    /** Records outside the session tail need only supply current-turn evidence. */
+    /**
+     Records outside the session tail need only supply current-turn evidence.
+     */
     let truncated = false;
-    for await (const batch of transcriptBatches({ path: transcriptPath, chunkBytes: TAIL_BYTES, },)) {
-      /** Stop reading older batches as soon as this one contains the boundary. */
+    for await (const batch of transcriptBatches({
+      path: transcriptPath,
+      chunkBytes: TAIL_BYTES,
+    },)) {
+      /**
+       Stop reading older batches as soon as this one contains the boundary.
+       */
       let reachedStart = false;
       for (const line of batch.newestFirst) {
         if (mentionsTurnBoundary(line,)) {
-          /** A quoted marker inside tool output cannot identify a new user turn. */
+          /**
+           A quoted marker inside tool output cannot identify a new user turn.
+           */
           const record = parseRecord(line,);
           if ((record !== UNPARSABLE) && isHumanTurnRecord(record,))
             reachedStart = true;
         }
-        if ((!truncated) || reachedStart || line.includes(FEEDBACK_PREFIX,)
-          || line.includes('"tool_use"',) || line.includes('"task"',)
-          || line.includes('"AskUserQuestion"',) || line.includes('repl-eval',)
+        if ((!truncated) || reachedStart
+          || line.includes(FEEDBACK_PREFIX,)
+          || line.includes('"tool_use"',)
+          || line.includes('"task"',)
+          || line.includes('"AskUserQuestion"',)
+          || line.includes('repl-eval',)
           || line.includes('(dispatched #',))
           newestFirst.push(line,);
         if (truncated && reachedStart)
@@ -480,7 +507,10 @@ async function readTranscriptTail(transcriptPath: string,): Promise<TranscriptTa
       if (reachedStart)
         break;
     }
-    return { lines: newestFirst.toReversed(), truncated, };
+    return {
+      lines: newestFirst.toReversed(),
+      truncated,
+    };
   }
   catch (error) {
     // stderr is safe here: stdout carries the hook protocol and must stay clean.

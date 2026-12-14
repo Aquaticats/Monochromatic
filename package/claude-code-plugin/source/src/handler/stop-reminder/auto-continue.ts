@@ -24,7 +24,10 @@
  @module
  */
 
-import { CODEX_QUESTION, type StopHost, } from './stop-host.ts';
+import {
+  CODEX_QUESTION,
+  type StopHost,
+} from './stop-host.ts';
 
 /**
  Opt-in switch. Set to any value in {@link ENABLING_VALUES} to force
@@ -129,9 +132,9 @@ function autoContinueReason(host: StopHost = 'Claude Code',): readonly string[] 
     'because a silent stop is worse than an announced one.',
     'If nothing can proceed without a decision from the user,',
     ...(host === 'Codex' ? CODEX_QUESTION : [
-    'ask them with the AskUserQuestion tool instead of stopping.',
-    'That tool waits for their answer, which is what you actually need;',
-    'a stopped turn only ends your work and waits to be restarted.',
+      'ask them with the AskUserQuestion tool instead of stopping.',
+      'That tool waits for their answer, which is what you actually need;',
+      'a stopped turn only ends your work and waits to be restarted.',
     ]),
     'If the blocker is an external event rather than a decision,',
     'name the concrete blocker and what will clear it.',

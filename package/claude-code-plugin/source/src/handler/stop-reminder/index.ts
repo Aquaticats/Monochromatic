@@ -137,36 +137,81 @@ function createStopRemindersHandler(
      */
     const asksInProse = (findTrailingQuestion(finalProse,) !== NO_MATCH)
       || (findParkedDecision(finalProse,) !== NO_MATCH);
-    /** Evidence is collected once. A rejected stop cannot be counted from this host flag alone. */
+    /**
+     Evidence is collected once. A rejected stop cannot be counted from this host flag alone.
+     */
     const evidence = await readStopEvidence({
       event,
-      needsHistory: enabled || event.stop_hook_active || hasRunningCodeTask(event.background_tasks,) || asksInProse,
+      needsHistory: enabled || event.stop_hook_active
+        || hasRunningCodeTask(event.background_tasks,)
+        || asksInProse,
     },);
-    /** Only the host adapter interprets transcript rows. */
-    const { host, depth, worked, tasks, notificationQueued, questionOpen, questionClosedUnanswered,
-      previousReminders, transcriptLines, } = evidence;
-    /** Log missing retry evidence too, so a release is distinguishable from an unexamined stop. */
+    /**
+     Only the host adapter interprets transcript rows.
+     */
+    const {
+      host,
+      depth,
+      worked,
+      tasks,
+      notificationQueued,
+      questionOpen,
+      questionClosedUnanswered,
+      previousReminders,
+      transcriptLines,
+    } = evidence;
+    /**
+     Log missing retry evidence too, so a release is distinguishable from an unexamined stop.
+     */
     const path = verdictLogPath(env,);
-    /** Prose sent by the host always wins over an asynchronously written transcript. */
+    /**
+     Prose sent by the host always wins over an asynchronously written transcript.
+     */
     const message = event.last_assistant_message ?? '';
-    /** A queued task can still wake the agent after leaving the host's list of running jobs. */
+    /**
+     A queued task can still wake the agent after leaving the host's list of running jobs.
+     */
     const waiting = hasRunningBackgroundTask(event.background_tasks,) || notificationQueued;
-    /** The question may still be on screen, or a prior call closed before the user answered. */
+    /**
+     The question may still be on screen, or a prior call closed before the user answered.
+     */
     const questionAlreadyAsked = questionOpen || questionClosedUnanswered;
-    /** Inputs to the local reminders, including the evidence used to deduplicate them. */
-    const wording = { event, transcriptLines, previousReminders, questionAlreadyAsked, };
-    /** Do not infer completion from a partial session task list when deliberately using state alone. */
+    /**
+     Inputs to the local reminders, including the evidence used to deduplicate them.
+     */
+    const wording = {
+      event,
+      transcriptLines,
+      previousReminders,
+      questionAlreadyAsked,
+    };
+    /**
+     Do not infer completion from a partial session task list when deliberately using state alone.
+     */
     const nothingTracked = (!evidence.truncated) && (tasks === 'all-finished');
-    /** Only the intentional off switch requests the original state-only behavior. */
+    /**
+     Only the intentional off switch requests the original state-only behavior.
+     */
     const stateOnly = !lunaEnabled(env[LUNA_SWITCH_ENV] ?? '',);
-    /** The no-progress escape and the depth guard apply before any model request. */
-    const continuationOpen = enabled && (depth < maxContinuationDepth(env[MAX_DEPTH_ENV] ?? '',)) && worked;
-    /** A missing key, outage or empty response needs affirmative work evidence. */
-    const stateBased = continuationOpen && (!waiting) && (!evidence.plan) && (!questionAlreadyAsked)
+    /**
+     The no-progress escape and the depth guard apply before any model request.
+     */
+    const continuationOpen = enabled && (depth < maxContinuationDepth(env[MAX_DEPTH_ENV] ?? '',))
+      && worked;
+    /**
+     A missing key, outage or empty response needs affirmative work evidence.
+     */
+    const stateBased = continuationOpen && (!waiting)
+      && (!evidence.plan)
+      && (!questionAlreadyAsked)
       && (stateOnly ? !nothingTracked : tasks === 'work-remains');
-    /** A trailing question already carries instructions, so skip the judge for a new trigger. */
+    /**
+     A trailing question already carries instructions, so skip the judge for a new trigger.
+     */
     const asked = findTrailingQuestion(finalProse,);
-    /** Once per turn, with the same question evidence used in the final decision. */
+    /**
+     Once per turn, with the same question evidence used in the final decision.
+     */
     const trailingQuestion = (asked !== NO_MATCH) && (!questionAlreadyAsked)
       && (!(event.stop_hook_active && alreadyRaised({
         lead: questionLead(asked.sentence,),
@@ -197,21 +242,36 @@ function createStopRemindersHandler(
       questionToolOpen: questionOpen,
       questionClosedUnanswered,
     };
-    /** Missing retries must end. A first Codex stop without a known mode can still receive a wording reminder. */
-    const missingRetry = event.stop_hook_active && !evidence.retryEvidence;
+    /**
+     Missing retries must end. A first Codex stop without a known mode can still receive a wording reminder.
+     */
+    const missingRetry = event.stop_hook_active && (!evidence.retryEvidence);
     if (missingRetry || ((host === 'Codex') && evidence.unavailable)) {
       l.debug('No reliable turn history for automatic continuation',);
       if (enabled) {
         await appendVerdict({
           path,
-          record: { ...base, outcome: 'skipped', detail: 'turn history unavailable', action: 'release', },
+          record: {
+            ...base,
+            outcome: 'skipped',
+            detail: 'turn history unavailable',
+            action: 'release',
+          },
         },);
       }
-      return missingRetry ? {} : stopRemindersDecision({ ...wording, forcedContinuationAllowed: false, },);
+      return missingRetry ? {} : stopRemindersDecision({
+        ...wording,
+        forcedContinuationAllowed: false,
+      },);
     }
-    if ((!continuationOpen) || trailingQuestion || (message.trim() === '') || stateOnly) {
+    if ((!continuationOpen) || trailingQuestion
+      || (message.trim() === '')
+      || stateOnly) {
       l.debug('Luna not consulted for this stop',);
-      return stopRemindersDecision({ ...wording, forcedContinuationAllowed: stateBased, },);
+      return stopRemindersDecision({
+        ...wording,
+        forcedContinuationAllowed: stateBased,
+      },);
     }
 
     /**
@@ -301,10 +361,17 @@ function createStopRemindersHandler(
     }
     catch (error) {
       l.warn(`Luna unavailable, using state-based continuation: ${String(error,)}`,);
-      /** One desktop notification replaces an inline warning on every stop without a key. */
+      /**
+       One desktop notification replaces an inline warning on every stop without a key.
+       */
       const missingKey = error instanceof LunaKeyMissingError;
       if (missingKey)
-        await notifyMissingKey({ host: base.host, sessionId: event.session_id, logPath: path, env, },);
+        await notifyMissingKey({
+          host: base.host,
+          sessionId: event.session_id,
+          logPath: path,
+          env,
+        },);
       await appendVerdict({
         path,
         record: {

@@ -24,7 +24,10 @@ import {
   questionLead,
   uncertaintyLead,
 } from './reminder-lead.ts';
-import { CODEX_QUESTION, type StopEvent, } from './stop-host.ts';
+import {
+  CODEX_QUESTION,
+  type StopEvent,
+} from './stop-host.ts';
 import type { SituationAction, } from './situation-action.ts';
 import {
   findCategoricalDismissal,
@@ -121,9 +124,13 @@ function stopRemindersDecision(
     readonly previousReminders?: readonly string[];
   },
 ): StopRemindersOutput {
-  /** Codex identifies each turn in its Stop payload. */
+  /**
+   Codex identifies each turn in its Stop payload.
+   */
   const host = event.turn_id === undefined ? 'Claude Code' : 'Codex';
-  /** Final message with quoted and non-prose regions excluded. */
+  /**
+   Final message with quoted and non-prose regions excluded.
+   */
   const prose = stripNonProseRegions(event.last_assistant_message
     ?? '',);
 
@@ -220,9 +227,9 @@ function stopRemindersDecision(
     reasons.push(
       questionLead(question.sentence,),
       ...(host === 'Codex' ? CODEX_QUESTION : [
-      'Use the AskUserQuestion tool to ask the user instead of ending your response with a question.',
-      'The AskUserQuestion tool ensures the user sees and can respond to your question directly.',
-      'Rephrase your question as an AskUserQuestion tool call and continue.',
+        'Use the AskUserQuestion tool to ask the user instead of ending your response with a question.',
+        'The AskUserQuestion tool ensures the user sees and can respond to your question directly.',
+        'Rephrase your question as an AskUserQuestion tool call and continue.',
       ]),
     );
   }
@@ -230,7 +237,10 @@ function stopRemindersDecision(
   // A trailing question already routes the agent to the question tool, so a second reminder would repeat it.
   if ((parked !== NO_MATCH) && (question === NO_MATCH)) {
     if (host === 'Codex')
-      reasons.push(parkedDecisionLead(parked.phrase,), ...CODEX_QUESTION,);
+      reasons.push(
+        parkedDecisionLead(parked.phrase,),
+        ...CODEX_QUESTION,
+      );
     else
       reasons.push(...parkedDecisionReminder(parked.phrase,),);
   }
