@@ -464,7 +464,11 @@ function parseSituationResponse(raw: string,): SituationVerdict {
   /**
    Decode the named slots in exactly the order they were sent.
    */
-  const [situationAnswer, wordingAnswer, ...supporting]: readonly unknown[] = parsed.answers;
+  const answers: readonly unknown[] = parsed.answers;
+  /**
+   Each item is still untrusted until its question and probability distribution match.
+   */
+  const [situationAnswer, wordingAnswer, ...supporting] = answers;
   /**
    The primary answer is mandatory even when both evidence pairs agree.
    */
