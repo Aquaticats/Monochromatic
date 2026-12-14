@@ -2,7 +2,10 @@
 //! The fingerprint stamp that lets a cargo call skip the install check:
 //! after the authoritative check says a workspace's
 //! `Cargo.lock` satisfies its manifests,
-//! the stamp records the size and modification time of the lockfile and of every
+//! the stamp records the size,
+//! modification time,
+//! change time,
+//! device and inode of the lockfile and of every
 //! manifest the lockfile was resolved from.
 //! Why:
 //! The shadow sits on every cargo call,
@@ -14,7 +17,16 @@
 //! nothing the check reads has changed,
 //! so the answer is still
 //! "satisfied" and no process is started.
-//! This is the same test cargo's own fingerprints use for source files.
+//! A size and a modification time alone cannot see a rewrite that keeps both:
+//! a version changed to another of the same length,
+//! with the old modification time put back with `touch --reference`,
+//! reads as an untouched file.
+//! So the stamp also records a file's change time,
+//! device and inode,
+//! and a write or a replacement moves at least one of them:
+//! no program the shadow starts can set a change time back.
+//! The size and modification time test is the one cargo's own fingerprints use for source files;
+//! the identity beside it is what preventing that loss needs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -26,7 +38,7 @@
 /// What:
 /// `use std::fs;` imports `fs` from the standard library so this file can name it unqualified.
 /// Why:
-/// `fs` is used by `fingerprint`,
+/// `fs` is used by `stamp_fields`,
 /// `is_fresh`,
 /// `record`.
 ///
@@ -35,6 +47,29 @@
 /// import { fs } from 'std';
 /// ```
 use std::fs;
+/// What:
+/// `use std::os::unix::fs::MetadataExt;` adds methods to the status `fs::metadata` answers that only a Unix
+/// system provides:
+/// `dev` (the device the file lives on),
+/// `ino` (its number on that device),
+/// `ctime` (the whole seconds of its change time) and
+/// `ctime_nsec` (the nanoseconds on top of those).
+/// The siblings are `modified()` and `accessed()`, which `std::fs` provides on every system.
+/// Why:
+/// Only these four values tell "the same file, untouched" from "another file that shares its size and
+/// modification time", and the stamp has to tell them apart.
+/// Gotcha:
+/// A change time is not a creation time and not a modification time:
+/// a program can put a modification time back (that is what `touch --reference` does)
+/// and cannot put this one back,
+/// because the system rewrites it on every write, rename and permission change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { statSync } from 'node:fs';
+/// const s = statSync(path);   // s.dev, s.ino, s.ctimeMs hold the same four values
+/// ```
+use std::os::unix::fs::MetadataExt;
 // Imports `std::path::{Path, PathBuf}`.
 // What:     `PathBuf` is an owned file path and `&Path` the borrowed view of one (the same pair as `String` and `&str`).
 // Why:      Joined or stored paths are owned; paths passed in are borrowed.
@@ -48,7 +83,8 @@ use std::fs;
 /// `PathBuf` from the standard library so this file can name them unqualified.
 /// Why:
 /// `Path` is used by `stamp_file`,
-/// `fingerprint`,
+/// `stamp_fields`,
+/// `unchanged`,
 /// `is_fresh`,
 /// `record`,
 /// and others;
@@ -67,7 +103,7 @@ use std::path::{
 /// What:
 /// `use std::time::UNIX_EPOCH;` imports `UNIX_EPOCH` from the standard library so this file can name it unqualified.
 /// Why:
-/// `UNIX_EPOCH` is used by `fingerprint`.
+/// `UNIX_EPOCH` is used by `stamp_fields`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -111,10 +147,28 @@ pub fn stamp_file(
         .join(format!("{}.json", crate_dir.replace('/', "__")));
 }
 
-/// A file's modification time in nanoseconds since 1970 and its length,
-/// as text,
-/// or `None` when it cannot be read.
-fn fingerprint(path: &Path) -> Option<(String, String)> {
+/// What:
+///     `fn stamp_fields(path) -> Option<Vec<(&'static str, String)>>` reads one file's status with a single
+///     `fs::metadata` call and answers the values a stamp records for it, each beside the key it is stored
+///     under:
+///     `mtimeNanos` (the modification time in nanoseconds since 1970, as text),
+///     `length` (the size in bytes, as text),
+///     `ctimeNanos` (the change time, `<seconds>.<nine nanoseconds>`),
+///     `device` and `inode` (the file's number on the device it lives on).
+///     `None` means the file cannot be read at all.
+///     The sibling a reader might expect is one struct with five named fields;
+///     this list is walked by the writer and the checker both,
+///     so neither can name a key the other does not.
+///     The key type is `&'static str` (not `String`) because every key is a literal in this file.
+/// Why:
+///     The writer and the checker read this one function's answer,
+///     so a key `record` stores is exactly a key `is_fresh` compares.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stampFields(path: string): Array<[key: string, value: string]> | undefined
+/// ```
+fn stamp_fields(path: &Path) -> Option<Vec<(&'static str, String)>> {
     // What:     `expr?` is the propagation operator: if `expr` is `Err` (or `None`) the whole function returns that failure at once, otherwise the success value is unwrapped and used.
     // Why:      A failure stops the step at its source and reaches the caller as a returned value, with no `try`/`catch` in between.
     // Gotcha:   `?` only works in a function whose own return type is a `Result` (or `Option`) of a compatible kind.
@@ -146,7 +200,20 @@ fn fingerprint(path: &Path) -> Option<(String, String)> {
         .duration_since(UNIX_EPOCH)
         .ok()?
         .as_nanos();
-    // What:     `Some(value)` is the "present" variant of `Option<T>` and `None` is the "absent" one (siblings: `Result<T, E>`, which carries an error; a TS `T | undefined`).
+    // What:     `format!("{}.{:09}", seconds, nanos)` builds one text from two numbers: the change time
+    //           arrives as whole seconds since 1970 plus a count of nanoseconds inside that second.
+    // Why:      Both halves are needed, and the nine-wide zero padding keeps the nanosecond part at a fixed
+    //           width, so two readings almost a second apart cannot produce the same text.
+    // Gotcha:   This is the change time, not the modification time: a program can set a modification time
+    //           back and cannot set this one back.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ctime = `${meta.ctime()}.${String(meta.ctimeNsec()).padStart(9, '0')}`;
+    // ```
+    let ctime: String = format!("{}.{:09}", metadata.ctime(), metadata.ctime_nsec());
+    // What:     `Some(value)` is the "present" variant of `Option<T>` and `None` is the "absent" one
+    //           (siblings: `Result<T, E>`, which carries an error; a TS `T | undefined`).
     // Why:      Absence is a value the caller must check; there is no `null`.
     //
     // In TS you'd write (pseudocode):
@@ -154,19 +221,99 @@ fn fingerprint(path: &Path) -> Option<(String, String)> {
     // // Some(value) is  value
     // // None        is  undefined
     // ```
-    // What:     `.to_string()` (also `.to_owned()`, `String::from`) copies borrowed or displayable text into a new owned `String` (sibling: `&str`, a borrowed view that owns nothing).
-    // Why:      A struct field or a returned value must own its text because it may outlive the place the text came from.
+    // What:     `.to_string()` (also `.to_owned()`, `String::from`) copies borrowed or displayable text
+    //           into a new owned `String` (sibling: `&str`, a borrowed view that owns nothing).
+    // Why:      A returned value must own its text because it may outlive the place the text came from.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // String(value)  // JS strings are always owned values
     // ```
-    return Some((nanos.to_string(), metadata.len().to_string()));
+    // What:     `vec![(key, value), ...]` builds a list of key-and-value pairs from what stands between the
+    //           square brackets.
+    // Why:      The caller stores each value under its own key, so the file's identity travels beside the
+    //           two values the stamp has always held.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [['mtimeNanos', String(nanos)], ['length', String(len)], ['ctimeNanos', ctime], ['device', String(dev)], ['inode', String(ino)]];
+    // ```
+    return Some(vec![
+        ("mtimeNanos", nanos.to_string()),
+        ("length", metadata.len().to_string()),
+        ("ctimeNanos", ctime),
+        ("device", metadata.dev().to_string()),
+        ("inode", metadata.ino().to_string()),
+    ]);
+}
+
+/// What:
+///     `fn unchanged(path, entry) -> bool` says whether the file at `path` still holds every value the
+///     stamp's one `entry` recorded for it.
+/// Why:
+///     A listed file answers one question, "is this still the file the check passed on", and a caller that
+///     could read half of it would take the fast path on a rewrite;
+///     a wrong `true` lets cargo rewrite the lockfile, so every doubt is `false`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unchanged(path: string, entry: Record<string, string>): boolean
+/// ```
+fn unchanged(
+    path: &Path,
+    entry: &Value,
+) -> bool {
+    // `match`: picks the arm whose pattern fits the value.
+    let fields: Vec<(&'static str, String)> = match stamp_fields(path) {
+        // `Some`: the present or the absent value of an `Option`.
+        Some(found) => found,
+        // `None`: the present or the absent value of an `Option`.
+        None => return false,
+    };
+    // What:     `for (key, now) in fields` walks the values this file has now, each beside the key the stamp
+    //           stores it under.
+    // Why:      Every value the stamp holds for this file is compared against one reading of the file, in a
+    //           single pass.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [key, now] of fields) { /* compare with entry[key] */ }
+    // ```
+    for (key, now) in fields {
+        // `.and_then(Value::as_str)`: reads the text one stamp entry holds under one key, or nothing.
+        let recorded: Option<&str> = entry.get(key).and_then(Value::as_str);
+        // `match`: picks the arm whose pattern fits the value.
+        match recorded {
+            // `Some(...)`: the present or the absent value of an `Option`.
+            Some(then) if then == now.as_str() => {}
+            // `Some(...)`: the present or the absent value of an `Option`.
+            Some(_) => return false,
+            // What:     `None if condition` is a match arm that fits only when the value is absent AND the
+            //           condition holds; `||` is "or".
+            // Why:      Every stamp ever written holds the size and the modification time, so a stamp that
+            //           lacks one is damaged, while a stamp written before this change holds none of the
+            //           identity keys and must still answer.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (recorded === undefined && (key === 'mtimeNanos' || key === 'length')) return false;
+            // ```
+            None if key == "mtimeNanos" || key == "length" => return false,
+            // `None`: the present or the absent value of an `Option`.
+            None => {}
+        }
+    }
+    return true;
 }
 
 /// What:
 /// `pub fn is_fresh(stamp: &Path, lock: &Path) -> bool` says whether the stamp lists the lockfile and every listed file still
-/// has the recorded size and modification time.
+/// holds every value the stamp recorded for it:
+/// its size and modification time,
+/// and,
+/// where the stamp holds them,
+/// its change time,
+/// device and inode.
 /// Why:
 /// Any missing stamp,
 /// unreadable file,
@@ -285,30 +432,20 @@ pub fn is_fresh(
         // Adapter `.and_then(`: transforms or selects items with a closure.
         // Typed binding: `path: &str`.
         let path: &str = entry.get("path").and_then(Value::as_str).unwrap_or("");
-        // Closure `|value|`: an anonymous function, like a TS arrow function.
-        // Borrow `&str`: lends the value without copying or giving it away.
-        // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
-        // Adapter `.and_then(`: transforms or selects items with a closure.
-        // Typed binding: `nanos: &str`.
-        let nanos: &str = entry
-            .get("mtimeNanos")
-            .and_then(Value::as_str)
-            .unwrap_or("");
-        // Closure `|value|`: an anonymous function, like a TS arrow function.
-        // Borrow `&str`: lends the value without copying or giving it away.
-        // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
-        // Adapter `.and_then(`: transforms or selects items with a closure.
-        // Typed binding: `length: &str`.
-        let length: &str = entry.get("length").and_then(Value::as_str).unwrap_or("");
         if path == lock_text {
             lists_the_lock = true;
         }
-        // `match`: picks the arm whose pattern fits the value.
-        match fingerprint(Path::new(path)) {
-            // `Some`: the present or the absent value of an `Option`.
-            Some((current_nanos, current_length))
-                if current_nanos == nanos && current_length == length => {}
-            _ => return false,
+        // What:     `unchanged(path, entry)` asks the two questions one listed file has to answer: is its
+        //           size and modification time still the recorded one, and is it still the same file.
+        // Why:      An entry that no longer describes its file sends the caller to the authoritative check;
+        //           a `false` here costs one check, and a wrong `true` loses the guarantee.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!unchanged(path, entry)) return false;
+        // ```
+        if !unchanged(Path::new(path), entry) {
+            return false;
         }
     }
     return lists_the_lock;
@@ -341,7 +478,7 @@ pub fn record(
     }
     for path in all {
         // `match`: picks the arm whose pattern fits the value.
-        let (nanos, length) = match fingerprint(path) {
+        let fields: Vec<(&'static str, String)> = match stamp_fields(path) {
             // `Some`: the present or the absent value of an `Option`.
             Some(found) => found,
             // `None`: the present or the absent value of an `Option`.
@@ -355,10 +492,18 @@ pub fn record(
             "path".to_string(),
             Value::String(path.display().to_string()),
         );
-        // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
-        entry.insert("mtimeNanos".to_string(), Value::String(nanos));
-        // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
-        entry.insert("length".to_string(), Value::String(length));
+        // What:     `for (key, value) in fields` stores each value under the key it came with.
+        // Why:      The writer names no key of its own, so a key it stores cannot drift from a key the
+        //           checker reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const [key, value] of fields) entry[key] = value;
+        // ```
+        for (key, value) in fields {
+            // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
+            entry.insert(key.to_string(), Value::String(value));
+        }
         entries.push(Value::Object(entry));
     }
     // `let mut`: a binding that may change.
@@ -446,3 +591,20 @@ pub fn manifests_from_metadata(metadata_json: &str) -> Vec<PathBuf> {
     manifests.dedup();
     return manifests;
 }
+
+/// What:
+///     `#[cfg(test)] #[path = "stamp_tests.rs"] mod stamp_tests;` declares this module's controls,
+///     which live in a sidecar file beside it (`rust/tests-in-sidecars`):
+///     an untouched workspace is fresh,
+///     and a rewrite or a replacement that keeps the size and the modification time is not.
+/// Why:
+///     The stamp is the one place where a wrong `true` loses work,
+///     so each answer it can give is shown by a control of its own next to the code that gives it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // stamp.unit.test.ts, next to stamp.ts
+/// ```
+#[cfg(test)]
+#[path = "stamp_tests.rs"]
+mod stamp_tests;

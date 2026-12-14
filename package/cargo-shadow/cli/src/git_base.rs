@@ -263,9 +263,12 @@ pub enum LockBaseRead {
     ),
     /// The base holds no lockfile for that crate root,
     /// which is what a crate added since the base is.
-    /// Only the `git ls-tree` behind a `git show` that did not answer can establish it:
-    /// that call succeeding and printing nothing is the one proof of absence,
-    /// and every version in the lockfile then counts as new since the base and the check widens to all of them.
+    /// Two reads establish it, and nothing else may:
+    /// a `git ls-tree` that succeeds and prints no such path,
+    /// whether it is asked about one path or, for a whole group at once,
+    /// about every path a `git cat-file --batch` answered `missing` for;
+    /// and the group reader asks that one question in one call.
+    /// Every version in the lockfile then counts as new since the base and the check widens to all of them.
     Absent,
     /// The read did not answer:
     /// a `git show` that ended any other way,
@@ -319,7 +322,8 @@ pub fn git_lock_reader_at(
 /// its Git calls named by its caller.
 /// Why:
 /// A stop in either of the two calls makes the whole read `Unreadable`,
-/// and only the `git ls-tree` behind a `git show` that did not answer can establish an absence:
+/// and this reader can establish an absence only through the `git ls-tree` behind a `git show` that did not
+/// answer:
 /// it does so by succeeding and printing nothing.
 /// A control of either answer has to reach that bound,
 /// and the shipped bound is a minute no test may wait,
