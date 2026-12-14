@@ -329,6 +329,11 @@ SZ4:
  a decided change that fits a few sentences is noted in its plan by hand and built,
  never given a planning round or a page of its own.
 
+LXO:
+ Use local resources first.
+ Use external resources only for work that cannot run locally
+ or for the portion that exceeds local capacity.
+
 BG1:
  Spend tokens,
  runs,
