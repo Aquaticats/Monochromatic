@@ -21,7 +21,10 @@
  @module
  */
 
-import { EVIDENCE_QUESTIONS, type SituationEvidence, } from './evidence-questions.ts';
+import {
+  EVIDENCE_QUESTIONS,
+  type SituationEvidence,
+} from './evidence-questions.ts';
 import {
   ANSWER_COUNT,
   OWNERSHIP_QUESTION,
@@ -170,7 +173,9 @@ class JudgeResponseError extends JudgeUnavailableError {
  Jev's validated reading of one message.
  */
 type SituationVerdict = {
-  /** Corroborating answers, absent for refused questions. */
+  /**
+   Corroborating answers, absent for refused questions.
+   */
   readonly evidence?: SituationEvidence;
   /**
    Optional evidence for choosing between the two work reminders.
@@ -397,7 +402,9 @@ function readChoice<const Label extends string>({
  ```
  */
 function readEvidence(answers: readonly unknown[],): SituationEvidence {
-  /** Each named slot can be written once. */
+  /**
+   Each named slot can be written once.
+   */
   const evidence: { -readonly [Key in keyof SituationEvidence]: SituationEvidence[Key] } = {};
   for (const [index, question,] of EVIDENCE_QUESTIONS.entries()) {
     /**
@@ -406,9 +413,10 @@ function readEvidence(answers: readonly unknown[],): SituationEvidence {
     const result = readChoice({
       answer: answers[index],
       name: question.name,
-      labels: question.choices.map(function option(item,) {
-        return item.value;
-      },),
+      labels: question.choices
+        .map(function option(item,) {
+          return item.value;
+        },),
     },);
     if (result.type === 'choice') {
       evidence[question.name] = {
@@ -453,7 +461,9 @@ function parseSituationResponse(raw: string,): SituationVerdict {
     .length
     !== ANSWER_COUNT))
     throw new JudgeResponseError(`Expected ${String(ANSWER_COUNT,)} ordered Jev answers`,);
-  /** Decode the named slots in exactly the order they were sent. */
+  /**
+   Decode the named slots in exactly the order they were sent.
+   */
   const [situationAnswer, wordingAnswer, ...supporting]: readonly unknown[] = parsed.answers;
   /**
    The primary answer is mandatory even when both evidence pairs agree.

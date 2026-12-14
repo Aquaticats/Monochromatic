@@ -186,7 +186,10 @@ function requestBodyFor(
           };
         },),
       },
-      ...[OWNERSHIP_QUESTION, ...EVIDENCE_QUESTIONS,].map(function secondary(question,) {
+      ...[
+        OWNERSHIP_QUESTION,
+        ...EVIDENCE_QUESTIONS,
+      ].map(function secondary(question,) {
         return {
           ...question,
           instructions: withHistory

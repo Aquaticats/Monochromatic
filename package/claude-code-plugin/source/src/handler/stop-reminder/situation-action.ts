@@ -460,37 +460,71 @@ function primaryAction(
  ```
  */
 export function situationAction(input: SituationState & { readonly verdict: SituationVerdict },): SituationAction {
-  /** The original host decision is also the fallback when neither pair wins. */
+  /**
+   The original host decision is also the fallback when neither pair wins.
+   */
   const action = primaryAction(input,);
-  /** Retain the current host's question tool on a rescued work block. */
-  const { verdict, host = 'Claude Code', } = input;
-  /** User decisions, completed work and handoffs stay outside both checks. */
-  const { situation, evidence, } = verdict;
+  /**
+   Retain the current host's question tool on a rescued work block.
+   */
+  const {
+    verdict,
+    host = 'Claude Code',
+  } = input;
+  /**
+   User decisions, completed work and handoffs stay outside both checks.
+   */
+  const {
+    situation,
+    evidence,
+  } = verdict;
   if (evidence === undefined)
     return action;
-  /** A quoted status exception can only apply to this label. */
+  /**
+   A quoted status exception can only apply to this label.
+   */
   const wait = situation === 'waits_on_background_work';
-  if ((!wait) && (situation !== 'announces_own_next_step') && (situation !== 'leaves_open_work'))
+  if ((!wait) && (situation !== 'announces_own_next_step')
+    && (situation !== 'leaves_open_work'))
     return action;
-  /** The Gateway can refuse each answer separately. */
-  const { pending_duty: duty, job_state: job, status_source: status, surrounding_report: report, } = evidence;
-  /** Both the duty and the ability to act now must be supported. */
+  /**
+   The Gateway can refuse each answer separately.
+   */
+  const {
+    pending_duty: duty,
+    job_state: job,
+    status_source: status,
+    surrounding_report: report,
+  } = evidence;
+  /**
+   Both the duty and the ability to act now must be supported.
+   */
   const actionable = (duty?.choice === 'active') && (duty.probability >= ACT_PROBABILITY)
-    && (job?.choice === 'owed') && (job.probability >= ACT_PROBABILITY);
-  /** A quoted status alone gives no indication that the work is finished. */
+    && (job?.choice === 'owed')
+    && (job.probability >= ACT_PROBABILITY);
+  /**
+   A quoted status alone gives no indication that the work is finished.
+   */
   const quotedResult = (status?.choice === 'artifact') && (status.probability >= ACT_PROBABILITY)
-    && (report?.choice === 'delivered') && (report.probability >= ACT_PROBABILITY);
+    && (report?.choice === 'delivered')
+    && (report.probability >= ACT_PROBABILITY);
   if (actionable === quotedResult)
     return action;
   if (quotedResult) {
     // A low primary probability may still mean a split block. A quoted status cannot cancel one.
-    if (wait && (verdict.probability >= ACT_PROBABILITY) && (action.kind === 'block'))
-      return { kind: 'release', why: 'quoted status in a finished report, no actual wait', };
+    if (wait && (verdict.probability >= ACT_PROBABILITY)
+      && (action.kind === 'block'))
+      return {
+        kind: 'release',
+        why: 'quoted status in a finished report, no actual wait',
+      };
     return action;
   }
   if (action.kind !== 'release')
     return action;
-  /** Only an existing work decision may use the wording vote. */
+  /**
+   Only an existing work decision may use the wording vote.
+   */
   const label = 'leaves_open_work' as const;
   return withWorkWording({
     host,
@@ -499,7 +533,10 @@ export function situationAction(input: SituationState & { readonly verdict: Situ
     action: {
       kind: 'block',
       why: `actionable work with no required running job (primary: ${situation})`,
-      reason: blockReason({ label, host, },),
+      reason: blockReason({
+        label,
+        host,
+      },),
     },
   },);
 }

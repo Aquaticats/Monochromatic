@@ -64,7 +64,9 @@ type VerdictRecord = {
    Hypothetical choice of work wording, applied only to a work block.
    */
   readonly ownership?: SituationVerdict['ownership'];
-  /** Retain the chosen labels and scores for both evidence pairs, omitting refused answers. */
+  /**
+   Retain the chosen labels and scores for both evidence pairs, omitting refused answers.
+   */
   readonly evidence?: SituationVerdict['evidence'];
   readonly probabilities?: Readonly<Record<string, number>>;
   readonly backgroundTasks: readonly {
