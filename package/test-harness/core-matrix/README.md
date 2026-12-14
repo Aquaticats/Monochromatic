@@ -69,8 +69,10 @@ so concurrency is safe without additional coordination.
    `'deno'`,
    `'node'`.
    Defaults to `['bun']`.
-  `'node'` is installed through mise from the repository config mounted at `/workspace`,
-  so the version comes from `mise.toml`/`mise.lock` at run time.
+  `'node'` is installed from the artifact row the repository's lock records for the host's platform,
+  checked against that row's SHA-256,
+  so the version comes from the lock at run time.
+  The lock is read under `chromapm.lock.json` first and `toolchain.lock.json` second.
 
 - **`exclude`**:
    array of partial match objects to exclude from the cartesian product.
@@ -131,21 +133,18 @@ await matrix({
 },);
 ```
 
-The node runtime bootstraps mise with `curl -fsSL https://mise.run | sh`,
-adds `$HOME/.local/bin` to `PATH`,
-changes to `/workspace`,
-and runs
-`MISE_QUIET=1 MISE_TERMINAL_PROGRESS=false MISE_SOPS_STRICT=false MISE_TRUSTED_CONFIG_PATHS=/workspace mise install node`.
-Node's version is read from the mounted repository's `mise.toml` and `mise.lock`
-at run time;
+The node runtime changes to `/workspace`
+and installs the release the mounted repository's lock records for the host's platform:
+`jq` reads that platform's `linux-<arch>` artifact row out of the lock,
+the archive is fetched and its SHA-256 checked against the same row,
+and it is extracted under `$HOME/node`.
+The lock is read under `chromapm.lock.json` first and `toolchain.lock.json` second,
+so a checkout that an install older than the rename wrote still boots;
 this package hardcodes no Node version.
 
 Test files execute as
-`MISE_QUIET=1 MISE_TERMINAL_PROGRESS=false MISE_SOPS_STRICT=false MISE_TRUSTED_CONFIG_PATHS=/workspace $HOME/.local/bin/mise exec node -- node <file>`.
-The `MISE_SOPS_STRICT=false` flag means a checkout that carries the gitignored,
-age-encrypted `.env.local.json`
-does not fail in a container that has no age key;
-the quiet flags keep progress output out of the captured UTF-8 stream.
+`$HOME/node/bin/node <file>`,
+with no package manager in the path.
 
 Node's official Linux builds require glibc and `libatomic`.
 Before installing Node the runner installs the distro's atomic library
@@ -158,7 +157,10 @@ because its musl libc cannot load the glibc Node builds.
 
 The runner installs only Node;
 package-specific tests install tools such as `sops` and `age` themselves,
-using the same mise bootstrap.
+from the release each one's row of the mounted lock records,
+checking the archive against that row's SHA-256.
+A checkout that holds neither lock file name fails the install at the `jq` read
+rather than fetching a version it resolved ad hoc.
 
 ### `host:`: direct execution
 
@@ -340,10 +342,19 @@ so a host whose loader wrongly reports v4 would build and run the v4 image and f
 [cachyos-repo-script]: https://mirror.cachyos.org/cachyos-repo.tar.xz
 [cachyos-wiki-repos]: https://wiki.cachyos.org/features/optimized_repos/
 
-## Container builds that follow `toolchain.lock.json`
+## Container builds that follow `chromapm.lock.json`
 
 Containerfiles in this repository declare the tools they install themselves as build arguments with no default,
 and their callers read the values from the lock through three commands that run from any directory below the lock.
+
+The lock is read under two names,
+the current one first and the one an install older than the rename left second:
+`chromapm.lock.json` and `toolchain.lock.json`.
+A directory that holds both is answered by `chromapm.lock.json`,
+because the current file is the state the renamed tool wrote,
+and a named file that is there and cannot be read is refused rather than passed over for the other name.
+Both names live in `LOCK_FILE_NAMES`,
+and a refusal names the file it opened.
 
 - `locked-rust-toolchain --build-argument` prints `RUST_TOOLCHAIN=<name>`.
 - `locked-tool-build-arguments zig` prints `ZIG_ARCHIVE_URL=<url>` and `ZIG_ARCHIVE_SHA256=<hash>` for the host's architecture;
@@ -419,9 +430,9 @@ which is why every container run of a JavaScript tool against the checkout takes
    must be on PATH
 - **node**:
    in glibc containers,
-   bootstrapped through mise (`curl -fsSL https://mise.run | sh`),
-   with the version resolved from the mounted repository's
-   `mise.toml`/`mise.lock` by `mise install node`;
+   installed from the artifact row the mounted repository's lock records for the host's platform
+   (`chromapm.lock.json`, or the `toolchain.lock.json` an install older than the rename left),
+   with the archive checked against that row's SHA-256;
    on host,
    must be on PATH.
    Alpine is rejected because Node's official Linux builds are glibc-only.

@@ -11,6 +11,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  LOCK_FILE_NAMES,
   runtimeExecCommand,
   runtimeInstallCommand,
 } from '../dist/final/node/index.mjs';
@@ -42,18 +43,24 @@ await describe({
         },),
 
         it({
-          name: 'node install reads the locked artifact from toolchain.lock.json and checks its SHA-256',
+          name: 'node install reads the locked artifact from the current lock file name and falls back to the older one',
           fn: async () => {
             const cmd = runtimeInstallCommand('node',);
 
             expect(cmd,).toContain('cd /workspace',);
-            expect(cmd,).toContain('toolchain.lock.json',);
+            expect(cmd,).toContain(LOCK_FILE_NAMES[0],);
+            expect(cmd,).toContain(LOCK_FILE_NAMES[1],);
             expect(cmd,).toContain('.tools.node.artifacts[$p].url',);
             expect(cmd,).toContain('.tools.node.artifacts[$p].sha256',);
             expect(cmd,).toContain('sha256sum --check',);
             expect(cmd,).toContain('--strip-components=1',);
-            // Order: read the lock, fetch, verify, then extract.
-            expect(cmd.indexOf('toolchain.lock.json',),)
+            // The current name is tried first, and the older name only stands as the fallback behind it.
+            expect(cmd.indexOf(LOCK_FILE_NAMES[0],),)
+              .toBeLessThan(cmd.indexOf(LOCK_FILE_NAMES[1],),);
+            // The file is chosen before either jq read, and both reads come before the fetch, verify and extract.
+            expect(cmd.indexOf(`[ -f ${LOCK_FILE_NAMES[0]} ]`,),)
+              .toBeLessThan(cmd.indexOf('jq --raw-output',),);
+            expect(cmd.indexOf(LOCK_FILE_NAMES[1],),)
               .toBeLessThan(cmd.indexOf('curl --fail',),);
             expect(cmd.indexOf('curl --fail',),)
               .toBeLessThan(cmd.indexOf('sha256sum --check',),);

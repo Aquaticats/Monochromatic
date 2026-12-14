@@ -1,22 +1,23 @@
 /**
- Build arguments that hand a tool of `toolchain.lock.json` to a container build, for tools a Containerfile installs itself.
+ Build arguments that hand a tool of a `chromapm.lock.json` to a container build, for tools a Containerfile installs
+ itself.
 
  Rationale: the Containerfiles of `package/terminal/app` and `package/music-player/desktop-app` once carried a hand-kept
  Zig version and checksums, and the Containerfiles of `package/ide/app` a hand-kept `cargo-about` version, so the images
  froze a tool that the lock moves every day. They now declare build arguments with no default, and their callers read the
  values here. The build context is a package directory, so the Containerfile itself cannot read the lock.
+
+ The lock is read under every name of `LOCK_FILE_NAMES`: `chromapm.lock.json`, the name the renamed tool writes, and
+ `toolchain.lock.json`, the name an install older than the rename left.
  */
 
-import { readFile, } from 'node:fs/promises';
+import { dirname, } from 'node:path';
+
 import {
-  dirname,
-  join,
-} from 'node:path';
-
-/**
- Name of the lock file that records the tools.
- */
-export const LOCK_FILE_NAME = 'toolchain.lock.json';
+  LOCK_FILE_NAMES,
+  NO_LOCK_IN_DIRECTORY,
+  readLockIn,
+} from './reading-the-lock-file.ts';
 
 /**
  Tools whose lock row a Containerfile can consume.
@@ -84,18 +85,26 @@ export class LockedToolBuildArgumentsError extends Error {
 /**
  Parses the lock's text.
 
- @param lockText - contents of `toolchain.lock.json`
+ @param lockFileName - name of the file the text was read from, named in a refusal
+
+ @param lockText - contents of the lock
 
  @returns the parsed document, whose shape is not yet checked
 
  @throws LockedToolBuildArgumentsError when the text is not JSON
  */
-function parseLock(lockText: string,): unknown {
+function parseLock({
+  lockFileName,
+  lockText,
+}: {
+  readonly lockFileName: string;
+  readonly lockText: string;
+},): unknown {
   try {
     return JSON.parse(lockText,);
   }
   catch (error) {
-    throw new LockedToolBuildArgumentsError(`${LOCK_FILE_NAME} is not JSON: ${String(error,)}`,);
+    throw new LockedToolBuildArgumentsError(`${lockFileName} is not JSON: ${String(error,)}`,);
   }
 }
 
@@ -124,6 +133,8 @@ function childOf({
 /**
  Reads a property that must be a non-empty string.
 
+ @param lockFileName - name of the file the text was read from, named in a refusal
+
  @param value - parsed JSON value that should hold the property
 
  @param key - property name to read
@@ -135,10 +146,12 @@ function childOf({
  @throws LockedToolBuildArgumentsError when the property is missing, not a string, or empty
  */
 function nonEmptyStringOf({
+  lockFileName,
   value,
   key,
   description,
 }: {
+  readonly lockFileName: string;
   readonly value: unknown;
   readonly key: string;
   readonly description: string;
@@ -151,7 +164,7 @@ function nonEmptyStringOf({
     key,
   },);
   if (((typeof property) !== 'string') || (property === '')) {
-    throw new LockedToolBuildArgumentsError(`${LOCK_FILE_NAME} has no ${description} string`,);
+    throw new LockedToolBuildArgumentsError(`${lockFileName} has no ${description} string`,);
   }
   return property;
 }
@@ -159,7 +172,9 @@ function nonEmptyStringOf({
 /**
  Finds the row of one tool in the lock's text.
 
- @param lockText - contents of `toolchain.lock.json`
+ @param lockFileName - name of the file the text was read from, named in a refusal
+
+ @param lockText - contents of the lock
 
  @param tool - tool whose row is read
 
@@ -168,15 +183,20 @@ function nonEmptyStringOf({
  @throws LockedToolBuildArgumentsError when the text is not JSON
  */
 function rowOfTool({
+  lockFileName,
   lockText,
   tool,
 }: {
+  readonly lockFileName: string;
   readonly lockText: string;
   readonly tool: LockedBuildArgumentTool;
 },): unknown {
   return childOf({
     value: childOf({
-      value: parseLock(lockText,),
+      value: parseLock({
+        lockFileName,
+        lockText,
+      },),
       key: 'tools',
     },),
     key: LOCK_ROW_KEY_BY_TOOL[tool],
@@ -184,11 +204,48 @@ function rowOfTool({
 }
 
 /**
- Reads the `cargo-about` build argument out of the lock's text.
+ Reads the `cargo-about` build argument out of a lock's text.
 
  The `cargo-about` row has no archive (its route installs from crates.io), so it yields only `CARGO_ABOUT_VERSION`.
 
- @param lockText - contents of `toolchain.lock.json`
+ @param lockFileName - name of the file the text was read from, named in a refusal
+
+ @param lockText - contents of the lock
+
+ @returns lines of the form `NAME=value`, ready for `podman build --build-arg`
+
+ @throws LockedToolBuildArgumentsError when the text is not JSON or the row lacks a non-empty version
+ */
+function cargoAboutBuildArgumentsTextIn({
+  lockFileName,
+  lockText,
+}: {
+  readonly lockFileName: string;
+  readonly lockText: string;
+},): readonly string[] {
+  return [
+    `CARGO_ABOUT_VERSION=${
+      nonEmptyStringOf({
+        lockFileName,
+        value: rowOfTool({
+          lockFileName,
+          lockText,
+          tool: 'cargo-about',
+        },),
+        key: 'version',
+        description: `tools.${LOCK_ROW_KEY_BY_TOOL['cargo-about']}.version`,
+      },)
+    }`,
+  ];
+}
+
+/**
+ Reads the `cargo-about` build argument out of the lock's text.
+
+ A refusal names `chromapm.lock.json`, the file the renamed tool writes, because text alone does not say which name it
+ was read under; {@link readLockedToolBuildArguments} names the file it opened instead.
+
+ @param lockText - contents of the lock
 
  @returns lines of the form `NAME=value`, ready for `podman build --build-arg`
 
@@ -201,22 +258,16 @@ function rowOfTool({
  ```
  */
 export function cargoAboutBuildArgumentsFromText(lockText: string,): readonly string[] {
-  return [
-    `CARGO_ABOUT_VERSION=${
-      nonEmptyStringOf({
-        value: rowOfTool({
-          lockText,
-          tool: 'cargo-about',
-        },),
-        key: 'version',
-        description: `tools.${LOCK_ROW_KEY_BY_TOOL['cargo-about']}.version`,
-      },)
-    }`,
-  ];
+  return cargoAboutBuildArgumentsTextIn({
+    lockFileName: LOCK_FILE_NAMES[0],
+    lockText,
+  },);
 }
 
 /**
  Finds the lock platform whose Zig archive a host needs.
+
+ @param lockFileName - name of the file the lock was read from, named in a refusal
 
  @param hostArchitecture - Node `process.arch` of the host the build runs on
 
@@ -224,7 +275,13 @@ export function cargoAboutBuildArgumentsFromText(lockText: string,): readonly st
 
  @throws LockedToolBuildArgumentsError when the lock has no Zig archive for the architecture
  */
-function zigLockPlatformOf(hostArchitecture: string,): string {
+function zigLockPlatformOf({
+  lockFileName,
+  hostArchitecture,
+}: {
+  readonly lockFileName: string;
+  readonly hostArchitecture: string;
+},): string {
   /**
    Lock platform by architecture, as a map that answers for any text.
    */
@@ -235,7 +292,7 @@ function zigLockPlatformOf(hostArchitecture: string,): string {
   const platform = platformByArchitecture.get(hostArchitecture,);
   if (platform === undefined) {
     throw new LockedToolBuildArgumentsError(
-      `${LOCK_FILE_NAME} has no Zig archive for host architecture ${hostArchitecture}, only for: ${
+      `${lockFileName} has no Zig archive for host architecture ${hostArchitecture}, only for: ${
         [...platformByArchitecture.keys(),].join(', ',)
       }`,
     );
@@ -244,10 +301,80 @@ function zigLockPlatformOf(hostArchitecture: string,): string {
 }
 
 /**
- Reads the Zig build arguments out of the lock's text: `ZIG_ARCHIVE_URL` and `ZIG_ARCHIVE_SHA256`, the archive of the
+ Reads the Zig build arguments out of a lock's text: `ZIG_ARCHIVE_URL` and `ZIG_ARCHIVE_SHA256`, the archive of the
  host's platform, which the Containerfile downloads and checks.
 
- @param lockText - contents of `toolchain.lock.json`
+ @param lockFileName - name of the file the text was read from, named in a refusal
+
+ @param lockText - contents of the lock
+
+ @param hostArchitecture - Node `process.arch` of the host the build runs on
+
+ @returns lines of the form `NAME=value`, ready for `podman build --build-arg`
+
+ @throws LockedToolBuildArgumentsError when the text is not JSON, the host has no archive, or the archive lacks a needed non-empty string
+ */
+function zigBuildArgumentsTextIn({
+  lockFileName,
+  lockText,
+  hostArchitecture,
+}: {
+  readonly lockFileName: string;
+  readonly lockText: string;
+  readonly hostArchitecture: string;
+},): readonly string[] {
+  /**
+   Lock platform whose archive is read.
+   */
+  const platform = zigLockPlatformOf({
+    lockFileName,
+    hostArchitecture,
+  },);
+  /**
+   The archive of the platform, `undefined` along any missing step.
+   */
+  const archive: unknown = childOf({
+    value: childOf({
+      value: rowOfTool({
+        lockFileName,
+        lockText,
+        tool: 'zig',
+      },),
+      key: 'artifacts',
+    },),
+    key: platform,
+  },);
+  /**
+   Where the lock says the archive of this platform lives.
+   */
+  const archiveDescription = `tools.${LOCK_ROW_KEY_BY_TOOL.zig}.artifacts.${platform}`;
+  return [
+    `ZIG_ARCHIVE_URL=${
+      nonEmptyStringOf({
+        lockFileName,
+        value: archive,
+        key: 'url',
+        description: `${archiveDescription}.url`,
+      },)
+    }`,
+    `ZIG_ARCHIVE_SHA256=${
+      nonEmptyStringOf({
+        lockFileName,
+        value: archive,
+        key: 'sha256',
+        description: `${archiveDescription}.sha256`,
+      },)
+    }`,
+  ];
+}
+
+/**
+ Reads the Zig build arguments out of the lock's text.
+
+ A refusal names `chromapm.lock.json`, the file the renamed tool writes, because text alone does not say which name it
+ was read under; {@link readLockedToolBuildArguments} names the file it opened instead.
+
+ @param lockText - contents of the lock
 
  @param hostArchitecture - Node `process.arch` of the host the build runs on
 
@@ -271,49 +398,59 @@ export function zigBuildArgumentsFromText({
   readonly lockText: string;
   readonly hostArchitecture: string;
 },): readonly string[] {
-  /**
-   Lock platform whose archive is read.
-   */
-  const platform = zigLockPlatformOf(hostArchitecture,);
-  /**
-   The archive of the platform, `undefined` along any missing step.
-   */
-  const archive: unknown = childOf({
-    value: childOf({
-      value: rowOfTool({
-        lockText,
-        tool: 'zig',
-      },),
-      key: 'artifacts',
-    },),
-    key: platform,
+  return zigBuildArgumentsTextIn({
+    lockFileName: LOCK_FILE_NAMES[0],
+    lockText,
+    hostArchitecture,
   },);
-  /**
-   Where the lock says the archive of this platform lives.
-   */
-  const archiveDescription = `tools.${LOCK_ROW_KEY_BY_TOOL.zig}.artifacts.${platform}`;
-  return [
-    `ZIG_ARCHIVE_URL=${
-      nonEmptyStringOf({
-        value: archive,
-        key: 'url',
-        description: `${archiveDescription}.url`,
-      },)
-    }`,
-    `ZIG_ARCHIVE_SHA256=${
-      nonEmptyStringOf({
-        value: archive,
-        key: 'sha256',
-        description: `${archiveDescription}.sha256`,
-      },)
-    }`,
-  ];
+}
+
+/**
+ Reads the build arguments of one tool out of a lock's text, naming the file it came from in a refusal.
+
+ @param lockFileName - name of the file the text was read from, named in a refusal
+
+ @param lockText - contents of the lock
+
+ @param tool - tool whose row is read
+
+ @param hostArchitecture - Node `process.arch` of the host the build runs on; only the Zig row depends on it
+
+ @returns lines of the form `NAME=value`, ready for `podman build --build-arg`
+
+ @throws LockedToolBuildArgumentsError when the text is not JSON or the row lacks a needed non-empty string
+ */
+function lockedToolBuildArgumentsTextIn({
+  lockFileName,
+  lockText,
+  tool,
+  hostArchitecture,
+}: {
+  readonly lockFileName: string;
+  readonly lockText: string;
+  readonly tool: LockedBuildArgumentTool;
+  readonly hostArchitecture: string;
+},): readonly string[] {
+  if (tool === 'cargo-about') {
+    return cargoAboutBuildArgumentsTextIn({
+      lockFileName,
+      lockText,
+    },);
+  }
+  return zigBuildArgumentsTextIn({
+    lockFileName,
+    lockText,
+    hostArchitecture,
+  },);
 }
 
 /**
  Reads the build arguments of one tool out of the lock's text.
 
- @param lockText - contents of `toolchain.lock.json`
+ A refusal names `chromapm.lock.json`, the file the renamed tool writes, because text alone does not say which name it
+ was read under; {@link readLockedToolBuildArguments} names the file it opened instead.
+
+ @param lockText - contents of the lock
 
  @param tool - tool whose row is read
 
@@ -342,39 +479,12 @@ export function lockedToolBuildArgumentsFromText({
   readonly tool: LockedBuildArgumentTool;
   readonly hostArchitecture: string;
 },): readonly string[] {
-  if (tool === 'cargo-about') {
-    return cargoAboutBuildArgumentsFromText(lockText,);
-  }
-  return zigBuildArgumentsFromText({
+  return lockedToolBuildArgumentsTextIn({
+    lockFileName: LOCK_FILE_NAMES[0],
     lockText,
+    tool,
     hostArchitecture,
   },);
-}
-
-/**
- Reads the lock in one directory.
-
- @param directory - directory that may hold `toolchain.lock.json`
-
- @returns the lock's text, or the empty string when the directory has no lock
- */
-async function readLockTextIn(directory: string,): Promise<string> {
-  try {
-    return await readFile(
-      join(
-        directory,
-        LOCK_FILE_NAME,
-      ),
-      'utf8',
-    );
-  }
-  catch (error) {
-    if ((Error.isError(error,)) && ('code' in error)
-      && (error.code === 'ENOENT')) {
-      return '';
-    }
-    throw error;
-  }
 }
 
 /**
@@ -404,12 +514,12 @@ async function readFromNearestLock({
   readonly hostArchitecture: string;
 },): Promise<readonly string[]> {
   /**
-   Text of the lock in this directory, empty when there is none.
+   The lock in this directory, {@link NO_LOCK_IN_DIRECTORY} when the directory holds neither of its names.
    */
-  const lockText = await readLockTextIn(directory,);
-  if (lockText !== '') {
-    return lockedToolBuildArgumentsFromText({
-      lockText,
+  const lock = await readLockIn(directory,);
+  if (lock !== NO_LOCK_IN_DIRECTORY) {
+    return lockedToolBuildArgumentsTextIn({
+      ...lock,
       tool,
       hostArchitecture,
     },);
@@ -420,7 +530,9 @@ async function readFromNearestLock({
    */
   const parent = dirname(directory,);
   if (parent === directory) {
-    throw new LockedToolBuildArgumentsError(`no ${LOCK_FILE_NAME} in ${startDirectory} or any directory above it`,);
+    throw new LockedToolBuildArgumentsError(
+      `no ${LOCK_FILE_NAMES.join(' or ',)} in ${startDirectory} or any directory above it`,
+    );
   }
   return readFromNearestLock({
     directory: parent,
