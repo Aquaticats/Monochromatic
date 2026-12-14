@@ -477,7 +477,7 @@ fn data_home(
 /// What:
 /// Where this tool keeps the records it reads again on the next run,
 /// under `<data home>/monochromatic-dev/chromapm` on a fresh account.
-/// Reuse an older account's list so checkouts still running an earlier release can protect their tools.
+/// Each checkout contributes to the account's list of protected installations.
 /// Why:
 /// A record of the locks this tool has read or written belongs to the account and not to a scope,
 /// so a machine-wide run and a run in a checkout read the same one,

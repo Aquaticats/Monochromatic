@@ -110,7 +110,7 @@ and both matter to whoever waits for it:
   and a run is a pass only when the run itself concluded with success.
 
 For the Git wrapper and the Cargo,
-mpm,
+chromapm,
 pnpm and search shadows,
 a version that stays off crates.io needs only a notice in its registry job.
 It skips the checkout,

@@ -29,11 +29,11 @@ import {
 const WAIT_TASK_HEADER = '[tasks."release:wait"]';
 
 /**
- The four shadow tools whose releases carry the Linux archives, as their package directories are named.
+ The four tools whose releases carry the Linux archives, as their package directories are named.
  */
 const SHADOW_PACKAGES: readonly string[] = [
   'cargo-shadow',
-  'mpm-shadow',
+  'chromapm',
   'pnpm-shadow',
   'search-shadow',
 ];

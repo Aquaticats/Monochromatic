@@ -1,12 +1,6 @@
-//! What:
-//! `chromapm setup`:
-//! writes the two user unit files that start one store's cleanup pass when an install leaves the marker there,
-//! removes what an earlier release of this program wrote at the names it used,
-//! leaves anything a person wrote at those names where it is,
-//! and,
-//! unless asked not to,
-//! asks the user manager to enable and start the path unit and then stops any watch such an earlier release left
-//! running.
+//! `chromapm setup` writes a service and a path unit for one store.
+//! It asks the user manager to enable and start that path unless called with `--no-enable`.
+//!
 //! Why:
 //! The owner chose on 2026-12-04 that a new command of the tool writes two unit files and enables the first
 //! (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,

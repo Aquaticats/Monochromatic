@@ -1285,7 +1285,7 @@ jobs:
   # Keep the published crate and tag series stable across the executable rename.
   # Each release includes the program and its licenses for all four Linux targets.
 
-  ms-publish-crate:
+  chromapm-publish-crate:
     needs: detect
     if: ${{ needs.detect.outputs.monochromatic_chromapm_should_publish == 'true' }}
     runs-on: ubuntu-latest
@@ -1352,7 +1352,7 @@ jobs:
   # already? Releases are immutable here, so an existing tag cannot be refilled or
   # replaced; a real run then skips the build and the release without failing.
   # A dry run builds regardless, since dry-running the current version is the usual case.
-  ms-release-state:
+  chromapm-release-state:
     needs: detect
     if: ${{ needs.detect.outputs.monochromatic_chromapm_should_publish == 'true' }}
     runs-on: ubuntu-latest
@@ -1383,11 +1383,11 @@ jobs:
           exit 1
         fi
 
-  ms-build-binary:
-    needs: [detect, ms-release-state]
+  chromapm-build-binary:
+    needs: [detect, chromapm-release-state]
     # Not gated on !inputs.dry-run: a dry run builds every target too. A real run
     # builds only while the release tag is free.
-    if: ${{ needs.detect.outputs.monochromatic_chromapm_should_publish == 'true' && (inputs.dry-run || needs.ms-release-state.outputs.tag_exists != 'true') }}
+    if: ${{ needs.detect.outputs.monochromatic_chromapm_should_publish == 'true' && (inputs.dry-run || needs.chromapm-release-state.outputs.tag_exists != 'true') }}
     strategy:
       fail-fast: false
       matrix:
@@ -1567,11 +1567,11 @@ jobs:
   # asset at creation time, so every archive and the checksums file go up in one call.
   # Tag / asset names are the ones [package.metadata.binstall] in the crate's Cargo.toml
   # names: {name}-v{version} tag, {name}-{version}-{target}.tar.gz asset.
-  # Needs ms-publish-crate so no immutable release exists for a version that is not
+  # Needs chromapm-publish-crate so no immutable release exists for a version that is not
   # on crates.io: cargo-binstall reads the metadata from the registry copy of the manifest.
-  ms-create-release:
-    needs: [detect, ms-release-state, ms-publish-crate, ms-build-binary]
-    if: ${{ needs.detect.outputs.monochromatic_chromapm_should_publish == 'true' && !inputs.dry-run && needs.ms-release-state.outputs.tag_exists != 'true' }}
+  chromapm-create-release:
+    needs: [detect, chromapm-release-state, chromapm-publish-crate, chromapm-build-binary]
+    if: ${{ needs.detect.outputs.monochromatic_chromapm_should_publish == 'true' && !inputs.dry-run && needs.chromapm-release-state.outputs.tag_exists != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -2984,7 +2984,7 @@ jobs:
         # The archive links the glibc of its build host, so the runners are named, not
         # ubuntu-latest (GitHub moves that label to Ubuntu 26.04 in November 2026, which
         # would raise the floor of every release archive). The arm64 runner is Ubuntu 24.04
-        # for the same glibc. The ms-build-binary matrix does the same. Linux only: the
+        # for the same glibc. The chromapm-build-binary matrix does the same. Linux only: the
         # server listens on a Unix socket and uses flock.
         - target: x86_64-unknown-linux-gnu
           runner: ubuntu-24.04

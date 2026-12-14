@@ -367,7 +367,7 @@ const publishJobs = jobsEnding('publish-crate');
 const releaseJobs = jobsEnding('create-release');
 
 /**
- The crate each publish chain belongs to, by the prefix of its job ids: `ms-` for `ms-publish-crate`, empty for the
+ The crate each publish chain belongs to, by the prefix of its job ids: `chromapm-` for `chromapm-publish-crate`, empty for the
  crate whose jobs carry no prefix.
  */
 const crateOfPrefix = new Map(publishJobs.map(function crateOfJob(job) {

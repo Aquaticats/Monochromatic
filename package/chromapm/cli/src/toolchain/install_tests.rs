@@ -350,7 +350,7 @@ fn an_npm_tool_that_pnpm_lists_at_the_locked_version_is_installed() {
 
 /// The install side of the same rule:
 /// `pnpm add --global` run with a `PNPM_HOME` spelled through a symbolic link wrote links that nothing could read
-/// (eleven npm tools reported installed by `toolchain:install:global` and absent by `toolchain:list:global`).
+/// (eleven npm tools reported installed by `chromapm:install:global` and absent by `chromapm:list:global`).
 #[cfg(unix)]
 #[test]
 fn an_npm_tool_installs_with_the_physical_spelling_of_the_pnpm_home() {
@@ -398,7 +398,7 @@ fn a_python_tool_needs_uv_and_installs_the_pinned_requirement() {
 /// A `uv tool install` that exits 0 while its own `uv tool list` reports nothing fails the install.
 /// Why:
 /// The pnpm route learned this from eleven npm tools that `pnpm add --global` reported installed and the next
-/// `toolchain:list:global` reported absent (`doc/troubleshooting/pnpm-symlinked-store-path.md`);
+/// `chromapm:list:global` reported absent (`doc/troubleshooting/pnpm-symlinked-store-path.md`);
 /// `uv` may leave a tool its listing cannot read the same way,
 /// and only a read-back makes that surface at `install` instead of at the next `list`.
 #[test]
@@ -827,7 +827,7 @@ fn go_install_builds_the_locked_module_into_a_scoped_gobin() {
 /// Why:
 /// The exit status alone is not evidence that a tool is there:
 /// the pnpm route learned this from eleven npm tools `pnpm add --global` reported installed that the next
-/// `toolchain:list:global` read as absent (`doc/troubleshooting/pnpm-symlinked-store-path.md`),
+/// `chromapm:list:global` read as absent (`doc/troubleshooting/pnpm-symlinked-store-path.md`),
 /// and a Go tool has no manager listing to consult,
 /// so the executables `go` writes into `GOBIN` are its whole record.
 /// The directory itself proves nothing:

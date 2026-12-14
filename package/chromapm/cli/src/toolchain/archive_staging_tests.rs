@@ -2333,32 +2333,26 @@ fn a_name_of_an_earlier_build_does_not_hold_the_copy_back() {
     );
 }
 
-/// A previous marker must remain usable without allowing a broken replacement to hide behind it.
+/// A marker must be a file inside the version directory.
 #[test]
-fn a_regular_earlier_marker_is_accepted_only_when_the_current_one_is_absent() {
+fn a_link_cannot_attest_to_a_finished_installation() {
     let root = crate::test_scratch::scratch();
-    let previous = root.path().join(".chromapm-installed");
-    let current = root.path().join(COMPLETE_MARKER);
-    assert_eq!(COMPLETE_MARKER, ".chromapm-installed");
-    fs::write(
-        &previous,
-        "demo 1.0.0
-",
-    )
-    .expect("old marker");
-    assert!(has_complete_marker(root.path()));
-    std::os::unix::fs::symlink(&previous, &current).expect("link in place of the marker");
+    let outside = root.path().join("outside");
+    let marker = root.path().join(COMPLETE_MARKER);
+    fs::write(&outside, "demo 1.0.0\n").expect("write unrelated evidence");
+    std::os::unix::fs::symlink(&outside, &marker).expect("link in place of the marker");
     assert!(!has_complete_marker(root.path()));
 }
 
-/// A cleanup still running the previous version reads the same evidence as chromapm.
+/// A finished copy has just one source of completion evidence.
 #[test]
-fn earlier_cleanup_sees_a_newly_finished_install() {
+fn a_new_install_writes_exactly_one_marker() {
     let root = crate::test_scratch::scratch();
     write_complete_marker(root.path(), ID, "0.2.1", A_TEST_SHA256).expect("finish");
-    let legacy = root.path().join(".chromapm-installed");
-    assert_eq!(
-        fs::read_to_string(legacy).expect("shared completion"),
-        fs::read_to_string(root.path().join(COMPLETE_MARKER)).expect("current completion")
-    );
+    let names: Vec<_> = fs::read_dir(root.path())
+        .expect("list a fresh install")
+        .map(|entry| return entry.expect("read entry").file_name())
+        .collect();
+    assert_eq!(names, [".chromapm-installed"]);
+    assert!(has_complete_marker(root.path()));
 }
