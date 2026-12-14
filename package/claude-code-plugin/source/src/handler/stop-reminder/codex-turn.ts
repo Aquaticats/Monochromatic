@@ -37,7 +37,7 @@ function legacyReason(part: unknown,): string {
     return '';
   /** The first complete attribute ends the opening tag. */
   const start = text.indexOf('">', PROMPT_START.length,);
-  if (start < 0)
+  if (start === -1)
     return '';
   return text.slice(start + '">'.length, -PROMPT_END.length,)
     .replaceAll('&lt;', '<',)

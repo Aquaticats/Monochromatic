@@ -11,13 +11,43 @@ import { type FileHandle, open, } from 'node:fs/promises';
 //region Reads
 
 /** LF is a record separator even on a host that writes CRLF. */
-const LINE_FEED = '\n'.charCodeAt(0,);
+const LINE_FEED = '\n';
 
 /** Losing bytes while walking a retry makes the count unreliable. */
-class IncompleteTranscriptError extends Error {}
+class IncompleteTranscriptError extends Error {
+  /** The name survives bundling for the diagnostic log. */
+  override readonly name = 'IncompleteTranscriptError';
+}
+
+/** The offset decides whether an incomplete line can continue into the next read. */
+type Window = {
+  readonly bytes: Buffer;
+  readonly offset: number;
+};
+
+/** A short read makes the history unreliable, even if some reminders are visible. */
+async function readWindow({
+  file,
+  end,
+  length,
+}: {
+  readonly file: FileHandle;
+  readonly end: number;
+  readonly length: number;
+},): Promise<Window> {
+  /** The same file descriptor and the initial size identify this snapshot. */
+  const offset = end - length;
+  /** Fixed-size buffer for this slice. */
+  const bytes = Buffer.alloc(length,);
+  /** The file can shrink while a hook is running. */
+  const { bytesRead, } = await file.read(bytes, 0, length, offset,);
+  if (bytesRead !== length)
+    throw new IncompleteTranscriptError('The transcript changed while reading the current turn.',);
+  return { bytes, offset, };
+}
 
 /** Slices are requested lazily, so a turn boundary also ends I/O. */
-function* readBackwards({
+async function* readBackwards({
   file,
   size,
   chunkBytes,
@@ -25,12 +55,9 @@ function* readBackwards({
   readonly file: FileHandle;
   readonly size: number;
   readonly chunkBytes: number;
-},): Generator<ReturnType<FileHandle['read']>> {
-  for (let end = size; end > 0; end -= chunkBytes) {
-    /** Read only bytes belonging to the original snapshot. */
-    const length = Math.min(end, chunkBytes,);
-    yield file.read(Buffer.alloc(length,), 0, length, end - length,);
-  }
+},): AsyncGenerator<Window> {
+  for (let end = size; end > 0; end -= chunkBytes)
+    yield readWindow({ file, end, length: Math.min(end, chunkBytes,), },);
 }
 
 /** Records in one read, newest first. The first row of a long line belongs to its oldest chunk. */
@@ -72,24 +99,17 @@ export async function* transcriptBatches({
   const { size, } = await file.stat();
   /** Parts of a line that crosses one or more reads, last part first. */
   const pieces: Uint8Array[] = [];
-  /** Offset of the oldest byte read so far. */
-  let offset = size;
-  for await (const { bytesRead, buffer, } of readBackwards({ file, size, chunkBytes, },)) {
-    if (bytesRead !== buffer.byteLength)
-      throw new IncompleteTranscriptError(`The transcript changed while reading ${path}.`,);
-    offset -= bytesRead;
-    /** View over this read, independent of the generic FileHandle buffer type. */
-    const bytes = Buffer.from(buffer.buffer, buffer.byteOffset, bytesRead,);
+  for await (const { bytes, offset, } of readBackwards({ file, size, chunkBytes, },)) {
     /** Completed records from this buffer. */
     const newestFirst: string[] = [];
     /** End of the next record, excluding its newline. */
-    let end = bytesRead;
+    let end = bytes.byteLength;
     while (end > 0) {
       /** Last separator not yet consumed, or the start of a partial record. */
       const separator = bytes.lastIndexOf(LINE_FEED, end - 1,);
       /** Bytes up to the last separator or the end of the current buffer. */
       const segment = bytes.subarray(separator + 1, end,);
-      if ((separator < 0) && (offset > 0)) {
+      if ((separator === -1) && (offset > 0)) {
         // Copy the partial row to avoid pinning an entire buffer for a short suffix.
         pieces.push(Buffer.from(segment,),);
         break;
