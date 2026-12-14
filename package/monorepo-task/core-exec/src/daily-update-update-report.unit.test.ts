@@ -114,7 +114,7 @@ await describe({
         expect(heldToolOf('held      node',),).toBe(NO_HELD_TOOL,);
         expect(heldToolOf('held node  a reason',),).toBe(NO_HELD_TOOL,);
         // The word a line starts with is what the summary and the tool lines are told apart by.
-        expect(firstWord('chromapm update: wrote chromapm.lock.json (12 tools moved, 1 tools held)',),).toBe('toolchain',);
+        expect(firstWord('chromapm update: wrote chromapm.lock.json (12 tools moved, 1 tools held)',),).toBe('chromapm',);
       },
     },),
     //endregion One held line

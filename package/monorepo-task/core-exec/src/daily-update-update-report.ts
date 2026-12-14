@@ -91,7 +91,7 @@ const HELD_WORD = 'held';
  The word every summary line starts with, `chromapm update:` or `chromapm outdated:`, from which this module reads
  nothing.
  */
-const SUMMARY_WORD = 'toolchain';
+const SUMMARY_WORD = 'chromapm';
 
 /**
  Spaces the report's column layout puts after the word of a tool line, which a held line has and no other tool line has.
