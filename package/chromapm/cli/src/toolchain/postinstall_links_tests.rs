@@ -81,6 +81,8 @@ fn declare(
     link: Option<PostinstallLink>,
 ) {
     linked_tool(rig).declaration.options.postinstall = link.map(Postinstall::Link);
+    fs::write(&rig.scope.lock_file, super::lock::render_lock(&rig.lock))
+        .expect("publish the changed lock before the next install");
 }
 
 /// One postinstall pass over every tool of the rig's lock.
@@ -434,6 +436,17 @@ fn a_link_the_global_scope_made_in_the_users_bin_directory_is_still_retired() {
         .declaration
         .options
         .postinstall = None;
+    let mut published = rig.lock.clone();
+    published.tools.clone_from(&tools);
+    fs::create_dir_all(
+        global
+            .lock_file
+            .parent()
+            .expect("the account lock has a directory"),
+    )
+    .expect("create the account configuration directory");
+    fs::write(&global.lock_file, super::lock::render_lock(&published))
+        .expect("publish the account lock without the alias");
     let dropped: Vec<&LockedTool> = tools.iter().collect();
     let notices = sync_postinstall_links(&global_context(&rig, &global, &tools), &dropped)
         .expect("the second pass succeeds");
@@ -442,3 +455,57 @@ fn a_link_the_global_scope_made_in_the_users_bin_directory_is_still_retired() {
 }
 
 //endregion
+
+#[test]
+fn an_earlier_install_keeps_a_recorded_alias_the_on_disk_lock_still_declares() {
+    let mut rig = rig_with_program();
+    let link = declared_link(&mut rig);
+    let path = link_path(&rig, &link);
+    sync(&rig);
+    let target = fs::read_link(&path).expect("the later pass created the alias");
+    // The old install never saw this declaration. The published lock is unchanged.
+    linked_tool(&mut rig).declaration.options.postinstall = None;
+
+    let notices = sync(&rig);
+    assert_eq!(fs::read_link(&path).expect("keep the alias"), target);
+    assert!(notices.retired.is_empty(), "{notices:?}");
+    let record = super::postinstall_links::record_file(&rig.context());
+    let read = super::postinstall_links::read_record(&record);
+    assert_eq!(read.links.get(&path), Some(&target));
+}
+
+#[test]
+fn an_unreadable_lock_leaves_the_alias_and_its_record_for_a_later_install() {
+    let mut rig = rig_with_program();
+    let link = declared_link(&mut rig);
+    let path = link_path(&rig, &link);
+    sync(&rig);
+    let record = super::postinstall_links::record_file(&rig.context());
+    let before = fs::read(&record).expect("the first install recorded the alias");
+    linked_tool(&mut rig).declaration.options.postinstall = None;
+    fs::remove_file(&rig.scope.lock_file).expect("the lock is temporarily missing");
+
+    let blocked = sync(&rig);
+    assert!(
+        path.is_symlink(),
+        "a missing lock cannot authorize a removal"
+    );
+    assert_eq!(fs::read(&record).expect("keep the record"), before);
+    assert!(blocked.retired.is_empty(), "{blocked:?}");
+    assert!(
+        blocked
+            .warnings
+            .iter()
+            .any(|line| return line.contains("chromapm.lock.json")),
+        "{blocked:?}"
+    );
+
+    declare(&mut rig, None);
+    let retried = sync(&rig);
+    assert_eq!(retried.retired.len(), 1, "{retried:?}");
+    assert!(
+        !exists_at(&path),
+        "a readable lock now confirms the removal"
+    );
+    assert_eq!(sync(&rig), LinkNotices::default());
+}

@@ -654,3 +654,26 @@ fn a_system_wide_database_has_room_for_more_than_one_packages_manifest() {
     fs::write(path, database).expect("system database");
     machine.expect_choice(true);
 }
+
+/// apk add --virtual records a timestamp without a package revision.
+/// It lists dependencies and owns no command itself.
+#[test]
+fn alpine_virtual_packages_leave_other_command_owners_visible() {
+    let machine = Machine::other_system();
+    machine.apk("F:usr/bin\nR:uv\nR:uvx");
+    let index = machine.root.join("lib/apk/db/installed");
+    let mut data = fs::read_to_string(&index).expect("read the installed package record");
+    data.push_str("P:.shadow-test\nV:20261214.201616\nA:noarch\nS:0\nI:0\nT:virtual meta package\nU:\nL:\nD:busybox\n\n");
+    fs::write(index, data).expect("add the virtual package");
+    machine.expect_choice(true);
+}
+
+#[test]
+fn alpine_requires_a_revision_on_the_package_that_owns_the_command() {
+    let machine = Machine::other_system();
+    machine.apk("F:usr/bin\nR:uv\nR:uvx");
+    let index = machine.root.join("lib/apk/db/installed");
+    let data = fs::read_to_string(&index).expect("read the installed package record");
+    fs::write(index, data.replace("1.2.3-r2", "1.2.3")).expect("omit the package revision");
+    machine.expect_choice(false);
+}

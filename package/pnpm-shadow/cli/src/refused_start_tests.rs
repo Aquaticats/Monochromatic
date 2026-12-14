@@ -3,23 +3,10 @@
 //! and what the sentence about a shadow says.
 //! The test program itself links this crate,
 //! so it carries the identity and is the shadow-shaped fixture.
-//! Every state here is one no fixture can hold open for a run of the built binary:
-//! a candidate swapped for a shadow or removed between the search and the check,
-//! a folder whose search bit denies the check's own open,
-//! and a system answer this crate has no sentence of its own for,
-//! such as `EMFILE`,
-//! with the one real `ENOEXEC` held at the boundary instead
-//! (`tests/what_a_refused_start_says.rs`).
-//! A run of the built binary meets the first two as status `127` instead:
-//! the search passes over a path where nothing stands,
-//! a folder,
-//! a file this account may not execute,
-//! and a file that is or leads to a shadow (issue 6754,
-//! issue 6752),
-//! so the check only ever sees a candidate the search handed on,
-//! and the refusal needs the instant between the two that a test cannot hold open.
-//! Each sentence is read here from the function that builds it,
-//! on a refusal or a system error built for the state.
+//! The command tests also reach this refusal through a copy held open after its name disappears.
+//! They check the messages at both start sites in `tests/what_a_refused_start_says.rs`.
+//! These unit tests can also supply errors that the search usually encounters first,
+//! such as a missing candidate or a folder whose permissions deny the open.
 
 /// Imports the borrowed operating-system text type,
 /// which carries the name a tool is started under
@@ -171,10 +158,8 @@ fn test_program() -> PathBuf {
 /// `a_refused_start_that_is_a_shadow_says_which_shadow_it_found` reads the three parts a start refused for a shadow
 /// prints.
 /// Why:
-/// This control stands in for its state:
-/// the search passes over a candidate that is or leads to a shadow,
-/// so only a swap between that search and the check reaches this arm,
-/// and a fixture cannot hold that instant open.
+/// The command test demonstrates the refusal through a descriptor link.
+/// This control checks the same wording with the test program's own stable name.
 /// The sentence is read from the function that builds it,
 /// on a refusal the check itself answered for the test program.
 #[test]

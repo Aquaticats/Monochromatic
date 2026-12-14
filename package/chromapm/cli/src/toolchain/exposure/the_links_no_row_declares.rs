@@ -64,6 +64,8 @@ use super::super::context::Context;
 use super::super::error::ToolchainError;
 /// Imports the question what a temporary link's name says about the install that holds it.
 use super::super::install_support::liveness_of_the_installer;
+/// A later install may have added the command while this one was building.
+use super::super::links_and_launchers::the_lock_as_it_stands_on_disk::the_lock_keeps_link;
 /// Imports the three instants of one removal a control can plant at,
 /// which a shipped build never holds.
 use super::a_control_plants_a_removal::{
@@ -351,6 +353,16 @@ pub(super) fn remove_the_links_no_row_declares(ctx: &Context) -> Removals {
         };
         if the_link_the_farm_keeps(ctx.scope, &name, &entry.path()) {
             continue;
+        }
+        // A new declaration keeps the command. A failed read stops the sweep
+        // with the same record of earlier removals as a failed directory read.
+        match the_lock_keeps_link(ctx, &entry.path(), None) {
+            Ok(true) => continue,
+            Ok(false) => {}
+            Err(why) => {
+                error = Some(ToolchainError::failure(why));
+                break;
+            }
         }
         // What:
         // the step a control plants where the kernel's own `unlink` answers,

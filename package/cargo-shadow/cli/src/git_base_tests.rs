@@ -1374,23 +1374,71 @@ fn the_reftable_reference_format_is_asked_of_git() {
     let _ = pushed;
 }
 
+/// A caller may have a commit other than HEAD in hand, as the frozen CI step does.
+/// Require the native reader to prove it both loose and packed, even with no Git program.
 #[test]
-fn an_explicit_base_is_verified_by_git() {
-    let (root, work, pushed, _local) = repository_ahead_of_its_upstream();
+fn an_explicit_commit_is_confirmed_from_its_contents_without_a_git_start() {
+    let (root, work, pushed, local) = repository_ahead_of_its_upstream();
+    let environment = isolated_environment(root.path());
+    assert_ne!(pushed, local);
+    for packed in [false, true] {
+        if packed {
+            git(&work, &["gc", "--quiet"]);
+            assert!(
+                !work
+                    .join(".git/objects")
+                    .join(&pushed[..2])
+                    .join(&pushed[2..])
+                    .is_file()
+            );
+        }
+        for spelling in [pushed.clone(), pushed.to_ascii_uppercase()] {
+            let base = resolve_trust_base_with(&work, true, Some(&spelling), &environment);
+            assert_eq!(base.spelling, spelling);
+            assert_eq!(base.commit.as_deref(), Ok(pushed.as_str()), "{base:?}");
+            assert_eq!(base.git_starts, 0, "packed={packed}, {base:?}");
+        }
+    }
+}
 
-    // `Some`: the present or the absent value of an `Option`.
-    // Borrow `&work`: lends the value without copying or giving it away.
-    let base = resolve_trust_base_with(
+/// Revision syntax, abbreviated names and tags still need Git's interpretation.
+/// A full object name does not alone prove the caller supplied a commit.
+#[test]
+fn an_explicit_revision_that_needs_git_keeps_one_verification_and_no_other_candidate() {
+    let (root, work, pushed, local) = repository_ahead_of_its_upstream();
+    let environment = isolated_environment(root.path());
+    git(
         &work,
-        false,
-        Some(&pushed),
-        &isolated_environment(root.path()),
+        &[
+            "tag",
+            "--annotate",
+            "--message",
+            "before",
+            "before",
+            &pushed,
+        ],
     );
-
-    // `Ok(...)`: builds the success or the failure variant of a `Result`.
-    // `.clone()`: an independent owned copy.
-    // Macro `assert_eq!`: builds or prints text (or a list) from a template.
-    assert_eq!((base.commit.clone(), base.git_starts), (Ok(pushed), 1));
+    let tag = git(&work, &["rev-parse", "refs/tags/before"]);
+    assert_ne!(tag, pushed);
+    for (spelling, expected) in [
+        ("HEAD", &local),
+        ("HEAD~", &pushed),
+        (&pushed[..12], &pushed),
+        (&tag, &pushed),
+    ] {
+        let base = resolve_trust_base_with(&work, false, Some(spelling), &environment);
+        assert_eq!(base.commit.as_deref(), Ok(expected.as_str()), "{base:?}");
+        assert_eq!(base.git_starts, 1, "{base:?}");
+    }
+    let blob = git(&work, &["rev-parse", "HEAD:package/a/one/Cargo.lock"]);
+    for spelling in [blob, "0".repeat(pushed.len())] {
+        let base = resolve_trust_base_with(&work, true, Some(&spelling), &environment);
+        assert!(
+            base.commit.is_err(),
+            "an unconfirmed object cannot select HEAD: {base:?}"
+        );
+        assert_eq!(base.git_starts, 1, "{base:?}");
+    }
 }
 
 /// Issue 6555,

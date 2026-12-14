@@ -4,7 +4,7 @@
 //! and runs every `git` call the trust base needs within its bound.
 //! Why:
 //! The choice has to be the same one the old TypeScript `rust:verify --base` made,
-//! and an explicit base is only trusted once Git says it names a commit.
+//! and an explicit base must name a verified commit.
 //! The owner's rule "Invoke real git as rarely as possible" is why one `git cat-file --batch-check`
 //! answers every candidate at once (`batch_answers`),
 //! and why the files are asked first (`native_base_counting`).
@@ -99,15 +99,18 @@ use crate::git_base::{
     not_a_commit_message,
 };
 /// What:
-/// `use crate::git_native::native_base_counting;` imports the choice of the trust base made from the repository files.
+/// Imports the native readers for an explicit commit and the default candidates.
 /// Why:
 /// `resolve_trust_base_with` tries it before it asks Git at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { nativeBaseCounting } from 'crate/git_native';
+/// import { exactCommit, nativeBaseCounting } from 'crate/git_native';
 /// ```
-use crate::git_native::native_base_counting;
+use crate::git_native::{
+    exact_commit,
+    native_base_counting,
+};
 /// What:
 /// `use crate::git_refs::NativeEnvironment;` imports the description of where the user configuration lives and whether the environment forbids reading the files.
 /// Why:
@@ -385,7 +388,7 @@ fn resolve_candidate(
 /// with
 /// the message to show when it names none.
 /// Why:
-/// It is the one start for an explicit base and for the base of CI.
+/// Git resolves names and any explicit object the native reader could not verify.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -612,11 +615,8 @@ fn resolve_batch(
 /// The choice is read from the repository's files (`git_refs.rs`) without starting Git,
 /// by the owner's rule "Invoke real git as
 /// rarely as possible.";
-/// a layout or setting the reader does not answer exactly (`git_refs::native_base` returns `Err`),
-/// and an
-/// explicit base,
-/// which Git must verify,
-/// are asked of Git.
+/// Git verifies an explicit revision when the files cannot prove a full commit ID.
+/// A layout or setting the reader cannot interpret also goes to Git.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -657,16 +657,19 @@ pub fn resolve_trust_base_with(
     // // TS has one type for this: T[] / Set / Map / number
     // ```
     let starts: Cell<u32> = Cell::new(0);
-    // An explicit base wins everywhere, and Git verifies that it names a commit.
+    // An explicit base wins everywhere. A failed verification cannot select a different base.
     if let Some(found) = explicit
         && !found.trim().is_empty()
     {
         // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
         // Typed binding: `spelling: String`.
         let spelling: String = found.trim().to_string();
-        // Borrow `&spelling`: lends the value without copying or giving it away.
-        // Typed binding: `commit: Result<String, String>`.
-        let commit: Result<String, String> = resolve_commit(environment, root, &spelling, &starts);
+        // The native proof can decline for a tag, a missing object or a setting only Git reads.
+        // Ask Git about that same revision in every such case.
+        let commit = match exact_commit(root, &spelling, environment, &starts) {
+            Some(object) => Ok(object),
+            None => resolve_commit(environment, root, &spelling, &starts),
+        };
         return TrustBase {
             spelling,
             commit,

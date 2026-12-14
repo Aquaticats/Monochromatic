@@ -26,15 +26,21 @@
 
 /// Imports the two collections the answers are held in.
 use std::collections::BTreeSet;
-/// Imports `PathBuf` from `std::path`.
-use std::path::PathBuf;
+/// The candidate is borrowed and the lock's declared paths are owned.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Imports the record read that is bounded.
 use super::super::a_record_read_with_a_bound::the_text;
 /// Imports `Context` from `super::super::context`.
 use super::super::context::Context;
-/// Imports the link directory a row's postinstall link stands in.
-use super::super::exposure::link_directory;
+/// Use the same command and alias rules on the published lock as on the original plan.
+use super::super::exposure::{
+    declares_bin,
+    link_directory,
+};
 /// Imports what the lock's rows are decoded into.
 use super::super::lock::{
     Lock,
@@ -91,7 +97,7 @@ pub(super) fn names_the_rows_declare(tools: &[LockedTool]) -> BTreeSet<String> {
 /// ```ts
 /// export function thePathsItLinks(scope: Scope, tools: LockedTool[]): Set<string>
 /// ```
-pub(super) fn the_paths_it_links(
+pub(in super::super) fn the_paths_it_links(
     ctx: &Context,
     tools: &[LockedTool],
 ) -> BTreeSet<PathBuf> {
@@ -131,6 +137,41 @@ fn the_lock_on_disk(ctx: &Context) -> Result<Lock, String> {
         Ok(parsed) => Ok(parsed.lock),
         Err(error) => Err(error.text()),
     };
+}
+
+/// What:
+/// Whether the latest lock claims the link by path or protects the name it serves.
+/// Why:
+/// The record tracks aliases by path.
+/// In the exposure directory a command needs a declared bin.
+/// Only a launcher can also be protected by a tool ID.
+/// Read only for a candidate that passed the cheaper checks on the original plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function theLockKeepsLink(ctx: Context, path: string, name?: string): boolean
+/// ```
+pub(in super::super) fn the_lock_keeps_link(
+    ctx: &Context,
+    path: &Path,
+    launcher: Option<&str>,
+) -> Result<bool, String> {
+    // One read gives both decisions the same view of a lock another install can replace.
+    let lock: Lock = the_lock_on_disk(ctx)?;
+    // An alias can move into the exposure directory between the two installs.
+    // Test the command at this path independently of the launcher it reaches.
+    if path.parent() == Some(ctx.scope.exposure_dir.as_path())
+        && let Some(bin) = path.file_name().and_then(std::ffi::OsStr::to_str)
+        && declares_bin(&lock.tools, bin)
+    {
+        return Ok(true);
+    }
+    if let Some(name) = launcher
+        && names_the_rows_declare(&lock.tools).contains(name)
+    {
+        return Ok(true);
+    }
+    return Ok(the_paths_it_links(ctx, &lock.tools).contains(path));
 }
 
 /// What:

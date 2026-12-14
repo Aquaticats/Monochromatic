@@ -72,8 +72,13 @@ use crate::constants::SHADOWED_NAMES;
 /// Imports the PATH lookup that finds the real tool.
 use crate::real_binary::find_in_path;
 
-/// Imports the identity check that recognizes a shadow of any version behind a link.
-use crate::shadow_identity::shadow_behind;
+/// Check execute access with the same account that looks up the real search tools.
+use crate::real_binary::may_the_caller_execute;
+/// Inspect the installed program itself and recognize existing links to shadows.
+use crate::shadow_identity::{
+    identity_of_open_file,
+    shadow_behind,
+};
 
 /// What:
 /// `const CURRENT_LINK_NAME: &str = "current";` is the name of the link the toolchain keeps beside a
@@ -204,9 +209,62 @@ fn is_a_shadow_link(
 }
 
 /// What:
+/// Whether `current` moved between starting a managed copy and writing its links.
+/// Why:
+/// Only an installed release has a per-version link back to the running file.
+/// A separate copy must keep naming itself,
+/// even beside a working installation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function supersededInstall(folder: string, own: string, replacement: string): boolean
+/// ```
+fn superseded_install(
+    folder: &Path,
+    own: &Path,
+    replacement: &Path,
+) -> bool {
+    // Chromapm places all releases of this package under one tool directory.
+    // Never inspect a program under a different ancestor's current link.
+    if folder.file_name() != Some(OsStr::new(concat!("cargo-", env!("CARGO_PKG_NAME"))))
+        || !replacement.starts_with(folder)
+    {
+        return false;
+    }
+    // The first component inside the tool directory names this process's version.
+    let Some(version) = own
+        .strip_prefix(folder)
+        .ok()
+        .and_then(|rest| return rest.iter().next())
+    else {
+        return false;
+    };
+    // Both versions must have the installer's links. A matching basename alone
+    // tells us nothing about a binary copied into a subdirectory by hand.
+    let original = folder.join(version).join("search-shadow");
+    let current = folder.join(CURRENT_LINK_NAME);
+    if !original.is_symlink()
+        || fs::canonicalize(&original).as_deref().ok() != Some(own)
+        || !current.is_symlink()
+        || !current.join("search-shadow").is_symlink()
+        || !replacement.is_file()
+        || !may_the_caller_execute(replacement)
+    {
+        return false;
+    }
+    // Check the program's own identity without running it or following a launcher record.
+    // The space separates the exact crate name from its version.
+    let Ok(file) = fs::File::open(replacement) else {
+        return false;
+    };
+    return identity_of_open_file(&file)
+        .is_some_and(|identity| return identity.starts_with(concat!(env!("CARGO_PKG_NAME"), " ")));
+}
+
+/// What:
 /// `pub fn surviving_target(executable: &Path) -> PathBuf` declares a public function that answers the path a shadow
 /// link should name:
-/// the toolchain's `current/<program name>` path when one leads to this very program,
+/// the toolchain's `current/<program name>` path for a managed installation,
 /// and this program's own path otherwise.
 /// Why:
 /// A link names the program that wrote it,
@@ -220,8 +278,8 @@ fn is_a_shadow_link(
 /// (`package/chromapm/cli/src/toolchain/install_archive.rs`,
 /// `link_stable_programs`),
 /// so `current/<program name>` is the one path a link can name and keep resolving.
-/// It is chosen only when it leads to this very program:
-/// a `current` that names another release is not this program's stable name.
+/// Another install can promote a new release before the old one writes its links.
+/// In that case both the install layout and the new program's identity must agree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -229,7 +287,9 @@ fn is_a_shadow_link(
 ///   const own = realpathSync(executable);
 ///   for (const ancestor of ancestorsOf(executable)) {
 ///     const candidate = join(ancestor, 'current', basename(executable));
-///     if (existsSync(candidate) && realpathSync(candidate) === own) return candidate;
+///     if (!existsSync(candidate)) continue;
+///     const resolved = realpathSync(candidate);
+///     if (resolved === own || supersededInstall(ancestor, own, resolved)) return candidate;
 ///   }
 ///   return executable;
 /// }
@@ -258,12 +318,10 @@ pub fn surviving_target(executable: &Path) -> PathBuf {
         // What:     `ancestor.join(CURRENT_LINK_NAME).join(name)` builds `<directory>/current/<program name>`.
         // Why:      This is the version-independent path of the program, which the next upgrade leaves in place.
         let candidate: PathBuf = ancestor.join(CURRENT_LINK_NAME).join(name);
-        // What:     `if let Ok(resolved) = fs::canonicalize(&candidate) && resolved == own` runs the block when the
-        //           candidate resolves and lands on this very file.
-        // Why:      A `current` link that leads to another program is not this program's stable name, and a link
-        //           through it would run a program this run never chose.
+        // Most runs find their own file. Read a second program only when the
+        // installed copy might have been superseded during this invocation.
         if let Ok(resolved) = fs::canonicalize(&candidate)
-            && resolved == own
+            && (resolved == own || superseded_install(ancestor, &own, &resolved))
         {
             return candidate;
         }

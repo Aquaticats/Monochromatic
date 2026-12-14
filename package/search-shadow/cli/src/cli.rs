@@ -209,7 +209,7 @@ fn link_into(directory: &Path) -> i32 {
     let executable: PathBuf = executable_result.unwrap_or_default();
 
     // What:     `surviving_target(&executable)` answers the path a link should name: the toolchain's `current` path of
-    // this program when one leads to it, and this program's own path otherwise.
+    // this installation, or the running program's own path for a standalone copy.
     // Why:      The program sits in a folder named for its version, and every install removes the folders that came
     // before it, so a link naming this path dangles at the next upgrade in every other checkout (issue 6772).
     //

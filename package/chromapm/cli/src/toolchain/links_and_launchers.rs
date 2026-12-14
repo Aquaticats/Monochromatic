@@ -60,7 +60,7 @@ mod the_leftovers_of_a_killed_run;
 mod the_links_that_reach_a_launcher;
 /// The lock as it stands on disk,
 /// re-read before each deletion.
-mod the_lock_as_it_stands_on_disk;
+pub(super) mod the_lock_as_it_stands_on_disk;
 /// The retirement of the launchers,
 /// their records and the links that reach them.
 mod the_stale_launchers;

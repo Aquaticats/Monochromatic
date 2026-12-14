@@ -1235,9 +1235,13 @@ so a line never shows the replacement character that a text conversion would inv
 
 ### What a link names
 
-A link names the toolchain's `current/search-shadow` path when that path leads to this very program,
-and the program's own path otherwise
-(a copy of the binary outside an install is one).
+An installed copy links through `current/search-shadow`.
+A standalone copy links to its own executable.
+If another install moves `current` before the running copy writes its links,
+the older copy first checks both versions' install links,
+the replacement's execute permission and its embedded package name.
+A different program or a private copy beside the releases cannot redirect the link this way.
+
 The toolchain keeps `current` beside the version folders and points it at the newest one,
 and each version folder holds a `search-shadow` link of its own,
 so `current/search-shadow` names this program whichever version `current` names.

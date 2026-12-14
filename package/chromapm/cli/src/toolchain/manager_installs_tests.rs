@@ -5019,3 +5019,195 @@ fn two_locks_that_spell_one_rustup_toolchain_two_ways_name_the_same_toolchain() 
 }
 
 //endregion
+
+/// The first uninstall gives another checkout time to publish a lock.
+/// The second package needs a fresh decision even though both were listed together.
+#[test]
+fn each_uninstall_sees_a_lock_changed_by_the_previous_uninstall() {
+    check_each_uninstall(false);
+}
+
+/// A late read failure must not hide a successful removal that already happened.
+#[test]
+fn a_late_explicit_lock_error_preserves_the_record_and_reports_partial_progress() {
+    check_each_uninstall(true);
+}
+
+fn check_each_uninstall(lose_explicit_lock: bool) {
+    let rig = Rig::new();
+    rig.install_binary("pnpm", "pnpm");
+    let entries = ["first", "wrangler"].map(|name| {
+        return an_entry(
+            &rig,
+            &format!("npm:{name}"),
+            Route::Pnpm,
+            Manager::Pnpm,
+            name,
+            "1.2.3",
+            &[name],
+        );
+    });
+    plant_a_record(&rig, &entries);
+    let checkout = with_another_worktree(&rig, &a_lock_naming_a_pnpm_package("unrelated"));
+    rig.runner.answer(
+        "pnpm list --global",
+        r#"[{"dependencies":{"first":{"version":"1.2.3"},"wrangler":{"version":"1.2.3"}}}]"#,
+        0,
+    );
+    rig.runner.answer_after(
+        "pnpm remove --global first",
+        "pnpm list --global",
+        &a_pnpm_listing("wrangler", "1.2.3"),
+        0,
+    );
+    let extra = checkout.join("chromapm.lock.json");
+    rig.runner.on(
+        "pnpm remove --global first",
+        Box::new(move |_| {
+            let changed = checkout.join("chromapm.lock.json");
+            if lose_explicit_lock {
+                fs::remove_file(changed).expect("the explicit lock disappeared");
+            } else {
+                fs::write(changed, a_lock_naming_a_pnpm_package("wrangler"))
+                    .expect("the other checkout now uses wrangler");
+            }
+        }),
+    );
+    let extra_locks = if lose_explicit_lock {
+        std::slice::from_ref(&extra)
+    } else {
+        &[]
+    };
+    let host = Host::current();
+    let result = retire_with(
+        &without_a_lock(&rig, &host),
+        false,
+        Some(an_install_run_nobody_failed()),
+        extra_locks,
+    )
+    .expect("read the records");
+    let calls = questions_asked(&rig);
+    assert!(
+        calls
+            .iter()
+            .any(|line| return line.starts_with("pnpm remove --global first")),
+        "{calls:?}"
+    );
+    assert!(
+        !calls
+            .iter()
+            .any(|line| return line.starts_with("pnpm remove --global wrangler")),
+        "{calls:?}"
+    );
+    assert_eq!(result.removed.len(), 1, "{result:?}");
+    if lose_explicit_lock {
+        assert_eq!(result.failed.len(), 1, "{result:?}");
+        let (name, line) = &result.failed[0];
+        assert_eq!(name, "npm:wrangler");
+        assert!(
+            line.contains("--lockfile") && line.contains("another-worktree"),
+            "{line}"
+        );
+        assert!(!line.contains("no manager install was removed"), "{line}");
+    } else {
+        assert!(result.failed.is_empty(), "{result:?}");
+        assert!(
+            result
+                .left
+                .iter()
+                .any(|line| return line.contains("still names it")
+                    && line.contains("another-worktree")),
+            "{result:?}"
+        );
+    }
+    let kept = installs_on_disk(&rig);
+    assert_eq!(kept.len(), 1);
+    assert!(kept.contains_key("npm:wrangler"));
+}
+
+/// Give the other checkout a new lock while pnpm answers its first listing.
+/// A second call to the manager must not be needed to decide a new lock's claim.
+fn check_the_lock_change_during_a_listing(the_lock_it_writes: String) {
+    let rig: Rig = Rig::new();
+    rig.install_binary("pnpm", "pnpm");
+    let entry: Entry = an_entry(
+        &rig,
+        "npm:wrangler",
+        Route::Pnpm,
+        Manager::Pnpm,
+        "wrangler",
+        "1.2.3",
+        &["wrangler"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    let other_worktree: PathBuf =
+        with_another_worktree(&rig, &a_lock_naming_a_pnpm_package("something-else"));
+    let the_other_lock: PathBuf = other_worktree.join("chromapm.lock.json");
+
+    let the_file_it_writes: PathBuf = the_other_lock.clone();
+    rig.runner.on(
+        "pnpm list --global",
+        Box::new(move |_request| {
+            fs::write(&the_file_it_writes, &the_lock_it_writes)
+                .expect("the other worktree's lock is written again");
+        }),
+    );
+    rig.runner.answer(
+        "pnpm list --global",
+        &a_pnpm_listing("wrangler", "1.2.3"),
+        0,
+    );
+    rig.runner.answer_after(
+        "pnpm remove",
+        "pnpm list --global",
+        "[{\"dependencies\": {}}]",
+        0,
+    );
+    let host: Host = Host::current();
+    let retirement = retire_with(
+        &without_a_lock(&rig, &host),
+        false,
+        Some(an_install_run_nobody_failed()),
+        &[],
+    )
+    .expect("a plan");
+    assert!(
+        questions_asked(&rig)
+            .iter()
+            .any(|line| return line.starts_with("pnpm list --global")),
+        "the plan asked the manager, which is the window this control writes in: {:?}",
+        rig.runner.lines()
+    );
+    assert!(retirement.failed.is_empty(), "{retirement:?}");
+    assert!(retirement.removed.is_empty(), "{retirement:?}");
+    assert!(
+        !questions_asked(&rig)
+            .iter()
+            .any(|line| return line.starts_with("pnpm remove --global")),
+        "the removal the first read planned does not run: {:?}",
+        rig.runner.lines()
+    );
+    assert!(
+        retirement.left.iter().any(|line| {
+            return line.contains(&the_other_lock.display().to_string())
+                && line.contains("wrangler");
+        }),
+        "the line identifies the package and the lock that kept it: {:?}",
+        retirement.left
+    );
+    assert_eq!(
+        installs_on_disk(&rig).get("npm:wrangler"),
+        Some(&entry),
+        "the record keeps the install, so a later run still knows this tool made it"
+    );
+}
+
+#[test]
+fn a_lock_reclaiming_a_package_during_the_listing_keeps_the_install_and_record() {
+    check_the_lock_change_during_a_listing(a_lock_naming_a_pnpm_package("wrangler"));
+}
+
+#[test]
+fn a_lock_damaged_during_the_listing_keeps_the_install_and_record() {
+    check_the_lock_change_during_a_listing("{".to_string());
+}

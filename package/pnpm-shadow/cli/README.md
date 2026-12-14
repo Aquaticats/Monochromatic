@@ -521,20 +521,19 @@ $ echo $?
 0
 ```
 
-Four states no fixture holds open are read by unit tests beside the sentences
-(`src/refused_start_tests.rs`),
-each named there as a stand-in for its state:
+The search normally skips another shadow on `PATH`.
+On Linux the start check can still find one when a file stays open after its name disappears.
+The test in `tests/what_a_refused_start_says.rs` keeps a copy open and links `pnpm` to its descriptor in `/proc`.
+The search cannot resolve the original name.
+The start check opens the link,
+recognizes the program and refuses to run it.
+Both `pnpm run task` and `pnpm --version` print the same three lines and return 126.
 
-- a program that went between the search and the check,
-  which a fixture cannot hold open for the instant it takes;
-- a program that is,
-  or leads to,
-  a shadow,
-  which the search passes over before a start is tried,
-  so only a swap between the search and the check reaches it;
-- a file the check may not open even by path alone,
-  which needs a folder that denies the search;
-- an answer this crate has no arm for,
+Unit tests in `src/refused_start_tests.rs` also cover three states that the command tests do not reproduce.
+
+- A program disappears between the search and the start check.
+- A folder on the way to the program denies access to both opens.
+- The system reports an error without a specific repair,
   such as a descriptor shortage or an input/output error.
 
 ## The list of folders the search reads

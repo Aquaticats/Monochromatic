@@ -450,16 +450,9 @@ pub fn plan_the_retirement(
         return Ok(plan);
     }
     for one in judged {
-        if let Some(lock) = named.naming(&one.entry) {
+        if let Some(reason) = why_a_lock_keeps(&named, &one.entry, one.own) {
             plan.keep(&one.entry, one.slot);
-            plan.left.push(the_lock_names_it_sentence(&one.entry, lock));
-            plan.kept_by_a_lock += 1;
-            continue;
-        }
-        if !one.own && named.declares_the_row(&one.entry.id).is_some() {
-            plan.keep(&one.entry, one.slot);
-            plan.left
-                .push(the_lock_declares_the_row_sentence(&one.entry));
+            plan.left.push(reason);
             plan.kept_by_a_lock += 1;
             continue;
         }
@@ -493,4 +486,54 @@ pub fn plan_the_retirement(
     // return plan;
     // ```
     return Ok(plan);
+}
+
+/// A different checkout can still need the installation or its original row.
+/// Both the first plan and the last check must honor those same claims.
+fn why_a_lock_keeps(
+    named: &NamedInstalls,
+    entry: &Entry,
+    own: bool,
+) -> Option<String> {
+    if let Some(lock) = named.naming(entry) {
+        return Some(the_lock_names_it_sentence(entry, lock));
+    }
+    if !own && named.declares_the_row(&entry.id).is_some() {
+        return Some(the_lock_declares_the_row_sentence(entry));
+    }
+    return None;
+}
+
+/// What:
+/// Discover and read the locks again before a manager removes one installation.
+/// Why:
+/// A second checkout may have appeared or changed its mind while a manager listed packages
+/// or while an earlier uninstall ran. Recheck only an actual removal.
+/// The rustup host tuple stays cached for this invocation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function reasonToKeepBeforeRemoval(ctx: Context, entry: Entry, extraLocks: string[]): string | undefined
+/// ```
+pub(super) fn reason_to_keep_before_removal(
+    ctx: &Context,
+    entry: &Entry,
+    extra_locks: &[PathBuf],
+) -> Result<Option<String>, ToolchainError> {
+    let host = the_host_tuple_it_compares_with(ctx, entry.manager == Manager::Rustup);
+    let locks = known_locks(
+        ctx.scope,
+        ctx.runner,
+        extra_locks,
+        &the_command(ctx.scope.kind, "prune", ""),
+    )?;
+    let named = named_installs(&locks, ctx.host.family, host.tuple.as_deref())?;
+    if !named.unreadable.is_empty() {
+        return Ok(Some(the_unreadable_lock_sentence(entry, &named.unreadable)));
+    }
+    return Ok(why_a_lock_keeps(
+        &named,
+        entry,
+        this_scope(&entry.scope, &ctx.scope.root),
+    ));
 }

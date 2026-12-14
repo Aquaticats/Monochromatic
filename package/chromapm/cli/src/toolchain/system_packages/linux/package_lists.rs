@@ -172,7 +172,13 @@ pub(super) fn alpine(
         .filter(|text| return !text.trim().is_empty())
     {
         let package = value(section, "P:")?;
-        let (version, revision) = value(section, "V:")?.rsplit_once("-r")?;
+        let recorded = value(section, "V:")?;
+        // apk add --virtual records a timestamp without a revision.
+        // Entries with no file list cannot own a command in /usr/bin.
+        if !section.lines().any(|line| return line.starts_with("F:")) {
+            continue;
+        }
+        let (version, revision) = recorded.rsplit_once("-r")?;
         if !versions.contains(version) || revision.parse::<u32>().is_err() || package.is_empty() {
             continue;
         }
