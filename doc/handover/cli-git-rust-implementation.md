@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## Start here for the wrapper and shadows at 2026-12-14T10:37:54+00:00
+## Start here for the wrapper and shadows at 2026-12-14T11:36:00+00:00
 
 The ZFS checkout is live.
 The shadow work is still in progress.
@@ -33,14 +33,47 @@ Use `chromapm.plan.jsonc` and `chromapm.lock.json` for the plan and the lock.
 Existing repository and global files still have their old names at this checkpoint.
 The installed program is still `mpm-shadow` alpha.49.
 
-Trace the remaining uses in the binary,
-installer,
-toolchain plan,
-bootstrap and command aliases.
-Cover repository and global installs and the launchers that already point to the old name.
-Test with no Meta Package Manager available.
-Keep the working prebuilt bootstrap usable through the transition.
+The standalone program landed in `c5ffd8dbac`.
+Only an adjacent launcher record directs it to start another program.
+Through a link named `mpm` it still parses its own commands.
+An executable stand-in confirmed that a refused option never reached Meta Package Manager.
+The public commands include `add`,
+`setup`,
+`store status`,
+`store prune`,
+`cache delete` and `prune`.
+The Cargo package and release tags keep the original series so a new executable can be distributed through the same release workflow.
 Do not release a partial rename.
+
+The file migration reached Cargo in `1919b317c7`,
+Git and the package repair library in `cd2f86b958` and the bootstrap in `abfe48276e`.
+The fixes in `dc1270e5e8` verify declared launchers with stale records and both local lock names through an alias.
+The worker passed 127 Git tests and all 27 repair library tests.
+The bootstrap build,
+15 command suites and type checks passed.
+Restrict program selection to the layout the executable understands before the live switch.
+Still migrate the package manager's own plan and lock,
+the install routes,
+task entry points,
+CI and the account configuration.
+Keep the working prebuilt bootstrap usable throughout.
+Record any service action and preserve both existing lock records and rollback binaries.
+
+The owner asked to use libraries already in the catalog whenever they reduce owned production lines.
+Rule `LCR` landed in `3706f92320`.
+Exclude tests and comments and count the integration code.
+Cargo now uses Jiff for calendar arithmetic and RustCrypto for Git object names.
+The two files and dependency declarations together lost 161 production lines.
+The registry timestamp fixes and comparison with Git on PATH are in `1581441d2e`.
+All 23 focused tests and Clippy passed.
+
+A temporary OVH worker runs the combined checks in namespace `shadows-coverage-1214` on pool `shadows-core-1214`.
+Its ownership evidence is in `~/temp/agent/shadows-after-zfs-20261214T1024Z/cloud`.
+While active,
+verify both UIDs,
+finish the pod and remove the namespace before deleting only that pool.
+The workload deadline stops the pod but leaves the node billable.
+Update the cost record after confirming the cluster has no remaining pool from this run.
 
 The [distro preference](../decision/mpm-toolchain-adoption.md#distro-package-manager-preference-2026-11-17t163103-0500) in [issue 6316](https://github.com/Aquaticats/Monochromatic/issues/6316) is unfinished.
 The proposed rule is to prefer a verified installed distro copy at the locked upstream version on a non-atomic system and fall back to the managed copy otherwise.
@@ -54,7 +87,8 @@ Pi on DeepSeek read all four packages.
 These leads need reproduction before changing the code.
 
 - Check the duplicate program name in pnpm's refusal for a link to a shadow.
-  Keep the identity code in the four packages identical.
+  Keep the identity code in Cargo, pnpm and search identical.
+  The standalone package manager no longer carries it.
 - Measure how many fresh startup folders the shared sweep opens.
   Preserve the checks immediately before clearing an old one.
 - Verify Cargo's fallback for missing lockfiles in grouped reads and whether freshness checks can miss an edit.
