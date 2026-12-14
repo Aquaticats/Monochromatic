@@ -286,3 +286,115 @@ fn a_partly_owned_tool_or_a_damaged_database_cannot_replace_an_install() {
         assert_eq!(machine.linked("uv"), managed, "{shape}");
     }
 }
+
+// Second and third package formats use the same exposure and fallback rules.
+impl Machine {
+    fn other_system() -> Self {
+        let machine = Self::new();
+        fs::remove_file(machine.root.join("usr/bin/pacman")).expect("remove the Arch manager");
+        for name in ["uv", "uvx"] {
+            write_executable(&machine.root.join("usr/bin").join(name));
+        }
+        return machine;
+    }
+
+    fn dpkg(
+        &self,
+        state: &str,
+        version: &str,
+        suffix: &str,
+    ) {
+        write_executable(&self.root.join("usr/bin/dpkg-query"));
+        let db = self.root.join("var/lib/dpkg");
+        fs::create_dir_all(db.join("info")).expect("package lists");
+        fs::create_dir_all(db.join("updates")).expect("transaction directory");
+        fs::write(db.join("status"),format!("Package: uv\nStatus: {state}\nArchitecture: amd64\nVersion: {version}\nDescription: tools\n second line\n\n")).expect("dpkg status");
+        fs::write(
+            db.join("info").join(format!("uv{suffix}.list")),
+            "/.\n/usr\n/usr/bin\n/usr/bin/uv\n/usr/bin/uvx\n",
+        )
+        .expect("files");
+    }
+
+    fn apk(
+        &self,
+        files: &str,
+    ) {
+        write_executable(&self.root.join("sbin/apk"));
+        let db = self.root.join("lib/apk/db");
+        fs::create_dir_all(&db).expect("package database");
+        fs::write(
+            db.join("installed"),
+            format!("P:uv\nV:1.2.3-r2\nA:x86_64\n{files}\n\n"),
+        )
+        .expect("apk database");
+    }
+
+    fn expect_choice(
+        &self,
+        prefer: bool,
+    ) {
+        let managed = self.managed();
+        let out = self.install();
+        assert!(out.failed.is_empty(), "{out:?}");
+        let expected = if prefer {
+            self.root.join("usr/bin/uv")
+        } else {
+            managed
+        };
+        assert_eq!(self.linked("uv"), expected);
+    }
+}
+
+#[test]
+fn a_debian_package_can_use_the_plain_or_architecture_qualified_file_list() {
+    for suffix in ["", ":amd64"] {
+        let machine = Machine::other_system();
+        machine.dpkg("install ok installed", "2:1.2.3-1ubuntu0.2", suffix);
+        machine.expect_choice(true);
+    }
+}
+
+#[test]
+fn partial_dpkg_states_repacked_versions_and_pending_updates_keep_the_managed_install() {
+    for (state, version, busy) in [
+        ("install ok unpacked", "1.2.3-1", false),
+        ("deinstall ok config-files", "1.2.3-1", false),
+        ("install ok installed", "1.2.3+dfsg-1", false),
+        ("install ok installed", "1.2.3-1", true),
+    ] {
+        let machine = Machine::other_system();
+        machine.dpkg(state, version, "");
+        if busy {
+            fs::write(machine.root.join("var/lib/dpkg/updates/0001"), []).expect("pending updates");
+        }
+        machine.expect_choice(false);
+    }
+}
+
+#[test]
+fn alpine_records_keep_file_ownership_inside_the_registered_directory() {
+    let complete = Machine::other_system();
+    complete.apk("F:etc\nR:uv.conf\nF:usr/bin\nR:uv\nR:uvx");
+    complete.expect_choice(true);
+    let partial = Machine::other_system();
+    partial.apk("F:usr/bin\nR:uv\nF:share\nR:uvx");
+    partial.expect_choice(false);
+}
+
+#[test]
+fn the_package_manager_and_published_clients_keep_their_verified_archive_route() {
+    let mut machine = Machine::new();
+    let mut published = machine.rig.tool("uv");
+    published.declaration.id = "chromapm".to_string();
+    published.declaration.bins = vec!["chromapm".to_string()];
+    published.declaration.request.source = "github:Aquaticats/Monochromatic".to_string();
+    published.declaration.options.tag_prefix = Some("monochromatic-chromapm-v".to_string());
+    machine.rig.lock.tools = vec![published];
+    machine.system_package("chromapm", "1.2.3-1", &["chromapm"]);
+    let selected = super::system_packages::for_install_or_list(&Context {
+        runner: &machine,
+        ..machine.rig.context()
+    });
+    assert!(selected.system_tools.is_empty());
+}
