@@ -246,8 +246,11 @@ The install step:
 The check is on every cargo call,
 so it resolves nothing when nothing changed.
 After a pass,
-the step records the size and modification time of the lockfile and of every manifest `cargo metadata` lists as part of the workspace
- (members and path dependencies) in `.cache/cargo-shadow/stamps/`.
+the step saves a SHA-256 digest and file identity for the lock and each workspace manifest
+(members and path dependencies) in `.cache/cargo-shadow/stamps/`.
+An in-place rewrite can retain the same timestamps, inode and size on ZFS.
+Reading the bytes catches that edit without starting Cargo.
+The first run after an upgrade rechecks a stamp that lacks digests.
 That stamp certifies one thing:
 the lockfile satisfies its manifests.
 It says nothing about the policy,
