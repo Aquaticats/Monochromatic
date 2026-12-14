@@ -4449,6 +4449,12 @@ beside `.postinstall-links.json`.
   Each removal is read back with the same listing the install was verified with,
   and each is one line of the report:
   `removed the pnpm package wrangler 1.2.3 (it was installed for the row npm:wrangler, which no row of the lock declares any more)`.
+- Just before each uninstall,
+  `chromapm` checks the current worktrees and reads the known locks again.
+  This includes any extra lock named with `--lockfile`.
+  If another checkout now needs the package,
+  the package and its install record stay in place.
+  A lock that becomes unreadable also stops the removal.
 - A row that still installs the same tool through the same manager has not left,
   whatever version it names now.
   A pnpm or uv row is the package its entry records,

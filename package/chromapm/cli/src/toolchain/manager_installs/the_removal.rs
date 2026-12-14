@@ -51,6 +51,7 @@ use super::the_plan::{
     PlannedRemoval,
     ThisRun,
     plan_the_retirement,
+    reason_to_keep_before_removal,
     the_removal_of,
 };
 /// Imports what this module uses from `super::the_record`.
@@ -271,7 +272,18 @@ pub fn retire_with(
             outcome.removed.push(the_removal_of(one, false));
             continue;
         }
-        match remove_one(ctx, &one.entry) {
+        // A fresh claim keeps the package and the record that identifies its owner.
+        // An explicit lock that breaks during the run still fails the command.
+        let removal = match reason_to_keep_before_removal(ctx, &one.entry, extra_locks) {
+            Ok(Some(reason)) => {
+                outcome.left.push(reason);
+                put_it_back(&mut after, &held, one);
+                continue;
+            }
+            Ok(None) => remove_one(ctx, &one.entry),
+            Err(error) => Err(error),
+        };
+        match removal {
             Ok(()) => outcome.removed.push(the_removal_of(one, true)),
             Err(error) => {
                 // The manager refused, or its own listing still names the install afterwards: the record keeps
