@@ -1,285 +1,137 @@
-# Blocking premature stops in Codex
+# The shared stop reminder in Codex and Claude Code
 
-## What the installed hook does, 2026-12-14T05:30:48-05:00
+## Owner choices, 2026-12-14T05:55:53-05:00
 
-Unapproved design.
-Codex checked the local registrations and ran the existing bundle on synthetic input.
-The request is to bring the blocking hook to Codex.
-The interview precedes changes to code and live settings.
+The owner authorized implementation after the design interview.
+Codex implemented the change and ran the checks in this record.
+The record itself is unapproved.
+Ongoing [Codex maintenance](../../.out-of-scope/codex-harness.md) is outside the request.
 
-The `Stop` command in `.claude/settings.local.json` is `ccsr`,
+- Use one [`ccsr` hook](../../package/claude-code-plugin/stop-reminder/README.md) and one policy.
+  The host-specific readers supply facts to the same detectors,
+  Luna client,
+  decision thresholds and fallback.
+- Install a synchronous `Stop` command in every local Codex project through the user configuration.
+  Keep the asynchronous cost observer and the shell resource hooks.
+- A reported background wait can end if the host cannot verify that work is running.
+  This avoids interrupting real waits.
+  A finished build may go unchecked if nothing resumes the session.
+- Read to the start of the turn in bounded chunks.
+  Recover earlier reminders and progress across long tool results.
+  Release a retry without reliable history.
+  Reset progress on new human input.
+- With a missing key or failed request,
+  require evidence of pending work to force a pass.
+  A completed report with no tasks can finish.
+  So can “I’ll run the tests next” when the fallback has no evidence.
+  The owner chose that tradeoff over an extra phrase detector.
+  Independent wording reminders still apply.
+- Send a system notification for a missing key once per host session.
+  Record successful delivery under a hash of the host and session ID.
+  Retry a failed delivery at the next affected stop.
+  Keep ordinary warnings for failed requests with a configured key.
+- Prefer asynchronous Codex questions.
+  Recognize synchronous questions as well and avoid asking again while a question is open or unanswered.
+
+## Evidence behind the design
+
+The original command in `.claude/settings.local.json` ran the workspace's `ccsr`
 with `MONOCHROMATIC_STOP_AUTO_CONTINUE=on`.
-The [stop reminder](../../package/claude-code-plugin/stop-reminder/README.md) checks wording locally.
-It also checks whether a reply leaves work undone when automatic continuation is enabled.
-The separate cost observer in `~/.codex/hooks.json` runs asynchronously and cannot block completion.
-Keep its declaration and the existing shell limits intact.
+The existing user-level Codex observer ran asynchronously.
+It collected data but could not continue a turn.
+Merely pointing a synchronous hook at the old bundle repeated a hedge reminder,
+tried to read a null path and directed Codex to Claude's question tool.
+The [historical reproduction][history] also covers the prior fallback and lost retry limits.
 
-The built `ccsr` blocked “This probably works.”
-and allowed “I ran the test.
-It passed.”
-with automatic continuation off.
-On a retry it allowed the same hedge with Claude's feedback record,
-but blocked it again with a null transcript and reported Node's `ERR_INVALID_ARG_TYPE` on stderr.
-It told the model to call Claude's `AskUserQuestion` for “Should I continue?”
-With automatic continuation on and Luna off it blocked even the passing report on a retry with a null transcript.
-Direct registration would miss the evidence its loop guards read.
+Codex checked `openai/codex` at `rust-v0.177.4` and exercised the installed host.
+In `codex-rs/hooks/src/events/stop.rs`,
+`StopCommandInput` includes the turn ID and a continuation flag.
+The transcript and final message can be null.
+There is no running-task list.
+The `hook_permission_mode` function in `codex-rs/core/src/hook_runtime.rs` derives the mode from approvals.
+Both a Plan and a default turn supplied `bypassPermissions` in the probe.
 
-## Dependencies under consideration
+A Pi investigation mapped the previous Claude-only assumptions.
+Claude Sonnet 5.5 reviewed the design and the amended fallback.
+The resulting implementation distinguishes unknown job state from a confirmed empty list,
+records the host in verdicts and treats missing keys separately from transport failures.
+A DeepSeek implementation review through Pi raised the old tail helper and preservation of queued notifications.
+Codex removed the obsolete helper and reproduced and fixed the queue case.
+A real tool result or removal still cancels a queued completion.
 
-Reuse the existing Node.js bundle and TypeScript policy with a synchronous Codex command hook.
-The existing build and tests use `mise`,
-Rolldown and the repository test harness.
-No new library or service is needed for local wording checks.
-For example,
-they flag “probably” but can let “I’ll run the tests next” through.
+## Installation checked at 2026-12-14T06:24:55-05:00
 
-The optional Luna check can catch an announced next step and other unfinished work.
-LLM Gateway takes up to the final 16,000 characters of the reply to `openai/gpt-6-luna-decisions`.
-The existing [client](../../package/claude-code-plugin/source/src/handler/stop-reminder/luna-situation.ts)
-uses one request with a five-second deadline.
-The key comes from the hook environment or the project's `mise` environment.
-The existing verdict log includes the last 600 characters locally.
-No provider call was made in the probe.
+Codex first tested the change in a disposable configuration home.
+It then appended a single synchronous handler to `~/.codex/hooks.json`.
+It defaults automatic continuation to `on` while honoring a nonempty environment override,
+and invokes Node.js on the same checked-in bundle as Claude.
+The app server returned the declaration hash via `hooks/list`.
+A version-checked `config/batchWrite` added the corresponding trust entry to `~/.codex/config.toml`.
 
-The Codex source for `rust-v0.177.4` supplies a turn ID and a flag for a prior block,
-with nullable transcript and reply and no list of background tasks
-(`codex-rs/hooks/src/events/stop.rs`,
-`StopCommandInput` construction).
-The permission string reflects approvals,
-so it cannot identify plan mode
-(`codex-rs/core/src/hook_runtime.rs`,
-`hook_permission_mode`).
+A fresh app server reported six enabled and trusted handlers in this repository and an unrelated directory.
+The original five entries retained their hashes.
+After removing the new declaration and trust record from an in-memory comparison,
+the parsed JSON and TOML matched the original files.
+Both files retained mode `0600`.
+The installation is local to this Codex home.
+Other machines need [their own registration][setup].
+A future build of this checkout changes the shared executable.
 
-## One stop policy for both hosts, 2026-12-14T05:35:37-05:00
+## Host checks and limits
 
-The owner asked why the same architecture could not serve both hosts and settle the Luna question.
-It can.
-Withdraw the separate Codex choice of whether to use Luna.
-Use the same `ccsr` command,
-switches,
-wording checks,
-Luna client,
-thresholds,
-fallback and verdict logging.
-The host supplies evidence about the turn and the name of its question tool.
-The policy decides once from that evidence.
-Keep Claude's existing behavior except for the shared corrections recorded in this interview.
+Codex used private homes and loopback model fixtures for the host checks.
+No live conversation was replayed to a provider.
 
-Codex and a read-only Pi investigation identified the Claude-specific feedback and tool records.
-Codex then exercised the installed `codex 0.177.4` app server in disposable homes,
-using a loopback Responses fixture,
-the existing bundle and Luna disabled.
-The fixture trusted only its own test command through `hooks/list` and `config/value/write`.
-It first submitted a closed report and then a separate turn with the same hedge twice followed by the closed report.
-The ordinary,
-plan and ephemeral runs each completed the first turn,
-blocked both copies of the hedge in the next turn and allowed the closing report.
-That reproduces the missed duplicate even with the native Codex history.
+- Codex 0.177.4 completed a clean report,
+  blocked “This probably works.” and accepted the same hedge on retry.
+  The original bundle had blocked both copies.
+  Default,
+  Plan,
+  legacy and ephemeral app-server sessions exercised this sequence.
+  Both saved and ephemeral `codex exec` sessions sent one continuation when the two installed
+  `Stop` declarations ran together in an isolated profile.
+- The app server emitted the assistant message before `hook/completed`.
+  A block resumes the same turn and cannot retract that message.
+  The `task_started` row carries `collaboration_mode_kind`.
+  Paginated histories contain both a structured `HookPrompt` and its XML user-role copy.
+  Legacy history retained the XML form.
+  Neither copy is human input.
+- With the local model catalog Codex delivered `request_user_input_async` as an asynchronous assistant message.
+  The hook did not request the same question again.
+  The test client answered or dismissed a synchronous question both directly and through Code Mode.
+  A successful direct `update_plan` recorded its arguments and a matching `Plan updated` result.
+- Claude Code 2.1.346 against a local Messages fixture accepted the same hedge after one reminder.
+  Its SDK prompt had matching `promptId` and `turnPromptId` with `rowSource` of `local`.
+  Feedback carried `rowSource` of `hook`.
+  A completed answer without a key or task list used one model request.
+- The real `notify-send 0.8.9` ran against the repository's private notification recorder.
+  After a positive control it recorded two notices for three missing-key stops across two sessions.
+  The test checked that the reply was absent from the desktop payload.
+  A failing recorder fixture verified retry after failed delivery.
 
-- A block keeps the turn ID and sets `stop_hook_active` on subsequent stops.
-  Codex delivers the assistant message before the hook runs.
-  The hook can resume the turn but cannot retract that message.
-- The saved history has a structured `HookPrompt` in an `event_msg` of type `item_completed`.
-  Its `fragments` carry text and hook run IDs.
-  The same prompt also occurs as a user-role `response_item`.
-  Count it once using the structured record.
-- The `task_started` event gives `collaboration_mode_kind` for the turn.
-  The plan and default fixtures both sent `permission_mode` of `bypassPermissions`.
-- The ephemeral session sent a null transcript.
-  If a retry lacks reliable history,
-  allow it to finish instead of treating it as a fresh stop.
-  A bounded read that has yet to reach the turn start is still in progress.
+### Live Luna probes
 
-## Installation and waits chosen in the interview, 2026-12-14T05:39:01-05:00
+Only synthetic text was submitted.
+The configured judge released a closed report and a background wait.
+With the installed command in an isolated Codex app server,
+a reply listing an unfixed test and other actionable work scored `leaves_open_work` at 0.88.
+The hook blocked it and the host sent the next request with the continuation.
 
-The owner chose all local Codex projects.
-Append one synchronous `Stop` to `~/.codex/hooks.json` pointing at the same checkout's built `ccsr`,
-enable automatic continuation for that command and trust only the added declaration.
-Leave existing hook declarations,
-ordering and trust entries in place.
-Use the same key lookup in the session's directory.
-This extends the gateway check and local verdict logging to unrelated projects.
+The judge also allowed two announcements.
+For “I will run the unit tests next.” the highest label was `waits_on_user` at 0.37.
+For a longer message announcing tests and repairs the highest label was `announces_own_next_step` at 0.58.
+Neither met the existing 0.60 cutoff or 0.90 combined rule.
+The sample demonstrates that delivery works and classification can miss unfinished work.
+It does not measure a false-negative rate.
+Thresholds were left intact.
 
-The owner chose to let a reported wait end when the hook cannot tell whether anything will wake Codex.
-This avoids pushing on real waits,
-at the risk that a finished job goes unchecked.
-Luna's `waits_on_background_work` label releases when the job state is unknown.
-The existing local wording checks remain independent.
+Without an available judgment there is no wait label.
+A recorded pending task can therefore prompt a pass even when the reply describes a wait.
+A Codex checklist must be visible in the current turn.
+The hook cannot infer one from arbitrary JavaScript or recover an unprinted answer map.
+An ephemeral first stop gets local wording checks only because no transcript establishes its mode.
+Per-read size is bounded.
+Long turns can still require many reads and an individual record may span multiple chunks.
 
-In a disposable project without a key the built command reported `LunaKeyMissingError`,
-logged the fallback and blocked “I ran the test.
-It passed.”
-The owner also requested the existing fallback fix for both hosts.
-With no key,
-no task list and a completed reply,
-do not force a pass.
-The state fallback cannot tell whether a reply is complete from absent task evidence alone.
-Require positive evidence of unfinished tasks to force work in that situation.
-Local wording reminders remain independent.
-
-## Host evidence for questions and progress
-
-The app server called the disposable client's `item/tool/requestUserInput` for both a direct
-`message_user.request_user_input` and a Code Mode `exec` calling `tools.message_user__request_user_input`.
-The direct result carried the answer in `function_call_output`.
-An empty answer map returned through Code Mode appeared as text inside `custom_tool_call_output`.
-The unmodified hook replied to a subsequent question with Claude's tool name in both cases.
-
-Use the available question tool in Codex and allow a plain question if the host offers none.
-Avoid repeating a question already on screen or just closed unanswered.
-Count real tool calls since the last forced continuation,
-ignoring their output as evidence of new work.
-Use only the current turn for retries and bound the size of each read.
-Do not send tool output,
-question replies or hidden reasoning to Luna.
-The integrated design still needs review and owner confirmation.
-
-## Retry problems reproduced in the existing bundle, 2026-12-14T05:40:43-05:00
-
-Codex used synthetic Claude records and the committed bundle with Luna explicitly off.
-These observations concern the hook's own bookkeeping.
-No count of affected production sessions is available.
-
-- With the continuation limit set to one and one forced block in this turn,
-  the next stop passed with a short tool result.
-  A tool result as long as the 4,000,000-byte read window displaced that block,
-  and the next stop blocked again.
-  The same change also repeated an already delivered “probably” reminder.
-  Releasing a retry whose turn boundary is missing protects the limit but can miss a fresh issue.
-  Reading farther back can recover the missing feedback at the cost of more I/O.
-- A new human turn with an announced next step blocked on its own.
-  Prepending an older forced continuation answered in prose caused that new stop to pass.
-  Adding a tool call in the new turn brought the block back.
-  The progress scan sees the old block across the human boundary.
-  Resetting it on new input prevents this suppression while retaining the no-progress release within a turn.
-
-## Retry decisions and proposed checks, 2026-12-14T05:42:35-05:00
-
-The owner chose to read back to the turn boundary in bounded chunks on both hosts.
-Recover earlier reminders and the count even when a tool result displaced them.
-Release a retry if the history is unavailable.
-On a fresh human request,
-reset progress even after a previous forced pass made no tool call.
-The no-progress release still applies within the same turn.
-
-One shared reader can walk newer records first and stop at the boundary,
-keeping the existing window for separate session-level task replay.
-Each host supplies the facts about its own records.
-Keep the same decision function,
-the same numeric cutoffs and the same opt-in settings.
-With no key and no visible task list,
-no independent wording trigger means no forced pass.
-That includes announcements a local state check cannot classify.
-Known pending work can still force a pass.
-Preserve the explicit state-only opt-in and the existing warning on an unavailable Luna check.
-
-Checks proposed for the existing bundle and the installed host include a fresh turn,
-a duplicate reminder,
-a different reminder during a retry,
-a long tool result,
-missing transcripts,
-a new human request after an idle continuation,
-plan mode,
-pending questions,
-unknown waits and a missing key with and without pending tasks.
-Verify that only the new synchronous registration is added and that a separate working directory loads it.
-
-## Changes after the independent design review, 2026-12-14T05:48:32-05:00
-
-Claude Sonnet 5.5 read the design diff,
-the existing handler and supporting source and the Codex stop dispatcher.
-It reviewed the supplied evidence without running the probes.
-Codex checked the following findings against the code and the disposable runs.
-
-- Use the host's event shape to tell Codex from Claude.
-  Represent an unreported job state separately from Claude's known empty list.
-  Mark the host and the evidence state in the verdict log.
-  A claim of a background wait can end a Codex turn without independent evidence of a running job.
-- Read to a matching Codex `task_started` or Claude user boundary.
-  Count a structured hook prompt once and never treat its user-role copy as a new human message.
-  A fresh human message resets progress.
-  Do not impose another total byte cutoff on a long turn.
-  Release a retry on missing or unrecognized history and record the reason.
-  With no Codex transcript to distinguish plan mode,
-  retain first-stop wording checks and avoid forcing work from an unknown mode.
-- The event provides no tool catalog.
-  Name Codex's request tool conditionally in feedback and permit a plain question when unavailable.
-  An open or unanswered question must also be removed from the split verdict calculation.
-  Check a direct call and Code Mode separately.
-- Rebuild and commit the shared bundle before installing.
-  A future build in this checkout will change both hosts.
-  Verify discovery,
-  exact trust and behavior through a disposable host.
-  Document disabling this registration in `/hooks` without changing the other entries.
-
-The missing-key decision rules out the existing unconditional push for a closed report with no tasks.
-The same evidence also accompanies an announcement with no local wording trigger.
-Local phrase matching could catch a literal announcement but misses paraphrases and can block quotations or plans.
-Using only recorded work avoids that guess but may let a next step go unperformed.
-Missing-key fallback currently emits a warning on every affected stop as well as a log entry.
-Keeping only the log avoids repeated notices at the cost of immediate visibility.
-A transport failure with a configured key is a separate case.
-The tests in `luna-handler.unit.test.ts` exercise a failed request and an intentional `MONOCHROMATIC_STOP_LUNA=off`
-as state-only continuation paths.
-
-## Fallback answers and system notifications, 2026-12-14T05:52:15-05:00
-
-The owner chose task evidence when the key is missing and when a configured request fails.
-Without an open task even “I’ll run the tests next” can pass if no wording reminder fires.
-Do not add a phrase detector.
-Treat a successful Codex `update_plan` call as task evidence when visible,
-using its last checklist in the turn.
-A tool name printed in text does not count.
-Keep the existing intentional state-only mode separate from an unavailable verdict.
-
-The owner requested system notifications for missing keys.
-The host has `notify-send 0.8.9` and a notification service exposing `Notify`.
-The repository already uses this command in the [Pi extension](../../package/pi-plugin/agent-settled-notification/README.md).
-Its measured delivery behavior and [Plasma duplicate reports](../troubleshooting/plasma-excess-notification-generation.md)
-matter when deciding how often to warn.
-Use separate command arguments,
-a bounded attempt and no message text or credentials in the notification.
-The local verdict log remains a record even when desktop delivery fails.
-The owner chose one system notification per session for a missing key.
-Store a successful receipt under a hash of the host and session ID,
-with no reply text or credential.
-Keep that receipt separate from continuation counts and the verdict log.
-Retry on the next affected stop if delivery failed.
-A configured gateway request that fails still produces its ordinary warning.
-For both failure paths,
-only a known unfinished task can justify another pass.
-An intentionally disabled Luna check retains the separate state-only behavior.
-
-In a local Messages fixture Claude Code 2.1.346 passed the same hedge on retry.
-Its SDK prompt had a matching `promptId` and `turnPromptId` with `rowSource` of `local`.
-Its feedback had `rowSource` of `hook` and no `turnPromptId`.
-In a separate Codex legacy history fixture only the XML-wrapped user-role hook prompt was present.
-Handle that representation as well as the structured one in paginated history,
-counting a single reminder only once.
-
-## Proposed installation
-
-Use `MONOCHROMATIC_STOP_AUTO_CONTINUE=on` for one user-level Codex `Stop` command,
-running Node.js on the same
-[`ccsr` bundle](../../package/claude-code-plugin/stop-reminder/bundle/node/index.mjs)
-that the local Claude installation uses.
-Keep the observer asynchronous and verify both entries independently.
-The installation adds one declaration and its matching trust entry.
-The existing switches and `/hooks` control remain available.
-No new package dependency is proposed.
-
-## Implementation authorized, 2026-12-14T05:55:53-05:00
-
-The owner directed implementation within the agreed scope.
-Codex normally asks asynchronously and can also ask synchronously.
-Prefer `request_user_input_async` in Codex feedback,
-with `request_user_input` when appropriate.
-The offline app-server test delivered the asynchronous question as an `agentMessage` with `questions`.
-Implementation and verification remain open.
-
-- [ ] Share the stop decision across both hosts
-- [ ] Recover retry history and reset progress on human input
-- [ ] Require pending tasks after a missing key or outage
-- [ ] Notify once per session about missing keys
-- [ ] Verify the built hook with both hosts
-- [ ] Install and check the user-level Codex hook
+[history]: ../troubleshooting/stop-reminder-decisions-with-incomplete-turn-history.md
+[setup]: ../../package/claude-code-plugin/stop-reminder/README.md#setup
