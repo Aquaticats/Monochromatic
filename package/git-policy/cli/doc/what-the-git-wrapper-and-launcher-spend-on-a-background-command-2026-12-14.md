@@ -131,3 +131,24 @@ The following measurements used one OVH `c3-64` with Git 2.47.3 and a fixture of
 
 The smaller file did not improve measured startup or policy throughput.
 No size-oriented compiler options changed.
+
+## The published executables at 2026-12-14T00:48:52+00:00
+
+Codex repeated the workstation comparison after installing
+[Git alpha.100](https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.100)
+and [mpm alpha.49](https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-mpm-shadow-v0.2.7-alpha.49).
+The release builds and the measurement builds differ in version and build environment.
+
+- The shipped x86-64 GNU Git binaries weighed 35,285,488 bytes for alpha.99 and 35,278,288 bytes for alpha.100.
+  The corresponding mpm releases weighed 6,099,464 and 6,122,792 bytes.
+- With `GIT_OPTIONAL_LOCKS=0` and `status --short --untracked-files=no`,
+  the median for the two Git executables went from 157.677 to 29.031 ms.
+  All 20 pairs favoured alpha.100.
+  Its duplicate measured 29.531 ms.
+  Using the new repository and global launchers took 29.179 and 32.748 ms respectively.
+- With `rev-parse --is-inside-work-tree`,
+  the median went from 10.034 to 9.035 ms.
+  The new version finished first in 58 of 60 pairs.
+  Its duplicate measured 8.876 ms and the new repository launcher took 9.640 ms.
+
+Both commands produced identical output across all the programs in each comparison.

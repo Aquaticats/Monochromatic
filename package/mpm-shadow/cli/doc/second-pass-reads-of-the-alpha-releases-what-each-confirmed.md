@@ -20,7 +20,7 @@ on fixtures with real kills.
 
 ## Launcher startup at 2026-12-14T00:30:03+00:00
 
-The planned first release is `0.2.7-alpha.49`.
+First shipped in [`0.2.7-alpha.49`](https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-mpm-shadow-v0.2.7-alpha.49).
 Codex checked the candidate with a source review by Pi on DeepSeek.
 The results await owner review.
 
@@ -40,6 +40,18 @@ The results await owner review.
 
 The [launcher measurements](../../../git-policy/cli/doc/what-the-git-wrapper-and-launcher-spend-on-a-background-command-2026-12-14.md#what-the-launcher-adds)
 cover the repository and machine locks.
+
+### Published launcher verification at 2026-12-14T00:48:52+00:00
+
+Codex verified the four Linux archive checksums,
+GitHub digests and workflow attestations against `f35ee8fd28`.
+The musl programs had neither an interpreter nor shared library dependencies.
+Both x86-64 programs reported `0.2.7-alpha.49` on the workstation.
+The GNU executable had SHA-256 `13292df71ece6dd0d3c4fe3e783d21881d7e33ba219644eac301ea8773593df2`.
+It matched the stable global command,
+the eight repository launchers and the global Git launcher.
+The machine lock has no mpm-shadow row.
+Its exposed command resolves through the repository store's `current/mpm-shadow`.
 
 ## The alpha.14 pass: what held as claimed
 
