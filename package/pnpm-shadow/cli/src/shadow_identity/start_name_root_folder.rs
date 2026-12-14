@@ -1,6 +1,7 @@
 //! What:
 //! The root folder a start's own folder is made in:
-//! the candidates tried in order, the check that makes such a folder this account's own,
+//! the candidates tried in order,
+//! the check that makes such a folder this account's own,
 //! and the folder a test states instead of the machine's own.
 //! Why:
 //! The folder a start's folder is made in must be one only this account may write in,

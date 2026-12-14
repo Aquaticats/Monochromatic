@@ -858,7 +858,8 @@ fn a_folder_left_by_a_replaced_start_is_removed_and_a_running_ones_is_left_alone
 /// A sweep that opened every name it meets opens one of these too,
 /// so this many makes the count a sweep really has wrong unmistakable beside the count a sweep that reads the age first
 /// has;
-/// it is also small enough that staging them costs a test nothing, and no timing is taken.
+/// it is also small enough that staging them costs a test nothing,
+/// and no timing is taken.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -875,7 +876,8 @@ const START_FOLDERS_TOO_YOUNG_TO_REMOVE: u32 = 200;
 /// A folder younger than `ABANDONED_AFTER` is one this start will not remove,
 /// so nothing is gained by opening it,
 /// and every start pays for the folders left in the last minute.
-/// The count of opens is what a test can hold here: a timing would say nothing on a machine other agents load.
+/// The count of opens is what a test can hold here:
+/// a timing would say nothing on a machine other agents load.
 /// Taking the age check in front of the open out of `sweep_abandoned` turns this red with one open per young folder.
 ///
 /// In TS you'd write (pseudocode):

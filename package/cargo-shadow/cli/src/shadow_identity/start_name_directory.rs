@@ -137,13 +137,20 @@ const ABANDONED_REMOVED_PER_START: u32 = 4;
 // export const START_FOLDER_PREFIX_FOR_TESTS = START_FOLDER_PREFIX;   // test build only
 // export const ABANDONED_AFTER_FOR_TESTS = ABANDONED_AFTER;           // test build only
 // ```
+/// What:
+/// `pub const START_FOLDER_PREFIX_FOR_TESTS: &str` is the beginning of each start's folder name,
+/// which is what a test spells when it stages such a folder by hand.
+/// Why:
+/// A test has to spell the prefix the sweep looks for,
+/// and reading it from here means a test cannot drift away from the one value the code uses.
 #[cfg(test)]
 pub const START_FOLDER_PREFIX_FOR_TESTS: &str = START_FOLDER_PREFIX;
 
 /// What:
 /// `pub const ABANDONED_AFTER_FOR_TESTS: Duration` is the age at which a start's folder counts as abandoned.
 /// Why:
-/// A test ages a folder it wants removed, and one it wants left alone is made now,
+/// A test ages a folder it wants removed,
+/// and one it wants left alone is made now,
 /// so the threshold the sweep compares with is the one value that decides both.
 #[cfg(test)]
 pub const ABANDONED_AFTER_FOR_TESTS: Duration = ABANDONED_AFTER;
@@ -328,10 +335,11 @@ thread_local! {
 /// What:
 /// `pub fn opened_start_folders_for_test() -> u32` is how many start folders the sweeps of this thread have opened.
 /// Why:
-/// The sweep leaves a young folder alone, and whether it opened that folder is the one thing a test can read that a
-/// slow host cannot move;
+/// The sweep leaves a young folder alone,
+/// and whether it opened that folder is the one thing a test can read that a slow host cannot move;
 /// a count of opens therefore answers what a timing could only guess at.
-/// It is compiled for tests only, so no shipped start reads it.
+/// It is compiled for tests only,
+/// so no shipped start reads it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -353,9 +361,10 @@ pub fn opened_start_folders_for_test() -> u32 {
 /// What:
 /// `pub fn forget_opened_start_folders_for_test()` sets that count back to none.
 /// Why:
-/// Other tests of this thread may have run a start before this one, and a test that counted those opens would fail on
-/// work another test did.
-/// It is compiled for tests only, so no shipped start reads it.
+/// Other tests of this thread may have run a start before this one,
+/// and a test that counted those opens would fail on work another test did.
+/// It is compiled for tests only,
+/// so no shipped start reads it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -413,8 +422,11 @@ fn make_start_folder(root: &Path) -> Option<PathBuf> {
 /// The record read is the name's own rather than the record of what it leads to,
 /// so a link is judged by when the link was made and a folder by when the folder was last written inside.
 /// Gotcha:
-/// A reading that cannot be taken, and one that is in the future, is no answer at all rather than a young age;
-/// the caller decides what that means, and the sweep leaves such a name alone.
+/// A reading that cannot be taken,
+/// and one that is in the future,
+/// is no answer at all rather than a young age;
+/// the caller decides what that means,
+/// and the sweep leaves such a name alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -453,12 +465,16 @@ fn age_of_name(path: &Path) -> Option<Duration> {
 /// What:
 /// `fn age_of_reading(modified: SystemTime) -> Option<Duration>` is how long ago a clock reading was.
 /// Why:
-/// The sweep takes two readings of one folder, the name's own and the opened folder's,
+/// The sweep takes two readings of one folder,
+/// the name's own and the opened folder's,
 /// and one rule for turning a reading into an age is what keeps the two comparisons with `ABANDONED_AFTER` the same.
 /// Gotcha:
-/// `SystemTime::now().duration_since(modified)` is the system's subtraction of two clock readings, and it answers an
-/// error, not a wrapped age, when `modified` is after the clock: a folder's time can stand in the future after a
-/// wall-clock correction, and the sweep must not read that as an age past the threshold.
+/// `SystemTime::now().duration_since(modified)` is the system's subtraction of two clock readings,
+/// and it answers an error,
+/// not a wrapped age,
+/// when `modified` is after the clock:
+/// a folder's time can stand in the future after a wall-clock correction,
+/// and the sweep must not read that as an age past the threshold.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
