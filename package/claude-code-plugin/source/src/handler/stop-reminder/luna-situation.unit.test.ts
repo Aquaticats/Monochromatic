@@ -8,7 +8,6 @@ import {
 import {
   askLunaSituation,
   LUNA_ENDPOINT,
-  LUNA_MODEL,
   LunaKeyMissingError,
   LunaRequestError,
   LunaResponseError,
@@ -48,7 +47,7 @@ const CLOSED = {
  */
 function responseBody(overrides: Readonly<Record<string, unknown>> = {},): string {
   return JSON.stringify({
-    model: LUNA_MODEL,
+    model: 'typesafe/jev-1.14.0',
     answers: [
       {
         type: 'choice',
@@ -205,7 +204,7 @@ await describe({
             const body = sentBody(situationRequestBody('hello',),);
             const [question,] = body.questions;
 
-            expect(body.model,).toBe(LUNA_MODEL,);
+            expect(body.model,).toBe('typesafe/jev',);
             expect(body.input,).toBe('hello',);
             expect(body.questions,).toHaveLength(1,);
             expect(question?.type,).toBe('choice',);
@@ -214,14 +213,28 @@ await describe({
           },
         },),
         it({
+          name: 'distinguishes the author from quoted examples while keeping the whole reply as data',
+          fn: async () => {
+            const sample = 'The status says “I’ll check the logs.” I verified its wording. I will open the preview next.';
+            const body = sentBody(situationRequestBody(sample,),);
+            const [question,] = body.questions;
+
+            expect(body.input,).toBe(sample,);
+            expect(question?.instructions,).toContain('Identify the speaker',);
+            expect(question?.instructions,).toContain('quotation',);
+            expect(question?.instructions,).toContain('surrounding report',);
+            expect(question?.instructions,).not.toContain(sample,);
+          },
+        },),
+        it({
           name: 'separates a step that waits on a running agent from one that does not',
           fn: async () => {
             const choices = sentBody(situationRequestBody('x',),).questions[0]?.choices ?? [];
             const criterionOf = (value: string,) => choices.find((choice,) => choice.value === value)?.description ?? '';
 
-            expect(criterionOf('announces_own_next_step',),).toContain('does not depend on any running agent',);
-            expect(criterionOf('leaves_open_work',),).toContain('could act on now without anyone else',);
-            expect(criterionOf('waits_on_background_work',),).toContain('only after they report',);
+            expect(criterionOf('announces_own_next_step',),).toContain('without a prerequisite',);
+            expect(criterionOf('leaves_open_work',),).toContain('actionable',);
+            expect(criterionOf('waits_on_background_work',),).toContain('only after the result arrives',);
           },
         },),
         it({
@@ -340,6 +353,8 @@ await describe({
         },),
         ...([
           ['a body that is not JSON', 'not json',],
+          ['the previous stop judge', responseBody({ model: 'openai/gpt-6-luna-decisions', },),],
+          ['an unqualified Jev alias in place of the serving model', responseBody({ model: 'typesafe/jev', },),],
           ['a different serving model', responseBody({ model: 'openai/other', },),],
           ['no answers', responseBody({ answers: [], },),],
           ['two answers', responseBody({ answers: [{}, {},], },),],

@@ -872,7 +872,8 @@ await describe({
             },);
 
             const [record,] = await records(h.logPath,);
-            expect(record?.outcome,).toBe('luna',);
+            expect(record?.outcome,).toBe('jev',);
+            expect(record?.model,).toBe('typesafe/jev-1.14.0',);
             expect(record?.situation,).toBe('waits_on_user',);
             expect(record?.action,).toBe('block',);
             expect(record?.depth,).toBe(0,);
