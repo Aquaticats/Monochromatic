@@ -30,7 +30,11 @@ use std::process::{
 use std::time::Duration;
 
 use crate::shadow_identity::StartName;
+use crate::shadow_identity::start_name_directory::ABANDONED_AFTER_FOR_TESTS;
 use crate::shadow_identity::start_name_directory::RootChoice;
+use crate::shadow_identity::start_name_directory::START_FOLDER_PREFIX_FOR_TESTS;
+use crate::shadow_identity::start_name_directory::forget_opened_start_folders_for_test;
+use crate::shadow_identity::start_name_directory::opened_start_folders_for_test;
 use crate::shadow_identity::start_name_directory::use_root_for_test;
 use crate::shadow_identity::{
     ARRIVAL_EXIT_CODE,
@@ -848,6 +852,114 @@ fn a_folder_left_by_a_replaced_start_is_removed_and_a_running_ones_is_left_alone
 }
 
 /// What:
+/// `const START_FOLDERS_TOO_YOUNG_TO_REMOVE: u32 = 200` is how many folders of a start that is running right now the
+/// control below stages beside the one folder it removes.
+/// Why:
+/// A sweep that opened every name it meets opens one of these too,
+/// so this many makes the count a sweep really has wrong unmistakable beside the count a sweep that reads the age first
+/// has;
+/// it is also small enough that staging them costs a test nothing,
+/// and no timing is taken.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const START_FOLDERS_TOO_YOUNG_TO_REMOVE = 200;
+/// ```
+const START_FOLDERS_TOO_YOUNG_TO_REMOVE: u32 = 200;
+
+/// What:
+/// `the_sweep_opens_only_the_folder_it_removes()` stages the folders of many starts that are running right now beside one
+/// folder a replaced start left behind,
+/// runs one start,
+/// and counts the folders the sweep opened.
+/// Why:
+/// A folder younger than `ABANDONED_AFTER` is one this start will not remove,
+/// so nothing is gained by opening it,
+/// and every start pays for the folders left in the last minute.
+/// The count of opens is what a test can hold here:
+/// a timing would say nothing on a machine other agents load.
+/// Taking the age check in front of the open out of `sweep_abandoned` turns this red with one open per young folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the sweep opens only the folder it removes', () => {
+///   const roots = mkdirWithMode('start-names', 0o700)
+///   for (let index = 0; index < START_FOLDERS_TOO_YOUNG_TO_REMOVE; index++) mkdir(join(roots, `start-${index}-0`))
+///   const abandoned = agedStartFolder(roots, `start-${START_FOLDERS_TOO_YOUNG_TO_REMOVE}-0`)
+///   forgetOpenedStartFoldersForTest()
+///   startNameMake('rg', checked)                        // the sweep runs inside this call
+///   expect(openedStartFoldersForTest()).toBe(1)
+///   expect(exists(abandoned)).toBe(false)
+/// })
+/// ```
+#[test]
+fn the_sweep_opens_only_the_folder_it_removes() {
+    let folder: tempfile::TempDir = scratch();
+    let roots: PathBuf = folder.path().join("start-names");
+    // What: the folder the starts name themselves in, with the mode the code makes it with.
+    // Why: a folder another account may write in is refused as a root before the sweep is reached at all.
+    use std::os::unix::fs::DirBuilderExt;
+    fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&roots)
+        .expect("make the folder the starts name themselves in");
+    // What: `for index in 0..START_FOLDERS_TOO_YOUNG_TO_REMOVE` makes each of the folders a start that is running right
+    //       now would hold, named the way `make_start_folder` names one.
+    // Why: these are the folders the sweep has nothing to do with, so the count of opens is what they are staged for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let index = 0; index < START_FOLDERS_TOO_YOUNG_TO_REMOVE; index++) mkdir(join(roots, `start-${index}-0`))
+    // ```
+    for index in 0..START_FOLDERS_TOO_YOUNG_TO_REMOVE {
+        let running: PathBuf = roots.join(format!("{START_FOLDER_PREFIX_FOR_TESTS}{index}-0"));
+        fs::create_dir(&running).expect("make the folder of a start that is running right now");
+    }
+    // What: `abandoned` is the folder a start that replaced its process left: made by hand, holding the link it would
+    //       hold, and older than the age the sweep acts on.
+    // Why: a sweep that removed nothing at all would otherwise pass this control.
+    let abandoned: PathBuf = roots.join(format!(
+        "{START_FOLDER_PREFIX_FOR_TESTS}{START_FOLDERS_TOO_YOUNG_TO_REMOVE}-0"
+    ));
+    fs::create_dir(&abandoned).expect("make the folder a replaced start left behind");
+    fs::write(abandoned.join("rg"), b"").expect("write a file where the link would be");
+    // What: `old_enough` is twice the age the sweep acts on.
+    // Why: the folder has to be past the threshold by a margin, so the clock's own granularity cannot read it as one a
+    //      start is still using.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const oldEnough = ABANDONED_AFTER_FOR_TESTS * 2
+    // ```
+    let old_enough: Duration = ABANDONED_AFTER_FOR_TESTS + ABANDONED_AFTER_FOR_TESTS;
+    let long_ago: std::time::SystemTime = std::time::SystemTime::now() - old_enough;
+    fs::File::open(&abandoned)
+        .expect("open the folder a replaced start left behind")
+        .set_times(fs::FileTimes::new().set_modified(long_ago))
+        .expect("age the folder a replaced start left behind");
+    use_root_for_test(Some(RootChoice::Use(roots.clone())));
+    let checked: fs::File =
+        fs::File::open("/usr/bin/true").expect("open a program to point the link at");
+    forget_opened_start_folders_for_test();
+    // What: the start itself, which sweeps the folders of the root before it makes its own.
+    // Why: the sweep has no entry point of its own, so a start is how a test reaches it.
+    let made: StartName = StartName::make(OsStr::new("rg"), &checked).expect("name a start");
+    let opened: u32 = opened_start_folders_for_test();
+    drop(made);
+    use_root_for_test(None);
+
+    assert!(
+        !abandoned.exists(),
+        "the sweep left the folder a replaced start left behind: {}",
+        abandoned.display()
+    );
+    assert_eq!(
+        opened, 1,
+        "the sweep opened {opened} start folders, and the one it removes is the one it has any use for: the {START_FOLDERS_TOO_YOUNG_TO_REMOVE} folders of starts that are running right now are younger than the age it acts on"
+    );
+}
+
+/// What:
 /// `fn the_sweep_leaves_a_name_that_is_a_link_alone()` is the control for the sweep and a symbolic link:
 /// a name in the start folder that is a link,
 /// leading to a folder of this account which holds a plain file,
@@ -913,6 +1025,33 @@ fn the_sweep_leaves_a_name_that_is_a_link_alone() {
     let linked: PathBuf = roots.join("start-7777-0");
     std::os::unix::fs::symlink(&leads_to, &linked)
         .expect("make the link named like a start folder");
+    // What: `seconds` is `long_ago` as the whole seconds since 1970, and `Command::new("/usr/bin/touch")` is the system
+    //       program that sets a name's time, with `--no-dereference` so it sets the link's own rather than the folder's.
+    // Why: the sweep reads a name's own time before it opens anything, and a link made now is younger than the age the
+    //      sweep acts on, so a link left young would never be opened and this control would hold nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seconds = Math.floor(longAgo / 1000)
+    // const aged = run('/usr/bin/touch', '--date', `@${seconds}`, '--no-dereference', linked).ok
+    // ```
+    let seconds: u64 = long_ago
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("a clock reading after 1970")
+        .as_secs();
+    let aged_link: bool = Command::new("/usr/bin/touch")
+        .arg("--date")
+        .arg(format!("@{seconds}"))
+        .arg("--no-dereference")
+        .arg(&linked)
+        .status()
+        .expect("start the program that sets a time")
+        .success();
+    assert!(
+        aged_link,
+        "the link named like a start folder was not aged: {}",
+        linked.display()
+    );
     // What: the positive control: a real folder a replaced start left behind, holding the link it would hold,
     // and as old as the sweep's threshold is past.
     // Why: a sweep that removed nothing at all would otherwise pass this test.
@@ -1080,7 +1219,7 @@ fn the_sweep_leaves_a_name_that_is_a_named_pipe_alone() {
     let pipe: PathBuf = roots.join("start-444-0");
     // What: `Command::new("/usr/bin/mkfifo")` runs the system program that makes a named pipe.
     // Why: this crate has no call that makes one, because neither the C library nor `rustix` is a dependency of all
-    // four shadow crates that carry this file.
+    // three shadow crates that carry this file.
     let made: bool = Command::new("/usr/bin/mkfifo")
         .arg(&pipe)
         .status()
@@ -1610,6 +1749,66 @@ fn a_file_that_cannot_be_opened_either_way_is_named_by_the_caller_and_not_by_the
         words.matches(spelled.as_str()).count(),
         0,
         "the refusal names the program itself, and every caller prints that path in front of these words: {words}"
+    );
+}
+
+/// What:
+/// `a_shadow_refusal_names_the_program_once()` reads the sentence the check answers for a program that is or leads to a
+/// shadow,
+/// and asks that the sentence carries no path of its own.
+/// Why:
+/// The sentence stands in the first part of the refused start a shadow prints,
+/// and the program's path is the printing shadow's to put in front of it,
+/// so a path inside the sentence says the same file twice wherever a caller names the program itself
+/// (issue 6764).
+/// The running test program is the fixture because it carries the identity,
+/// so this control reads the words the check really builds rather than a stand-in written here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a shadow refusal names the program once', () => {
+///   const refusal = vet(currentExe(), 'grep')
+///   assert.equal(occurrences(refusal.sentence, currentExe()), 0)
+///   assert.equal(refusal.sentence.includes('is or leads to'), true)
+/// })
+/// ```
+#[test]
+fn a_shadow_refusal_names_the_program_once() {
+    let program: PathBuf = test_program();
+    // What: `vet(&program, OsStr::new("grep"))` opens the program and checks it while open; `.err()` takes the refusal
+    //       out of the `Result`, which is present because this program is a shadow.
+    // Why: the sentence this control is about exists only in the refusal the check answers, never in a text written here.
+    let refusal: VetRefusal = vet(&program, OsStr::new("grep"))
+        .err()
+        .expect("the test program is refused as a shadow");
+    // What: `match &refusal` takes the refusal apart by its shape, `panic!(...)` in the other arm says the fixture is not
+    //       a shadow.
+    // Why: only the shadow's arm carries a sentence, and the system's words are another control's.
+    let sentence: &String = match &refusal {
+        VetRefusal::LeadsToShadow {
+            sentence,
+        } => sentence,
+        VetRefusal::NotOpened {
+            error,
+        } => panic!(
+            "the test program is there and readable, so it is not a program the system refused: {error}"
+        ),
+    };
+    // What: `program.display().to_string()` is this fixture's path as the printing shadow spells it.
+    // Why: the count below is of that very text, which is the text a caller puts in front of the sentence.
+    let spelled: String = program.display().to_string();
+    // What: `.matches(spelled.as_str()).count()` counts this fixture's path in the sentence, which has to be none.
+    // Why: a sentence that named it would make the whole line name the program twice (issue 6764).
+    assert_eq!(
+        sentence.matches(spelled.as_str()).count(),
+        0,
+        "the sentence about a shadow names the program itself, and the shadow that prints it names the program too: {sentence}"
+    );
+    // What: `sentence.contains("is or leads to")` asks that the sentence still says what the check found.
+    // Why: a sentence emptied of its words would satisfy the count above and tell a person nothing.
+    assert!(
+        sentence.contains("is or leads to") && sentence.contains("a shadow"),
+        "the sentence says that the program is or leads to a shadow: {sentence}"
     );
 }
 
@@ -2452,7 +2651,7 @@ fn resolved_against(
 /// So this control reads the same file the compiler reads and holds every include of it inside `src`.
 /// Why `src` rather than the `include` list itself:
 /// the list holds five kinds of path,
-/// and `src` is the one place every one of the four shadow crates' copies carries,
+/// and `src` is the one place every one of the three shadow crates' copies carries,
 /// so the rule is readable here without a test parsing a `Cargo.toml`.
 /// What it cannot see:
 /// an argument built by a call rather than written as one quoted path,
@@ -2481,7 +2680,7 @@ fn every_include_in_this_file_names_a_file_inside_the_src_folder_the_crate_ships
     // ```
     let this_file: &str = include_str!("shadow_identity_tests.rs");
     // What: `env!("CARGO_MANIFEST_DIR")` is the folder of the crate being built, read while the program compiles; it
-    // is `package/<crate>/cli` in every one of the four crates.
+    // is `package/<crate>/cli` in every one of the three crates.
     // Why: This file's own folder is `src` in that crate, which is the folder every argument below is resolved from.
     //
     // In TS you'd write (pseudocode):

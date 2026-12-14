@@ -17,6 +17,9 @@
 //! and the name the kernel sets is the link's name.
 //! The link's name is the name the caller used,
 //! so a process list shows the word the person typed.
+//! The root folder a start's folder is made in,
+//! and the check that makes it this account's own,
+//! are in `start_name_root_folder.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -64,9 +67,26 @@ use std::time::{
 /// which is what the link points at.
 use std::os::fd::AsRawFd;
 
-/// The name of the folder every start's own folder is made in,
-/// with the account's number appended so two accounts on one machine never share it.
-const ROOT_FOLDER_PREFIX: &str = "monochromatic-shadow-start-names-";
+/// Imports the root folder a start's own folder is made in,
+/// which this file asks for before it makes one.
+use super::start_name_root_folder::root_folder;
+
+/// Re-exports the folder a test states for the names of its starts,
+/// and the call that states it.
+/// Why they leave this file:
+/// the choice is made in `start_name_root_folder.rs`,
+/// and every test that starts a compiled program states a folder,
+/// so the two keep the name the tests already import.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { RootChoice, useRootForTest } from './start-name-root-folder'
+/// ```
+#[cfg(test)]
+pub use super::start_name_root_folder::{
+    RootChoice,
+    use_root_for_test,
+};
 
 /// The beginning of each start's own folder name,
 /// which is how the sweep tells a folder of this module from anything else beside it.
@@ -103,8 +123,37 @@ const ABANDONED_AFTER: Duration = Duration::from_secs(60);
 /// Every start makes one folder and removes up to this many,
 /// so the number of folders left behind falls by one per start while any are left;
 /// a start whose sweep finds more than this removes some now and the rest on later starts,
-/// which is why the sweep's own cost is bounded and measured (see `README.md`).
+/// which is why the cost of one start is at most one reading of each name in the root
+/// plus this many cleared folders.
 const ABANDONED_REMOVED_PER_START: u32 = 4;
+
+// What:     `#[cfg(test)]` compiles the two items below into a test build only, and `pub` is what lets the shared unit
+//           tests read them.
+// Why:      A test stages these folders by hand and has to spell the prefix the sweep looks for and an age the sweep
+//           acts on; reading them from here means a test cannot drift away from the one value the code uses.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export const START_FOLDER_PREFIX_FOR_TESTS = START_FOLDER_PREFIX;   // test build only
+// export const ABANDONED_AFTER_FOR_TESTS = ABANDONED_AFTER;           // test build only
+// ```
+/// What:
+/// `pub const START_FOLDER_PREFIX_FOR_TESTS: &str` is the beginning of each start's folder name,
+/// which is what a test spells when it stages such a folder by hand.
+/// Why:
+/// A test has to spell the prefix the sweep looks for,
+/// and reading it from here means a test cannot drift away from the one value the code uses.
+#[cfg(test)]
+pub const START_FOLDER_PREFIX_FOR_TESTS: &str = START_FOLDER_PREFIX;
+
+/// What:
+/// `pub const ABANDONED_AFTER_FOR_TESTS: Duration` is the age at which a start's folder counts as abandoned.
+/// Why:
+/// A test ages a folder it wants removed,
+/// and one it wants left alone is made now,
+/// so the threshold the sweep compares with is the one value that decides both.
+#[cfg(test)]
+pub const ABANDONED_AFTER_FOR_TESTS: Duration = ABANDONED_AFTER;
 
 /// What:
 /// `pub struct StartName` is one start's own folder and the link inside it,
@@ -267,267 +316,70 @@ fn is_one_file_name(name: &OsStr) -> bool {
     return !bytes.contains(&b'/') && !bytes.contains(&b'\0');
 }
 
+// What:     `thread_local!` declares storage each thread has its own copy of, and `Cell<u32>` is a number the tests both
+//           read and write without borrowing the storage.
+// Why:      The tests of this crate run as threads of one process, so one test's count of opens must not reach another
+//           test's; the siblings `RefCell<u32>` and `AtomicU32` would either borrow the value or share it across
+//           threads, and neither is what a count per test wants.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const openedStartFolders = { value: 0 };  // per test, not per process
+// ```
+#[cfg(test)]
+thread_local! {
+    /// How many start folders the sweeps of this thread have opened.
+    static OPENED_START_FOLDERS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
 /// What:
-/// `enum RootChoice` is what a test says about the folder a start's name is made in:
-/// use this very folder,
-/// or behave as a machine on which no folder can be used.
+/// `pub fn opened_start_folders_for_test() -> u32` is how many start folders the sweeps of this thread have opened.
 /// Why:
-/// The two behaviours a person can meet are the named start and the unnamed one,
-/// and a test cannot take a machine's own folders away from it.
+/// The sweep leaves a young folder alone,
+/// and whether it opened that folder is the one thing a test can read that a slow host cannot move;
+/// a count of opens therefore answers what a timing could only guess at.
 /// It is compiled for tests only,
 /// so no shipped start reads it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RootChoice = { kind: 'use'; folder: string } | { kind: 'unavailable' };
+/// export function openedStartFoldersForTest(): number { return openedStartFolders.value; }
 /// ```
 #[cfg(test)]
-#[derive(Clone)]
-pub enum RootChoice {
-    /// Make the start's folder in this one.
-    Use(
-        /// The folder the test hands the start.
-        PathBuf,
-    ),
-    /// Answer as a machine that gives no folder.
-    Unavailable,
-}
-
-// What:     `thread_local!` declares storage each thread has its own copy of.
-// Why:      The tests of this crate run as threads of one process,
-//           so one test's choice of folder must not reach another test's start.
-//           A macro call takes a plain comment, because a doc comment on it documents nothing.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const rootChoice: { value?: RootChoice } = { value: undefined }; // per test, not per process
-// ```
-#[cfg(test)]
-thread_local! {
-    /// The choice a test made,
-    /// or nothing for the machine's own folders.
-    static ROOT_CHOICE: std::cell::RefCell<Option<RootChoice>> = const { std::cell::RefCell::new(None) };
-}
-
-/// What:
-/// `pub fn use_root_for_test(choice: Option<RootChoice>)` sets this thread's choice of folder.
-/// Why:
-/// A test needs a folder of its own,
-/// and a test of the unnamed start needs a machine that gives none.
-/// `None` takes the choice away again,
-/// so a thread states no folder until a test states one;
-/// a start that reads the folders a test stated none of is the account's own folders,
-/// and `root_folder` refuses it (issue 6873).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function useRootForTest(choice?: RootChoice): void
-/// ```
-#[cfg(test)]
-pub fn use_root_for_test(choice: Option<RootChoice>) {
-    ROOT_CHOICE.with(|slot| {
-        *slot.borrow_mut() = choice;
-    });
-}
-
-/// What:
-/// `fn chosen_root() -> Option<Option<PathBuf>>` is what the tests said,
-/// or nothing when they said nothing.
-/// Why:
-/// The three answers are "use this folder",
-/// "give none" and "as the machine is",
-/// and the last one must be told apart from the second.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function chosenRoot(): RootChoice | undefined
-/// ```
-#[cfg(test)]
-fn chosen_root() -> Option<RootChoice> {
-    return ROOT_CHOICE.with(|slot| return slot.borrow().clone());
-}
-
-/// What:
-/// `const UNSTATED_ROOT_CHOICE` is the sentence the guard fails a test with,
-/// saying what the test did,
-/// which folders a start falls back on,
-/// and the two calls that say what the test meant.
-/// Why:
-/// The test runner names the failing test,
-/// so this line has to say why it failed and what to write instead,
-/// and a reader of a red run then needs nothing else.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const UNSTATED_ROOT_CHOICE = 'a test of this crate started a program without stating the folder ...'
-/// ```
-#[cfg(test)]
-const UNSTATED_ROOT_CHOICE: &str = "a test of this crate started a program without stating the folder its name is made in, and the folders a start falls back on are the account's own (`$XDG_RUNTIME_DIR`, `$TMPDIR`, `$HOME/.cache`: issue 6873): state a folder of the test's own (`use_root_for_test(Some(RootChoice::Use(folder)))`) or a machine that gives none (`Some(RootChoice::Unavailable)`)";
-
-/// What:
-/// `fn refuse_unless_stated()` is the guard,
-/// and it panics when no test of this thread stated a folder for the start's name.
-/// Why:
-/// `root_folder` calls it before it reads any of `$XDG_RUNTIME_DIR`,
-/// `$TMPDIR` and `$HOME`,
-/// and in a test process those name the account's own folders,
-/// so a test that stated none would read and write the person's own directories (issue 6873).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const refuseUnlessStated = (): void => { if (cell.get() === undefined) crash(UNSTATED_ROOT_CHOICE) }
-/// ```
-#[cfg(test)]
-fn refuse_unless_stated() {
-    // What: `stated` is whether this thread's test stated a folder at all; `assert!` prints the guard's sentence
-    // when it did not.
-    // Why: the refusal has to be the one thing a test that reaches the account's own folders meets, and it names
-    //  the two calls that state a folder instead.
+pub fn opened_start_folders_for_test() -> u32 {
+    // What: `count.get()` copies the number out of this thread's storage, so the test reads it and the storage stays
+    //       whole for the next call.
+    // Why: a count handed back by reference would need a borrow that outlives this call.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const stated = cell.get() !== undefined;
-    // if (!stated) crash(UNSTATED_ROOT_CHOICE);
+    // return openedStartFolders.value;
     // ```
-    let stated: bool = ROOT_CHOICE.with(|slot| return slot.borrow().is_some());
-    assert!(stated, "{}", UNSTATED_ROOT_CHOICE);
+    return OPENED_START_FOLDERS.with(|count| return count.get());
 }
 
 /// What:
-/// `fn root_folder() -> Option<(PathBuf, u32)>` is the folder every start's folder is made in,
-/// made when it is not there yet,
-/// together with the number of the account it was checked for.
+/// `pub fn forget_opened_start_folders_for_test()` sets that count back to none.
 /// Why:
-/// The link must live where this account may write and where an execution is allowed;
-/// the first candidate that answers is used,
-/// and `None` says this machine gave none,
-/// which is a start through the descriptor and the older process name.
-/// The account's number travels with the folder so the sweep that follows compares each folder it meets with the same
-/// number the root was checked for.
+/// Other tests of this thread may have run a start before this one,
+/// and a test that counted those opens would fail on work another test did.
+/// It is compiled for tests only,
+/// so no shipped start reads it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function rootFolder(): [string, number] | undefined { let account: number; try { account = statSync('/proc/self').uid } catch { return undefined } for (const candidate of candidates()) { const folder = prepare(candidate, account); if (folder) return [folder, account] } }
+/// export function forgetOpenedStartFoldersForTest(): void { openedStartFolders.value = 0; }
 /// ```
-fn root_folder() -> Option<(PathBuf, u32)> {
-    // What: the account's own number, read from `/proc/self`, whose record belongs to this process's effective user.
-    // Why: a folder is only this account's own when its owner is that number, so it is read once here and handed to
-    // every check below; a number that cannot be read leaves this start no folder to claim.
-    let account: u32 = match fs::metadata("/proc/self") {
-        Ok(metadata) => metadata.uid(),
-        Err(_) => {
-            return None;
-        }
-    };
-    // What: the guard comes first in a test build, and then a test's own choice, whose `return` leaves this
-    // function with that answer.
-    // Why: the machine's own folders are read below, and they are the account's, so a test that stated no folder
-    // must not reach them (issue 6873).
-    #[cfg(test)]
-    {
-        refuse_unless_stated();
-        if let Some(choice) = chosen_root() {
-            let answered: Option<PathBuf> = match choice {
-                RootChoice::Use(folder) => usable_root(&folder, account),
-                RootChoice::Unavailable => None,
-            };
-            // What: `answered.map(|found| return (found, account))` turns the folder a test chose into the folder and
-            // the account's number, and keeps `None` as `None`.
-            // Why: the caller needs both, and a test that chose a folder still names it for the account it runs as.
-            return answered.map(|found| return (found, account));
-        }
-    }
-    // What: the candidates in the order they are tried: the runtime folder of this login session (a small
-    // in-memory file system the session clears on logout), the temporary folder, the account's cache folder,
-    // and the system temporary folder.
-    let mut candidates: Vec<PathBuf> = Vec::new();
-    if let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR") {
-        candidates.push(PathBuf::from(runtime));
-    }
-    if let Some(temporary) = std::env::var_os("TMPDIR") {
-        candidates.push(PathBuf::from(temporary));
-    }
-    if let Some(home) = std::env::var_os("HOME") {
-        candidates.push(PathBuf::from(home).join(".cache"));
-    }
-    candidates.push(PathBuf::from("/tmp"));
-    // What: the folder's own name carries the account's number, so two accounts never share one folder.
-    // Why: the name and the owner check say the same thing, and a name without the number would put both
-    // accounts' starts in one folder.
-    let name: String = format!("{ROOT_FOLDER_PREFIX}{account}");
-    for candidate in candidates {
-        if let Some(folder) = prepare_root(&candidate, &name, account) {
-            return Some((folder, account));
-        }
-    }
-    return None;
-}
-
-/// What:
-/// `fn prepare_root(parent: &Path, name: &str, account: u32) -> Option<PathBuf>` makes `<parent>/<name>` when it is
-/// not there,
-/// and hands it back when it is a folder of the account numbered `account` that nothing else may write in.
-/// Why:
-/// A folder another account could write would let that account put a link there first,
-/// so a folder that is not this account's own is skipped rather than trusted.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function prepareRoot(parent: string, name: string, account: number): string | undefined { try { mkdirSync(join(parent, name), { mode: 0o700 }) } catch (error) { if (error.code !== 'EEXIST') return undefined } const stats = lstatSync(folder); if (!stats.isDirectory() || (stats.mode & 0o077) !== 0 || stats.uid !== account) return undefined; return folder }
-/// ```
-fn prepare_root(
-    parent: &Path,
-    name: &str,
-    account: u32,
-) -> Option<PathBuf> {
-    return usable_root(&parent.join(name), account);
-}
-
-/// What:
-/// `fn usable_root(folder: &Path, account: u32) -> Option<PathBuf>` makes the folder when it is not there,
-/// and hands it back when it is a folder the account numbered `account` owns
-/// and that nothing else may write in.
-/// Why:
-/// The name of each start's folder may not be reachable by another account,
-/// so the folder it is made in is checked rather than trusted,
-/// and a folder that fails the check is passed over.
-/// Gotcha:
-/// Creating a folder that already exists answers "it exists" whatever its owner and mode are,
-/// so this check is the only thing that tells an existing folder of this account's own
-/// from one of another's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function usableRoot(folder: string, account: number): string | undefined { try { mkdirSync(folder, { mode: 0o700 }) } catch (error) { if (error.code !== 'EEXIST') return undefined } const stats = lstatSync(folder); if (!stats.isDirectory() || (stats.mode & 0o077) !== 0 || stats.uid !== account) return undefined; return folder }
-/// ```
-fn usable_root(
-    folder: &Path,
-    account: u32,
-) -> Option<PathBuf> {
-    let made: std::io::Result<()> = fs::DirBuilder::new().mode(0o700).create(folder);
-    if let Err(error) = made
-        && error.kind() != std::io::ErrorKind::AlreadyExists
-    {
-        // What: a parent that cannot hold the folder (read only, missing, or a file) is skipped; the next
-        // candidate is tried.
-        return None;
-    }
-    // What: `symlink_metadata` answers for the name itself, so a symbolic link standing where the folder
-    // should be is seen as a link and not followed.
-    let metadata: fs::Metadata = match fs::symlink_metadata(folder) {
-        Ok(found) => found,
-        Err(_) => {
-            return None;
-        }
-    };
-    if !metadata.is_dir() || metadata.mode() & 0o077 != 0 || metadata.uid() != account {
-        // What: a folder another account may write in, a link, or a folder another account owns, is not this
-        // account's own.
-        // Why: an account that may write inside another account's folder (an account running with root's
-        // rights) could have its start folder and the link in it replaced by that folder's owner.
-        return None;
-    }
-    return Some(folder.to_path_buf());
+#[cfg(test)]
+pub fn forget_opened_start_folders_for_test() {
+    // What: `count.set(0)` writes the number this thread's storage holds, and holds nothing else.
+    // Why: the caller then counts from this start alone, whatever this thread did before it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // openedStartFolders.value = 0;
+    // ```
+    OPENED_START_FOLDERS.with(|count| count.set(0));
 }
 
 /// What:
@@ -561,6 +413,86 @@ fn make_start_folder(root: &Path) -> Option<PathBuf> {
 }
 
 /// What:
+/// `fn age_of_name(path: &Path) -> Option<Duration>` is how long ago the name's own record was last written,
+/// read without opening the name.
+/// Why:
+/// The sweep acts only on a folder older than `ABANDONED_AFTER`,
+/// so an answer read from the name itself tells it what it needs to know before any folder is opened,
+/// and a name it will leave alone costs one reading of that name and nothing else.
+/// The record read is the name's own rather than the record of what it leads to,
+/// so a link is judged by when the link was made and a folder by when the folder was last written inside.
+/// Gotcha:
+/// A reading that cannot be taken,
+/// and one that is in the future,
+/// is no answer at all rather than a young age;
+/// the caller decides what that means,
+/// and the sweep leaves such a name alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ageOfName(path: string): number | undefined { try { const named = lstatSync(path); return ageOfReading(named.mtimeMs) } catch { return undefined } }
+/// ```
+fn age_of_name(path: &Path) -> Option<Duration> {
+    // What: `symlink_metadata` answers for the name itself, so the link that stands where a folder belongs has its own
+    //       reading and is not followed.
+    // Why: following it would judge a moment by the age of a folder this module never made.
+    let named: fs::Metadata = match fs::symlink_metadata(path) {
+        Ok(found) => found,
+        Err(_) => {
+            return None;
+        }
+    };
+    // What: `named.modified()` is when the record of this name was last written, and nothing when the system does not
+    //       keep that time.
+    // Why: it is the one reading an unopened name can give.
+    let modified: SystemTime = match named.modified() {
+        Ok(found) => found,
+        Err(_) => {
+            return None;
+        }
+    };
+    // What: `age_of_reading(modified)` turns that clock reading into how long ago it was, or into `None` when it is in
+    //       the future.
+    // Why: both readings the sweep takes are compared with one threshold, so both are turned into an age the same way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return ageOfReading(modified);
+    // ```
+    return age_of_reading(modified);
+}
+
+/// What:
+/// `fn age_of_reading(modified: SystemTime) -> Option<Duration>` is how long ago a clock reading was.
+/// Why:
+/// The sweep takes two readings of one folder,
+/// the name's own and the opened folder's,
+/// and one rule for turning a reading into an age is what keeps the two comparisons with `ABANDONED_AFTER` the same.
+/// Gotcha:
+/// `SystemTime::now().duration_since(modified)` is the system's subtraction of two clock readings,
+/// and it answers an error,
+/// not a wrapped age,
+/// when `modified` is after the clock:
+/// a folder's time can stand in the future after a wall-clock correction,
+/// and the sweep must not read that as an age past the threshold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ageOfReading(modified: number): number | undefined { const age = Date.now() - modified; return age < 0 ? undefined : age }
+/// ```
+fn age_of_reading(modified: SystemTime) -> Option<Duration> {
+    // What: `.ok()` turns the answer into `Some(age)` for a reading in the past and `None` for one in the future, and the
+    //       call without `;` is this function's tail expression, so it is what the caller gets.
+    // Why: the caller treats no answer as a name to leave alone, which is what a reading in the future means.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return age < 0 ? undefined : age;
+    // ```
+    return SystemTime::now().duration_since(modified).ok();
+}
+
+/// What:
 /// `fn sweep_abandoned(root: &Path, account: u32)` removes up to `ABANDONED_REMOVED_PER_START` folders of the account
 /// numbered `account` that starts never returned to remove.
 /// Why:
@@ -575,10 +507,13 @@ fn make_start_folder(root: &Path) -> Option<PathBuf> {
 /// and nothing inside the folder it leads to is removed.
 /// A name that is not a folder is never opened,
 /// so a named pipe named like a start folder cannot make the sweep wait.
+/// The age of a name is read before it is opened,
+/// so a folder this start will not remove costs one reading of its name and is left unopened,
+/// and the reading is taken again from the folder that was opened before anything inside it is removed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sweepAbandoned(root: string, account: number): void { let removed = 0; for (const entry of readdirSync(root)) { if (removed >= LIMIT) break; if (!entry.startsWith(PREFIX)) continue; if (age(join(root, entry)) < ABANDONED_AFTER) continue; const folder = openFolderOf(join(root, entry), account); if (folder === undefined) continue; clearFolder(folder); removed++ } }
+/// function sweepAbandoned(root: string, account: number): void { let removed = 0; for (const entry of readdirSync(root)) { if (removed >= LIMIT) break; if (!entry.startsWith(PREFIX)) continue; const path = join(root, entry); const namedAge = ageOfName(path); if (namedAge === undefined || namedAge < ABANDONED_AFTER) continue; const folder = openFolderOf(path, account); if (folder === undefined) continue; if (!oldEnough(folder.metadata())) continue; clearFolder(path); removed++ } }
 /// ```
 fn sweep_abandoned(
     root: &Path,
@@ -599,11 +534,35 @@ fn sweep_abandoned(
         if !name.as_bytes().starts_with(START_FOLDER_PREFIX.as_bytes()) {
             continue;
         }
+        // What: `path` is the entry the loop is about, built once so the reading below and the removal after it name the
+        //       same entry.
+        // Why: the sweep reads a name, then opens it, then removes it, and all three have to be of one entry.
+        let path: PathBuf = entry.path();
+        // What: `named_age` is how long ago the entry's own record was written, read without opening anything.
+        // Why: a folder younger than `ABANDONED_AFTER` belongs to a start that is running right now, so this start will
+        //      not remove it, and opening it would cost this start four more calls for nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const namedAge = ageOfName(path);
+        // ```
+        let named_age: Option<Duration> = age_of_name(&path);
+        // What: `too_young` is whether that age is short of the threshold, which a missing age and a reading in the
+        //       future also count as.
+        // Why: a folder whose clock reading is unreadable, or in the future, may belong to a start that is running right
+        //      now, so it is left alone.
+        let too_young: bool = match named_age {
+            Some(age) => age < ABANDONED_AFTER,
+            None => true,
+        };
+        if too_young {
+            continue;
+        }
         // What: the folder itself, open, or nothing when it is not a folder this account owns.
         // Why: the record this check answers from is the one of the folder that was opened, so another account's
         // folder is left whole, and a name that is not a folder is never opened, so a named pipe there cannot make
         // this sweep wait for a writer.
-        let folder: fs::File = match open_start_folder(&entry.path(), account) {
+        let folder: fs::File = match open_start_folder(&path, account) {
             Some(found) => found,
             None => {
                 continue;
@@ -615,9 +574,11 @@ fn sweep_abandoned(
                 continue;
             }
         };
-        let age: Duration = match metadata.modified().ok().and_then(|modified| {
-            return SystemTime::now().duration_since(modified).ok();
-        }) {
+        // What: `age` is how long ago the folder that was opened was last written inside, and the `and_then(age_of_reading)`
+        //       turns that reading into an age or into nothing.
+        // Why: the name's own reading was taken before the open, so a folder put under this name in between is judged by
+        //      its own age here, and a young folder is never cleared on an old name's reading.
+        let age: Duration = match metadata.modified().ok().and_then(age_of_reading) {
             Some(found) => found,
             None => {
                 // What: a folder whose clock reading is unreadable, or in the future, is left alone; it may
@@ -628,7 +589,7 @@ fn sweep_abandoned(
         if age < ABANDONED_AFTER {
             continue;
         }
-        clear_folder(&entry.path());
+        clear_folder(&path);
         removed += 1;
     }
 }
@@ -661,8 +622,11 @@ fn sweep_abandoned(
 /// What the first record cannot cover is a folder replaced by a named pipe between the two reads:
 /// that open waits,
 /// and the comparison after it is never reached.
+/// The sweep calls this only for a name whose own record is readable and older than `ABANDONED_AFTER`,
+/// which is exactly the set of folders it is about to clear,
+/// so the window is narrower than the age of a folder that a start is still using.
 /// The three flags that would close that window are `O_NONBLOCK` and `O_DIRECTORY` and `O_NOFOLLOW`,
-/// and they belong to a crate four of these shadows do not share,
+/// and they belong to a crate three of these shadows do not share,
 /// so this file carries the check that needs none.
 ///
 /// In TS you'd write (pseudocode):
@@ -673,6 +637,17 @@ fn open_start_folder(
     folder: &Path,
     account: u32,
 ) -> Option<fs::File> {
+    // What: `#[cfg(test)]` keeps this line out of a shipped start, and the call adds one to this thread's count of the
+    //       folders its sweeps opened.
+    // Why: the count is how a test reads that a folder the sweep will not remove was never opened, which no timing on a
+    //      loaded machine can say as exactly.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // openedStartFolders.value += 1;   // test build only
+    // ```
+    #[cfg(test)]
+    OPENED_START_FOLDERS.with(|count| count.set(count.get() + 1));
     // What: `named_before_open` is the entry's own record, read before anything is opened.
     // Why: it decides what the entry is, and an entry that is not a folder is never opened, so a named pipe there
     // cannot make this call wait for a writer.

@@ -603,14 +603,12 @@ A marker whose starter text held each of the three printed one line as well,
 where before this the newline made it print two and the override reordered the rest of it.
 
 The same text,
-the same check and the same marker are in the other three shadows
-(`package/cargo-shadow/cli`,
-`package/mpm-shadow/cli`,
-`package/pnpm-shadow/cli`),
+the same check and the same marker are in the other two shadows
+(`package/cargo-shadow/cli` and `package/pnpm-shadow/cli`),
 as byte-identical copies of `src/shadow_identity.rs`,
 `src/shadow_identity_tests.rs`,
 `tests/shadow_identity_copies.rs` and every part under `src/shadow_identity/`:
-the four crates share no dependency,
+the three crates share no dependency,
 and `tests/shadow_identity_copies.rs`,
 itself one of the copies,
 fails when they differ.
@@ -619,7 +617,7 @@ and compares the folder with the same folder in each other crate,
 so a part added to one crate alone,
 a part renamed there,
 and a part whose bytes differ each fail,
-and a change to any of the four crates' copies fails all four suites.
+and a change to any of the three crates' copies fails all three suites.
 
 ### `egrep` and `fgrep` are scripts that run `grep`
 

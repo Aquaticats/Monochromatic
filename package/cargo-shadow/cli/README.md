@@ -122,7 +122,7 @@ The lanes,
 the kernels and the cost are measured in `package/search-shadow/cli/doc/start-names/` and explained in
 `doc/troubleshooting/a-process-is-named-after-the-last-segment-of-the-path-its-start-was-given.md`;
 the code is `src/shadow_identity/start_name_directory.rs`,
-one of the nine files this crate carries byte for byte with the other three shadows.
+one of the nine files this crate carries byte for byte with the other two shadows.
 
 ## What the shadow does before cargo
 
@@ -799,7 +799,6 @@ whatever the path or the version of the candidate
 "We should never invoke ourselves recursively.
 That's bad design.").
 Every shadow program (`cargo-shadow`,
-`mpm-shadow`,
 `pnpm-shadow` and `search-shadow`) carries the same identity text in the ELF section `.monochromatic_shadow_identity`
 (`src/shadow_identity.rs` and its parts under `src/shadow_identity/`,
 byte-identical copies in each crate,
@@ -809,7 +808,7 @@ and the same folder in each other crate,
 so a part added to one crate alone,
 a part renamed there,
 and a part whose bytes differ each fail,
-and a change to any crate's copy fails all four suites).
+and a change to any crate's copy fails all three suites).
 The lookup skips a candidate that carries it,
 or a launcher whose record leads to one,
 without starting it,
@@ -905,7 +904,7 @@ and what a chain a person meant to run does about it
 
 The vetting of the chosen program (`vet` in `src/shadow_identity/vetted_program.rs`)
 is the one check every shadow crate of this repository makes,
-and its four copies are held byte for byte equal (`tests/shadow_identity_copies.rs`).
+and its three copies are held byte for byte equal (`tests/shadow_identity_copies.rs`).
 It refuses a program that is a shadow while the file is open,
 and the shim's own start goes through that open file:
 a link named after the tool in a folder of that start,
@@ -1136,9 +1135,8 @@ in that order:
 
 This page says what `cargo-shadow` prints,
 and nothing of what another shadow of this repository prints.
-Each of the other three says its own parts in its own README:
-`package/pnpm-shadow/cli/README.md`,
-`package/search-shadow/cli/README.md` and `package/mpm-shadow/cli/README.md`.
+Each of the other two says its own parts in its own README:
+`package/pnpm-shadow/cli/README.md` and `package/search-shadow/cli/README.md`.
 A sentence about a sibling's output has no check behind it in this crate,
 so none is kept here.
 Where the kernel's words cannot say which file is missing,

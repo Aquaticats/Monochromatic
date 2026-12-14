@@ -153,9 +153,11 @@ and the next start removes a folder older than a minute,
 so the number of folders left behind falls by one per start while any are left.
 Since 2026-12-06 (`686c3e7891`) the sweep leaves alone a name in that folder that is a symbolic link,
 and removes nothing in the folder it leads to.
-Both crates that walk this path
-(`package/search-shadow/cli` and `package/cargo-shadow/cli`,
-and the same file in `mpm-shadow` and `pnpm-shadow`) hold the code as `src/shadow_identity/start_name_directory.rs`.
+The three crates that walk this path
+(`package/cargo-shadow/cli`,
+`package/pnpm-shadow/cli` and `package/search-shadow/cli`)
+hold the code as `src/shadow_identity/start_name_directory.rs`,
+and the root folder a start's folder is made in as `src/shadow_identity/start_name_root_folder.rs`.
 
 The measured cost,
 on `7.3.6-3-cachyos`:

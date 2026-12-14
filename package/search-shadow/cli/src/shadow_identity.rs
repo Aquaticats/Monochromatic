@@ -37,12 +37,11 @@
 //! whoever the marker was written for,
 //! which is what ends a ring a program the starter ran makes by running this shadow as a child of its own.
 //!
-//! This module is one of four byte-identical copies,
+//! This module is one of three byte-identical copies,
 //! one per shadow crate (`cargo-shadow`,
-//! `mpm-shadow`,
 //! `pnpm-shadow`,
 //! `search-shadow`),
-//! because the four crates share no dependency and a crates.io footprint that stays small is the owner's decision
+//! because the three crates share no dependency and a crates.io footprint that stays small is the owner's decision
 //! (`doc/planning/one-release-each-batch-2026-11.md`,
 //! "What the owner decided").
 //! Each crate's own `tests/shadow_identity_copies.rs` fails when the copies differ,
@@ -80,6 +79,9 @@ mod launcher_chain;
 /// The path one start is given,
 /// whose last segment is the tool's own name.
 pub(crate) mod start_name_directory;
+/// The root folder a start's own folder is made in,
+/// and the check that makes it this account's own.
+pub(crate) mod start_name_root_folder;
 /// The program chosen as the real tool,
 /// opened and checked before it starts.
 mod vetted_program;
