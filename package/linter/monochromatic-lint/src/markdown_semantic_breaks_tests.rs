@@ -642,6 +642,24 @@ fn aligning_prose_cannot_introduce_footnotes_or_table_delimiters() {
     }
 }
 
+/// A separator wide enough to hide a block must not expose it when the new line moves to the margin.
+#[test]
+fn new_prose_wraps_cannot_expose_footnotes_or_table_delimiters() {
+    // Check the first wrap separately from a legitimate break after the definition-like colon.
+    for source in [
+        "A trailing line,    [^foot]: test.\n",
+        "Alpha | Beta,    --- | ---\n",
+        "Alpha | Beta,    :---|---:\n",
+    ] {
+        let result: FixedSource = fix_loop(source);
+        assert!(!result.source.contains(",\n"), "{:?}", result.source);
+        assert_eq!(placements(&result.source), placements(source), "{source:?}");
+        assert_eq!(result.stop, FixStop::Unchanged);
+    }
+    // A reference without a definition colon can start a new line.
+    assert_eq!(fixed("Ordinary,    [^note] follows.\n"), "Ordinary,\n[^note] follows.\n");
+}
+
 /// An existing fragment join owns its following indentation.
 /// The two edits together settle in one pass.
 #[test]
