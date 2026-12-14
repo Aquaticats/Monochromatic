@@ -121,7 +121,8 @@ pub enum VetRefusal {
     /// The file is a shadow,
     /// or a launcher that leads to one.
     LeadsToShadow {
-        /// The sentence that says which shadow.
+        /// The sentence that says which shadow,
+        /// which names no program (issue 6764).
         sentence: String,
     },
 }
@@ -164,9 +165,10 @@ impl std::fmt::Display for VetRefusal {
 /// A file that cannot be read (execute-only) is opened by `O_PATH` and started by its path.
 /// A file that cannot be opened keeps the system's answer and its kind,
 /// so the message the caller prints is chosen by what happened.
-/// The words of that message name no program:
-/// every caller prints the program it chose in front of them,
-/// so the name stands once in the line (issue 6764).
+/// The words of both answers name no program:
+/// a shadow that prints them names the program on a line of its own,
+/// so the path of a program stands at most once in the line a person reads,
+/// and a shadow that wants it there adds it there (issue 6764).
 pub fn vet(
     program: &Path,
     named: &OsStr,
@@ -209,10 +211,12 @@ pub fn vet(
         }
     };
     if let Some(identity) = identity_of_open_file_unless_launcher(&file, program) {
+        // What:     `format!` builds the sentence about the shadow, and it names the program nowhere.
+        // Why:      The shadow that prints it writes the program on its own line, so a path here would say the same file
+        //           twice in the line a person reads (issue 6764).
         return Err(VetRefusal::LeadsToShadow {
             sentence: format!(
-                "{} is or leads to {identity}, a shadow, so it was not started",
-                program.display()
+                "the program is or leads to {identity}, a shadow, so it was not started"
             ),
         });
     }
