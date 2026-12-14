@@ -324,9 +324,9 @@ pub fn sync_tools(
     supplied: &Context,
     only: Option<&[String]>,
 ) -> SyncReport {
-    let selected = super::super::system_packages::for_install_or_list(supplied);
+    let selected_scope = super::super::system_packages::for_install_or_list(supplied);
     let ctx = &Context {
-        scope: &selected,
+        scope: &selected_scope,
         ..*supplied
     };
     let mut report: SyncReport = SyncReport::default();
