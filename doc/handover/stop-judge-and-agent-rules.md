@@ -1,6 +1,6 @@
 # Shared stop judge and agent writing rules
 
-## Working state at 2026-12-14T08:54:45-05:00
+## Working state at 2026-12-14T08:58:22-05:00
 
 Codex is handling the owner's request to test additional questions in the shared stop hook,
 revise the owner evidence and length rules in `AGENTS.md`,
@@ -73,15 +73,20 @@ The [experiment record](../../package/claude-code-plugin/stop-reminder/doc/addit
 contains the owner's paired evidence decisions,
 the earlier controls and the comparison of 572 synthetic cases in both orders.
 Codex added the questions in `73ba09f90a` and the paired decision in `912e470022`.
-The shared source passed the new tests.
+The shared source passed the new tests,
+type checks and Oxlint.
+Codex built the shared executable in `b0cb031d22` and ran the built tests.
 All 2,288 Gateway requests matched the source at replay.
 Six questions got 559 actions right twice.
 Two got 545 and 546.
 The stronger checks still interrupted two finished reports and missed 11 actionable stops.
-Codex is testing one more prompt refinement on that boundary.
-The next checks are the built hook,
-host runs,
-the data record and final package lint.
+Codex tested the command through Codex 0.177.4 and Claude Code 2.1.346 in disposable homes.
+With synthetic replies and real Jev answers,
+a verified quotation released in Claude and actionable work after a quoted wait continued in Codex.
+A live upload status released on Codex and blocked on Claude's empty list.
+Codex is comparing more precise dependency wording on the difficult cases.
+Record the selected prompt and the replay evidence,
+then check the final docs and package lint.
 
 The temporary experiment folder is `~/temp/agent/stop-reminder-extra-question-checks-2026-12-14`.
 Do not depend on scratch surviving.
