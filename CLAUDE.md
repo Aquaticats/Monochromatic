@@ -319,19 +319,15 @@ A same-vendor subagent is a second pass:
  never as independent.
 
 XVW:
- GPT audits,
- `timeout` sized in seconds:
- `timeout 3600 codex exec --dangerously-bypass-approvals-and-sandbox --model gpt-6.1-sol --config model_reasoning_effort=xhigh "<question>"`.
+Delegated writing runs through Pi on DeepSeek,
+started by `package/pi-shared/subagent-driver`;
+a writer its pools cannot take runs on Claude Sonnet;
+never the official `deepseek` provider.
 
-XVB:
- Every `codex` run passes `--dangerously-bypass-approvals-and-sandbox`,
- because its auto mode has too many issues,
- and names `xhigh` explicitly.
-
-XVS:
- Keep GPT runs small,
- one narrow question each:
- GPT models cannot be trusted on long-horizon work.
+LXO:
+Use local resources first.
+Use external resources only for work that cannot run locally
+or for the portion that exceeds local capacity.
 
 KRV:
  Reviews of a change go to Claude Sonnet alone,
@@ -741,10 +737,9 @@ INH:
  and installs it touched before acting.
 
 UPN:
- Upgrades name their tool (`mpm upgrade <package>`);
- repository tools move through `toolchain:update`,
- whose lock diff is the review surface.
- Never run bare `mpm upgrade --all`.
+Name the tool to upgrade with `mise run chromapm:update -- <id>`.
+Review the changes in `chromapm.lock.json`.
+Reserve full updates for the scheduled run or an explicit request.
 
 TRB:
  External tool diagnostic:
@@ -1020,12 +1015,12 @@ CM6:
  nothing type-checks automatically.
 
 CM7:
- Install tools only via `mise run toolchain:install`
+ Install tools only via `mise run chromapm:install`
  (containers,
 CI:
 the lock row's archive and sha256);
  never compile a locked tool this repo publishes;
- mpm-shadow can still compile a third-party one
+ chromapm can still compile a third-party one
  when no archive fits.
 
 ## Before editing code

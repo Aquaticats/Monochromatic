@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- `locked-rust-toolchain`: prints the Rust toolchain `toolchain.lock.json` records, so callers can hand it to `podman build`.
+ `locked-rust-toolchain`: prints the Rust toolchain `chromapm.lock.json` records, so callers can hand it to `podman build`.
 
  Usage: `locked-rust-toolchain [--build-argument]` prints `RUST_TOOLCHAIN=<name>` with the option and the bare name without it.
  The lock is the nearest one above the working directory; a missing lock or Rust entry exits 1 and says so on stderr.

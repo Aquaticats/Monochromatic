@@ -759,7 +759,7 @@ pub const PREPARATION_READ_CEILING: Duration = LANDING_STATE_CEILING;
 /// nothing ends at it,
 /// and the quiet window (600 s) and `REPAIR_TOOL_CEILING` (18 minutes) stay what ends the tool.
 ///  Measured:
-/// the longest `pnpm install` stage of the add timing log took 53.1 s and the longest `mpm-shadow install` stage 30.0 s
+/// the longest `pnpm install` stage of the add timing log took 53.1 s and the longest `chromapm install` stage 30.0 s
 /// (`REPAIR_TOOL_CEILING`),
 /// so a tool still running after two seconds is one the person is waiting for and should hear about;
 /// two seconds is twice the slowest of 52 cold service starts,
@@ -800,7 +800,7 @@ pub const REPAIR_NOTICE_WRITE_CEILING: Duration = WARNING_WRITE_CEILING;
 /// The longest one package-manager tool of a worktree repair (`pnpm install`,
 /// `cargo metadata`,
 /// `cargo clean`,
-/// `mpm-shadow install`)
+/// `chromapm install`)
 ///  takes to start,
 /// before the run says it gave no answer and stops the child it finally starts.
 ///  Why:
@@ -838,7 +838,7 @@ pub const REPAIR_TOOL_START_CEILING: Duration = START_CEILING;
 /// The longest one package-manager tool of a worktree repair (`pnpm install`,
 /// `cargo metadata`,
 /// `cargo clean`,
-/// `mpm-shadow install`)
+/// `chromapm install`)
 ///  runs,
 /// whatever it shows,
 /// before the wrapper ends it with its whole process group.
@@ -861,7 +861,7 @@ pub const REPAIR_TOOL_START_CEILING: Duration = START_CEILING;
 /// 69 of them hold the
 ///  per-tool `work` figures):
 /// the longest `pnpm install` stage took 53.1 s,
-/// the longest `mpm-shadow install` stage 30.0 s,
+/// the longest `chromapm install` stage 30.0 s,
 /// and
 ///  the longest whole Cargo stage 211.2 s (it holds every `cargo metadata` and `cargo clean` of an add,
 /// 34 workspaces at most,

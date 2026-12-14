@@ -109,7 +109,7 @@ and it exits 1 saying:
 - the path of the `git` the session would run,
 - what that program answered,
 - and the fix: the wrapper is the `git` link in `.cache/monochromatic-git-policy-cli-bin` under the checkout,
-  which `mise run toolchain:install` makes,
+  which `mise run chromapm:install` makes,
   and that folder has to come before the system one on the session's `PATH`.
 
 The launcher is the only place this is asked.

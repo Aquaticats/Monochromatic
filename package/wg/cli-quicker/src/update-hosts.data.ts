@@ -1,8 +1,8 @@
 /**
  Hosts the toolchain's resolvers and installers fetch from,
- as named by the plan and lock (`toolchain.lock.json`),
+ as named by the plan and lock (`chromapm.lock.json`),
  the toolchain resolvers,
- and `mpm-shadow`'s network client.
+ and `chromapm`'s network client.
 
  `update-hosts.unit.test.ts` scans those sources and fails when a host appears there that this list lacks.
  */

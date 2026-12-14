@@ -77,7 +77,7 @@ const BUILD_FILE_NAME_LISTS: readonly (readonly string[])[] = [
     'pnpm-workspace.yaml',
     'rust-catalog.toml',
     'bunfig.toml',
-    'toolchain.plan.jsonc',
+    'chromapm.plan.jsonc',
   ],
   // What the compiler, the linters, the tests and the mutation checks are told to do.
   [

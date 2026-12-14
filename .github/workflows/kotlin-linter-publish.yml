@@ -105,24 +105,24 @@ jobs:
       with:
         install-dependencies: 'false'
     - name: Install the JDK
-      # toolchain.lock.json (repository root) is the source of truth for every tool version
-      # (doc/decision/mpm-toolchain-adoption.md): `tools.java` pins temurin-21.0.12+8.0.LTS and records
+      # chromapm.lock.json (repository root) is the source of truth for every tool version
+      # (doc/decision/chromapm-adoption.md): `tools.java` pins temurin-21.0.12+8.0.LTS and records
       # the vendor archives, which this step fetches and SHA-256 checks. The vendor archive replaces
       # the setup-java action, which would need an allow-list entry.
       shell: bash
       run: |
         set -euo pipefail
-        version=$(jq --raw-output '.tools.java.version' toolchain.lock.json)
+        version=$(jq --raw-output '.tools.java.version' chromapm.lock.json)
         case "$version" in
-          '' | null) echo '::error::No Java version in toolchain.lock.json.' >&2; exit 1 ;;
+          '' | null) echo '::error::No Java version in chromapm.lock.json.' >&2; exit 1 ;;
         esac
         case "${{ runner.os }}-${{ runner.arch }}" in
           Linux-X64) platform=linux-x64 ;;
           Linux-ARM64) platform=linux-arm64 ;;
           *) echo "unsupported runner ${{ runner.os }}-${{ runner.arch }}" >&2; exit 1 ;;
         esac
-        url=$(jq --raw-output --arg platform "$platform" '.tools.java.artifacts[$platform].url' toolchain.lock.json)
-        sum=$(jq --raw-output --arg platform "$platform" '.tools.java.artifacts[$platform].sha256' toolchain.lock.json)
+        url=$(jq --raw-output --arg platform "$platform" '.tools.java.artifacts[$platform].url' chromapm.lock.json)
+        sum=$(jq --raw-output --arg platform "$platform" '.tools.java.artifacts[$platform].sha256' chromapm.lock.json)
         install_dir="$RUNNER_TEMP/$version"
         mkdir -p "$install_dir"
         curl --fail --silent --show-error --location --output "$RUNNER_TEMP/jdk.tar.gz" "$url"

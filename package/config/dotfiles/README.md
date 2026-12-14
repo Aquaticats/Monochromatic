@@ -20,8 +20,8 @@ The host's existing AppImage integration uses `odytty.desktop`;
 its settings and themes remain in the host's configuration directory.
 
 Tool versions are not seeded here.
-`mise run toolchain:install` provisions them per worktree
-(`toolchain.lock.json` pins the versions),
+`mise run chromapm:install` provisions them per worktree
+(`chromapm.lock.json` pins the versions),
 and the image's mise serves only `mise run` task running.
 
 ## Adding a new dotfile
