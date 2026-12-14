@@ -1059,7 +1059,7 @@
     },
     "rumdl": {
       "request": "github:rvben/rumdl@latest",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "route": "bin-sourced",
       "bins": [
         "rumdl"
@@ -1068,20 +1068,20 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.1/rumdl-v0.4.1-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "b73b253c8a190ad997891d5984e62723daac0f7fbf21aead6d99ee17ba239947"
+          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.2/rumdl-v0.4.2-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "3e5ba8a7dca71787cb3e1154e13957bc115f07e2254c7b1f755ac0bf37216291"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.1/rumdl-v0.4.1-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "12ee95aea9367031de58a3801ed257ab5e9eb4fb1a84d87774630602317b5572"
+          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.2/rumdl-v0.4.2-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "a38b39d67e650c1e8133df66a0eed2406a7ed441aec0cd12e4e1381ef8b4c810"
         },
         "linux-x64": {
-          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.1/rumdl-v0.4.1-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "0cdea597f8cf360dca0ff7fb63976d6d96cc4b072c732c7947cd2c5d8f631ce7"
+          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.2/rumdl-v0.4.2-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "7aca5b15811abc34ce1a235d73b0936900a37dd09b639604f874f7d350610a92"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.1/rumdl-v0.4.1-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "072564aed37f4d5484f7b70a9df54ec4db0feff5588737e33041fa564858f361"
+          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.2/rumdl-v0.4.2-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "0e095a6c1f26f59fb9afbd5e330ace2fb6a389f8b04faa808d562d02bd95ea35"
         }
       }
     },
@@ -1574,5 +1574,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:21c10a91afc17282179ec35436c462f9c13a229e2598da569f73f0214ee4d0c5"
+  "digest": "sha256:608b0067eadae68394025764de6d07cfa99c1483cb073b8afba12790ade5f432"
 }
