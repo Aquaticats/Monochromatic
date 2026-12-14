@@ -1,6 +1,6 @@
 # Shared stop hook and Markdown rules
 
-## Current state at 2026-12-14T12:17:27-05:00
+## Current state at 2026-12-14T19:54:16+00:00
 
 The owner asked “Also,
 write a handover now and update it as you go.”
@@ -25,6 +25,21 @@ All eight probes in the real host CLIs passed using controlled assistant message
 Look at the recorded misses before changing the policy.
 Both false interruptions and overlooked work remain possible.
 Unclear Codex waits release and real waits with an empty Claude task list block.
+
+### The shadows turn ended at 2026-12-14T19:21:37+00:00
+
+The owner clarified “Codex stopped at "Worked for ..."”.
+Codex checked the saved turn and its app-server trace.
+The turn started before installation and ended with no synchronous hook event between the answer and turn completion.
+The next user message started a separate turn.
+There is no recorded Jev judgment of that answer.
+
+Codex reproduced the installation gap with a loopback model on Codex 0.177.4.
+The already loaded thread skipped the hook even though the list showed it trusted.
+A fresh thread,
+an explicit reload on the server holding the thread and a resume in a fresh server all blocked the control reply.
+Check the activation procedure and record how to tell which threads have picked up a change.
+The historical reply has stayed local during this investigation.
 
 ## Shared rules and generated copies
 
