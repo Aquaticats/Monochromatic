@@ -28,8 +28,10 @@ import { readLunaKey, } from './luna-key.ts';
 import {
   askLunaSituation,
   LUNA_SWITCH_ENV,
+  LunaKeyMissingError,
   lunaEnabled,
 } from './luna-situation.ts';
+import { notifyMissingKey, } from './missing-key-notice.ts';
 import { hasOpenQuestionTool, } from './open-question.ts';
 import { findParkedDecision, } from './parked-decision.ts';
 import { hasQueuedTaskNotification, } from './queued-notification.ts';
@@ -225,8 +227,8 @@ function createStopRemindersHandler(
      finished, and this release must not conclude anything from an absence it
      cannot see.
      */
-    const nothingTracked = (!transcript.truncated)
-      && (taskListState(transcript.lines,) === 'all-finished');
+    const tasks = taskListState(transcript.lines,);
+    const nothingTracked = (!transcript.truncated) && (tasks === 'all-finished');
     /**
      Whether state alone allows another forced continuation.
      
@@ -239,8 +241,9 @@ function createStopRemindersHandler(
     /**
      The state-based answer used when Luna is off or unavailable.
      */
-    const stateBased = continuationOpen && (!waiting)
-      && (!nothingTracked);
+    const stateOnly = !lunaEnabled(env[LUNA_SWITCH_ENV] ?? '',);
+    const stateBased = continuationOpen && (!waiting) && (event.permission_mode !== 'plan')
+      && (!questionAlreadyAsked) && (stateOnly ? !nothingTracked : tasks === 'work-remains');
     /**
      Final assistant message the judge would read.
      */
@@ -266,7 +269,7 @@ function createStopRemindersHandler(
 
     if ((!continuationOpen) || trailingQuestion
       || (message.trim() === '')
-      || (!lunaEnabled(env[LUNA_SWITCH_ENV] ?? '',))) {
+      || stateOnly) {
       l.debug('Luna not consulted for this stop',);
       return stopRemindersDecision({
         event,
@@ -390,6 +393,9 @@ function createStopRemindersHandler(
     }
     catch (error) {
       l.warn(`Luna unavailable, using state-based continuation: ${String(error,)}`,);
+      const missingKey = error instanceof LunaKeyMissingError;
+      if (missingKey)
+        await notifyMissingKey({ host: 'Claude Code', sessionId: event.session_id, logPath: path, env, },);
       await appendVerdict({
         path,
         record: {
@@ -404,8 +410,9 @@ function createStopRemindersHandler(
         forcedContinuationAllowed: stateBased,
         transcriptLines: transcript.lines,
         questionAlreadyAsked,
-        notice: `stop-reminders: the Luna check was unavailable (${String(error,)}), `
-          + 'so this stop used the state-based rules.',
+        ...(missingKey ? {} : {
+          notice: `The Luna stop check failed (${String(error,)}). Local checks and pending tasks determined this stop.`,
+        }),
       },);
     }
   };

@@ -772,7 +772,7 @@ await describe({
             const output = await h.run();
 
             expect(output.decision,).toBeUndefined();
-            expect(output.systemMessage,).toContain('Luna check was unavailable',);
+            expect(output.systemMessage,).toContain('Luna stop check failed',);
             const [record,] = await records(h.logPath,);
             expect(record?.action,).toBe('release',);
           },
@@ -786,7 +786,7 @@ await describe({
 
             expect(output.decision,).toBe('block',);
             expect(output.reason,).toContain('Resume the next item now',);
-            expect(output.systemMessage,).toContain('Luna check was unavailable',);
+            expect(output.systemMessage,).toContain('Luna stop check failed',);
           },
         },),
         it({
@@ -797,7 +797,7 @@ await describe({
             const output = await h.run({ background_tasks: [{ id: '1', type: 'shell', status: 'running', },], },);
 
             expect(output.decision,).toBeUndefined();
-            expect(output.systemMessage,).toContain('Luna check was unavailable',);
+            expect(output.systemMessage,).toContain('Luna stop check failed',);
           },
         },),
         it({
@@ -816,7 +816,7 @@ await describe({
             const output = await h.run();
 
             expect(output.decision,).toBeUndefined();
-            expect(output.systemMessage,).toContain('unavailable',);
+            expect(output.systemMessage,).toContain('Luna stop check failed',);
           },
         },),
         it({
