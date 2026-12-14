@@ -629,10 +629,7 @@ Every shadow program (`cargo-shadow`,
 `pnpm-shadow` and `search-shadow`) carries the same identity text in the ELF section `.monochromatic_shadow_identity`
 (`src/shadow_identity.rs` and its parts under `src/shadow_identity/`,
 byte-identical copies in each crate,
-and `tests/shadow_identity_copies.rs` is one of the copies;
-every crate's copy of that test compares its own files with `cargo-shadow`'s,
-`pnpm-shadow`'s and `search-shadow`'s,
-a change to any of the three copies fails all three suites).
+and `tests/shadow_identity_copies.rs` compares the Cargo and pnpm versions of those files).
 The lookup skips a candidate that carries it,
 or a launcher whose record leads to one,
 without starting it,
