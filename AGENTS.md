@@ -17,11 +17,12 @@ code fences,
 or the title.
 
 RLM:
-Limit rules to 50 words and 200 Unicode grapheme clusters,
+Cap each rule at 50 words and 200 Unicode grapheme clusters,
 both inclusive.
-Skip the leading `TAG:` and line indentation.
-Count interior spaces and line breaks.
-Split longer rules under fresh tags.
+Skip leading `TAG:`,
+indentation and Markdown link destinations.
+Count internal spaces and newlines.
+Split under new tags.
 
 SLF:
 Each tagged rule makes sense alone:
@@ -1883,8 +1884,8 @@ MD3:
 Fenced code blocks with language tags and file-path comments.
 
 MD4:
-Reference-style links for repeated URLs;
-relative links for internal docs.
+Link the subject directly.
+Use reference-style links for repeated URLs and relative links for internal docs.
 
 MD5:
 No tables (pipe or HTML);

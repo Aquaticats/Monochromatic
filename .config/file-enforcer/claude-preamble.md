@@ -39,12 +39,10 @@ saying what still runs:
 a workaround for a Claude Code defect.
 
 RPW:
-A shell command in a REPL script moves to the background after one second:
-end the script and act on the notification its end sends;
-never wait for it inside the script by repeating a call.
-The cause,
-and the helper that was withdrawn:
-`doc/troubleshooting/claude-code-code-mode-asks-for-poll-while-the-one-second-bash-clamp-backgrounds-each-repl-command.md`.
+A REPL shell command moves to the background after one second.
+End the script and act on its completion notice.
+Never repeat a call in the script to wait.
+[Why the wait helper was withdrawn](doc/troubleshooting/claude-code-code-mode-asks-for-poll-while-the-one-second-bash-clamp-backgrounds-each-repl-command.md).
 
 RPQ:
 Never call `Poll` after a REPL call:

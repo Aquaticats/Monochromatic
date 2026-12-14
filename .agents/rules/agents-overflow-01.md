@@ -911,8 +911,8 @@ MD3:
 Fenced code blocks with language tags and file-path comments.
 
 MD4:
-Reference-style links for repeated URLs;
-relative links for internal docs.
+Link the subject directly.
+Use reference-style links for repeated URLs and relative links for internal docs.
 
 MD5:
 No tables (pipe or HTML);
@@ -1044,11 +1044,3 @@ Branch names:
 like `feat/git-policy-cli-btrfs-worktree-add`;
 an integration branch names what it bundles;
 never a bare counter or review-round suffix.
-
-GCB:
-Multi-package commit bodies:
-per package,
-`<type>(<package>): <what>`,
-blank line,
-`<why>`,
-in package order.

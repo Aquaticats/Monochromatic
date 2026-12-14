@@ -5,6 +5,14 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 
 Generated from `AGENTS.md` by file-enforcer.
 
+GCB:
+Multi-package commit bodies:
+per package,
+`<type>(<package>): <what>`,
+blank line,
+`<why>`,
+in package order.
+
 GCA:
 Inaccurate commit message:
 never amend;

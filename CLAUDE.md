@@ -39,12 +39,10 @@ saying what still runs:
 a workaround for a Claude Code defect.
 
 RPW:
-A shell command in a REPL script moves to the background after one second:
-end the script and act on the notification its end sends;
-never wait for it inside the script by repeating a call.
-The cause,
-and the helper that was withdrawn:
-`doc/troubleshooting/claude-code-code-mode-asks-for-poll-while-the-one-second-bash-clamp-backgrounds-each-repl-command.md`.
+A REPL shell command moves to the background after one second.
+End the script and act on its completion notice.
+Never repeat a call in the script to wait.
+[Why the wait helper was withdrawn](doc/troubleshooting/claude-code-code-mode-asks-for-poll-while-the-one-second-bash-clamp-backgrounds-each-repl-command.md).
 
 RPQ:
 Never call `Poll` after a REPL call:
@@ -143,11 +141,12 @@ code fences,
 or the title.
 
 RLM:
-Limit rules to 50 words and 200 Unicode grapheme clusters,
+Cap each rule at 50 words and 200 Unicode grapheme clusters,
 both inclusive.
-Skip the leading `TAG:` and line indentation.
-Count interior spaces and line breaks.
-Split longer rules under fresh tags.
+Skip leading `TAG:`,
+indentation and Markdown link destinations.
+Count internal spaces and newlines.
+Split under new tags.
 
 SLF:
 Each tagged rule makes sense alone:
@@ -2009,8 +2008,8 @@ MD3:
 Fenced code blocks with language tags and file-path comments.
 
 MD4:
-Reference-style links for repeated URLs;
-relative links for internal docs.
+Link the subject directly.
+Use reference-style links for repeated URLs and relative links for internal docs.
 
 MD5:
 No tables (pipe or HTML);
