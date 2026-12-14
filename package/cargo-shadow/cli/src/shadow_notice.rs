@@ -9,7 +9,7 @@
 //! the manifest
 //! warnings name the manifests and the rule,
 //! not the wrapper.
-//! This is how `hub` and `mpm-shadow` do it.
+//! This is how `hub` and `chromapm` do it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -102,7 +102,7 @@ pub fn top_level_request(arguments: &[OsString]) -> TopLevelRequest {
 /// Why:
 /// It names the wrapper,
 /// its version and the real cargo it ran,
-/// in the shape `hub` and `mpm-shadow` use.
+/// in the shape `hub` and `chromapm` use.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

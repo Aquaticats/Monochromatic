@@ -61,7 +61,7 @@ export const installStandInLockUnchangedVariable = 'INSTALL_STAND_IN_LOCK_UNCHAN
  Environment variable that names a release another process writes into the lockfile while the install runs.
 
  The stand-in `git` writes it when it is asked for `--version`, which is the moment between the install of the tools and
- the commit of the lock: a concurrent `toolchain:update` of another tool reaches the lock there.
+ the commit of the lock: a concurrent `chromapm:update` of another tool reaches the lock there.
  */
 export const installStandInConcurrentLockVersionVariable = 'INSTALL_STAND_IN_CONCURRENT_LOCK_VERSION';
 
@@ -95,9 +95,9 @@ const version = process.env.${installStandInVersionVariable} ?? '';
 const args = process.argv.slice(2);
 fs.appendFileSync(path.join(directory, 'mise.jsonl'), JSON.stringify({ args, cwd: process.cwd() }) + '\\n');
 const failing = process.env.${installStandInFailStepVariable} ?? '';
-const lock = path.join(process.cwd(), 'toolchain.lock.json');
+const lock = path.join(process.cwd(), 'chromapm.lock.json');
 const record = '{"tools":{"cargo:monochromatic-git-policy-cli":"' + version + '"}}\\n';
-if (args.includes('toolchain:update')) {
+if (args.includes('chromapm:update')) {
   if (failing === 'update') {
     process.stderr.write('error: the registry refused the resolution\\n');
     process.exit(1);
@@ -108,7 +108,7 @@ if (args.includes('toolchain:update')) {
   }
   process.exit(0);
 }
-if (args.includes('toolchain:install')) {
+if (args.includes('chromapm:install')) {
   if (failing === 'install') {
     process.stderr.write('error: the archive could not be fetched\\n');
     process.exit(1);
@@ -152,10 +152,10 @@ const runReal = (realArgs) => spawnSync(real, realArgs, { stdio: 'inherit' });
 if (args.includes('--version')) {
   const concurrentLockVersion = process.env.${installStandInConcurrentLockVersionVariable} ?? '';
   if (concurrentLockVersion !== '') {
-    fs.writeFileSync(path.join(process.cwd(), 'toolchain.lock.json'), '{"tools":{"cargo:monochromatic-git-policy-cli":"' + concurrentLockVersion + '"}}\\n');
+    fs.writeFileSync(path.join(process.cwd(), 'chromapm.lock.json'), '{"tools":{"cargo:monochromatic-git-policy-cli":"' + concurrentLockVersion + '"}}\\n');
   }
   if (process.env.${installStandInConcurrentCommitVariable} === '1') {
-    const done = runReal(['commit', '--message=chore(toolchain): monochromatic-git-policy-cli ' + version, '--', 'toolchain.lock.json']);
+    const done = runReal(['commit', '--message=chore(toolchain): monochromatic-git-policy-cli ' + version, '--', 'chromapm.lock.json']);
     if (done.status !== 0) process.exit(done.status === null ? 1 : done.status);
   }
   process.stdout.write('git version 2.56.0\\nmonochromatic-git-policy-cli ' + version + ', shadowing git at /usr/bin/git\\n');
@@ -307,7 +307,7 @@ export async function createInstallFixture({
     writeFile(
       join(
         repository,
-        'toolchain.lock.json',
+        'chromapm.lock.json',
       ),
       '{"tools":{"cargo:monochromatic-git-policy-cli":"0.6.1-alpha.9"}}\n',
     ),
@@ -325,7 +325,7 @@ export async function createInstallFixture({
     directory: repository,
     args: [
       'add',
-      'toolchain.lock.json',
+      'chromapm.lock.json',
     ],
   });
   await fixtureGit({
@@ -336,14 +336,14 @@ export async function createInstallFixture({
       '--quiet',
       '-m',
       'first',
-      'toolchain.lock.json',
+      'chromapm.lock.json',
     ],
   });
   if (options.stagedLockVersion !== undefined) {
     await writeFile(
       join(
         repository,
-        'toolchain.lock.json'
+        'chromapm.lock.json'
       ),
       lockRecordText({ version: options.stagedLockVersion, })
     );
@@ -351,7 +351,7 @@ export async function createInstallFixture({
       directory: repository,
       args: [
         'add',
-        'toolchain.lock.json',
+        'chromapm.lock.json',
       ],
     });
   }

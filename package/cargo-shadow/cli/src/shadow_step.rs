@@ -540,7 +540,7 @@ pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String> {
     // Macro `format!`: builds or prints text (or a list) from a template.
     let (toolchain, warning) = match cargo_toolchain(&catalog_root, &explicit) {
         Ok(found) => found,
-        Err(message) => return Err(format!("cargo-shadow: toolchain.lock.json is not readable: {message}")),
+        Err(message) => return Err(format!("cargo-shadow: chromapm.lock.json is not readable: {message}")),
     };
     // `Some`: the present or the absent value of an `Option`.
     // `if let`/`let else`: continues only when the value fits the pattern, binding its parts.

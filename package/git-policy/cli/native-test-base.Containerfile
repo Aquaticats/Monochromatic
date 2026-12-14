@@ -5,7 +5,7 @@
 #        build script (bin/native-test-base.ts) pulls the `latest` tag, and this image is rebuilt only when that pull
 #        brings a different image or this file changes (doc/decision/container-base-distro.md).
 # Pins:  none. Owner decisions of 2026-11-04: "We don't need to pin git because my current system is already using git
-#        latest.", "We don't need to pin Node too.", and, asked where the tools toolchain.lock.json locks should come
+#        latest.", "We don't need to pin Node too.", and, asked where the tools chromapm.lock.json locks should come
 #        from in test images, "Pacman for everything it has" (an exception to AGENTS.md rule CM7 for these images).
 #        So Git is whatever pacman's current `git` is, and Node, pnpm, strace, cargo-nextest and Rust are pacman's
 #        current packages too; `mise run //package/git-policy/cli:test:git-image` prints the release of each the image

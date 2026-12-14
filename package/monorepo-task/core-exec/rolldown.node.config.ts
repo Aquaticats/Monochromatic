@@ -8,7 +8,7 @@ import {
  
  Nine entries: one internal testing seam plus one per declared `bin`
  (task-command, task-append, task-depends, task-oxlint, task-pnpm,
- task-tsc, task-playwright-image, task-mpm-shadow). The testing seam and eight command-line entries land under
+ task-tsc, task-playwright-image, task-chromapm). The testing seam and eight command-line entries land under
  `dist/final/node/` as `.mjs`; command-line shebangs remain preserved.
  node-only (node:fs/node:path, shells out to oxlint/tsc/pnpm).
  `package.json#bin` still resolves to the command-line files for normal
@@ -26,10 +26,11 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/pnpm-filter.ts',
     './src/tsc-filter.ts',
     './src/playwright-image.ts',
-    './src/mpm-shadow.ts',
+    './src/chromapm.ts',
     './src/daily-update.ts',
     './src/daily-update-timer-install.ts',
     './src/testing.ts',
+    './src/testing-chromapm.ts',
   ],
 },);
 

@@ -41,11 +41,11 @@ run = "cargo run --release --manifest-path ../core.bench/Cargo.toml"
 
 [tasks."test:mutation:image"]
 description = "Build the Podman image that runs mutation testing (one-time; layer-cached)"
-# Podman caches layers so re-runs are fast no-ops; the toolchain argument comes from toolchain.lock.json.
+# Podman caches layers so re-runs are fast no-ops; the toolchain argument comes from chromapm.lock.json.
 shell = "node --input-type=module-typescript -e"
 run = """
 const { execFileSync } = await import('node:child_process')
-// RUST_TOOLCHAIN is the nightly toolchain.lock.json records; the Containerfile has no default, so a build without it stops.
+// RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.
 const rustToolchainBuildArgument = execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts'), '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()
 // The image build takes the bound the snapshot build of this package has by default (2 GiB and 2 CPUs, from
 // package/mutation-test/cli-cargo-mutants); podman build has no process or disk-weight option (package/container-limit/core).

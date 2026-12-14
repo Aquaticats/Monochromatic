@@ -75,7 +75,7 @@ const TAG: &str = "packageRepair";
 struct LinksHandedOver {
     /// pnpm's findings.
     pnpm: Vec<Finding>,
-    /// mpm-shadow's findings.
+    /// chromapm's findings.
     toolchain: Vec<Finding>,
 }
 
@@ -194,7 +194,7 @@ fn report(destination: &Path, findings: Vec<Finding>, quiet: bool, notices: &mut
 fn handed_over(tool: RelinkTool, millis: u128, destination: &Path) -> Finding {
     let (as_report, detail): (Tool, &str) = match tool {
         RelinkTool::Pnpm => (Tool::Pnpm, "pnpm will relink the copied node_modules here"),
-        RelinkTool::Toolchain => (Tool::Toolchain, "mpm-shadow will rebuild the toolchain links here"),
+        RelinkTool::Toolchain => (Tool::Toolchain, "chromapm will rebuild the toolchain links here"),
     };
     debug(TAG, format!("{}: {} is the service's work", destination.display(), tool.name()).as_str());
     return Finding { tool: as_report, outcome: Outcome::Repaired { detail: format!("{detail}, because the commit service runs it after this command returns"), millis } };
@@ -299,7 +299,7 @@ async fn relink_here(request: &RepairRequest<'_>, tools: &[RelinkTool]) -> Links
 /// or do it here when no service can be told.
 /// Why:
 ///   Both tools rewrite link layouts in place,
-/// and a traced add spent 49.6 s in pnpm's relink and 11.8 s in mpm-shadow's install
+/// and a traced add spent 49.6 s in pnpm's relink and 11.8 s in chromapm's install
 /// (`doc/planning/cli-git-worktree-add-package-repair.md`),
 /// so they are the service's work exactly as the Cargo build-state clone is.
 /// A worktree that needs neither leaves no record,

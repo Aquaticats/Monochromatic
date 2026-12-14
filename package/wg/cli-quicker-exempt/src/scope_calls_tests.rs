@@ -180,7 +180,7 @@ fn the_description_names_the_origin_and_the_method() {
     let pi = scope_description(ORIGIN, MatchReason::PiAgent);
     assert!(pi.contains(MatchReason::PiAgent.method_label()), "{pi}");
     assert_ne!(description, pi);
-    for reason in [MatchReason::MiseTask, MatchReason::MpmShadowVerb, MatchReason::MpmShim, MatchReason::ToolchainScript] {
+    for reason in [MatchReason::MiseTask, MatchReason::ChromapmVerb, MatchReason::ToolchainScript] {
         assert!(!reason.method_label().is_empty());
     }
 }

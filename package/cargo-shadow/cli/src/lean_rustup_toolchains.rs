@@ -2,12 +2,12 @@
 //! The removal of dated nightly Rust toolchains that no checkout's lock pins,
 //! after the grace period.
 //! Why:
-//! The repository installs a dated nightly per `toolchain:update` and rustup never removes one
+//! The repository installs a dated nightly per `chromapm:update` and rustup never removes one
 //! (20 toolchains of about 2.7 GiB each on 2026-11-04,
 //! `doc/planning/lean-build-dirs.md`).
 //! A toolchain is kept when any checkout pins it
-//! (`toolchain.lock.json` `.tools.rust.version`,
-//! `.cache/toolchain.env.json` `RUSTUP_TOOLCHAIN`,
+//! (`chromapm.lock.json` `.tools.rust.version`,
+//! `.cache/chromapm.env.json` `RUSTUP_TOOLCHAIN`,
 //! or a `rust-toolchain` file),
 //! when rustup's own settings name it as the default or an override,
 //! when a process runs a program from it or has it in its environment,
@@ -113,13 +113,13 @@ pub fn dated_nightly_name(directory_name: &str) -> Option<String> {
 /// function pinsIn(checkout: string, pinned: Set<string>): void
 /// ```
 fn pins_in(checkout: &Path, pinned: &mut HashSet<String>) {
-    if let Ok(text) = fs::read_to_string(checkout.join("toolchain.lock.json"))
+    if let Ok(text) = fs::read_to_string(checkout.join("chromapm.lock.json"))
         && let Ok(value) = serde_json::from_str::<serde_json::Value>(&text)
         && let Some(version) = value.pointer("/tools/rust/version").and_then(serde_json::Value::as_str)
     {
         pinned.insert(version.to_string());
     }
-    if let Ok(text) = fs::read_to_string(checkout.join(".cache").join("toolchain.env.json"))
+    if let Ok(text) = fs::read_to_string(checkout.join(".cache").join("chromapm.env.json"))
         && let Ok(value) = serde_json::from_str::<serde_json::Value>(&text)
         && let Some(name) = value.get(TOOLCHAIN_VARIABLE).and_then(serde_json::Value::as_str)
     {

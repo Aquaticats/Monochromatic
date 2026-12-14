@@ -187,7 +187,7 @@ fn a_record_of_another_kind_leaves_no_notice() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const notice = noticeForGivenUp(recordOf(worktree), 3); assert(notice.includes('pnpm --dir ') && !notice.includes('toolchain:install'));
+/// const notice = noticeForGivenUp(recordOf(worktree), 3); assert(notice.includes('pnpm --dir ') && !notice.includes('chromapm:install'));
 /// ```
 #[test]
 fn a_relink_record_names_the_tools_it_asked_for() {

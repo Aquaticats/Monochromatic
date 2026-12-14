@@ -53,8 +53,8 @@ task.disable_spec_from_run_scripts = true
 [hooks]
 # Runs at first `cd` before any tool is installed, so it must be cross-platform
 # and depend only on mise itself (the one guaranteed prerequisite). It delegates
-# to the `bootstrap` task, a thin alias of `toolchain:install`, which installs the
-# versions toolchain.lock.json records (lock-constrained, the `pnpm install`
+# to the `bootstrap` task, a thin alias of `chromapm:install`, which installs the
+# versions chromapm.lock.json records (lock-constrained, the `pnpm install`
 # model). Hooks require a string body, so the array `run` (which mise sequences
 # and fails fast on) lives on the task.
 # Commented out to reduce delays in daily development.
@@ -146,7 +146,7 @@ const { existsSync, readdirSync, statSync } = await import('node:fs')
 const { join, resolve } = await import('node:path')
 const { execFileSync } = await import('node:child_process')
 const configRoot = process.env.MISE_CONFIG_ROOT ?? process.cwd()
-const monorepoRoot = process.env.MISE_MONOREPO_ROOT ?? (existsSync(join(configRoot, 'toolchain.plan.jsonc')) ? configRoot : resolve(configRoot, '..', '..', '..'))
+const monorepoRoot = process.env.MISE_MONOREPO_ROOT ?? (existsSync(join(configRoot, 'chromapm.plan.jsonc')) ? configRoot : resolve(configRoot, '..', '..', '..'))
 const runWorkspaceNode = (packagePath, entryName, entryArgs) => {
   const packageRoot = join(monorepoRoot, packagePath)
   const built = join(packageRoot, 'dist', 'final', 'node', `${entryName}.mjs`)
@@ -389,19 +389,19 @@ const runPlaywright = (config, extraFlags = []) => {
 }
 """
 
-# Shared runner of the toolchain:* tasks. Each of them runs `mpm-shadow` at least at the version toolchain.lock.json
+# Shared runner of the chromapm:* tasks. Each of them runs `chromapm` at least at the version chromapm.lock.json
 # names, never an older copy and never whatever PATH offers: an older copy exits 2 on a plan field it does not know
-# (for example tools.mpm-shadow.options.tagPrefix), even after the lock names a newer one. The entry
-# package/monorepo-task/core-exec/src/mpm-shadow.ts runs the newest installed copy (.cache/toolchain-bin, or a finished
+# (for example tools.chromapm.options.tagPrefix), even after the lock names a newer one. The entry
+# package/monorepo-task/core-exec/src/chromapm.ts runs the newest installed copy (.cache/toolchain-bin, or a finished
 # version folder of the toolchain root) that is at or above the lock's version, with a note when it is newer, and only
 # when there is none downloads the lock's archive, checks its SHA-256 against the lock and installs it into the
 # toolchain root, as .github/actions/repo-tools-setup does in CI. Like run_playwright, the interpolating task must put
-# {{vars.dispatch_workspace_node}} and {{vars.parse_usage_args}} BEFORE {{vars.run_mpm_shadow}}; extra arguments
+# {{vars.dispatch_workspace_node}} and {{vars.parse_usage_args}} BEFORE {{vars.run_chromapm}}; extra arguments
 # after `--` are appended to the verb. The program's own exit status becomes the task's.
-run_mpm_shadow = """
-const runMpmShadow = (verbArgs) => {
+run_chromapm = """
+const runChromapm = (verbArgs) => {
   try {
-    runWorkspaceNode('package/monorepo-task/core-exec', 'mpm-shadow', [...verbArgs, ...parseUsageArgs(process.env.usage_args ?? '')])
+    runWorkspaceNode('package/monorepo-task/core-exec', 'chromapm', [...verbArgs, ...parseUsageArgs(process.env.usage_args ?? '')])
   } catch (error) {
     // The program printed why it failed; only a failure of the runner itself has no status to pass on.
     if (typeof error.status !== 'number') { throw error }
@@ -570,108 +570,108 @@ run = "slopo embed"
 [tasks."slopo:analyze"]
 run = "slopo analyze"
 
-[tasks."toolchain:install"]
-description = "Converge every tool to the versions toolchain.lock.json records (mpm-shadow install: lock-constrained, the pnpm-install model; frozen under CI), running an mpm-shadow at least at the version the lock names"
+[tasks."chromapm:install"]
+description = "Converge every tool to the versions chromapm.lock.json records (chromapm install: lock-constrained, the pnpm-install model; frozen under CI), running a chromapm at least at the version the lock names"
 shell = "node --input-type=module-typescript -e"
-usage = 'arg "[args]" var=#true help="Arguments appended to the mpm-shadow command"'
+usage = 'arg "[args]" var=#true help="Arguments appended to the chromapm command"'
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-{{vars.run_mpm_shadow}}
-runMpmShadow(['install'])
+{{vars.run_chromapm}}
+runChromapm(['install'])
 """
 
-[tasks."toolchain:list"]
-description = "Print observed versus locked tool versions and exit non-zero on drift (an mpm-shadow at least at the lock's version)"
+[tasks."chromapm:list"]
+description = "Print observed versus locked tool versions and exit non-zero on drift (a chromapm at least at the lock's version)"
 shell = "node --input-type=module-typescript -e"
-usage = 'arg "[args]" var=#true help="Arguments appended to the mpm-shadow command"'
+usage = 'arg "[args]" var=#true help="Arguments appended to the chromapm command"'
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-{{vars.run_mpm_shadow}}
-runMpmShadow(['list'])
+{{vars.run_chromapm}}
+runChromapm(['list'])
 """
 
-[tasks."toolchain:update"]
-description = "Re-resolve floating and channel versions into toolchain.lock.json (the pnpm-update model), running an mpm-shadow at least at the version the lock names"
+[tasks."chromapm:update"]
+description = "Re-resolve floating and channel versions into chromapm.lock.json (the pnpm-update model), running a chromapm at least at the version the lock names"
 shell = "node --input-type=module-typescript -e"
-usage = 'arg "[args]" var=#true help="Arguments appended to the mpm-shadow command"'
+usage = 'arg "[args]" var=#true help="Arguments appended to the chromapm command"'
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-{{vars.run_mpm_shadow}}
-runMpmShadow(['update'])
+{{vars.run_chromapm}}
+runChromapm(['update'])
 """
 
-[tasks."toolchain:outdated"]
-description = "Report which tools toolchain:update would move, writing and installing nothing; exits non-zero when any would move"
+[tasks."chromapm:outdated"]
+description = "Report which tools chromapm:update would move, writing and installing nothing; exits non-zero when any would move"
 shell = "node --input-type=module-typescript -e"
-usage = 'arg "[args]" var=#true help="Arguments appended to the mpm-shadow command"'
+usage = 'arg "[args]" var=#true help="Arguments appended to the chromapm command"'
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-{{vars.run_mpm_shadow}}
-runMpmShadow(['outdated'])
+{{vars.run_chromapm}}
+runChromapm(['outdated'])
 """
 
-[tasks."toolchain:lock:check"]
-description = "Offline gate: fail when toolchain.plan.jsonc and toolchain.lock.json disagree or the lock's digest does not match (CI, beside file-enforcer check)"
+[tasks."chromapm:lock:check"]
+description = "Offline gate: fail when chromapm.plan.jsonc and chromapm.lock.json disagree or the lock's digest does not match (CI, beside file-enforcer check)"
 shell = "node --input-type=module-typescript -e"
-usage = 'arg "[args]" var=#true help="Arguments appended to the mpm-shadow command"'
+usage = 'arg "[args]" var=#true help="Arguments appended to the chromapm command"'
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-{{vars.run_mpm_shadow}}
-runMpmShadow(['install', '--lockfile-only', '--frozen-lockfile'])
+{{vars.run_chromapm}}
+runChromapm(['install', '--lockfile-only', '--frozen-lockfile'])
 """
 
-[tasks."toolchain:install:global"]
-description = "Converge the machine-global tools to the versions its toolchain.lock.json records (doc/planning/mpm-global-toolchain-migration.md)"
+[tasks."chromapm:install:global"]
+description = "Converge the machine-global tools to the versions its chromapm.lock.json records (doc/planning/chromapm-account-history.md)"
 shell = "node --input-type=module-typescript -e"
-usage = 'arg "[args]" var=#true help="Arguments appended to the mpm-shadow command"'
+usage = 'arg "[args]" var=#true help="Arguments appended to the chromapm command"'
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-{{vars.run_mpm_shadow}}
-runMpmShadow(['install', '--global'])
+{{vars.run_chromapm}}
+runChromapm(['install', '--global'])
 """
 
-[tasks."toolchain:list:global"]
+[tasks."chromapm:list:global"]
 description = "Print observed versus locked versions of the machine-global tools and exit non-zero on drift"
 shell = "node --input-type=module-typescript -e"
-usage = 'arg "[args]" var=#true help="Arguments appended to the mpm-shadow command"'
+usage = 'arg "[args]" var=#true help="Arguments appended to the chromapm command"'
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-{{vars.run_mpm_shadow}}
-runMpmShadow(['list', '--global'])
+{{vars.run_chromapm}}
+runChromapm(['list', '--global'])
 """
 
-[tasks."toolchain:update:global"]
-description = "Re-resolve the machine-global tools into their toolchain.lock.json"
+[tasks."chromapm:update:global"]
+description = "Re-resolve the machine-global tools into their chromapm.lock.json"
 shell = "node --input-type=module-typescript -e"
-usage = 'arg "[args]" var=#true help="Arguments appended to the mpm-shadow command"'
+usage = 'arg "[args]" var=#true help="Arguments appended to the chromapm command"'
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-{{vars.run_mpm_shadow}}
-runMpmShadow(['update', '--global'])
+{{vars.run_chromapm}}
+runChromapm(['update', '--global'])
 """
 
-[tasks."toolchain:outdated:global"]
-description = "Report which machine-global tools toolchain:update:global would move, writing and installing nothing"
+[tasks."chromapm:outdated:global"]
+description = "Report which machine-global tools chromapm:update:global would move, writing and installing nothing"
 shell = "node --input-type=module-typescript -e"
-usage = 'arg "[args]" var=#true help="Arguments appended to the mpm-shadow command"'
+usage = 'arg "[args]" var=#true help="Arguments appended to the chromapm command"'
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-{{vars.run_mpm_shadow}}
-runMpmShadow(['outdated', '--global'])
+{{vars.run_chromapm}}
+runChromapm(['outdated', '--global'])
 """
 
 # The daily update runs the TypeScript source directly (node strips the types), never a built copy, so a stale build
 # can never be what the timer runs. Rationale and measured run: doc/planning/toolchain-always-latest.md.
-[tasks."toolchain:update:daily"]
+[tasks."chromapm:update:daily"]
 description = "Update the repository toolchain, the machine-global toolchain and the pnpm and Cargo dependency locks, then commit what moved; a failed step lands nothing from its group and notifies (the daily timer runs this)"
 shell = "node --input-type=module-typescript -e"
 usage = 'arg "[args]" var=#true help="Options: --repository <path>, --global-lock <path>"'
@@ -681,7 +681,7 @@ run = """
 execFileSync('node', [join(monorepoRoot, 'package', 'monorepo-task', 'core-exec', 'src', 'daily-update.ts'), ...parseUsageArgs(process.env.usage_args ?? '')], { stdio: 'inherit' })
 """
 
-[tasks."toolchain:timer:install"]
+[tasks."chromapm:timer:install"]
 description = "Install the daily update's systemd user units from package/monorepo-task/core-exec/systemd into ~/.config/systemd/user and enable the timer only; run it from the main checkout; `-- --no-enable` writes the units and leaves the timer off"
 shell = "node --input-type=module-typescript -e"
 usage = 'arg "[args]" var=#true help="Options: --no-enable, --unit-directory <path>, --repository <path>"'
@@ -1152,15 +1152,15 @@ run = ["mise run format", "mise run build", "mise run test"]
 
 #region Preparation Tasks
 
-# Thin alias of `toolchain:install`, kept so existing callers keep working (the
+# Thin alias of `chromapm:install`, kept so existing callers keep working (the
 # commented-out `enter` hook below, docs, and muscle memory). Invoked on a fresh
-# clone with no manual step: it installs the versions toolchain.lock.json records
+# clone with no manual step: it installs the versions chromapm.lock.json records
 # (lock-constrained, the `pnpm install` model), and re-resolving versions is a
 # separate update action. The array `run` sequences and fails fast on the first
 # entry with no shell-specific chaining, so it works under both `sh` and `cmd`.
 [tasks.bootstrap]
-description = "Alias of toolchain:install: converge every tool to the versions toolchain.lock.json records (runs on directory entry)"
-run = ["mise run toolchain:install"]
+description = "Alias of chromapm:install: converge every tool to the versions chromapm.lock.json records (runs on directory entry)"
+run = ["mise run chromapm:install"]
 
 [tasks.prepare]
 description = "Prepare environment: pnpm install, then fan out the prepare:* children (file sync, Playwright container, Android SDK, etc.). EXPENSIVE on a fresh clone: it auto-runs prepare:android (~2.9 GB Android SDK + NDK) and prepare:playwright (pulls the published Playwright image, or builds it locally when the pull fails) for every developer regardless of which packages they touch; this cost is intended and tolerated. Each child is idempotent, so reruns are cheap."
@@ -1346,9 +1346,9 @@ runWorkspaceNode('package/monorepo-task/core-exec', 'playwright-image', [])
 """
 
 # Android SDK components and the rustup Android targets for
-# package/music-player/android-app come from `toolchain:install` (the `android-sdk`
-# route and the rust tool's `rustTargets` row of toolchain.lock.json). This task
-# stays as a thin alias of `toolchain:install` so existing callers (the `prepare`
+# package/music-player/android-app come from `chromapm:install` (the `android-sdk`
+# route and the rust tool's `rustTargets` row of chromapm.lock.json). This task
+# stays as a thin alias of `chromapm:install` so existing callers (the `prepare`
 # umbrella, the release workflow, package error messages) keep working. A depth-2
 # `prepare:*` task, so the `prepare` umbrella auto-runs it after a fresh clone.
 # The `rustTargets` row is reconciled even for a toolchain already at the locked
@@ -1358,8 +1358,8 @@ runWorkspaceNode('package/monorepo-task/core-exec', 'playwright-image', [])
 # Android ones; this cost is intended and tolerated. Idempotent: a fast no-op
 # once provisioned.
 [tasks."prepare:android"]
-description = "Alias of toolchain:install: install the Android SDK components and rustup Android targets package/music-player/android-app needs (EXPENSIVE on a fresh machine, ~2.9 GB; idempotent once provisioned)"
-run = ["mise run toolchain:install"]
+description = "Alias of chromapm:install: install the Android SDK components and rustup Android targets package/music-player/android-app needs (EXPENSIVE on a fresh machine, ~2.9 GB; idempotent once provisioned)"
+run = ["mise run chromapm:install"]
 
 [tasks.prepareAndBuild]
 description = "Complete setup: prepare environment and build all artifacts"

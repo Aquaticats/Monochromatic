@@ -36,10 +36,10 @@ jobs:
       with:
         persist-credentials: false
 
-    # The git policy CLI comes from the GitHub release archive that toolchain.lock.json pins for this runner (an alpha goes
+    # The git policy CLI comes from the GitHub release archive that chromapm.lock.json pins for this runner (an alpha goes
     # to GitHub releases only, never to crates.io), verified against the sha256 recorded beside it, by the same action
     # that installs the other repository tools. It puts monochromatic-git-policy-cli on PATH.
-    - name: Install the git policy CLI pinned in toolchain.lock.json
+    - name: Install the git policy CLI pinned in chromapm.lock.json
       uses: ./.github/actions/repo-tools-setup
       with:
         tools: git-policy-cli

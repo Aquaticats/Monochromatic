@@ -453,7 +453,7 @@ await describe({
                     { name: 'zbus', from: '5.19.0', to: '6.2.1', },
                   ],
                 },
-                { source: 'toolchain.lock.json', moves: [{ name: 'rust', from: 'nightly-2026-11-01', to: 'nightly-2026-11-07', },], },
+                { source: 'chromapm.lock.json', moves: [{ name: 'rust', from: 'nightly-2026-11-01', to: 'nightly-2026-11-07', },], },
               ],
             },);
             expect(issue.title,).toContain('package/a/b',);
@@ -484,7 +484,7 @@ await describe({
               baselineCommit: 'c0ffee0001',
               moves: [
                 { source: 'package/a/b/Cargo.lock', moves: [{ name: 'zbus', from: '5.19.0', to: '6.2.1', },], },
-                { source: 'toolchain.lock.json', moves: [{ name: 'rust', from: 'a', to: 'b', },], },
+                { source: 'chromapm.lock.json', moves: [{ name: 'rust', from: 'a', to: 'b', },], },
               ],
             },);
             expect(issue.body.includes('\n\n\n',),).toBe(false,);
@@ -812,7 +812,7 @@ await describe({
           fn: async () => {
             const { effects, checkEffects, world, } = fixture({
               tracked: {
-                'toolchain.lock.json': toolchainLock({ rust: 'nightly-2026-11-01', zig: '0.15.2', },),
+                'chromapm.lock.json': toolchainLock({ rust: 'nightly-2026-11-01', zig: '0.15.2', },),
                 'package/a/b/Cargo.lock': cargoLock('5.19.0',),
                 'package/c/d/Cargo.lock': cargoLock('5.19.0',),
               },
@@ -825,8 +825,8 @@ await describe({
                 '//package/e/f:lint:types': { before: PASSES, after: PASSES, },
               },
               edits: {
-                'mise run toolchain:update': {
-                  'toolchain.lock.json': toolchainLock({ rust: 'nightly-2026-11-07', zig: '0.15.2', },),
+                'mise run chromapm:update': {
+                  'chromapm.lock.json': toolchainLock({ rust: 'nightly-2026-11-07', zig: '0.15.2', },),
                 },
                 'mise exec -- cargo-shadow update': {
                   'package/a/b/Cargo.lock': cargoLock('6.2.1',),
@@ -856,12 +856,12 @@ await describe({
           name: 'checks every package before the update and again after it commits, and keeps the commits whatever the checks say',
           fn: async () => {
             const { effects, checkEffects, world, } = fixture({
-              tracked: { 'toolchain.lock.json': LOCK_BEFORE, },
+              tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
               checks: {
                 '//package/a/b:lint:clippy': { before: PASSES, after: { exitCode: 101, output: ZBUS_BREAK_OUTPUT, }, },
                 '//package/e/f:lint:types': { before: PASSES, after: PASSES, },
               },
-              edits: { 'mise run toolchain:update': { 'toolchain.lock.json': LOCK_AFTER, }, },
+              edits: { 'mise run chromapm:update': { 'chromapm.lock.json': LOCK_AFTER, }, },
             },);
             await runUpdateWithChecks({
               effects,
@@ -875,9 +875,9 @@ await describe({
               'before://package/e/f:lint:types',
             ],);
             expect(world.commits.length,).toBe(1,);
-            expect(world.files.get('/repo/toolchain.lock.json',),).toBe(LOCK_AFTER,);
+            expect(world.files.get('/repo/chromapm.lock.json',),).toBe(LOCK_AFTER,);
             const [firstUpdateCommand,] = world.ran;
-            expect(firstUpdateCommand,).toBe('mise run toolchain:update',);
+            expect(firstUpdateCommand,).toBe('mise run chromapm:update',);
           },
         },),
         it({
@@ -885,9 +885,9 @@ await describe({
           fn: async () => {
             const order: string[] = [];
             const { effects, checkEffects, } = fixture({
-              tracked: { 'toolchain.lock.json': LOCK_BEFORE, },
+              tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
               checks: { '//package/a/b:lint:clippy': { before: PASSES, after: PASSES, }, },
-              edits: { 'mise run toolchain:update': { 'toolchain.lock.json': LOCK_AFTER, }, },
+              edits: { 'mise run chromapm:update': { 'chromapm.lock.json': LOCK_AFTER, }, },
             },);
             const run = effects.runCommand;
             const { commit, } = effects;
@@ -915,14 +915,14 @@ await describe({
             },);
             expect(order[0],).toBe('check package/a/b',);
             expect(order.lastIndexOf('check package/a/b',),).toBeGreaterThan(order.indexOf('commit',),);
-            expect(order.indexOf('update mise run toolchain:update',),).toBeGreaterThan(0,);
+            expect(order.indexOf('update mise run chromapm:update',),).toBeGreaterThan(0,);
           },
         },),
         it({
           name: 'checks nothing a second time and asks gh for nothing when the update moved nothing',
           fn: async () => {
             const { effects, checkEffects, world, } = fixture({
-              tracked: { 'toolchain.lock.json': LOCK_BEFORE, },
+              tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
               checks: { '//package/a/b:lint:clippy': { before: PASSES, after: { exitCode: 101, output: ZBUS_BREAK_OUTPUT, }, }, },
             },);
             await runUpdateWithChecks({
@@ -945,9 +945,9 @@ await describe({
               moves: [],
             },);
             const { effects, checkEffects, world, } = fixture({
-              tracked: { 'toolchain.lock.json': LOCK_BEFORE, },
+              tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
               checks: { '//package/a/b:lint:clippy': { before: PASSES, after: { exitCode: 101, output: ZBUS_BREAK_OUTPUT, }, }, },
-              edits: { 'mise run toolchain:update': { 'toolchain.lock.json': LOCK_AFTER, }, },
+              edits: { 'mise run chromapm:update': { 'chromapm.lock.json': LOCK_AFTER, }, },
               gh: (request,) =>
                 request.args[1] === 'list'
                   ? { exitCode: 0, stdout: JSON.stringify([{ number: 9, body: earlier.marker, },],), stderr: '', }
@@ -966,9 +966,9 @@ await describe({
           name: 'never opens an issue for a check that timed out or never ran, and says so in the notification',
           fn: async () => {
             const { effects, checkEffects, world, } = fixture({
-              tracked: { 'toolchain.lock.json': LOCK_BEFORE, },
+              tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
               checks: { '//package/a/b:lint:clippy': { before: PASSES, after: { exitCode: 1, timedOut: true, }, }, },
-              edits: { 'mise run toolchain:update': { 'toolchain.lock.json': LOCK_AFTER, }, },
+              edits: { 'mise run chromapm:update': { 'chromapm.lock.json': LOCK_AFTER, }, },
             },);
             const result = await runUpdateWithChecks({
               effects,
@@ -984,9 +984,9 @@ await describe({
           name: 'logs a gh failure, keeps the issue for the next run and still exits as the update did',
           fn: async () => {
             const { effects, checkEffects, world, } = fixture({
-              tracked: { 'toolchain.lock.json': LOCK_BEFORE, },
+              tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
               checks: { '//package/a/b:lint:clippy': { before: PASSES, after: { exitCode: 101, output: ZBUS_BREAK_OUTPUT, }, }, },
-              edits: { 'mise run toolchain:update': { 'toolchain.lock.json': LOCK_AFTER, }, },
+              edits: { 'mise run chromapm:update': { 'chromapm.lock.json': LOCK_AFTER, }, },
               gh: () => ({ exitCode: 1, stdout: '', stderr: 'error connecting to api.github.com', }),
             },);
             const result = await runUpdateWithChecks({
@@ -1010,7 +1010,7 @@ await describe({
               moves: [],
             },);
             const { effects, checkEffects, world, } = fixture({
-              tracked: { 'toolchain.lock.json': LOCK_BEFORE, },
+              tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
               checks: { '//package/a/b:lint:clippy': { before: PASSES, after: PASSES, }, },
               pending: [pendingIssue,],
             },);
@@ -1028,12 +1028,12 @@ await describe({
           fn: async () => {
             const names = Array.from({ length: MANY_BROKEN_PACKAGES, }, (_, index,) => `//package/m/crate${index}:lint:clippy`,);
             const { effects, checkEffects, world, } = fixture({
-              tracked: { 'toolchain.lock.json': LOCK_BEFORE, },
+              tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
               checks: Object.fromEntries(names.map((name,) => [
                 name,
                 { before: PASSES, after: { exitCode: 101, output: ZBUS_BREAK_OUTPUT, }, },
               ],),),
-              edits: { 'mise run toolchain:update': { 'toolchain.lock.json': LOCK_AFTER, }, },
+              edits: { 'mise run chromapm:update': { 'chromapm.lock.json': LOCK_AFTER, }, },
             },);
             await runUpdateWithChecks({
               effects,
@@ -1055,10 +1055,10 @@ await describe({
           fn: async () => {
             const { effects, checkEffects, world, } = fixture({
               tracked: {
-                'toolchain.lock.json': LOCK_BEFORE,
+                'chromapm.lock.json': LOCK_BEFORE,
                 'package/a/b/Cargo.lock': cargoLock('5.19.0',),
               },
-              dirty: ['toolchain.lock.json',],
+              dirty: ['chromapm.lock.json',],
               checks: { '//package/a/b:lint:clippy': { before: PASSES, after: { exitCode: 101, output: ZBUS_BREAK_OUTPUT, }, }, },
               edits: { 'mise exec -- cargo-shadow update': { 'package/a/b/Cargo.lock': cargoLock('6.2.1',), }, },
             },);
@@ -1076,9 +1076,9 @@ await describe({
           name: 'finishes with the update result when listing the checks throws, and tells the owner',
           fn: async () => {
             const { effects, checkEffects, world, } = fixture({
-              tracked: { 'toolchain.lock.json': LOCK_BEFORE, },
+              tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
               checks: {},
-              edits: { 'mise run toolchain:update': { 'toolchain.lock.json': LOCK_AFTER, }, },
+              edits: { 'mise run chromapm:update': { 'chromapm.lock.json': LOCK_AFTER, }, },
               listingFails: true,
             },);
             const result = await runUpdateWithChecks({

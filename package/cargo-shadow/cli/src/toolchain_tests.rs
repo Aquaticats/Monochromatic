@@ -4,13 +4,13 @@
 use crate::test_scratch::scratch;
 use crate::toolchain::{cargo_toolchain, rust_toolchain_from_lock};
 
-/// The Rust toolchain the repository's own `toolchain.lock.json` records,
+/// The Rust toolchain the repository's own `chromapm.lock.json` records,
 /// read with `serde_json` alone (not the function
 /// under test) so the tests follow the lock instead of a hand-kept date.
 fn pinned() -> String {
-    let lock_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../toolchain.lock.json");
-    let lock = std::fs::read_to_string(&lock_path).expect("read the repository's toolchain.lock.json");
-    let parsed: serde_json::Value = serde_json::from_str(&lock).expect("parse the repository's toolchain.lock.json");
+    let lock_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../chromapm.lock.json");
+    let lock = std::fs::read_to_string(&lock_path).expect("read the repository's chromapm.lock.json");
+    let parsed: serde_json::Value = serde_json::from_str(&lock).expect("parse the repository's chromapm.lock.json");
     let toolchain = parsed.pointer("/tools/rust/version").and_then(serde_json::Value::as_str).expect("the lock records a Rust toolchain");
     return toolchain.to_string();
 }
@@ -38,7 +38,7 @@ fn text_that_is_not_json_is_an_error() {
 #[test]
 fn the_repository_pin_wins_over_an_inherited_toolchain_and_says_so() {
     let root = scratch();
-    std::fs::write(root.path().join("toolchain.lock.json"), lock_text()).expect("write the lock");
+    std::fs::write(root.path().join("chromapm.lock.json"), lock_text()).expect("write the lock");
 
     let (toolchain, warning) = cargo_toolchain(root.path(), "1.98.1").expect("choose");
 

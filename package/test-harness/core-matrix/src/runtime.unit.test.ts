@@ -42,18 +42,18 @@ await describe({
         },),
 
         it({
-          name: 'node install reads the locked artifact from toolchain.lock.json and checks its SHA-256',
+          name: 'node install reads the locked artifact from chromapm.lock.json and checks its SHA-256',
           fn: async () => {
             const cmd = runtimeInstallCommand('node',);
 
             expect(cmd,).toContain('cd /workspace',);
-            expect(cmd,).toContain('toolchain.lock.json',);
+            expect(cmd,).toContain('chromapm.lock.json',);
             expect(cmd,).toContain('.tools.node.artifacts[$p].url',);
             expect(cmd,).toContain('.tools.node.artifacts[$p].sha256',);
             expect(cmd,).toContain('sha256sum --check',);
             expect(cmd,).toContain('--strip-components=1',);
             // Order: read the lock, fetch, verify, then extract.
-            expect(cmd.indexOf('toolchain.lock.json',),)
+            expect(cmd.indexOf('chromapm.lock.json',),)
               .toBeLessThan(cmd.indexOf('curl --fail',),);
             expect(cmd.indexOf('curl --fail',),)
               .toBeLessThan(cmd.indexOf('sha256sum --check',),);

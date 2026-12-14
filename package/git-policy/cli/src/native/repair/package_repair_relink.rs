@@ -2,11 +2,11 @@
 //!  Hand the relinking of a new worktree's copied package state to the commit service instead of
 //!  waiting for it inside the add.
 //! Why:
-//!  pnpm and mpm-shadow both rewrite state that a copy left naming another location:
+//!  pnpm and chromapm both rewrite state that a copy left naming another location:
 //! pnpm's `node_modules` for the new depth,
 //! and the toolchain launchers for the new checkout.
 //! A traced `git worktree add` of the installed wrapper spent 49.6 s in `pnpm install` and 11.8 s in
-//!  `mpm-shadow install`
+//!  `chromapm install`
 //! (`doc/planning/cli-git-worktree-add-package-repair.md`),
 //! and the second of them started `pnpm list --global` eleven times.
 //! Neither run needs the worktree's files:
@@ -68,7 +68,7 @@ pub const RELINK_REFERENCE: &str = "refs/monochromatic/relink";
 pub enum RelinkTool {
     /// pnpm relinks the copied `node_modules` for the new depth.
     Pnpm,
-    /// mpm-shadow rebuilds the toolchain links and launchers for the new checkout.
+    /// chromapm rebuilds the toolchain links and launchers for the new checkout.
     Toolchain,
 }
 
@@ -98,7 +98,7 @@ impl RelinkTool {
 ///   The record must say which programs the add resolved,
 /// and "the add held no search path" is not "this record is too old to carry one".
 /// With no path,
-/// the add selects the worktree's own `.cache/toolchain-bin/mpm-shadow`,
+/// the add selects the worktree's own `.cache/toolchain-bin/chromapm`,
 /// while a record that names none makes the service search its own path and start another program;
 /// so the three answers travel as three,
 /// not as the two an optional field could carry.

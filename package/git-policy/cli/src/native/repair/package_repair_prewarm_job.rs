@@ -76,7 +76,7 @@ const PROGRAM: &str = "cargo";
 
 /// Where a worktree keeps its own link to the toolchain's Cargo,
 /// relative to the worktree root,
-/// as the toolchain repair resolves `mpm-shadow`.
+/// as the toolchain repair resolves `chromapm`.
 const OWN_CARGO_LINK: &str = ".cache/toolchain-bin/cargo";
 
 /// What:
