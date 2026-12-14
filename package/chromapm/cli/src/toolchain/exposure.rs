@@ -460,7 +460,7 @@ fn the_link_the_farm_keeps(
 }
 
 /// Whether a tool of the scope's lock declares `name` as one of its bins.
-fn declares_bin(
+pub(super) fn declares_bin(
     tools: &[LockedTool],
     name: &str,
 ) -> bool {

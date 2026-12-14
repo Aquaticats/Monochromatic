@@ -356,7 +356,7 @@ pub(super) fn remove_the_links_no_row_declares(ctx: &Context) -> Removals {
         }
         // A new declaration keeps the command. A failed read stops the sweep
         // with the same record of earlier removals as a failed directory read.
-        match the_lock_keeps_link(ctx, &entry.path(), Some(&name)) {
+        match the_lock_keeps_link(ctx, &entry.path(), None) {
             Ok(true) => continue,
             Ok(false) => {}
             Err(why) => {
