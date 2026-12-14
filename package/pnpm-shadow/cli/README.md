@@ -172,14 +172,11 @@ whatever the path or the version of the candidate
 "We should never invoke ourselves recursively.
 That's bad design.").
 Every shadow program (`cargo-shadow`,
-`chromapm`,
 `pnpm-shadow` and `search-shadow`) carries the same identity text in the ELF section `.monochromatic_shadow_identity`
 (`src/shadow_identity.rs` and its parts under `src/shadow_identity/`,
 byte-identical copies in each crate,
 and `tests/shadow_identity_copies.rs` is one of the copies,
-so a change to the copy in `cargo-shadow`,
-`chromapm` or `pnpm-shadow` fails all four suites,
-and a change to `search-shadow`'s copy alone fails `search-shadow`'s suite and no other).
+a change to any of the three copies fails all three suites).
 The lookup skips a candidate that carries it,
 or a launcher whose record leads to one,
 without starting it,

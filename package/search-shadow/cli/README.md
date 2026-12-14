@@ -117,7 +117,6 @@ so the rule has three parts that do not depend on either:
 
 - Identity.
   Every shadow program (`cargo-shadow`,
-  `chromapm`,
   `pnpm-shadow` and this one) carries the same text in an ELF section of its own,
   `.monochromatic_shadow_identity`:
   `MONOCHROMATIC-SHADOW-IDENTITY/1 <crate> <version>`.
@@ -129,9 +128,8 @@ so the rule has three parts that do not depend on either:
   is judged by the program the record names,
   through further launchers (at most eight,
   a longer chain counts as a shadow);
-  a launcher is a copy of `chromapm`,
-  which carries the text,
-  so its own bytes never decide.
+  the adjacent record identifies the program the launcher starts.
+  The launcher itself is a copy of `chromapm`.
   A candidate that cannot be read,
   or a record that names a missing file,
   is no verdict.
@@ -164,17 +162,14 @@ so the rule has three parts that do not depend on either:
   The program file of every shadow is read in a few small reads whatever its size.
 
 The same text,
-the same check and the same marker are in the other three shadows
+the same check and the same marker are in the other two shadows
 (`package/cargo-shadow/cli`,
-`package/chromapm/cli`,
 `package/pnpm-shadow/cli`),
 as byte-identical copies of `src/shadow_identity.rs` and its parts under `src/shadow_identity/`:
-the four crates share no dependency,
+the three crates share no dependency,
 and `tests/shadow_identity_copies.rs`, itself one of the copies,
 fails when they differ:
-a change to the copy in `cargo-shadow`,
-`chromapm` or `pnpm-shadow` fails all four suites,
-and a change to `search-shadow`'s own copy alone fails only its own.
+a change to any of the three copies fails all three suites.
 
 ## Version and help
 
