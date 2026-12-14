@@ -39,8 +39,13 @@ globalThis.fetch = async function answer(
    Check the alias on the way out and return the version the live gateway serves.
    */
   const body = await request.text();
+  /**
+   Check the top-level model even if a fixture quotes a valid request in its reply.
+   */
+  const payload: unknown = JSON.parse(body,);
   if ((request.url !== 'https://api.llmgateway.io/v1/decisions')
-    || (!body.includes('"model":"typesafe/jev"',))
+    || ((typeof payload) !== 'object') || (payload === null)
+    || (!('model' in payload)) || (payload.model !== 'typesafe/jev')
     || body.includes('offline-only',))
     throw new TypeError('Unexpected gateway request',);
   if (choice === 'offline')
