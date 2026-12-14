@@ -77,14 +77,9 @@ const A_TABLE_A_CONTROL_NAMES: &str = "CHROMAPM_TEST_PROCESS_TABLE";
 
 /// The name of the folder inside the fixture that stands for this account's process table.
 const A_TABLE_THAT_NAMES_NO_PROCESS: &str = "a-table-that-names-no-process";
-/// Imports the writers that make the two unit texts,
-/// so a control plants exactly what an earlier release wrote rather than a copy of it that could drift,
-/// and the exposure link the service's `ExecStart=` names.
-use mpm_shadow::toolchain::the_units_that_start_the_pass::{
-    exposure_link,
-    path_unit_text,
-    service_unit_text,
-};
+
+/// A successful cleanup clears the service start counter.
+const AFTER_SUCCESS: &str = "ExecStartPost=systemctl --user reset-failed %n\n";
 
 /// What:
 /// The plan the prune arms read:
