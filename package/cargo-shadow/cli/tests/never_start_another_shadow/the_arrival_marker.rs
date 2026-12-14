@@ -334,8 +334,7 @@ fn a_marker_naming_another_tool_lets_the_shadow_run_and_the_count_continues_on_t
 
 #[test]
 fn a_chain_one_start_below_the_limit_runs_and_writes_the_last_count() {
-    let marker: String =
-        marker_naming_a_tool(STARTER_ANOTHER_TOOL, MAX_ARRIVAL_HOPS - 1, "rg");
+    let marker: String = marker_naming_a_tool(STARTER_ANOTHER_TOOL, MAX_ARRIVAL_HOPS - 1, "rg");
 
     let output: Output = run_in_its_own_folder(&marker, PASS_THROUGH_ARGUMENTS);
 
