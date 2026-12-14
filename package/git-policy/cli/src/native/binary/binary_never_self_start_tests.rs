@@ -118,7 +118,7 @@ fn counting_stand_in(path: &Path, counter: &Path, target: &Path) {
 /// Why:
 ///  The wrapper recognises a launcher of itself by this record (`toolId` and `real`),
 /// so the control needs the same
-///  JSON the repository's `mpm-shadow` writes (`package/mpm-shadow/cli/src/toolchain/launcher.rs`,
+///  JSON the repository's `chromapm` writes (`package/chromapm/cli/src/toolchain/launcher.rs`,
 /// `render_record`).
 ///
 /// In TS you'd write (pseudocode):
@@ -129,7 +129,7 @@ fn write_launch_record(launcher: &Path, real: &Path) {
     let mut record_name: OsString = launcher.as_os_str().to_os_string();
     record_name.push(".launch");
     let record: String = format!(
-        "{{\"toolId\":\"cargo:monochromatic-git-policy-cli\",\"lockFile\":\"/nonexistent/toolchain.lock.json\",\"real\":\"{}\",\"scope\":\"repo\"}}",
+        "{{\"toolId\":\"cargo:monochromatic-git-policy-cli\",\"lockFile\":\"/nonexistent/chromapm.lock.json\",\"real\":\"{}\",\"scope\":\"repo\"}}",
         real.display()
     );
     std::fs::write(PathBuf::from(record_name), record).expect("launcher record");

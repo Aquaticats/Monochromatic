@@ -201,7 +201,7 @@ pub fn dylint_probe(cargo: &Path) -> Result<String, ProbeFailure> {
         //  the machine the owner's decision skips with a message.
         if standard_error.contains(NO_SUCH_COMMAND) && standard_error.contains("dylint") {
             return Err(ProbeFailure::Absent(format!(
-                "`cargo dylint --version` failed ({}) because cargo-dylint is not installed; install cargo-dylint and dylint-link with `mise run toolchain:install`",
+                "`cargo dylint --version` failed ({}) because cargo-dylint is not installed; install cargo-dylint and dylint-link with `mise run chromapm:install`",
                 output.status
             )));
         }
@@ -220,7 +220,7 @@ pub fn dylint_probe(cargo: &Path) -> Result<String, ProbeFailure> {
             )
         };
         return Err(ProbeFailure::Broken(format!(
-            "{diagnosis} Its standard error was:\n{}\nInstalled tools that lag toolchain.lock.json cause this; run `mise run toolchain:install` in this checkout.",
+            "{diagnosis} Its standard error was:\n{}\nInstalled tools that lag chromapm.lock.json cause this; run `mise run chromapm:install` in this checkout.",
             standard_error.trim_end()
         )));
     }

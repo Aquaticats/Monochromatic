@@ -13,7 +13,7 @@ the decision to build this library is in `doc/decision/file-enforcer-rust-rewrit
 The directory is `package/dependency-catalog/core-native` and the crate is `monochromatic-dependency-catalog` (library `monochromatic_dependency_catalog`).
 
 - Crate names are exempt from the singular-segment rule (`SGD`),
-  and the `monochromatic-` prefix follows `monochromatic-jsonc-edit` and `monochromatic-mpm-shadow`.
+  and the `monochromatic-` prefix follows `monochromatic-jsonc-edit` and `monochromatic-chromapm`.
 - `package/dependency-catalog/core-rust` already exists and is a TypeScript package:
   `core-rust` there means "core for the Rust catalog",
   not "written in Rust".

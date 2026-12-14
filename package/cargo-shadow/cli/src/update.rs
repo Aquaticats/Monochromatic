@@ -442,7 +442,7 @@ impl fmt::Display for UpdateError {
                 // Macro `writeln!`: builds or prints text (or a list) from a template.
                 writeln!(formatter, "or set minimumReleaseAgeStrict = false to fall back to a younger release.")?;
                 // Macro `write!`: builds or prints text (or a list) from a template.
-                return write!(formatter, "When cargo says `-Z` needs the nightly channel, set RUSTUP_TOOLCHAIN to the nightly toolchain.lock.json pins.");
+                return write!(formatter, "When cargo says `-Z` needs the nightly channel, set RUSTUP_TOOLCHAIN to the nightly chromapm.lock.json pins.");
             }
             // Macro `write!`: builds or prints text (or a list) from a template.
             UpdateError::Other { message } => return write!(formatter, "{message}"),

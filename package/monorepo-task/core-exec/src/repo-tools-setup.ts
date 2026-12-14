@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 
 /**
- The step of `.github/actions/repo-tools-setup`: fetches the prebuilt `file-enforcer`, `mpm-shadow` and `cargo-shadow`
+ The step of `.github/actions/repo-tools-setup`: fetches the prebuilt `file-enforcer`, `chromapm` and `cargo-shadow`
  binaries this repository publishes, checks each against its recorded SHA-256 and puts their folder on `PATH`.
 
- `mpm-shadow` comes from the archive row of the `mpm-shadow` tool in `toolchain.lock.json`, checked against the SHA-256
+ `chromapm` comes from the archive row of the `chromapm` tool in `chromapm.lock.json`, checked against the SHA-256
  recorded there. `file-enforcer` and `cargo-shadow` come from the release of the version the lock names for
  `cargo:monochromatic-file-enforcer-cli` and `cargo:monochromatic-cargo-shadow`, checked against the checksums file of
- that release. The developer-machine counterpart is `mpm-shadow.ts`: the same lock row, the same SHA-256 check.
+ that release. The developer-machine counterpart is `chromapm.ts`: the same lock row, the same SHA-256 check.
 
  Reads `TOOLS` (space-separated tool names), `RUNNER_PLATFORM` (`<runner.os>-<runner.arch>`), `RUNNER_TEMP`,
- `GITHUB_REPOSITORY` and `GITHUB_PATH` from the environment and `toolchain.lock.json` from the current directory.
+ `GITHUB_REPOSITORY` and `GITHUB_PATH` from the environment and `chromapm.lock.json` from the current directory.
  Imports only `node:` modules and sibling files that do, because the action runs on a runner that has no dependencies
  installed. `curl`, `sha256sum` and `tar` run as they did in the shell step, so their output and statuses are unchanged;
  `jq` is no longer needed.
@@ -68,7 +68,7 @@ const PLATFORMS: ReadonlyMap<string, PlatformNames> = new Map([
 /**
  Where the tools' versions and archives are recorded, relative to the checkout the step runs in.
  */
-const LOCK_PATH = 'toolchain.lock.json';
+const LOCK_PATH = 'chromapm.lock.json';
 
 //endregion What each runner platform downloads
 
@@ -112,7 +112,7 @@ async function lockOnce(cache: Map<string, unknown>,): Promise<unknown> {
 
  @example
  ```ts
- await installOneTool({ tool: 'mpm-shadow', platform, binDirectory, lockCache: new Map(), },);
+ await installOneTool({ tool: 'chromapm', platform, binDirectory, lockCache: new Map(), },);
  ```
  */
 async function installOneTool(

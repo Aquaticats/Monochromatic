@@ -27,7 +27,7 @@ export const wrapperToolName = 'cargo:monochromatic-git-policy-cli';
 /**
  The lockfile an install writes, relative to the checkout.
  */
-export const lockFileName = 'toolchain.lock.json';
+export const lockFileName = 'chromapm.lock.json';
 
 /**
  The timing record the wrapper appends one JSON line per commit to, beside the common Git directory.
@@ -279,7 +279,7 @@ export function installSteps({
       program: taskRunnerProgram,
       args: [
         'run',
-        'toolchain:update',
+        'chromapm:update',
         '--',
         wrapperToolName,
       ],
@@ -293,7 +293,7 @@ export function installSteps({
       program: taskRunnerProgram,
       args: [
         'run',
-        'toolchain:install',
+        'chromapm:install',
       ],
       repository,
       markers: ['installed',],
@@ -323,7 +323,7 @@ export function installSteps({
 
  @example
  ```ts
- await readOrEmpty({ path: '/repo/toolchain.lock.json' });
+ await readOrEmpty({ path: '/repo/chromapm.lock.json' });
  ```
  */
 export async function readOrEmpty({ path }: { readonly path: string; }): Promise<string> {

@@ -204,7 +204,7 @@ impl RepairEnvironment {
     ///  The environment of this process.
     /// Why:
     ///   The person's environment decides which pnpm,
-    /// Cargo and mpm-shadow run.
+    /// Cargo and chromapm run.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -231,7 +231,7 @@ impl RepairEnvironment {
 /// the search path the add resolved the program on.
 /// Why:
 ///   A repair's tool is a program that starts others (in this repository the pnpm-shadow runs the real pnpm,
-/// and mpm-shadow runs `pnpm` and `cargo`),
+/// and chromapm runs `pnpm` and `cargo`),
 /// and the owner decided the repair starts what the person's path names.
 /// A service runs on its own path,
 /// which may hold another pnpm or none,

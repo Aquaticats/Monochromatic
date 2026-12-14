@@ -164,7 +164,7 @@ impl ToolchainState {
                 root.display()
             ),
             format!(
-                "Fix what the lookup reports (run `{}` at the worktree root in a terminal to see it yourself; a worktree whose toolchain is not installed needs `mise run toolchain:install` first), then display a file again.",
+                "Fix what the lookup reports (run `{}` at the worktree root in a terminal to see it yourself; a worktree whose toolchain is not installed needs `mise run chromapm:install` first), then display a file again.",
                 super::COMMAND_LINE
             ),
             format!("the toolchain lookup said: {}", failed.message),

@@ -575,7 +575,7 @@ fn an_unrecorded_launcher_that_leads_back_stops_the_second_start_of_add_with_sta
 /// the link directory holds `cargo`,
 /// a symlink to an executable in a launchers directory that starts the shadow through the `current`
 /// link of the tool's tree and has a `<name>.launch` record beside it naming that real binary,
-/// as `mpm-shadow` writes it.
+/// as `chromapm` writes it.
 /// The launcher appends a line to a file for each of its runs.
 /// Returns the directory with the `cargo` link and the count file.
 fn write_recorded_launcher(world: &World) -> (PathBuf, PathBuf) {
@@ -602,7 +602,7 @@ fn write_recorded_launcher(world: &World) -> (PathBuf, PathBuf) {
     // Built field by field because the `json!` macro unwraps a conversion that clippy.toml disallows.
     let mut fields = serde_json::Map::new();
     fields.insert("toolId".to_string(), serde_json::Value::String("cargo:monochromatic-cargo-shadow".to_string()));
-    fields.insert("lockFile".to_string(), serde_json::Value::String(root.join("toolchain.lock.json").to_string_lossy().to_string()));
+    fields.insert("lockFile".to_string(), serde_json::Value::String(root.join("chromapm.lock.json").to_string_lossy().to_string()));
     fields.insert("real".to_string(), serde_json::Value::String(real.to_string_lossy().to_string()));
     fields.insert("scope".to_string(), serde_json::Value::String("repo".to_string()));
     let record: String = serde_json::Value::Object(fields).to_string();

@@ -145,7 +145,7 @@ export function prerequisiteCommand({
  System packages the node runtime needs on glibc distros.
  Official Node.js Linux builds need `libatomic.so.1`, which minimal container
  images omit; without it the locked Node binary fails to start. `jq` reads the
- pinned Node artifact rows out of `toolchain.lock.json` during the runtime
+ pinned Node artifact rows out of `chromapm.lock.json` during the runtime
  bootstrap. Bun and deno bundle their dependencies.
  */
 const NODE_DEPENDENCY_COMMANDS: Record<Exclude<PackageManager, 'apk'>, string> = {

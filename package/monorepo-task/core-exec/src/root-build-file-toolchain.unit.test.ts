@@ -1,5 +1,5 @@
 /**
- Checks that a repository-root build file installs its toolchain from an archive `toolchain.lock.json` pins and verifies,
+ Checks that a repository-root build file installs its toolchain from an archive `chromapm.lock.json` pins and verifies,
  never by piping a downloaded script into a shell.
 
  A file at the repository root has no `COPY` step it could read the lock with, so the version and digests it needs are
@@ -45,7 +45,7 @@ type Lock = {
 /**
  The parsed lock.
  */
-const lock = JSON.parse(await readFile(new URL('../../../../toolchain.lock.json', import.meta.url,), 'utf8',),) as Lock;
+const lock = JSON.parse(await readFile(new URL('../../../../chromapm.lock.json', import.meta.url,), 'utf8',),) as Lock;
 
 /**
  Text of each repository-root build file, with its path.

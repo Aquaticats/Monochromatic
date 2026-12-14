@@ -135,7 +135,7 @@ async function createClippyFixture({ prefix }: { readonly prefix: string; }): Pr
    */
   const lockFile = join(
     repository,
-    'toolchain.lock.json',
+    'chromapm.lock.json',
   );
   await writeFile(
     lockFile,
@@ -370,7 +370,7 @@ await describe({
         },);
         await expect(refused,).rejects.toThrow(NativeVerificationError,);
         await expect(refused,).rejects.toThrow(lockedToolchain,);
-        await expect(refused,).rejects.toThrow('mise run toolchain:install',);
+        await expect(refused,).rejects.toThrow('mise run chromapm:install',);
       },
     }),
     it({
@@ -385,7 +385,7 @@ await describe({
           startDirectory: fixture.inside,
           environment: fixture.environment,
         },);
-        await expect(refused,).rejects.toThrow('no toolchain.lock.json',);
+        await expect(refused,).rejects.toThrow('no chromapm.lock.json',);
       },
     }),
   ],

@@ -5064,8 +5064,8 @@ of which the two that rewrite link layouts in place are the service's work whene
   and a clean or an install through them would delete or rewrite the files of the checkout they name,
   so the repair leaves them alone and the worktree's first build recompiles what it needs.
 - Toolchain:
-  when a launcher record under `.cache/toolchain-launchers` names a `toolchain.lock.json` other than the worktree's,
-  `mpm-shadow install --frozen-lockfile`,
+  when a launcher record under `.cache/toolchain-launchers` names a `chromapm.lock.json` other than the worktree's,
+  `chromapm install --frozen-lockfile`,
   with `MONOCHROMATIC_WORKTREE_ROOT` set to the worktree.
   The install is lock-constrained:
   it relinks what is installed and downloads the tools the worktree's lock names that are not
@@ -5074,7 +5074,7 @@ of which the two that rewrite link layouts in place are the service's work whene
   told that an add can then download and can retire tool
   copies another checkout still links;
   both are accepted consequences.
-  The success line keeps mpm-shadow's own summary of what was installed.
+  The success line keeps chromapm's own summary of what was installed.
   The install writes a launcher and its record for each bin the worktree's own lock declares and touches no other name,
   so a record for a name that lock declares nowhere is a copy of an earlier release's layout:
   this repository's own checkout holds `cli-git-native.launch`,
@@ -5092,8 +5092,8 @@ of which the two that rewrite link layouts in place are the service's work whene
   read again against the lock as it is now,
   and put back when another command declared its name meanwhile or the bytes name this worktree's own lock;
   and the launcher goes only when it is the object the pass read beside the record,
-  because `mpm-shadow` places a launcher with a rename and an install that wrote its own is another object.
-  A person's `toolchain:update` and install landing between the classification and the removal therefore keeps
+  because `chromapm` places a launcher with a rename and an install that wrote its own is another object.
+  A person's `chromapm:update` and install landing between the classification and the removal therefore keeps
   the record and launcher it wrote,
   and a repair that deleted them would discard what that command had just made.
   A pass killed between taking a record aside and removing or putting it back leaves it under a name nothing reads,
@@ -5129,9 +5129,9 @@ of which the two that rewrite link layouts in place are the service's work whene
   The add writes this tool in the same `relink` record,
   so the install is the service's work when a service answers and the add's own when none does.
   A failed install,
-  a timeout or a missing `mpm-shadow` never fails the add:
+  a timeout or a missing `chromapm` never fails the add:
   the line names the reason and
-  `mise run toolchain:install`.
+  `mise run chromapm:install`.
   The worktree keeps the copied launchers until the repair runs,
   which is what the add itself left between the copy and the repair.
 - The `pnpm` the repair starts is the first one on the person's `PATH`,
@@ -5147,7 +5147,7 @@ of which the two that rewrite link layouts in place are the service's work whene
   and an add whose environment held no path at all records that it held none,
   so the service searches nowhere instead of searching its own:
   with no path,
-  the add selects the worktree's own `.cache/toolchain-bin/mpm-shadow`.
+  the add selects the worktree's own `.cache/toolchain-bin/chromapm`.
   An empty entry is recorded as it stands,
   because it means the working directory of whatever runs,
   which no record can name for another process,
@@ -22670,7 +22670,7 @@ Before release readiness:
 - the package README exists and matches this interface;
 - Clippy reports no warning and the crate's tests pass in the bounded container
   (`mise run //package/git-policy/cli:native:test:container`),
-  with Clippy running the Rust toolchain `toolchain.lock.json` records
+  with Clippy running the Rust toolchain `chromapm.lock.json` records
   (the gate refuses,
   naming the missing component,
   when that toolchain has no Clippy);

@@ -46,7 +46,7 @@ fn sync_real_repository() -> (String, Vec<ManifestFile>, SyncOutput) {
 fn discovers_the_real_workspace_roots() {
     let (_, manifests, _) = sync_real_repository();
     let paths: Vec<&str> = manifests.iter().map(|manifest| return manifest.path.as_str()).collect();
-    assert!(paths.contains(&"package/mpm-shadow/cli/Cargo.toml"));
+    assert!(paths.contains(&"package/chromapm/cli/Cargo.toml"));
     assert!(paths.contains(&"package/music-player/android-app/rust/Cargo.toml"));
     assert!(paths.contains(&"package/jsonc-edit/core-rust.fuzz/Cargo.toml"));
     assert!(paths.contains(&"package/dependency-catalog/core-native/Cargo.toml"));

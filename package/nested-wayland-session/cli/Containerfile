@@ -41,16 +41,16 @@ RUN pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed 
     && rm --recursive --force /var/cache/pacman/pkg/*
 
 # Rust toolchain via rustup, not the distro `rust` package, matching the
-# sibling desktop-app images and giving the exact nightly that toolchain.lock.json pins. RUSTUP_HOME persists in the image; the install uses a
+# sibling desktop-app images and giving the exact nightly that chromapm.lock.json pins. RUSTUP_HOME persists in the image; the install uses a
 # throwaway CARGO_HOME=/usr/local so the cargo/rustc/clippy proxy shims land on the
 # already-persistent PATH, while the real CARGO_HOME is the /cargo named volume set
 # below (mounted at run time, holding only the registry/git cache).
-# The toolchain is the nightly toolchain.lock.json pins (`.tools.rust.version`); the build context is this
+# The toolchain is the nightly chromapm.lock.json pins (`.tools.rust.version`); the build context is this
 # package directory, so the caller reads that key and passes it as `--build-arg RUST_TOOLCHAIN=`
 # (package/test-harness/core-matrix/src/bin/locked-rust-toolchain.ts prints it); an empty value stops the build.
 ARG RUST_TOOLCHAIN
 RUN test -n "${RUST_TOOLCHAIN}" \
-    || { echo "RUST_TOOLCHAIN is empty: pass --build-arg RUST_TOOLCHAIN=<tools.rust.version of toolchain.lock.json>" >&2; exit 1; }
+    || { echo "RUST_TOOLCHAIN is empty: pass --build-arg RUST_TOOLCHAIN=<tools.rust.version of chromapm.lock.json>" >&2; exit 1; }
 ENV RUSTUP_HOME=/rustup
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
       | env CARGO_HOME=/usr/local sh -s -- -y --no-modify-path --profile minimal \

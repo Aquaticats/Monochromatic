@@ -92,7 +92,7 @@ jobs:
       - name: Install the repository tools
         uses: ./.github/actions/repo-tools-setup
         with:
-          tools: file-enforcer mpm-shadow cargo-shadow
+          tools: file-enforcer chromapm cargo-shadow
       # Committed outputs (CLAUDE.md, LICENSE, LICENSES, crate manifests, rust-catalog.toml and every other file no
       # .gitignore matches) are checked before anything regenerates them, so a drift is reported instead of repaired
       # (doc/decision/file-enforcer-rust-rewrite.md, "Cutover"; doc/runbook/rust-dependencies.md).
@@ -113,8 +113,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! mpm-shadow install --lockfile-only --frozen-lockfile; then
-            echo "::error::toolchain.lock.json does not match toolchain.plan.jsonc; run 'mise run toolchain:update' and commit the result"
+          if ! chromapm install --lockfile-only --frozen-lockfile; then
+            echo "::error::chromapm.lock.json does not match chromapm.plan.jsonc; run 'mise run chromapm:update' and commit the result"
             exit 1
           fi
       - name: Prepare dependencies
@@ -155,7 +155,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          toolchain="$(jq --raw-output '.tools.rust.version' toolchain.lock.json)"
+          toolchain="$(jq --raw-output '.tools.rust.version' chromapm.lock.json)"
           rustup toolchain install "$toolchain" --profile minimal --no-self-update
       - name: Restore Rust trust cache
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae

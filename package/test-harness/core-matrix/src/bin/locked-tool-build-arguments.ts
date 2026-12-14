@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- `locked-tool-build-arguments`: prints the build arguments that hand a tool of `toolchain.lock.json` to `podman build`.
+ `locked-tool-build-arguments`: prints the build arguments that hand a tool of `chromapm.lock.json` to `podman build`.
 
  Usage: `locked-tool-build-arguments <zig|cargo-about>` prints one `NAME=value` line per build argument:
  `ZIG_ARCHIVE_URL` and `ZIG_ARCHIVE_SHA256` (the archive of the host's platform) for `zig`, `CARGO_ABOUT_VERSION` for `cargo-about`.

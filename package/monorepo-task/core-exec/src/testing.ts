@@ -32,51 +32,6 @@ export {
 } from './oxlint-fix-loop.ts';
 export { RULE_GUIDANCE, } from './oxlint-guidance.ts';
 export {
-  downloadBytes,
-  sha256Hex,
-  VERSION_TIMEOUT_MS,
-  type VersionAnswer,
-  versionOf,
-} from './mpm-shadow-lock-fetch.ts';
-export {
-  findProgramUnder,
-  isFinishedVersion,
-  listVersionNames,
-  STALE_LEFTOVER_AGE_MS,
-} from './mpm-shadow-lock-folder.ts';
-export { installLockedArchive, } from './mpm-shadow-lock-install.ts';
-export {
-  finishLayout,
-  publishStaged,
-} from './mpm-shadow-lock-publish.ts';
-export {
-  type MpmShadowSource,
-  resolveLockedMpmShadow,
-  type ResolvedMpmShadow,
-} from './mpm-shadow-lock-logic.ts';
-export {
-  type ArchiveRow,
-  checkVersionName,
-  COMPLETE_MARKER,
-  compareVersions,
-  CURRENT_LINK_NAME,
-  hostLockPlatformId,
-  LOCK_FILE_NAME,
-  lockFilePath,
-  type LockedMpmShadow,
-  lockPlatformId,
-  MPM_SHADOW_TOOL_ID,
-  MpmShadowLockError,
-  olderLockNote,
-  parseVersionOutput,
-  readLockedMpmShadow,
-  TOOL_DIRECTORY_NAME,
-  TOOLCHAIN_BIN_LINK,
-  toolchainRootOf,
-  toolchainRootsOf,
-  UPGRADE_COMMAND,
-} from './mpm-shadow-lock-read.ts';
-export {
   ensurePlaywrightImage,
   PLAYWRIGHT_IMAGE_PLATFORM,
   PLAYWRIGHT_LOCAL_IMAGE,
@@ -198,3 +153,5 @@ export type {
 } from './daily-update-package-check-types.ts';
 export { LISTED_ISSUE_LINES, } from './daily-update-check-after-update.ts';
 export { notifierEnvironment, } from './daily-update-effects.ts';
+
+export * from './testing-chromapm.ts';

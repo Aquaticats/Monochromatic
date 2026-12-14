@@ -7,7 +7,7 @@ a file append helper,
 a `tsc` wrapper that filters `node_modules` diagnostics,
 an `oxlint` wrapper that augments diagnostics while preserving every finding and exit status,
 the pull-or-build step for the Playwright container image,
-the runner of the lock's `mpm-shadow`,
+the runner of the lock's `chromapm`,
 and the daily update of every lock,
 which checks every package before and after it and opens a fix-forward issue for
 each package it breaks.
@@ -242,20 +242,20 @@ changes the tag.
 task-playwright-image
 ```
 
-### task-mpm-shadow
+### task-chromapm
 
-Runs `mpm-shadow` at least at the version `toolchain.lock.json` names;
-it is what the root `toolchain:*` tasks run.
+Runs `chromapm` at least at the version `chromapm.lock.json` names;
+it is what the root `chromapm:*` tasks run.
 The command finds the repository root (the folder with the lock,
 searched upward from the current directory)
-and runs the newest installed copy of this repository's `mpm-shadow` whose `--version` is at or above the lock's version
-for the `mpm-shadow` tool,
-looking at `.cache/toolchain-bin/mpm-shadow` and at every finished version folder of
-`<data home>/monochromatic-dev/toolchain/mpm-shadow/` and `<data home>/monochromatic-dev/toolchain-global/mpm-shadow/`
-(a folder with the `.mpm-shadow-installed` marker and the program;
+and runs the newest installed copy of this repository's `chromapm` whose `--version` is at or above the lock's version
+for the `chromapm` tool,
+looking at `.cache/toolchain-bin/chromapm` and at every finished version folder of
+`<data home>/monochromatic-dev/toolchain/chromapm/` and `<data home>/monochromatic-dev/toolchain-global/chromapm/`
+(a folder with the `.chromapm-installed` marker and the program;
 this repository's tools are one set across both roots,
 and the newest copy wins wherever it is),
-and saying `locked at X in <lock file>, Y runs; upgrade that lock with: mise run toolchain:update mpm-shadow` on standard
+and saying `locked at X in <lock file>, Y runs; upgrade that lock with: mise run chromapm:update chromapm` on standard
 error when that copy is newer,
 `<lock file>` being the lock it compared,
 so a reader in a repository of worktrees can tell which worktree is behind.
@@ -267,7 +267,7 @@ require a program that prints the locked version,
 write the marker last,
 rename the folder to `<version>`,
 point `current` at the newest finished version and remove the older version folders,
-which is how `mpm-shadow install` lays out an archive-route tool that this repository publishes
+which is how `chromapm install` lays out an archive-route tool that this repository publishes
 (a folder at the version's name that is not finished,
 or whose program prints another version,
 is replaced,
@@ -276,7 +276,7 @@ staging folders and downloads that a killed task left are removed once their pro
 a process id unknown here can belong to a live task in another process id namespace that shares the data home,
 so the age is checked as well).
 It then runs that copy with the arguments given and exits with its status;
-the `mpm-shadow` on `PATH` is never run,
+the `chromapm` on `PATH` is never run,
 except on a platform for which the lock has no archive row and no installed copy,
 where it is asked for its version first and runs only when that is at or above the lock's
 (a note on standard error says so,
@@ -304,15 +304,15 @@ so the command runs from source on a checkout without `node_modules`;
 
 ```sh
 # Repository root
-task-mpm-shadow install --lockfile-only --frozen-lockfile
+task-chromapm install --lockfile-only --frozen-lockfile
 ```
 
 ### task-daily-update
 
 The daily update of the toolchain locks and the dependency locks,
 and the report of what it breaks.
-`mise run toolchain:update:daily` runs it once;
-the systemd user timer installed by `mise run toolchain:timer:install` runs it every day.
+`mise run chromapm:update:daily` runs it once;
+the systemd user timer installed by `mise run chromapm:timer:install` runs it every day.
 The order of its steps,
 the failure rules,
 the measured caps and the check bounds are in
@@ -359,7 +359,7 @@ behind a guard (`assertPrivateBus`) that refuses any other bus.
 
 ```sh
 # Repository root
-mise run toolchain:update:daily
+mise run chromapm:update:daily
 mise run //package/monorepo-task/core-exec:test:unit -- package/monorepo-task/core-exec/src/daily-update-whole-path.unit.test.ts
 ```
 
@@ -617,10 +617,10 @@ Defaults to `--build` when no arguments are provided.
 No flags and no arguments;
 it reads `playwright.Dockerfile` in the current directory and needs `podman` on `PATH`.
 
-### task-mpm-shadow
+### task-chromapm
 
 No flags of its own;
-every argument is passed to `mpm-shadow`.
+every argument is passed to `chromapm`.
 
 ### task-oxlint
 

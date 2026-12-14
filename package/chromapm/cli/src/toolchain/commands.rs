@@ -1,0 +1,77 @@
+//! Execute a parsed command in the project or user scope.
+//! Clap has already resolved aliases by the time dispatch runs.
+
+/// Arguments accepted for the selected command.
+use clap::ArgMatches;
+
+/// Imports what this module uses from `super::scope`.
+use super::scope::{
+    EnvMap,
+    Scope,
+    resolve_scope,
+};
+
+/// Expose the parser alongside its handlers for callers that need help or parsing alone.
+pub use super::verb_grammar::build_command;
+
+/// The `bin` verb.
+mod the_bin_verb;
+/// The `install` verb.
+mod the_install_verb;
+/// The `list` verb.
+mod the_list_verb;
+/// The `setup` verb,
+/// which writes the two units that start the cleanup pass,
+/// and the retirement of what an earlier release wrote at names carrying no store word.
+mod the_service_install_verb;
+/// The `update` and `outdated` verbs.
+mod the_update_and_outdated_verbs;
+/// The `store status` verb.
+mod the_verify_archive_verb;
+/// The words every verb prints,
+/// and the directory the root search starts in.
+mod what_every_verb_prints;
+
+/// Imports the `bin` verb.
+use self::the_bin_verb::bin_verb;
+/// Imports the `install` verb.
+use self::the_install_verb::install_verb;
+/// Imports the `list` verb.
+use self::the_list_verb::list_verb;
+/// Imports the `setup` verb.
+use self::the_service_install_verb::service_install_verb;
+/// Imports the `update` and `outdated` verbs.
+use self::the_update_and_outdated_verbs::update_verbs;
+/// Imports the `store status` verb.
+use self::the_verify_archive_verb::verify_archive_verb;
+/// Re-exports the warning lines a command prints on standard error.
+pub use self::what_every_verb_prints::older_lock_warning_lines;
+/// Imports the one error printer every verb answers with,
+/// and the starting directory.
+use self::what_every_verb_prints::{
+    report,
+    start_directory,
+};
+
+/// Resolve the scope once for each command that reads the plan or the store.
+/// Scope failures must precede any writes.
+pub fn dispatch(
+    name: &str,
+    matches: &ArgMatches,
+) -> Option<i32> {
+    let env: EnvMap = EnvMap::from_process();
+    let global: bool = matches.get_flag("global");
+    let scope: Scope = match resolve_scope(global, &start_directory(), &env) {
+        Ok(found) => found,
+        Err(error) => return Some(report(&error)),
+    };
+    return match name {
+        "install" | "add" => Some(install_verb(matches, &scope, &env)),
+        "update" | "outdated" => Some(update_verbs(name, matches, &scope, &env)),
+        "status" => Some(verify_archive_verb(matches, &scope)),
+        "list" => Some(list_verb(&scope, &env)),
+        "bin" => Some(bin_verb(matches, &scope, &env)),
+        "setup" => Some(service_install_verb(matches, &scope, &env)),
+        _ => None,
+    };
+}
