@@ -13,10 +13,7 @@ use rustix::fs::{
     open,
 };
 /// JSON represents both the saved stamp and the metadata Cargo reports.
-use serde_json::{
-    Value,
-    json,
-};
+use serde_json::Value;
 /// Stream large lockfiles through the same SHA-256 implementation as the policy cache.
 use sha2::{
     Digest,
@@ -80,15 +77,18 @@ fn stamp_entry(path: &Path) -> Option<Value> {
         }
         digest.update(&chunk[..n]);
     }
-    return Some(json!({
-        "path": path.to_str()?,
-        "device": meta.dev(),
-        "inode": meta.ino(),
-        "length": meta.len(),
-        "mtime": [meta.mtime(), meta.mtime_nsec()],
-        "ctime": [meta.ctime(), meta.ctime_nsec()],
-        "sha256": crate::verify::hex(digest.finalize().as_slice()),
-    }));
+    return Some(Value::from_iter([
+        ("path", Value::from(path.to_str()?)),
+        ("device", Value::from(meta.dev())),
+        ("inode", Value::from(meta.ino())),
+        ("length", Value::from(meta.len())),
+        ("mtime", Value::from([meta.mtime(), meta.mtime_nsec()])),
+        ("ctime", Value::from([meta.ctime(), meta.ctime_nsec()])),
+        (
+            "sha256",
+            Value::from(crate::verify::hex(digest.finalize().as_slice())),
+        ),
+    ]));
 }
 
 /// A hit must cover this lock and every manifest recorded for it.
@@ -145,7 +145,7 @@ pub fn record(
     {
         return;
     }
-    let body = json!({ "files": entries });
+    let body = Value::from_iter([("files", entries)]);
     let _ = fs::write(stamp, format!("{body}\n"));
 }
 
