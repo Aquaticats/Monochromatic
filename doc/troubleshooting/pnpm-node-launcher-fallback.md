@@ -1,5 +1,7 @@
 # pnpm 12.21.0 starts Node.js on every invocation when its own install script is skipped
 
+On 2026-12-14 the project lock moved to `chromapm.lock.json`.
+
 Investigation record pending owner review.
 Codex checked the Linux npm package with Node.js 26.13.1.
 Other platforms and full workspace installs remain untested.
@@ -119,7 +121,7 @@ lets it perform this replacement.
 A setting that broadly enables dependency scripts also permits other packages
 to execute their hooks.
 Monochromatic's toolchain lock already selects the standalone pnpm release archive.
-[Toolchain lock](../../toolchain.lock.json)
+[Toolchain lock](../../chromapm.lock.json)
 
 ## Launch failures
 
