@@ -210,7 +210,11 @@ fn a_tool_stopped_at_its_ceiling_is_named_with_what_it_did_and_the_command_to_ru
         else {
             panic!("{finding:?}")
         };
-        let line: String = render(destination().as_path(), &[finding], true);
+        let line: String = render(
+            destination().as_path(),
+            std::slice::from_ref(&finding),
+            true,
+        );
         for name in names {
             assert!(
                 reason.contains(name)

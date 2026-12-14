@@ -358,7 +358,8 @@ fn installs_frozen_once_in_the_worktree_and_reports_the_summary() {
 #[test]
 fn a_worktree_of_the_older_layout_is_installed_by_the_program_that_reads_its_lock() {
     let (root, destination, bin, environment) = scene("toolchain-earlier-layout");
-    lock(&destination, EARLIER_LOCK_FILE, &["own"]);
+    // The stale record must be a declared launcher for the installer to repair it.
+    lock(&destination, EARLIER_LOCK_FILE, &["foreign"]);
     record(
         &destination,
         "foreign",
@@ -410,7 +411,8 @@ fn a_worktree_of_the_older_layout_is_installed_by_the_program_that_reads_its_loc
 #[test]
 fn a_worktree_of_this_layout_is_installed_by_this_releases_program() {
     let (root, destination, bin, environment) = scene("toolchain-this-layout");
-    lock(&destination, CHROMAPM_LOCK_FILE, &["own"]);
+    // The stale record must be a declared launcher for the installer to repair it.
+    lock(&destination, CHROMAPM_LOCK_FILE, &["foreign"]);
     record(
         &destination,
         "foreign",
@@ -1422,7 +1424,10 @@ fn a_record_that_names_this_worktrees_lock_by_another_spelling_is_never_removed(
     record(
         &destination,
         "via-dots",
-        destination.join("sub/../toolchain.lock.json").as_path(),
+        destination
+            .join("sub/..")
+            .join(CHROMAPM_LOCK_FILE)
+            .as_path(),
     );
     launcher(&destination, "via-dots");
     let _finding: Option<Finding> =
@@ -1638,4 +1643,31 @@ fn the_program() -> std::sync::Arc<
     dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
 >{
     return std::sync::Arc::new(AStandInForTheProgramsPart);
+}
+
+/// Both locks can coexist while an account updates its checkout.
+/// A launcher from either generation still belongs to this worktree when the file is reached through an alias.
+#[test]
+fn both_layouts_recognize_same_worktree_records_during_an_upgrade() {
+    let (root, destination, _bin, environment) = scene("chromapm-both-layouts");
+    std::fs::create_dir_all(destination.join("sub")).expect("directory");
+    for (name, file) in [
+        ("previous", EARLIER_LOCK_FILE),
+        ("current", CHROMAPM_LOCK_FILE),
+    ] {
+        lock(&destination, file, &["declared"]);
+        record(&destination, name, &destination.join("sub/..").join(file));
+        launcher(&destination, name);
+    }
+    let _finding = repair_toolchain(&destination, &environment, &the_program());
+    for name in ["previous", "current"] {
+        assert!(destination.join(LAUNCHERS).join(name).is_file());
+        assert!(
+            destination
+                .join(LAUNCHERS)
+                .join(format!("{name}.launch"))
+                .is_file()
+        );
+    }
+    remove(&root);
 }
