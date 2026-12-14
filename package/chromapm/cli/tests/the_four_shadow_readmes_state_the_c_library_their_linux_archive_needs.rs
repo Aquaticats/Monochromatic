@@ -160,11 +160,11 @@ const THE_MUSL_DECISION: [&str; 2] = [
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_FOUR_BUILD_JOBS = ['ss-build-binary', 'ms-build-binary', 'ps-build-binary', 'cgs-build-binary']
+/// const THE_FOUR_BUILD_JOBS = ['ss-build-binary', 'chromapm-build-binary', 'ps-build-binary', 'cgs-build-binary']
 /// ```
 const THE_FOUR_BUILD_JOBS: [&str; 4] = [
     "ss-build-binary",
-    "ms-build-binary",
+    "chromapm-build-binary",
     "ps-build-binary",
     "cgs-build-binary",
 ];
@@ -384,7 +384,7 @@ fn the_matrix_entries(block: &str) -> Vec<AMatrixEntry<'_>> {
 /// ```
 struct ABuildJobMatrix<'a> {
     /// What:
-    /// The job's name as the workflow spells it (`ms-build-binary`).
+    /// The job's name as the workflow spells it (`chromapm-build-binary`).
     /// Why:
     /// A failure sends its reader to that job's matrix.
     job: &'a str,
