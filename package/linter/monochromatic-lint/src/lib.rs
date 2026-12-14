@@ -325,6 +325,8 @@ mod markdown_parity_tests;
 mod markdown_positions;
 /// Paragraph/container ancestry for prose line-break fixes.
 mod markdown_prose_context;
+/// Detect horizontal whitespace that only indents ordinary root paragraphs.
+mod markdown_prose_indent;
 /// Heading punctuation checks with complete source escape/entity edits.
 #[doc(hidden)]
 pub mod markdown_punctuation;

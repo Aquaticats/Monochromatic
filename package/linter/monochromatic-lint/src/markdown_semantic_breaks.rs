@@ -1,6 +1,6 @@
 //! What:
 //!  Semantic line breaks at verified prose boundaries,
-//! each replacing the single space it breaks at.
+//! removing unnecessary indentation in ordinary top-level paragraphs.
 //! Why:
 //!  Text-node tails must be interpreted through their inline delimiters and surrounding block syntax.
 //!
@@ -40,6 +40,8 @@ use crate::markdown_prose_context::{
     delimiter_tail,
     paragraph_for,
 };
+/// Import the root paragraph checks shared by existing and new lines.
+use crate::markdown_prose_indent::{ordinary_paragraph, paragraph_indents};
 /// Import the parsed Markdown source that paragraphs are read from.
 use crate::markdown_source::MarkdownSource;
 /// Import the node kind catalog the rule reads paragraphs and text nodes by.
@@ -87,6 +89,13 @@ pub fn semantic_line_breaks(
     //  paragraphs arrive in document order and their breaks in source order.
     let mut planned: Vec<(u32, Vec<(usize, usize)>)> = Vec::<(u32, Vec<(usize, usize)>)>::new();
     for id in context.visible_nodes() {
+        // Existing indentation also matters in paragraphs with no missing wrap.
+        if context.kind(*id) == MdastNodeType::Paragraph && ordinary_paragraph(context, *id)
+            && !is_tag_like_paragraph(context, *id) {
+            // The text nodes below append their breaks to this paragraph's entry.
+            planned.push((*id, Vec::new()));
+            continue;
+        }
         if context.kind(*id) != MdastNodeType::Text {
             continue;
         }
@@ -122,10 +131,16 @@ pub fn semantic_line_breaks(
             if starts_block_construct(context.source.as_str(), at) {
                 continue;
             }
-            // A space right after the break point is the separator the break replaces;
-            //  keeping it would open every continuation line with a stray space.
-            //  A break at the very end of a line has no space after it.
-            let separator: usize = usize::from(context.source.as_bytes().get(at) == Some(&b' '));
+            // Horizontal spacing after punctuation would become indentation on the new line.
+            // Nested and projected sources still consume only the original separator.
+            let separator: usize = if ordinary_paragraph(context, paragraph) {
+                // Read only the horizontal run. A hard line ending is never consumed.
+                let rest: &str = &context.source[at..];
+                rest.len() - rest.trim_start_matches([' ', '\t']).len()
+            } else {
+                // Preserve the existing container and host behavior.
+                usize::from(context.source.as_bytes().get(at) == Some(&b' '))
+            };
             match planned.last_mut() {
                 Some((last_paragraph, breaks)) if *last_paragraph == paragraph => {
                     breaks.push((at, separator));
@@ -135,7 +150,19 @@ pub fn semantic_line_breaks(
         }
     }
     for (paragraph, breaks) in planned {
-        let prefix: String = continuation_indent(context, paragraph);
+        // Root text starts at the left margin. Preserve structural prefixes and embedded host indentation.
+        let ordinary: bool = ordinary_paragraph(context, paragraph);
+        if breaks.is_empty() {
+            // With no new break there can be no join competing for the same whitespace.
+            findings.extend(paragraph_indents(context, paragraph, &[], severity));
+            continue;
+        }
+        // Only containers and embedded comments need a continuation prefix.
+        let prefix: String = if ordinary {
+            String::new()
+        } else {
+            continuation_indent(context, paragraph)
+        };
         let (_, paragraph_end): (usize, usize) = context.offsets(paragraph);
         // One fold of the paragraph answers the rule's own break-point question for every fragment it holds,
         //  where asking the tree once for each walked the paragraph's whole subtree again per fragment.
@@ -155,8 +182,12 @@ pub fn semantic_line_breaks(
             paragraph_end,
             fragments.as_slice(),
         );
+        if ordinary {
+            // Do not ask the editor to remove an indent a fragment join already consumes.
+            findings.extend(paragraph_indents(context, paragraph, joins.as_slice(), severity));
+        }
         for (index, (at, separator)) in breaks.iter().enumerate() {
-            // The fix consumes at most the one separating space; the grouped editor resolves competing fixes.
+            // Replace exactly the separator measured at this break point.
             let mut edits: Vec<Edit> = vec![Edit {
                 start: *at,
                 end: *at + separator,

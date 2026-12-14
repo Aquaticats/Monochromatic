@@ -96,6 +96,28 @@ pub(crate) fn delimiter_tail(
 }
 
 /// What:
+/// Locate the first byte of a paragraph's physical line past any file signature.
+/// Why:
+/// The parser can place the paragraph start after leading spaces.
+/// Both indentation cleanup and continuation prefixes need the preceding bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function paragraphLineStart(source: string, start: number): number;
+/// ```
+pub(crate) fn paragraph_line_start(source: &str, start: usize) -> usize {
+    // The offset points into this source. LF is the last byte of a CRLF pair.
+    if let Some(ending) = source[..start].rfind(['\n', '\r']) {
+        return ending + 1;
+    }
+    // Keep the BOM at the beginning of the document.
+    if source.starts_with('\u{feff}') {
+        return '\u{feff}'.len_utf8();
+    }
+    return 0;
+}
+
+/// What:
 ///  The text a broken line starts with:
 ///  quote markers and indentation kept as written,
 /// and every other marker character replaced with a space.
@@ -118,17 +140,8 @@ pub(crate) fn continuation_prefix(
 ) -> String {
     // Copy only the paragraph's opening line prefix; usize is the byte-offset type every source slice takes.
     let (start, _): (usize, usize) = context.offsets(paragraph);
-    // Zero stands for a paragraph on the first line, where no earlier line ending exists.
-    let mut line_start: usize = 0;
-    // The standard reverse search finds the nearest LF or CR; Some carries its byte offset, None means first line.
-    if let Some(ending) = context.source[..start].rfind(['\n', '\r']) {
-        // Both line-ending characters are one byte, so the line begins directly after the match.
-        line_start = ending + 1;
-    }
-    // A leading BOM affects original offsets, not the visible continuation indentation.
-    if line_start == 0 && context.source.starts_with('\u{feff}') {
-        line_start = '\u{feff}'.len_utf8();
-    }
+    // Share the BOM and physical line handling with the root paragraph fixer.
+    let line_start: usize = paragraph_line_start(context.source.as_str(), start);
     let mut prefix: String = String::new();
     for character in context.source[line_start..start].chars() {
         // The quote marker and the spacing around it are copied byte for byte,
