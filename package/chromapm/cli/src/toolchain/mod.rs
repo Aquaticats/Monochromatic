@@ -343,6 +343,10 @@ pub mod verify_archive;
 #[cfg(test)]
 mod fixtures;
 
+/// Checks of installed package selection on a private host.
+#[cfg(all(test, target_os = "linux"))]
+mod system_packages_tests;
+
 /// The unit tests of the network seam.
 #[cfg(test)]
 mod http_tests;
