@@ -62,9 +62,9 @@ use super::super::the_units_that_start_the_pass::{
 /// which shows every character of it nobody can see.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
-/// The judgement of each name the earlier pair was written at,
+/// The judgement of each name one pair an earlier release wrote stands at,
 /// which answers whether anything stands there,
-/// whether it is this tool's own writing,
+/// whether it is that release's own writing,
 /// or who else's it is.
 mod what_an_earlier_release_wrote_at_a_name;
 

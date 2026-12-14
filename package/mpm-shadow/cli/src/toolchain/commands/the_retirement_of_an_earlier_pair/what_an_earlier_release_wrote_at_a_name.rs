@@ -1,5 +1,5 @@
 //! What:
-//! What stands at each of the three names an earlier release of this tool wrote,
+//! What stands at each of the three names one pair an earlier release of this program wrote,
 //! judged before anything is removed:
 //! nothing at all,
 //! this tool's own writing,
@@ -55,7 +55,7 @@ use super::super::super::the_units_that_start_the_pass::{
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// What:
-/// What stands at one of the three names an earlier release wrote.
+/// What stands at one of the three names one pair an earlier release wrote.
 /// Why:
 /// The retirement answers three things per name,
 /// and all three are told before anything is removed,
@@ -72,8 +72,8 @@ pub(super) enum AName {
     /// Nothing stands at this name,
     /// which is the state of an account that ran no earlier release.
     NothingThere,
-    /// The name holds exactly what this tool's writer makes of it,
-    /// which is what every release since the pair was first written wrote there.
+    /// The name holds exactly what that release's own writer makes of it,
+    /// which is the text it wrote at every install that made this pair.
     Ours {
         /// The store the earlier path unit watched,
         /// when this name is that path unit.
