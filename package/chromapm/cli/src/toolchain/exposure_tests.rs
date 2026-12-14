@@ -370,3 +370,34 @@ fn a_rebuild_removes_the_links_no_row_declares_and_leaves_a_persons_file() {
         "the rebuild leaves a regular file of a name no row declares"
     );
 }
+
+#[test]
+fn the_farm_keeps_a_command_the_on_disk_lock_added_after_this_run_started() {
+    let mut rig = Rig::new();
+    // Only the earlier installer is missing fd. The published lock still declares it.
+    rig.lock.tools.clear();
+    fs::create_dir_all(&rig.scope.exposure_dir).expect("make the farm");
+    let path = rig.scope.exposure_dir.join("fd");
+    let target = rig.scope.root.join("new-fd");
+    write_executable(&target);
+    symlink(&target, &path).expect("the later run exposes fd");
+
+    let outcome = rebuild_exposure(&rig.context(), &[]);
+    assert_eq!(fs::read_link(&path).expect("the new link stays"), target);
+    assert!(outcome.report.links_removed.is_empty());
+    assert!(outcome.error.is_none());
+}
+
+#[test]
+fn an_unreadable_lock_stops_the_farm_from_removing_its_first_candidate() {
+    let rig = Rig::new();
+    fs::create_dir_all(&rig.scope.exposure_dir).expect("make the farm");
+    let path = rig.scope.exposure_dir.join(THE_LINK_A_ROW_NO_LONGER_DECLARES);
+    symlink("old-version", &path).expect("make a link the earlier lock did not declare");
+    fs::write(&rig.scope.lock_file, b"{").expect("leave an incomplete lock");
+
+    let outcome = rebuild_exposure(&rig.context(), &[]);
+    assert!(path.is_symlink(), "no readable lock proves the link is stale");
+    assert!(outcome.report.links_removed.is_empty());
+    assert!(outcome.error.is_some(), "report why the sweep stopped");
+}

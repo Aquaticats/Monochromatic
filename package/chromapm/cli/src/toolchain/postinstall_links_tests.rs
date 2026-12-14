@@ -442,3 +442,21 @@ fn a_link_the_global_scope_made_in_the_users_bin_directory_is_still_retired() {
 }
 
 //endregion
+
+#[test]
+fn an_earlier_install_keeps_a_recorded_alias_the_on_disk_lock_still_declares() {
+    let mut rig = rig_with_program();
+    let link = declared_link(&mut rig);
+    let path = link_path(&rig, &link);
+    sync(&rig);
+    let target = fs::read_link(&path).expect("the later pass created the alias");
+    // The old install never saw this declaration. The published lock is unchanged.
+    linked_tool(&mut rig).declaration.options.postinstall = None;
+
+    let notices = sync(&rig);
+    assert_eq!(fs::read_link(&path).expect("keep the alias"), target);
+    assert!(notices.retired.is_empty(), "{notices:?}");
+    let record = super::postinstall_links::record_file(&rig.context());
+    let read = super::postinstall_links::read_record(&record);
+    assert_eq!(read.links.get(&path), Some(&target));
+}
