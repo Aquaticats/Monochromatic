@@ -443,6 +443,15 @@ A separate asynchronous observer can record an event but cannot block it.
 A user-level hook applies to local projects outside this repository too.
 Avoid also registering the same command in the project.
 
+If you install while a conversation is running,
+open `/hooks` **in that conversation**.
+Check for the enabled and trusted synchronous `Stop` command.
+The directory can list the new command while the running thread still lacks it.
+If it is missing,
+[reload the server holding that thread][activation] or resume the conversation on a fresh server after the turn ends.
+Check again in the conversation.
+Sending another message to the same loaded thread did not refresh the list in Codex 0.177.4.
+
 ### Claude Code
 
 The workspace's local registration uses the `ccsr` binary from the main checkout.
@@ -473,3 +482,4 @@ The [host checks](../../../doc/planning/codex-stop-reminder.md) record what was 
 [probes]: ../../../doc/troubleshooting/claude-code-opus-5-premature-turn-end.md
 [qa]: ../../../doc/troubleshooting/claude-code-code-mode-ends-the-turn-while-a-repl-script-holds-a-question-open.md
 [history]: ../../../doc/troubleshooting/stop-reminder-decisions-with-incomplete-turn-history.md
+[activation]: ../../../doc/troubleshooting/codex-stop-hook-in-an-already-running-thread.md#verified-workarounds

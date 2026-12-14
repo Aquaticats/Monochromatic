@@ -72,6 +72,9 @@ The app server returned the declaration hash via `hooks/list`.
 A version-checked `config/batchWrite` added the corresponding trust entry to `~/.codex/config.toml`.
 
 A fresh app server reported six enabled and trusted handlers in this repository and an unrelated directory.
+That directory check covered the saved settings.
+It missed an [already running thread][activation] that ended without a synchronous hook event.
+For a loaded conversation check the command with `hooks/list` and its `threadId`.
 The original five entries retained their hashes.
 After removing the new declaration and trust record from an in-memory comparison,
 the parsed JSON and TOML matched the original files.
@@ -169,3 +172,4 @@ The Markdown task continued past an unrelated [Rust lint driver build failure][d
 
 [history]: ../troubleshooting/stop-reminder-decisions-with-incomplete-turn-history.md
 [setup]: ../../package/claude-code-plugin/stop-reminder/README.md#setup
+[activation]: ../troubleshooting/codex-stop-hook-in-an-already-running-thread.md

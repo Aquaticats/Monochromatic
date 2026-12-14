@@ -1,6 +1,6 @@
 # Shared stop hook and Markdown rules
 
-## Current state at 2026-12-14T19:54:16+00:00
+## Current state at 2026-12-14T20:01:07+00:00
 
 The owner asked “Also,
 write a handover now and update it as you go.”
@@ -26,20 +26,18 @@ Look at the recorded misses before changing the policy.
 Both false interruptions and overlooked work remain possible.
 Unclear Codex waits release and real waits with an empty Claude task list block.
 
-### The shadows turn ended at 2026-12-14T19:21:37+00:00
+### Loaded Codex threads checked at 2026-12-14T20:01:07+00:00
 
-The owner clarified “Codex stopped at "Worked for ..."”.
-Codex checked the saved turn and its app-server trace.
-The turn started before installation and ended with no synchronous hook event between the answer and turn completion.
-The next user message started a separate turn.
-There is no recorded Jev judgment of that answer.
+The owner requested “Keep VB1. Document the checks for Codex alone.”
+Codex left `AGENTS.md` unchanged and recorded the [missed stop and recovery][activation].
+The resumed shadows thread and the investigating thread both reported the installed synchronous command
+as trusted and enabled through `hooks/list` with their own thread IDs.
+Both hashes matched the trust records.
+Codex made no live configuration change.
+Use the thread check after installing in another session.
+The original process is gone and the next real stop in the resumed thread has not been observed.
 
-Codex reproduced the installation gap with a loopback model on Codex 0.177.4.
-The already loaded thread skipped the hook even though the list showed it trusted.
-A fresh thread,
-an explicit reload on the server holding the thread and a resume in a fresh server all blocked the control reply.
-Check the activation procedure and record how to tell which threads have picked up a change.
-The historical reply has stayed local during this investigation.
+[activation]: ../troubleshooting/codex-stop-hook-in-an-already-running-thread.md
 
 ## Shared rules and generated copies
 
