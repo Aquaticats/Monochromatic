@@ -1,5 +1,7 @@
 # Tool management with chromapm
 
+On 2026-12-14 the project lock moved to `chromapm.lock.json`.
+
 ## Current decision, 2026-12-14
 
 Use `chromapm` for both project and account tools.
@@ -539,7 +541,7 @@ On the CachyOS host,
 `pacman --sync --print pnpm` resolved to
 `cachyos-extra-znver4`'s `pnpm` `12.21.0-1.1`,
 whose upstream version matches
-[`toolchain.lock.json`](../../toolchain.lock.json).
+[`toolchain.lock.json`](../../chromapm.lock.json).
 The downloaded archive matched the sync database's SHA-256.
 Its `usr/bin/pnpm --version` returned `12.21.0` with Node.js absent from `PATH`.
 The currently active npm copy in `~/.local/bin` takes precedence over `/usr/bin` on this host.
