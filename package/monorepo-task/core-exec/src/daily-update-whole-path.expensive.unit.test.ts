@@ -102,6 +102,9 @@ await describe({
       fn: async () => {
         const result = await runWholePath({ cargoShadowSkipsLockWrite: false, ghExitCode: 0, hasGlobalToolchain: true, pnpmSkipsLockfileWrite: false, },);
         expect(result.exitCode,).toBe(0,);
+        expect(result.journal,).toContain('mise run chromapm:rust-toolchain-file',);
+        expect(result.journal,).toContain('mise run chromapm:playwright-dockerfile-bun-pin',);
+        expect(result.journal,).toContain('mise run fetch:rust-dependencies',);
         expect(result.commitSubjects.slice(0, 2,),).toEqual([
           'chore(*): daily update of the pnpm and Cargo dependency locks',
           'chore(toolchain): daily update of the repository toolchain lock',

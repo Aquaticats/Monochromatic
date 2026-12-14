@@ -235,6 +235,12 @@ task.monorepo_depth = 3
 run = "node steps/move.ts chromapm.lock.json nightly-1 nightly-2"
 [tasks."chromapm:install"]
 run = "node -e 0"
+[tasks."chromapm:rust-toolchain-file"]
+run = "node -e 0"
+[tasks."chromapm:playwright-dockerfile-bun-pin"]
+run = "node -e 0"
+[tasks."fetch:rust-dependencies"]
+run = "node -e 0"
 [tasks."chromapm:update:global"]
 run = "node steps/move.ts $FIXTURE_GLOBAL_LOCK nightly-1 nightly-2"
 [tasks."chromapm:install:global"]
