@@ -141,7 +141,7 @@ A missing retry history releases the turn.
 The [shared command documentation][usage] describes setup and fallback behavior.
 The deliberate state-only mode still permits a forced pass without a task list.
 
-[usage]: ../../package/claude-code-plugin/stop-reminder/README.md#when-luna-is-unavailable
+[usage]: ../../package/claude-code-plugin/stop-reminder/README.md#when-jev-is-unavailable
 
 ## Workarounds and limits of the affected version
 

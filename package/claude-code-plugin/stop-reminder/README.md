@@ -39,24 +39,15 @@ or `yes` to enable automatic continuation.
 The Codex user registration and the Claude Code workspace registration both enable it.
 The response-quality detectors run either way.
 
-When enabled,
- separately from the response-quality detectors,
- the hook decides whether the stop is premature.
-Luna reads the final message and names the situation it describes (see "Luna situation check"),
- and state decides on its own when the depth limit is reached or the last forced continuation issued no tool call.
-When Luna is unavailable,
+For eligible stops,
+[Jev](#jev-situation-check) reads the proposed reply and reports what remains for the agent to do.
+The depth limit and lack of progress can release a stop without calling the model.
+If the judgment is unavailable,
 the task-evidence rule in [Releases](#releases) applies.
-It was built for one observed failure:
- in this repository's transcripts,
- `claude-opus-5` sessions often announced their next action and stopped there,
- leaving the user to type `Continue.`
-The same corpus shows a much lower rate on `claude-fable-5` and `claude-opus-4-8`,
- the comparison is confounded,
- and the repository owner reports that `claude-opus-5-5` shows it much less but not never,
- so it is opt-in and,
-when on,
-decided by the Luna situation check.
-See [the Claude Code measurements][probes].
+
+This repository's `claude-opus-5` transcripts contained announcements of intended work followed by a stop.
+The owner then had to type `Continue.`
+See [the Claude Code measurements][probes] for differences between models and limits of that comparison.
 Measured across this repository's transcripts,
  blocking a stop puts the agent back to work most of the time,
  with a median of nine tool calls per forced continuation.
@@ -73,13 +64,22 @@ The state checks look for tool and task evidence.
 They do not treat words such as `Next:` as proof of unfinished work.
 A trailing question takes precedence so the agent gets one instruction to ask the user.
 
-## Luna situation check
+## Jev situation check
 
-Since 2026-10-18,
-with forced continuation on,
-a model reads the final message and picks one of six situations.
-The model is `openai/gpt-6-luna-decisions`,
-reached through the Gateway Decisions route.
+The hook sends one choice question to LLM Gateway's Decisions route with `model: "typesafe/jev"`.
+The response must identify `typesafe/jev-1.14.0`,
+the version that won the [comparison with Luna](doc/jev-comparison.md).
+The hook key must allow that model.
+If the alias starts serving a different version,
+the hook reports a failed judgment and uses local evidence.
+It makes no second provider call.
+
+The prompt asks what the agent itself still owes.
+For example,
+a finished report can quote “I’ll run the tests next” as text it verified in a dialog.
+An actual promise to run those tests calls for another pass.
+A running job justifies a wait only when the remaining work depends on it.
+The judge picks one of the following situations.
 
 - `announces_own_next_step` asks the agent to perform the action it announced.
 - `leaves_open_work` asks it to address work it can do itself.
@@ -107,7 +107,7 @@ A label is acted on at probability 0.60 or higher (interim;
 revisit from the verdict log).
 A verdict whose top label is under 0.60 still blocks when `announces_own_next_step`,
 `leaves_open_work` and `waits_on_user` together reach 0.90.
-Luna is then sure the stop is premature and only unsure which kind.
+This covers replies where the judge gives several reasons to continue without choosing one confidently.
 The reason is that of the largest of the three,
 and the verdict log's `detail` says "blocking labels together".
 The message is sent in full,
@@ -119,7 +119,7 @@ the request also carries the assistant text of the turn's earlier stops,
 each cut to its last 1,500 characters and all of them to the last 8,000,
 as context for the same question.
 Any other stop sends the final message alone.
-Measured on repeated stops,
+In the historical Luna study of repeated stops,
 history removed all three verified repeated false blocks,
 each of which had a task running,
 and lowered the block score of repeated misses,
@@ -128,14 +128,14 @@ see the [Claude probes][probes].
 Each verdict record in the log carries `stopHookActive`,
 so repeated stops can be told apart from first stops
 (records before 2026-10-25 lack it).
-One request,
-5 second deadline,
-no retry.
+The request has a five-second deadline with no retry.
 A missing key produces a desktop notice.
 Other request failures are reported inline.
 The verdict log records the host,
 background state,
 verdict and up to the last 600 characters of the proposed reply.
+Accepted judgments have `outcome: "jev"` and a `model` field naming the serving version.
+Older `luna` rows stay in place.
 
 Environment:
 
@@ -143,11 +143,11 @@ Environment:
    read from the hook environment first,
   else from one `mise env --json` in the session directory.
    The mise read is a stopgap until a mise-independent credential mechanism exists.
-- `MONOCHROMATIC_STOP_LUNA`:
-   `off`,
+- `MONOCHROMATIC_STOP_LUNA` keeps its legacy name so previous opt-outs still apply.
+  Set it to `off`,
   `0`,
   `false`,
-  or `no` skips the model.
+  or `no` to skip Jev and use the explicit state-only mode.
 - `MONOCHROMATIC_STOP_VERDICT_LOG`:
    overrides the verdict log path,
   `~/.local/state/monochromatic/stop-reminder/verdicts.jsonl` by default.
@@ -248,7 +248,7 @@ while one shell command per continuation reached thirty-one without an override.
 The host sets `stop_hook_active` on successive attempts,
 so the flag alone cannot count them.
 
-### When Luna is unavailable
+### When Jev is unavailable
 
 The hook still checks wording.
 It forces another pass only on evidence of pending work,
@@ -288,9 +288,9 @@ It counts the same reminder once even when both records are present.
 A tool result quoting a reminder cannot by itself count as a block or as a call.
 
 Codex omits the running-task list.
-A Luna verdict of `waits_on_background_work` releases the stop,
+A Jev verdict of `waits_on_background_work` releases the stop,
 so a reported wait can end without the build result ever being collected.
-Without a Luna verdict the hook has no wait label.
+Without a Jev verdict the hook has no wait label.
 It can still act on a pending step in the latest successful direct `update_plan` call in this turn.
 A checklist hidden inside a Code Mode script does not count without a matching recorded tool result.
 The hook never treats a tool name in prose as a checklist.
