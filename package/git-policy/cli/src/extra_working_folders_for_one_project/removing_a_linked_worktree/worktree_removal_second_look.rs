@@ -146,6 +146,28 @@ pub(crate) fn why_the_worktree_stays_and_the_programs_it_went_past(
             named.as_slice(),
         ));
     }
+    // What: a clone binding requires the managed removal even if its lock disappeared.
+    // Why: the merge and its service both reach this check before ordinary Git can remove a worktree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (cloneBindingMayExist(commonDir, worktree)) return "use the managed clone removal"
+    // ```
+    #[cfg(target_os = "linux")]
+    if let Ok(slot) = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::slot_of(worktree) {
+        use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
+            registration_home::home_folder,
+            slot_state_readings::{BindingReading, read_binding_reading},
+        };
+        if !matches!(
+            read_binding_reading(&home_folder(look.common_dir), &slot),
+            BindingReading::Absent
+        ) {
+            return Some(String::from(
+                "a ZFS clone record requires the managed removal checks. Ordinary Git cannot remove this worktree automatically",
+            ));
+        }
+    }
     if admin.join("locked").exists() {
         return Some(String::from(
             "it is locked, and a lock is a promise to keep it",
