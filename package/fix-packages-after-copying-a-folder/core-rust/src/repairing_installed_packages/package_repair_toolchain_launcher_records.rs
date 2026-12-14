@@ -111,7 +111,7 @@ pub(super) fn declared_launcher_names(destination: &Path) -> Option<HashSet<Stri
 }
 
 /// What:
-///  The launcher names the lock at `lock` declares,
+///  The launcher names the lock at `lock_file` declares,
 ///  or nothing when it cannot be read as one carrying names.
 /// Why:
 ///  Each name a worktree may hold is read the same way,
