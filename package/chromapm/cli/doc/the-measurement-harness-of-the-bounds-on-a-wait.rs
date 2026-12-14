@@ -25,8 +25,8 @@
 //!
 //! ```sh
 //! mkdir --parents "${HOME}/temp/agent/the-bounds-on-a-wait"
-//! rustc -O -o "${HOME}/temp/agent/the-bounds-on-a-wait/the_measurements" \
-//!   package/mpm-shadow/cli/doc/the-measurement-harness-of-the-bounds-on-a-wait.rs
+//! rustc --edition=2024 -O -o "${HOME}/temp/agent/the-bounds-on-a-wait/the_measurements" \
+//!   package/chromapm/cli/doc/the-measurement-harness-of-the-bounds-on-a-wait.rs
 //! "${HOME}/temp/agent/the-bounds-on-a-wait/the_measurements" end-of-a-killed-program 600
 //! "${HOME}/temp/agent/the-bounds-on-a-wait/the_measurements" end-of-a-stopped-program 500 20 \
 //!   the-check program:<file> the-stand-in stand-in:exec\ sleep\ 30
