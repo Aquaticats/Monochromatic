@@ -3008,14 +3008,28 @@ while `(*held,*)`,
 because nothing closes at their line's end.
 One line ending takes one join,
 so two breaks on one line leave one fragment joined and the other alone on its line.
-A line the fix writes takes the indent the paragraph's first continuation line carries,
-so the lines of one paragraph are written at one depth,
-which is what a Rust doc comment keeps when its old lines were written one space deeper.
-A paragraph whose first continuation line is indented by one space therefore gets inserted lines
-that begin with one space before their first word,
-and that indent draws no finding of its own:
-`AGENTS.md` writes its rule text that way,
-so most of its lines carry it.
+An ordinary top-level paragraph begins at the left margin.
+The rule reports extra leading spaces and tabs once per paragraph.
+`--fix` removes them on existing lines and replaces all separating spaces or tabs when inserting a break.
+This covers mixed indentation and paragraphs that already have every break they need.
+For example,
+a line beginning with a tag like `ABC:` and a continuation indented one space
+will have its continuation moved to the margin.
+A new break on that continuation also begins at the margin.
+A fragment join consumes the indentation of its own target exactly once.
+
+The fix preserves byte order marks,
+existing line endings,
+trailing spaces on hard breaks and blank lines.
+It leaves code blocks,
+list nesting and quote markers alone.
+A line inside a multiline code span or link keeps its original margin.
+So does a line whose left shift could introduce a heading,
+list,
+footnote or table.
+Paragraphs with inline HTML keep their existing margins because tag contents can require literal spacing.
+Projected comments and nested paragraphs retain their existing continuation logic.
+A Rust doc comment can still carry the indentation of its first continuation line.
 A break inside a block quote is written with the quote markers of the paragraph's own first line,
 so a line broken there begins with its markers and copies no deeper indent.
 That keeps the new line in the quotation in the raw text and not only through the laziness
@@ -3031,10 +3045,9 @@ a file the fixer has run over reports no finding of this rule,
 and a second run writes the same bytes.
 A break this rule can neither write nor leave as work is one it does not report,
 which is why a fenced listing carries no finding of it (see "What `--fix` leaves alone").
-The fix leaves every word where it is,
-but no line it passes is rewritten only in its whitespace:
-the line a fragment joins to gains that fragment at its start,
-and the fragment's own line ending becomes the one space between them.
+Prose alignment removes only whitespace.
+When a fragment joins its following line,
+its line ending and the following indentation become one space between words.
 Removing the deepest indent of a rustdoc run re-projects every line of that run
 (`processors_docs.rs`,
 `run_margin`),
