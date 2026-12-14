@@ -1,6 +1,6 @@
 # Shared stop judge and agent writing rules
 
-## Working state at 2026-12-14T08:16:24-05:00
+## Working state at 2026-12-14T08:19:18-05:00
 
 Codex is handling the owner's request to test additional questions in the shared stop hook,
 revise the owner evidence and length rules in `AGENTS.md`,
@@ -15,7 +15,9 @@ rejection or requested edits for this revision of the handover.
 - [x] Apply the selected owner evidence rule
 - [x] Make the word and character caps inclusive
 - [ ] Specify and verify grapheme counting
-- [ ] Reproduce Markdown indentation behavior
+- [x] Reproduce Markdown indentation behavior
+- [ ] Fix top-level prose indentation and test structural Markdown
+- [ ] Normalize AGENTS.md with the revised fixer and regenerate copies
 - [ ] Validate the extra Jev questions on fresh replies
 - [ ] Record the stop policy choice and check the deployed command
 
@@ -47,8 +49,26 @@ on test input and the current source.
 The current file was byte-identical.
 The fixer copied the paragraph's first continuation indent for new breaks and preserved mixed existing lines.
 The behavior matches `package/linter/monochromatic-lint/README.md` and `markdown_prose_context.rs`.
-The 2026-10-31 audit described a different version.
-Recheck its exact `NLG` example and the separate case with two spaces after a comma.
+Replaying the `NLG` input from the parent of `caf7665d40` inserted one space with today's fixer.
+The 2026-10-31 fix had inserted no space.
+Two spaces after a comma left an additional space after wrapping.
+
+## Linter work
+
+The owner chose “All ordinary top-level Markdown prose (Recommended).
+Apply one policy across Markdown,
+including tagged rules.
+More files may change when formatted.”
+The owner also chose “Fix existing and new indentation (Recommended).
+Normalize AGENTS.md and regenerate its copies.
+Leave unrelated documents alone unless formatted.”
+Codex is adding Rust tests and changing the whitespace fix in `package/linter/monochromatic-lint`.
+Protect lists,
+quotes,
+literal text and embedded documents.
+Use the new executable for verification,
+then `mise run sync:files` and `mise run check:files`.
+No owner acceptance of the implementation is cited here.
 
 ## Extra questions in the stop hook
 
