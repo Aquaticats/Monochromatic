@@ -1049,6 +1049,26 @@ Rounding the observation interval up to 2,682 seconds at CAD 1.26584 per hour gi
 The cumulative estimate is CAD 17.7322 before tax.
 Only the provider invoice establishes the charge.
 
+## Native package manager and shadow verification on 2026-12-14
+
+One hourly `c3-64` node in the existing BHS5 Kubernetes cluster ran the Git worktree repair tests,
+the package manager upgrade fixtures and the optimized shadow suites.
+The Rust dependencies came from the local cache and were checked against the respective locks.
+The workstation reused the worker's nextest archives for the controls that need its installed tools,
+its filesystems or its systemd user manager.
+
+The request was at 2026-12-14T10:41:21+00:00.
+The pod finished with status zero at 2026-12-14T12:43:51+00:00.
+The namespace was gone before pool deletion.
+At 2026-12-14T12:46:04+00:00 OVH reported zero pools and workers.
+Kubernetes also reported zero nodes,
+persistent volumes and claims.
+The request-to-observation interval rounds up to 7,484 seconds.
+The estimate at CAD 1.26584 per hour is CAD 2.6315.
+The cumulative estimate before tax is CAD 20.3637.
+These are elapsed-time estimates.
+The provider's invoice determines the charge.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty

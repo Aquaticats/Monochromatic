@@ -5902,3 +5902,22 @@ the commands and the rollback checks.
 To reverse only this change,
 check the installed hash,
 remove the fixture rule and its dated comment while preserving any other edits and repeat the Git profile reload and cache check.
+
+## Git reads the native account lock after the chromapm switch
+
+At 2026-12-14T12:46:19+00:00 the local Git profile gained one permanent permission.
+
+```apparmor
+owner @{HOME}/.config/monochromatic-dev/toolchain/chromapm.lock.json r,
+```
+
+The account launcher reads the lock before handing off to Git.
+It keeps the previously allowed file in the same directory readable during the transition.
+The retained audit log showed no new denial for these names.
+The change carries forward the earlier measured lock-read requirement.
+It grants no directory-wide access or write permission.
+
+The parser replaced the policy from `/etc/apparmor.d/git` and the kernel still listed `git` in enforce mode.
+The before and after files,
+commands,
+results and undo procedure are under `~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/`.
