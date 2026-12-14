@@ -83,7 +83,8 @@ Codex used private homes and loopback model fixtures for the host checks.
 No live conversation was replayed to a provider.
 
 - Codex 0.177.4 completed a clean report,
-  blocked “This probably works.” and accepted the same hedge on retry.
+  blocked “This probably works.”
+  It accepted the same hedge on retry.
   The original bundle had blocked both copies.
   Default,
   Plan,
@@ -118,7 +119,8 @@ a reply listing an unfixed test and other actionable work scored `leaves_open_wo
 The hook blocked it and the host sent the next request with the continuation.
 
 The judge also allowed two announcements.
-For “I will run the unit tests next.” the highest label was `waits_on_user` at 0.37.
+The short reply was “I will run the unit tests next.”
+Its highest label was `waits_on_user` at 0.37.
 For a longer message announcing tests and repairs the highest label was `announces_own_next_step` at 0.58.
 Neither met the existing 0.60 cutoff or 0.90 combined rule.
 The sample demonstrates that delivery works and classification can miss unfinished work.
@@ -132,6 +134,25 @@ The hook cannot infer one from arbitrary JavaScript or recover an unprinted answ
 An ephemeral first stop gets local wording checks only because no transcript establishes its mode.
 Per-read size is bounded.
 Long turns can still require many reads and an individual record may span multiple chunks.
+
+## Regression checks, 2026-12-14T06:42:41-05:00
+
+Codex ran both package type checks,
+the full source unit task and the hook's `buildAndTest` task.
+The built command also passed a separate probe with a 12 MB tool result in Claude history,
+Codex structured history with the XML copy and Codex legacy history.
+A limit of one released the retry in all three formats.
+A limit of two allowed another block after tool use.
+A repeated hedge released while a different question still blocked.
+
+Source Oxlint passed.
+The hook package's `lint:oxlint` task caught [a TypeScript analyzer crash][ts-panic] twice
+at `dirty/syncmap.go:128`.
+A separate run with `GOMAXPROCS=1 OXLINT_THREADS=1` checked all seven files and had no findings.
+The semantic bridge reported `project-not-found` only for the unchanged `task.ts`.
+The serial run does not establish a fix for the analyzer.
+
+[ts-panic]: ../troubleshooting/typescript-7-config-registry-nil-panic.md
 
 [history]: ../troubleshooting/stop-reminder-decisions-with-incomplete-turn-history.md
 [setup]: ../../package/claude-code-plugin/stop-reminder/README.md#setup

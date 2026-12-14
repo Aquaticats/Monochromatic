@@ -123,14 +123,33 @@ The short result confirms the limit works when the previous block is visible.
 The tool call following fresh user input makes the lost check return.
 The [Codex integration plan](../planning/codex-stop-reminder.md) records the separate host probes.
 
-## Workarounds and limits
+### Verification after the change, 2026-12-14T06:42:41-05:00
+
+Codex tested the rebuilt `ccsr` in disposable Claude Code and Codex sessions.
+Claude finished “I ran the test. It passed.” with one request when there was no key or task list.
+The source tests verify that a fresh human prompt resets the progress check.
+The bundle tests pair a failed gateway request with pending and completed task records.
+
+A separate executable probe inserted a tool result three times the read window
+between a block and its retry.
+The new reader recovered the limit and remembered the wording reminder on both hosts.
+Changing the limit to two permitted another forced pass after a tool call.
+Changing the hedge to a question triggered an independent reminder.
+A missing retry history releases the turn.
+
+The [shared command documentation][usage] describes setup and fallback behavior.
+The deliberate state-only mode still permits a forced pass without a task list.
+
+[usage]: ../../package/claude-code-plugin/stop-reminder/README.md#when-luna-is-unavailable
+
+## Workarounds and limits of the affected version
 
 Clearing `MONOCHROMATIC_STOP_AUTO_CONTINUE` allowed the clean reply in a disposable run.
 That also drops the unfinished-work check.
 It leaves independent wording reminders active,
 including the duplicate after a long result.
 
-## What does not work
+## What does not work in the affected version
 
 Lowering `MONOCHROMATIC_STOP_AUTO_CONTINUE_MAX` to one cannot recover a block outside the read window.
 Turning off Luna alone still selects the state fallback.
