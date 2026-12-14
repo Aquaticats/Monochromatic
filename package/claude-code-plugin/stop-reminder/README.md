@@ -13,42 +13,21 @@ It can send reply text to LLM Gateway and writes local verdicts in every project
 
 ## What it does
 
-Scans the final response for hedging phrases like "probably",
- "maybe",
- "I think",
-"I believe",
- and similar markers.
- When found,
- blocks the stop and sends a reminder
-to search for evidence,
- read code,
- or check documentation before responding.
+The hook checks the final response for hedges,
+unsupported dismissals,
+admitted gaps,
+trailing questions and choices left in prose.
+For example,
+“This probably works” prompts the agent to find evidence.
+The scanner excludes code blocks,
+inline code,
+blockquotes and quoted strings.
 
-The hook strips code blocks,
- inline code,
- blockquotes,
- and quoted strings before scanning
-to reduce false positives from code,
- quoted material,
- or verbatim mentions.
-
-**Once per trigger inside a chain**:
- the wording detectors (hedging,
- dismissal,
- trailing question,
- choice left in prose) run on every stop.
-On a first stop every trigger raises its reminder.
-When `stop_hook_active` is true a hook has already blocked this turn,
-and a trigger raises its reminder only if the transcript holds no reminder with the same opening sentence since the
-last human turn,
-so a block can be answered and the stop then goes through.
-The first hit of each detector decides:
-a second,
-different hedge in the same message is not looked at once the first
-one has been raised.
-Before 2026-10-29 these detectors were switched off in a chain,
-and a stop that asked "Do you want me to?"
-after one block went through.
+The first hit of each detector decides.
+On a retry the same trigger stays quiet if its reminder has already appeared since the last human input.
+A different trigger can still prompt a check.
+Before 2026-10-29 the detectors were switched off during retries,
+so an agent could end a continuation with “Do you want me to?”
 
 ## Forced continuation
 
@@ -68,8 +47,7 @@ When Luna is unavailable,
 the task-evidence rule in [Releases](#releases) applies.
 It was built for one observed failure:
  in this repository's transcripts,
- `claude-opus-5` sessions often ended a turn by announcing their next action
-instead of performing it,
+ `claude-opus-5` sessions often announced their next action and stopped there,
  leaving the user to type `Continue.`
 The same corpus shows a much lower rate on `claude-fable-5` and `claude-opus-4-8`,
  the comparison is confounded,
@@ -102,19 +80,13 @@ a model reads the final message and picks one of six situations.
 The model is `openai/gpt-6-luna-decisions`,
 reached through the Gateway Decisions route.
 
-- **announces_own_next_step**:
-   blocks with the resume-now reason.
-- **leaves_open_work**:
-   blocks with a reason to do the listed items now,
-   when the message names open items,
-  failures,
-  or follow-ups that the agent could act on itself and stops.
-   Added 2026-10-19 for the case the announce label missed.
+- `announces_own_next_step` asks the agent to perform the action it announced.
+- `leaves_open_work` asks it to address work it can do itself.
+  This label was added on 2026-10-19 after the announcement check missed a list of unfinished items.
 - `waits_on_user` directs the agent to the host's question tool unless a question is already pending or unanswered.
 - `waits_on_background_work` blocks if Claude Code reports no running job.
   A running job or Codex's unknown job state releases that wait.
-- **pauses_for_handoff** and **work_closed**:
-   release.
+- `pauses_for_handoff` and `work_closed` release the turn.
 
 A stop with a running subagent skips the call and is released,
 because the subagent reports back on its own;
@@ -133,8 +105,7 @@ and only when no tool result follows it.
 A label is acted on at probability 0.60 or higher (interim;
 revisit from the verdict log).
 A verdict whose top label is under 0.60 still blocks when `announces_own_next_step`,
-`leaves_open_work` and
-`waits_on_user` together reach 0.90:
+`leaves_open_work` and `waits_on_user` together reach 0.90.
 Luna is then sure the stop is premature and only unsure which kind.
 The reason is that of the largest of the three,
 and the verdict log's `detail` says "blocking labels together".
@@ -142,17 +113,14 @@ The message is sent in full,
 the end kept when it exceeds 16000 characters,
 with no thinking blocks.
 On a repeated Claude Code stop (a hook already blocked this turn,
-so `stop_hook_active` is true) with a background task
-running,
+so `stop_hook_active` is true) with a background task running,
 the request also carries the assistant text of the turn's earlier stops,
-each cut to its last 1500
-characters and all of them to the last 8000,
+each cut to its last 1,500 characters and all of them to the last 8,000,
 as context for the same question.
 Any other stop sends the final message alone.
 Measured on repeated stops,
 history removed all three verified repeated false blocks,
-each of which had a task
-running,
+each of which had a task running,
 and lowered the block score of repeated misses,
 four of eight of which had none;
 see the [Claude probes][probes].
@@ -185,8 +153,7 @@ Environment:
 
 Measurements,
 limits,
-and the retraction of the blanket background-task release are in
-[the Claude Code measurements][probes].
+and the retraction of the blanket background-task release are in [the Claude Code measurements][probes].
 
 ## Open question tool
 
@@ -210,7 +177,7 @@ Claude Code documents none of these records,
 so a release that changes them returns the hook to nudging.
 A question the script started without awaiting reads as closed once the script ends.
 Evidence and limits:
-[`claude-code-code-mode-ends-the-turn-while-a-repl-script-holds-a-question-open.md`](../../../doc/troubleshooting/claude-code-code-mode-ends-the-turn-while-a-repl-script-holds-a-question-open.md).
+[Claude Code question history][questions].
 
 ## Question closed unanswered
 
@@ -272,7 +239,7 @@ It assembles split records before decoding their text.
 One read is bounded,
 but an individual record and the total amount read can exceed that size.
 The depth and reminder checks use the transcript directly.
-See the [reproduction of earlier failures](../../../doc/troubleshooting/stop-reminder-decisions-with-incomplete-turn-history.md).
+See the [reproduction of the earlier stop failures][history].
 
 Claude Code's own `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` cannot replace the progress check.
 In a 2.1.224 probe a session without tool calls ended after nine blocks,
@@ -407,7 +374,9 @@ A rebuild or change of checkout can change behavior in every session using it.
 Add the command group to the `Stop` array in `$CODEX_HOME/hooks.json`,
 normally `~/.codex/hooks.json`.
 Keep other handlers in place.
-The example assumes the checkout is `~/Monochromatic`.
+The example uses the workspace binary in `~/Monochromatic`.
+The installed hook runs the same `bundle/node/index.mjs` directly with Node.js.
+Its shell default enables automatic continuation unless the environment overrides the switch.
 
 ```jsonc
 // ~/.codex/hooks.json
@@ -418,7 +387,7 @@ The example assumes the checkout is `~/Monochromatic`.
         "hooks": [
           {
             "type": "command",
-            "command": "MONOCHROMATIC_STOP_AUTO_CONTINUE=on node \"$HOME/Monochromatic/package/claude-code-plugin/stop-reminder/bundle/node/index.mjs\""
+            "command": "MONOCHROMATIC_STOP_AUTO_CONTINUE=on \"$HOME/Monochromatic/node_modules/.bin/ccsr\""
           }
         ]
       }
@@ -462,3 +431,5 @@ The bundle tests exercise both wire formats with synthetic replies and an offlin
 The [host checks](../../../doc/planning/codex-stop-reminder.md) record what was verified on the installed hosts.
 
 [probes]: ../../../doc/troubleshooting/claude-code-opus-5-premature-turn-end.md
+[questions]: ../../../doc/troubleshooting/claude-code-code-mode-ends-the-turn-while-a-repl-script-holds-a-question-open.md
+[history]: ../../../doc/troubleshooting/stop-reminder-decisions-with-incomplete-turn-history.md
