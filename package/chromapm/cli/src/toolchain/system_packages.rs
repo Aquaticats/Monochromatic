@@ -139,34 +139,40 @@ pub(super) fn manager_precedence(
             continue;
         }
         return Some(format!(
-            "PATH reaches {} before the system package. The existing command is unchanged. Use {} directly or move its directory earlier on PATH.",
+            "PATH reaches {} before the system package. The existing command is unchanged. Use {} directly or put {} earlier on PATH.",
             shown_in_a_sentence(&current),
             shown_in_a_sentence(&preferred),
+            shown_in_a_sentence(&context.scope.exposure_dir),
         ));
     }
     return None;
 }
 
-/// A managed backup can still match the lock while the visible command leads to a changed
-/// system package. List the problem without repairing the link on a read-only command.
-pub(super) fn unverified_system_link(
+/// Inventory checks the links in both directions.
+/// A matching package can still have stale links.
+/// A managed backup can hide a link to a system package that no longer matches.
+pub(super) fn system_link_drift(
     context: &Context,
     tool: &LockedTool,
-) -> bool {
-    if context
+) -> Option<&'static str> {
+    let directory = context.runner.system_root()?.join("usr/bin");
+    let selected = context
         .scope
         .system_tools
-        .contains_key(&tool.declaration.id)
-        || !eligible(tool)
-    {
-        return false;
+        .contains_key(&tool.declaration.id);
+    if !selected && !eligible(tool) {
+        return None;
     }
-    let Some(root) = context.runner.system_root() else {
-        return false;
-    };
-    let directory = root.join("usr/bin");
-    return tool.declaration.bins.iter().any(|name| {
-        return std::fs::read_link(context.scope.exposure_dir.join(name))
+    for name in &tool.declaration.bins {
+        let system = std::fs::read_link(context.scope.exposure_dir.join(name))
             .is_ok_and(|link| return link == directory.join(primary(tool, name)));
-    });
+        if selected != system {
+            return Some(if selected {
+                "a command is missing or still points elsewhere"
+            } else {
+                "cannot verify the linked system package"
+            });
+        }
+    }
+    return None;
 }

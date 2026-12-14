@@ -162,12 +162,16 @@ pub fn run_status(
         else {
             continue;
         };
-        if super::system_packages::unverified_system_link(&context, tool) {
-            observation.in_sync = false;
-            observation.missing_parts.push(
-                "cannot verify the linked system package, run chromapm install --frozen-lockfile"
-                    .to_string(),
+        if let Some(problem) = super::system_packages::system_link_drift(&context, tool) {
+            let remedy = super::the_command_a_remedy_prints::the_command(
+                scope.kind,
+                "install",
+                "--frozen-lockfile",
             );
+            observation.in_sync = false;
+            observation
+                .missing_parts
+                .push(format!("{problem}, run {remedy}"));
             continue;
         }
         if tool.declaration.route != Route::RustupToolchain {
