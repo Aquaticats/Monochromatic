@@ -2809,6 +2809,51 @@ await describe({
           },
         },),
         it({
+          name: 'refuses when the lock\'s own archive cannot be fetched, even with the other era\'s newer program installed and on PATH',
+          fn: async () => {
+            using directory = makeDirectory();
+            const {
+              root,
+              pathDirectory,
+              dataHome,
+              legacyToolDirectory,
+            } = makeRepository({
+              directory: directory.path,
+              options: {
+                url: 'http://127.0.0.1:1/none',
+                sha256: 'unused',
+                row: true,
+                staleLink: false,
+                pathNames: [PROGRAM_NAME, LEGACY_PROGRAM_NAME,],
+              },
+            },);
+            installFolder({
+              toolDirectory: legacyToolDirectory,
+              name: NEWER_VERSION,
+              prints: NEWER_VERSION,
+              finished: true,
+              layout: LEGACY_LAYOUT,
+            },);
+
+            const run = await runEntry({
+              root,
+              pathDirectory,
+              dataHome,
+              args: ['list',],
+              environment: { PATH_STUB_VERSION: '9.0.0', },
+            },);
+
+            // A refused download is the failure, not a reason to run the other era's newer copy (which would exit 99).
+            expect(run.exitCode,).toBe(1,);
+            expect(run.stdout,).toBe('',);
+            expect(run.stderr,).toContain('downloading http://127.0.0.1:1/none failed',);
+            expect(run.stderr,).not.toContain('ran from PATH',);
+            // Nothing the other era installed was removed or run.
+            expect(readdirSync(legacyToolDirectory,)
+              .toSorted(),).toEqual([NEWER_VERSION,],);
+          },
+        },),
+        it({
           name: 'refuses an occupied stable entry without publishing or leaving the staged archive',
           fn: async () => {
             using directory = makeDirectory();
