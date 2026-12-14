@@ -40,6 +40,14 @@ export {
   NO_ERROR_IN_OUTPUT,
 } from './daily-update-first-error.ts';
 export { dailyUpdateGroups, } from './daily-update-plan.ts';
+export {
+  componentThePlanDoesNotInstall,
+  RUST_TOOLCHAIN_FILE_PATH,
+  rustComponentsFromLock,
+  rustToolchainChannelFromLock,
+  rustToolchainFileDrift,
+  rustToolchainFileText,
+} from './rust-toolchain-file.ts';
 export { runUpdateWithChecks, } from './daily-update-check-phase.ts';
 export type {
   CheckBuild,

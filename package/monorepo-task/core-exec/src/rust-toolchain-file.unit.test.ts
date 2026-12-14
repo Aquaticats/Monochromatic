@@ -24,7 +24,7 @@ import {
   rustToolchainChannelFromLock,
   rustToolchainFileDrift,
   rustToolchainFileText,
-} from './rust-toolchain-file.ts';
+} from '../dist/final/node/testing-build.mjs';
 
 //region What the check reads
 

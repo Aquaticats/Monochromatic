@@ -204,12 +204,12 @@ function variableBody(name: string,): string {
  `usage_args` or the words mise appended, and `forwardedArgumentWords`, the appended words alone. Read from the snippet,
  so a word source added there is accepted without a second list to keep in step.
  */
-const argumentWordSources: readonly string[] = [...variableBody('parse_usage_args',).matchAll(
-  /^const (\w+) = \(\) =>/gmu,
-),].flatMap(function nameOf(match,) {
-  const name = match[1];
-  return name === undefined ? [] : [name];
-},);
+const argumentWordSources: readonly string[] = variableBody('parse_usage_args',).split('\n',)
+  .flatMap(function nameOf(line,) {
+    const [keyword, name, assignment, parameters, arrow,] = line.split(' ',);
+    if (keyword !== 'const' || assignment !== '=' || parameters !== '()' || arrow !== '=>') return [];
+    return name === undefined ? [] : [name,];
+  },);
 
 /**
  The raw TOML declaration of one `[vars]` entry, as a task file would carry it.

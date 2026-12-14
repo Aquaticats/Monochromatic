@@ -31,7 +31,7 @@ import { fileURLToPath, } from 'node:url';
 import {
   dailyUpdateGroups,
   selects,
-} from './daily-update-plan.ts';
+} from '../dist/final/node/testing.mjs';
 
 //region The file, the lock, the program and the task
 
