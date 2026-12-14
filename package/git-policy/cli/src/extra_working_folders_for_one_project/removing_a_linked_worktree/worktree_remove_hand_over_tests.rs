@@ -3005,3 +3005,58 @@ fn a_pointer_names_the_git_directory_git_reads_from_it() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A queued removal carries the ordinary path marker but a clone binding stands at the same slot.
+/// Why:
+///  The missing managed lock cannot let Git erase a mounted clone through its ordinary removal.
+///  Use a real Git registration and the binding writer without a ZFS device.
+#[cfg(target_os = "linux")]
+#[test]
+fn the_service_never_gives_a_bound_slot_to_ordinary_git_even_when_its_managed_lock_is_missing() {
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
+        binding_encoding::FolderIdentity,
+        binding_words::Phase,
+        fixture_zfs_binding_record::{publish_under, record_naming},
+        registration_home::home_folder,
+        slot_state_readings::{BindingReading, read_binding_reading},
+    };
+
+    let linked: Linked = a_repository_with_a_linked_worktree("keep-bound-after-handover");
+    let admin: PathBuf = linked.common.join("worktrees/topic");
+    let pointer: Vec<u8> = std::fs::read(linked.worktree.join(".git")).expect("a real Git pointer");
+
+    // What: write the binding separately from the registration's ordinary creation marker.
+    // Why: a second creation record must never let the service discard a clone by ordinary Git.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // publishBinding(common, 'topic', filledBinding(worktree, admin, pointer))
+    // ```
+    let mut binding = record_naming(Phase::Filled, &linked.worktree, &admin, Some(pointer));
+    binding.repository = linked.common.as_os_str().as_encoded_bytes().to_vec();
+    binding.repository_identity =
+        FolderIdentity::of_folder(&linked.common).expect("repository identity");
+    binding.registration_identity =
+        Some(FolderIdentity::of_folder(&admin).expect("registration identity"));
+    binding.clone_dataset = String::from("tank/monochromatic-git-worktree-clone-datasets/topic");
+    publish_under(&linked.common, &binding, "topic");
+    assert!(matches!(
+        read_binding_reading(&home_folder(&linked.common), "topic"),
+        BindingReading::Record(_)
+    ));
+
+    let item: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    let table: PathBuf = an_empty_process_table(linked.root.as_path());
+    let verdict: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
+    assert!(
+        matches!(&verdict, Verdict::Failed(words) if words.contains("ZFS clone")),
+        "{verdict:?}"
+    );
+    assert!(linked.worktree.join("tracked.txt").exists());
+    assert!(admin.join("gitdir").is_file());
+    let notices: Vec<String> = kept_notice_texts(&linked.common);
+    assert_eq!(notices.len(), 1, "{notices:?}");
+    assert!(notices[0].contains("ZFS clone"), "{notices:?}");
+    remove(&linked.root);
+}
