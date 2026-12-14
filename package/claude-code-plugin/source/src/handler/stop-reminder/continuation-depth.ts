@@ -454,8 +454,10 @@ export function isToolResultRecord(record: TranscriptRecord,): boolean {
   /**
    The tool result is a block in a user-role message.
    */
-  const content = record.message?.content;
-  if ((record.type !== 'user') || (content === undefined) || (typeof content === 'string'))
+  const content = record.message
+    ?.content;
+  if ((record.type !== 'user') || (content === undefined)
+    || ((typeof content) === 'string'))
     return false;
   return content.some(function isToolResult(block,) {
     return block.type === 'tool_result';
@@ -517,7 +519,8 @@ async function readTranscriptTail(transcriptPath: string,): Promise<TranscriptTa
             retryEvidence ||= reachedStart || isFeedback(record,);
           }
         }
-        if (truncated && !keptQueueReset && line.includes('"tool_result"',)) {
+        if (truncated && (!keptQueueReset)
+          && line.includes('"tool_result"',)) {
           /**
            Retain the first real result outside the session window, not a tool name quoted in prose.
            */
