@@ -170,21 +170,21 @@ const newestMtime = (path) => {
     return newest
   }, stats.mtimeMs)
 }
-const oxlintConfigPackageDir = join(monorepoRoot, 'package', 'config', 'oxlint')
-const oxlintPluginPackagesDir = join(monorepoRoot, 'package', 'oxlint-plugin')
-const oxlintPluginPackageDirs = existsSync(oxlintPluginPackagesDir)
-  ? readdirSync(oxlintPluginPackagesDir, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => join(oxlintPluginPackagesDir, entry.name))
-      .filter((packageDir) => existsSync(join(packageDir, 'package.json')))
-  : []
-const oxlintPackageDirs = [oxlintConfigPackageDir, ...oxlintPluginPackageDirs]
-const oxlintConfigDistDir = join(oxlintConfigPackageDir, 'dist', 'final', 'node')
-const oxlintConfigSrcDir = join(oxlintConfigPackageDir, 'src')
-const oxlintSidecarOutputPaths = readdirSync(oxlintConfigSrcDir, { withFileTypes: true })
-  .filter((entry) => entry.isFile() && entry.name.startsWith('plugin-') && entry.name.endsWith('.ts'))
-  .map((entry) => join(oxlintConfigDistDir, `${entry.name.slice(0, -3)}.mjs`))
 const shouldBuildOxlintConfig = () => {
+  const oxlintConfigPackageDir = join(monorepoRoot, 'package', 'config', 'oxlint')
+  const oxlintPluginPackagesDir = join(monorepoRoot, 'package', 'oxlint-plugin')
+  const oxlintPluginPackageDirs = existsSync(oxlintPluginPackagesDir)
+    ? readdirSync(oxlintPluginPackagesDir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => join(oxlintPluginPackagesDir, entry.name))
+        .filter((packageDir) => existsSync(join(packageDir, 'package.json')))
+    : []
+  const oxlintPackageDirs = [oxlintConfigPackageDir, ...oxlintPluginPackageDirs]
+  const oxlintConfigDistDir = join(oxlintConfigPackageDir, 'dist', 'final', 'node')
+  const oxlintConfigSrcDir = join(oxlintConfigPackageDir, 'src')
+  const oxlintSidecarOutputPaths = readdirSync(oxlintConfigSrcDir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.startsWith('plugin-') && entry.name.endsWith('.ts'))
+    .map((entry) => join(oxlintConfigDistDir, `${entry.name.slice(0, -3)}.mjs`))
   const outputPaths = [
     join(oxlintConfigDistDir, 'index.mjs'),
     ...oxlintSidecarOutputPaths,
