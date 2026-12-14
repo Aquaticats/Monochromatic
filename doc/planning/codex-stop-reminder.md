@@ -45,5 +45,47 @@ with nullable transcript and reply and no list of background tasks
 The permission string reflects approvals,
 so it cannot identify plan mode
 (`codex-rs/core/src/hook_runtime.rs`, `hook_permission_mode`).
-The open choices concern Luna, installation scope, recovery on a retry and handling a question or a wait.
-Verify the host with synthetic replies and a disposable home before changing the installation.
+
+## One stop policy for both hosts, 2026-12-14T05:35:37-05:00
+
+The owner asked why the same architecture could not serve both hosts and settle the Luna question.
+It can.
+Withdraw the separate Codex choice of whether to use Luna.
+Use the same `ccsr` command, switches, wording checks, Luna client, thresholds, fallback and verdict logging.
+The host supplies evidence about the turn and the name of its question tool.
+The policy decides once from that evidence.
+Keep the current Claude behavior and avoid a second set of rules.
+
+Codex and a read-only Pi investigation identified the Claude-specific feedback and tool records.
+Codex then exercised the installed `codex 0.177.4` app server in disposable homes,
+using a loopback Responses fixture, the existing bundle and Luna disabled.
+The fixture trusted only its own test command through `hooks/list` and `config/value/write`.
+It first submitted a closed report and then a separate turn with the same hedge twice followed by the closed report.
+The ordinary, plan and ephemeral runs each completed the first turn,
+blocked both copies of the hedge in the next turn and allowed the closing report.
+That reproduces the missed duplicate even with the native Codex history.
+
+- A block keeps the turn ID and sets `stop_hook_active` on subsequent stops.
+  Codex delivers the assistant message before the hook runs.
+  The hook can resume the turn but cannot retract that message.
+- The saved history has a structured `HookPrompt` in an `event_msg` of type `item_completed`.
+  Its `fragments` carry text and hook run IDs.
+  The same prompt also occurs as a user-role `response_item`.
+  Count it once using the structured record.
+- The `task_started` event gives `collaboration_mode_kind` for the turn.
+  The plan and default fixtures both sent `permission_mode` of `bypassPermissions`.
+- The ephemeral session sent a null transcript.
+  If a retry lacks reliable history, allow it to finish instead of treating it as a fresh stop.
+  Keep the existing depth and progress checks where history proves them.
+
+## Scope and unknown waits under consideration
+
+The local Claude registration enables automatic continuation in Monochromatic.
+The user-level Codex hooks also run elsewhere.
+Prefer this checkout and its worktrees so replies from other projects stay out of this check.
+An installation for every project would cover more work and extend the same logging and gateway use to those replies.
+
+Codex has no `background_tasks` field on `Stop`.
+For a reported wait, asking the agent to collect the result keeps the turn alive but can interrupt a real wait.
+Letting it finish avoids that interruption but can leave a job with nobody collecting its result.
+Never report that no job is running on the strength of an omitted field.
