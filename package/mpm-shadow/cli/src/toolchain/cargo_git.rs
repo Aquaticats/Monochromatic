@@ -145,7 +145,7 @@ pub fn a_cargo_record_says_the_build_finished(
     directory: &Path,
 ) -> bool {
     let crate_name: String = package_name(tool);
-    for install in read_recorded_installs(directory) {
+    for install in read_recorded_installs(directory).unwrap_or_default() {
         if install.crate_name != crate_name {
             continue;
         }

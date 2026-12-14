@@ -1237,3 +1237,35 @@ fn a_record_newer_than_the_managed_copy_by_the_alpha_number_read_as_a_number_kee
         "alpha.8 does not outrank the managed alpha.9: {older:?}"
     );
 }
+
+/// Never interpret an unreadable ownership record as permission to unlink a binary.
+#[test]
+fn malformed_cargo_ownership_keeps_the_installed_program() {
+    let scene = Scene::new();
+    scene.write_old_copy();
+    scene.install_managed("0.4.5");
+    scene.list_worktrees(&[&scene.rig.scope.root]);
+    fs::write(
+        scene.cargo_home().join(".crates.toml"),
+        "[v1]\ninvalid row\n",
+    )
+    .expect("damage the record");
+    let report = run_sync_with(
+        &scene.rig.scope,
+        &scene.rig.env,
+        &scene.rig.runner,
+        &scene.rig.http,
+        &scene.rig.host,
+        LockPolicy::Frozen(FrozenReason::Flag),
+    )
+    .expect("install");
+    assert!(scene.old_copy().is_file(), "{report:?}");
+    assert!(
+        report
+            .warnings
+            .iter()
+            .any(|line| return line.contains(".crates.toml")),
+        "{report:?}"
+    );
+    assert_eq!(scene.uninstalls(), 0);
+}

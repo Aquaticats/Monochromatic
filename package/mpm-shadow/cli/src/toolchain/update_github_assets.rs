@@ -21,8 +21,6 @@
 /// Imports `Value` from `serde_json`.
 use serde_json::Value;
 
-/// Imports the glob matcher.
-use super::update_github::glob_matches;
 /// Imports the shared resolver helpers.
 use super::update_resolve::{
     ResolveError,
@@ -34,6 +32,7 @@ use super::update_resolve::{
 use super::util::{
     contains_any,
     ends_with_any,
+    star_pattern,
 };
 
 /// File-name endings that are never the program:
@@ -326,12 +325,15 @@ pub fn pick_asset<'a>(
 ) -> Result<Option<&'a Value>, ResolveError> {
     let mut best: Vec<&Value> = Vec::new();
     let mut best_score: u32 = 0;
+    let filter = hint.map(star_pattern).transpose().map_err(|error| {
+        return ResolveError::Failed(format!("cannot match the archive pattern: {error}"));
+    })?;
     for asset in assets {
         let Some(name) = text_at(asset, &["name"]) else {
             continue;
         };
-        if let Some(pattern) = hint
-            && !glob_matches(pattern, name)
+        if let Some(pattern) = &filter
+            && !pattern.is_match(name)
         {
             continue;
         }

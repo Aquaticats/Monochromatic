@@ -98,39 +98,6 @@ use self::the_newest_older_release_with_assets::{
 pub(in crate::toolchain) use self::the_release_lists_for_one_update::ReleaseLists;
 
 /// What:
-/// Whether `name` matches `pattern`,
-/// where `*` matches any run of characters (including none) and every other character matches itself.
-/// Why:
-/// The `asset` option selects among several assets of one release.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function globMatches(pattern: string, name: string): boolean
-/// ```
-pub fn glob_matches(
-    pattern: &str,
-    name: &str,
-) -> bool {
-    let parts: Vec<&str> = pattern.split('*').collect();
-    if parts.len() == 1 {
-        return name == pattern;
-    }
-    let first: &str = parts[0];
-    let last: &str = parts[parts.len() - 1];
-    if name.len() < first.len() + last.len() || !name.starts_with(first) || !name.ends_with(last) {
-        return false;
-    }
-    let mut cursor: usize = first.len();
-    for middle in &parts[1..parts.len() - 1] {
-        match name[cursor..].find(middle) {
-            Some(at) => cursor += at + middle.len(),
-            None => return false,
-        }
-    }
-    return cursor <= name.len() - last.len();
-}
-
-/// What:
 /// Resolves a GitHub-hosted tool from its repository alone.
 /// Why:
 /// The version is the release tag without its `v` or `name-v` prefix;

@@ -290,8 +290,7 @@ fn plan_cargo_bin_copies(
     failed: &[(String, String)],
     places: &mut Option<Places>,
 ) -> Vec<OldCopyPlan> {
-    let installs: Vec<RecordedInstall> =
-        read_recorded_installs(&cargo_home_dir(ctx.env, &ctx.scope.home));
+    let installs = read_recorded_installs(&cargo_home_dir(ctx.env, &ctx.scope.home));
     let mut plans: Vec<OldCopyPlan> = Vec::new();
     for tool in ctx.tools {
         if !is_repository_published(tool)
@@ -300,7 +299,13 @@ fn plan_cargo_bin_copies(
             continue;
         }
         for candidate in candidates_of(ctx, tool) {
-            let recorded: Option<&RecordedInstall> = install_naming_bin(&installs, &candidate.bin);
+            let recorded: Option<&RecordedInstall> = match &installs {
+                Ok(rows) => install_naming_bin(rows, &candidate.bin),
+                Err(reason) => {
+                    plans.push(kept_plan(tool, &candidate, None, reason.clone()));
+                    continue;
+                }
+            };
             if let Some(install) = recorded
                 && !install.crate_name.starts_with(OWN_CRATE_PREFIX)
             {

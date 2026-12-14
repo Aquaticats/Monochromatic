@@ -25,7 +25,6 @@ use super::update_github::{
     RELEASE_SEARCH_PAGES,
     RELEASES_PER_PAGE,
     asset_digest,
-    glob_matches,
     release_by_tag,
     resolve_github,
     resolve_github_with_its_warnings,
@@ -166,6 +165,16 @@ fn the_release_list_url(page: u32) -> String {
 }
 
 //region registries
+
+/// Exercise the same compiled star pattern the selector and asset chooser share.
+fn glob_matches(
+    pattern: &str,
+    candidate: &str,
+) -> bool {
+    return super::util::star_pattern(pattern)
+        .expect("valid pattern")
+        .is_match(candidate);
+}
 
 #[test]
 fn package_names_are_checked_before_they_reach_a_url() {

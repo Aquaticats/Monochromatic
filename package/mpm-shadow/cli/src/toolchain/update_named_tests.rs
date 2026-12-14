@@ -41,7 +41,6 @@ use super::update::{
 };
 use super::update_select::{
     UpdateName,
-    matches_pattern,
     read_names,
     select_tools,
     select_with_versions,
@@ -107,6 +106,16 @@ pub(super) fn add_vite(scope: &Scope) {
 }
 
 //region the pattern matcher
+
+/// Exercise the same compiled star pattern the selector and asset chooser share.
+fn matches_pattern(
+    pattern: &str,
+    candidate: &str,
+) -> bool {
+    return super::util::star_pattern(pattern)
+        .expect("valid pattern")
+        .is_match(candidate);
+}
 
 #[test]
 fn a_pattern_matches_the_ids_it_describes() {
@@ -927,4 +936,32 @@ fn the_fixture_registry_urls_are_the_ones_the_resolvers_ask_for() {
             && requests.iter().any(|url| return url == CRATES_URL),
         "{requests:?}"
     );
+}
+
+/// A star is the only metacharacter, including in scoped names and version strings.
+#[test]
+fn the_selector_treats_other_glob_and_regex_punctuation_as_text() {
+    for (pattern, candidate) in [
+        ("npm:@org/*", "npm:@org/folder/bundle"),
+        ("a**/b", "a/folder/b"),
+        ("*?*.[x]", "x?y.[x]"),
+        (r"a\*b", r"a\x/b"),
+        ("hé*{r,s}", "hé中{r,s}"),
+    ] {
+        assert!(
+            matches_pattern(pattern, candidate),
+            "{pattern:?} did not match {candidate:?}"
+        );
+    }
+    for (pattern, candidate) in [
+        ("a**/b", "ab"),
+        ("a?b", "axb"),
+        ("[ab]*", "ab"),
+        ("{a,b}", "a"),
+    ] {
+        assert!(
+            !matches_pattern(pattern, candidate),
+            "{pattern:?} matched {candidate:?}"
+        );
+    }
 }

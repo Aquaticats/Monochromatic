@@ -442,3 +442,16 @@ pub(in crate::toolchain) fn write_atomically_at(
     }
     return Ok(());
 }
+
+/// Match an entire tool id or asset name, allowing only a star to stand for arbitrary text.
+/// Escape everything before expanding stars so dots, brackets and question marks stay literal.
+/// Compile the expression once per selector, outside the loop over tools or assets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const matcher = new RegExp('^' + pattern.split('*').map(RegExp.escape).join('.*') + '$', 'su');
+/// ```
+pub(super) fn star_pattern(pattern: &str) -> Result<regex::Regex, regex::Error> {
+    let body = regex::escape(pattern).replace(r"\*", ".*");
+    return regex::Regex::new(&format!(r"(?s)\A{body}\z"));
+}

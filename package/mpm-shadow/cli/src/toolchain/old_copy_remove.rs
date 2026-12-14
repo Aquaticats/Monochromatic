@@ -103,7 +103,7 @@ fn uninstall_bin(
         ));
     }
     if is_gone(&plan.path)
-        && install_naming_bin(&read_recorded_installs(cargo_home), &plan.bin).is_none()
+        && install_naming_bin(&read_recorded_installs(cargo_home)?, &plan.bin).is_none()
     {
         return Ok("another run had already removed it and its record".to_string());
     }
@@ -137,7 +137,7 @@ pub fn remove_copy(
     plan: &OldCopyPlan,
 ) -> Result<String, String> {
     let cargo_home: PathBuf = cargo_home_dir(ctx.env, &ctx.scope.home);
-    let installs: Vec<RecordedInstall> = read_recorded_installs(&cargo_home);
+    let installs: Vec<RecordedInstall> = read_recorded_installs(&cargo_home)?;
     let mut note: String = "cargo has no record of it".to_string();
     let mut cargo_ran: bool = false;
     if let Some(install) = install_naming_bin(&installs, &plan.bin) {

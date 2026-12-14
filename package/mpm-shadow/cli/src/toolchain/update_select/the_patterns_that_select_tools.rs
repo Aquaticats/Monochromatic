@@ -25,68 +25,22 @@ use super::super::error::ToolchainError;
 /// Imports `Plan` from `super::super::plan`.
 use super::super::plan::Plan;
 
-/// What:
-/// Whether `text` matches `pattern`,
-/// where `*` stands for any run of characters (including none) and every other character stands for itself.
-/// Why:
-/// pnpm selects packages with patterns such as `@babel/*`;
-/// tool ids contain `:` and `/`,
-/// which `*` crosses.
-/// One pass over each text with a single remembered `*` position,
-/// so the work is bounded by the lengths of both.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function matchesPattern(pattern: string, text: string): boolean
-/// ```
-pub fn matches_pattern(
-    pattern: &str,
-    text: &str,
-) -> bool {
-    let pattern_chars: Vec<char> = pattern.chars().collect();
-    let text_chars: Vec<char> = text.chars().collect();
-    let mut pattern_index: usize = 0;
-    let mut text_index: usize = 0;
-    let mut star_pattern_index: Option<usize> = None;
-    let mut star_text_index: usize = 0;
-    while text_index < text_chars.len() {
-        if pattern_index < pattern_chars.len() && pattern_chars[pattern_index] == '*' {
-            star_pattern_index = Some(pattern_index);
-            star_text_index = text_index;
-            pattern_index += 1;
-        } else if pattern_index < pattern_chars.len()
-            && pattern_chars[pattern_index] == text_chars[text_index]
-        {
-            pattern_index += 1;
-            text_index += 1;
-        } else if let Some(star) = star_pattern_index {
-            // The last `*` absorbs one more character and the match resumes after it.
-            pattern_index = star + 1;
-            star_text_index += 1;
-            text_index = star_text_index;
-        } else {
-            return false;
-        }
-    }
-    while pattern_index < pattern_chars.len() && pattern_chars[pattern_index] == '*' {
-        pattern_index += 1;
-    }
-    return pattern_index == pattern_chars.len();
-}
-
 /// The ids of the plan's tools that match one pattern,
 /// in plan order.
 fn ids_matching(
     plan: &Plan,
     pattern: &str,
-) -> Vec<String> {
+) -> Result<Vec<String>, ToolchainError> {
+    let matcher = super::super::util::star_pattern(pattern).map_err(|error| {
+        return ToolchainError::config(format!("cannot match the tool selector: {error}"));
+    })?;
     let mut matched: Vec<String> = Vec::new();
     for declaration in &plan.tools {
-        if matches_pattern(pattern, &declaration.id) {
+        if matcher.is_match(&declaration.id) {
             matched.push(declaration.id.clone());
         }
     }
-    return matched;
+    return Ok(matched);
 }
 
 /// What:
@@ -118,7 +72,7 @@ pub fn select_tools(
             Some(rest) => (true, rest),
             None => (false, pattern.as_str()),
         };
-        let matched: Vec<String> = ids_matching(plan, body);
+        let matched: Vec<String> = ids_matching(plan, body)?;
         if matched.is_empty() {
             unmatched.push(pattern.clone());
             continue;

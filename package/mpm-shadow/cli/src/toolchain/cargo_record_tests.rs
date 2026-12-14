@@ -40,7 +40,7 @@ fn install(
 
 #[test]
 fn single_line_and_multi_line_entries_are_both_read_with_their_binaries() {
-    let installs = parse_recorded_installs(RECORD);
+    let installs = parse_recorded_installs(RECORD).expect("valid v1 record");
     assert_eq!(
         installs,
         vec![
@@ -53,7 +53,7 @@ fn single_line_and_multi_line_entries_are_both_read_with_their_binaries() {
 
 #[test]
 fn the_install_naming_a_binary_is_found_and_an_unnamed_binary_has_none() {
-    let installs = parse_recorded_installs(RECORD);
+    let installs = parse_recorded_installs(RECORD).expect("valid v1 record");
     let found = install_naming_bin(&installs, "cargo-ndk-env")
         .expect("named by the second line of the list");
     assert_eq!(found.crate_name, "cargo-ndk");
@@ -71,7 +71,10 @@ fn text_that_is_not_a_record_names_nothing() {
         "not a record at all\n\"only a quoted line\"\n",
         "\"nameonly\" = [\"a\"]\n",
     ] {
-        assert!(parse_recorded_installs(text).is_empty(), "{text:?}");
+        assert!(
+            parse_recorded_installs(text).unwrap_or_default().is_empty(),
+            "{text:?}"
+        );
     }
 }
 
@@ -79,9 +82,37 @@ fn text_that_is_not_a_record_names_nothing() {
 fn a_missing_record_file_names_nothing_and_a_present_one_is_read_from_the_cargo_home() {
     let directory = crate::test_scratch::scratch();
     assert!(
-        read_recorded_installs(directory.path()).is_empty(),
+        read_recorded_installs(directory.path())
+            .expect("read installs")
+            .is_empty(),
         "no .crates.toml in the directory"
     );
     fs::write(directory.path().join(".crates.toml"), RECORD).expect("write the record");
-    assert_eq!(read_recorded_installs(directory.path()).len(), 3);
+    assert_eq!(
+        read_recorded_installs(directory.path())
+            .expect("read installs")
+            .len(),
+        3
+    );
+}
+
+/// Cargo records are TOML. Only v1 owns installs, and a bracket or a quote can occur in the data.
+#[test]
+fn comments_escapes_and_other_tables_do_not_invent_or_truncate_bin_names() {
+    let record = r#"[v1]
+"z-first 1.0.0 (path+file:///source)" = [
+    'bin]name', # "commented-out"
+    "tool\u002dname",
+]
+"a-next 2.0.0 (registry+https://example.org)" = ['other']
+[unrelated]
+"untouched 4.1.0 (path+file:///source)" = ["outside"]
+"#;
+    assert_eq!(
+        parse_recorded_installs(record).expect("valid TOML"),
+        [
+            install("z-first", "1.0.0", &["bin]name", "tool-name"]),
+            install("a-next", "2.0.0", &["other"]),
+        ]
+    );
 }

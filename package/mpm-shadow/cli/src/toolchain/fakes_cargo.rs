@@ -135,7 +135,7 @@ pub(crate) fn fake_uninstall() -> Box<dyn Fn(&RunRequest)> {
         std::fs::remove_file(root.join("bin").join(&bin))
             .expect("cargo removes the bin it records");
         let mut record: String = String::from("[v1]\n");
-        for install in read_recorded_installs(&root) {
+        for install in read_recorded_installs(&root).expect("read the fixture installs") {
             let kept: Vec<String> = install
                 .bins
                 .iter()
