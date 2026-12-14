@@ -1,6 +1,6 @@
 # Shared stop judge and agent writing rules
 
-## Working state at 2026-12-14T08:26:10-05:00
+## Working state at 2026-12-14T08:33:18-05:00
 
 Codex is handling the owner's request to test additional questions in the shared stop hook,
 revise the owner evidence and length rules in `AGENTS.md`,
@@ -36,11 +36,17 @@ The exact-boundary example passed,
 both independent over-limit examples failed and `mise run check:files` reported zero drift.
 
 The owner then said “Char counting of a rule (except leading tag and leading formatting) follows Grapheme clusters.”
-That revision is still open.
-Codex measured 22 overruns counting indentation after the first body character,
-7 excluding each line's indentation and 0 excluding every whitespace character.
-The owner asked why there is indentation and suspects the linter.
-The questions about whitespace and the scope of edits to existing rules are still open.
+The owner chose “Count interior spaces and line breaks,
+shorten the six (Recommended).
+Every rule will fit.
+Only the six and RLM need wording edits.”
+Codex measured 304 rules after a concurrent addition.
+The six over 200 after normalizing indentation are `QRY`,
+`NLG`,
+`NHR`,
+`CM7`,
+`WC2` and `LCR`.
+Keep their requirements and tags and shorten only their wording.
 
 Codex counted 239 rules with one leading space on every body line and 64 with mixed indentation.
 Git attributes the latest mixed spacing in `SGO` to Codex's own edit.
@@ -63,14 +69,19 @@ The owner also chose “Fix existing and new indentation (Recommended).
 Normalize AGENTS.md and regenerate its copies.
 Leave unrelated documents alone unless formatted.”
 Codex added regression tests in `225b0badc0`.
-The baseline nextest invocation is compiling the Rust dependencies.
-Codex is changing the whitespace fix in `package/linter/monochromatic-lint`.
-Protect lists,
-quotes,
-literal text and embedded documents.
-Use the new executable for verification,
-then `mise run sync:files` and `mise run check:files`.
-No owner acceptance of the implementation is cited here.
+The tests failed with the old fixer on a new wrap and on existing indentation.
+The protected cases passed.
+Codex made an initial source change in `a122435c88`.
+Nextest passed 263 of 264 Markdown tests.
+One legacy expectation keeps a space before an inline code span that the new wrap removes.
+Update that expectation and check the whole package.
+Codex ran the local package's `:run` with `--fix --stdin` on the current root rules.
+All 1,342 indented lines lost only their leading spaces.
+The second run was identical and Pandoc returned the same CommonMark tree.
+Apply the updated rules through this package's executable and run `mise run sync:files` and `mise run check:files`.
+The locked linter in the root format task still uses the old policy.
+This report cites no owner acceptance,
+rejection or requested edits for the Rust patch itself.
 
 ## Extra questions in the stop hook
 
@@ -84,7 +95,8 @@ The guard in that candidate uses extra agreement only on a low-confidence releas
 On another 32 replies contrasting real and quoted waits,
 the control got 29 and 30 right and the candidate got 30 and 31 right.
 The gain equals the control's variation.
-Codex is checking whether a more specific question about quoted job status helps.
+A screen with 350 inputs suggests testing agreement that work is due even when the reply quotes a wait.
+Codex will check that guard against genuine waits.
 The compared cases are synthetic.
 No stored conversation was submitted.
 Keep the one-second allowance,
