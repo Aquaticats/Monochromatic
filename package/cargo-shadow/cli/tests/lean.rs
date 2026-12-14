@@ -838,6 +838,52 @@ fn record_mount_points(
     std::fs::write(the_mount_record(world), text).expect("the record of a mount point");
 }
 
+/// Two absent workspaces can hide each other behind the first pin error.
+/// Each ledger for the same folder counts toward the hold while the report names that folder once.
+#[test]
+fn one_pass_names_both_folders_that_block_pin_checks() {
+    let world: World = make_mount_world();
+    let installed: PathBuf = add_installed_nightly(&world);
+    let remembered: PathBuf = world.root().join("removed clone: north");
+    let empty: PathBuf = world.root().join("old scratch: south");
+    std::fs::create_dir(&empty).expect("empty scratch directory");
+    record_mount_points(&world, &[&remembered]);
+    for workspace in [remembered.join("first"), remembered.join("second"), empty.join("third")] {
+        add_keyed_tree(&world, &workspace);
+    }
+
+    let output: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "toolchains"],
+    );
+    let printed: String = everything(&output);
+    assert_eq!(output.status.code(), Some(0), "{printed}");
+    assert!(printed.contains("would retire 0"), "{printed}");
+    assert!(printed.contains("retirement frozen by"), "{printed}");
+    let rows: Vec<&str> = printed
+        .lines()
+        .filter(|line| return line.contains(" blocked by "))
+        .collect();
+    assert_eq!(rows.len(), 2, "{printed}");
+    for (folder, cause) in [(&remembered, "remembered mount"), (&empty, "empty folder")] {
+        assert!(
+            rows.iter().any(|line| return line.contains(&format!("blocked by {cause} {folder:?}"))),
+            "{printed}"
+        );
+    }
+    let blocked: usize = rows
+        .iter()
+        .map(|line| return line.split_whitespace().next().expect("a count").parse::<usize>().expect("pin checks"))
+        .sum();
+    assert!(blocked >= 3, "{printed}");
+    assert!(printed.contains(&format!("retirement frozen by {blocked} ")), "{printed}");
+    assert!(installed.is_dir());
+    assert!(recorded_mount_points(&world).contains(&remembered.display().to_string()));
+    assert!(std::fs::read_dir(empty).expect("empty directory").next().is_none());
+    assert!(!started(&world).contains("toolchain uninstall"));
+}
+
 /// The line count of the record,
 /// and the folders it names.
 fn recorded_mount_points(world: &World) -> Vec<String> {
