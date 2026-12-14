@@ -3482,18 +3482,40 @@ and a folder the pass may not search is the same freeze through the pin files in
 The line that counts the nightlies says how many files froze them,
 `toolchains: 4 dated nightlies judged; would retire 0 (0.00 GiB); retirement frozen by 1232 pin file(s) or ledger(s) this pass could not read`,
 so a pass that retired nothing because it could not read a file is not read as a pass with nothing to retire.
-An empty folder the record and the register do not name is kept from because it is the one shape a bare mount point has,
-and a pin file whose folder is empty freezes the retirement the same way,
-which is what a test that removes a worktree leaves behind:
-the line names that folder,
-and the remedy is to remove it,
-after which the next pass reads the file it held as absent
-(Medium 5 of the second-pass read of `0.1.5-alpha.27`,
-where 154 ledger workspaces under one empty test-scratch root kept the retirement frozen on this account).
-The two directions are weighed,
-and the keep wins:
-telling an empty folder of a file system that is away from a folder a test emptied costs a retirement that waits,
-and the other reading removes what a live file system holds.
+
+Use `cargo-shadow lean run --only toolchains --dry-run` to see which folders blocked the checks.
+When the pin reader cannot confirm a mount,
+the report groups those checks by folder and cause.
+For example,
+a removed clone and an empty test directory can both block retirement in one pass.
+
+```text
+  177 pin checks blocked by remembered mount "/work/repo/.claude/worktrees/retired"
+  192 pin checks blocked by empty folder "/work/repo/package/cli/node_modules/.monochromatic/scratch"
+```
+
+The rows count checks.
+Several checks can concern the same workspace.
+The report shows up to eight entries in path order and gives the number omitted.
+Selecting both `trees` and `toolchains` prints the list once.
+The first detailed failure and the full count of unreadable pin files and ledgers are still available.
+A malformed pin file also stops retirement and can make that total larger than the sum of the mount rows.
+
+Check that the pool is online and the key is loaded before treating a mount as retired.
+A missing path alone cannot establish that it was removed.
+Keep any directory that might still be a mount point.
+The [worktree removal guide][retired-mount] shows how to verify a completed removal and compare private dry runs.
+
+[retired-mount]: ../../../doc/troubleshooting/cargo-cleanup-after-a-zfs-worktree-removal.md
+
+Cargo protects an empty folder even when neither a register nor the mount record names it.
+It can look exactly like an unmounted filesystem.
+A test once left such a directory above 154 ledger workspaces on this account
+(Medium 5 of the second-pass read of `0.1.5-alpha.27`).
+If the directory is verified as unused test scratch,
+`rmdir` can remove it while it is still empty.
+The next pass can check the missing paths again.
+
 A toolchain folder or a shard folder of the base that is there and cannot be listed is that freeze one folder up,
 because the ledgers behind it are never read and the pin of a live workspace would vanish with no line:
 every dated nightly is kept and the line names the folder,

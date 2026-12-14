@@ -1,6 +1,6 @@
 # Git wrapper and shadows
 
-## Current workstation at 2026-12-14T21:40:29+00:00
+## Current workstation at 2026-12-14T22:13:16+00:00
 
 The checkout is on ZFS.
 The signed native package manager is live in the main checkout and all 28 linked worktrees.
@@ -174,9 +174,9 @@ The GNU and musl binaries for x86-64 also ran locally.
 The ARM64 checks here covered file format and provenance.
 The installed Git and pnpm releases are unchanged.
 
-Codex ran 3,722 selected tests across the four Rust packages with 40 skipped.
+Codex ran 3,722 selected tests across the four Rust packages for the release batch with 40 skipped.
 Release Clippy and formatting passed.
-Each Pi assignment covered one test or one measurement note.
+Each Pi writer had one assignment covering a test or a note on mount evidence.
 Sonnet reviewed each release separately.
 Codex integrated the changes,
 ran the tests and verified the installs.
@@ -187,6 +187,20 @@ It checks a cached download against the locked digest before contacting the netw
 The source build installed all three releases in a container with networking disabled.
 A second frozen install left them unchanged.
 The installed `0.3.0-alpha.3` predates this fix.
+
+The next planned Cargo release should include [grouped pin diagnostics][pin-report].
+The installed `0.1.5-alpha.52` can hide a second blocker behind the first.
+The new report prints up to eight folder and cause pairs beside the existing detailed error.
+Codex verified that both binaries kept the same eight nightlies in the private comparison.
+The full Cargo suite passed 1,642 tests including all 27 cleanup integration tests.
+The default exclusions skipped 30.
+Pi supplied the nine-folder test draft.
+Codex adapted it,
+checked all nine causes and ran the suites.
+No mount history expires automatically.
+
+[pin-report]:
+  ../troubleshooting/cargo-cleanup-after-a-zfs-worktree-removal.md#reading-both-holds-in-one-pass
 
 [manager-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-chromapm-v0.3.0-alpha.3
 [cargo-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-cargo-shadow-v0.1.5-alpha.52

@@ -164,7 +164,7 @@ fn cause(why: WhyNotConfirmed) -> &'static str {
     };
 }
 
-/// The display limit, the cause descriptions and a failure unrelated to a mount.
+/// Test every label and the display limit alongside a failure unrelated to a mount.
 #[cfg(test)]
 #[path = "pin_scan_tests.rs"]
 mod pin_scan_tests;
