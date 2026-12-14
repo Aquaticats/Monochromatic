@@ -6,7 +6,7 @@
 //! a temporary link nothing can be judged about,
 //! the temporary names an earlier build wrote,
 //! a dotted name that is no temporary link,
-//! the farm's own `mpm-shadow` link,
+//! the farm's own `chromapm` link,
 //! a declared name a partial sync does not link,
 //! a link another run removed first,
 //! at each of the three calls a removal makes,
@@ -15,7 +15,7 @@
 //! The rebuild is the one thing in this tool that deletes from a folder a person sees,
 //! and every state below is one the released `0.2.7-alpha.18` got wrong or never named:
 //! it removed another install's temporary link (its rename then failed with `ENOENT`),
-//! it removed the farm's `mpm-shadow` link although an installed copy resolved,
+//! it removed the farm's `chromapm` link although an installed copy resolved,
 //! and a removal that failed after earlier ones left those unnamed.
 //! Every name and line asserted here is the one a run prints,
 //! and two states stand in for ones no disposable fixture can reach on this machine:
@@ -77,15 +77,15 @@ use super::exposure::{
     reading_the_folder_in,
 };
 
-/// The id the sample plan gives `mpm-shadow`,
+/// The id the sample plan gives `chromapm`,
 /// which a control that is about a scope without that row removes from its lock.
 const SHADOW_TOOL_ID: &str = "cargo:monochromatic-mpm-shadow";
 
-/// The name the farm's link to an installed `mpm-shadow` carries,
+/// The name the farm's link to an installed `chromapm` carries,
 /// which is that program's own file name.
-const SHADOW_PROGRAM: &str = "mpm-shadow";
+const SHADOW_PROGRAM: &str = "chromapm";
 
-/// The version the control installs `mpm-shadow` at,
+/// The version the control installs `chromapm` at,
 /// which no lock in a fixture pins.
 const AN_INSTALLED_VERSION: &str = "0.2.7-alpha.99";
 
@@ -237,7 +237,7 @@ fn a_farm_with_a_held_install(rig: &Rig) -> (PathBuf, PathBuf, PathBuf) {
 }
 
 /// What:
-/// The farm's `mpm-shadow` link,
+/// The farm's `chromapm` link,
 /// pointing at an installed copy through that install's `current` link.
 /// Why:
 /// That is the link every run by an installed copy makes,
@@ -261,7 +261,7 @@ fn the_farm_shadow_link(rig: &Rig) -> PathBuf {
 }
 
 /// What:
-/// A rig whose lock declares no `mpm-shadow` row,
+/// A rig whose lock declares no `chromapm` row,
 /// so the farm's own link for the program is a name no row declares.
 /// Why:
 /// The row would own the name,
@@ -304,7 +304,7 @@ fn an_install_of_another_tool(rig: &Rig) -> PathBuf {
 
 /// What:
 /// A program of this program's own name inside the directory a cargo-route install of it sits in,
-/// `<toolchain root>/cargo/<crate>/<version>/bin/mpm-shadow`.
+/// `<toolchain root>/cargo/<crate>/<version>/bin/chromapm`.
 /// Why:
 /// The repository bootstraps this tool with `cargo install` as well as with a release archive,
 /// so the farm's own-name link has to be kept for that install of it too.
@@ -455,7 +455,7 @@ fn a_sync_removes_and_names_the_temporary_link_of_an_install_that_ended() {
     );
     assert!(
         text.lines().any(|line| {
-            return line.starts_with("toolchain install: removed the temporary link")
+            return line.starts_with("chromapm install: removed the temporary link")
                 && line.contains(&name);
         }),
         "the sync names the temporary link it removed and says what it was; {text}"
@@ -561,7 +561,7 @@ fn a_sync_keeps_and_names_the_temporary_link_of_a_run_that_could_not_read_its_ow
         std::fs::symlink_metadata(&temporary).is_ok(),
         "the name records no place, so the sync leaves the link; {text}"
     );
-    let start: String = format!("toolchain install: left the temporary link {name}: ");
+    let start: String = format!("chromapm install: left the temporary link {name}: ");
     assert_eq!(
         the_line_starting_with(&text, &start),
         Some(format!(
@@ -604,7 +604,7 @@ fn a_sync_keeps_and_names_the_earlier_builds_temporary_link() {
         std::fs::symlink_metadata(&temporary).is_ok(),
         "the name records one process number and no place, so nothing here can judge it; {text}"
     );
-    let start: String = format!("toolchain install: left the temporary link {name}: ");
+    let start: String = format!("chromapm install: left the temporary link {name}: ");
     assert!(
         the_line_starting_with(&text, &start).is_some(),
         "the sync names the link it left; {text}"
@@ -642,7 +642,7 @@ fn a_sync_keeps_and_names_the_earlier_builds_temporary_link_while_its_number_is_
         std::fs::symlink_metadata(&temporary).is_ok(),
         "a process holds this number, so the install that wrote the name may still run; {text}"
     );
-    let start: String = format!("toolchain install: left the temporary link {name}: ");
+    let start: String = format!("chromapm install: left the temporary link {name}: ");
     assert!(
         the_line_starting_with(&text, &start).is_some(),
         "the sync names the link it left; {text}"
@@ -713,12 +713,12 @@ fn a_sync_names_each_kept_temporary_link_once_in_name_order_after_the_removals_i
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const keptLines = text.split('\n').filter((line) => line.startsWith('toolchain install: left the temporary link '));
+    // const keptLines = text.split('\n').filter((line) => line.startsWith('chromapm install: left the temporary link '));
     // ```
     let kept_lines: Vec<&str> = text
         .lines()
         .filter(|line| {
-            return line.starts_with("toolchain install: left the temporary link ");
+            return line.starts_with("chromapm install: left the temporary link ");
         })
         .collect();
     assert_eq!(
@@ -731,13 +731,13 @@ fn a_sync_names_each_kept_temporary_link_once_in_name_order_after_the_removals_i
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const said = keptLines.map((line) => line.slice('toolchain install: left the temporary link '.length).split(': this run')[0]);
+    // const said = keptLines.map((line) => line.slice('chromapm install: left the temporary link '.length).split(': this run')[0]);
     // ```
     let said_names: Vec<String> = kept_lines
         .iter()
         .map(|line| {
             let rest: &str = line
-                .strip_prefix("toolchain install: left the temporary link ")
+                .strip_prefix("chromapm install: left the temporary link ")
                 .expect("the line is the kept sentence");
             return rest
                 .split_once(": this run")
@@ -758,20 +758,20 @@ fn a_sync_names_each_kept_temporary_link_once_in_name_order_after_the_removals_i
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const lastRemoval = lines.findLastIndex((line) => line.startsWith('toolchain install: removed the exposure link '));
-    // const firstKept = lines.findIndex((line) => line.startsWith('toolchain install: left the temporary link '));
+    // const lastRemoval = lines.findLastIndex((line) => line.startsWith('chromapm install: removed the exposure link '));
+    // const firstKept = lines.findIndex((line) => line.startsWith('chromapm install: left the temporary link '));
     // ```
     let lines: Vec<&str> = text.lines().collect();
     let last_removal: usize = lines
         .iter()
         .rposition(|line| {
-            return line.starts_with("toolchain install: removed the exposure link ");
+            return line.starts_with("chromapm install: removed the exposure link ");
         })
         .expect("the two orphans were removed and named");
     let first_kept: usize = lines
         .iter()
         .position(|line| {
-            return line.starts_with("toolchain install: left the temporary link ");
+            return line.starts_with("chromapm install: left the temporary link ");
         })
         .expect("the two kept names were named");
     assert!(
@@ -810,7 +810,7 @@ fn a_sync_removes_a_dotted_name_that_is_no_temporary_link() {
     );
     assert!(
         text.lines().any(|line| {
-            return line.starts_with("toolchain install: removed the exposure link")
+            return line.starts_with("chromapm install: removed the exposure link")
                 && line.contains(&name);
         }),
         "the sync names it as the exposure link it was; {text}"
@@ -829,7 +829,7 @@ fn a_sync_removes_a_dotted_name_that_is_no_temporary_link() {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// test('a sync keeps the farms mpm-shadow link that resolves into an install', () => { ... });
+// test('a sync keeps the farms chromapm link that resolves into an install', () => { ... });
 // ```
 #[test]
 fn a_sync_keeps_the_farms_mpm_shadow_link_that_resolves_into_an_install() {
@@ -1004,7 +1004,7 @@ fn a_run_names_the_removals_it_made_before_a_later_one_failed() {
     );
     assert!(
         text.lines().any(|line| {
-            return line.starts_with("toolchain install: removed the exposure link")
+            return line.starts_with("chromapm install: removed the exposure link")
                 && line.contains(&first);
         }),
         "the run names the removal it made before the failure; {text}"
@@ -1101,7 +1101,7 @@ fn a_run_that_fails_a_removal_still_names_the_temporary_link_it_kept() {
     assert!(
         the_line_starting_with(
             &text,
-            &format!("toolchain install: left the temporary link {kept}: "),
+            &format!("chromapm install: left the temporary link {kept}: "),
         )
         .is_some(),
         "the run names the temporary link it kept although a later removal failed; {text}"
@@ -1225,9 +1225,9 @@ fn a_sync_says_of_a_removed_temporary_link_only_what_it_could_show() {
     let report = sync_tools(&rig.context(), None);
     let text: String = format_sync_report(&report);
     assert_eq!(
-        the_line_starting_with(&text, "toolchain install: removed the temporary link"),
+        the_line_starting_with(&text, "chromapm install: removed the temporary link"),
         Some(format!(
-            "toolchain install: removed the temporary link {name} (it pointed at {}), a name of the shape an install writes while it holds a link, and the process that name records is not running",
+            "chromapm install: removed the temporary link {name} (it pointed at {}), a name of the shape an install writes while it holds a link, and the process that name records is not running",
             target.display()
         )),
         "the sentence says what the name is and what the run could show; {text}"
@@ -1275,7 +1275,7 @@ fn a_sync_keeps_and_names_a_temporary_link_an_install_in_another_process_namespa
         std::fs::symlink_metadata(&temporary).is_ok(),
         "the number means nothing in this namespace, so the sync leaves the link; {text}"
     );
-    let start: String = format!("toolchain install: left the temporary link {name}: ");
+    let start: String = format!("chromapm install: left the temporary link {name}: ");
     assert!(
         the_line_starting_with(&text, &start).is_some(),
         "the sync names the link it left and why; {text}"
@@ -1284,7 +1284,7 @@ fn a_sync_keeps_and_names_a_temporary_link_an_install_in_another_process_namespa
 
 // What:
 // `#[test] fn a_sync_removes_and_names_the_farms_mpm_shadow_link_into_another_tools_install()`
-// builds a farm whose `mpm-shadow` link resolves to a file of that name inside another tool's install directory,
+// builds a farm whose `chromapm` link resolves to a file of that name inside another tool's install directory,
 // runs the whole sync,
 // and reads the folder and the printed lines.
 // Why:
@@ -1294,7 +1294,7 @@ fn a_sync_keeps_and_names_a_temporary_link_an_install_in_another_process_namespa
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// test('a sync removes and names the farms mpm-shadow link into another tools install', () => { ... });
+// test('a sync removes and names the farms chromapm link into another tools install', () => { ... });
 // ```
 #[test]
 fn a_sync_removes_and_names_the_farms_mpm_shadow_link_into_another_tools_install() {
@@ -1315,7 +1315,7 @@ fn a_sync_removes_and_names_the_farms_mpm_shadow_link_into_another_tools_install
 
 // What:
 // `#[test] fn a_sync_removes_and_names_the_farms_mpm_shadow_link_that_resolves_nowhere()`
-// builds a farm whose `mpm-shadow` link points at a path nothing stands at,
+// builds a farm whose `chromapm` link points at a path nothing stands at,
 // runs the whole sync,
 // and reads the folder and the printed lines.
 // Why:
@@ -1325,7 +1325,7 @@ fn a_sync_removes_and_names_the_farms_mpm_shadow_link_into_another_tools_install
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// test('a sync removes and names the farms mpm-shadow link that resolves nowhere', () => { ... });
+// test('a sync removes and names the farms chromapm link that resolves nowhere', () => { ... });
 // ```
 #[test]
 fn a_sync_removes_and_names_the_farms_mpm_shadow_link_that_resolves_nowhere() {
@@ -1351,7 +1351,7 @@ fn a_sync_removes_and_names_the_farms_mpm_shadow_link_that_resolves_nowhere() {
 
 // What:
 // `#[test] fn a_sync_removes_and_names_the_farms_mpm_shadow_link_to_a_program_that_belongs_to_no_install()`
-// builds a farm whose `mpm-shadow` link resolves to a file of that name in a build folder,
+// builds a farm whose `chromapm` link resolves to a file of that name in a build folder,
 // runs the whole sync,
 // and reads the folder and the printed lines.
 // Why:
@@ -1360,7 +1360,7 @@ fn a_sync_removes_and_names_the_farms_mpm_shadow_link_that_resolves_nowhere() {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// test('a sync removes and names the farms mpm-shadow link to a program that belongs to no install', () => { ... });
+// test('a sync removes and names the farms chromapm link to a program that belongs to no install', () => { ... });
 // ```
 #[test]
 fn a_sync_removes_and_names_the_farms_mpm_shadow_link_to_a_program_that_belongs_to_no_install() {
@@ -1393,7 +1393,7 @@ fn a_sync_removes_and_names_the_farms_mpm_shadow_link_to_a_program_that_belongs_
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// test('a sync keeps the farms mpm-shadow link that resolves into the other toolchain roots install', () => { ... });
+// test('a sync keeps the farms chromapm link that resolves into the other toolchain roots install', () => { ... });
 // ```
 #[test]
 fn a_sync_keeps_the_farms_mpm_shadow_link_that_resolves_into_the_other_toolchain_roots_install() {
@@ -1426,7 +1426,7 @@ fn a_sync_keeps_the_farms_mpm_shadow_link_that_resolves_into_the_other_toolchain
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// test('a sync keeps the farms mpm-shadow link that resolves into the cargo routes install', () => { ... });
+// test('a sync keeps the farms chromapm link that resolves into the cargo routes install', () => { ... });
 // ```
 #[test]
 fn a_sync_keeps_the_farms_mpm_shadow_link_that_resolves_into_the_cargo_routes_install() {

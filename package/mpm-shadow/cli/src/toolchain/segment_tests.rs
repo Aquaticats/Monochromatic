@@ -81,12 +81,7 @@ fn the_names_of_the_shipped_lock_are_accepted() {
     ] {
         assert_eq!(check_version(version), Ok(()), "{version}");
     }
-    for name in [
-        "mpm-shadow",
-        "taplo-linux-x86_64",
-        "wrangler2",
-        "cf-wrangler",
-    ] {
+    for name in ["chromapm", "taplo-linux-x86_64", "wrangler2", "cf-wrangler"] {
         assert_eq!(check_bin_name(ScopeKind::Repo, name), Ok(()), "{name}");
     }
 }

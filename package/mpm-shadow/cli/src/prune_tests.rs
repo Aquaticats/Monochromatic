@@ -296,7 +296,7 @@ fn reads_the_installed_version_from_the_record() {
 
 //region version-keyed install records
 
-/// Writes the record `mpm-shadow install` leaves for a finished install:
+/// Writes the record `chromapm install` leaves for a finished install:
 /// `<root>/cargo/<crate>/<version>/.crates.toml` naming the crate and version.
 fn finish_version(
     root: &Path,

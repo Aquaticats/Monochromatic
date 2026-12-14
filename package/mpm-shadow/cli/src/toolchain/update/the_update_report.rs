@@ -95,36 +95,36 @@ pub fn format_update_report(
     };
     if failed > 0 {
         text.push_str(&format!(
-            "toolchain update: {} failed; toolchain.lock.json was not written\n",
+            "chromapm update: {} failed; toolchain.lock.json was not written\n",
             counted(failed, "lookup", "lookups")
         ));
     } else if check {
         text.push_str(&format!(
-            "toolchain outdated: {moves} would move; nothing was written or installed\n"
+            "chromapm outdated: {moves} would move; nothing was written or installed\n"
         ));
     } else if report.rewrote_plan && report.wrote {
         text.push_str(&format!(
-            "toolchain update: wrote toolchain.plan.jsonc and toolchain.lock.json ({counts})\n"
+            "chromapm update: wrote toolchain.plan.jsonc and toolchain.lock.json ({counts})\n"
         ));
     } else if report.rewrote_plan && held > 0 {
         text.push_str(&format!(
-            "toolchain update: wrote toolchain.plan.jsonc; toolchain.lock.json is already current ({counts})\n"
+            "chromapm update: wrote toolchain.plan.jsonc; toolchain.lock.json is already current ({counts})\n"
         ));
     } else if report.rewrote_plan {
         text.push_str(
-            "toolchain update: wrote toolchain.plan.jsonc; toolchain.lock.json is already current\n",
+            "chromapm update: wrote toolchain.plan.jsonc; toolchain.lock.json is already current\n",
         );
     } else if report.wrote {
         text.push_str(&format!(
-            "toolchain update: wrote toolchain.lock.json ({counts})\n"
+            "chromapm update: wrote toolchain.lock.json ({counts})\n"
         ));
     } else if held > 0 {
         text.push_str(&format!(
-            "toolchain update: toolchain.lock.json is already current ({counts})\n"
+            "chromapm update: toolchain.lock.json is already current ({counts})\n"
         ));
     } else {
         text.push_str(&format!(
-            "toolchain update: toolchain.lock.json is already current\n"
+            "chromapm update: toolchain.lock.json is already current\n"
         ));
     }
     return text;

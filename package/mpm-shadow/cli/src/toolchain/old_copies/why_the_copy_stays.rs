@@ -59,7 +59,7 @@ use crate::version::compare_versions;
 /// and `scope` is therefore the run itself rather than its shape:
 /// the lock its commands move and the scope word they carry are that scope's own,
 /// a machine-wide `install` prints this line too,
-/// and `mpm update` pasted outside a checkout exits 2 instead of moving the lock
+/// and `chromapm update` pasted outside a checkout exits 2 instead of moving the lock
 /// (M-2 of the second-pass read of `0.2.7-alpha.31`).
 pub(super) fn why_the_copy_stays(
     scope: &Scope,

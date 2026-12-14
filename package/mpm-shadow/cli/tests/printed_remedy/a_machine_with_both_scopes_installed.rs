@@ -59,7 +59,7 @@ pub(super) const DEMO_BIN: &str = "tool";
 
 /// The program every machine-global sentence names,
 /// the name the scope's install links in its exposure farm.
-pub(super) const SHADOW_PROGRAM: &str = "mpm-shadow";
+pub(super) const SHADOW_PROGRAM: &str = "chromapm";
 
 /// The programs every shell has,
 /// after the scope's own directories.
@@ -79,10 +79,10 @@ const SYSTEM_PATH: &str = "/usr/bin:/bin";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const A_TABLE_A_CONTROL_NAMES = 'MPM_SHADOW_TEST_PROCESS_TABLE';
+/// export const A_TABLE_A_CONTROL_NAMES = 'CHROMAPM_TEST_PROCESS_TABLE';
 /// export const A_TABLE_THAT_NAMES_NO_PROCESS = 'a-table-that-names-no-process';
 /// ```
-pub(super) const A_TABLE_A_CONTROL_NAMES: &str = "MPM_SHADOW_TEST_PROCESS_TABLE";
+pub(super) const A_TABLE_A_CONTROL_NAMES: &str = "CHROMAPM_TEST_PROCESS_TABLE";
 
 /// The name of the folder inside the fixture that stands for this account's process table.
 pub(super) const A_TABLE_THAT_NAMES_NO_PROCESS: &str = "a-table-that-names-no-process";
@@ -91,14 +91,9 @@ pub(super) const A_TABLE_THAT_NAMES_NO_PROCESS: &str = "a-table-that-names-no-pr
 /// a crate of this repository so the older-lock warning applies to it.
 const DEMO_CRATE: &str = "monochromatic-demo-tool";
 
-/// The id the repository plan gives `mpm-shadow`,
+/// The id the repository plan gives `chromapm`,
 /// the row whose postinstall link makes `mpm` this tool in a worktree.
-const SHADOW_ID: &str = "mpm-shadow";
-
-/// The postinstall directory of the repository plan's `mpm-shadow` row:
-/// the one a worktree's `PATH` holds,
-/// so `mpm` there is the shadow.
-const SHADOW_LINK_DIR: &str = ".cache/mpm-shadow-bin";
+const SHADOW_ID: &str = "chromapm";
 
 /// What:
 /// A disposable home laid out the way this machine's is:
@@ -205,7 +200,7 @@ impl Machine {
             .join(".local")
             .join("share")
             .join("monochromatic-dev")
-            .join("mpm-shadow")
+            .join("chromapm")
             .join("read-locks");
     }
 
@@ -295,7 +290,7 @@ impl Machine {
     }
 
     /// What:
-    /// Copies this crate's built `mpm-shadow` into the machine-global launcher directory under `name`,
+    /// Copies this crate's built `chromapm` into the machine-global launcher directory under `name`,
     /// writes the record beside it that names `real` as the program to run,
     /// and answers the path of the launcher.
     /// Why:
@@ -322,7 +317,7 @@ impl Machine {
         fs::create_dir_all(self.global_launcher_dir()).expect("make the launcher directory");
         let launcher: PathBuf = self.global_launcher_dir().join(name);
         crate::through_a_child_process::copy_program(
-            Path::new(env!("CARGO_BIN_EXE_mpm-shadow")),
+            Path::new(env!("CARGO_BIN_EXE_chromapm")),
             &launcher,
         );
         let record: String = format!(
@@ -348,7 +343,7 @@ impl Machine {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const refused = machine.shellWithout('prune --managers --global --dry-run', Place.Global, 'rustup');
+    /// const refused = machine.shellWithout('prune --global --dry-run', Place.Global, 'rustup');
     /// ```
     pub(super) fn shell_without(
         &self,
@@ -399,7 +394,7 @@ impl Machine {
         return self.run(program, &[], place);
     }
 
-    /// The program of the fixture's `mpm-shadow` install,
+    /// The program of the fixture's `chromapm` install,
     /// the path a run of that install has as its own.
     fn shadow_program(&self) -> PathBuf {
         let version: &str = env!("CARGO_PKG_VERSION");
@@ -413,13 +408,13 @@ impl Machine {
     }
 
     /// What:
-    /// Writes a release archive's install of `mpm-shadow` into the machine-global toolchain root:
+    /// Writes a release archive's install of `chromapm` into the machine-global toolchain root:
     /// a version directory with its completion marker,
     /// the program in the folder the archive unpacked into,
     /// the link named after the program,
     /// and `current` naming the version.
     /// Why:
-    /// The sentences name `mpm-shadow` as the program a person runs,
+    /// The sentences name `chromapm` as the program a person runs,
     /// and only an installed copy is what the farm and the launchers may put on `PATH`.
     fn install_shadow(&self) {
         let version: &str = env!("CARGO_PKG_VERSION");
@@ -432,7 +427,7 @@ impl Machine {
         //           another thread could inherit that descriptor (issue 6527), so a child
         //           process makes the copy.
         crate::through_a_child_process::copy_program(
-            Path::new(env!("CARGO_BIN_EXE_mpm-shadow")),
+            Path::new(env!("CARGO_BIN_EXE_chromapm")),
             &program,
         );
         fs::write(version_dir.join(COMPLETE_MARKER), format!("{version}\n"))
@@ -529,16 +524,16 @@ impl Machine {
     }
 
     /// The repository worktree's plan and lock:
-    /// the row the real plan carries for `mpm-shadow`,
+    /// the row the real plan carries for `chromapm`,
     /// whose postinstall link makes `mpm` this tool in a worktree.
     fn write_repo_plan_and_lock(&self) {
         let plan: String = format!(
-            "{{\n  \"schemaVersion\": 1,\n  \"tools\": {{\n    \"{SHADOW_ID}\": {{\n      \"request\": \"github:Aquaticats/Monochromatic@latest\",\n      \"route\": \"archive\",\n      \"bins\": [\"mpm-shadow\"],\n      \"os\": [\"linux\"],\n      \"options\": {{\n        \"tagPrefix\": \"monochromatic-mpm-shadow-v\",\n        \"postinstall\": {{ \"when\": \"always\", \"link\": {{ \"sourceBin\": \"mpm-shadow\", \"linkName\": \"mpm\", \"linkDir\": \"{SHADOW_LINK_DIR}\" }} }}\n      }}\n    }}\n  }}\n}}\n"
+            "{{\n  \"schemaVersion\": 1,\n  \"tools\": {{\n    \"{SHADOW_ID}\": {{\n      \"request\": \"github:Aquaticats/Monochromatic@latest\",\n      \"route\": \"archive\",\n      \"bins\": [\"chromapm\"],\n      \"os\": [\"linux\"],\n      \"options\": {{\n        \"tagPrefix\": \"monochromatic-mpm-shadow-v\"\n      }}\n    }}\n  }}\n}}\n"
         );
         fs::write(self.repo().join(PLAN_FILE_NAME), plan).expect("write the worktree's plan");
         let version: &str = env!("CARGO_PKG_VERSION");
         let row: String = format!(
-            "\"{SHADOW_ID}\":{{\"request\":\"github:Aquaticats/Monochromatic@latest\",\"version\":\"{version}\",\"route\":\"archive\",\"bins\":[\"mpm-shadow\"],\"os\":[\"linux\"],\"env\":{{}},\"options\":{{\"tagPrefix\":\"monochromatic-mpm-shadow-v\"}},\"artifacts\":{{}}}}"
+            "\"{SHADOW_ID}\":{{\"request\":\"github:Aquaticats/Monochromatic@latest\",\"version\":\"{version}\",\"route\":\"archive\",\"bins\":[\"chromapm\"],\"os\":[\"linux\"],\"env\":{{}},\"options\":{{\"tagPrefix\":\"monochromatic-mpm-shadow-v\"}},\"artifacts\":{{}}}}"
         );
         fs::write(self.repo().join(LOCK_FILE_NAME), lock_with(&row))
             .expect("write the worktree's lock");
@@ -553,10 +548,7 @@ impl Machine {
     ) -> String {
         let directories: Vec<PathBuf> = match place {
             Place::Global => vec![self.farm(), self.home().join(".local").join("bin")],
-            Place::Repo => vec![
-                self.repo().join(".cache").join("toolchain-bin"),
-                self.repo().join(SHADOW_LINK_DIR),
-            ],
+            Place::Repo => vec![self.repo().join(".cache").join("toolchain-bin")],
         };
         let joined: Vec<String> = directories
             .iter()

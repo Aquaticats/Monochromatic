@@ -698,7 +698,7 @@ pub(super) fn the_copies_the_walk_judges(
         //  (L-1 of the second-pass read of `0.2.7-alpha.30`).
         //  What that leaves open is a directory this build attributes to the one id a known lock spells,
         //  while a tool whose own id is that spelling, and whose row has left every known lock, owns the copies in it;
-        //  the command's own answer for a tree no known lock can see is the `--lock` file, and the cost here is one
+        //  the command's own answer for a tree no known lock can see is the `--lockfile` file, and the cost here is one
         //  reinstall.
         //
         // In TS you'd write (pseudocode):

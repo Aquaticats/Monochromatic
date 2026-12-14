@@ -1,5 +1,5 @@
 //! What:
-//! `mpm-shadow service-install`:
+//! `chromapm setup`:
 //! writes the two user unit files that start one store's cleanup pass when an install leaves the marker there,
 //! removes what an earlier release wrote at names carrying no store word,
 //! leaves anything else standing at those names where it is,
@@ -9,12 +9,12 @@
 //! Why:
 //! The owner chose on 2026-12-04 that a new command of the tool writes two unit files and enables the first
 //! (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-//! the section "The owner's answer on what starts `mpm-shadow`'s cleanup pass"),
+//! the section "The owner's answer on what starts `chromapm`'s cleanup pass"),
 //! and that the command "enables its unit without a reload of the manager,
 //! and refuses with words where no user manager answers" (lines 8357 and 8358).
 //! The owner then chose on 2026-12-07 that each store gets a pair of its own,
 //! whose name carries that store,
-//! in the section "`mpm-shadow`'s cleanup unit is one pair per store" of the same record,
+//! in the section "`chromapm`'s cleanup unit is one pair per store" of the same record,
 //! so one store's install adds its pair beside the other store's.
 //! The container run of 2026-12-04 measured that `enable --now` reloads the manager while
 //! `enable --no-reload` followed by `start` does not,
@@ -30,7 +30,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // the-service-install-verb.ts
+//! // the-setup-verb.ts
 //! export function serviceInstallVerb(matches: ParsedArgs, scope: Scope, env: EnvMap): number
 //! ```
 
@@ -116,7 +116,7 @@ pub(super) fn service_install_verb(
 ) -> i32 {
     let program: PathBuf = exposure_link(scope);
     // What: the command that puts the farm's link where this scope's unit expects it:
-    //  `mpm-shadow install -g` for the machine-wide store and `mpm-shadow install` for a checkout's.
+    //  `chromapm install -g` for the machine-wide store and `chromapm install` for a checkout's.
     // Why: the machine-wide store's link is made by the machine-wide install and by no other, so a sentence that
     //  named the checkout's command sent a person back into the same refusal, or out of every checkout with exit 2
     //  (the second-pass read of `0.2.7-alpha.39`, M1); `the_command` is the one builder that spells the scope word.
@@ -195,7 +195,7 @@ pub(super) fn service_install_verb(
             )));
         }
         crate::notices::report_line(&format!(
-            "toolchain service-install: wrote {}",
+            "chromapm setup: wrote {}",
             shown_in_a_sentence(file)
         ));
     }
@@ -220,7 +220,7 @@ pub(super) fn service_install_verb(
     }
     if matches.get_flag("no-enable") {
         crate::notices::report_line(&format!(
-            "toolchain service-install: wrote the two units and enabled nothing (--no-enable); a person enables \
+            "chromapm setup: wrote the two units and enabled nothing (--no-enable); a person enables \
              {path_unit_file_name} with `systemctl --user enable {path_unit_file_name}`, and nothing starts this \
              store's pass until then"
         ));
@@ -246,7 +246,7 @@ pub(super) fn service_install_verb(
         }
     }
     crate::notices::report_line(&format!(
-        "toolchain service-install: enabled {path_unit_file_name}: the manager starts one pass when an install \
+        "chromapm setup: enabled {path_unit_file_name}: the manager starts one pass when an install \
          leaves {}, the pass removes that file first and then cleans, and an install that ends during a pass starts \
          one more when it ends",
         shown_in_a_sentence(&marker)

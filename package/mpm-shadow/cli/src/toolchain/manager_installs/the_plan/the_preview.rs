@@ -82,7 +82,7 @@ pub struct Preview {
 /// chosen by why it is judged.
 /// Why:
 /// A row that left and a row that now asks for another install read differently,
-/// and a person reading `prune --managers` before `install` runs needs the second to say so.
+/// and a person reading `prune` before `install` runs needs the second to say so.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

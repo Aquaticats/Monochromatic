@@ -150,7 +150,7 @@ fn a_global_launcher_warns_with_the_global_upgrade_command() {
         launch
             .warning
             .unwrap_or_default()
-            .contains(&format!("`mpm-shadow update -g {TOOL}`"))
+            .contains(&format!("`chromapm update -g {TOOL}`"))
     );
 }
 
@@ -581,7 +581,7 @@ fn the_warning_names_the_program_under_current_when_the_recorded_folder_was_dele
     );
 }
 
-/// The environment variable that makes a copy of the test binary act as the installed `mpm-shadow` of the test below;
+/// The environment variable that makes a copy of the test binary act as the installed `chromapm` of the test below;
 /// it holds the file the child writes the launcher's bytes to.
 #[cfg(target_os = "linux")]
 const INSTALLED_SHADOW_CHILD: &str = "MPM_SHADOW_TEST_INSTALLED_SHADOW_CHILD";
@@ -595,11 +595,11 @@ const INSTALLED_SHADOW_ROOT: &str = "MPM_SHADOW_TEST_INSTALLED_SHADOW_ROOT";
 const INSTALLED_SHADOW_TEST: &str =
     "toolchain::launcher_tests::a_launcher_is_a_copy_of_the_newest_installed_mpm_shadow";
 
-/// The bytes of the newest installed `mpm-shadow` the test below places.
+/// The bytes of the newest installed `chromapm` the test below places.
 #[cfg(target_os = "linux")]
-const NEWEST_SHADOW: &[u8] = b"the newest installed mpm-shadow\n";
+const NEWEST_SHADOW: &[u8] = b"the newest installed chromapm\n";
 
-/// Where an install of `mpm-shadow` at `version` puts the program,
+/// Where an install of `chromapm` at `version` puts the program,
 /// in the layout a release archive unpacks into.
 #[cfg(target_os = "linux")]
 fn shadow_install_program(
@@ -607,13 +607,13 @@ fn shadow_install_program(
     version: &str,
 ) -> PathBuf {
     return toolchain_root
-        .join("mpm-shadow")
+        .join("chromapm")
         .join(version)
         .join(format!("monochromatic-mpm-shadow-{version}-linux"))
-        .join("mpm-shadow");
+        .join("chromapm");
 }
 
-/// Writes `content` as the program of `mpm-shadow` at `version` in `toolchain_root`
+/// Writes `content` as the program of `chromapm` at `version` in `toolchain_root`
 /// and points that root's `current` link at the version.
 #[cfg(target_os = "linux")]
 fn install_shadow(
@@ -626,16 +626,16 @@ fn install_shadow(
     super::fixture_programs::write_program(&program, content);
     // What the install leaves beside the folder: a link named after the program, which the search finds through `current`.
     let named: PathBuf = toolchain_root
-        .join("mpm-shadow")
+        .join("chromapm")
         .join(version)
-        .join("mpm-shadow");
+        .join("chromapm");
     let _ = fs::remove_file(&named);
     std::os::unix::fs::symlink(
-        format!("monochromatic-mpm-shadow-{version}-linux/mpm-shadow"),
+        format!("monochromatic-mpm-shadow-{version}-linux/chromapm"),
         &named,
     )
     .expect("link the program");
-    let link: PathBuf = toolchain_root.join("mpm-shadow").join("current");
+    let link: PathBuf = toolchain_root.join("chromapm").join("current");
     let _ = fs::remove_file(&link);
     std::os::unix::fs::symlink(version, &link).expect("link current");
     return program;
@@ -679,8 +679,8 @@ fn make_a_launcher_from_wherever_it_runs(report: &Path) {
 }
 
 /// What:
-/// A launcher is a copy of the newest installed `mpm-shadow`,
-/// not of the `mpm-shadow` that ran `install`.
+/// A launcher is a copy of the newest installed `chromapm`,
+/// not of the `chromapm` that ran `install`.
 /// Why:
 /// The installer is whichever copy the tree (or the machine) ran,
 /// so a launcher copied from it can be older than the newest installed shadow
@@ -710,7 +710,7 @@ fn a_launcher_is_a_copy_of_the_newest_installed_mpm_shadow() {
         // The test starts it, so a child process copies it.
         copy_program(&std::env::current_exe().expect("the test binary"), &running);
         if newest_in_the_other_root {
-            std::os::unix::fs::symlink("0.2.0", own_root.join("mpm-shadow").join("current"))
+            std::os::unix::fs::symlink("0.2.0", own_root.join("chromapm").join("current"))
                 .expect("the running copy is what this root's current names");
         }
         let report: PathBuf = rig._directory.path().join("launcher-report");

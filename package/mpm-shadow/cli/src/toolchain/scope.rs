@@ -325,7 +325,7 @@ impl ScopeKind {
     /// and a unit's name carries its store's word so that one store's pair stands beside the other's rather than
     /// replacing it
     /// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-    /// the section "`mpm-shadow`'s cleanup unit is one pair per store").
+    /// the section "`chromapm`'s cleanup unit is one pair per store").
     /// The word is read from the scope's own kind rather than from the store folder's name,
     /// because the folder is a path the account's data home decides
     /// and the kind is the one thing a name has to tell apart.
@@ -385,7 +385,7 @@ pub struct Scope {
     pub root: PathBuf,
     /// The plan file people edit.
     pub plan_file: PathBuf,
-    /// The lock file only mpm-shadow writes.
+    /// The lock file only chromapm writes.
     pub lock_file: PathBuf,
     /// The file whose OS lock serializes mutations of the plan's lock in this scope.
     pub guard_file: PathBuf,
@@ -417,7 +417,7 @@ pub struct Scope {
     /// The directory postinstall links go to when the link names none.
     pub link_dir: PathBuf,
     /// The directory of per-tree launchers:
-    /// copies of `mpm-shadow` that warn when this tree's lock pins an older
+    /// copies of `chromapm` that warn when this tree's lock pins an older
     /// repository-published tool than the one that runs,
     /// then run the real binary.
     pub launcher_dir: PathBuf,
@@ -426,7 +426,7 @@ pub struct Scope {
     /// The `bin` CLI's configuration file.
     pub bin_config_file: PathBuf,
     /// Where this tool keeps its own records between runs:
-    /// `<data home>/monochromatic-dev/mpm-shadow`.
+    /// `<data home>/monochromatic-dev/chromapm`.
     /// It is not the scope's own folder,
     /// because what it holds is about the account rather than about one scope's lock,
     /// and a machine-wide run and a checkout's run have to read the same records.
@@ -476,7 +476,8 @@ fn data_home(
 
 /// What:
 /// Where this tool keeps the records it reads again on the next run,
-/// which is `<data home>/monochromatic-dev/mpm-shadow`.
+/// under `<data home>/monochromatic-dev/chromapm` on a fresh account.
+/// Reuse an older account's list so checkouts still running an earlier release can protect their tools.
 /// Why:
 /// A record of the locks this tool has read or written belongs to the account and not to a scope,
 /// so a machine-wide run and a run in a checkout read the same one,
@@ -484,15 +485,21 @@ fn data_home(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const toolStateDir = (env: EnvMap, home: string): string => join(dataHome(env, home), 'monochromatic-dev', 'mpm-shadow')
+/// const toolStateDir = (env: EnvMap, home: string): string => join(dataHome(env, home), 'monochromatic-dev', 'chromapm')
 /// ```
 pub fn tool_state_dir(
     env: &EnvMap,
     home: &Path,
 ) -> PathBuf {
-    return data_home(env, home)
-        .join("monochromatic-dev")
-        .join("mpm-shadow");
+    let root = data_home(env, home).join("monochromatic-dev");
+    let previous = root.join("mpm-shadow");
+    // Earlier installations and older checkouts share this list of protected locks.
+    // Keep using the same record while it exists, including on a read error.
+    if !matches!(std::fs::symlink_metadata(previous.join("read-locks")), Err(error) if error.kind() == std::io::ErrorKind::NotFound)
+    {
+        return previous;
+    }
+    return root.join("chromapm");
 }
 
 /// `${XDG_CONFIG_HOME:-$HOME/.config}`.
@@ -590,7 +597,7 @@ pub fn global_scope(env: &EnvMap) -> Result<Scope, ToolchainError> {
         root: config_dir.clone(),
         // What: nothing to read back.
         // Why: a machine-wide scope knows no checkout,
-        //  and a person who wants one read names it with `--lock`.
+        //  and a person who wants one read names it with `--lockfile`.
         other_scope_lock: None,
         state_dir,
         plan_file: config_dir.join(PLAN_FILE_NAME),
@@ -613,7 +620,7 @@ pub fn global_scope(env: &EnvMap) -> Result<Scope, ToolchainError> {
 /// Where the account's own user units live,
 /// which is `${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user`.
 /// Why:
-/// `service-install` writes the two files that start one store's cleanup pass there,
+/// `setup` writes the two files that start one store's cleanup pass there,
 /// and the folder is computed from the environment map a command already holds rather than from a read of the process,
 /// so a test hands in a disposable home and no test writes this account's `~/.config`.
 /// The manager reads that folder by itself,
@@ -688,7 +695,7 @@ pub fn find_repo_root(
         }
     }
     return Err(ToolchainError::config(format!(
-        "no {PLAN_FILE_NAME} in {} or any parent directory; run mpm-shadow inside the repository, \
+        "no {PLAN_FILE_NAME} in {} or any parent directory; run chromapm inside the repository, \
          set MONOCHROMATIC_WORKTREE_ROOT, or use --global",
         shown_in_a_sentence(start)
     )));

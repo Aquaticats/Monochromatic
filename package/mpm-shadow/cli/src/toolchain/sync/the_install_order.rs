@@ -24,16 +24,14 @@ use super::super::util::find_tool;
 /// because the others need them:
 /// the `bin` downloader,
 /// `uv`,
-/// `mpm`,
 /// the Rust
 /// toolchain,
 /// `cargo-binstall`,
 /// Go,
 /// Node and `pnpm`.
-pub const STAGING_IDS: [&str; 9] = [
+pub const STAGING_IDS: [&str; 8] = [
     "bin",
     "uv",
-    "mpm",
     "rustup",
     "rust",
     "cargo-binstall",

@@ -10,7 +10,7 @@
 //! Which names stay,
 //! and why:
 //! a name a row of the lock declares is the plan's;
-//! the program's own link is the one a shell outside a checkout reaches `mpm-shadow` through,
+//! the program's own link is the one a shell outside a checkout reaches `chromapm` through,
 //! and it stays while it resolves into an installed copy (`exposure.rs`,
 //! `the_link_the_farm_keeps`);
 //! a temporary link an install that may still run holds is that install's and stays,
@@ -34,7 +34,7 @@
 //! up to the point the pass stops:
 //! it may belong to an install that still runs and that no run here can see,
 //! so the report says which name stayed and what deleting it by hand would cost,
-//! as `prune --toolchain` says of a hidden copy it cannot judge.
+//! as `store prune` says of a hidden copy it cannot judge.
 //! A removal that fails stops the pass,
 //! and so does a read of an entry,
 //! its metadata or its target,

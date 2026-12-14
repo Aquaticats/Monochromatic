@@ -5,7 +5,7 @@
 //! Why:
 //! A sentence is the whole remedy a person is given,
 //! and the defect this file holds was that the command it named was refused where it was pasted:
-//! `mpm-shadow install` outside a checkout exits 2 with:
+//! `chromapm install` outside a checkout exits 2 with:
 //! `no toolchain.plan.jsonc in <dir> or any parent directory`,
 //! followed by three ways out of which the last is `or use --global`,
 //! which is the second refusal issue 6402 reported
@@ -60,7 +60,7 @@ const A_CHANNEL_NOBODY_HAS: &str = "the-channel-this-control-invented";
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function commandsPrintedIn(sentence: string): string[] {
-///   return [...sentence.matchAll(/`((?:mpm-shadow|mpm) [a-z][^`]*)`/g)].map((found) => found[1]);
+///   return [...sentence.matchAll(/`((?:chromapm|mpm) [a-z][^`]*)`/g)].map((found) => found[1]);
 /// }
 /// ```
 fn commands_printed_in(sentence: &str) -> Vec<String> {
@@ -72,7 +72,7 @@ fn commands_printed_in(sentence: &str) -> Vec<String> {
             break;
         };
         let span: &str = &after_open[..close];
-        let names_a_command: bool = span.starts_with("mpm-shadow ") || span.starts_with("mpm ");
+        let names_a_command: bool = span.starts_with("chromapm ");
         if names_a_command {
             commands.push(span.to_string());
         }
@@ -162,7 +162,7 @@ const A_REFUSAL_FOR_WANT_OF_A_SCOPE: &str = "no toolchain.plan.jsonc in";
 /// ```ts
 /// const ran = machine.shell(command, Place.Global);
 /// expect(text(ran.stderr)).not.toContain(A_REFUSAL_FOR_WANT_OF_A_SCOPE);
-/// expect(text(ran.stdout) + text(ran.stderr)).toContain('toolchain install:');
+/// expect(text(ran.stdout) + text(ran.stderr)).toContain('chromapm install:');
 /// ```
 fn assert_they_reach_the_machines_plan(
     machine: &Machine,
@@ -181,7 +181,7 @@ fn assert_they_reach_the_machines_plan(
             "`{command}` must not be refused for want of a scope: {both}"
         );
         assert!(
-            both.contains("toolchain install:"),
+            both.contains("chromapm install:"),
             "`{command}` read the machine-wide plan and did its own work: {both}"
         );
     }
@@ -207,9 +207,9 @@ fn a_run_that_could_not_read_the_host_tuple_prints_a_command_that_runs_where_it_
     ));
 
     // What: `list --global`, which judges the record and asks the host tuple before it names what a removal would do.
-    // Why: `list` changes no state, and the line under test is printed by `install` and `prune --managers` as well,
+    // Why: `list` changes no state, and the line under test is printed by `install` and `prune` as well,
     // from the same plan.
-    let refused = machine.shell_without("mpm-shadow list --global", Place::Global, "rustup");
+    let refused = machine.shell_without("chromapm list --global", Place::Global, "rustup");
     let printed: String = format!("{}{}", text(&refused.stdout), text(&refused.stderr));
     assert!(
         printed.contains("could not be read"),
@@ -244,7 +244,7 @@ fn a_components_row_whose_toolchain_is_not_installed_prints_a_command_that_runs_
     );
     machine.write_a_global_lock_with(&row);
 
-    let listed = machine.shell("mpm-shadow list --global", Place::Global);
+    let listed = machine.shell("chromapm list --global", Place::Global);
     let printed: String = format!("{}{}", text(&listed.stdout), text(&listed.stderr));
     assert!(
         printed.contains(A_CHANNEL_NOBODY_HAS),
@@ -272,12 +272,12 @@ fn a_machine_global_launcher_whose_record_leads_back_prints_a_command_that_runs_
     // What: a launcher in the machine-global launcher directory whose record names the launcher itself,
     // and says it belongs to the machine-wide scope.
     // Why: a record that leads back to its launcher is refused before anything is started,
-    //  and until this control existed the refusal named `mpm install` in the tree,
+    //  and until this control existed the refusal named `chromapm install` in the tree,
     //  which a machine-global launcher has no checkout for.
     let launcher: std::path::PathBuf = machine.place_a_launcher(
-        "mpm",
-        &machine.global_launcher_dir().join("mpm"),
-        "mpm-shadow",
+        "loop",
+        &machine.global_launcher_dir().join("loop"),
+        "chromapm",
         "global",
         &machine.global_lock_file(),
     );
@@ -289,10 +289,10 @@ fn a_machine_global_launcher_whose_record_leads_back_prints_a_command_that_runs_
     );
     let sentence: String = the_line_holding(&printed, "leads back to itself");
     assert!(
-        !commands_printed_in(&sentence)
+        commands_printed_in(&sentence)
             .iter()
-            .any(|command| return command.starts_with("mpm install")),
-        "a machine-global launcher names no checkout's install: {sentence}"
+            .any(|command| return command == "chromapm install -g"),
+        "a machine-wide repair must specify the global scope: {sentence}"
     );
     // What: that the sentence names this launcher's own record rather than a tree's,
     // which is what makes the command above the one to run.

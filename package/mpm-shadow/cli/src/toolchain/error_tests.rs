@@ -73,18 +73,18 @@ fn the_program_name_stands_in_front_of_the_first_part_alone() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(theLinesAReaderReads(refusal)).toEqual(['mpm-shadow: opening', '  part', 'remedy']);
+    // expect(theLinesAReaderReads(refusal)).toEqual(['chromapm: opening', '  part', 'remedy']);
     // ```
     let refusal: ToolchainError = ToolchainError::drift_lines(vec![
         String::from("the toolchain plan and lock disagree:"),
         String::from("  npm:left-pad is in the plan but not in the lock"),
-        String::from("run `mpm-shadow update npm:left-pad`"),
+        String::from("run `chromapm update npm:left-pad`"),
     ]);
     let said: Vec<String> = the_lines_a_reader_reads(&refusal);
     assert_eq!(said.len(), refusal.lines.len());
     assert_eq!(
         said[0],
-        String::from("mpm-shadow: the toolchain plan and lock disagree:")
+        String::from("chromapm: the toolchain plan and lock disagree:")
     );
     assert_eq!(said[1], refusal.lines[1]);
     assert_eq!(said[2], refusal.lines[2]);

@@ -243,7 +243,7 @@ fn only_the_routes_a_manager_installs_are_recorded() {
         4,
         "an archive or cargo row is not a manager install"
     );
-    // An archive row's payload is a directory this tool made, which `prune --toolchain` decides about.
+    // An archive row's payload is a directory this tool made, which `store prune` decides about.
     record_an_install(&rig.context(), &rig.tool("node")).expect("nothing to record");
     assert!(!installs_on_disk(&rig).contains_key("node"));
 }
@@ -1391,7 +1391,7 @@ fn an_entry_the_record_cannot_read_names_nothing() {
 /// Why:
 /// The known locks are this scope's,
 /// the worktrees `git worktree list` reports,
-/// and the files named with `--lock`;
+/// and the files named with `--lockfile`;
 /// a control about two scopes needs a second worktree git reports and a lock on disk.
 ///
 /// In TS you'd write (pseudocode):
@@ -1645,7 +1645,7 @@ fn an_install_no_known_lock_names_is_removed_as_before() {
 
 #[test]
 fn a_named_lock_protects_an_install_the_registered_worktrees_do_not_name() {
-    // A clone git does not list is not a known lock, unless it is named with `--lock`.
+    // A clone git does not list is not a known lock, unless it is named with `--lockfile`.
     let rig = Rig::new();
     rig.install_binary("pnpm", "pnpm");
     let entry = an_entry(
@@ -1674,7 +1674,7 @@ fn a_named_lock_protects_an_install_the_registered_worktrees_do_not_name() {
     assert!(retirement.removed.is_empty(), "{retirement:?}");
     assert!(
         retirement.left[0].contains(&named_lock.display().to_string()),
-        "the sentence names the --lock file that still asks for it: {}",
+        "the sentence names the --lockfile file that still asks for it: {}",
         retirement.left[0]
     );
     assert!(
@@ -1911,7 +1911,7 @@ fn a_machine_wide_lock_whose_folder_is_gone_keeps_what_the_record_says_it_read()
         super::worktrees::record_that_this_run_read_the_machine_wide_lock(
             &rig.scope,
             true,
-            "mpm-shadow prune --managers",
+            "chromapm prune",
         );
     assert_eq!(
         recorded, None,
@@ -2636,7 +2636,7 @@ fn a_lock_left_in_the_middle_of_a_merge_keeps_every_install_and_gives_the_remedy
 
 #[test]
 fn a_worktree_whose_directory_is_gone_keeps_every_install_and_names_unlock_not_prune() {
-    // F1: the words the read found named `git worktree prune`, which does nothing to a locked entry, and `--lock`,
+    // F1: the words the read found named `git worktree prune`, which does nothing to a locked entry, and `--lockfile`,
     // which `install` does not take.
     let rig = Rig::new();
     let entry = an_entry(
@@ -2664,8 +2664,8 @@ fn a_worktree_whose_directory_is_gone_keeps_every_install_and_names_unlock_not_p
     assert!(
         retirement.left[0].contains("/mnt/offline/tree")
             && retirement.left[0].contains("`git worktree unlock /mnt/offline/tree`")
-            && !retirement.left[0].contains("--lock"),
-        "the remedy works from a shell and for `install`, which takes no --lock: {}",
+            && !retirement.left[0].contains("--lockfile"),
+        "the remedy works from a shell and for `install`, which takes no --lockfile: {}",
         retirement.left[0]
     );
     assert!(installs_on_disk(&rig).contains_key("npm:wrangler"));
@@ -2805,7 +2805,7 @@ fn a_named_lock_that_is_missing_refuses_the_run_instead_of_naming_nothing() {
         std::slice::from_ref(&missing),
     )
     .expect_err("a named lock that is missing is a refusal");
-    assert!(error.text().contains("--lock file"), "{}", error.text());
+    assert!(error.text().contains("--lockfile file"), "{}", error.text());
 }
 
 #[test]
@@ -3111,7 +3111,7 @@ fn a_row_that_moved_and_whose_new_install_failed_keeps_the_install_it_had() {
 
 #[test]
 fn prune_leaves_a_row_that_now_asks_for_another_install_to_install() {
-    // H1's prune scenario: `prune --managers` installs nothing, so it can never know that the new install was made.
+    // H1's prune scenario: `prune` installs nothing, so it can never know that the new install was made.
     let rig = Rig::new();
     rig.install_binary("pnpm", "pnpm");
     rig.install_binary("uv", "uv");
@@ -3651,7 +3651,7 @@ fn a_program_in_uvs_link_folder_is_not_called_one_uv_placed() {
 
 #[test]
 fn prune_names_the_version_a_row_asks_for_without_renewing_the_record() {
-    // `prune --managers` installs nothing, so its record keeps the version the manager holds and says so.
+    // `prune` installs nothing, so its record keeps the version the manager holds and says so.
     let rig = Rig::new();
     rig.install_binary("pnpm", "pnpm");
     let entry = an_entry(

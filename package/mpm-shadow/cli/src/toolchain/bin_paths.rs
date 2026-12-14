@@ -1,5 +1,5 @@
 //! What:
-//! `mpm-shadow bin`
+//! `chromapm bin`
 //! (the command that replaced `bin-paths`):
 //! prints,
 //! as JSON,

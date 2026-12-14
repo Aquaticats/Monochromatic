@@ -195,7 +195,7 @@ fn two_trees_with_different_third_party_locks_keep_separate_versions_and_link_th
 fn a_tree_pinning_an_older_repository_tool_keeps_the_newer_install_runs_it_and_is_warned() {
     let rig = Rig::new();
     rig.runner
-        .on("cargo binstall", fake_binstall(&["mpm-shadow"]));
+        .on("cargo binstall", fake_binstall(&["chromapm"]));
     let scope_old = second_tree(&rig);
     let lock_new = lock_of(&rig, &[(PUBLISHED, "0.4.4")]);
     let lock_old = lock_of(&rig, &[(PUBLISHED, "0.4.0")]);
@@ -233,14 +233,14 @@ fn a_tree_pinning_an_older_repository_tool_keeps_the_newer_install_runs_it_and_i
         "{report_old:?}"
     );
     assert!(
-        report_old.warnings[0].contains(&format!("`mpm update {PUBLISHED}`")),
+        report_old.warnings[0].contains(&format!("`chromapm update {PUBLISHED}`")),
         "{report_old:?}"
     );
 
     // The old tree's links go through its own launcher to the newest version.
-    let launcher = scope_old.launcher_dir.join("mpm-shadow");
+    let launcher = scope_old.launcher_dir.join("chromapm");
     assert_eq!(
-        fs::read_link(scope_old.exposure_dir.join("mpm-shadow")).expect("a link"),
+        fs::read_link(scope_old.exposure_dir.join("chromapm")).expect("a link"),
         launcher
     );
     assert_eq!(
@@ -259,14 +259,14 @@ fn a_tree_pinning_an_older_repository_tool_keeps_the_newer_install_runs_it_and_i
         running_version(&rig.scope.toolchain_root, "monochromatic-mpm-shadow").as_deref(),
         Some("0.4.4")
     );
-    assert!(current.join("bin").join("mpm-shadow").is_file());
+    assert!(current.join("bin").join("chromapm").is_file());
 }
 
 #[test]
 fn installing_a_newer_repository_tool_removes_the_older_one_and_leaves_no_dangling_link() {
     let rig = Rig::new();
     rig.runner
-        .on("cargo binstall", fake_binstall(&["mpm-shadow"]));
+        .on("cargo binstall", fake_binstall(&["chromapm"]));
     let scope_old = second_tree(&rig);
     let lock_new = lock_of(&rig, &[(PUBLISHED, "0.4.4")]);
     let lock_old = lock_of(&rig, &[(PUBLISHED, "0.4.0")]);
@@ -295,18 +295,18 @@ fn installing_a_newer_repository_tool_removes_the_older_one_and_leaves_no_dangli
 
     // The old tree never synced again, and its link still resolves: it goes through `current`.
     let resolved =
-        fs::canonicalize(scope_old.exposure_dir.join("mpm-shadow")).expect("the link resolves");
+        fs::canonicalize(scope_old.exposure_dir.join("chromapm")).expect("the link resolves");
     assert!(resolved.exists());
     let through_current = fs::canonicalize(
         current_link(&rig.scope.toolchain_root, "monochromatic-mpm-shadow")
             .join("bin")
-            .join("mpm-shadow"),
+            .join("chromapm"),
     )
     .expect("current resolves");
     assert!(
         through_current
             .to_string_lossy()
-            .ends_with("0.4.4/bin/mpm-shadow"),
+            .ends_with("0.4.4/bin/chromapm"),
         "{}",
         through_current.display()
     );
@@ -320,7 +320,7 @@ fn status_counts_a_newer_repository_tool_as_satisfied_but_not_a_newer_third_part
         &version_directory(root, "monochromatic-mpm-shadow", "0.4.4"),
         "monochromatic-mpm-shadow",
         "0.4.4",
-        &["mpm-shadow"],
+        &["chromapm"],
     );
     finish_install(
         &version_directory(root, "fd-find", "1.3.0"),
@@ -385,12 +385,7 @@ fn tree_with_installed(
         "monochromatic-mpm-shadow",
         installed,
     );
-    finish_install(
-        &root,
-        "monochromatic-mpm-shadow",
-        installed,
-        &["mpm-shadow"],
-    );
+    finish_install(&root, "monochromatic-mpm-shadow", installed, &["chromapm"]);
 }
 
 #[test]
@@ -416,7 +411,7 @@ fn status_prints_the_warning_and_stays_silent_when_the_lock_and_the_install_matc
     tree_with_installed(&rig, "0.4.0", "0.4.4");
     let report = run_status(&rig.scope, &rig.env, &rig.runner, &rig.host).expect("status runs");
     let warning = format!(
-        "toolchain list: warning: {}\n",
+        "chromapm list: warning: {}\n",
         older_lock_message(PUBLISHED, "0.4.0", "0.4.4", &rig.scope.lock_file)
     );
     assert!(report.text.contains(&warning), "{}", report.text);
@@ -453,7 +448,7 @@ fn a_third_party_tool_and_another_operating_system_never_warn() {
         &version_directory(root, "monochromatic-mpm-shadow", "0.4.4"),
         "monochromatic-mpm-shadow",
         "0.4.4",
-        &["mpm-shadow"],
+        &["chromapm"],
     );
     let lock = lock_of(&rig, &[(THIRD_PARTY, "1.3.0"), (PUBLISHED, "0.4.0")]);
     let scope: &Scope = &rig.scope;
@@ -494,7 +489,7 @@ fn the_newest_installed_version_reads_a_longer_alpha_number_as_the_newer_one() {
             &version_directory(&rig.scope.toolchain_root, PUBLISHED_CRATE, version),
             PUBLISHED_CRATE,
             version,
-            &["mpm-shadow"],
+            &["chromapm"],
         );
     }
     assert_eq!(
@@ -512,7 +507,7 @@ fn pointing_current_at_the_newest_and_removing_the_older_ones_keep_the_longer_al
             &version_directory(&root, PUBLISHED_CRATE, version),
             PUBLISHED_CRATE,
             version,
-            &["mpm-shadow"],
+            &["chromapm"],
         );
     }
     let pointed =

@@ -5,18 +5,18 @@
 //! and this test runs those steps as printed and holds that the old copy is gone.
 //! Why:
 //! The sentence names commands only:
-//! `` `mpm update <tool id>@<the copy's version>` ``,
+//! `` `chromapm update <tool id>@<the copy's version>` ``,
 //! which writes that request into the plan and moves the row,
-//! and `` `mpm install` ``,
+//! and `` `chromapm install` ``,
 //! which is the run that reaches the old copies.
 //! Before the round of 2026-12-01 that gave `update` a version,
 //! the sentence named an edit of the plan a person made by hand,
-//! because `` `mpm update <tool id>` `` moves nothing while the plan pins the managed version
+//! because `` `chromapm update <tool id>` `` moves nothing while the plan pins the managed version
 //! (the lock keeps a pinned entry and answers `toolchain.lock.json is already current`).
 //! Measured on 2026-12-01 by the round this file belongs to,
 //! over a home laid out the way this fixture lays one out:
 //! the old sentence's command exited 0 with `pinned cargo:monochromatic-git-policy-cli` and
-//! `toolchain update: toolchain.lock.json is already current`,
+//! `chromapm update: toolchain.lock.json is already current`,
 //! and the copy and its link were where they were.
 //! The commands come from the printed text and not from this file.
 //!
@@ -91,10 +91,10 @@ fn the_checkouts_sentence_steps_remove_the_old_copy() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(sentence).toContain(`mpm update ${TOOL_ID}@${NEWER}`);
+    // expect(sentence).toContain(`chromapm update ${TOOL_ID}@${NEWER}`);
     // ```
     assert!(
-        sentence.contains(&format!("mpm update {TOOL_ID}@{NEWER}")),
+        sentence.contains(&format!("chromapm update {TOOL_ID}@{NEWER}")),
         "the sentence's update names the version the copy is: {sentence}"
     );
 

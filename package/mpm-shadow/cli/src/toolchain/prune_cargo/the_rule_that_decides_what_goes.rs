@@ -75,7 +75,7 @@ pub struct PresentVersion {
 /// lines 261 to 267),
 /// both stricter than the limit the owner's answer of 2026-11-15 sets,
 /// "Only keep the newest 2 of any tool" with "Newest two plus pinned" beside it
-/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+/// (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
 /// lines 25 to 29).
 ///
 /// In TS you'd write (pseudocode):
@@ -144,7 +144,7 @@ pub fn plan_prune(
         // What: the versions of any other crate that stay, which is the owner's answer of 2026-11-15:
         //  the two newest finished ones and every one a known lock pins.
         // Why: the answer is a limit, "Only keep the newest 2 of any tool", with "Newest two plus pinned" beside it
-        //  (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`, lines 25 to 29),
+        //  (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`, lines 25 to 29),
         //  and the arm above is the stricter rule the records give this repository's own tools.
         //
         // In TS you'd write (pseudocode):

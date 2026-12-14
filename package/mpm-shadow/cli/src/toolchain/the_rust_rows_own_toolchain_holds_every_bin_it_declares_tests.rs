@@ -2195,11 +2195,11 @@ fn an_install_removes_the_farm_link_no_row_declares_and_names_it() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(text.split('\n').some((line) => line.startsWith('toolchain install: removed ') && line.includes(aLinkAnEarlierRowLeftInTheFarm))).toBe(true);
+    // expect(text.split('\n').some((line) => line.startsWith('chromapm install: removed ') && line.includes(aLinkAnEarlierRowLeftInTheFarm))).toBe(true);
     // ```
     assert!(
         text.lines().any(|line| {
-            return line.starts_with("toolchain install: removed ")
+            return line.starts_with("chromapm install: removed ")
                 && line.contains(A_LINK_AN_EARLIER_ROW_LEFT_IN_THE_FARM);
         }),
         "the report names the link it removed; {text}"
@@ -2213,7 +2213,7 @@ fn an_install_removes_the_farm_link_no_row_declares_and_names_it() {
     // In TS you'd write (pseudocode):
     // ```ts
     // expect(readFileSync(theFile, 'utf8')).toBe("mine\n");
-    // expect(text.split('\n').some((line) => line.startsWith('toolchain install: removed ') && line.includes(aFileAPersonPutInTheFarm))).toBe(false);
+    // expect(text.split('\n').some((line) => line.startsWith('chromapm install: removed ') && line.includes(aFileAPersonPutInTheFarm))).toBe(false);
     // ```
     assert_eq!(
         fs::read_to_string(&the_file).expect("a person's file stays where it is"),
@@ -2222,7 +2222,7 @@ fn an_install_removes_the_farm_link_no_row_declares_and_names_it() {
     );
     assert!(
         !text.lines().any(|line| {
-            return line.starts_with("toolchain install: removed ")
+            return line.starts_with("chromapm install: removed ")
                 && line.contains(A_FILE_A_PERSON_PUT_IN_THE_FARM);
         }),
         "the report never says it removed a person's file; {text}"

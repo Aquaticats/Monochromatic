@@ -1,5 +1,5 @@
 //! What:
-//! The hidden installs `prune --toolchain` removes,
+//! The hidden installs `store prune` removes,
 //! and the ones it cannot judge and only names.
 //! Why:
 //! A hidden name holds bytes of a tool no version scan lists,
@@ -77,7 +77,7 @@ use super::super::what_the_known_locks_name::{
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// What:
-/// What a `prune --toolchain` run read at a hidden name whose installer it cannot judge:
+/// What a `store prune` run read at a hidden name whose installer it cannot judge:
 /// no finished copy at all,
 /// no completion marker where no program name is known,
 /// a completion marker where no program name is known,
@@ -183,7 +183,7 @@ fn what_it_read(
 }
 
 /// What:
-/// The line `prune --toolchain` prints for a hidden name whose installer it cannot judge,
+/// The line `store prune` prints for a hidden name whose installer it cannot judge,
 /// for each of the things that run can have read there.
 /// Why:
 /// Deleting such a directory by hand is the only way a person clears it,
@@ -249,7 +249,7 @@ fn the_line_for_a_name_it_cannot_judge(
 }
 
 /// What:
-/// The line `prune --toolchain` prints for a copy it moved aside to delete when the run that moved it cannot be judged.
+/// The line `store prune` prints for a copy it moved aside to delete when the run that moved it cannot be judged.
 /// Why:
 /// The copy is the one thing a kill inside a removal can leave,
 /// and a name of another process namespace,
@@ -414,9 +414,9 @@ pub(super) fn prune_hidden_siblings(
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // say(`mpm-shadow: ${line}`);
+                    // say(`chromapm: ${line}`);
                     // ```
-                    crate::notices::say(&format!("mpm-shadow: {line}"));
+                    crate::notices::say(&format!("chromapm: {line}"));
                     continue;
                 }
                 Liveness::Gone => {}

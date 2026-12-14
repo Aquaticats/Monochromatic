@@ -1,4 +1,4 @@
-//! End-to-end tests of the toolchain verbs of the built `mpm-shadow` binary,
+//! End-to-end tests of the toolchain verbs of the built `chromapm` binary,
 //! run against a disposable worktree and a
 //! disposable home.
 //! Nothing here reads or writes the real `~/.config`,
@@ -6,10 +6,7 @@
 
 use std::fs;
 
-use mpm_shadow::cli::{
-    build_command,
-    declared_verbs,
-};
+use mpm_shadow::cli::build_command;
 use mpm_shadow::constants::USAGE_EXIT_CODE;
 use mpm_shadow::toolchain::archive_staging::COMPLETE_MARKER;
 use mpm_shadow::toolchain::lock::{
@@ -57,9 +54,9 @@ use std::process::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const A_TABLE_A_CONTROL_NAMES = 'MPM_SHADOW_TEST_PROCESS_TABLE';
+/// const A_TABLE_A_CONTROL_NAMES = 'CHROMAPM_TEST_PROCESS_TABLE';
 /// ```
-const A_TABLE_A_CONTROL_NAMES: &str = "MPM_SHADOW_TEST_PROCESS_TABLE";
+const A_TABLE_A_CONTROL_NAMES: &str = "CHROMAPM_TEST_PROCESS_TABLE";
 
 /// What:
 /// The name of the folder inside a fixture that the built binary reads as this account's process table.
@@ -201,7 +198,7 @@ impl Fixture {
         directory: &Path,
         arguments: &[&str],
     ) -> Output {
-        return Command::new(env!("CARGO_BIN_EXE_mpm-shadow"))
+        return Command::new(env!("CARGO_BIN_EXE_chromapm"))
             .args(arguments)
             .current_dir(directory)
             .env_clear()
@@ -209,7 +206,7 @@ impl Fixture {
             .env("PATH", "/usr/bin:/bin")
             .env(A_TABLE_A_CONTROL_NAMES, self.the_table_it_reads())
             .output()
-            .expect("run mpm-shadow");
+            .expect("run chromapm");
     }
 
     /// What:
@@ -218,7 +215,7 @@ impl Fixture {
     /// Why:
     /// A control that proves what the prune does with a process of the table has to write that process itself,
     /// and every other run of this fixture takes the folder it owns
-    /// (`MPM_SHADOW_TEST_PROCESS_TABLE`,
+    /// (`CHROMAPM_TEST_PROCESS_TABLE`,
     /// which a build without the crate's `test-seams` feature never reads).
     ///
     /// In TS you'd write (pseudocode):
@@ -230,7 +227,7 @@ impl Fixture {
         table: &Path,
         arguments: &[&str],
     ) -> Output {
-        return Command::new(env!("CARGO_BIN_EXE_mpm-shadow"))
+        return Command::new(env!("CARGO_BIN_EXE_chromapm"))
             .args(arguments)
             .current_dir(self.work().join("sub"))
             .env_clear()
@@ -238,7 +235,7 @@ impl Fixture {
             .env("PATH", "/usr/bin:/bin")
             .env(A_TABLE_A_CONTROL_NAMES, table)
             .output()
-            .expect("run mpm-shadow");
+            .expect("run chromapm");
     }
 
     /// What:
@@ -258,7 +255,7 @@ impl Fixture {
         environment: &[(&str, &str)],
         arguments: &[&str],
     ) -> Output {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_mpm-shadow"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_chromapm"));
         command
             .args(arguments)
             .current_dir(self.work().join("sub"))
@@ -269,7 +266,7 @@ impl Fixture {
         for (name, value) in environment {
             command.env(name, value);
         }
-        return command.output().expect("run mpm-shadow");
+        return command.output().expect("run chromapm");
     }
 
     /// What:
@@ -308,7 +305,7 @@ impl Fixture {
         path_variable: &OsStr,
         arguments: &[&str],
     ) -> Output {
-        return Command::new(env!("CARGO_BIN_EXE_mpm-shadow"))
+        return Command::new(env!("CARGO_BIN_EXE_chromapm"))
             .args(arguments)
             .current_dir(self.work().join("sub"))
             .env_clear()
@@ -316,7 +313,7 @@ impl Fixture {
             .env("PATH", path_variable)
             .env(A_TABLE_A_CONTROL_NAMES, self.the_table_it_reads())
             .output()
-            .expect("run mpm-shadow");
+            .expect("run chromapm");
     }
 }
 
@@ -556,94 +553,67 @@ fn help_line<'help>(
 
 /// The declared verb surface must be exactly the surface the grammar registers:
 /// a subcommand added without a declaration would escape the rendered-help assertion.
-fn assert_grammar_matches_declaration() {
-    let grammar = build_command();
-    let registered: Vec<&str> = grammar
-        .get_subcommands()
-        .map(|command| return command.get_name())
-        .collect();
-    let declared: Vec<&str> = declared_verbs()
-        .iter()
-        .map(|verb| return verb.name)
-        .collect();
-    assert_eq!(
-        registered, declared,
-        "the grammar registers a subcommand the declaration does not name"
-    );
-    for verb in declared_verbs() {
-        let command = grammar.find_subcommand(verb.name).unwrap_or_else(|| {
-            panic!("{} is declared but not registered", verb.name);
-        });
-        let aliases: Vec<&str> = command.get_visible_aliases().collect();
-        assert_eq!(
-            aliases, verb.aliases,
-            "{}: the grammar registers other aliases than the declaration",
-            verb.name
-        );
-    }
-}
-
-/// The alias bracket `clap` renders beside a subcommand:
-/// `[alias: i]` for one alias and `[aliases: i, ls]` for several.
-fn alias_bracket(aliases: &[&str]) -> Option<String> {
-    return match aliases {
-        [] => None,
-        [only] => Some(format!("[alias: {only}]")),
-        many => Some(format!("[aliases: {}]", many.join(", "))),
-    };
-}
-
-/// The alias bracket a rendered help line carries,
-/// if any.
-fn rendered_alias_bracket(line: &str) -> Option<&str> {
-    let start: usize = line.find("[alias")?;
-    let rest: &str = &line[start..];
-    let end: usize = rest.find(']')?;
-    return Some(&rest[..=end]);
-}
-
-/// What:
-/// `update` takes pnpm's own aliases,
-/// `up` and `upgrade`.
-/// Why:
-/// pnpm's page lists them ("Aliases:
-/// up,
-/// upgrade",
-/// <https://pnpm.io/cli/update>,
-/// read 2026-11-03),
-/// and the commands follow pnpm's,
-///           aliases included,
-/// so `mpm up` and `mpm upgrade` are the toolchain's update.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// expect(declaredVerbs().find((verb) => verb.name === 'update')?.aliases).toEqual(['up', 'upgrade']);
-/// ```
 #[test]
-fn update_takes_pnpms_aliases_up_and_upgrade() {
-    let update = declared_verbs()
-        .into_iter()
-        .find(|verb| return verb.name == "update")
-        .expect("an update verb");
-    assert_eq!(update.aliases, ["up", "upgrade"]);
-}
-
-#[test]
-fn help_lists_every_declared_verb_and_its_visible_aliases() {
-    assert_grammar_matches_declaration();
+fn the_help_shows_the_same_aliases_the_parser_accepts() {
     let fixture = Fixture::new();
     let output = fixture.run(&["--help"]);
     let help = text(&output.stdout);
-    for verb in declared_verbs() {
-        let line: &str = help_line(&help, verb.name);
-        let rendered: Option<&str> = rendered_alias_bracket(line);
-        assert_eq!(
-            alias_bracket(verb.aliases).as_deref(),
-            rendered,
-            "{}: --help renders {rendered:?} but the declaration has {:?}:\n{line}",
-            verb.name,
-            verb.aliases
+    let grammar = build_command();
+    grammar.clone().debug_assert();
+    for (name, aliases) in [
+        ("install", &["i"][..]),
+        ("list", &["ls"]),
+        ("update", &["up", "upgrade"]),
+    ] {
+        let line = help_line(&help, name);
+        let label = if aliases.len() == 1 {
+            "alias"
+        } else {
+            "aliases"
+        };
+        assert!(
+            line.contains(&format!("[{label}: {}]", aliases.join(", "))),
+            "{line}"
         );
+        for alias in aliases {
+            let parsed = grammar
+                .clone()
+                .try_get_matches_from(["chromapm", alias])
+                .expect("known alias");
+            assert_eq!(parsed.subcommand_name(), Some(name));
+        }
+    }
+}
+
+#[test]
+fn setup_and_store_commands_have_one_spelling_and_add_requires_a_request() {
+    for args in [
+        &["add"][..],
+        &["service-install"],
+        &["verify-archive"],
+        &["prune", "--toolchain"],
+        &["prune", "--managers"],
+        &["store"],
+        &["cache"],
+    ] {
+        assert!(
+            build_command()
+                .try_get_matches_from(std::iter::once("chromapm").chain(args.iter().copied()))
+                .is_err(),
+            "{args:?}"
+        );
+    }
+    for args in [
+        &["add", "cargo:fd-find"][..],
+        &["setup"],
+        &["store", "status", "fd", "file"],
+        &["store", "prune", "-g", "--dry-run"],
+        &["prune", "--dry-run"],
+        &["cache", "delete"],
+    ] {
+        build_command()
+            .try_get_matches_from(std::iter::once("chromapm").chain(args.iter().copied()))
+            .unwrap_or_else(|error| panic!("{args:?}: {error}"));
     }
 }
 
@@ -663,7 +633,7 @@ fn install_and_list_refuse_when_the_plan_and_lock_disagree_and_name_the_remedy()
             text(&output.stderr)
         );
         assert!(
-            text(&output.stderr).contains("mpm-shadow install --lockfile-only --offline"),
+            text(&output.stderr).contains("chromapm install --lockfile-only --offline"),
             "{verb}: {}",
             text(&output.stderr)
         );
@@ -732,7 +702,7 @@ fn the_plan_and_lock_disagreement_refusal_prints_its_parts_as_lines() {
         // Why: the remedy is derived from the builder every remedy in this crate calls, so a moved scope word
         //  or a renamed verb breaks this control rather than passing it.
         let expected: Vec<String> = vec![
-            String::from("mpm-shadow: the toolchain plan and lock disagree:"),
+            String::from("chromapm: the toolchain plan and lock disagree:"),
             format!("  {THE_ROW_THE_LOCK_LACKS} is in the plan but not in the lock"),
             format!(
                 "run `{}` to resolve just those tools (it needs the network; every other row keeps its version), or `{}` to resolve every tool",
@@ -824,7 +794,8 @@ fn verify_archive_accepts_the_recorded_hash_and_refuses_anything_else() {
     let download = fixture.directory.path().join("bin.tar.gz");
     fs::write(&download, "not the recorded bytes").expect("write the download");
     let refused = fixture.run(&[
-        "verify-archive",
+        "store",
+        "status",
         "bin",
         download.to_str().expect("utf-8"),
         "--platform",
@@ -843,7 +814,8 @@ fn verify_archive_accepts_the_recorded_hash_and_refuses_anything_else() {
         text(&refused.stderr)
     );
     let unknown = fixture.run(&[
-        "verify-archive",
+        "store",
+        "status",
         "bin",
         download.to_str().expect("utf-8"),
         "--platform",
@@ -977,30 +949,38 @@ fn a_non_frozen_install_lockfile_only_writes_an_offline_fixable_edit_into_the_lo
 }
 
 #[test]
-fn help_says_in_its_first_line_that_it_is_a_shadow_of_mpm_and_lists_the_pnpm_named_commands() {
+fn help_names_the_native_commands_and_no_forwarding_mode() {
     let fixture = Fixture::new();
     let output = fixture.run(&["--help"]);
     let help = text(&output.stdout);
-    let first = help.lines().next().expect("a first line");
-    assert!(first.starts_with("A shadow of mpm"), "{first}");
-    assert!(first.contains("invoked as `mpm`"), "{first}");
-    for verb in ["install", "update", "outdated", "list", "bin"] {
-        assert!(
-            first.contains(verb),
-            "{verb} is missing from the first line: {first}"
-        );
+    assert!(output.status.success(), "{help}");
+    assert!(help.contains("Usage: chromapm"), "{help}");
+    for verb in [
+        "install", "add", "update", "outdated", "list", "bin", "setup", "store", "cache", "prune",
+    ] {
+        help_line(&help, verb);
+    }
+    for removed in [
+        "mpm-shadow",
+        "the real mpm",
+        "service-install",
+        "verify-archive",
+        "--managers",
+        "--toolchain",
+    ] {
+        assert!(!help.contains(removed), "{removed}: {help}");
     }
     let version = fixture.run(&["--version"]);
     assert_eq!(
         text(&version.stdout),
-        format!("mpm-shadow {}\n", env!("CARGO_PKG_VERSION"))
+        format!("chromapm {}\n", env!("CARGO_PKG_VERSION"))
     );
 }
 
 #[test]
 fn the_toolchain_prune_says_it_covers_release_archives_and_words_an_empty_result_for_both() {
     let fixture = Fixture::new();
-    let help = fixture.run(&["prune", "--help"]);
+    let help = fixture.run(&["store", "prune", "--help"]);
     assert_eq!(help.status.code(), Some(0), "{}", text(&help.stderr));
     assert!(
         text(&help.stdout).contains("release-archive versions"),
@@ -1010,7 +990,7 @@ fn the_toolchain_prune_says_it_covers_release_archives_and_words_an_empty_result
 
     // A dry run in a disposable home with nothing installed: nothing to list, nothing deleted.
     a_global_lock_naming_nothing(&fixture);
-    let empty = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    let empty = fixture.run(&["store", "prune", "--global", "--dry-run"]);
     assert_eq!(empty.status.code(), Some(0), "{}", text(&empty.stderr));
     let stdout = text(&empty.stdout);
     assert!(stdout.starts_with("nothing to delete under "), "{stdout}");
@@ -1165,7 +1145,7 @@ fn the_toolchain_prune_names_and_removes_the_archive_go_and_android_copies_of_th
     let table: PathBuf = a_process_table_the_control_owns(&fixture);
     a_process_that_shows_nothing(&table, THE_PID_OF_A_PROCESS_THAT_SHOWS_NOTHING);
     let dry_run =
-        fixture.run_reading_the_table(&table, &["prune", "--toolchain", "--global", "--dry-run"]);
+        fixture.run_reading_the_table(&table, &["store", "prune", "--global", "--dry-run"]);
     assert_eq!(dry_run.status.code(), Some(0), "{}", text(&dry_run.stderr));
     let mut would_delete: Vec<String> = Vec::new();
     for line in expected.iter() {
@@ -1180,7 +1160,7 @@ fn the_toolchain_prune_names_and_removes_the_archive_go_and_android_copies_of_th
     assert!(go.is_dir(), "a dry run deletes nothing");
     assert!(android.is_dir(), "a dry run deletes nothing");
 
-    let real = fixture.run_reading_the_table(&table, &["prune", "--toolchain", "--global"]);
+    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
     assert_eq!(
         text(&real.stdout),
@@ -1260,7 +1240,7 @@ fn an_empty_prune_result_names_the_copies_it_may_not_judge() {
     );
     write_program(&android.join("platform-tools").join("adb"));
 
-    let empty = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    let empty = fixture.run(&["store", "prune", "--global", "--dry-run"]);
     assert_eq!(empty.status.code(), Some(0), "{}", text(&empty.stderr));
     let stdout = text(&empty.stdout);
     assert!(stdout.starts_with("nothing to delete under "), "{stdout}");
@@ -1292,7 +1272,7 @@ fn global_config(fixture: &Fixture) -> PathBuf {
 /// The machine-wide lock written into a fixture's own config folder,
 /// naming no tool.
 /// Why:
-/// `prune --toolchain --global` refuses a scope whose own lock is not there,
+/// `store prune --global` refuses a scope whose own lock is not there,
 /// because a scope with no lock says nothing about the versions it wants (F5 of the second-pass read of
 /// `0.2.7-alpha.29`),
 /// so a test of what that verb says needs a lock that is there and names nothing.
@@ -1340,13 +1320,13 @@ fn the_prune_says_which_hidden_directory_it_cannot_judge_holds_a_finished_copy()
     fs::create_dir_all(&unfinished).expect("make the hidden directory");
 
     a_global_lock_naming_nothing(&fixture);
-    let output = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    let output = fixture.run(&["store", "prune", "--global", "--dry-run"]);
     assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
     let stderr = text(&output.stderr);
     // No known lock names this tool, so no program name is known either: the marker is all this run read.
     assert!(
         stderr.contains(&format!(
-            "mpm-shadow: left {}: the installer that made it cannot be judged, so it is not removed; \
+            "chromapm: left {}: the installer that made it cannot be judged, so it is not removed; \
              it holds a completion marker, but no known lock names the program that would finish a copy of bin 0.2.1, \
              so deleting it by hand loses whatever that name holds, \
              which nothing publishes while its installer cannot be judged",
@@ -1356,7 +1336,7 @@ fn the_prune_says_which_hidden_directory_it_cannot_judge_holds_a_finished_copy()
     );
     assert!(
         stderr.contains(&format!(
-            "mpm-shadow: left {}: the installer that made it cannot be judged, so it is not removed; \
+            "chromapm: left {}: the installer that made it cannot be judged, so it is not removed; \
              it holds no completion marker, so deleting it by hand loses no finished copy, \
              once no install uses it",
             unfinished.display()
@@ -1495,7 +1475,7 @@ fn an_unmarked_android_copy(
 /// ```
 fn the_line_about_a_kept_copy(copy: &Path) -> String {
     return format!(
-        "mpm-shadow: kept {}: it carries no completion marker, so nothing shows an install of it finished, and no \
+        "chromapm: kept {}: it carries no completion marker, so nothing shows an install of it finished, and no \
          lock this run reads names it at that version; delete the directory by hand if no lock of yours wants it",
         copy.display()
     );
@@ -1504,7 +1484,7 @@ fn the_line_about_a_kept_copy(copy: &Path) -> String {
 /// The silence this round ends:
 /// an Android copy an earlier release installed carries every package record and no completion marker,
 /// at a version no known lock names,
-/// and `prune --toolchain` used to keep it without a word about it.
+/// and `store prune` used to keep it without a word about it.
 /// Now the dry run and the real run each say one line naming it,
 /// say that the missing marker is why it is kept,
 /// and say that removing the directory is a person's to do,
@@ -1523,7 +1503,7 @@ fn the_prune_names_an_unmarked_android_copy_no_known_lock_names_and_deletes_noth
     let root = global_toolchain_root(&fixture);
     let copy: PathBuf = an_unmarked_android_copy(&root, "23.0");
 
-    let dry_run = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    let dry_run = fixture.run(&["store", "prune", "--global", "--dry-run"]);
     assert_eq!(dry_run.status.code(), Some(0), "{}", text(&dry_run.stderr));
     assert!(
         text(&dry_run.stderr).contains(&the_line_about_a_kept_copy(&copy)),
@@ -1532,7 +1512,7 @@ fn the_prune_names_an_unmarked_android_copy_no_known_lock_names_and_deletes_noth
     );
     assert!(copy.is_dir(), "a dry run deletes nothing");
 
-    let real = fixture.run(&["prune", "--toolchain", "--global"]);
+    let real = fixture.run(&["store", "prune", "--global"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
     assert!(
         text(&real.stderr).contains(&the_line_about_a_kept_copy(&copy)),
@@ -1573,10 +1553,10 @@ fn the_prune_says_nothing_about_an_unmarked_android_copy_a_known_lock_names() {
     let root = global_toolchain_root(&fixture);
     let copy: PathBuf = an_unmarked_android_copy(&root, "23.0");
 
-    let real = fixture.run(&["prune", "--toolchain", "--global"]);
+    let real = fixture.run(&["store", "prune", "--global"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
     assert!(
-        !text(&real.stderr).contains("mpm-shadow: kept"),
+        !text(&real.stderr).contains("chromapm: kept"),
         "a copy a known lock names is no copy to tell a person about: {}",
         text(&real.stderr)
     );
@@ -1648,7 +1628,7 @@ fn the_marked_android_copy_still_goes_while_the_unmarked_one_is_named_and_kept()
     let table: PathBuf = a_process_table_the_control_owns(&fixture);
     a_process_that_shows_nothing(&table, THE_PID_OF_A_PROCESS_THAT_SHOWS_NOTHING);
     let dry_run =
-        fixture.run_reading_the_table(&table, &["prune", "--toolchain", "--global", "--dry-run"]);
+        fixture.run_reading_the_table(&table, &["store", "prune", "--global", "--dry-run"]);
     assert_eq!(dry_run.status.code(), Some(0), "{}", text(&dry_run.stderr));
     assert!(
         text(&dry_run.stderr).contains(&the_line_about_a_kept_copy(&unmarked)),
@@ -1666,7 +1646,7 @@ fn the_marked_android_copy_still_goes_while_the_unmarked_one_is_named_and_kept()
         "the marked copy is the only one this run would take"
     );
 
-    let real = fixture.run_reading_the_table(&table, &["prune", "--toolchain", "--global"]);
+    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
     assert_eq!(
         text(&real.stdout),
@@ -1683,7 +1663,7 @@ fn the_marked_android_copy_still_goes_while_the_unmarked_one_is_named_and_kept()
 }
 
 /// Writes the lock that names `fixtool` and the program that finishes its install,
-/// so a `prune --toolchain` run is told about the tool as a known lock tells it.
+/// so a `store prune` run is told about the tool as a known lock tells it.
 fn a_lock_that_names_fixtool(fixture: &Fixture) -> PathBuf {
     let lock = fixture.directory.path().join("fixtool.lock.json");
     fs::write(
@@ -1723,16 +1703,16 @@ fn the_prune_says_whether_the_version_stands_finished_beside_a_name_it_cannot_ju
     )
     .expect("write the hidden copy's completion marker");
 
-    // What: the machine-wide lock, which this scope's own lock has to be even when a `--lock` names another one.
+    // What: the machine-wide lock, which this scope's own lock has to be even when a `--lockfile` names another one.
     // Why: a scope with no lock of its own refuses the verb (F5 of the second-pass read of `0.2.7-alpha.29`), and the
-    //  `--lock` file is read beside it.
+    //  `--lockfile` file is read beside it.
     a_global_lock_naming_nothing(&fixture);
     let output = fixture.run(&[
+        "store",
         "prune",
-        "--toolchain",
         "--global",
         "--dry-run",
-        "--lock",
+        "--lockfile",
         lock.to_str().expect("utf-8"),
     ]);
     assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
@@ -1741,7 +1721,7 @@ fn the_prune_says_whether_the_version_stands_finished_beside_a_name_it_cannot_ju
     // program found, no size and no digest, so a program cut short under its marker still reads as finished.
     assert!(
         stderr.contains(&format!(
-            "mpm-shadow: left {}: the installer that made it cannot be judged, so it is not removed; \
+            "chromapm: left {}: the installer that made it cannot be judged, so it is not removed; \
              it holds a second finished copy of fixtool 1.0.0, \
              because 1.0.0 holds its completion marker and its program at its name, \
              and deleting it by hand loses that second copy",
@@ -1775,23 +1755,23 @@ fn the_prune_says_a_finished_copy_at_a_name_it_cannot_judge_is_the_versions_only
     )
     .expect("write the hidden copy's completion marker");
 
-    // What: the machine-wide lock, which this scope's own lock has to be even when a `--lock` names another one.
+    // What: the machine-wide lock, which this scope's own lock has to be even when a `--lockfile` names another one.
     // Why: a scope with no lock of its own refuses the verb (F5 of the second-pass read of `0.2.7-alpha.29`), and the
-    //  `--lock` file is read beside it.
+    //  `--lockfile` file is read beside it.
     a_global_lock_naming_nothing(&fixture);
     let output = fixture.run(&[
+        "store",
         "prune",
-        "--toolchain",
         "--global",
         "--dry-run",
-        "--lock",
+        "--lockfile",
         lock.to_str().expect("utf-8"),
     ]);
     assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
     let stderr = text(&output.stderr);
     assert!(
         stderr.contains(&format!(
-            "mpm-shadow: left {}: the installer that made it cannot be judged, so it is not removed; \
+            "chromapm: left {}: the installer that made it cannot be judged, so it is not removed; \
              it holds a finished copy of fixtool 1.0.0, \
              and deleting it by hand loses that copy, \
              which nothing publishes while its installer cannot be judged",
@@ -1844,7 +1824,7 @@ fn this_namespace() -> u64 {
     return inside.parse().expect("a namespace inode number");
 }
 
-/// A copy a `prune --toolchain` moved aside to delete whose name carries no boot and no process namespace is named in
+/// A copy a `store prune` moved aside to delete whose name carries no boot and no process namespace is named in
 /// one line that says no run removes it,
 /// because no boot can differ from it and no run ever judges the process that wrote it.
 /// The short name is the one `hidden_sibling` writes when the run cannot read its own boot or namespace,
@@ -1869,13 +1849,13 @@ fn the_prune_says_no_run_removes_a_copy_it_moved_aside_whose_name_carries_no_pla
     fs::create_dir_all(taken_aside.join("bin")).expect("make the copy that was moved aside");
     fs::write(taken_aside.join("bin").join("uv"), "part").expect("leave one file of it");
 
-    let output = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    let output = fixture.run(&["store", "prune", "--global", "--dry-run"]);
     assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
     let stderr = text(&output.stderr);
     assert!(
         stderr.contains(&format!(
-            "mpm-shadow: left {}: the run that moved it aside to remove it cannot be judged, so it is not removed; \
-             no `prune --toolchain` removes it, not even after a reboot, \
+            "chromapm: left {}: the run that moved it aside to remove it cannot be judged, so it is not removed; \
+             no `store prune` removes it, not even after a reboot, \
              because its name carries no boot and no process namespace to judge the run that moved it aside by; \
              deleting it by hand loses nothing a prune would keep, \
              because the run that moved it aside chose to delete this copy whatever the known locks say",
@@ -1916,13 +1896,13 @@ fn the_prune_says_only_a_run_after_a_reboot_removes_a_copy_whose_name_carries_no
     fs::create_dir_all(taken_aside.join("bin")).expect("make the copy that was moved aside");
     fs::write(taken_aside.join("bin").join("uv"), "part").expect("leave one file of it");
 
-    let output = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    let output = fixture.run(&["store", "prune", "--global", "--dry-run"]);
     assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
     let stderr = text(&output.stderr);
     assert!(
         stderr.contains(&format!(
-            "mpm-shadow: left {}: the run that moved it aside to remove it cannot be judged, so it is not removed; \
-             no `prune --toolchain` in this boot removes it, \
+            "chromapm: left {}: the run that moved it aside to remove it cannot be judged, so it is not removed; \
+             no `store prune` in this boot removes it, \
              because the name carries no start time to judge the run that moved it aside by, \
              and a prune after a reboot that can read its own boot and process namespace removes it; \
              deleting it by hand loses nothing a prune would keep, \
@@ -1960,13 +1940,13 @@ fn the_prune_says_a_run_in_that_namespace_removes_a_copy_another_namespace_wrote
     fs::create_dir_all(taken_aside.join("bin")).expect("make the copy that was moved aside");
     fs::write(taken_aside.join("bin").join("uv"), "part").expect("leave one file of it");
 
-    let output = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    let output = fixture.run(&["store", "prune", "--global", "--dry-run"]);
     assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
     let stderr = text(&output.stderr);
     assert!(
         stderr.contains(&format!(
-            "mpm-shadow: left {}: the run that moved it aside to remove it cannot be judged, so it is not removed; \
-             no `prune --toolchain` of this process namespace judges it before a reboot, \
+            "chromapm: left {}: the run that moved it aside to remove it cannot be judged, so it is not removed; \
+             no `store prune` of this process namespace judges it before a reboot, \
              a prune in the namespace that wrote it removes it once that run has ended \
              when its reads of that run and of its own boot and process namespace answer, \
              and a prune after a reboot that can read its own boot and process namespace removes it; \
@@ -1977,7 +1957,7 @@ fn the_prune_says_a_run_in_that_namespace_removes_a_copy_another_namespace_wrote
         "the line names the namespace that removes it and this one that does not: {stderr}"
     );
     assert!(
-        !stderr.contains("`prune --toolchain` of this process namespace removes it"),
+        !stderr.contains("`store prune` of this process namespace removes it"),
         "no run of this namespace judges a name another namespace wrote before a reboot: {stderr}"
     );
     assert!(taken_aside.is_dir(), "a dry run removes nothing: {stderr}");
@@ -2021,11 +2001,11 @@ fn the_prune_names_the_tool_id_a_lock_spells_when_it_leaves_a_hidden_name() {
     .expect("write the hidden copy's completion marker");
     a_global_lock_naming_nothing(&fixture);
     let output = fixture.run(&[
+        "store",
         "prune",
-        "--toolchain",
         "--global",
         "--dry-run",
-        "--lock",
+        "--lockfile",
         lock.to_str().expect("utf-8"),
     ]);
     assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
@@ -2050,23 +2030,23 @@ fn the_prune_says_a_name_it_cannot_judge_that_holds_no_finished_copy_loses_nothi
     let unfinished: PathBuf = tool_directory.join(".1.0.0.staging.42.100");
     write_program(&unfinished.join("release-folder").join("fixtool"));
 
-    // What: the machine-wide lock, which this scope's own lock has to be even when a `--lock` names another one.
+    // What: the machine-wide lock, which this scope's own lock has to be even when a `--lockfile` names another one.
     // Why: a scope with no lock of its own refuses the verb (F5 of the second-pass read of `0.2.7-alpha.29`), and the
-    //  `--lock` file is read beside it.
+    //  `--lockfile` file is read beside it.
     a_global_lock_naming_nothing(&fixture);
     let output = fixture.run(&[
+        "store",
         "prune",
-        "--toolchain",
         "--global",
         "--dry-run",
-        "--lock",
+        "--lockfile",
         lock.to_str().expect("utf-8"),
     ]);
     assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
     let stderr = text(&output.stderr);
     assert!(
         stderr.contains(&format!(
-            "mpm-shadow: left {}: the installer that made it cannot be judged, so it is not removed; \
+            "chromapm: left {}: the installer that made it cannot be judged, so it is not removed; \
              it holds no finished copy, so deleting it by hand loses no finished copy, \
              once no install uses it",
             unfinished.display()
@@ -2244,7 +2224,7 @@ fn a_global_install_refuses_to_add_a_tool_offline_and_leaves_the_machine_files_a
 /// A control reads the lines this round added out of a standard error stream that carries other notices as well,
 /// and it holds both ends of each line:
 /// the folder in the middle and the flag that answers it at the end.
-const THE_UNNAMED_FOLDER_LINE: &str = "mpm-shadow: no lock this run reads names the tool folder ";
+const THE_UNNAMED_FOLDER_LINE: &str = "chromapm: no lock this run reads names the tool folder ";
 
 /// What:
 /// The machine-wide lock one case of this region writes:
@@ -2498,8 +2478,7 @@ fn a_start_record_later_than_any_copy() -> String {
 /// Why:
 /// A control reads that line out of a standard error stream that carries other notices as well,
 /// one line per tool folder no lock names among them.
-const THE_LINE_ABOUT_A_PROCESS_THIS_RUN_COULD_NOT_READ: &str =
-    "mpm-shadow: this run could not read ";
+const THE_LINE_ABOUT_A_PROCESS_THIS_RUN_COULD_NOT_READ: &str = "chromapm: this run could not read ";
 
 /// What:
 /// The lines of `stderr` that are about a process this run could not read,
@@ -2693,11 +2672,11 @@ fn the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes() {
     let dry_run = fixture.run_reading_the_table(
         &table,
         &[
+            "store",
             "prune",
-            "--toolchain",
             "--global",
             "--dry-run",
-            "--lock",
+            "--lockfile",
             lock_of_the_region(&fixture).to_str().expect("utf-8"),
         ],
     );
@@ -2724,7 +2703,7 @@ fn the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes() {
             "the line names the folder: {line}"
         );
         assert!(
-            line.ends_with("`--lock <the lock of that repository>` keeps it"),
+            line.ends_with("`--lockfile <the lock of that repository>` keeps it"),
             "the line names the flag that keeps a copy: {line}"
         );
     }
@@ -2748,10 +2727,10 @@ fn the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes() {
     let real = fixture.run_reading_the_table(
         &table,
         &[
+            "store",
             "prune",
-            "--toolchain",
             "--global",
-            "--lock",
+            "--lockfile",
             lock_of_the_region(&fixture).to_str().expect("utf-8"),
         ],
     );
@@ -2822,7 +2801,7 @@ fn the_prune_keeps_every_copy_when_a_process_that_hides_what_it_runs_has_no_star
         THE_PID_OF_A_PROCESS_THAT_HIDES_WHAT_IT_RUNS,
     );
 
-    let real = fixture.run_reading_the_table(&table, &["prune", "--toolchain", "--global"]);
+    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
     // What: the one line a run that deleted nothing prints, as this case holds it: the words up to the toolchain
     //  root, and nothing about a process of the account that may hold a copy.
@@ -2846,7 +2825,7 @@ fn the_prune_keeps_every_copy_when_a_process_that_hides_what_it_runs_has_no_star
     // expect(theLinesAboutTheProcesses(stderr)).toEqual([said]);
     // ```
     let said: String = format!(
-        "mpm-shadow: this run could not read 1 of this account's processes, so it cannot tell which copies under \
+        "chromapm: this run could not read 1 of this account's processes, so it cannot tell which copies under \
          {} they are using: for 1 of them this run could not tell when it started, so every copy such a process \
          might hold stays. A copy left unjudged is judged again by the next pass, which deletes it once no process \
          holds it and no other rule keeps it. A process that hides what it runs holds the copies it may be using \
@@ -2920,7 +2899,7 @@ fn the_prune_says_how_many_processes_it_could_not_read_and_what_a_person_can_do(
         THE_PID_OF_A_PROCESS_THAT_HIDES_WHAT_IT_RUNS,
     );
 
-    let real = fixture.run_reading_the_table(&table, &["prune", "--toolchain", "--global"]);
+    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
     // What: the one line this run says about the process it could not read, as this case holds it.
     // Why: the count, the reason and what a person can do are the three things the run of 2026-12-08 owed a reader,
@@ -2931,7 +2910,7 @@ fn the_prune_says_how_many_processes_it_could_not_read_and_what_a_person_can_do(
     // expect(theLinesAboutTheProcesses(stderr)).toEqual([said]);
     // ```
     let said: String = format!(
-        "mpm-shadow: this run could not read 1 of this account's processes, so it cannot tell which copies under \
+        "chromapm: this run could not read 1 of this account's processes, so it cannot tell which copies under \
          {} they are using: for 1 of them this run could tell when it started, and every copy born before or in the \
          whole second such a process started in stays. A copy left unjudged is judged again by the next pass, which \
          deletes it once no process holds it and no other rule keeps it. A process that hides what it runs holds the \
@@ -3010,7 +2989,7 @@ fn the_prune_names_both_reasons_when_its_table_holds_each_of_them() {
         THE_PID_OF_A_SECOND_PROCESS_THAT_HIDES_WHAT_IT_RUNS,
     );
 
-    let real = fixture.run_reading_the_table(&table, &["prune", "--toolchain", "--global"]);
+    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
     // What: the one line this run says, which names the two processes and both of the reasons it could not read them.
     // Why: the count and each reason are the whole of what a person can act on, and one line is what a machine with
@@ -3021,7 +3000,7 @@ fn the_prune_names_both_reasons_when_its_table_holds_each_of_them() {
     // expect(theLinesAboutTheProcesses(stderr)).toEqual([said]);
     // ```
     let said: String = format!(
-        "mpm-shadow: this run could not read 2 of this account's processes, so it cannot tell which copies under \
+        "chromapm: this run could not read 2 of this account's processes, so it cannot tell which copies under \
          {} they are using: for 1 of them this run could tell when it started, and every copy born before or in the \
          whole second such a process started in stays; for 1 of them this run could not tell when it started, so every \
          copy such a process might hold stays. A copy left unjudged is judged again by the next pass, which deletes it \
@@ -3061,7 +3040,7 @@ fn the_prune_says_nothing_about_tool_folders_when_every_one_is_named() {
     // ```
     let named: PathBuf = a_finished_archive_copy(&root, "uv", "0.13.10", "uv");
     a_global_lock_naming_the_uv_copy(&fixture);
-    let dry_run = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    let dry_run = fixture.run(&["store", "prune", "--global", "--dry-run"]);
     assert_eq!(dry_run.status.code(), Some(0), "{}", text(&dry_run.stderr));
     assert!(
         the_unnamed_folder_lines(&text(&dry_run.stderr)).is_empty(),
@@ -3118,7 +3097,7 @@ fn the_prune_says_the_lines_before_it_deletes_so_a_run_that_cannot_delete_still_
     // ```
     let table: PathBuf = a_process_table_the_control_owns(&fixture);
     a_process_that_shows_nothing(&table, THE_PID_OF_A_PROCESS_THAT_SHOWS_NOTHING);
-    let output = fixture.run_reading_the_table(&table, &["prune", "--toolchain", "--global"]);
+    let output = fixture.run_reading_the_table(&table, &["store", "prune", "--global"]);
     // What: the mode put back, so the fixture's own removal can clean up after the test.
     // Why: a folder without the write bit cannot be emptied when the fixture drops.
     //
@@ -3157,10 +3136,10 @@ fn the_prune_says_the_lines_before_it_deletes_so_a_run_that_cannot_delete_still_
 
 /// The machine-wide lock of the region's first case,
 /// written where a `--global` run reads it,
-/// and handed back as the file the run names with `--lock` beside its own.
+/// and handed back as the file the run names with `--lockfile` beside its own.
 /// Why:
 /// The scope's own lock has to be there for the verb to run at all,
-/// and naming the same file with `--lock` keeps the case from depending on which of the two reads answers.
+/// and naming the same file with `--lockfile` keeps the case from depending on which of the two reads answers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

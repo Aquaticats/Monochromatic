@@ -80,7 +80,7 @@ pub(crate) struct AVersionKeptForWantOfAnOrder {
 /// ```ts
 /// function theKeptNameLine(kept: AVersionKeptForWantOfAnOrder): string {
 ///   const names = [...kept.versions].map(shownInASentence).join(', ');
-///   return `mpm-shadow: kept ${names} of ${kept.tool}: this cleanup cannot tell which of them is the newer, so it kept them instead of the two newest; delete a directory by hand if no lock of yours wants it`;
+///   return `chromapm: kept ${names} of ${kept.tool}: this cleanup cannot tell which of them is the newer, so it kept them instead of the two newest; delete a directory by hand if no lock of yours wants it`;
 /// }
 /// ```
 pub(crate) fn the_kept_name_line(kept: &AVersionKeptForWantOfAnOrder) -> String {
@@ -98,7 +98,7 @@ pub(crate) fn the_kept_name_line(kept: &AVersionKeptForWantOfAnOrder) -> String 
     }
     let names: String = shown_names.join(", ");
     return format!(
-        "mpm-shadow: kept {names} of {}: this cleanup cannot tell which of them is the newer, so it kept them \
+        "chromapm: kept {names} of {}: this cleanup cannot tell which of them is the newer, so it kept them \
          instead of the two newest; delete a directory by hand if no lock of yours wants it",
         shown_in_a_sentence(Path::new(&kept.tool))
     );

@@ -153,12 +153,12 @@ pub(crate) fn the_copies_kept_for_want_of_a_marker(copies: &[ACopyTheWalkJudges]
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function theKeptCopyLine(path: string): string {
-///   return `mpm-shadow: kept ${path}: it carries no completion marker, so nothing shows an install of it finished, and no lock this run reads names it at that version; delete the directory by hand if no lock of yours wants it`;
+///   return `chromapm: kept ${path}: it carries no completion marker, so nothing shows an install of it finished, and no lock this run reads names it at that version; delete the directory by hand if no lock of yours wants it`;
 /// }
 /// ```
 pub(crate) fn the_kept_copy_line(copy: &Path) -> String {
     return format!(
-        "mpm-shadow: kept {}: it carries no completion marker, so nothing shows an install of it finished, and \
+        "chromapm: kept {}: it carries no completion marker, so nothing shows an install of it finished, and \
          no lock this run reads names it at that version; delete the directory by hand if no lock of yours wants it",
         shown_in_a_sentence(copy)
     );

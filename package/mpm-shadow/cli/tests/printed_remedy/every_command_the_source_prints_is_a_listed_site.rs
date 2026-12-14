@@ -6,10 +6,10 @@
 //! The other controls in this folder hold one printed site each,
 //! and until this one existed they were a list somebody made by hand:
 //! a sentence nobody listed escaped them,
-//! which is how five machine-wide sentences still told a person to run `mpm-shadow install`
-//! or `mpm install` in the tree,
+//! which is how five machine-wide sentences still told a person to run `chromapm install`
+//! or `chromapm install` in the tree,
 //! and that command pasted outside a checkout exits 2
-//! (`no toolchain.plan.jsonc in <dir> or any parent directory; run mpm-shadow inside the repository,
+//! (`no toolchain.plan.jsonc in <dir> or any parent directory; run chromapm inside the repository,
 //! set MONOCHROMATIC_WORKTREE_ROOT, or use --global`),
 //! the second refusal issue 6402 reported
 //! (M-2 of the second-pass read of `0.2.7-alpha.31`).
@@ -66,17 +66,14 @@ use std::path::{
     PathBuf,
 };
 
-use mpm_shadow::toolchain::the_command_a_remedy_prints::{
-    PROGRAM_NAME,
-    TREE_PROGRAM_NAME,
-};
+use mpm_shadow::toolchain::the_command_a_remedy_prints::PROGRAM_NAME;
 
 /// The names a printed command starts with:
 /// the program a machine-wide install links,
 /// and the name a checkout's own install links.
 /// Both are read from the builders' own constants,
 /// so a program renamed there renames this scan with it.
-const PROGRAM_NAMES: [&str; 2] = [PROGRAM_NAME, TREE_PROGRAM_NAME];
+const PROGRAM_NAMES: [&str; 1] = [PROGRAM_NAME];
 
 /// What:
 /// One command the source spells out,
@@ -109,69 +106,44 @@ struct ListedSite {
 /// and each of those says which subject that is.
 const LISTED: &[ListedSite] = &[
     ListedSite {
-        file: "cli.rs",
-        command: "mpm i -g",
-        how_many: 1,
-        why: "the description of what `mpm` itself accepts, printed by `--help`: it names an invocation the shell it is \
-              printed in has (a worktree puts `mpm` on `PATH`) and tells nobody to paste it as a repair",
-    },
-    ListedSite {
-        file: "shadow_notice.rs",
-        command: "mpm i -g",
-        how_many: 1,
-        why: "the `mpm --help` section says which spelling is which tool: `mpm i -g` and `mpm-shadow install --global`\n              are named as one command in two spellings, and the shadow's own section is read where `mpm` is on `PATH`",
-    },
-    ListedSite {
-        file: "shadow_notice.rs",
-        command: "mpm-shadow install --global",
-        how_many: 1,
-        why: "the same section names the machine-wide install, which carries the scope word it is being identified by",
-    },
-    ListedSite {
-        file: "start_failure/cause_and_remedy.rs",
-        command: "mpm install",
-        how_many: 1,
-        why: "the failure is a shadow found where the real `mpm` should run, which only a worktree's `PATH` puts there, and\n              the sentence names that tree as the place the record belongs to; the shim has read no scope and has none to name",
-    },
-    ListedSite {
         file: "toolchain/old_copy_places.rs",
-        command: "mpm-shadow install",
+        command: "chromapm install",
         how_many: 1,
         why: "a machine-wide run tells the person to run the checkout's install inside a checkout, which is what the words \"inside\n              a checkout\" say; the command is the one that works there",
     },
     ListedSite {
         file: "toolchain/tool_env.rs",
-        command: "mpm-shadow install --lockfile-only",
+        command: "chromapm install --lockfile-only",
         how_many: 1,
         why: "the mise fragment is written only for a checkout (`Scope::mise_env_file` is `None` for the machine), so this\n              sentence is printed by a repository run only",
     },
     ListedSite {
         file: "toolchain/tool_env.rs",
-        command: "mpm-shadow install",
+        command: "chromapm install",
         how_many: 1,
         why: "the same repository-only sentence's second command",
     },
     ListedSite {
         file: "toolchain/verb_grammar.rs",
-        command: "mpm-shadow update <ids>",
+        command: "chromapm update <ids>",
         how_many: 1,
         why: "the `--help` text of `--frozen-lockfile`: it describes the refusal and is printed in both scopes, but it is\n              usage text rather than a repair, and the placeholder `<ids>` is not a paste",
     },
     ListedSite {
         file: "toolchain/cargo_installs/the_older_lock_sentence.rs",
-        command: "mpm update {word}",
+        command: "chromapm update {word}",
         how_many: 1,
         why: "the repository arm of a sentence whose two arms are the two scopes: this arm is chosen by `ScopeKind::Repo`",
     },
     ListedSite {
         file: "toolchain/cargo_installs/the_older_lock_sentence.rs",
-        command: "mpm-shadow update -g {word}",
+        command: "chromapm update -g {word}",
         how_many: 1,
         why: "the machine-wide arm of the same sentence, chosen by `ScopeKind::Global`, which is the one scope `-g` belongs to",
     },
     ListedSite {
         file: "toolchain/worktrees/the_machine_wide_lock_that_is_not_there.rs",
-        command: "mpm-shadow install --global",
+        command: "chromapm install --global",
         how_many: 2,
         why: "both sentences are about the machine-wide lock's own absence, reachable only from a repository scope\n              (`Scope::other_scope_lock` is `None` for the machine), so the machine's install with `--global` is that scope's own",
     },
@@ -184,19 +156,19 @@ const LISTED: &[ListedSite] = &[
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // listed.push({ file: 'toolchain/the_units_that_start_the_pass.rs', command: 'mpm-shadow service-install', howMany: 2, why: '...' })
+    // listed.push({ file: 'toolchain/the_units_that_start_the_pass.rs', command: 'chromapm setup', howMany: 2, why: '...' })
     // ```
     ListedSite {
         file: "toolchain/the_units_that_start_the_pass.rs",
-        command: "mpm-shadow service-install",
+        command: "chromapm setup",
         how_many: 2,
         why: "the two unit files' own header comments name the command that wrote them; a unit file is no line this tool\n              prints, and the command it names is the one a person runs in the scope the unit was written for",
     },
     ListedSite {
         file: "toolchain/the_units_that_start_the_pass.rs",
-        command: "mpm-shadow prune --toolchain",
+        command: "chromapm store prune",
         how_many: 1,
-        why: "the path unit's header names the pass it starts, and the checked-in unit itself carries the scope word its\n              own service does (`prune --global --toolchain` for the machine's pair)",
+        why: "the path unit's header names the pass it starts, and the checked-in unit itself carries the scope word its\n              own service does (`store prune --global` for the machine's pair)",
     },
 ];
 
@@ -309,14 +281,20 @@ struct ListedCall {
 /// which is the exception the README's "The scope word of a printed command" states.
 const CALLS: &[ListedCall] = &[
     ListedCall {
+        file: "toolchain/the_command_a_remedy_prints.rs",
+        call: "the_command(ScopeKind::Repo, verb, arguments)",
+        how_many: 1,
+        why: "the checkout helper delegates formatting to the same command builder as a global install",
+    },
+    ListedCall {
         file: "toolchain/commands/the_retirement_of_an_earlier_pair.rs",
-        call: "the_command(ScopeKind::Global, \"service-install\", \"\")",
+        call: "the_command(ScopeKind::Global, \"setup\", \"\")",
         how_many: 1,
         why: "the retirement of a pair a checkout's install finds watched the machine-wide store, so the command that\n              starts that store's pass again is that store's own, which carries `-g` and works from anywhere",
     },
     ListedCall {
         file: "toolchain/commands/the_retirement_of_an_earlier_pair.rs",
-        call: "the_command(ScopeKind::Repo, \"service-install\", \"\")",
+        call: "the_command(ScopeKind::Repo, \"setup\", \"\")",
         how_many: 1,
         why: "the retirement of a pair a machine-wide install finds watched a checkout's store, so the command that\n              starts that store's pass again is that checkout's own, and the words \"inside that checkout\" beside it\n              say where it runs",
     },
@@ -586,20 +564,20 @@ fn commands_in_the_source(root: &Path) -> Vec<Found> {
 #[test]
 fn the_scan_reports_a_new_sentence_and_skips_a_comment() {
     let sample: &str = r#"
-        //! A doc comment naming `mpm-shadow update` is not a printed sentence.
-        // A plain comment naming `mpm install` is not one either.
+        //! A doc comment naming `chromapm update` is not a printed sentence.
+        // A plain comment naming `chromapm install` is not one either.
         fn a_sentence() -> String {
-            return "run `mpm-shadow install` in the tree".to_string();
+            return "run `chromapm install` in the tree".to_string();
         }
         fn a_sentence_split_over_two_lines() -> String {
-            return "run `mpm-shadow \
+            return "run `chromapm \
                  install` in the tree".to_string();
         }
         fn a_sentence_whose_verb_is_chosen_at_run_time(verb: &str) -> String {
-            return format!("run `mpm-shadow {verb}` now");
+            return format!("run `chromapm {verb}` now");
         }
         fn prose_about_the_program() -> &'static str {
-            return "mpm-shadow cannot tell which process changed it, and `mpm-shadow --help` describes the verbs";
+            return "chromapm cannot tell which process changed it, and `chromapm --help` describes the verbs";
         }
     "#;
     let found: Vec<(usize, String)> = commands_in(sample);
@@ -607,9 +585,9 @@ fn the_scan_reports_a_new_sentence_and_skips_a_comment() {
     assert_eq!(
         found,
         vec![
-            (5, "mpm-shadow install".to_string()),
-            (8, "mpm-shadow install".to_string()),
-            (12, "mpm-shadow {verb}".to_string()),
+            (5, "chromapm install".to_string()),
+            (8, "chromapm install".to_string()),
+            (12, "chromapm {verb}".to_string()),
         ],
         "the scan reports the commands the sample prints, the one a line continuation splits, the one whose verb is \
          chosen at run time if its verb is a placeholder, and neither comment"

@@ -123,7 +123,7 @@ pub fn winning_version(
 /// the other root forwards to it (see `managed_losers.rs`),
 /// so deleting it would leave that root's launchers and links dangling.
 /// Why:
-/// `prune --toolchain` reads only this scope's locks;
+/// `store prune` reads only this scope's locks;
 /// the other scope's lock may be the one that needs the version,
 /// and the forward is the evidence that the other scope runs it.
 ///

@@ -128,7 +128,7 @@ impl UnreadableLock {
     /// The whole thing in one line,
     /// for a command that refuses rather than carries on.
     /// Why:
-    /// `prune --toolchain` deletes version directories and keeps its refusal,
+    /// `store prune` deletes version directories and keeps its refusal,
     /// so it needs the same words with the outcome it had.
     ///
     /// In TS you'd write (pseudocode):
@@ -503,7 +503,7 @@ fn the_names_in_a_directory(directory: &Path) -> Result<Vec<std::ffi::OsString>,
 /// The lists differ in what an absent file means.
 /// A lock `git worktree list` reported may be gone by the time it is read,
 /// so a missing one names none;
-/// a lock named with `--lock` may not be missing,
+/// a lock named with `--lockfile` may not be missing,
 /// because reading it as naming nothing would let a deletion take what it protects.
 /// A lock behind a directory that is gone names nothing either way,
 /// which is why it travels in `unreadable` and not in `discovered`.
@@ -529,7 +529,7 @@ pub struct KnownLocks {
 /// Every lock the toolchain root's cleanup and the retirement of a manager install judge an install by:
 /// this scope's own lock,
 /// the `toolchain.lock.json` of every worktree `git worktree list --porcelain` reports,
-/// each file given with `--lock`,
+/// each file given with `--lockfile`,
 /// and the ones the run could not name.
 /// Why:
 /// What a manager installs under its own home is one install for the whole account,

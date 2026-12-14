@@ -784,7 +784,7 @@ fn a_version_another_worktree_lock_names_stays_on_every_route() {
 
 /// What must stay,
 /// third case:
-/// a version a file given with `--lock` names is kept,
+/// a version a file given with `--lockfile` names is kept,
 /// which is the only way to protect a clone git does not list.
 #[test]
 fn a_version_a_lock_given_on_the_command_line_names_stays_on_every_route() {
@@ -1034,9 +1034,8 @@ fn a_tool_directory_that_holds_a_current_link_is_not_judged_here() {
     let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
-    let copy: PathBuf =
-        write_an_archive_copy(&root, "mpm-shadow", "0.2.7-alpha.28", &["mpm-shadow"]);
-    std::os::unix::fs::symlink("0.2.7-alpha.28", root.join("mpm-shadow").join("current"))
+    let copy: PathBuf = write_an_archive_copy(&root, "chromapm", "0.2.7-alpha.28", &["chromapm"]);
+    std::os::unix::fs::symlink("0.2.7-alpha.28", root.join("chromapm").join("current"))
         .expect("point current");
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
@@ -1046,7 +1045,7 @@ fn a_tool_directory_that_holds_a_current_link_is_not_judged_here() {
     assert!(removed.is_empty(), "{removed:?}");
     assert!(copy.is_dir(), "the version current names stays");
     assert!(
-        root.join("mpm-shadow").join("current").exists(),
+        root.join("chromapm").join("current").exists(),
         "the link still resolves"
     );
 }
@@ -1656,7 +1655,7 @@ fn a_directory_a_known_route_shares_with_an_unknown_one_is_not_judged() {
 }
 
 /// What:
-/// What a `prune --toolchain` says when its removal of a copy it moved aside stops partway,
+/// What a `store prune` says when its removal of a copy it moved aside stops partway,
 /// with this reader forced to `view`.
 /// Why:
 /// The failure that leaves such a copy is the one message this run prints about it,
@@ -1812,7 +1811,7 @@ fn a_removal_a_run_that_cannot_read_its_boot_cannot_finish_says_no_run_removes_t
         ..ReaderView::default()
     });
     assert!(
-        message.contains("no `prune --toolchain` removes it, not even after a reboot"),
+        message.contains("no `store prune` removes it, not even after a reboot"),
         "the failure says no run removes a copy whose name carries no boot: {message}"
     );
     assert!(
@@ -1898,11 +1897,11 @@ fn a_copy_a_prune_moved_aside_is_removed_by_the_next_run_whatever_the_locks_name
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const A_LOCK_NAMING_A_RELEASE_OF_THIS_REPOSITORY = '{"tools":{"mpm-shadow":{"request":"github:Aquaticats/Monochromatic@latest","version":"0.3.0","route":"archive","bins":["mpm-shadow-release"],"options":{"tagPrefix":"monochromatic-mpm-shadow-v"}}}}';
+/// const A_LOCK_NAMING_A_RELEASE_OF_THIS_REPOSITORY = '{"tools":{"chromapm":{"request":"github:Aquaticats/Monochromatic@latest","version":"0.3.0","route":"archive","bins":["chromapm-release"],"options":{"tagPrefix":"monochromatic-mpm-shadow-v"}}}}';
 /// ```
-const A_LOCK_NAMING_A_RELEASE_OF_THIS_REPOSITORY: &str = "{\"tools\":{\"mpm-shadow\":{\"request\":\
+const A_LOCK_NAMING_A_RELEASE_OF_THIS_REPOSITORY: &str = "{\"tools\":{\"chromapm\":{\"request\":\
      \"github:Aquaticats/Monochromatic@latest\",\"version\":\"0.3.0\",\"route\":\"archive\",\
-     \"bins\":[\"mpm-shadow-release\"],\"options\":{\"tagPrefix\":\"monochromatic-mpm-shadow-v\"}}}}";
+     \"bins\":[\"chromapm-release\"],\"options\":{\"tagPrefix\":\"monochromatic-mpm-shadow-v\"}}}}";
 
 /// What must stay,
 /// fifth case:
@@ -1913,7 +1912,7 @@ const A_LOCK_NAMING_A_RELEASE_OF_THIS_REPOSITORY: &str = "{\"tools\":{\"mpm-shad
 /// Why:
 /// The owner's answer keeps the tool's two newest finished versions and every version a known lock pins,
 /// read as a limit
-/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+/// (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
 /// lines 25 to 29),
 /// and only a finished copy counts toward the two
 /// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
@@ -2091,10 +2090,10 @@ fn a_finished_copy_beneath_two_unfinished_names_stays() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const older = writeAnArchiveCopy(root, 'mpm-shadow', '0.2.8', ['mpm-shadow-release']);
-/// const middle = writeAnArchiveCopy(root, 'mpm-shadow', '0.2.9', ['mpm-shadow-release']);
-/// const newest = writeAnArchiveCopy(root, 'mpm-shadow', '0.3.0', ['mpm-shadow-release']);
-/// symlinkSync('0.3.0', join(root, 'mpm-shadow', 'current'));
+/// const older = writeAnArchiveCopy(root, 'chromapm', '0.2.8', ['chromapm-release']);
+/// const middle = writeAnArchiveCopy(root, 'chromapm', '0.2.9', ['chromapm-release']);
+/// const newest = writeAnArchiveCopy(root, 'chromapm', '0.3.0', ['chromapm-release']);
+/// symlinkSync('0.3.0', join(root, 'chromapm', 'current'));
 /// expect(pruneToolchain(rig.scope, rig.runner, [], false)).toEqual([older, middle]);
 /// expect(newest.isDirectory()).toBe(true);
 /// ```
@@ -2112,13 +2111,10 @@ fn a_tool_of_this_repository_keeps_its_newest_finished_copy_alone() {
     let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
-    let older: PathBuf =
-        write_an_archive_copy(&root, "mpm-shadow", "0.2.8", &["mpm-shadow-release"]);
-    let middle: PathBuf =
-        write_an_archive_copy(&root, "mpm-shadow", "0.2.9", &["mpm-shadow-release"]);
-    let newest: PathBuf =
-        write_an_archive_copy(&root, "mpm-shadow", "0.3.0", &["mpm-shadow-release"]);
-    std::os::unix::fs::symlink("0.3.0", root.join("mpm-shadow").join("current"))
+    let older: PathBuf = write_an_archive_copy(&root, "chromapm", "0.2.8", &["chromapm-release"]);
+    let middle: PathBuf = write_an_archive_copy(&root, "chromapm", "0.2.9", &["chromapm-release"]);
+    let newest: PathBuf = write_an_archive_copy(&root, "chromapm", "0.3.0", &["chromapm-release"]);
+    std::os::unix::fs::symlink("0.3.0", root.join("chromapm").join("current"))
         .expect("point current at the newest copy");
     write_the_scopes_lock(&rig, A_LOCK_NAMING_A_RELEASE_OF_THIS_REPOSITORY);
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
@@ -2154,7 +2150,7 @@ fn a_tool_of_this_repository_keeps_its_newest_finished_copy_alone() {
         "the newest finished copy is the one that stays"
     );
     assert!(
-        root.join("mpm-shadow").join("current").exists(),
+        root.join("chromapm").join("current").exists(),
         "the link still resolves"
     );
 }

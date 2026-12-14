@@ -636,9 +636,9 @@ fn a_write_a_full_non_blocking_stream_refuses_is_made_when_the_reader_drains() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const notice = 'mpm-shadow: a line a full pipe takes once the reader drains';
+    // const notice = 'chromapm: a line a full pipe takes once the reader drains';
     // ```
-    let notice: &str = "mpm-shadow: a line a full pipe takes once the reader drains";
+    let notice: &str = "chromapm: a line a full pipe takes once the reader drains";
     // What: how many bytes the reader has to take for the whole pipe's content to be out.
     // Why: an exact count lets the reader stop at the notice's last byte, which is its line end.
     //
@@ -1707,9 +1707,9 @@ fn a_wait_for_room_and_a_short_write_both_carry_the_whole_line() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const line = 'mpm-shadow: one line';
+    // const line = 'chromapm: one line';
     // ```
-    let line: &str = "mpm-shadow: one line";
+    let line: &str = "chromapm: one line";
     // What: what every arm's stream should hold: the line and the one line end the path adds.
     // Why: an assertion against the line alone would pass with the line end missing.
     //
@@ -2237,7 +2237,7 @@ fn a_line_this_crate_says_carries_no_character_a_reader_cannot_see() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(theBytesOfSayLinesOn(['mpm-shadow: a first line', '  cause: a second line'])).toBe('mpm-shadow: a first line\n  cause: a second line\n');
+/// expect(theBytesOfSayLinesOn(['chromapm: a first line', '  cause: a second line'])).toBe('chromapm: a first line\n  cause: a second line\n');
 /// ```
 #[test]
 fn a_notice_of_several_lines_reaches_the_stream_as_several_lines() {
@@ -2254,10 +2254,10 @@ fn a_notice_of_several_lines_reaches_the_stream_as_several_lines() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const lines = ['mpm-shadow: a first line, which opens the refusal', '  cause: a second line, which is the cause', '  what to do: a third line, which is the remedy'];
+    // const lines = ['chromapm: a first line, which opens the refusal', '  cause: a second line, which is the cause', '  what to do: a third line, which is the remedy'];
     // ```
     let lines: Vec<String> = vec![
-        "mpm-shadow: a first line, which opens the refusal".to_string(),
+        "chromapm: a first line, which opens the refusal".to_string(),
         "  cause: a second line, which is the cause".to_string(),
         "  what to do: a third line, which is the remedy".to_string(),
     ];
@@ -2271,7 +2271,7 @@ fn a_notice_of_several_lines_reaches_the_stream_as_several_lines() {
     say_lines_on(&mut said, &lines, &TheBoundAStreamRanOut::not_yet());
     assert_eq!(
         String::from_utf8_lossy(said.as_slice()),
-        "mpm-shadow: a first line, which opens the refusal\n  cause: a second line, which is the cause\n  what to do: a third line, which is the remedy\n",
+        "chromapm: a first line, which opens the refusal\n  cause: a second line, which is the cause\n  what to do: a third line, which is the remedy\n",
         "each part of the notice stands on a line of its own, and each line ends once"
     );
 }
@@ -2308,10 +2308,10 @@ fn a_line_break_inside_one_line_of_a_notice_is_still_shown() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const lines = ['mpm-shadow: a home named a\nline and an \u{1b}[31m escape', '  cause: the second line of the same refusal'];
+    // const lines = ['chromapm: a home named a\nline and an \u{1b}[31m escape', '  cause: the second line of the same refusal'];
     // ```
     let lines: Vec<String> = vec![
-        "mpm-shadow: a home named a\nline and an \u{1b}[31m escape".to_string(),
+        "chromapm: a home named a\nline and an \u{1b}[31m escape".to_string(),
         "  cause: the second line of the same refusal".to_string(),
     ];
     // What: the write under test.
@@ -2324,7 +2324,7 @@ fn a_line_break_inside_one_line_of_a_notice_is_still_shown() {
     say_lines_on(&mut said, &lines, &TheBoundAStreamRanOut::not_yet());
     assert_eq!(
         String::from_utf8_lossy(said.as_slice()),
-        "mpm-shadow: a home named a\\nline and an \\u{1b}[31m escape\n  cause: the second line of the same refusal\n",
+        "chromapm: a home named a\\nline and an \\u{1b}[31m escape\n  cause: the second line of the same refusal\n",
         "the break inside the first line is shown, and only the end between the two lines ends a line"
     );
 }

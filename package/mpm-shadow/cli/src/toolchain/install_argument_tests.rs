@@ -939,7 +939,7 @@ fn a_frozen_run_still_refuses_a_plan_entry_its_command_line_did_not_name() {
     )
     .expect_err("nothing but the named entry is resolved when frozen");
     assert_eq!(error.kind, ErrorKind::Drift);
-    assert!(error.text().contains("mpm-shadow update"), "{error}");
+    assert!(error.text().contains("chromapm update"), "{error}");
 }
 
 #[test]
@@ -1092,7 +1092,7 @@ fn a_plan_another_run_wrote_meanwhile_is_not_overwritten() {
     let fixture = Fixture::repo();
     let before = fs::read(&fixture.scope.plan_file).expect("read the plan");
     let expected = revision_of(&Some(before));
-    // Another mpm-shadow adds its tool after this run read the file, before this run writes.
+    // Another chromapm adds its tool after this run read the file, before this run writes.
     let other = PLAN.replace("// Nothing follows", "// Another run's tool.\n    \"cargo:other\": {\n      \"request\": \"cargo:other@latest\",\n      \"route\": \"cargo-binstall\",\n      \"bins\": [\"other\"]\n    },\n    // Nothing follows");
     fs::write(&fixture.scope.plan_file, &other).expect("the other run's write");
     let error = super::publish::publish_plan(

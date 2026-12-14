@@ -7,7 +7,7 @@
 //! Why:
 //! `install`,
 //! `list`,
-//! `prune --managers` and a failed removal all speak of the same install,
+//! `prune` and a failed removal all speak of the same install,
 //! so one set of sentences keeps them saying the same thing,
 //! and they stand apart from the plan they describe because the plan and the sentences are read for different reasons.
 //! A caller imports from `manager_installs` and never from this file.
@@ -160,7 +160,7 @@ pub fn the_replaced_removal_sentence(
 /// The line for a recorded install whose row now names another version,
 /// in a run that installs nothing.
 /// Why:
-/// `prune --managers` cannot know that the new version is on the machine,
+/// `prune` cannot know that the new version is on the machine,
 /// so it leaves the record naming the version the manager holds,
 /// and the sentence says which version the row asks for now and that `install` renews it.
 ///
@@ -188,7 +188,7 @@ pub(super) fn the_record_waits_for_install_sentence(
 /// Why:
 /// The old install stays until the row's new one is there,
 /// so the sentence says what the row asks for now and which command makes that install,
-/// because `prune --managers` installs nothing and a person has to run `install`.
+/// because `prune` installs nothing and a person has to run `install`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

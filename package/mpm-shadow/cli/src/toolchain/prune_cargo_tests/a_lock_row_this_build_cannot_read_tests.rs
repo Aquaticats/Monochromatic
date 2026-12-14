@@ -1,10 +1,10 @@
 //! What:
 //! The two controls of a lock row this build cannot read:
-//! such a row stops `prune --toolchain` before it deletes anything and the refusal names the file and the row,
+//! such a row stops `store prune` before it deletes anything and the refusal names the file and the row,
 //! and a lock whose rows are whole still lets the pass remove a copy of a tool no lock names.
 //! Why:
 //! The owner answered on 2026-11-15 that a damaged row in a lock file makes the whole file unreadable and is named
-//! (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+//! (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
 //! lines 30 to 32),
 //! and every reader of one lock's text skipped such a row,
 //! so the tool it names was judged as one no lock names
@@ -75,7 +75,7 @@ use super::super::fakes::Rig;
 /// Why:
 /// It is the command itself,
 /// not a helper of it,
-/// so a control that passes says what `prune --toolchain` does.
+/// so a control that passes says what `store prune` does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -272,7 +272,7 @@ fn write_the_lock(
 /// What:
 /// A lock whose row for a tool is a text where the row's object belongs,
 /// two finished copies of that tool,
-/// and a `prune --toolchain` run.
+/// and a `store prune` run.
 /// The refusal names the file and the row,
 /// and both copies are still there.
 /// Why:
@@ -372,7 +372,7 @@ fn a_lock_row_this_build_cannot_read_keeps_every_version_and_names_the_file_and_
 /// What:
 /// A lock whose every row is whole and names no copy of the tool this file keeps,
 /// three finished copies of that tool,
-/// and a `prune --toolchain` run that removes the third-newest of them.
+/// and a `store prune` run that removes the third-newest of them.
 /// Why:
 /// A pass that refused every tool no lock names would keep every tree that ever lost its row,
 /// and the cleanup would stop cleaning;

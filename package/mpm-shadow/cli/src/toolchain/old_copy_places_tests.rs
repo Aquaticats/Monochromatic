@@ -139,7 +139,7 @@ fn a_foreign_link_a_dangling_link_a_regular_file_and_a_directory_are_not_reporte
 fn a_chain_of_links_is_reported_at_every_link_that_resolves_to_the_copy() {
     let rig = Rig::new();
     let root = rig._directory.path();
-    let copy = root.join("cargo-bin").join("mpm-shadow");
+    let copy = root.join("cargo-bin").join("chromapm");
     write_executable(&copy);
     let directory = root.join("links");
     link(&directory.join("first"), &copy);
@@ -155,7 +155,7 @@ fn a_chain_of_links_is_reported_at_every_link_that_resolves_to_the_copy() {
 fn a_missing_place_is_no_links_and_an_unlistable_one_is_reported() {
     let rig = Rig::new();
     let root = rig._directory.path();
-    let copy = root.join("cargo-bin").join("mpm-shadow");
+    let copy = root.join("cargo-bin").join("chromapm");
     write_executable(&copy);
     let not_a_directory = root.join("a-file");
     fs::write(&not_a_directory, "x").expect("write a file");

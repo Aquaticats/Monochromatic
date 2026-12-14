@@ -10,7 +10,7 @@ use std::fs;
 use clap::Command;
 
 use super::agree::compare;
-use super::commands::subcommands;
+use super::commands::build_command;
 use super::error::ErrorKind;
 use super::fakes::{
     FakeHttp,
@@ -462,7 +462,7 @@ fn a_new_entry_the_names_left_out_is_refused_naming_it_and_looks_nothing_up() {
     assert_eq!(error.kind, ErrorKind::Drift);
     assert!(error.text().contains("npm:vite"), "{error}");
     assert!(
-        error.text().contains("mpm-shadow update ... npm:vite"),
+        error.text().contains("chromapm update ... npm:vite"),
         "{error}"
     );
     assert!(http.requests().is_empty());
@@ -607,7 +607,7 @@ fn offline_lock_and_the_gate_name_update_with_the_new_tool_id() {
     for mode in [LockMode::Write, LockMode::Check] {
         let error = run_lock(&scope, mode).expect_err("refused");
         assert!(
-            error.text().contains("`mpm-shadow update npm:vite`"),
+            error.text().contains("`chromapm update npm:vite`"),
             "{error}"
         );
     }
@@ -631,9 +631,9 @@ fn registry_plan_with_vite() -> Plan {
 //region the grammar
 
 fn update_command() -> Command {
-    return subcommands()
-        .into_iter()
-        .find(|command| return command.get_name() == "update")
+    return build_command()
+        .find_subcommand("update")
+        .cloned()
         .expect("an update verb");
 }
 
@@ -671,9 +671,9 @@ fn the_grammar_rejects_an_unknown_flag_and_the_old_check_switch() {
 
 #[test]
 fn outdated_takes_the_same_names_as_update() {
-    let outdated = subcommands()
-        .into_iter()
-        .find(|command| return command.get_name() == "outdated")
+    let outdated = build_command()
+        .find_subcommand("outdated")
+        .cloned()
         .expect("an outdated verb");
     let matches = outdated
         .try_get_matches_from(["outdated", "npm:*", "!npm:vite", "--global"])

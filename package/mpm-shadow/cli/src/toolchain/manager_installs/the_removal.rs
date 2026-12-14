@@ -20,7 +20,7 @@
 //! export function retireWith(ctx: Context, dryRun: boolean, thisRun: ThisRun | undefined, extraLocks: string[]): Retirement;
 //! ```
 
-/// Imports the path type the records and a named `--lock` file are held in.
+/// Imports the path type the records and a named `--lockfile` file are held in.
 use std::path::{
     Path,
     PathBuf,
@@ -254,7 +254,7 @@ pub fn retire_with(
     if let Some(line) = record_that_this_run_read_the_machine_wide_lock(
         ctx.scope,
         !dry_run,
-        &the_command(ctx.scope.kind, "prune", "--managers"),
+        &the_command(ctx.scope.kind, "prune", ""),
     ) {
         left.push(line);
     }

@@ -614,7 +614,7 @@ fn the_version_step_it_prints_gives_the_platform_its_row_and_the_install_after_i
     // Why: the install was left as the words "install again" with no command and so no scope word (L-2).
     assert!(
         printed.contains(&format!(
-            "`mpm-shadow update {TOOL_ID}` and then `mpm-shadow install`"
+            "`chromapm update {TOOL_ID}` and then `chromapm install`"
         )),
         "the version step prints the update and the install of a checkout's run: {printed}"
     );
@@ -776,7 +776,7 @@ fn the_named_update_it_prints_with_no_plan_edit_gives_the_platform_its_row() {
     //  needs (L-1).
     assert!(
         printed.contains(&format!(
-            "`mpm-shadow update {TOOL_ID}` alone, with no plan edit"
+            "`chromapm update {TOOL_ID}` alone, with no plan edit"
         )),
         "the refusal names the named update that needs no plan edit: {printed}"
     );
@@ -1208,7 +1208,7 @@ fn a_glob_that_names_a_gpu_build_lets_it_through_and_the_install_after_it_does_n
 //region a tool this repository publishes
 
 /// The id the plan of this repository gives its own shadow.
-const OWN_TOOL_ID: &str = "mpm-shadow";
+const OWN_TOOL_ID: &str = "chromapm";
 
 /// The tag prefix this repository's tags of that program carry.
 const OWN_TAG_PREFIX: &str = "monochromatic-mpm-shadow-v";

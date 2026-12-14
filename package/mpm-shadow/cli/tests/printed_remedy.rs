@@ -1,13 +1,13 @@
 //! What:
-//! End-to-end tests of the commands `mpm-shadow` prints for a person to run,
+//! End-to-end tests of the commands `chromapm` prints for a person to run,
 //! in five parts,
 //! each in a file of its own beside this one:
 //! the sentence in the older-lock warning names a program and the verb that moves one row of the lock,
 //! and that command,
 //! run exactly as printed in a disposable home laid out the way this machine's is,
-//! must reach mpm-shadow and move that home's machine-global lock
+//! must reach chromapm and move that home's machine-global lock
 //! (`the_warning_for_a_moved_global_lock_reaches_the_shadow`),
-//! every sentence that names `mpm` or `mpm-shadow` must name a program the scope's own install puts on `PATH`
+//! every sentence that names `mpm` or `chromapm` must name a program the scope's own install puts on `PATH`
 //! (`every_sentence_names_a_program_the_install_puts_on_path`),
 //! the global sentence's own command must run as printed and clear the warning
 //! (`the_global_remedy_runs_as_printed_and_clears_the_warning`),
@@ -25,11 +25,11 @@
 //! which answers `update -g` with `Error: No such option '-g'.`,
 //! and nothing but a worktree's `PATH` ever makes `mpm` the shadow.
 //! Measured on 2026-11-11 in a home laid out like this machine's:
-//! the machine-global plan declares no `mpm-shadow` entry,
-//! so every sentence naming `mpm-shadow` (`update -g <tool id>`,
+//! the machine-global plan declares no `chromapm` entry,
+//! so every sentence naming `chromapm` (`update -g <tool id>`,
 //! `install -g`,
 //! `--help`) failed with
-//! `/bin/sh: line 1: mpm-shadow: command not found`,
+//! `/bin/sh: line 1: chromapm: command not found`,
 //! exit status 127.
 //! So the program the sentence names decides whether the printed command can work at all.
 //! Nothing here reads or writes the real `~/.config`,

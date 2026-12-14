@@ -28,7 +28,7 @@
 //! ```ts
 //! // the-process-table-this-run-reads.ts
 //! const THE_MACHINES_OWN_TABLE = '/proc';
-//! const A_TABLE_A_CONTROL_NAMES = 'MPM_SHADOW_TEST_PROCESS_TABLE';
+//! const A_TABLE_A_CONTROL_NAMES = 'CHROMAPM_TEST_PROCESS_TABLE';
 //! function aTableAControlNamed(): string | undefined;  // undefined in a release build
 //! function theProcessTable(): string { return aTableAControlNamed() ?? THE_MACHINES_OWN_TABLE; }
 //! ```
@@ -67,10 +67,10 @@ const THE_MACHINES_OWN_TABLE: &str = "/proc";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const A_TABLE_A_CONTROL_NAMES = 'MPM_SHADOW_TEST_PROCESS_TABLE';
+/// const A_TABLE_A_CONTROL_NAMES = 'CHROMAPM_TEST_PROCESS_TABLE';
 /// ```
 #[cfg(feature = "test-seams")]
-pub(in crate::toolchain) const A_TABLE_A_CONTROL_NAMES: &str = "MPM_SHADOW_TEST_PROCESS_TABLE";
+pub(in crate::toolchain) const A_TABLE_A_CONTROL_NAMES: &str = "CHROMAPM_TEST_PROCESS_TABLE";
 
 /// What:
 /// The table a control named for this run,

@@ -9,11 +9,11 @@
 //! The sentence is the whole remedy a person is given,
 //! and a machine-wide run that named a verb with no `-g` was a second refusal when it was pasted:
 //! measured on 2026-11-11 in a home laid out like this machine's,
-//! `mpm-shadow install --global --lockfile-only --offline` printed
-//! `run \`mpm-shadow update\` to resolve the plan's tools and write it`,
+//! `chromapm install --global --lockfile-only --offline` printed
+//! `run \`chromapm update\` to resolve the plan's tools and write it`,
 //! and that command, run as printed, exited 2 with
 //! `no toolchain.plan.jsonc in <dir> or any parent directory;
-//! run mpm-shadow inside the repository,
+//! run chromapm inside the repository,
 //! set MONOCHROMATIC_WORKTREE_ROOT,
 //! or use --global`
 //! (issue 6402).
@@ -61,7 +61,7 @@ fn a_refusal_holding_a_command(stderr: &str) -> String {
             break;
         };
         let span: &str = &after[..close];
-        if span.starts_with("mpm-shadow ") {
+        if span.starts_with("chromapm ") {
             return span.to_string();
         }
         rest = &after[close + 1..];
@@ -86,7 +86,7 @@ fn a_plan_with_no_lock_prints_a_command_that_writes_the_lock_where_it_is_pasted(
     machine.write_global_plan_text(AN_EMPTY_PLAN);
 
     let refused = machine.shell(
-        "mpm-shadow install --global --lockfile-only --offline",
+        "chromapm install --global --lockfile-only --offline",
         Place::Global,
     );
     assert_ne!(refused.status.code(), Some(0), "no lock is a refusal");
@@ -134,7 +134,7 @@ fn a_plan_ahead_of_its_lock_prints_a_command_that_writes_the_lock_where_it_is_pa
     // What: `list` is the command that refuses a lock which disagrees with its plan;
     //  a non-frozen `install` writes these edits itself instead.
     // Why: the sentence this control runs is the one that refusal prints.
-    let refused = machine.shell("mpm-shadow list --global", Place::Global);
+    let refused = machine.shell("chromapm list --global", Place::Global);
     assert_ne!(
         refused.status.code(),
         Some(0),
@@ -167,7 +167,7 @@ fn a_plan_ahead_of_its_lock_prints_a_command_that_writes_the_lock_where_it_is_pa
         parsed.lock.tools[0].declaration.bins.is_empty(),
         "the lock took the plan's row, which declares no bin: {lock}"
     );
-    let after = machine.shell("mpm-shadow list --global", Place::Global);
+    let after = machine.shell("chromapm list --global", Place::Global);
     assert!(
         !format!("{}{}", text(&after.stdout), text(&after.stderr))
             .contains("plan and lock disagree"),
@@ -188,10 +188,7 @@ fn a_frozen_install_with_no_lock_prints_a_command_that_writes_the_lock_where_it_
     fs::remove_file(machine.global_lock_file()).expect("remove the global lock");
     machine.write_global_plan_text(AN_EMPTY_PLAN);
 
-    let refused = machine.shell(
-        "mpm-shadow install --global --frozen-lockfile",
-        Place::Global,
-    );
+    let refused = machine.shell("chromapm install --global --frozen-lockfile", Place::Global);
     assert_ne!(
         refused.status.code(),
         Some(0),

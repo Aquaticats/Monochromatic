@@ -1,5 +1,5 @@
 //! What:
-//! `mpm-shadow update` and `mpm-shadow outdated`:
+//! `chromapm update` and `chromapm outdated`:
 //! the lock is resolved and written for every tool or for the ones named,
 //! or the same report is printed with nothing written.
 //! Why:

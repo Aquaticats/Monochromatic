@@ -6,21 +6,21 @@
 //! and every way a person can lose reach of a folder looks the same from outside:
 //! a folder a person removed,
 //! a disk that is not mounted,
-//! and a machine where nobody ever ran `mpm-shadow install --global`
+//! and a machine where nobody ever ran `chromapm install --global`
 //! all answer "no such file or directory" for the lock.
 //! A lock read as naming nothing is a lock that protects nothing,
 //! so `install`,
-//! `prune --managers` and `prune --toolchain` would remove what only that lock names
+//! `prune` and `store prune` would remove what only that lock names
 //! (F1 of the second-pass read of `0.2.7-alpha.29`).
 //! The operating system says nothing about where a lock *was*,
 //! so the one witness left is this tool's own memory of the locks it has read or written,
 //! which is a fact no mount table and no register of mounts can supply for a path this tool chose.
-//! The machine-wide lock is written by a run that never read it (`mpm-shadow install --global`),
+//! The machine-wide lock is written by a run that never read it (`chromapm install --global`),
 //! and that run is the only one that learns where the lock is before a folder stops being reachable,
 //! so the run that writes the lock records it too
 //! (the owner's answer of 2026-11-30,
 //! `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-//! "How `mpm-shadow` closes the state of a mounted config folder that is away").
+//! "How `chromapm` closes the state of a mounted config folder that is away").
 //! It is a record rather than a second reading of a file,
 //! so it never forgets a lock:
 //! a line stays after the lock goes,
@@ -89,9 +89,12 @@ const FILE_NAME: &str = "read-locks";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const HEADER = '# the lock files a run of mpm-shadow has read or written, one to a line; delete a line when no lock will be at that path again'
+/// const HEADER = '# the lock files a run of chromapm has read or written, one to a line; delete a line when no lock will be at that path again'
 /// ```
-const HEADER: &str = "# the lock files a run of mpm-shadow has read or written, one to a line; delete a line when no lock will be at that path again";
+const HEADER: &str = "# the lock files a run of chromapm has read or written, one to a line; delete a line when no lock will be at that path again";
+
+/// Preserve this header in the shared account record so old checkouts can still add their locks.
+const SHARED_HEADER: &str = "# the lock files a run of mpm-shadow has read or written, one to a line; delete a line when no lock will be at that path again";
 
 /// What:
 /// The first line an earlier release of this tool wrote,
@@ -151,7 +154,7 @@ pub(in crate::toolchain::worktrees) enum TheLocksThisToolHasRead {
 
 /// What:
 /// The record file inside this account's own state folder,
-/// which is `mpm-shadow` under the data home.
+/// which is `chromapm` under the data home.
 /// Why:
 /// The record belongs to the account rather than to a scope,
 /// because a machine-wide lock is one file for the account,
@@ -245,7 +248,10 @@ fn the_locks_named(text: &str) -> Option<BTreeSet<PathBuf>> {
     // ```ts
     // const ours = header === HEADER || header === THE_HEADER_AN_EARLIER_RELEASE_WROTE;
     // ```
-    let ours: bool = header == Some(HEADER) || header == Some(THE_HEADER_AN_EARLIER_RELEASE_WROTE);
+    let ours: bool = matches!(
+        header,
+        Some(HEADER | SHARED_HEADER | THE_HEADER_AN_EARLIER_RELEASE_WROTE)
+    );
     if !ours {
         return None;
     }
@@ -333,7 +339,12 @@ pub(in crate::toolchain::worktrees) fn record(
     // ```ts
     // const text = recordText(locks);
     // ```
-    let text: String = the_record_text(&locks);
+    let header = if state_dir.ends_with("mpm-shadow") {
+        SHARED_HEADER
+    } else {
+        HEADER
+    };
+    let text: String = the_record_text(&locks, header);
     return match write_atomically(&file, text.as_bytes()) {
         Ok(()) => None,
         Err(error) => Some(format!(
@@ -359,8 +370,11 @@ pub(in crate::toolchain::worktrees) fn record(
 /// ```ts
 /// const recordText = (locks: Set<string>): string => [HEADER, ...[...locks].sort().filter((p) => isWellFormed(p)).map((p) => `${LOCK_LINE_PREFIX}${p}`), ''].join('\n')
 /// ```
-fn the_record_text(locks: &BTreeSet<PathBuf>) -> String {
-    let mut text: String = format!("{HEADER}\n");
+fn the_record_text(
+    locks: &BTreeSet<PathBuf>,
+    header: &str,
+) -> String {
+    let mut text: String = format!("{header}\n");
     for lock in locks {
         if let Some(named) = lock.to_str() {
             text.push_str(&format!("{LOCK_LINE_PREFIX}{named}\n"));

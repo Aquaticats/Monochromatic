@@ -160,7 +160,7 @@ impl Plan {
 /// Whether this run's install of the row failed,
 /// which only an install run can say.
 /// Why:
-/// An install run passes the rows that failed and `prune --managers` passes nothing at all,
+/// An install run passes the rows that failed and `prune` passes nothing at all,
 /// so "no run" and "a run without this id" are different answers.
 ///
 /// In TS you'd write (pseudocode):

@@ -1,4 +1,4 @@
-//! End-to-end tests of the built `mpm-shadow` binary retiring an old copy of this repository's own tool:
+//! End-to-end tests of the built `chromapm` binary retiring an old copy of this repository's own tool:
 //! the git wrapper in the shared cargo bin directory,
 //! the links to it in `~/.local/bin` and in a second checkout,
 //! and a foreign link and a regular file that must stay.
@@ -252,7 +252,7 @@ impl Fixture {
         directory: &Path,
         arguments: &[&str],
     ) -> Output {
-        return Command::new(env!("CARGO_BIN_EXE_mpm-shadow"))
+        return Command::new(env!("CARGO_BIN_EXE_chromapm"))
             .args(arguments)
             .current_dir(directory)
             .env_clear()
@@ -261,7 +261,7 @@ impl Fixture {
             // The fixture sits inside this repository's build directory: git must not find the repository above it.
             .env("GIT_CEILING_DIRECTORIES", self.directory.path())
             .output()
-            .expect("run mpm-shadow");
+            .expect("run chromapm");
     }
 
     /// A directory outside every checkout,
@@ -278,14 +278,14 @@ impl Fixture {
     /// Why:
     /// A sentence names a program and not a path,
     /// so a control that runs it as printed needs that program on a `PATH`,
-    /// and the built binary is what `mpm-shadow` and a checkout's `mpm` both are.
+    /// and the built binary is what `chromapm` and a checkout's `mpm` both are.
     fn programs(&self) -> PathBuf {
         return self.directory.path().join("programs");
     }
 
     /// What:
     /// Lays out the programs a printed command starts:
-    /// `mpm-shadow`,
+    /// `chromapm`,
     /// the name a checkout's own install links as `mpm`,
     /// and the stand-in `cargo` a version's install reaches.
     /// Why:
@@ -301,10 +301,10 @@ impl Fixture {
     fn lay_out_the_programs(&self) {
         let programs: PathBuf = self.programs();
         fs::create_dir_all(&programs).expect("make the programs directory");
-        for name in ["mpm-shadow", "mpm"] {
+        for name in ["chromapm", "mpm"] {
             let link: PathBuf = programs.join(name);
             if fs::symlink_metadata(&link).is_err() {
-                symlink(env!("CARGO_BIN_EXE_mpm-shadow"), &link)
+                symlink(env!("CARGO_BIN_EXE_chromapm"), &link)
                     .expect("link the program a sentence names");
             }
         }
@@ -636,7 +636,7 @@ exit 1
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function commandsPrintedIn(sentence: string): string[] {
-///   return [...sentence.matchAll(/`((?:mpm-shadow|mpm) [a-z][^`]*)`/g)].map((found) => found[1]);
+///   return [...sentence.matchAll(/`((?:chromapm|mpm) [a-z][^`]*)`/g)].map((found) => found[1]);
 /// }
 /// ```
 fn commands_printed_in(sentence: &str) -> Vec<String> {
@@ -648,7 +648,7 @@ fn commands_printed_in(sentence: &str) -> Vec<String> {
             break;
         };
         let span: &str = &after_open[..close];
-        let names_a_command: bool = span.starts_with("mpm-shadow ") || span.starts_with("mpm ");
+        let names_a_command: bool = span.starts_with("chromapm ") || span.starts_with("mpm ");
         if names_a_command {
             commands.push(span.to_string());
         }

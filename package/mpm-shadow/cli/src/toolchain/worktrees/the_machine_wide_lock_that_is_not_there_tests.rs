@@ -4,7 +4,7 @@
 //! and the rule that decides what a missing machine-wide lock means.
 //! Why:
 //! The rule decides whether `install`,
-//! `prune --managers` and `prune --toolchain` keep what only a lock that cannot be reached still names,
+//! `prune` and `store prune` keep what only a lock that cannot be reached still names,
 //! so each of its states is planted here and none of them may be read as "the lock names nothing".
 //! The fixtures use ordinary folders and ordinary symbolic links:
 //! no test mounts anything,
@@ -74,12 +74,12 @@ use std::os::unix::fs::PermissionsExt;
 /// The command a run in a checkout that reads the machine-wide lock was,
 /// which the sentences this file reads name after the mend they ask for.
 /// Why:
-/// The rule is reached by `prune --toolchain` and `prune --managers` in a checkout,
+/// The rule is reached by `store prune` and `prune` in a checkout,
 /// and the command its sentence names is the run's own;
 /// this file reads the sentences of one of them,
 /// so one spelling stands for both and no assertion rests on the verb.
 fn the_command_of_this_prune() -> String {
-    return String::from("mpm-shadow prune --toolchain");
+    return String::from("chromapm store prune");
 }
 
 /// Imports the file-system module (folders,
@@ -382,7 +382,7 @@ fn a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_name
         read_before.state
     );
     assert!(
-        read_before.remedy.contains("`mpm-shadow install --global`"),
+        read_before.remedy.contains("`chromapm install --global`"),
         "the remedy names the command that writes the lock there again: {}",
         read_before.remedy
     );
@@ -392,7 +392,7 @@ fn a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_name
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(readBefore.remedy.slice(0, readBefore.remedy.indexOf('`mpm-shadow install --global`'))).toContain('write the machine-wide plan at');
+    // expect(readBefore.remedy.slice(0, readBefore.remedy.indexOf('`chromapm install --global`'))).toContain('write the machine-wide plan at');
     // ```
     assert!(
         read_before
@@ -455,7 +455,7 @@ fn a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_name
             &lock,
             &TheMountsThisProcessSees::Names(mounted_now),
             &TheLocksThisToolHasRead::CouldNotBeRead(String::from(
-                "/x/state/monochromatic-dev/mpm-shadow/read-locks: Permission denied (os error 13)",
+                "/x/state/monochromatic-dev/chromapm/read-locks: Permission denied (os error 13)",
             )),
             record_file.as_deref(),
             &the_command_of_this_prune(),
@@ -508,7 +508,7 @@ fn an_empty_config_folder_keeps_what_the_lock_may_name() {
         empty_keeps.state
     );
     assert!(
-        empty_keeps.remedy.contains("`mpm-shadow install --global`"),
+        empty_keeps.remedy.contains("`chromapm install --global`"),
         "the remedy names the command that makes the lock: {}",
         empty_keeps.remedy
     );
@@ -520,7 +520,7 @@ fn an_empty_config_folder_keeps_what_the_lock_may_name() {
     // In TS you'd write (pseudocode):
     // ```ts
     // expect(emptyKeeps.remedy).toContain(`write the machine-wide plan at ${join(folder, PLAN_FILE_NAME)}`);
-    // expect(emptyKeeps.remedy.indexOf('write the machine-wide plan at')).toBeLessThan(emptyKeeps.remedy.indexOf('`mpm-shadow install --global`'));
+    // expect(emptyKeeps.remedy.indexOf('write the machine-wide plan at')).toBeLessThan(emptyKeeps.remedy.indexOf('`chromapm install --global`'));
     // ```
     let the_plan: String = format!(
         "write the machine-wide plan at {}",
@@ -532,7 +532,7 @@ fn an_empty_config_folder_keeps_what_the_lock_may_name() {
         .expect("the remedy names the plan a person writes first");
     let command_at: usize = empty_keeps
         .remedy
-        .find("`mpm-shadow install --global`")
+        .find("`chromapm install --global`")
         .expect("the remedy names the command");
     assert!(
         plan_at < command_at,
@@ -808,7 +808,7 @@ fn the_global_scope_of_a_fresh_account_is_not_a_mount_point_state() {
 /// the run that wrote the lock records it,
 /// so the record is the fact that closes the state
 /// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-/// "How `mpm-shadow` closes the state of a mounted config folder that is away").
+/// "How `chromapm` closes the state of a mounted config folder that is away").
 #[test]
 fn a_lock_a_global_install_wrote_is_kept_when_its_folder_holds_an_entry_and_nothing_is_mounted() {
     let (_directory, root, env, _home) = an_account();
@@ -827,7 +827,7 @@ fn a_lock_a_global_install_wrote_is_kept_when_its_folder_holds_an_entry_and_noth
     let folder: PathBuf = the_folders_made(&lock);
     fs::write(&lock, a_lock_text()).expect("write the lock");
     assert_eq!(
-        record_that_this_run_wrote_the_machine_wide_lock(&global, "mpm-shadow install -g"),
+        record_that_this_run_wrote_the_machine_wide_lock(&global, "chromapm install -g"),
         None,
         "the run that wrote the lock records it"
     );
@@ -902,7 +902,7 @@ fn a_checkouts_own_lock_is_not_the_machine_wide_lock_a_run_records() {
     let scope = repo_scope(&root, &env).expect("a scope");
     fs::write(&scope.lock_file, a_lock_text()).expect("write the checkout's lock");
     assert_eq!(
-        record_that_this_run_wrote_the_machine_wide_lock(&scope, "mpm-shadow install -g"),
+        record_that_this_run_wrote_the_machine_wide_lock(&scope, "chromapm install -g"),
         None,
         "a checkout's lock is not recorded as a machine-wide one"
     );
@@ -918,7 +918,7 @@ fn a_checkouts_own_lock_is_not_the_machine_wide_lock_a_run_records() {
 /// and the machine-wide scope's own lock file.
 /// Why:
 /// The decision covers an account after "a removal step that read the lock" has run,
-/// and `prune --global --managers` and `prune --global --toolchain` are such steps of the machine-wide scope;
+/// and `prune --global --managers` and `store prune --global` are such steps of the machine-wide scope;
 /// a run that recorded nothing there would leave an account that only ever pruned uncovered.
 #[test]
 fn a_removal_step_of_either_scope_records_the_machine_wide_lock_it_read() {
@@ -935,11 +935,7 @@ fn a_removal_step_of_either_scope_records_the_machine_wide_lock_it_read() {
     // Why: the machine-wide scope names no other scope's lock, so a recorder that asked only for that field recorded
     //  nothing at all for this run.
     assert_eq!(
-        record_that_this_run_read_the_machine_wide_lock(
-            &global,
-            true,
-            "mpm-shadow prune -g --toolchain"
-        ),
+        record_that_this_run_read_the_machine_wide_lock(&global, true, "chromapm store prune -g"),
         None,
         "the machine-wide run records the lock it read"
     );
@@ -954,11 +950,7 @@ fn a_removal_step_of_either_scope_records_the_machine_wide_lock_it_read() {
     //  that ignored the caller's answer would break it here.
     fs::remove_file(&record_file).expect("the record is removed for the dry-run arm");
     assert_eq!(
-        record_that_this_run_read_the_machine_wide_lock(
-            &global,
-            false,
-            "mpm-shadow prune -g --toolchain"
-        ),
+        record_that_this_run_read_the_machine_wide_lock(&global, false, "chromapm store prune -g"),
         None,
         "a dry run records nothing"
     );
@@ -970,11 +962,7 @@ fn a_removal_step_of_either_scope_records_the_machine_wide_lock_it_read() {
     // What: the checkout's own non-dry removal step, which reads the machine-wide lock as the other scope's.
     // Why: that is the run the record existed for before this change, and it must keep writing it.
     assert_eq!(
-        record_that_this_run_read_the_machine_wide_lock(
-            &scope,
-            true,
-            "mpm-shadow prune --toolchain"
-        ),
+        record_that_this_run_read_the_machine_wide_lock(&scope, true, "chromapm store prune"),
         None,
         "a checkout's removal step records the machine-wide lock it read"
     );
@@ -1008,7 +996,7 @@ fn a_lock_that_cannot_be_read_after_the_write_is_a_sentence_and_not_silence() {
     std::os::unix::fs::PermissionsExt::set_mode(&mut locked, 0o000);
     fs::set_permissions(&global.lock_file, locked).expect("take the lock's permissions away");
     let said: Option<String> =
-        record_that_this_run_wrote_the_machine_wide_lock(&global, "mpm-shadow install -g");
+        record_that_this_run_wrote_the_machine_wide_lock(&global, "chromapm install -g");
     let mut restored = fs::metadata(&global.lock_file)
         .expect("the lock's metadata")
         .permissions();
@@ -1047,7 +1035,7 @@ fn a_record_a_writing_run_could_not_write_is_a_sentence_about_the_locks_a_run_re
     fs::set_permissions(&state, fs::Permissions::from_mode(0o500))
         .expect("take its write bit away");
     let said: Result<(), ToolchainError> =
-        record_the_machine_wide_lock_a_writing_run_left(&global, "mpm-shadow install -g");
+        record_the_machine_wide_lock_a_writing_run_left(&global, "chromapm install -g");
     fs::set_permissions(&state, fs::Permissions::from_mode(0o700))
         .expect("give the folder its write bit back");
     let failure: ToolchainError =

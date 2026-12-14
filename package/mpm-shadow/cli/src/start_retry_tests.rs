@@ -212,7 +212,7 @@ const LINUX_ETXTBSY: i32 = 26;
 /// Why:
 /// The busy-file budget must carry that window,
 /// and a test that compared it against a figure typed here instead of the record's would pin the test:
-/// `doc/troubleshooting/mpm-shadow-a-start-refused-because-the-program-is-being-written.md`,
+/// `doc/troubleshooting/chromapm-a-start-refused-because-the-program-is-being-written.md`,
 /// section "The window a single-threaded probe cannot see".
 const LONGEST_MEASURED_HOLD: Duration = Duration::from_millis(3);
 
@@ -435,7 +435,7 @@ fn a_start_that_a_later_try_worked_says_so_for_each_cause_and_nothing_without_a_
     assert_eq!(
         retry_line(program, RefusalCause::NoProcess, &no_process).expect("a line for the refusal"),
         format!(
-            "mpm-shadow: starting {} was refused {refusals} times for lack of processes; it started {} ms after the first refusal, of which {} ms were the pauses it asked for",
+            "chromapm: starting {} was refused {refusals} times for lack of processes; it started {} ms after the first refusal, of which {} ms were the pauses it asked for",
             program.display(),
             measured_wait.as_millis(),
             no_process.paused.as_millis()
@@ -449,7 +449,7 @@ fn a_start_that_a_later_try_worked_says_so_for_each_cause_and_nothing_without_a_
     assert_eq!(
         retry_line(program, RefusalCause::FileBusy, &file_busy).expect("a line for the refusal"),
         format!(
-            "mpm-shadow: starting {} was refused {refusals} times because a file it needs was open for writing by another process; it started {} ms after the first refusal, of which {} ms were the pauses it asked for",
+            "chromapm: starting {} was refused {refusals} times because a file it needs was open for writing by another process; it started {} ms after the first refusal, of which {} ms were the pauses it asked for",
             program.display(),
             measured_wait.as_millis(),
             file_busy.paused.as_millis()

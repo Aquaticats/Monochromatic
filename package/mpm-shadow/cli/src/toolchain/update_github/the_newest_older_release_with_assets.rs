@@ -370,7 +370,7 @@ pub(super) fn warning_about_the_fallback(
     version: &str,
 ) -> String {
     return format!(
-        "mpm-shadow: warning: github.com/{repo} {}; the newest older release that carries an asset for the platforms looked for is {tag}, so that is the release this lookup answers with (version {version})",
+        "chromapm: warning: github.com/{repo} {}; the newest older release that carries an asset for the platforms looked for is {tag}, so that is the release this lookup answers with (version {version})",
         joined_as_a_list(skipped)
     );
 }

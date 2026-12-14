@@ -9,7 +9,7 @@
 //! `CARGO_HOME`,
 //! `PNPM_HOME` and `UV_TOOL_BIN_DIR`,
 //! and this tool computes its own folders from them:
-//! `<data home>/monochromatic-dev/mpm-shadow` holds the locks a run read,
+//! `<data home>/monochromatic-dev/chromapm` holds the locks a run read,
 //! and the next run reads them again;
 //! `<data home>/monochromatic-dev/toolchain` and `toolchain-global` hold the tool payloads;
 //! `<config home>/monochromatic-dev/toolchain` holds the machine-wide plan and lock;

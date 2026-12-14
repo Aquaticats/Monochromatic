@@ -3,7 +3,7 @@
 //! the sync under a lock policy,
 //! the same sync for a command line that named tools to add,
 //! `install --lockfile-only`,
-//! and the frozen install a bare `mpm-shadow install` is.
+//! and the frozen install a bare `chromapm install` is.
 //! Why:
 //! The policy decides whether a plan ahead of the lock is resolved or refused,
 //! and every entry point here ends in the one sync,
@@ -70,7 +70,7 @@ use super::what_the_sync_did::SyncReport;
 /// or in the digest,
 /// is refused as before.
 /// A plan that is ahead of the lock (a new entry,
-/// or a resolution-affecting edit) is refused naming `mpm-shadow update <ids>` when frozen,
+/// or a resolution-affecting edit) is refused naming `chromapm update <ids>` when frozen,
 /// and otherwise those entries are resolved alone and written to the lock,
 /// as `pnpm install` does after a dependency was added,
 /// before the install starts.

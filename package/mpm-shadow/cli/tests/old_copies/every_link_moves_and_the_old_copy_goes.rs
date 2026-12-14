@@ -89,13 +89,13 @@ fn install_moves_every_link_to_the_managed_copy_then_removes_the_old_one_and_a_s
     );
     let output = text(&installed.stdout);
     assert_eq!(
-        output.matches("toolchain install: re-pointed ").count(),
+        output.matches("chromapm install: re-pointed ").count(),
         2,
         "{output}"
     );
     assert!(
         output.contains(&format!(
-            "toolchain install: removed {}",
+            "chromapm install: removed {}",
             fixture.old_copy().display()
         )),
         "{output}"

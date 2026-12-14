@@ -132,11 +132,11 @@ pub fn run_lock(
             &the_command(scope.kind, "install", ""),
         )?;
         return Ok(format!(
-            "toolchain lock already current: {}",
+            "chromapm lock already current: {}",
             shown_in_a_sentence(&scope.lock_file)
         ));
     }
-    // The text must itself be a lock mpm-shadow accepts: decode what is about to be published.
+    // The text must itself be a lock chromapm accepts: decode what is about to be published.
     parse_lock(scope.kind, &text, "the new toolchain.lock.json")?;
     publish_lock(
         scope,

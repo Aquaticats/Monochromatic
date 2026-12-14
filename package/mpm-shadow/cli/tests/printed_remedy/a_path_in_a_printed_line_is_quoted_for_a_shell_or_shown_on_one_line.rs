@@ -10,7 +10,7 @@
 //! Measured before this round,
 //! in an account whose home folder held a line break,
 //! the one sentence a record that cannot be read prints came out as five lines,
-//! the second of which read as `mpm-shadow install --global/...`:
+//! the second of which read as `chromapm install --global/...`:
 //! the path had written a line of the tool's own words.
 //! And the remedy for a locked worktree whose directory is gone printed a command,
 //! `git worktree unlock <the path>`,
@@ -66,7 +66,7 @@ use crate::the_words_a_shell_makes_of_a_printed_command::{
 /// Why:
 /// The command a sentence prints names the program a machine-wide install links,
 /// so the fixture's `PATH` has to hold the built binary under that name.
-const PROGRAM_NAME: &str = "mpm-shadow";
+const PROGRAM_NAME: &str = "chromapm";
 
 /// The programs every command of this test runs,
 /// which are the system's own and none of this machine's wrappers.
@@ -190,7 +190,7 @@ impl Account {
             .join(".local")
             .join("share")
             .join("monochromatic-dev")
-            .join("mpm-shadow")
+            .join("chromapm")
             .join("read-locks");
     }
 
@@ -205,7 +205,7 @@ impl Account {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const printed = account.shell('mpm-shadow install --global --lockfile-only', account.home(), account.path());
+    /// const printed = account.shell('chromapm install --global --lockfile-only', account.home(), account.path());
     /// ```
     fn shell(
         &self,
@@ -230,7 +230,7 @@ impl Account {
     /// a folder of this test's own holding this crate's built binary under the name a sentence prints,
     /// and then the system's own programs.
     /// Why:
-    /// A sentence names `mpm-shadow` when it is printed by a machine-wide run,
+    /// A sentence names `chromapm` when it is printed by a machine-wide run,
     /// and this crate's binary is not installed on this machine:
     /// the folder is the account's own,
     /// so nothing here needs an install.
@@ -245,7 +245,7 @@ impl Account {
         let program: PathBuf = folder.join(PROGRAM_NAME);
         if !program.is_file() {
             crate::through_a_child_process::copy_program(
-                Path::new(env!("CARGO_BIN_EXE_mpm-shadow")),
+                Path::new(env!("CARGO_BIN_EXE_chromapm")),
                 &program,
             );
         }
@@ -268,7 +268,7 @@ impl Account {
             .expect("make the record's folder");
         fs::write(
             self.record(),
-            "# the lock files a run of mpm-shadow has read or written, one to a line; delete a line when no lock will be at that path again\nlock /a/folder/other.lock.json\n",
+            "# the lock files a run of chromapm has read or written, one to a line; delete a line when no lock will be at that path again\nlock /a/folder/other.lock.json\n",
         )
         .expect("plant a record that names another lock");
         fs::set_permissions(self.record(), fs::Permissions::from_mode(0o000))
@@ -525,7 +525,7 @@ fn a_path_in_a_printed_command_reaches_a_shell_as_one_word() {
             account.make_a_checkout_with_a_locked_worktree_whose_directory_is_gone();
         let path_text: String = account.path_text();
         let pruned: Output = account.shell(
-            &format!("{PROGRAM_NAME} prune --toolchain"),
+            &format!("{PROGRAM_NAME} store prune"),
             &checkout,
             OsStr::new(&path_text),
         );

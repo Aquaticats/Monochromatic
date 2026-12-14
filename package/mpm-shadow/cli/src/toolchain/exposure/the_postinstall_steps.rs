@@ -1,6 +1,6 @@
 //! What:
 //! The steps a sync runs after its installers:
-//! the postinstall links (`mpm-shadow` linked as `mpm`),
+//! the postinstall links (`chromapm` linked as `mpm`),
 //! and the postinstall commands.
 //! Why:
 //! A plan row may name one link to make beside the farm and one command to run,
@@ -163,7 +163,7 @@ pub fn make_postinstall_links(
 /// Makes each postinstall link of `tools`:
 /// `<link dir>/<link name>` pointing at the tool's `sourceBin`.
 /// Why:
-/// This is how `mpm-shadow` becomes `mpm` in a directory that comes first on `PATH`.
+/// This is how `chromapm` becomes `mpm` in a directory that comes first on `PATH`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

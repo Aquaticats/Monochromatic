@@ -61,10 +61,10 @@ const A_PROGRAM: &str = "llama-server";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const A_TABLE_A_CONTROL_NAMES = 'MPM_SHADOW_TEST_PROCESS_TABLE';
+/// const A_TABLE_A_CONTROL_NAMES = 'CHROMAPM_TEST_PROCESS_TABLE';
 /// const A_TABLE_THAT_NAMES_NO_PROCESS = 'a-table-that-names-no-process';
 /// ```
-const A_TABLE_A_CONTROL_NAMES: &str = "MPM_SHADOW_TEST_PROCESS_TABLE";
+const A_TABLE_A_CONTROL_NAMES: &str = "CHROMAPM_TEST_PROCESS_TABLE";
 
 /// The name of the folder inside the fixture that stands for this account's process table.
 const A_TABLE_THAT_NAMES_NO_PROCESS: &str = "a-table-that-names-no-process";
@@ -190,7 +190,7 @@ impl Fixture {
     }
 
     /// What:
-    /// Runs `prune --toolchain --global --dry-run` over this tree and answers what the binary said.
+    /// Runs `store prune --global --dry-run` over this tree and answers what the binary said.
     /// Why:
     /// A dry run is the state a person reads before deciding,
     /// and it deletes nothing,
@@ -202,13 +202,13 @@ impl Fixture {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// function dryRun(): { stdout: string; stderr: string; status: number } {
-    ///   return spawnSync(BINARY, ['prune', '--toolchain', '--global', '--dry-run'], { cwd: join(this.directory, 'home'), env: { HOME: join(this.directory, 'home'), PATH: '/usr/bin:/bin', XDG_CONFIG_HOME: join(this.directory, 'config'), XDG_DATA_HOME: join(this.directory, 'data'), XDG_CACHE_HOME: join(this.directory, 'cache'), XDG_STATE_HOME: join(this.directory, 'state'), MPM_SHADOW_TEST_PROCESS_TABLE: join(this.directory, A_TABLE_THAT_NAMES_NO_PROCESS) } });
+    ///   return spawnSync(BINARY, ['prune', '--toolchain', '--global', '--dry-run'], { cwd: join(this.directory, 'home'), env: { HOME: join(this.directory, 'home'), PATH: '/usr/bin:/bin', XDG_CONFIG_HOME: join(this.directory, 'config'), XDG_DATA_HOME: join(this.directory, 'data'), XDG_CACHE_HOME: join(this.directory, 'cache'), XDG_STATE_HOME: join(this.directory, 'state'), CHROMAPM_TEST_PROCESS_TABLE: join(this.directory, A_TABLE_THAT_NAMES_NO_PROCESS) } });
     /// }
     /// ```
     fn dry_run(&self) -> Output {
         let home: PathBuf = self.directory.path().join("home");
-        return Command::new(env!("CARGO_BIN_EXE_mpm-shadow"))
-            .args(["prune", "--toolchain", "--global", "--dry-run"])
+        return Command::new(env!("CARGO_BIN_EXE_chromapm"))
+            .args(["store", "prune", "--global", "--dry-run"])
             .current_dir(&home)
             .env_clear()
             .env("HOME", home)
@@ -222,7 +222,7 @@ impl Fixture {
                 self.directory.path().join(A_TABLE_THAT_NAMES_NO_PROCESS),
             )
             .output()
-            .expect("run mpm-shadow");
+            .expect("run chromapm");
     }
 }
 
@@ -318,7 +318,7 @@ fn four_build_numbered_names_keep_the_two_highest_numbers() {
 /// const output = fixture.dryRun();
 /// expect(output.status).toBe(0);
 /// expect(thePathsWouldDelete(output)).toEqual([]);
-/// expect(output.stderr).toContain(`mpm-shadow: kept ${revisions[0]}, ${revisions[2]} of ${TOOL_FOLDER}: this cleanup cannot tell which of them is the newer, so it kept them instead of the two newest; delete a directory by hand if no lock of yours wants it`);
+/// expect(output.stderr).toContain(`chromapm: kept ${revisions[0]}, ${revisions[2]} of ${TOOL_FOLDER}: this cleanup cannot tell which of them is the newer, so it kept them instead of the two newest; delete a directory by hand if no lock of yours wants it`);
 /// ```
 #[test]
 fn names_the_version_order_cannot_sort_are_kept_and_named_in_one_line() {
@@ -341,7 +341,7 @@ fn names_the_version_order_cannot_sort_are_kept_and_named_in_one_line() {
     );
     let said: String = String::from_utf8_lossy(&output.stderr).to_string();
     let owed: String = format!(
-        "mpm-shadow: kept {}, {} of {TOOL_FOLDER}: this cleanup cannot tell which of them is the newer, so it kept \
+        "chromapm: kept {}, {} of {TOOL_FOLDER}: this cleanup cannot tell which of them is the newer, so it kept \
          them instead of the two newest; delete a directory by hand if no lock of yours wants it",
         revisions[0], revisions[2]
     );

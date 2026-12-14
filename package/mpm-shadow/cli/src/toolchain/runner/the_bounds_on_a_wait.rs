@@ -87,7 +87,7 @@ pub const A_WAIT_LONGER_THAN_ORDINARY: Duration = Duration::from_secs(2);
 /// which says which parts that toolchain holds.
 /// Why:
 /// The owner's answer of 2026-11-30 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-/// "Which of `mpm-shadow`'s waits get a deadline") chose that these two end at a deadline with a failure saying the toolchain's parts could not be read,
+/// "Which of `chromapm`'s waits get a deadline") chose that these two end at a deadline with a failure saying the toolchain's parts could not be read,
 /// and that the bound comes from a measurement of the slowest honest answer,
 /// made first.
 /// Every other program this command starts keeps no deadline,

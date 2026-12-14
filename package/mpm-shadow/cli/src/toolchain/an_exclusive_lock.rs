@@ -250,9 +250,9 @@ fn the_holders_record(path: &Path) -> String {
         Err(why) => why,
     };
     if line.is_empty() {
-        return "another run of mpm-shadow whose record of itself could not be read".to_string();
+        return "another run of chromapm whose record of itself could not be read".to_string();
     }
-    return format!("another run of mpm-shadow: {line}");
+    return format!("another run of chromapm: {line}");
 }
 
 /// What:

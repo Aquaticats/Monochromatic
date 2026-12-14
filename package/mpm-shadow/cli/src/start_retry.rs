@@ -28,7 +28,7 @@
 //! "Retry,
 //! then explain (Recommended)"
 //! (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-//! "Whether `mpm-shadow` repeats a start the kernel refuses as busy"):
+//! "Whether `chromapm` repeats a start the kernel refuses as busy"):
 //! a start refused with "Text file busy" is tried again with short pauses inside a budget sized from the
 //! measured 1 to 3 ms,
 //! and today's message is printed when the budget runs out.
@@ -38,7 +38,7 @@
 //! and the budget is sized from probes and tests alone.
 //! The measurement,
 //! the threaded arm and the two options are in
-//! `doc/troubleshooting/mpm-shadow-a-start-refused-because-the-program-is-being-written.md`.
+//! `doc/troubleshooting/chromapm-a-start-refused-because-the-program-is-being-written.md`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -98,7 +98,7 @@ pub const START_RETRY_BUDGET: Duration = Duration::from_secs(5);
 /// is a write descriptor a `fork` copies:
 /// the child holds that copy from its `fork` to its own `execve`,
 /// about 1 to 3 ms
-/// (`doc/troubleshooting/mpm-shadow-a-start-refused-because-the-program-is-being-written.md`,
+/// (`doc/troubleshooting/chromapm-a-start-refused-because-the-program-is-being-written.md`,
 /// section "The window a single-threaded probe cannot see",
 /// where the threaded arm was refused in 5 to 12 of 20 starts and in none of 20 with the forking thread off).
 /// The pauses this budget holds put the last try 15 ms after the first,
@@ -748,7 +748,7 @@ pub fn retry_busy_refused_start<T>(start: &mut dyn StartAttempt<T>) -> (Result<T
 /// export function retryLine(program: string, cause: RefusalCause, tally: RetryTally): string | undefined {
 ///   if (tally.refusals === 0) return undefined;
 ///   const why = cause === RefusalCause.NoProcess ? 'for lack of processes' : 'because a file it needs was open for writing by another process';
-///   return `mpm-shadow: starting ${program} was refused ${tally.refusals} times ${why}; it started ${tally.waited} ms after the first refusal, of which ${tally.paused} ms were the pauses it asked for`;
+///   return `chromapm: starting ${program} was refused ${tally.refusals} times ${why}; it started ${tally.waited} ms after the first refusal, of which ${tally.paused} ms were the pauses it asked for`;
 /// }
 /// ```
 pub fn retry_line(
@@ -766,7 +766,7 @@ pub fn retry_line(
         RefusalCause::FileBusy => "because a file it needs was open for writing by another process",
     };
     return Some(format!(
-        "mpm-shadow: starting {} was refused {} times {why}; it started {} ms after the first refusal, of which {} ms were the pauses it asked for",
+        "chromapm: starting {} was refused {} times {why}; it started {} ms after the first refusal, of which {} ms were the pauses it asked for",
         shown_in_a_sentence(program),
         tally.refusals,
         tally.waited.as_millis(),

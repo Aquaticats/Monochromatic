@@ -38,7 +38,7 @@ use super::postinstall_links::{
 const LINKED: &str = "cargo:monochromatic-mpm-shadow";
 
 /// The program the link points at.
-const PROGRAM: &str = "mpm-shadow";
+const PROGRAM: &str = "chromapm";
 
 /// How long a control holds a lock before it lets go,
 /// which is far below the shipped wait and far above the pause between two attempts.

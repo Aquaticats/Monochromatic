@@ -547,10 +547,10 @@ pub(super) fn say_the_line_about_the_processes_this_run_cannot_read(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // say(`mpm-shadow: this run could not read ${processes.count()} of this account's processes, ...`);
+    // say(`chromapm: this run could not read ${processes.count()} of this account's processes, ...`);
     // ```
     crate::notices::say(&format!(
-        "mpm-shadow: this run could not read {} of this account's processes, so it cannot tell which copies under {} \
+        "chromapm: this run could not read {} of this account's processes, so it cannot tell which copies under {} \
          they are using: {}. A copy left unjudged is judged again by the next pass, which deletes it once no process \
          holds it and no other rule keeps it. A process that hides what it runs holds the copies it may be using until \
          it ends, or until it stops hiding what it runs; a start record this run cannot read comes from how the \

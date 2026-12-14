@@ -296,7 +296,7 @@ fn a_changed_pin_is_a_resolution_edit_and_offline_lock_refuses_it() {
     let error = project(ScopeKind::Repo, &sample_plan(), &parsed.lock)
         .expect_err("a pin change needs update");
     assert_eq!(error.kind, ErrorKind::Drift);
-    assert!(error.text().contains("mpm-shadow update"), "{error}");
+    assert!(error.text().contains("chromapm update"), "{error}");
 }
 
 #[test]
@@ -460,7 +460,7 @@ fn the_refusal_names_lock_for_offline_fixes_and_update_for_network_ones() {
     assert!(
         offline
             .text()
-            .contains("mpm-shadow install --lockfile-only --offline"),
+            .contains("chromapm install --lockfile-only --offline"),
         "{offline}"
     );
     assert!(
@@ -479,7 +479,7 @@ fn the_refusal_names_lock_for_offline_fixes_and_update_for_network_ones() {
     )
     .expect("parses");
     let online = refusal(ScopeKind::Repo, &compare(&sample_plan(), &parsed_missing));
-    assert!(online.text().contains("mpm-shadow update"), "{online}");
+    assert!(online.text().contains("chromapm update"), "{online}");
 }
 
 #[test]

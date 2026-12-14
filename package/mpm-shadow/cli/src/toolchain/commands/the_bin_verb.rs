@@ -1,5 +1,5 @@
 //! What:
-//! `mpm-shadow bin [--json]`:
+//! `chromapm bin [--json]`:
 //! plain output prints the exposure directory,
 //! and `--json` prints the document the IDE launcher reads
 //! (`exposureDir`,

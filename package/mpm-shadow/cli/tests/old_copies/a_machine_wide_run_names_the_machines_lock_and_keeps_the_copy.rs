@@ -12,7 +12,7 @@
 //! Why:
 //! That arm is the one place a machine-wide run's sentence must name another scope's command,
 //! because a machine-wide install searches no checkout and so never removes the copy itself.
-//! It named "this tree's lock" and the checkout's `` `mpm update <tool id>` `` before this,
+//! It named "this tree's lock" and the checkout's `` `chromapm update <tool id>` `` before this,
 //! and `mpm` outside a checkout is the real mpm,
 //! which refuses `update -g` as its own verb
 //! (`README.md`,
@@ -73,12 +73,12 @@ const NEWER: &str = "0.4.6";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const sentence = `cargo's record says it is monochromatic-git-policy-cli ${NEWER}, newer than the managed ${MANAGED}; run \`mpm-shadow update -g ${TOOL_ID}@${NEWER}\`, \`mpm-shadow install -g\`, and then \`mpm-shadow install\` inside a checkout, which is the run that removes this copy: a machine-wide install keeps it, because it does not search the checkouts`;
+/// const sentence = `cargo's record says it is monochromatic-git-policy-cli ${NEWER}, newer than the managed ${MANAGED}; run \`chromapm update -g ${TOOL_ID}@${NEWER}\`, \`chromapm install -g\`, and then \`chromapm install\` inside a checkout, which is the run that removes this copy: a machine-wide install keeps it, because it does not search the checkouts`;
 /// ```
 fn expected_sentence() -> String {
     return format!(
         "cargo's record says it is monochromatic-git-policy-cli {NEWER}, newer than the managed {MANAGED}; \
-         run `mpm-shadow update -g {TOOL_ID}@{NEWER}`, `mpm-shadow install -g`, and then `mpm-shadow install` \
+         run `chromapm update -g {TOOL_ID}@{NEWER}`, `chromapm install -g`, and then `chromapm install` \
          inside a checkout, which is the run that removes this copy: a machine-wide install keeps it, because it \
          does not search the checkouts"
     );
@@ -122,7 +122,7 @@ fn a_machine_wide_run_names_the_machines_lock_for_a_copy_its_record_says_is_newe
         "a machine-wide run has no checkout's lock to name: {printed}"
     );
     assert!(
-        !printed.contains("`mpm update"),
+        !printed.contains(&format!("`chromapm update {TOOL_ID}")),
         "a machine-wide run names no command that is refused outside a checkout: {printed}"
     );
     assert!(

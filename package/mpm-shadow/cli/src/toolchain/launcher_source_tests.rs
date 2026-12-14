@@ -1,4 +1,4 @@
-//! Unit tests of which `mpm-shadow` a launcher is a copy of:
+//! Unit tests of which `chromapm` a launcher is a copy of:
 //! the newest installed one through its `current` link in either toolchain root,
 //! the running program when it belongs to no install,
 //! and the `/proc/self/exe` read that makes a deleted running program copyable.
@@ -19,20 +19,20 @@ use super::launcher_source::{
     usable_source,
 };
 
-/// Where an install of `mpm-shadow` at `version` puts the program,
+/// Where an install of `chromapm` at `version` puts the program,
 /// in the layout a release archive unpacks into.
 fn shadow_program(
     toolchain_root: &Path,
     version: &str,
 ) -> PathBuf {
     return toolchain_root
-        .join("mpm-shadow")
+        .join("chromapm")
         .join(version)
         .join(format!("monochromatic-mpm-shadow-{version}-linux"))
-        .join("mpm-shadow");
+        .join("chromapm");
 }
 
-/// The program of `mpm-shadow` at `version` as the launcher source names it:
+/// The program of `chromapm` at `version` as the launcher source names it:
 /// the shortest path,
 /// through the root's `current` link,
 /// so a launcher made from it stays valid when a newer version replaces the folder behind the link.
@@ -41,13 +41,13 @@ fn shadow_through_current(
     version: &str,
 ) -> PathBuf {
     return toolchain_root
-        .join("mpm-shadow")
+        .join("chromapm")
         .join("current")
         .join(format!("monochromatic-mpm-shadow-{version}-linux"))
-        .join("mpm-shadow");
+        .join("chromapm");
 }
 
-/// Writes `content` as the program of `mpm-shadow` at `version` in `toolchain_root`
+/// Writes `content` as the program of `chromapm` at `version` in `toolchain_root`
 /// and points that root's `current` link at the version.
 fn install_shadow(
     toolchain_root: &Path,
@@ -62,7 +62,7 @@ fn install_shadow(
         std::os::unix::fs::PermissionsExt::from_mode(0o755),
     )
     .expect("make the program executable");
-    let link: PathBuf = toolchain_root.join("mpm-shadow").join("current");
+    let link: PathBuf = toolchain_root.join("chromapm").join("current");
     let _ = fs::remove_file(&link);
     std::os::unix::fs::symlink(version, &link).expect("link current");
     return program;
@@ -154,7 +154,7 @@ fn a_running_program_that_belongs_to_no_install_is_the_source() {
         .path()
         .join("build")
         .join("debug")
-        .join("mpm-shadow");
+        .join("chromapm");
     fs::create_dir_all(running.parent().expect("a parent")).expect("make the build folder");
     fs::write(&running, "the running one").expect("write the program");
     assert_eq!(

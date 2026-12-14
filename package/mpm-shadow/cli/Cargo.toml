@@ -17,19 +17,17 @@ include = [
   "README.md",
   "LICENSES/*.txt",
 ]
-keywords = ["mpm", "toolchain", "lockfile", "shim"]
+keywords = ["chromapm", "toolchain", "lockfile"]
 license = "LGPL-3.0-or-later"
 readme = "README.md"
 repository = "https://github.com/Aquaticats/Monochromatic.git"
-description = "Owns the toolchain plan and lock (lock, sync, status, update, bin-paths) and shadows mpm: runs the real mpm, then deletes the superseded cached versions of this repository's own crates from cargo's registry."
+description = "Chromapm installs and updates pinned development tools and launches the programs chosen by a project."
 
-# The artifact is deliberately not named `mpm`: a `target/*/mpm` or a tool `bin/mpm` on PATH would shadow mpm by accident.
-# The repository's toolchain plan links it as `mpm` in a per-worktree directory after installing it, the way it links
-# `cli-git-native` as `git`.
+# The published crate keeps its release history. The executable is chromapm.
 # cargo-binstall's default URL is {repo}/releases/download/v{version}/{name}-{target}-v{version}, but this
 # repository tags each crate's release monochromatic-mpm-shadow-v<version> and names the archive
 # monochromatic-mpm-shadow-<version>-<target>, so without this table cargo-binstall falls back to compiling.
-# The archive holds the `mpm-shadow` binary (the {bin} below), not a file named after the crate.
+# The archive holds the `chromapm` binary (the {bin} below), not a file named after the crate.
 # Releases carry Linux archives only (x86_64 and aarch64, tar.gz); any other target compiles from source.
 [package.metadata.binstall]
 pkg-url = "{ repo }/releases/download/{ name }-v{ version }/{ name }-{ version }-{ target }{ archive-suffix }"
@@ -46,7 +44,7 @@ shadow_same = "deny"
 shadow_unrelated = "deny"
 
 [features]
-# The process table a control of the built program names (`MPM_SHADOW_TEST_PROCESS_TABLE`) is compiled out of the
+# The process table a control of the built program names (`CHROMAPM_TEST_PROCESS_TABLE`) is compiled out of the
 # release, because the prune keeps every copy a process of this account that hides what it runs may hold, and a
 # variable that could name another table would decide what a real run deletes. Every read goes through
 # `src/toolchain/the_process_table_this_run_reads.rs`, which answers the machine's own `/proc` without this feature;
@@ -59,12 +57,11 @@ name = "mpm_shadow"
 path = "src/lib.rs"
 
 [[bin]]
-name = "mpm-shadow"
+name = "chromapm"
 path = "src/main.rs"
 
 [dependencies]
-# Owns the `mpm-shadow` command grammar (`prune`, `--help`, `--version`). The shadow mode never touches it:
-# the arguments mpm receives pass through untouched.
+# One grammar serves the native command, its aliases and help output.
 clap = { workspace = true }
 flate2 = { workspace = true }
 

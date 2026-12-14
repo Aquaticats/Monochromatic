@@ -6,7 +6,7 @@
 //!           back,
 //! and the digest of its contents that `install --lockfile-only --frozen-lockfile` recomputes.
 //! Why:
-//! mpm-shadow is the only writer of the file and the only checker.
+//! chromapm is the only writer of the file and the only checker.
 //! The file stays strict JSON because
 //!           `jq` readers in CI and Dockerfiles select `.tools.<id>.version`,
 //! `.artifacts.<platform>.{url,sha256}` and

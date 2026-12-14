@@ -274,7 +274,7 @@ pub fn prune_toolchain(
         scope,
         runner,
         extra_locks,
-        &the_command(scope.kind, "prune", "--toolchain"),
+        &the_command(scope.kind, "store prune", ""),
     )?;
     // What: that this run read the machine-wide lock, when it did and when this run writes at all.
     // Why: the record of locks read or written is the only witness a later run has for a machine-wide lock behind a
@@ -285,14 +285,14 @@ pub fn prune_toolchain(
     // In TS you'd write (pseudocode):
     // ```ts
     // const recordLine = recordThatThisRunReadTheMachineWideLock(scope, !dryRun);
-    // if (recordLine) say(`mpm-shadow: ${recordLine}`);
+    // if (recordLine) say(`chromapm: ${recordLine}`);
     // ```
     if let Some(line) = record_that_this_run_read_the_machine_wide_lock(
         scope,
         !dry_run,
-        &the_command(scope.kind, "prune", "--toolchain"),
+        &the_command(scope.kind, "store prune", ""),
     ) {
-        crate::notices::say(&format!("mpm-shadow: {line}"));
+        crate::notices::say(&format!("chromapm: {line}"));
     }
     // What: a known lock this run could not read stops the deletion, with the words and the remedy for that state.
     // Why: a lock read as naming nothing is a lock that protects nothing, and this command deletes directories;
@@ -307,7 +307,7 @@ pub fn prune_toolchain(
         return Err(ToolchainError::failure(first.refusal()));
     }
     // What: whether this scope's own lock is there at all, which its absence is not a lock that names nothing.
-    // Why: `install`, `list` and `prune --managers` refuse a checkout whose lock is missing, and this command deletes
+    // Why: `install`, `list` and `prune` refuse a checkout whose lock is missing, and this command deletes
     //  version directories: reading a missing checkout lock as naming nothing deleted the versions it names, in
     //  silence, while the other verbs refused the same state with the words a person can act on
     //  (F5 of the second-pass read of `0.2.7-alpha.29`).
@@ -327,7 +327,7 @@ pub fn prune_toolchain(
     //  names at all, said before the first deletion of this run.
     // Why: the root is one per account, so a repository whose lock is none of the files this run reads installs into
     //  the same folder this checkout prunes, and its finished copies went with no word before them; the line is the
-    //  answer this command already has for a tree git does not list, the `--lock` file, and it changes no decision
+    //  answer this command already has for a tree git does not list, the `--lockfile` file, and it changes no decision
     //  (L-7 of the second-pass read of `0.2.7-alpha.31`).
     //
     // In TS you'd write (pseudocode):

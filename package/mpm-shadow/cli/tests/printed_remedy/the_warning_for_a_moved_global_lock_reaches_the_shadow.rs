@@ -6,7 +6,7 @@
 //! and the command the warning prints between backticks must reach this build of the shadow
 //! and move that home's lock.
 //! Why:
-//! `mpm bin --global` raises the warning from the state of the global lock,
+//! `chromapm bin --global` raises the warning from the state of the global lock,
 //! so only a command run against that same state shows the sentence works:
 //! measured on 2026-11-08,
 //! `update -g` typed to this machine's `mpm` answered `Error: No such option '-g'.`,
@@ -88,7 +88,7 @@ const REAL_MPM: &str = "#!/bin/sh\necho 'Usage: mpm upgrade [OPTIONS] [PACKAGES_
 /// a newer installed copy of the fixture's tool,
 /// and the two programs a shell in that home finds:
 /// the real `mpm` under its own name,
-/// and this build of the shadow under `mpm-shadow`.
+/// and this build of the shadow under `chromapm`.
 /// Why:
 /// The warning is raised by the state of the global lock,
 /// and the printed command must be run against that state,
@@ -118,8 +118,8 @@ impl Home {
         );
         // The printed command starts this build of the shadow, so a child process copies it.
         crate::through_a_child_process::copy_program(
-            Path::new(env!("CARGO_BIN_EXE_mpm-shadow")),
-            &home.bin_dir().join("mpm-shadow"),
+            Path::new(env!("CARGO_BIN_EXE_chromapm")),
+            &home.bin_dir().join("chromapm"),
         );
         return home;
     }
@@ -234,7 +234,7 @@ fn the_command_the_older_lock_warning_prints_reaches_the_shadow_and_moves_the_gl
     let home = Home::new();
     let before = fs::read_to_string(home.lock_file()).expect("read the global lock");
     let warned = home.run(
-        Path::new(env!("CARGO_BIN_EXE_mpm-shadow")),
+        Path::new(env!("CARGO_BIN_EXE_chromapm")),
         &["bin", "--global"],
     );
     assert_eq!(warned.status.code(), Some(0), "{}", text(&warned.stderr));

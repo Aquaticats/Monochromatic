@@ -46,7 +46,7 @@ use super::super::the_record::{
 /// which is what lets the old one leave,
 /// and whether this tool put the version there,
 /// which is what a record may be renewed on.
-/// `prune --managers` and `list` pass nothing,
+/// `prune` and `list` pass nothing,
 /// because neither installs anything.
 ///
 /// In TS you'd write (pseudocode):

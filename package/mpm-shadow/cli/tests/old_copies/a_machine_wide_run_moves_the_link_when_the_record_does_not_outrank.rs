@@ -89,7 +89,7 @@ fn a_machine_wide_run_moves_the_link_when_the_record_does_not_outrank_the_manage
             "a record at {record:?} does not outrank the managed {MANAGED}, so no upgrade is named: {printed}"
         );
         assert!(
-            !printed.contains("`mpm update") && !printed.contains("`mpm-shadow update"),
+            !printed.contains("`chromapm update"),
             "and no update of either scope either: {printed}"
         );
         assert!(

@@ -5,7 +5,7 @@
 //! pnpm decides its default for `--frozen-lockfile` this way
 //! ("pnpm detects a CI environment with the same rules as the ci-info package.
 //! Set `CI=false` to turn detection off", <https://pnpm.io/cli/install>),
-//! and `mpm-shadow install` follows pnpm:
+//! and `chromapm install` follows pnpm:
 //! frozen in CI,
 //! resolving new plan entries elsewhere.
 //! The rules were read from `index.js` and `vendors.json` of <https://github.com/watson/ci-info> on 2026-10-31.
@@ -112,7 +112,7 @@ fn equals(
 /// or one of the vendors with a combined rule decides.
 /// Why:
 /// The same answer `ci-info`'s `isCI` gives,
-/// so a machine where pnpm freezes its lockfile is one where `mpm-shadow install` freezes the lock.
+/// so a machine where pnpm freezes its lockfile is one where `chromapm install` freezes the lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,6 +1,6 @@
 //! What:
 //! The launcher file itself:
-//! the hard link (or copy) of the newest installed `mpm-shadow` that a tree's exposed links point at,
+//! the hard link (or copy) of the newest installed `chromapm` that a tree's exposed links point at,
 //! placed with a rename,
 //! and the record written beside it first.
 //! Why:
@@ -89,7 +89,7 @@ fn is_same_file(
 /// Why:
 /// `source` may be a symbolic link:
 /// a release archive's install leaves a link beside the folder it unpacked into,
-/// and the search for the newest installed `mpm-shadow` finds the program through `current`.
+/// and the search for the newest installed `chromapm` finds the program through `current`.
 /// A hard link of a symbolic link is another symbolic link,
 /// and its relative target then resolves beside the launcher instead of beside the version directory,
 /// so the launcher dangled and the tool it was made for stopped starting.
@@ -136,7 +136,7 @@ fn place_binary(
 /// so a launcher never exists without one.
 /// Why:
 /// The tree's exposed links and postinstall links point here instead of at the real binary,
-/// and the launcher is a copy of the newest installed `mpm-shadow`
+/// and the launcher is a copy of the newest installed `chromapm`
 /// (`launcher_source`),
 /// never of whichever copy happened to run `install`.
 ///

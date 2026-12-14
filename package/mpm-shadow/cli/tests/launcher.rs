@@ -1,6 +1,6 @@
 //! End-to-end tests of the launcher a tree's exposed link goes through for a repository-published tool,
 //! and of the older-lock warning on the toolchain verbs,
-//! run against the built `mpm-shadow` binary in disposable directories.
+//! run against the built `chromapm` binary in disposable directories.
 //! Nothing here reads or writes the real `~/.config`,
 //! `~/.local` or `~/.cargo`.
 
@@ -115,8 +115,8 @@ fn expected_warning(
     started: &Path,
 ) -> String {
     return format!(
-        "mpm-shadow: warning: {TOOL_ID} is locked at {locked} in this tree's lock, {}, but {used} runs, because older repository tools are \
-         never kept once a newer one is installed; upgrade this tree's lock with `mpm update {TOOL_ID}` or merge main; starting {}\n",
+        "chromapm: warning: {TOOL_ID} is locked at {locked} in this tree's lock, {}, but {used} runs, because older repository tools are \
+         never kept once a newer one is installed; upgrade this tree's lock with `chromapm update {TOOL_ID}` or merge main; starting {}\n",
         lock_file.display(),
         started.display()
     );
@@ -154,10 +154,7 @@ impl Tree {
         fs::create_dir_all(tree.launcher().parent().expect("a parent"))
             .expect("make the launcher directory");
         // The test starts the launcher, so a child process copies the binary.
-        copy_program(
-            Path::new(env!("CARGO_BIN_EXE_mpm-shadow")),
-            &tree.launcher(),
-        );
+        copy_program(Path::new(env!("CARGO_BIN_EXE_chromapm")), &tree.launcher());
         let record = LaunchRecord {
             tool_id: TOOL_ID.to_string(),
             lock_file: tree.lock_file(),
@@ -220,12 +217,12 @@ fn run(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function theStatusPart(program: string): string {
-///   return `mpm-shadow: ${exitStatusSentence(program)}`;
+///   return `chromapm: ${exitStatusSentence(program)}`;
 /// }
 /// ```
 fn the_status_part(program: &Path) -> String {
     let sentence: String = exit_status_sentence(program);
-    return format!("mpm-shadow: {sentence}");
+    return format!("chromapm: {sentence}");
 }
 
 #[test]
@@ -698,7 +695,7 @@ fn a_script_whose_interpreter_is_gone_is_named_by_that_interpreter_and_one_remed
         "the program itself was there when this launcher checked the path",
         "install the interpreter its first line names (`/nonexistent/interpreter`) if that is the file that is missing",
         &format!(
-            "run `mpm install` in {} to make this tree's links again",
+            "run `chromapm install` in {} to make this tree's links again",
             tree.directory.path().display()
         ),
     ] {
@@ -835,7 +832,7 @@ fn a_compiled_programs_linker_being_gone_is_named_and_the_program_starts_once_it
             stand_in.linker.display()
         ),
         &format!(
-            "run `mpm install` in {} to make this tree's links again",
+            "run `chromapm install` in {} to make this tree's links again",
             tree.directory.path().display()
         ),
     ] {
@@ -867,7 +864,7 @@ fn without_a_record_the_same_binary_is_the_ordinary_command_line_tool() {
     let output = run(&tree.launcher(), &["--version"], &[]);
     assert_eq!(output.status.code(), Some(0));
     assert!(
-        String::from_utf8_lossy(&output.stdout).starts_with("mpm-shadow"),
+        String::from_utf8_lossy(&output.stdout).starts_with("chromapm"),
         "{}",
         String::from_utf8_lossy(&output.stdout)
     );
@@ -916,7 +913,7 @@ fn an_unreadable_lock_under_a_repository_that_is_not_there_names_the_cause_and_s
     assert_eq!(launched.status.code(), Some(0));
     let stderr = String::from_utf8_lossy(&launched.stderr);
     let first = stderr.lines().next().unwrap_or_default();
-    assert!(first.starts_with("mpm-shadow: warning: "), "{stderr}");
+    assert!(first.starts_with("chromapm: warning: "), "{stderr}");
     assert!(
         first.contains("the 860 drive is not mounted yet"),
         "{stderr}"
@@ -1008,14 +1005,14 @@ impl VerbTree {
         &self,
         arguments: &[&str],
     ) -> Output {
-        return Command::new(env!("CARGO_BIN_EXE_mpm-shadow"))
+        return Command::new(env!("CARGO_BIN_EXE_chromapm"))
             .args(arguments)
             .current_dir(self.directory.path().join("work"))
             .env_clear()
             .env("HOME", self.directory.path().join("home"))
             .env("PATH", "/usr/bin:/bin")
             .output()
-            .expect("run mpm-shadow");
+            .expect("run chromapm");
     }
 }
 
@@ -1029,7 +1026,7 @@ fn verb_warning(
 ) -> String {
     return format!(
         "toolchain {verb}: warning: {TOOL_ID} is locked at {locked} in this tree's lock, {}, but {used} runs, because older repository tools \
-         are never kept once a newer one is installed; upgrade this tree's lock with `mpm update {TOOL_ID}` or merge main\n",
+         are never kept once a newer one is installed; upgrade this tree's lock with `chromapm update {TOOL_ID}` or merge main\n",
         lock_file.display()
     );
 }
@@ -1097,7 +1094,7 @@ fn archive_tree(
     let launcher = directory.path().join("launchers").join("tool");
     fs::create_dir_all(launcher.parent().expect("a parent")).expect("make the launcher directory");
     // The test starts the launcher, so a child process copies the binary.
-    copy_program(Path::new(env!("CARGO_BIN_EXE_mpm-shadow")), &launcher);
+    copy_program(Path::new(env!("CARGO_BIN_EXE_chromapm")), &launcher);
     let record = LaunchRecord {
         tool_id: "demo-release".to_string(),
         lock_file,
@@ -1118,8 +1115,8 @@ fn a_release_archive_tool_warns_on_every_run_when_the_lock_pins_an_older_version
         "standard output is the real program's, byte for byte"
     );
     let warning = format!(
-        "mpm-shadow: warning: demo-release is locked at 0.2.0 in this tree's lock, {}, but 0.2.1 runs, because older repository tools are \
-         never kept once a newer one is installed; upgrade this tree's lock with `mpm update demo-release` or merge main; starting ",
+        "chromapm: warning: demo-release is locked at 0.2.0 in this tree's lock, {}, but 0.2.1 runs, because older repository tools are \
+         never kept once a newer one is installed; upgrade this tree's lock with `chromapm update demo-release` or merge main; starting ",
         _directory.path().join("toolchain.lock.json").display()
     );
     assert_eq!(
@@ -1208,7 +1205,7 @@ impl MovedArchive {
         fs::create_dir_all(moved.launcher.parent().expect("a parent"))
             .expect("make the launcher directory");
         // The test starts the launcher, so a child process copies the binary.
-        copy_program(Path::new(env!("CARGO_BIN_EXE_mpm-shadow")), &moved.launcher);
+        copy_program(Path::new(env!("CARGO_BIN_EXE_chromapm")), &moved.launcher);
         let record = LaunchRecord {
             tool_id: "demo-release".to_string(),
             lock_file: moved.lock_file.clone(),
@@ -1268,8 +1265,8 @@ fn a_launcher_whose_recorded_version_was_deleted_runs_the_version_current_names(
         "standard output is the new version's program, byte for byte"
     );
     let warning = format!(
-        "mpm-shadow: warning: demo-release is locked at 0.1.4 in this tree's lock, {}, but 0.1.5 runs, because older repository tools are \
-         never kept once a newer one is installed; upgrade this tree's lock with `mpm update demo-release` or merge main; starting ",
+        "chromapm: warning: demo-release is locked at 0.1.4 in this tree's lock, {}, but 0.1.5 runs, because older repository tools are \
+         never kept once a newer one is installed; upgrade this tree's lock with `chromapm update demo-release` or merge main; starting ",
         moved.lock_file.display()
     );
     let started = moved.program_of("0.1.5");
@@ -1333,14 +1330,14 @@ fn a_launcher_that_finds_no_program_under_current_names_both_versions_and_the_on
         "the version current names is named: {stderr}"
     );
     assert!(
-        stderr.contains(&format!("`mpm install` in {tree}")),
+        stderr.contains(&format!("`chromapm install` in {tree}")),
         "the one command and where to run it: {stderr}"
     );
     let _ = &moved.directory;
 }
 
 /// The machine-global advice names the program that owns the verb:
-/// `mpm-shadow`,
+/// `chromapm`,
 /// because the machine-wide `mpm` is the real mpm and refuses `-g`.
 #[test]
 fn a_global_launchers_missing_program_advice_names_mpm_shadow_because_the_machine_wide_mpm_is_the_real_one()
@@ -1351,12 +1348,8 @@ fn a_global_launchers_missing_program_advice_names_mpm_shadow_because_the_machin
     assert_eq!(launched.status.code(), Some(NOT_FOUND_EXIT_CODE));
     let stderr = String::from_utf8_lossy(&launched.stderr);
     assert!(
-        stderr.contains("`mpm-shadow install -g`"),
+        stderr.contains("`chromapm install -g`"),
         "the machine-global links come back from the shadow itself: {stderr}"
-    );
-    assert!(
-        !stderr.contains("`mpm install -g`"),
-        "`mpm` is the real mpm outside a worktree: {stderr}"
     );
     let _ = &moved.directory;
 }
@@ -1435,8 +1428,8 @@ fn a_global_launcher_whose_recorded_version_was_deleted_names_the_path_it_starts
     );
     assert_eq!(launched.stdout, direct.stdout);
     let warning = format!(
-        "mpm-shadow: warning: demo-release is locked at 0.1.4 in this machine's global lock, {}, but 0.1.5 runs, because older repository \
-         tools are never kept once a newer one is installed; upgrade the global lock with `mpm-shadow update -g demo-release`; starting ",
+        "chromapm: warning: demo-release is locked at 0.1.4 in this machine's global lock, {}, but 0.1.5 runs, because older repository \
+         tools are never kept once a newer one is installed; upgrade the global lock with `chromapm update -g demo-release`; starting ",
         moved.lock_file.display()
     );
     let started = moved.program_of("0.1.5");

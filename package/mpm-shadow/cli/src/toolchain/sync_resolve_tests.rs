@@ -1,7 +1,7 @@
 //! Unit tests of the CI detection and of `install` under a lock policy:
 //! a local sync resolves a plan entry the lock lacks (or holds for an older request) and only that entry,
 //! a frozen sync (the flag,
-//! or CI) refuses and names `mpm-shadow update <ids>`,
+//! or CI) refuses and names `chromapm update <ids>`,
 //! and what `install --lockfile-only` fixes offline,
 //! or a hand-edited lock,
 //! is refused as before.
@@ -11,7 +11,7 @@ use std::fs;
 use clap::Command;
 
 use super::ci_detect::is_ci;
-use super::commands::subcommands;
+use super::commands::build_command;
 use super::error::ErrorKind;
 use super::fakes::{
     FakeHttp,
@@ -101,7 +101,7 @@ fn an_ordinary_shell_and_an_explicit_ci_false_are_not_ci() {
 //region sync under a policy
 
 fn names_in(error: &str) -> bool {
-    return error.contains("mpm-shadow update npm:vite");
+    return error.contains("chromapm update npm:vite");
 }
 
 #[test]
@@ -138,7 +138,7 @@ fn a_local_sync_resolves_a_new_entry_alone_and_keeps_every_other_row_identical()
     }
     run_lock(&scope, LockMode::Check).expect("the written lock passes the gate");
     assert!(
-        format_sync_report(&report).contains("toolchain install: locked npm:vite 7.1.0"),
+        format_sync_report(&report).contains("chromapm install: locked npm:vite 7.1.0"),
         "{}",
         format_sync_report(&report)
     );
@@ -271,7 +271,7 @@ fn a_changed_asset_option_re_resolves_only_that_tool() {
     )
     .expect_err("refused");
     assert!(
-        error.text().contains("mpm-shadow update npm:wrangler")
+        error.text().contains("chromapm update npm:wrangler")
             && error.text().contains("options.asset"),
         "{error}"
     );
@@ -391,7 +391,7 @@ fn a_non_frozen_install_writes_an_offline_fixable_plan_edit_into_the_lock_withou
         !runner.calls().is_empty(),
         "the install step ran after the lock was rewritten"
     );
-    assert!(format_sync_report(&report).contains("toolchain install: lock updated from the plan: cargo:fd-find now differs from the plan in: bins"));
+    assert!(format_sync_report(&report).contains("chromapm install: lock updated from the plan: cargo:fd-find now differs from the plan in: bins"));
 }
 
 #[test]
@@ -419,7 +419,7 @@ fn a_non_frozen_install_drops_a_removed_entry_and_a_frozen_one_refuses_naming_th
     assert!(
         frozen
             .text()
-            .contains("`mpm-shadow install --lockfile-only --offline`"),
+            .contains("`chromapm install --lockfile-only --offline`"),
         "{frozen}"
     );
     assert_eq!(
@@ -472,7 +472,7 @@ fn a_frozen_install_refuses_an_offline_fixable_edit_naming_the_offline_command_a
         assert!(
             error
                 .text()
-                .contains("`mpm-shadow install --lockfile-only --offline`"),
+                .contains("`chromapm install --lockfile-only --offline`"),
             "{reason:?}: {error}"
         );
         assert_eq!(fs::read_to_string(&scope.lock_file).expect("read"), before);
@@ -602,8 +602,8 @@ fn a_missing_lock_is_refused_when_frozen_by_the_flag() {
         assert!(
             error
                 .text()
-                .contains("`mpm-shadow install --no-frozen-lockfile`")
-                && error.text().contains("`mpm-shadow update`"),
+                .contains("`chromapm install --no-frozen-lockfile`")
+                && error.text().contains("`chromapm update`"),
             "{error}"
         );
     }
@@ -616,9 +616,9 @@ fn a_missing_lock_is_refused_when_frozen_by_the_flag() {
 //region the grammar
 
 fn install_command() -> Command {
-    return subcommands()
-        .into_iter()
-        .find(|command| return command.get_name() == "install")
+    return build_command()
+        .find_subcommand("install")
+        .cloned()
         .expect("an install verb");
 }
 
@@ -677,9 +677,7 @@ fn the_install_grammar_has_pnpms_lockfile_only_offline_and_alias() {
     );
     for old in ["sync", "lock", "status", "bin-paths"] {
         assert!(
-            subcommands()
-                .into_iter()
-                .all(|command| return command.get_name() != old),
+            build_command().find_subcommand(old).is_none(),
             "{old} must not be a command"
         );
     }

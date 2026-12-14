@@ -141,7 +141,7 @@ fn sync_refuses_when_the_plan_and_lock_disagree_before_starting_anything() {
     assert!(
         error
             .text()
-            .contains("mpm-shadow install --lockfile-only --offline"),
+            .contains("chromapm install --lockfile-only --offline"),
         "{error}"
     );
     assert!(runner.calls().is_empty());
@@ -442,7 +442,7 @@ fn sync_keeps_going_after_a_failure_and_reports_every_failure() {
         text.contains("0 installed, 0 unchanged, 2 failed"),
         "{text}"
     );
-    assert!(text.contains("toolchain install: cargo:fd-find failed: cargo binstall failed for cargo:fd-find: boom two"), "{text}");
+    assert!(text.contains("chromapm install: cargo:fd-find failed: cargo binstall failed for cargo:fd-find: boom two"), "{text}");
 }
 
 #[test]
@@ -521,7 +521,7 @@ fn sync_warns_before_replacing_a_different_installed_version() {
     assert_eq!(report.warnings.len(), 1);
     assert!(
         format_sync_report(&report)
-            .starts_with("toolchain install: warning: pipx:slopo is installed at 0.9.0")
+            .starts_with("chromapm install: warning: pipx:slopo is installed at 0.9.0")
     );
 }
 
@@ -584,7 +584,7 @@ fn rebuilding_the_exposure_directory_twice_is_stable() {
 fn the_postinstall_link_makes_mpm_point_at_mpm_shadow_in_the_declared_directory() {
     let rig = Rig::new();
     let bin = shadow_bin_dir(&rig);
-    write_executable(&bin.join("mpm-shadow"));
+    write_executable(&bin.join("chromapm"));
     let tools = vec![
         rig.lock
             .tool("cargo:monochromatic-mpm-shadow")
@@ -600,15 +600,15 @@ fn the_postinstall_link_makes_mpm_point_at_mpm_shadow_in_the_declared_directory(
         .join("mpm");
     assert_eq!(
         fs::read_link(&link).expect("a symlink"),
-        rig.scope.launcher_dir.join("mpm-shadow"),
+        rig.scope.launcher_dir.join("chromapm"),
         "a repository-published tool is reached through this tree's launcher, which names the program in its record"
     );
     let record = parse_record(
-        &fs::read_to_string(record_path(&rig.scope.launcher_dir.join("mpm-shadow")))
+        &fs::read_to_string(record_path(&rig.scope.launcher_dir.join("chromapm")))
             .expect("a record"),
     )
     .expect("parses");
-    assert_eq!(record.real, bin.join("mpm-shadow"));
+    assert_eq!(record.real, bin.join("chromapm"));
 }
 
 #[test]
@@ -629,9 +629,9 @@ fn a_postinstall_link_is_skipped_when_the_program_is_not_installed() {
 #[test]
 fn a_postinstall_command_runs_from_the_scope_root_with_the_exposure_directory_first_on_path() {
     let mut rig = Rig::new();
-    write_executable(&shadow_bin_dir(&rig).join("mpm-shadow"));
+    write_executable(&shadow_bin_dir(&rig).join("chromapm"));
     rig.lock.tools[7].declaration.options.postinstall = Some(Postinstall::Run(PostinstallRun {
-        source_bin: "mpm-shadow".to_string(),
+        source_bin: "chromapm".to_string(),
         args: vec!["link".to_string(), ".cache/x".to_string()],
     }));
     let tools = vec![
@@ -663,12 +663,12 @@ fn a_postinstall_command_runs_from_the_scope_root_with_the_exposure_directory_fi
 #[test]
 fn a_failing_postinstall_command_is_reported_with_its_output() {
     let mut rig = Rig::new();
-    write_executable(&shadow_bin_dir(&rig).join("mpm-shadow"));
+    write_executable(&shadow_bin_dir(&rig).join("chromapm"));
     rig.lock.tools[7].declaration.options.postinstall = Some(Postinstall::Run(PostinstallRun {
-        source_bin: "mpm-shadow".to_string(),
+        source_bin: "chromapm".to_string(),
         args: vec!["link".to_string()],
     }));
-    rig.runner.fail("mpm-shadow link", "cannot link");
+    rig.runner.fail("chromapm link", "cannot link");
     let tools = vec![
         rig.lock
             .tool("cargo:monochromatic-mpm-shadow")
@@ -741,9 +741,9 @@ fn a_full_sync_report_lists_unresolved_bins() {
 #[test]
 fn a_path_that_cannot_hold_the_exposure_directory_refuses_the_postinstall_command() {
     let mut rig = Rig::new();
-    write_executable(&shadow_bin_dir(&rig).join("mpm-shadow"));
+    write_executable(&shadow_bin_dir(&rig).join("chromapm"));
     rig.lock.tools[7].declaration.options.postinstall = Some(Postinstall::Run(PostinstallRun {
-        source_bin: "mpm-shadow".to_string(),
+        source_bin: "chromapm".to_string(),
         args: vec!["link".to_string()],
     }));
     rig.scope.exposure_dir = rig.scope.root.join("a:b");

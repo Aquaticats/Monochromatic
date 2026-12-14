@@ -1,5 +1,5 @@
 //! What:
-//! The controls of the one line `prune --toolchain` says about the versions of a tool it keeps only because it cannot
+//! The controls of the one line `store prune` says about the versions of a tool it keeps only because it cannot
 //! tell which of two names is newer,
 //! held as its exact text.
 //! Why:
@@ -65,7 +65,7 @@ fn a_kept_name(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(theKeptNameLine({ tool: 'github-lemonade-sdk-llamacpp-rocm', versions: new Set(['b1398', 'b1399']) })).toBe('mpm-shadow: kept b1398, b1399 of github-lemonade-sdk-llamacpp-rocm: this cleanup cannot tell which of them is the newer, so it kept them instead of the two newest; delete a directory by hand if no lock of yours wants it');
+/// expect(theKeptNameLine({ tool: 'github-lemonade-sdk-llamacpp-rocm', versions: new Set(['b1398', 'b1399']) })).toBe('chromapm: kept b1398, b1399 of github-lemonade-sdk-llamacpp-rocm: this cleanup cannot tell which of them is the newer, so it kept them instead of the two newest; delete a directory by hand if no lock of yours wants it');
 /// ```
 #[test]
 fn the_line_names_the_tool_the_names_the_reason_and_the_remedy() {
@@ -74,7 +74,7 @@ fn the_line_names_the_tool_the_names_the_reason_and_the_remedy() {
             "github-lemonade-sdk-llamacpp-rocm",
             &["b1398", "b1399"]
         )),
-        "mpm-shadow: kept b1398, b1399 of github-lemonade-sdk-llamacpp-rocm: this cleanup cannot tell which of them \
+        "chromapm: kept b1398, b1399 of github-lemonade-sdk-llamacpp-rocm: this cleanup cannot tell which of them \
          is the newer, so it kept them instead of the two newest; delete a directory by hand if no lock of yours \
          wants it"
     );

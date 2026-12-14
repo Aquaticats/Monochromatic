@@ -4,7 +4,7 @@
 //! is a command that works once a person has done the first thing the sentence names,
 //! and one that does not work before that.
 //! Why:
-//! The record at `<data home>/monochromatic-dev/mpm-shadow/read-locks` is written after the machine-wide lock
+//! The record at `<data home>/monochromatic-dev/chromapm/read-locks` is written after the machine-wide lock
 //! step,
 //! and a record this account cannot read or write stops `install --global` and `update --global` before they
 //! install anything (`M3` of `doc/second-pass-read-of-0.2.7-alpha.32-of-2026-12-01.md`).
@@ -21,7 +21,7 @@
 //! after the one mend the sentence names,
 //! answers `toolchain lock already current` and leaves the record naming the lock.
 //! The second control holds the other repair this state can print,
-//! the keep line that names `mpm-shadow install --global` for a folder that holds no plan:
+//! the keep line that names `chromapm install --global` for a folder that holds no plan:
 //! that command refuses until the machine-wide plan is there,
 //! which is the first thing the sentence now names.
 //! The machine is `a_machine_with_both_scopes_installed`'s,
@@ -58,7 +58,7 @@ use crate::text;
 /// so passing means the lock step and the install step both
 /// ran;
 /// a report line from the install step is what proves the second one did.
-const THE_INSTALL_STEP: &str = "toolchain install:";
+const THE_INSTALL_STEP: &str = "chromapm install:";
 
 /// What:
 /// The command a sentence prints,
@@ -77,10 +77,7 @@ fn the_printed_command(sentence: &str) -> String {
             break;
         };
         let span: &str = &after[..close];
-        if span.starts_with(&format!("{SHADOW_PROGRAM} "))
-            || span.starts_with("mpm-shadow ")
-            || span.starts_with("mpm ")
-        {
+        if span.starts_with(&format!("{SHADOW_PROGRAM} ")) || span.starts_with("chromapm ") {
             return span.to_string();
         }
         rest = &after[close + 1..];
@@ -89,7 +86,7 @@ fn the_printed_command(sentence: &str) -> String {
 }
 
 /// What:
-/// What one run of the fixture's `mpm-shadow` printed on both streams.
+/// What one run of the fixture's `chromapm` printed on both streams.
 /// Why:
 /// A failure's sentence goes to standard error and a report to standard output,
 /// and a control that read one of them would miss the other's sentence.
@@ -129,7 +126,7 @@ fn the_record_repair_runs_as_printed_once_the_record_is_mended_and_not_before() 
     // Why: that is the state `install --global` stops in before it installs anything, and the one whose sentence this
     //  control reads out of the real binary.
     let machine: Machine = Machine::new();
-    // What: the fixture's own machine-wide install, which puts `mpm-shadow` and the demo tool in the farm a fresh
+    // What: the fixture's own machine-wide install, which puts `chromapm` and the demo tool in the farm a fresh
     //  shell reads.
     // Why: the sentence is run as printed, so the shell has to find the program it names the way a person's does.
     let installed: Output = machine.install_global();
@@ -148,14 +145,13 @@ fn the_record_repair_runs_as_printed_once_the_record_is_mended_and_not_before() 
         .expect("make the record's folder");
     fs::write(
         &record,
-        "# the lock files a run of mpm-shadow has read or written, one to a line; delete a line when no lock will be at that path again\nlock /a/folder/other.lock.json\n",
+        "# the lock files a run of chromapm has read or written, one to a line; delete a line when no lock will be at that path again\nlock /a/folder/other.lock.json\n",
     )
     .expect("plant a record that names another lock");
     fs::set_permissions(&record, fs::Permissions::from_mode(0o000))
         .expect("make the record unreadable");
 
-    let refused: Output =
-        machine.shell("mpm-shadow install --global --lockfile-only", Place::Global);
+    let refused: Output = machine.shell("chromapm install --global --lockfile-only", Place::Global);
     let printed: String = both_streams(&refused);
     assert_ne!(
         refused.status.code(),
@@ -225,7 +221,7 @@ fn the_keep_line_names_the_plan_before_the_command_that_needs_it() {
     // Why: the folder holding nothing means the machine-wide plan is not there either, and a command that needs the
     //  plan refuses before it writes the lock: that is the repair this state printed and could not be carried out.
     let machine: Machine = Machine::new();
-    // What: the fixture's own machine-wide install, which puts `mpm-shadow` in the farm before the plan is taken away.
+    // What: the fixture's own machine-wide install, which puts `chromapm` in the farm before the plan is taken away.
     // Why: a fresh shell has to find the program the keep line names, and this fixture's farm is built by that install.
     let installed: Output = machine.install_global();
     assert_eq!(
@@ -241,11 +237,11 @@ fn the_keep_line_names_the_plan_before_the_command_that_needs_it() {
     //  a record without a line for it leaves: the folder is asked instead.
     fs::write(
         machine.record_file(),
-        "# the lock files a run of mpm-shadow has read or written, one to a line; delete a line when no lock will be at that path again\nlock /a/folder/other.lock.json\n",
+        "# the lock files a run of chromapm has read or written, one to a line; delete a line when no lock will be at that path again\nlock /a/folder/other.lock.json\n",
     )
     .expect("plant a record that names no lock below the machine-wide folder");
     // What: the checkout is a Git repository, which is what the prune asks for the worktrees of.
-    // Why: `prune --toolchain` reads `git worktree list` before it judges the machine-wide lock's absence, so a
+    // Why: `store prune` reads `git worktree list` before it judges the machine-wide lock's absence, so a
     //  folder that is not a repository refuses before the keep line this control is about.
     let made: Output = machine.shell(
         &format!("cd {} && git init --quiet", machine.repo().display()),
@@ -261,10 +257,7 @@ fn the_keep_line_names_the_plan_before_the_command_that_needs_it() {
     // Why: the sentence is printed for a run that reads the machine-wide lock from a checkout, and the checkout is the
     //  working directory the real command is given.
     let pruned: Output = machine.shell(
-        &format!(
-            "cd {} && mpm-shadow prune --toolchain",
-            machine.repo().display()
-        ),
+        &format!("cd {} && chromapm store prune", machine.repo().display()),
         Place::Global,
     );
     let printed: String = both_streams(&pruned);

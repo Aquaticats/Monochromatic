@@ -1,16 +1,16 @@
 //! What:
-//! The `verify-archive` command:
-//! hash a file that was downloaded outside mpm-shadow (a prebuilt `mpm-shadow` archive,
+//! The `store status` command:
+//! hash a file that was downloaded outside chromapm (a prebuilt `chromapm` archive,
 //! a new `uv`)
 //! and compare it with the SHA-256 the lock records for a tool on a platform.
 //! Why:
-//! A fresh machine or a container fetches one prebuilt archive with `curl` before any mpm-shadow can run `install`.
+//! A fresh machine or a container fetches one prebuilt archive with `curl` before any chromapm can run `install`.
 //! This is the Rust-side check of that file against the lock,
 //! so the bootstrap never runs an archive the lock does not vouch for.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // verify-archive.ts
+//! // store status.ts
 //! export function runVerifyArchive(scope: Scope, platform: string, toolId: string, file: string): string  // throws on mismatch
 //! ```
 

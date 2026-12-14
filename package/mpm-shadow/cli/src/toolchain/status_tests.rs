@@ -41,7 +41,7 @@ fn status_refuses_when_the_plan_and_lock_disagree_and_starts_nothing() {
     assert!(
         error
             .text()
-            .contains("mpm-shadow install --lockfile-only --offline"),
+            .contains("chromapm install --lockfile-only --offline"),
         "{error}"
     );
     assert!(
@@ -76,7 +76,7 @@ fn status_without_a_lock_names_update() {
     let (_directory, scope, env) = sample_scope_on_disk();
     fs::remove_file(&scope.lock_file).expect("remove");
     let error = run_status(&scope, &env, &FakeRunner::new(), &linux()).expect_err("no lock");
-    assert!(error.text().contains("mpm-shadow update"), "{error}");
+    assert!(error.text().contains("chromapm update"), "{error}");
 }
 
 #[test]
@@ -135,7 +135,7 @@ fn status_reports_in_sync_when_everything_matches() {
     assert!(
         report
             .text
-            .ends_with("toolchain list: 1 tool in sync with toolchain.lock.json\n"),
+            .ends_with("chromapm list: 1 tool in sync with toolchain.lock.json\n"),
         "{}",
         report.text
     );

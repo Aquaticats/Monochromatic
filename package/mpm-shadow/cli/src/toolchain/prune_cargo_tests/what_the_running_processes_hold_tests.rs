@@ -25,7 +25,7 @@
 //! a version a running process holds stays,
 //! and a process that hides what it runs keeps a version unless that process started before the version existed.
 //! That last clause is the gap the owner accepted
-//! (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+//! (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
 //! lines 18 to 20,
 //! "Age rule,
 //! gap accepted"),
@@ -117,7 +117,7 @@ use super::super::fakes::Rig;
 /// and the guard that arms them.
 /// Why:
 /// The command itself is what a control drives,
-/// so a control that passes says what `prune --toolchain` does,
+/// so a control that passes says what `store prune` does,
 /// and the seam is how a state no fixture can make is still held to the rule.
 ///
 /// In TS you'd write (pseudocode):
@@ -485,7 +485,7 @@ fn a_scan_with_a_hidden_process_started_at(
 /// What:
 /// A real child standing inside one version directory,
 /// three finished copies of the tool,
-/// and a `prune --toolchain` run.
+/// and a `store prune` run.
 /// The copy the child stands in is still there,
 /// and the pass names no copy at all,
 /// because the one it would judge is the one the child holds.
@@ -564,13 +564,13 @@ fn a_version_a_running_child_stands_in_stays() {
 /// What:
 /// A process this run cannot describe that started a minute before the version was born,
 /// three finished copies of the tool,
-/// and a `prune --toolchain` run that removes the one copy this pass judges.
+/// and a `store prune` run that removes the one copy this pass judges.
 /// Why:
 /// This is the gap the owner accepted:
 /// "Age rule,
 /// gap accepted",
 /// for "every version kept for the hidden processes or something narrower"
-/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+/// (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
 /// lines 18 to 20).
 /// A process that started before a version directory existed is taken not to have opened it,
 /// and the pass is allowed to delete it;
@@ -639,7 +639,7 @@ fn a_hidden_process_that_started_before_the_version_lets_it_go() {
 /// What:
 /// A process this run cannot describe that started a minute after the version was born,
 /// three finished copies of the tool,
-/// and a `prune --toolchain` run that removes nothing.
+/// and a `store prune` run that removes nothing.
 /// Why:
 /// Such a process may have opened the version after its own start,
 /// so the files it might be reading have to stay:
@@ -696,7 +696,7 @@ fn a_hidden_process_that_started_after_the_version_keeps_it() {
 /// A version directory whose birth cannot be read,
 /// a process this run cannot describe that started long before it,
 /// three finished copies of the tool,
-/// and a `prune --toolchain` run that removes nothing.
+/// and a `store prune` run that removes nothing.
 /// Why:
 /// The comparison needs both times,
 /// and a version nobody can place in time is not one an older process is proved not to hold:
@@ -981,7 +981,7 @@ fn a_fixture_whose_store_is_reached_through_a_link() -> (Rig, PathBuf) {
 /// What:
 /// A real child standing inside the oldest copy of a store this account reaches through a symbolic link,
 /// three finished copies of the tool,
-/// and a `prune --toolchain` run.
+/// and a `store prune` run.
 /// The copy the child stands in is still there and the pass does not name it.
 /// Why:
 /// The kernel reports the physical path of a process's working folder and the pass compares it with the

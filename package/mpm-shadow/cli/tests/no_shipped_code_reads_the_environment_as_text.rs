@@ -90,9 +90,9 @@ const FORBIDDEN: &[(&str, &str)] = &[
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const FILES_THE_RULE_NEEDS = ['src/shim.rs', 'src/toolchain/scope.rs']
+/// const FILES_THE_RULE_NEEDS = ['src/main.rs', 'src/toolchain/scope.rs']
 /// ```
-const FILES_THE_RULE_NEEDS: &[&str] = &["src/shim.rs", "src/toolchain/scope.rs"];
+const FILES_THE_RULE_NEEDS: &[&str] = &["src/main.rs", "src/toolchain/scope.rs"];
 
 /// What:
 /// `const THE_READER_THIS_RULE_WANTS: &str = "env::split_paths(";` is the standard library's reading of a path list,

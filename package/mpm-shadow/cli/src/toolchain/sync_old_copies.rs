@@ -50,7 +50,7 @@ pub fn retire_after_install(
 pub fn old_copy_lines_text(report: &SyncReport) -> String {
     let mut text: String = String::new();
     for line in &report.old_copies {
-        text.push_str(&format!("toolchain install: {line}\n"));
+        text.push_str(&format!("chromapm install: {line}\n"));
     }
     return text;
 }

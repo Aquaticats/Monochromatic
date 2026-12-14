@@ -418,12 +418,12 @@ pub fn format_status(observations: &[Observation]) -> String {
     }
     if drifted == 0 {
         text.push_str(&format!(
-            "toolchain list: {} in sync with toolchain.lock.json\n",
+            "chromapm list: {} in sync with toolchain.lock.json\n",
             counted_tools(observations.len())
         ));
     } else {
         text.push_str(&format!(
-            "toolchain list: {drifted} of {} drifted from toolchain.lock.json\n",
+            "chromapm list: {drifted} of {} drifted from toolchain.lock.json\n",
             counted_tools(observations.len())
         ));
     }

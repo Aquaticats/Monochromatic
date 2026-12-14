@@ -212,7 +212,7 @@ pub(super) fn the_line_about_a_store_this_run_cannot_resolve(
     why: &str,
 ) -> String {
     return format!(
-        "mpm-shadow: kept every version under {}: this run could not resolve that folder's path ({why}), so \
+        "chromapm: kept every version under {}: this run could not resolve that folder's path ({why}), so \
          it cannot tell which versions a running process is using, and every version it would judge stays; a \
          later pass judges them again",
         shown_in_a_sentence(toolchain_root)

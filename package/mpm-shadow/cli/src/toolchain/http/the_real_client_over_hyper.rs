@@ -129,7 +129,7 @@ impl HttpGet for HyperClient {
     fn for_parallel_lookups(&self) -> Option<&(dyn HttpGet + Sync)> {
         if let Err(error) = self.resolver.ensure_worker() {
             crate::notices::say(&format!(
-                "toolchain update: {error}. Trying the lookups on the calling thread."
+                "chromapm update: {error}. Trying the lookups on the calling thread."
             ));
             return None;
         }

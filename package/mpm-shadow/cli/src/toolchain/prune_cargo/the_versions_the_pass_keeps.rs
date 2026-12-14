@@ -8,7 +8,7 @@
 //! The owner's answer of 2026-11-15 is "Only keep the newest 2 of any tool",
 //! and asked whether a pinned version goes too,
 //! "Newest two plus pinned",
-//! at `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+//! at `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
 //! lines 25 to 29.
 //! The answer is the rule of every tool,
 //! which is what the owner's answer of 2026-12-04 reads it as:
@@ -71,7 +71,7 @@ use crate::version::compare_versions;
 /// two.
 /// Why:
 /// The owner's answer is "Only keep the newest 2 of any tool"
-/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+/// (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
 /// lines 25 to 29).
 /// The figure is a name here so the rule and the documents beside it cannot drift apart,
 /// and so a control can state what it expects without a bare number.

@@ -384,7 +384,7 @@ fn reconcile(
                 }
             },
             Held::Foreign(why) => notices.warnings.push(format!(
-                "left {} alone: the lock no longer declares a postinstall link there, but {why}, so mpm-shadow did not make what is there now; \
+                "left {} alone: the lock no longer declares a postinstall link there, but {why}, so chromapm did not make what is there now; \
                  remove it yourself if it is stale",
                 shown_in_a_sentence(path)
             )),

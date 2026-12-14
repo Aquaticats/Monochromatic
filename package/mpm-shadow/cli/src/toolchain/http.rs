@@ -17,7 +17,7 @@
 //! Why:
 //! Registry lookups go to `registry.npmjs.org` and `pypi.org` directly over HTTPS,
 //! never through `curl` or
-//!           `mpm outdated`.
+//!           `chromapm outdated`.
 //! The trait keeps the rest of the crate synchronous and lets tests use a local fake.
 //! Every
 //!           failure names the URL,

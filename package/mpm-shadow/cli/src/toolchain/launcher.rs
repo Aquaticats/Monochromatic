@@ -1,6 +1,6 @@
 //! What:
 //! The launcher a tree's exposed link goes through for a repository-published tool:
-//! a per-tree hard link (or copy) of the `mpm-shadow` binary named after the tool,
+//! a per-tree hard link (or copy) of the `chromapm` binary named after the tool,
 //! plus a `<name>.launch` record beside it.
 //! Started under that path it reads the record and the tree's lock,
 //! prints a warning on standard error when the tool that will run is newer than the lock pins,
@@ -66,7 +66,7 @@ use super::launcher_current_link::{
 use super::scope::ScopeKind;
 
 /// The launcher file:
-/// the hard link or copy of the newest installed `mpm-shadow`,
+/// the hard link or copy of the newest installed `chromapm`,
 /// and its record.
 mod making_the_launcher;
 /// Running a launcher:

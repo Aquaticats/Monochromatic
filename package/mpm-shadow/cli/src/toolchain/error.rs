@@ -234,7 +234,7 @@ impl fmt::Display for ToolchainError {
 /// ```ts
 /// function theLinesAReaderReads(error: ToolchainError): string[] {
 ///   const parts = [...error.lines];
-///   if (parts.length > 0) parts[0] = `mpm-shadow: ${parts[0]}`;
+///   if (parts.length > 0) parts[0] = `chromapm: ${parts[0]}`;
 ///   return parts;
 /// }
 /// ```
@@ -262,9 +262,9 @@ pub fn the_lines_a_reader_reads(error: &ToolchainError) -> Vec<String> {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // *first = `mpm-shadow: ${*first}`;
+    // *first = `chromapm: ${*first}`;
     // ```
-    *first = format!("mpm-shadow: {first}");
+    *first = format!("chromapm: {first}");
     return parts;
 }
 

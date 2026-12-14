@@ -7,7 +7,7 @@
 //! The owner chose on 2026-12-04 that a path unit starts the cleanup pass when an install leaves a marker file in
 //! the store
 //! (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-//! the section "The owner's answer on what starts `mpm-shadow`'s cleanup pass",
+//! the section "The owner's answer on what starts `chromapm`'s cleanup pass",
 //! lines 8308 to 8329:
 //! "`install` writes the marker file when it ends,
 //! and starts nothing.

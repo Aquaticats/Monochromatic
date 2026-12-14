@@ -301,8 +301,7 @@ pub fn compare(
     match &parsed.recorded_digest {
         None => {
             result.digest_problem = Some(
-                "toolchain.lock.json has no digest, so it was not written by mpm-shadow"
-                    .to_string(),
+                "toolchain.lock.json has no digest, so it was not written by chromapm".to_string(),
             );
         }
         Some(recorded) => {

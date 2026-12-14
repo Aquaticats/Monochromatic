@@ -45,7 +45,7 @@
 //! and when the version directory was born.
 //! A version born after the process started may go,
 //! which is the gap the owner accepted
-//! (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+//! (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
 //! lines 18 to 20:
 //! "Age rule,
 //! gap accepted"),

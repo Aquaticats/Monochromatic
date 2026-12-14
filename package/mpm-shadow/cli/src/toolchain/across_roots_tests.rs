@@ -392,7 +392,7 @@ fn the_older_lock_sentence_names_the_upgrade_command_of_the_scope_it_is_for() {
     );
     assert!(
         repository.contains("in this tree")
-            && repository.contains(&format!("`mpm update {GIT_TOOL}` or merge main")),
+            && repository.contains(&format!("`chromapm update {GIT_TOOL}` or merge main")),
         "{repository}"
     );
     assert!(!repository.contains("update -g"), "{repository}");
@@ -409,7 +409,7 @@ fn the_older_lock_sentence_names_the_upgrade_command_of_the_scope_it_is_for() {
     );
     assert!(
         global.contains("in this machine's global lock")
-            && global.contains(&format!("`mpm-shadow update -g {GIT_TOOL}`")),
+            && global.contains(&format!("`chromapm update -g {GIT_TOOL}`")),
         "{global}"
     );
     assert!(!global.contains("merge main"), "{global}");
@@ -446,7 +446,7 @@ fn a_repository_scope_pinning_an_older_version_installs_nothing_runs_the_newer_g
             .iter()
             .any(|warning| return warning.contains("locked at 0.4.4")
                 && warning.contains("0.4.5 runs")
-                && warning.contains(&format!("`mpm update {GIT_TOOL}`"))),
+                && warning.contains(&format!("`chromapm update {GIT_TOOL}`"))),
         "{report:?}"
     );
     // The tree's exposed link and its postinstall link go through its launcher, whose record names the winner.
@@ -519,7 +519,7 @@ fn the_global_scope_does_the_same_with_the_global_upgrade_command_and_its_postin
     assert!(
         listed
             .text
-            .contains(&format!("`mpm-shadow update -g {GIT_TOOL}`")),
+            .contains(&format!("`chromapm update -g {GIT_TOOL}`")),
         "{}",
         listed.text
     );
@@ -1300,7 +1300,7 @@ fn a_release_archive_tools_older_copy_in_the_other_root_goes_with_its_downloads_
     point_current_at_newest_archive(&global_root, ARCHIVE_ID, ARCHIVE_BIN).expect("point current");
     let downloads = global_root.join("downloads").join(ARCHIVE_ID).join("0.2.1");
     fs::create_dir_all(&downloads).expect("make the downloads");
-    fs::write(downloads.join("mpm-shadow-0.2.1.tar.gz"), "bytes").expect("write a download");
+    fs::write(downloads.join("chromapm-0.2.1.tar.gz"), "bytes").expect("write a download");
     let older_file = global_root
         .join(ARCHIVE_ID)
         .join("0.2.1")
@@ -1356,7 +1356,7 @@ fn a_release_archive_tools_older_copy_in_the_other_root_goes_with_its_downloads_
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(olderLockMessageFor('global', "odd id;'x", '0.4.4', '0.4.5')).toContain("`mpm-shadow update -g 'odd id;'\\''x'`");
+/// expect(olderLockMessageFor('global', "odd id;'x", '0.4.4', '0.4.5')).toContain("`chromapm update -g 'odd id;'\\''x'`");
 /// ```
 #[test]
 fn the_hint_names_the_tool_as_one_shell_word_and_names_no_mise_task() {
@@ -1384,11 +1384,11 @@ fn the_hint_names_the_tool_as_one_shell_word_and_names_no_mise_task() {
             Path::new("/work/toolchain.lock.json"),
         );
         assert!(
-            repository.contains(&format!("`mpm update {quoted}` or merge main")),
+            repository.contains(&format!("`chromapm update {quoted}` or merge main")),
             "{repository}"
         );
         assert!(
-            global.contains(&format!("`mpm-shadow update -g {quoted}`")),
+            global.contains(&format!("`chromapm update -g {quoted}`")),
             "{global}"
         );
         assert!(
@@ -1404,7 +1404,7 @@ fn the_hint_names_the_tool_as_one_shell_word_and_names_no_mise_task() {
         Path::new("/work/toolchain.lock.json"),
     );
     assert!(
-        plain.contains(&format!("`mpm-shadow update -g {GIT_TOOL}`")),
+        plain.contains(&format!("`chromapm update -g {GIT_TOOL}`")),
         "{plain}"
     );
 }

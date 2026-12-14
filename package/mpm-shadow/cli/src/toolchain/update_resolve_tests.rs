@@ -1067,7 +1067,7 @@ fn chosen(
 /// with the owner's veto open
 /// (`doc/handover/questions-for-the-owner.md`,
 /// section "Four choices from the read-only rounds of 2026-12-07 on open tasks",
-/// "`mpm-shadow`'s toolchain plan refuses a `musl` platform when no asset names `musl`")
+/// "`chromapm`'s toolchain plan refuses a `musl` platform when no asset names `musl`")
 /// refuses the platform rather than guess from a name,
 /// so the key is left out,
 /// and what `install` answers for it is the refusal that names the platform and the two steps
@@ -1477,7 +1477,7 @@ fn an_unpinned_lookup_whose_newest_release_lists_no_asset_answers_with_the_newes
     );
     let warning: &str = &warnings[0];
     assert!(
-        warning.starts_with("mpm-shadow: warning:"),
+        warning.starts_with("chromapm: warning:"),
         "the line says it is a warning and not a failure: {warning}"
     );
     assert!(
@@ -2103,7 +2103,7 @@ const THE_LOOKUP_WHOSE_WARNING_IS_READ: &str =
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const said = spawnSync(process.execPath, [testBinary, '--exact', THE_LOOKUP_WHOSE_WARNING_IS_READ, '--ignored', '--nocapture']).stderr.toString();
-/// expect(said).toContain('mpm-shadow: warning: github.com/o/r v2.9.0 lists no release asset at all');
+/// expect(said).toContain('chromapm: warning: github.com/o/r v2.9.0 lists no release asset at all');
 /// ```
 #[test]
 fn the_warning_naming_the_skipped_release_reaches_standard_error() {
@@ -2136,7 +2136,7 @@ fn the_warning_naming_the_skipped_release_reaches_standard_error() {
     );
     let said: String = String::from_utf8_lossy(&output.stderr).to_string();
     assert!(
-        said.contains("mpm-shadow: warning: github.com/o/r v2.9.0 lists no release asset at all"),
+        said.contains("chromapm: warning: github.com/o/r v2.9.0 lists no release asset at all"),
         "the line names the release it walked past: {said}"
     );
     assert!(

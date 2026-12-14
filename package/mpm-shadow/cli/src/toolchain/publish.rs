@@ -7,12 +7,12 @@
 //! read them again and publish only
 //!           if neither changed.
 //! Why:
-//! `update` can run for minutes on the network while a person edits the plan or another mpm-shadow rewrites
+//! `update` can run for minutes on the network while a person edits the plan or another chromapm rewrites
 //!           the lock.
 //! Writing over either would lose work,
 //! so a changed revision refuses the publish and names the
 //!           file;
-//! the OS lock makes the re-read and the write one step as far as other mpm-shadow runs can tell.
+//! the OS lock makes the re-read and the write one step as far as other chromapm runs can tell.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -156,7 +156,7 @@ fn open_guard_file(path: &Path) -> Result<File, ToolchainError> {
 }
 
 /// Takes the scope's exclusive lock,
-/// waiting until another mpm-shadow run releases it.
+/// waiting until another chromapm run releases it.
 pub fn acquire_guard(scope: &Scope) -> Result<Guard, ToolchainError> {
     let file: File = open_guard_file(&scope.guard_file)?;
     if let Err(error) = file.lock() {
@@ -207,7 +207,7 @@ fn moved_files(
 /// Writes `text` to `target` through the toolchain's one atomic write.
 /// Why:
 /// A reader (a `jq` in CI,
-/// another mpm-shadow) sees the old file or the new one,
+/// another chromapm) sees the old file or the new one,
 /// never half of it.
 ///
 /// In TS you'd write (pseudocode):
@@ -345,7 +345,7 @@ fn write_atomically_keeping_mode(
 /// Why:
 /// Only this command writes the plan,
 /// and only to append an entry;
-/// another mpm-shadow adding a tool at the same moment read the file before this run did,
+/// another chromapm adding a tool at the same moment read the file before this run did,
 /// so writing over it would drop that entry.
 /// The scope lock makes the re-read and the write one step as far as other runs can tell,
 /// and the file keeps the permissions it had,

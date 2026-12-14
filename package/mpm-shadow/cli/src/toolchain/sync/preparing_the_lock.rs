@@ -77,7 +77,7 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// and only those,
 /// and writes only their rows.
 /// Why:
-/// This is `mpm-shadow update <those ids>` done by `install`:
+/// This is `chromapm update <those ids>` done by `install`:
 /// no other row moves,
 /// even when the registries have moved on.
 /// A lookup that fails stops the sync before anything is installed,
@@ -129,10 +129,10 @@ fn resolve_before_installing(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const parts: string[] = ['mpm-shadow install could not resolve the plan entries the lock lacks, so it wrote nothing and installed nothing:'];
+        // const parts: string[] = ['chromapm install could not resolve the plan entries the lock lacks, so it wrote nothing and installed nothing:'];
         // ```
         let mut parts: Vec<String> = vec![String::from(
-            "mpm-shadow install could not resolve the plan entries the lock lacks, so it wrote nothing and installed nothing:",
+            "chromapm install could not resolve the plan entries the lock lacks, so it wrote nothing and installed nothing:",
         )];
         for outcome in &report.outcomes {
             if let OutcomeKind::Failed {

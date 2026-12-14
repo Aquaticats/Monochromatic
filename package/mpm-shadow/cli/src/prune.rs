@@ -11,7 +11,7 @@
 //! The kept version is the installed one when an install record names the crate (that is the version just
 //! provisioned):
 //! the newest of cargo's `<cargo home>/.crates.toml` and the version-keyed records under
-//! `<toolchain root>/cargo/<crate>/` that `mpm-shadow install` writes;
+//! `<toolchain root>/cargo/<crate>/` that `chromapm install` writes;
 //! otherwise the newest cached version (a library crate such as `monochromatic-jsonc-edit`).
 //!
 //! In TS you'd write (pseudocode):
@@ -206,10 +206,10 @@ pub fn prune_stale_own_crates(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // say(`mpm-shadow: could not delete ${path.display()}: ${reason}`);
+        // say(`chromapm: could not delete ${path.display()}: ${reason}`);
         // ```
         crate::notices::say(&format!(
-            "mpm-shadow: could not delete {}: {reason}",
+            "chromapm: could not delete {}: {reason}",
             shown_in_a_sentence(path)
         ));
     }

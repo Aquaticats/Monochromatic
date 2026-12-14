@@ -1,4 +1,4 @@
-//! Unit tests of the line `prune --toolchain` says about a copy it keeps for want of a completion marker:
+//! Unit tests of the line `store prune` says about a copy it keeps for want of a completion marker:
 //! a copy no known lock names is named,
 //! one a lock names at its version is not,
 //! one that carries the marker is not named because it is judged as before,
@@ -371,7 +371,7 @@ fn the_line_says_the_copy_is_kept_carries_no_completion_marker_and_is_removed_by
     let copy: PathBuf = PathBuf::from("/a/toolchain root/android-sdk/23.0");
     assert_eq!(
         the_kept_copy_line(&copy),
-        "mpm-shadow: kept /a/toolchain root/android-sdk/23.0: it carries no completion marker, so nothing \
+        "chromapm: kept /a/toolchain root/android-sdk/23.0: it carries no completion marker, so nothing \
          shows an install of it finished, and no lock this run reads names it at that version; delete the \
          directory by hand if no lock of yours wants it",
         "the line says it is kept, why, and whose hand removes the folder"

@@ -1,8 +1,8 @@
 //! What:
-//! `mpm-shadow verify-archive <tool> <file> [--platform <id>]`:
+//! `chromapm store status <tool> <file> [--platform <id>]`:
 //! the file is hashed and compared with the SHA-256 the lock records for that tool and platform.
 //! Why:
-//! A fresh machine needs one prebuilt `mpm-shadow` archive whose SHA-256 is in the lock,
+//! A fresh machine needs one prebuilt `chromapm` archive whose SHA-256 is in the lock,
 //! and this verb is the check that runs before that archive is run.
 //! The platform defaults to the host's,
 //! so the common case names only the tool and the file.
@@ -28,7 +28,7 @@ use super::what_every_verb_prints::{
 };
 
 /// What:
-/// Runs `verify-archive` with the arguments `matches` in `scope` and returns the exit code.
+/// Runs `store status` with the arguments `matches` in `scope` and returns the exit code.
 /// Why:
 /// A missing `--platform` is answered with the host's,
 /// which is the platform whose archive a fresh machine downloads.

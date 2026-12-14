@@ -7,19 +7,19 @@
 //! this test runs those steps as printed and holds that the old copy is gone.
 //! Why:
 //! The sentence names commands only:
-//! `` `mpm-shadow update -g <tool id>@<the copy's version>` ``,
+//! `` `chromapm update -g <tool id>@<the copy's version>` ``,
 //! which writes that request into the machine's plan and moves the row,
-//! `` `mpm-shadow install -g` ``,
-//! and the checkout's `` `mpm-shadow install` ``,
+//! `` `chromapm install -g` ``,
+//! and the checkout's `` `chromapm install` ``,
 //! which is the only run that reaches the old copies.
 //! Before the round of 2026-12-01 that gave `update` a version,
 //! the sentence named an edit of the machine's plan a person made by hand,
-//! because `` `mpm-shadow update -g <tool id>` `` moves nothing while the plan pins the managed version
+//! because `` `chromapm update -g <tool id>` `` moves nothing while the plan pins the managed version
 //! (the lock keeps a pinned entry and answers `toolchain.lock.json is already current`).
 //! Measured on 2026-12-01 by the round this file belongs to,
 //! over a home laid out the way this fixture lays one out:
 //! the old sentence's command exited 0 with `pinned cargo:monochromatic-git-policy-cli`
-//! and the line `toolchain update: toolchain.lock.json is already current`,
+//! and the line `chromapm update: toolchain.lock.json is already current`,
 //! and the copy and its link were where they were.
 //! The commands come from the printed text and not from this file,
 //! so nothing here edits the plan by hand:
@@ -108,10 +108,10 @@ fn the_machine_wide_sentence_steps_remove_the_old_copy() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(sentence).toContain(`mpm-shadow update -g ${TOOL_ID}@${NEWER}`);
+    // expect(sentence).toContain(`chromapm update -g ${TOOL_ID}@${NEWER}`);
     // ```
     assert!(
-        sentence.contains(&format!("mpm-shadow update -g {TOOL_ID}@{NEWER}")),
+        sentence.contains(&format!("chromapm update -g {TOOL_ID}@{NEWER}")),
         "the sentence's update names the version the copy is: {sentence}"
     );
 

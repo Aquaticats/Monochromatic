@@ -1,7 +1,7 @@
 //! What:
-//! Unit tests of the farm link that makes the running `mpm-shadow` reachable under its own name.
+//! Unit tests of the farm link that makes the running `chromapm` reachable under its own name.
 //! Why:
-//! Every sentence `mpm-shadow` prints names `mpm-shadow` as the program to run,
+//! Every sentence `chromapm` prints names `chromapm` as the program to run,
 //! and a shell outside a checkout reaches only the scope's exposure farm,
 //! so the farm must hold that name or the printed command cannot run as printed.
 
@@ -32,22 +32,22 @@ use super::launcher::{
     record_path,
 };
 
-/// The id the sample plan gives `mpm-shadow`.
+/// The id the sample plan gives `chromapm`.
 const SHADOW_TOOL_ID: &str = "cargo:monochromatic-mpm-shadow";
 
-/// The crate the sample plan locks for `mpm-shadow`.
+/// The crate the sample plan locks for `chromapm`.
 const SHADOW_CRATE: &str = "monochromatic-mpm-shadow";
 
 /// The version the fixture has installed,
 /// which no lock in the fixture pins.
 const INSTALLED: &str = "0.2.0";
 
-/// The name every sentence `mpm-shadow` prints gives the program,
+/// The name every sentence `chromapm` prints gives the program,
 /// and the name the farm must carry.
-const SHADOW_PROGRAM: &str = "mpm-shadow";
+const SHADOW_PROGRAM: &str = "chromapm";
 
 /// What:
-/// Puts a finished `cargo-binstall` install of `mpm-shadow` at `INSTALLED` in the rig's own toolchain root,
+/// Puts a finished `cargo-binstall` install of `chromapm` at `INSTALLED` in the rig's own toolchain root,
 /// and hands back the program inside it,
 /// the path a run of that install has as its own.
 /// Why:
@@ -109,7 +109,7 @@ fn the_farm_links_the_running_shadow_under_its_own_name() {
     assert_eq!(
         fs::canonicalize(&link).expect("the link resolves"),
         fs::canonicalize(&program).expect("the installed program exists"),
-        "a shell that types `mpm-shadow` runs the installed program"
+        "a shell that types `chromapm` runs the installed program"
     );
 }
 

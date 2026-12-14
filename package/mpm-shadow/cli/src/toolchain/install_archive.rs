@@ -10,7 +10,7 @@
 //! zig,
 //! the JDK and `bin` itself come this way;
 //! the hash check is what makes the bootstrap
-//!           of a prebuilt `mpm-shadow` archive safe to run.
+//!           of a prebuilt `chromapm` archive safe to run.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -1,4 +1,4 @@
-//! Unit tests of the tool folders `prune --toolchain` names before it deletes,
+//! Unit tests of the tool folders `store prune` names before it deletes,
 //! and of the line it says about each:
 //! a folder no known lock names is named,
 //! a folder one names is not,
@@ -598,8 +598,8 @@ fn the_line_names_the_folder_and_the_lock_flag() {
     assert_eq!(
         the_line(&folder),
         format!(
-            "mpm-shadow: no lock this run reads names the tool folder {}, so a copy in it that only another \
-             repository's lock names can be deleted; `--lock <the lock of that repository>` keeps it",
+            "chromapm: no lock this run reads names the tool folder {}, so a copy in it that only another \
+             repository's lock names can be deleted; `--lockfile <the lock of that repository>` keeps it",
             folder.display()
         ),
         "the line names the folder, what that state costs and the flag that answers it"

@@ -6,7 +6,7 @@
 //! each asked directly over HTTPS for a package's newest version or for the release of a wanted one.
 //! Why:
 //! The decision record fixes npm and PyPI lookups to go to their registries directly,
-//! never through `mpm outdated` (probe 3:
+//! never through `chromapm outdated` (probe 3:
 //! mpm drops failed managers with exit 0).
 //! The package name is checked before it is put in a URL,
 //! so a plan entry cannot redirect the lookup.

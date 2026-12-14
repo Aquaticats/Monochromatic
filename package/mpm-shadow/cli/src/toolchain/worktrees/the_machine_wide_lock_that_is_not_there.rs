@@ -3,11 +3,11 @@
 //! and the line a person reads when the run may not rest on it.
 //! Why:
 //! `install`,
-//! `prune --managers` and `prune --toolchain` in a checkout remove what only the machine-wide lock still names,
+//! `prune` and `store prune` in a checkout remove what only the machine-wide lock still names,
 //! so reading that lock's absence as "it names nothing" removes something a lock asks for
 //! (F1 of the second-pass read of `0.2.7-alpha.29`).
 //! The lock file's own absence is the same answer three states give:
-//! nobody ever ran `mpm-shadow install --global`,
+//! nobody ever ran `chromapm install --global`,
 //! a person removed the lock,
 //! and the folder above it is a mount point whose file system is not mounted.
 //! A worktree's lock needs none of this:
@@ -405,19 +405,19 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
     // What: the first clause of the way out of that keep, which depends on the same question.
     // Why: a file system that is mounted at that folder needs no mounting, so the plan and the command that writes the
     //  lock there again are the way out a person in that state has, and the record's own line is the other.
-    //  The plan comes first because `mpm-shadow install --global` reads it before it writes anything: a folder whose
+    //  The plan comes first because `chromapm install --global` reads it before it writes anything: a folder whose
     //  lock is hidden by a mount above it holds no plan either (measured on 2026-12-01 in the empty-folder state,
     //  where the same command answered exit 2, `the toolchain plan … does not exist`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const theWayOut = mountedAbove
-    //   ? `write the machine-wide plan at ${join(folder, PLAN_FILE_NAME)} and run `mpm-shadow install --global` to write the machine-wide lock there again`
+    //   ? `write the machine-wide plan at ${join(folder, PLAN_FILE_NAME)} and run `chromapm install --global` to write the machine-wide lock there again`
     //   : 'mount the file system that holds it and run the command again';
     // ```
     let the_way_out: String = if mounted_above_the_locks_own_folder {
         format!(
-            "write the machine-wide plan at {} and run `mpm-shadow install --global` to write the machine-wide lock \
+            "write the machine-wide plan at {} and run `chromapm install --global` to write the machine-wide lock \
              there again",
             shown_in_a_sentence(&folder.join(PLAN_FILE_NAME))
         )
@@ -509,12 +509,12 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
                 shown_in_a_sentence(&folder)
             ),
             // What: what a person does first, then the command that works once they have done it.
-            // Why: an empty folder holds no machine-wide plan either, and `mpm-shadow install --global` refuses a
+            // Why: an empty folder holds no machine-wide plan either, and `chromapm install --global` refuses a
             //  folder without one before it writes anything (measured on 2026-12-01: exit 2, `the toolchain plan …
             //  does not exist`), so the plan comes before the command that needs it.
             remedy: format!(
                 "mount the file system that holds it and run the command again, or write the machine-wide plan at {} \
-                 and run `mpm-shadow install --global` to write the machine-wide lock there, or remove that empty \
+                 and run `chromapm install --global` to write the machine-wide lock there, or remove that empty \
                  folder if nothing will be mounted there",
                 shown_in_a_sentence(&folder.join(PLAN_FILE_NAME))
             ),

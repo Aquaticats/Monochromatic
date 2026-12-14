@@ -1,6 +1,6 @@
 //! What:
 //! The check that no shipped source file of this crate names the variable a control hands a run its table by,
-//! which is `MPM_SHADOW_TEST_PROCESS_TABLE`,
+//! which is `CHROMAPM_TEST_PROCESS_TABLE`,
 //! and none reads the environment for it,
 //! outside an item carrying the crate's `test-seams` feature.
 //! Why:
@@ -93,7 +93,7 @@ use std::path::{
 const SHIPPED_FOLDER: &str = "src";
 
 /// What:
-/// `const THE_VARIABLES_NAME: &str = "MPM_SHADOW_TEST_PROCESS_TABLE";` is the name a control's run reads its process
+/// `const THE_VARIABLES_NAME: &str = "CHROMAPM_TEST_PROCESS_TABLE";` is the name a control's run reads its process
 /// table from.
 /// Why:
 /// A line of code that holds this text names the channel a release must not read,
@@ -101,9 +101,9 @@ const SHIPPED_FOLDER: &str = "src";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_VARIABLES_NAME = 'MPM_SHADOW_TEST_PROCESS_TABLE'
+/// const THE_VARIABLES_NAME = 'CHROMAPM_TEST_PROCESS_TABLE'
 /// ```
-const THE_VARIABLES_NAME: &str = "MPM_SHADOW_TEST_PROCESS_TABLE";
+const THE_VARIABLES_NAME: &str = "CHROMAPM_TEST_PROCESS_TABLE";
 
 /// What:
 /// `const THE_CONSTANT_THIS_CRATE_READS: &str = "A_TABLE_A_CONTROL_NAMES";` is the crate's own name for that variable.

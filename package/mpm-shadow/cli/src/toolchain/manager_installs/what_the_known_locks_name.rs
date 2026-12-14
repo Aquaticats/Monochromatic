@@ -26,7 +26,7 @@
 //! so two locks that spell one toolchain two ways agree about which toolchain it is
 //! (the second-pass read of `0.2.7-alpha.27`,
 //! L4).
-//! A `--lock` file the caller named is the one refusal that stays:
+//! A `--lockfile` file the caller named is the one refusal that stays:
 //! a person typed that path,
 //! and a file that is not there is a mistake only they can repair.
 //! A caller imports from `manager_installs` and never from this file.
@@ -254,7 +254,7 @@ fn the_rustup_key(
 /// The two lists differ in what an absent lock means.
 /// A lock git reported may be gone by the time it is read,
 /// so a missing one names none;
-/// a lock a caller named with `--lock` may not be missing,
+/// a lock a caller named with `--lockfile` may not be missing,
 /// because reading it as naming nothing would let a removal take what it protects.
 /// A lock that exists and cannot be read is not refused:
 /// it comes back in `unreadable`,
@@ -319,11 +319,11 @@ pub fn named_installs(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // Err(error) if (namedByTheCaller) => throw new Error(`the --lock file ${file} cannot be read: ${error}; no manager install was removed`);
+            // Err(error) if (namedByTheCaller) => throw new Error(`the --lockfile file ${file} cannot be read: ${error}; no manager install was removed`);
             // ```
             Err(error) if named_by_the_caller => {
                 return Err(ToolchainError::failure(format!(
-                    "the --lock file {} cannot be read: {error}; no manager install was removed",
+                    "the --lockfile file {} cannot be read: {error}; no manager install was removed",
                     shown_in_a_sentence(file)
                 )));
             }
@@ -473,7 +473,7 @@ pub fn the_remedy_for_a_lock_that_cannot_be_read(error: &std::io::Error) -> Stri
 /// (`fatal: not a git repository`,
 /// exit 128):
 /// that one is put back from the copy its owner keeps.
-/// `mpm-shadow update` is no remedy either,
+/// `chromapm update` is no remedy either,
 /// because it reads the lock before writing it and refuses on the same text,
 /// and no verb of this tool rewrites a lock it cannot read
 /// (the second-pass read of `0.2.7-alpha.26`,

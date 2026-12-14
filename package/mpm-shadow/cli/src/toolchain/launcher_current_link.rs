@@ -245,7 +245,7 @@ pub struct MissingProgram<'facts> {
 /// `install` rebuilds the exposure directory and every launcher record from the lock,
 /// so it is the one command that fixes a tree whose launcher cannot find its program;
 /// the machine-global scope has no checkout to run it in,
-/// and it names `mpm-shadow` rather than `mpm`,
+/// and it names `chromapm` rather than `mpm`,
 /// because only a worktree's `PATH` makes `mpm` this tool,
 /// and the machine-wide `mpm` is the real mpm,
 /// which refuses `-g`.
@@ -288,7 +288,7 @@ pub fn missing_program_advice(facts: MissingProgram<'_>) -> String {
 /// Why:
 /// `install` rebuilds the exposure directory and every launcher record from the lock,
 /// so it is the remedy for a missing program and for a program whose interpreter is missing as well;
-/// the machine-global scope has no checkout to run it in and names `mpm-shadow` instead of `mpm`,
+/// the machine-global scope has no checkout to run it in and names `chromapm` instead of `mpm`,
 /// because only a worktree's `PATH` makes `mpm` this tool,
 /// and both spellings come from the one builder so neither carries a scope word the other's shell refuses
 /// (M-2 of the second-pass read of `0.2.7-alpha.31`).

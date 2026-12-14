@@ -2,7 +2,7 @@
 //! The controls of the flat downloads:
 //! the files an install keeps directly inside `<toolchain root>/downloads`
 //! instead of under the per-version folder `<toolchain root>/downloads/<tool>/<version>/`,
-//! and what `prune --toolchain` does with each of them.
+//! and what `store prune` does with each of them.
 //! A finished flat file goes and is named in the run's own report;
 //! a file an install is still writing (its name ends `.download`) stays;
 //! a file a running process holds open stays;
@@ -16,7 +16,7 @@
 //! so the folder holds bytes nothing reads a second time
 //! and nothing ever removed them.
 //! The owner answered "Delete flat downloads (Recommended)"
-//! (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+//! (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
 //! lines 49 and 50),
 //! and set no size bound and no age floor for it:
 //! what goes is decided by fact alone,
@@ -103,7 +103,7 @@ use super::super::fakes::Rig;
 /// Imports the cleanup these controls hold to its promise.
 /// Why:
 /// The command itself is what a control drives,
-/// so a control that passes says what `prune --toolchain` does and not what a helper inside it would do.
+/// so a control that passes says what `store prune` does and not what a helper inside it would do.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -373,7 +373,7 @@ impl Drop for AProgramHoldingAFileOpen {
 /// What:
 /// A finished flat download of the Android route's archive,
 /// a lock that names no version of any tool,
-/// and a `prune --toolchain` run.
+/// and a `store prune` run.
 /// The run answers with that one path,
 /// which is how the command's own report names each file it removes,
 /// and the file is gone.
@@ -471,7 +471,7 @@ fn a_finished_flat_download_an_earlier_release_left_goes() {
 /// What:
 /// The half-written download of an install that is still running,
 /// whose name is the one `download_verified` writes before it renames,
-/// and a `prune --toolchain` run.
+/// and a `store prune` run.
 /// The run removes nothing and the file stays.
 /// Why:
 /// An install writes its download under `<file>.download` and renames it into place only once the SHA-256 matched,
@@ -557,7 +557,7 @@ fn a_flat_download_an_install_is_still_writing_stays() {
 
 /// What:
 /// A finished flat download and a real child holding it open,
-/// and a `prune --toolchain` run.
+/// and a `store prune` run.
 /// The run removes nothing and the file stays,
 /// and the child is still running while the pass judges it.
 /// Why:
@@ -642,7 +642,7 @@ fn a_flat_download_a_running_child_holds_open_stays() {
 /// What:
 /// A version's own folder of downloads under the per-version layout,
 /// `<toolchain root>/downloads/<tool>/<version>`,
-/// and a `prune --toolchain` run.
+/// and a `store prune` run.
 /// The run removes nothing,
 /// the folder is still there,
 /// and the archive inside it is still there.
@@ -724,7 +724,7 @@ fn a_directory_inside_downloads_is_never_touched_by_this_removal() {
 
 /// What:
 /// Two finished flat downloads of different shapes,
-/// and a `prune --toolchain` run given a dry run.
+/// and a `store prune` run given a dry run.
 /// The run answers with both paths and touches neither,
 /// so a person sees every file the removal would take before it takes one.
 /// Why:

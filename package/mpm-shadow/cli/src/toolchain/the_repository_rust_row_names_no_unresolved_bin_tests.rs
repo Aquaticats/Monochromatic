@@ -660,7 +660,7 @@ fn a_bin_no_route_provides_is_still_named() {
         .last()
         .expect("the report prints at least one line");
     assert!(
-        last.starts_with("toolchain install: unresolved bins: ") && last.contains("cargo-miri"),
+        last.starts_with("chromapm install: unresolved bins: ") && last.contains("cargo-miri"),
         "{last}"
     );
 }

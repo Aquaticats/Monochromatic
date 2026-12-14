@@ -9,9 +9,9 @@
 //! a tool of any other repository is never judged by it),
 //! whatever its route:
 //! "No older repo-maintained tools should ever exist when newer is present."
-//! `mpm-shadow` itself is such a tool (its plan entry is a release archive of this repository,
+//! `chromapm` itself is such a tool (its plan entry is a release archive of this repository,
 //! so that the lock records
-//! the SHA-256 a fresh machine checks before it runs the first `mpm-shadow`),
+//! the SHA-256 a fresh machine checks before it runs the first `chromapm`),
 //! and it gets the same treatment as a `monochromatic-` crate on the `cargo-binstall` route:
 //! the newest version only,
 //! a `current` link,
@@ -296,7 +296,7 @@ pub fn point_current_at_newest_archive(
 /// Archives an earlier release downloaded under the flat names sit directly inside `<toolchain root>/downloads`,
 /// and they are neither this function's to remove nor a person's to remove by hand:
 /// nothing reads one a second time,
-/// and `prune --toolchain` deletes each one that no process holds and that carries no install's temporary name
+/// and `store prune` deletes each one that no process holds and that carries no install's temporary name
 /// (`prune_cargo/the_flat_downloads_a_finished_install_left.rs`).
 ///
 /// In TS you'd write (pseudocode):

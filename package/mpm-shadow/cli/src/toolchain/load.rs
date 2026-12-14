@@ -167,14 +167,14 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
 /// Why:
 /// `install`,
 /// `list`,
-/// `prune --managers` and `prune --toolchain` read their own lock before they decide anything,
+/// `prune` and `store prune` read their own lock before they decide anything,
 /// so a scope with no lock is refused rather than read as a lock that names nothing;
-/// `prune --toolchain` deletes version directories and has to refuse the same state with the same words,
+/// `store prune` deletes version directories and has to refuse the same state with the same words,
 /// because a scope whose lock is missing says nothing about the versions it wants
 /// (F5 of the second-pass read of `0.2.7-alpha.29`).
 /// The sentence is built once here so every one of them says it the same way,
 /// and a machine-wide run's sentence carries `-g`:
-/// `mpm-shadow update` run outside a checkout exits 2 with
+/// `chromapm update` run outside a checkout exits 2 with
 /// `no toolchain.plan.jsonc in <dir> or any parent directory`,
 /// as issue 6402 measured on 2026-11-11.
 ///
@@ -204,7 +204,7 @@ pub fn the_missing_lock_refusal(
 /// Why:
 /// Installing from a lock that does not describe the plan would install the wrong tools,
 /// so the command
-///           refuses and names `mpm-shadow install --lockfile-only --offline` or `mpm-shadow update`,
+///           refuses and names `chromapm install --lockfile-only --offline` or `chromapm update`,
 /// in the scope of the run that refused.
 ///
 /// In TS you'd write (pseudocode):

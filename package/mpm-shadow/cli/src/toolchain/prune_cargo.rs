@@ -1,6 +1,6 @@
 //! What:
 //! The cleanup step for the installs that keep one version per directory:
-//! `mpm-shadow prune --toolchain` removes every version of a crate under `<toolchain root>/cargo` that is neither one
+//! `chromapm store prune` removes every version of a crate under `<toolchain root>/cargo` that is neither one
 //! of the crate's two newest finished versions nor a version a known lock pins,
 //! and for a crate this repository publishes keeps only the newest installed version;
 //! the same holds for a release archive of this repository that a lock names (`published_archive.rs`),
@@ -14,10 +14,10 @@
 //! so nothing removes a version when the last lock naming it moves on.
 //! The known locks are this scope's own lock,
 //! the lock of every worktree `git worktree list` reports for the repository,
-//! and any file given with `--lock`;
+//! and any file given with `--lockfile`;
 //! the command refuses to delete anything when a listed worktree's lock cannot be read,
 //! because an unreadable lock might name a version that is about to be deleted,
-//! and a file given with `--lock` names versions or refuses the command:
+//! and a file given with `--lockfile` names versions or refuses the command:
 //! it may not be absent,
 //! since a file that said what to keep cannot be read as keeping nothing.
 //! A crate directory the scan cannot read refuses the command too:
@@ -96,7 +96,7 @@ mod the_names_kept_for_want_of_an_order;
 /// held as its exact text.
 #[cfg(test)]
 mod the_names_kept_for_want_of_an_order_tests;
-/// The `prune --toolchain` command itself.
+/// The `store prune` command itself.
 mod the_prune_command;
 /// The deletion of the versions no lock names.
 mod the_prune_itself;

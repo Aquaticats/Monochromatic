@@ -5,9 +5,9 @@
 //! and a shell in the fixture must find that program.
 //! Why:
 //! Measured on 2026-11-11 in a home laid out like this machine's:
-//! the machine-global plan declares no `mpm-shadow` entry,
-//! so every sentence naming `mpm-shadow` failed with
-//! `/bin/sh: line 1: mpm-shadow: command not found`,
+//! the machine-global plan declares no `chromapm` entry,
+//! so every sentence naming `chromapm` failed with
+//! `/bin/sh: line 1: chromapm: command not found`,
 //! exit status 127,
 //! and nothing but a worktree's `PATH` ever makes `mpm` the shadow.
 //! A sentence may print other backticked words before its command,
@@ -45,10 +45,6 @@ use crate::{
     TOOL_ID,
     text,
 };
-
-/// The name the repository plan's postinstall link gives `mpm-shadow` in a worktree,
-/// the program the tree's sentences name.
-const SHIM_PROGRAM: &str = "mpm";
 
 /// The program a printed command starts with,
 /// the word a shell would look up on `PATH`.
@@ -145,16 +141,16 @@ fn every_printed_remedy_names_a_program_its_own_install_puts_on_path() {
         }),
     ];
     for sentence in &repo_sentences {
-        let command: String = command_naming(sentence, SHIM_PROGRAM);
+        let command: String = command_naming(sentence, SHADOW_PROGRAM);
         assert_eq!(
             command_program(&command),
-            SHIM_PROGRAM,
+            SHADOW_PROGRAM,
             "the sentence starts its command with the program it needs: {sentence}"
         );
-        let found = machine.shell(&format!("command -v {SHIM_PROGRAM}"), Place::Repo);
+        let found = machine.shell(&format!("command -v {SHADOW_PROGRAM}"), Place::Repo);
         assert!(
             found.status.success(),
-            "the worktree's install puts `{SHIM_PROGRAM}` on that worktree's PATH: {sentence}"
+            "the worktree's install puts `{SHADOW_PROGRAM}` on that worktree's PATH: {sentence}"
         );
     }
 }

@@ -35,7 +35,7 @@ use super::super::published_archive::is_published_archive;
 /// or an `archive` tool of the request `github:Aquaticats/Monochromatic` (in any letter case)
 /// whose `options.tagPrefix` starts with it
 /// (a release archive of this repository,
-/// such as `mpm-shadow` itself).
+/// such as `chromapm` itself).
 /// Why:
 /// This repository names every crate it publishes that way (`OWN_CRATE_PREFIX`,
 /// the same rule that limits the registry prune to its own crates) and tags every release with the same start,

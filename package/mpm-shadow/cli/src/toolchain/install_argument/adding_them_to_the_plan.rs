@@ -3,10 +3,10 @@
 //! under the scope's OS lock,
 //! and the report of what each argument named.
 //! Why:
-//! This is the write `mpm i -g <tool>` does before the install:
+//! This is the write `chromapm i -g <tool>` does before the install:
 //! the plan is read once,
 //! the entries are appended as text with everything else kept,
-//! and the file is published only if no other mpm-shadow wrote it meanwhile.
+//! and the file is published only if no other chromapm wrote it meanwhile.
 //! A request that cannot be described,
 //! or a run that may not write,
 //! refuses here,
@@ -150,10 +150,10 @@ pub fn nothing_stops_the_run() -> Result<(), ToolchainError> {
 /// Adds every argument the plan does not hold yet to the plan file,
 /// and returns what each one named.
 /// Why:
-/// This is the write `mpm i -g <tool>` does before the install:
+/// This is the write `chromapm i -g <tool>` does before the install:
 /// the plan is read once,
 /// the entries are appended as text with everything else kept,
-/// and the file is published under the scope's OS lock only if no other mpm-shadow wrote it meanwhile.
+/// and the file is published under the scope's OS lock only if no other chromapm wrote it meanwhile.
 /// A request that cannot be described,
 /// or a run that may not write,
 /// refuses here,

@@ -95,12 +95,12 @@ pub(crate) const SAMPLE_PLAN: &str = r#"{
       "route": "cargo-binstall",
       "manager": "cargo",
       "packageId": "monochromatic-mpm-shadow",
-      "bins": ["mpm-shadow"],
+      "bins": ["chromapm"],
       "os": ["linux"],
       "options": {
         "postinstall": {
           "when": "always",
-          "link": { "sourceBin": "mpm-shadow", "linkName": "mpm", "linkDir": ".cache/mpm-shadow-bin" },
+          "link": { "sourceBin": "chromapm", "linkName": "mpm", "linkDir": ".cache/mpm-shadow-bin" },
         },
       },
     },

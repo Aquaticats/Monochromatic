@@ -12,7 +12,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! describe('the lock files a run of mpm-shadow has read or written', () => { it('names one lock a line', ...); });
+//! describe('the lock files a run of chromapm has read or written', () => { it('names one lock a line', ...); });
 //! ```
 
 /// Imports the readings under test,
@@ -46,7 +46,7 @@ fn a_path_with_a_space_is_read_back_as_the_path_it_names() {
     let file: PathBuf = the_file_in(directory.path());
     fs::write(
         &file,
-        "# the lock files a run of mpm-shadow has read or written, one to a line; delete a line when no lock will be at \
+        "# the lock files a run of chromapm has read or written, one to a line; delete a line when no lock will be at \
          that path again\n\
          lock /home/a folder/toolchain.lock.json\n\
          something else\n",
@@ -168,7 +168,7 @@ fn every_sentence_about_the_record_names_the_locks_a_run_read_or_wrote() {
         "the reader's answer names what the record holds: {why}"
     );
     let lock: PathBuf = PathBuf::from("/a/folder/toolchain.lock.json");
-    let unreadable: String = record(&folder, &lock, "mpm-shadow prune --toolchain")
+    let unreadable: String = record(&folder, &lock, "chromapm store prune")
         .expect("a record this run cannot read is a sentence");
     assert!(
         unreadable.contains(named) && unreadable.contains("could not be read"),
@@ -181,7 +181,7 @@ fn every_sentence_about_the_record_names_the_locks_a_run_read_or_wrote() {
         unreadable.contains(&format!(
             "make {} readable as this tool's record",
             file.display()
-        )) && unreadable.contains("then run `mpm-shadow prune --toolchain` again"),
+        )) && unreadable.contains("then run `chromapm store prune` again"),
         "the sentence names the record to mend and then the step to run: {unreadable}"
     );
     // What: a folder this account may read and not write, with no record in it yet.
@@ -191,7 +191,7 @@ fn every_sentence_about_the_record_names_the_locks_a_run_read_or_wrote() {
     fs::create_dir_all(&locked).expect("make the folder no run may write into");
     fs::set_permissions(&locked, fs::Permissions::from_mode(0o500))
         .expect("take its write bit away");
-    let unmakeable: String = record(&locked.join("state"), &lock, "mpm-shadow prune --toolchain")
+    let unmakeable: String = record(&locked.join("state"), &lock, "chromapm store prune")
         .expect("a record this run cannot make is a sentence");
     fs::set_permissions(&locked, fs::Permissions::from_mode(0o700))
         .expect("give the folder its write bit back");
@@ -201,7 +201,7 @@ fn every_sentence_about_the_record_names_the_locks_a_run_read_or_wrote() {
     );
     assert!(
         unmakeable.contains(&locked.join("state").display().to_string())
-            && unmakeable.contains("then run `mpm-shadow prune --toolchain` again"),
+            && unmakeable.contains("then run `chromapm store prune` again"),
         "the sentence names the folder to put right and then the step to run: {unmakeable}"
     );
     // What: a state folder this account may read and not write, holding a record that names another lock, with a lock
@@ -211,14 +211,14 @@ fn every_sentence_about_the_record_names_the_locks_a_run_read_or_wrote() {
     let unwritable: PathBuf = directory.path().join("read-only");
     fs::create_dir_all(&unwritable).expect("make the state folder");
     assert_eq!(
-        record(&unwritable, &lock, "mpm-shadow prune --toolchain"),
+        record(&unwritable, &lock, "chromapm store prune"),
         None,
         "the record is written while the account may write the folder"
     );
     fs::set_permissions(&unwritable, fs::Permissions::from_mode(0o500))
         .expect("take its write bit away");
     let another: PathBuf = PathBuf::from("/a/folder/other.lock.json");
-    let unwritten: String = record(&unwritable, &another, "mpm-shadow prune --toolchain")
+    let unwritten: String = record(&unwritable, &another, "chromapm store prune")
         .expect("a record this run cannot write is a sentence");
     fs::set_permissions(&unwritable, fs::Permissions::from_mode(0o700))
         .expect("give the folder its write bit back");
@@ -227,7 +227,22 @@ fn every_sentence_about_the_record_names_the_locks_a_run_read_or_wrote() {
         "the sentence names the record it could not write: {unwritten}"
     );
     assert!(
-        unwritten.contains("then run `mpm-shadow prune --toolchain` again"),
+        unwritten.contains("then run `chromapm store prune` again"),
         "the sentence ends with the step to run: {unwritten}"
     );
+}
+
+/// A mixed account keeps one list of protected locks even as checkouts upgrade at different times.
+#[test]
+fn a_shared_record_is_still_readable_by_an_older_checkout() {
+    let directory = scratch();
+    let shared = directory.path().join("mpm-shadow");
+    let before = Path::new("/old/toolchain.lock.json");
+    let after = Path::new("/new/chromapm.lock.json");
+    assert!(record(&shared, before, "chromapm install").is_none());
+    assert!(record(&shared, after, "chromapm install").is_none());
+    let text = fs::read_to_string(the_file_in(&shared)).expect("the shared record");
+    assert_eq!(text.lines().next(), Some(super::SHARED_HEADER));
+    assert!(text.contains("lock /old/toolchain.lock.json"));
+    assert!(text.contains("lock /new/chromapm.lock.json"));
 }

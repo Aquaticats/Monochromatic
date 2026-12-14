@@ -77,7 +77,7 @@ use super::the_request_and_what_a_program_answers::{
 /// deadline === undefined ?
 /// 'no deadline ends that wait' :
 /// `this command ends that wait ${seconds(request.deadline)} s after it started it`;
-/// return `mpm-shadow: still waiting for \`${request.
+/// return `chromapm: still waiting for \`${request.
 /// line()}\` to answer, ${seconds} s after this command started it; ${tail}`;
 /// }
 /// ```
@@ -105,7 +105,7 @@ fn the_wait_notice(
         None => "no deadline ends that wait".to_string(),
     };
     return format!(
-        "mpm-shadow: still waiting for `{}` to answer, {:.1} s after this command started it; {tail}",
+        "chromapm: still waiting for `{}` to answer, {:.1} s after this command started it; {tail}",
         request.line(),
         waited.as_secs_f64()
     );

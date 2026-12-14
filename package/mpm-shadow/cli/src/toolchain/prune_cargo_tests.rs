@@ -69,7 +69,7 @@ fn an_unfinished_version(
 /// Why:
 /// The rule keeps a tool's two newest finished versions and every pinned one,
 /// the owner's answer of 2026-11-15 read as a limit
-/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+/// (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
 /// lines 25 to 29),
 /// and it keeps a crate this repository publishes on what is not older than its newest finished copy,
 /// so a fixture holding one or two versions keeps them all for a crate this repository does not publish,
@@ -436,8 +436,8 @@ fn a_checkout_whose_own_lock_is_not_there_refuses_the_prune_instead_of_deleting_
     // using scan = readTheTableAs(aScanThatHoldsNothing());
     // ```
     let _scan = read_the_table_as(a_scan_that_holds_nothing());
-    // F5 of the second-pass read of 0.2.7-alpha.29: `install`, `list` and `prune --managers` refuse a checkout whose
-    // lock is missing, and `prune --toolchain` deleted the versions only that lock names, in silence.
+    // F5 of the second-pass read of 0.2.7-alpha.29: `install`, `list` and `prune` refuse a checkout whose
+    // lock is missing, and `store prune` deleted the versions only that lock names, in silence.
     // What: a version folder no readable lock names, and a checkout whose own lock file is not there.
     // Why: the absence of the checkout's lock is not a failed read, but it is the same silence a person has to see, and
     //  the words are the ones the other three verbs print.
@@ -458,7 +458,7 @@ fn a_checkout_whose_own_lock_is_not_there_refuses_the_prune_instead_of_deleting_
             .contains(&rig.scope.lock_file.display().to_string())
             && error
                 .text()
-                .contains("does not exist; run `mpm-shadow update`"),
+                .contains("does not exist; run `chromapm update`"),
         "the refusal is the one the other verbs print for the same state: {error}"
     );
     assert!(
@@ -489,7 +489,7 @@ fn a_lock_that_is_not_a_lock_refuses_with_a_remedy_for_its_own_text() {
     // ```
     let _scan = read_the_table_as(a_scan_that_holds_nothing());
     // F4 of the second-pass read of 0.2.7-alpha.29: a lock cut short mid-write, or a folder where the lock belongs,
-    // refused with a sentence that named no remedy and no outcome for `prune --toolchain`.
+    // refused with a sentence that named no remedy and no outcome for `store prune`.
     // What: a lock file holding a prefix of one, and then a folder standing where a lock file belongs.
     // Why: the first is a write that died, and the second is a state a person moves aside; a refusal that named neither
     //  left its reader with nothing to do.
@@ -1979,7 +1979,7 @@ fn a_cargo_binstall_row_without_a_version_refuses_the_prune_and_deletes_nothing(
     );
 }
 
-/// An explicit `--lock` whose file is gone by the time the command reads it refuses the prune:
+/// An explicit `--lockfile` whose file is gone by the time the command reads it refuses the prune:
 /// a check that runs before the read can be outrun by a concurrent rename,
 /// and then the lock would protect nothing while the prune deletes the version it names.
 #[test]
@@ -2068,7 +2068,7 @@ fn the_read_stage_refuses_a_missing_explicit_lock_and_skips_a_missing_discovered
     );
 }
 
-/// An explicit `--lock` path that never existed refuses the prune too:
+/// An explicit `--lockfile` path that never existed refuses the prune too:
 /// a deletion command must not read a mistyped path as protecting nothing.
 #[test]
 fn an_explicit_lock_file_that_does_not_exist_refuses_the_prune_and_deletes_nothing() {
@@ -2119,7 +2119,7 @@ fn an_explicit_lock_file_that_does_not_exist_refuses_the_prune_and_deletes_nothi
 #[path = "prune_cargo_tests/a_lock_row_this_build_cannot_read_tests.rs"]
 mod a_lock_row_this_build_cannot_read_tests;
 
-/// The unit tests of the sentence about who removes a copy a `prune --toolchain` moved aside,
+/// The unit tests of the sentence about who removes a copy a `store prune` moved aside,
 /// held against each answer the judge of a hidden name's owner can give.
 #[path = "prune_cargo_tests/the_words_about_a_copy_moved_aside_tests.rs"]
 mod the_words_about_a_copy_moved_aside_tests;

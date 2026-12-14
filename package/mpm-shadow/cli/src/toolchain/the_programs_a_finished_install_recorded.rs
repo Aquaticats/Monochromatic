@@ -22,7 +22,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the-programs-a-finished-install-recorded.ts
-//! export const PROGRAMS_RECORD = '.mpm-shadow-programs';
+//! export const PROGRAMS_RECORD = '.chromapm-programs';
 //! export function writeTheProgramsTheInstallPlaced(directory: string, programs: string[]): void;
 //! export function theProgramsItRecorded(directory: string): string[] | undefined;
 //! export function aRecordedProgramIsMissing(directory: string): string | undefined;
@@ -45,7 +45,7 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// The file whose lines are the declared programs the copy in that directory was found to hold at install time;
 /// one program per line,
 /// written before the completion marker.
-pub const PROGRAMS_RECORD: &str = ".mpm-shadow-programs";
+pub const PROGRAMS_RECORD: &str = ".chromapm-programs";
 
 /// What:
 /// Writes the programs `programs` into `directory`'s record,

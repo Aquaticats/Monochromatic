@@ -4,11 +4,11 @@
 //! Why:
 //! A remedy is the whole sentence a person is given,
 //! and a global run's remedy that named a verb with no `-g` was a second refusal when it was pasted:
-//! `mpm-shadow install --global --lockfile-only --offline` with no global lock printed
-//! `run \`mpm-shadow update\` to resolve the plan's tools and write it`,
+//! `chromapm install --global --lockfile-only --offline` with no global lock printed
+//! `run \`chromapm update\` to resolve the plan's tools and write it`,
 //! and that command, run as printed in a shell outside any checkout, exited 2 with
 //! `no toolchain.plan.jsonc in <dir> or any parent directory;
-//! run mpm-shadow inside the repository,
+//! run chromapm inside the repository,
 //! set MONOCHROMATIC_WORKTREE_ROOT,
 //! or use --global`
 //! (issue 6402,
@@ -27,17 +27,7 @@ use super::scope::ScopeKind;
 
 /// The name a sentence calls the program,
 /// which is the name both scopes' installs put on `PATH`.
-pub const PROGRAM_NAME: &str = "mpm-shadow";
-
-/// What:
-/// The name a checkout's own install puts on that checkout's `PATH` and a machine-wide install never does.
-/// Why:
-/// A worktree's plan links `mpm-shadow` a second time under this name,
-/// so this tool's shadow of `mpm` is the command a person types in a checkout,
-/// and a sentence printed there names it rather than the program a machine-wide run would need;
-/// the two names are different because only the checkout's link makes `mpm` this tool
-/// (`tests/printed_remedy/every_sentence_names_a_program_the_install_puts_on_path.rs`).
-pub const TREE_PROGRAM_NAME: &str = "mpm";
+pub const PROGRAM_NAME: &str = "chromapm";
 
 /// What:
 /// The command a printed remedy names:
@@ -47,8 +37,8 @@ pub const TREE_PROGRAM_NAME: &str = "mpm";
 /// and the arguments.
 /// Why:
 /// The scope word belongs after the verb
-/// (`mpm-shadow update -g cargo:fastmod`,
-/// `mpm-shadow install -g --lockfile-only --offline`)
+/// (`chromapm update -g cargo:fastmod`,
+/// `chromapm install -g --lockfile-only --offline`)
 /// and never in the sentence around it,
 /// so a person pastes one command and it does what the run that printed it was doing.
 /// A checkout's sentence is written with no scope word at all,
@@ -59,7 +49,7 @@ pub const TREE_PROGRAM_NAME: &str = "mpm";
 /// ```ts
 /// function theCommand(scope: 'repo' | 'global', verb: string, args: string): string {
 ///   const scopeWord = scope === 'global' ? ' -g' : '';
-///   return `mpm-shadow ${verb}${scopeWord}${args === '' ? '' : ' ' + args}`;
+///   return `chromapm ${verb}${scopeWord}${args === '' ? '' : ' ' + args}`;
 /// }
 /// ```
 pub fn the_command(
@@ -82,12 +72,12 @@ pub fn the_command(
         ScopeKind::Global => " -g",
     };
     // What: a verb with no arguments ends the command, so the sentence is
-    //  `mpm-shadow update` or `mpm-shadow update -g` with no trailing space to swallow in a Markdown sentence.
+    //  `chromapm update` or `chromapm update -g` with no trailing space to swallow in a Markdown sentence.
     // Why: a trailing space inside backticks is invisible in prose and a person who copies it copies the space.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (args === '') return `mpm-shadow ${verb}${scopeWord}`;
+    // if (args === '') return `chromapm ${verb}${scopeWord}`;
     // ```
     if arguments.is_empty() {
         return format!("{PROGRAM_NAME} {verb}{scope_word}");
@@ -97,51 +87,18 @@ pub fn the_command(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `mpm-shadow ${verb}${scopeWord} ${args}`;
+    // return `chromapm ${verb}${scopeWord} ${args}`;
     // ```
     return format!("{PROGRAM_NAME} {verb}{scope_word} {arguments}");
 }
 
-/// What:
-/// The command a checkout's sentence names:
-/// the name that checkout's install links,
-/// the verb and the arguments,
-/// with no scope word,
-/// because `-g` is what a repository run never passes.
-/// Why:
-/// A checkout's install links this tool's shadow of `mpm` in its own directory,
-/// and that is the program the person's shell finds first there;
-/// a machine-wide install puts no such name on `PATH`,
-/// so the two scopes cannot share one spelling and a helper keeps the difference in one place.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theCommandInACheckout(verb: string, args: string): string {
-///   return `mpm ${verb}${args === '' ? '' : ' ' + args}`;
-/// }
-/// ```
+/// The same executable repairs both a checkout and a machine-wide installation.
+/// A checkout never takes the global switch.
 pub fn the_command_in_a_checkout(
     verb: &str,
     arguments: &str,
 ) -> String {
-    // What: a verb with no arguments ends the command, so no trailing space is copied with it.
-    // Why: the sentence around this command is prose, and an invisible trailing space inside backticks is copied.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (args === '') return `mpm ${verb}`;
-    // ```
-    if arguments.is_empty() {
-        return format!("{TREE_PROGRAM_NAME} {verb}");
-    }
-    // What: the command with its arguments after the verb.
-    // Why: every checkout sentence this crate prints has the same order, so one builder keeps it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `mpm ${verb} ${args}`;
-    // ```
-    return format!("{TREE_PROGRAM_NAME} {verb} {arguments}");
+    return the_command(ScopeKind::Repo, verb, arguments);
 }
 
 /// What:

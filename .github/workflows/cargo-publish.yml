@@ -1468,7 +1468,7 @@ jobs:
       if: ${{ matrix.needs_musl }}
       shell: bash
       env:
-        BIN_PATH: package/mpm-shadow/cli/target/${{ matrix.target }}/release/mpm-shadow
+        BIN_PATH: package/mpm-shadow/cli/target/${{ matrix.target }}/release/chromapm
       run: |
         set -euo pipefail
         report=$(mktemp -d)
@@ -1490,7 +1490,7 @@ jobs:
     # Each runner is native for its target, so the binary can run here. A build that
     # links but cannot start, or that reports another version than Cargo.toml, fails
     # before anything is packaged. Output format: `<bin name> <version>` (clap); the
-    # binary is `mpm-shadow`, the crate is `monochromatic-mpm-shadow`.
+    # binary is `chromapm`, the crate is `monochromatic-mpm-shadow`.
     - name: Smoke-run the binary
       shell: bash
       env:
@@ -1498,7 +1498,7 @@ jobs:
         TARGET: ${{ matrix.target }}
       run: |
         set -euo pipefail
-        bin='mpm-shadow'
+        bin='chromapm'
         got=$("package/mpm-shadow/cli/target/${TARGET}/release/${bin}" --version)
         want="${bin} ${VERSION}"
         printf 'got:  %s\nwant: %s\n' "$got" "$want"
@@ -1516,7 +1516,7 @@ jobs:
       run: |
         set -euo pipefail
         crate='monochromatic-mpm-shadow'
-        bin='mpm-shadow'
+        bin='chromapm'
         stage_dir="${crate}-${VERSION}-${TARGET}"
         mkdir -p "dist/${stage_dir}/LICENSES"
         cp "package/mpm-shadow/cli/target/${TARGET}/release/${bin}" "dist/${stage_dir}/"
@@ -1540,7 +1540,7 @@ jobs:
       run: |
         set -euo pipefail
         crate='monochromatic-mpm-shadow'
-        bin='mpm-shadow'
+        bin='chromapm'
         stage_dir="${crate}-${VERSION}-${TARGET}"
         check_dir=$(mktemp -d)
         tar xzf "$ARCHIVE_PATH" -C "$check_dir"

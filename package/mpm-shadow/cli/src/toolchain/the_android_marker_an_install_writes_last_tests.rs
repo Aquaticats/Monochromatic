@@ -4,7 +4,7 @@
 //! a copy whose package step ended carries it,
 //! and a copy whose install was ended before it carries none.
 //! Why:
-//! `prune --toolchain` deletes an Android version directory only when it carries this marker
+//! `store prune` deletes an Android version directory only when it carries this marker
 //! (`the_version_directories_under_the_toolchain_root_tests`),
 //! so a marker written before the last write would make that prune take a half-written copy for a finished one.
 //! The controls here end the install at each of the two points that matter:
@@ -140,7 +140,7 @@ fn rig_with_the_archive(body: &[u8]) -> Rig {
 /// The effect below runs when the package step is received,
 /// which is the last thing the route writes before the marker:
 /// a marker already on disk there would be one a process killed during the step would leave behind,
-/// and `prune --toolchain` would take that half copy for a finished one.
+/// and `store prune` would take that half copy for a finished one.
 #[test]
 fn a_finished_android_install_writes_the_marker_after_its_package_step() {
     let rig: Rig = rig_with_the_archive(b"the bytes the command-line tools' archive holds");
@@ -197,7 +197,7 @@ fn a_finished_android_install_writes_the_marker_after_its_package_step() {
 /// An install whose package step fails leaves the copy unmarked.
 /// Why:
 /// This is the state a process killed at any instruction of the step leaves,
-/// and it is the state `prune --toolchain` keeps:
+/// and it is the state `store prune` keeps:
 /// the marker is the only record the route leaves that the step ended,
 /// so an unmarked copy is one no run may call finished.
 #[test]

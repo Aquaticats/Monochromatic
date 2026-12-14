@@ -4,7 +4,7 @@
 //! both for a `musl` platform a lock records and for a platform a lock never records.
 //! Why:
 //! The sentence this control holds printed two ways forward and neither of them could work:
-//! `run \`mpm-shadow update\` on a machine that resolves it,
+//! `run \`chromapm update\` on a machine that resolves it,
 //! or add the platform to the plan`
 //! (M1 of the second-pass read of `0.2.7-alpha.40` and `0.2.7-alpha.41`).
 //! Which rows a release gets is read from that release's asset names and from the platform id,
@@ -30,7 +30,7 @@
 //! expect(sentence.lines).toContain('the toolchain lock has no artifact for github:example/tool on linux-x64-musl.');
 //! expect(sentence.text).not.toContain('on a machine that resolves it');
 //! expect(sentence.text).not.toContain('add the platform to the plan');
-//! expect(sentence.text.match(/mpm-shadow update /g)).toHaveLength(1);
+//! expect(sentence.text.match(/chromapm update /g)).toHaveLength(1);
 //! ```
 
 use std::fs;
@@ -213,14 +213,14 @@ fn assert_the_shared_parts(
     // In TS you'd write (pseudocode):
     // ```ts
     // expect(sentence).toContain("set its `request` and its `route` together");
-    // expect(sentence).toContain(`then run \`mpm-shadow install\``);
+    // expect(sentence).toContain(`then run \`chromapm install\``);
     // ```
     assert!(
         sentence.contains("set its `request` and its `route` together"),
         "the refusal names the two fields one edit sets: {sentence}"
     );
     assert!(
-        sentence.contains("then run `mpm-shadow install`"),
+        sentence.contains("then run `chromapm install`"),
         "the refusal prints the install the edit is followed by: {sentence}"
     );
     // What: what does not end the refusal, and the reason the placement of a program elsewhere cannot.
@@ -347,13 +347,13 @@ fn a_musl_platform_with_no_row_is_told_the_state_and_a_step_that_works() {
         repo.contains(&shown_in_a_sentence(&repo_scope.plan_file)),
         "the version step names the plan file it edits: {repo}"
     );
-    let named_update: String = format!("mpm-shadow {UPDATE_VERB} {TOOL_ID}");
+    let named_update: String = format!("chromapm {UPDATE_VERB} {TOOL_ID}");
     assert!(
         repo.contains(&named_update),
         "the refusal prints the named update of this run's own scope: {repo}"
     );
     assert_eq!(
-        repo.matches(&format!("mpm-shadow {UPDATE_VERB}")).count(),
+        repo.matches(&format!("chromapm {UPDATE_VERB}")).count(),
         2,
         "the refusal names the update twice: once with no plan edit and once after the version is written: {repo}"
     );
@@ -367,15 +367,15 @@ fn a_musl_platform_with_no_row_is_told_the_state_and_a_step_that_works() {
         .expect_err("the release names no musl build, so the lock holds no musl row"),
     );
     assert!(
-        global.contains(&format!("mpm-shadow {UPDATE_VERB} {GLOBAL_WORD} {TOOL_ID}")),
+        global.contains(&format!("chromapm {UPDATE_VERB} {GLOBAL_WORD} {TOOL_ID}")),
         "the machine-wide refusal prints the scope word after the verb: {global}"
     );
     assert!(
-        global.contains(&format!("mpm-shadow {UPDATE_VERB} {GLOBAL_WORD} {TOOL_ID}")),
+        global.contains(&format!("chromapm {UPDATE_VERB} {GLOBAL_WORD} {TOOL_ID}")),
         "the machine-wide refusal prints the scope word after the verb: {global}"
     );
     assert!(
-        global.contains(&format!("`mpm-shadow install {GLOBAL_WORD}`")),
+        global.contains(&format!("`chromapm install {GLOBAL_WORD}`")),
         "the machine-wide refusal prints the install of its own scope: {global}"
     );
     assert!(
@@ -402,7 +402,7 @@ fn a_platform_the_lock_never_records_is_told_no_version_gives_it_a_row() {
         "the refusal offers no version for a platform no release can give a row: {repo}"
     );
     assert!(
-        !repo.contains(&format!("mpm-shadow {UPDATE_VERB}")),
+        !repo.contains(&format!("chromapm {UPDATE_VERB}")),
         "the refusal prints no update where no update can settle the state: {repo}"
     );
     // What: the chooser's dropped names, which are a rule about a release and not about this state.
@@ -428,14 +428,14 @@ fn a_platform_the_lock_never_records_is_told_no_version_gives_it_a_row() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const line of global.split('\n')) if (line.includes(' -g')) expect(line).toContain('mpm-shadow install -g <request>');
+    // for (const line of global.split('\n')) if (line.includes(' -g')) expect(line).toContain('chromapm install -g <request>');
     // ```
     for line in global.lines() {
         if !line.contains(&format!(" {GLOBAL_WORD}")) {
             continue;
         }
         assert!(
-            line.contains(&format!("`mpm-shadow install {GLOBAL_WORD}")),
+            line.contains(&format!("`chromapm install {GLOBAL_WORD}")),
             "every scoped command a platform no lock records is told is an install of the run's own scope: {line}"
         );
     }
@@ -470,8 +470,8 @@ fn a_platform_the_lock_never_records_is_told_no_version_gives_it_a_row() {
 /// machine.writeAGlobalLockWith(rowWithAPlatformThisMachineIsNot());
 /// const run = machine.installGlobal();
 /// expect(run.status.code).toBe(1);
-/// expect(run.stdout).toContain('toolchain install: github:example/tool failed:');
-/// expect(run.stdout).toContain(`mpm-shadow update -g github:example/tool`);
+/// expect(run.stdout).toContain('chromapm install: github:example/tool failed:');
+/// expect(run.stdout).toContain(`chromapm update -g github:example/tool`);
 /// ```
 #[test]
 fn the_built_program_prints_the_refusal_and_its_step_from_a_real_install() {
@@ -519,14 +519,14 @@ fn the_built_program_prints_the_refusal_and_its_step_from_a_real_install() {
         "an install whose tool has no row for this machine fails:\n{printed}\n{complained}"
     );
     let refusal: String = format!(
-        "toolchain install: {TOOL_ID} failed: the toolchain lock has no artifact for {TOOL_ID} on {host}."
+        "chromapm install: {TOOL_ID} failed: the toolchain lock has no artifact for {TOOL_ID} on {host}."
     );
     assert!(
         printed.contains(&refusal),
         "the report of the run names the tool, the platform and the state: {printed}\n{complained}"
     );
     assert!(
-        printed.contains(&format!("mpm-shadow {UPDATE_VERB} {GLOBAL_WORD} {TOOL_ID}")),
+        printed.contains(&format!("chromapm {UPDATE_VERB} {GLOBAL_WORD} {TOOL_ID}")),
         "the report prints the machine-wide update of this row: {printed}"
     );
     assert!(

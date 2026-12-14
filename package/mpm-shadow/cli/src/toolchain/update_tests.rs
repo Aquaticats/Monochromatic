@@ -343,9 +343,7 @@ fn update_refuses_a_hand_edited_lock() {
     assert_eq!(error.kind, ErrorKind::Drift);
     assert!(error.text().contains("edited by hand"), "{error}");
     assert!(
-        error
-            .text()
-            .contains("delete it and run `mpm-shadow update`"),
+        error.text().contains("delete it and run `chromapm update`"),
         "{error}"
     );
 }

@@ -67,10 +67,10 @@ use mpm_shadow::toolchain::scope::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const A_TABLE_A_CONTROL_NAMES = 'MPM_SHADOW_TEST_PROCESS_TABLE';
+/// const A_TABLE_A_CONTROL_NAMES = 'CHROMAPM_TEST_PROCESS_TABLE';
 /// const A_TABLE_THAT_NAMES_NO_PROCESS = 'a-table-that-names-no-process';
 /// ```
-const A_TABLE_A_CONTROL_NAMES: &str = "MPM_SHADOW_TEST_PROCESS_TABLE";
+const A_TABLE_A_CONTROL_NAMES: &str = "CHROMAPM_TEST_PROCESS_TABLE";
 
 /// The name of the folder inside the fixture that stands for this account's process table.
 const A_TABLE_THAT_NAMES_NO_PROCESS: &str = "a-table-that-names-no-process";
@@ -208,7 +208,7 @@ impl Fixture {
     /// The toolchain root a repository scope installs into,
     /// which is `$XDG_DATA_HOME/monochromatic-dev/toolchain`.
     /// Why:
-    /// `prune --toolchain` reads the versions under it,
+    /// `store prune` reads the versions under it,
     /// so an arm that plants a version no lock names plants it here.
     fn toolchain(&self) -> PathBuf {
         return self
@@ -222,7 +222,7 @@ impl Fixture {
     /// What:
     /// Makes the work tree a git repository.
     /// Why:
-    /// `prune --toolchain` asks git for the repository's worktrees before it deletes anything,
+    /// `store prune` asks git for the repository's worktrees before it deletes anything,
     /// because another checkout's lock may name a version this one does not.
     fn git_init(&self) {
         let status = Command::new("git")
@@ -251,7 +251,7 @@ impl Fixture {
         &self,
         arguments: &[&str],
     ) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_mpm-shadow"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_chromapm"));
         command
             .args(arguments)
             .current_dir(self.work())
@@ -335,7 +335,7 @@ fn a_report_a_file_took_arrives_on_standard_output_and_the_command_ends_zero() {
         .command(&["bin"])
         .stdout(Stdio::from(file))
         .output()
-        .expect("run mpm-shadow bin");
+        .expect("run chromapm bin");
     assert_eq!(
         output.status.code(),
         Some(0),
@@ -368,7 +368,7 @@ fn a_bin_path_a_refused_standard_output_did_not_take_ends_non_zero_and_is_named(
         .command(&["bin"])
         .stdout(Stdio::from(a_stream_that_refuses_every_byte()))
         .output()
-        .expect("run mpm-shadow bin");
+        .expect("run chromapm bin");
     assert_eq!(
         output.status.code(),
         Some(THE_REPORT_WAS_LOST_EXIT_CODE),
@@ -399,7 +399,7 @@ fn a_bin_json_document_a_refused_standard_output_did_not_take_ends_non_zero() {
         .command(&["bin", "--json"])
         .stdout(Stdio::from(a_stream_that_refuses_every_byte()))
         .output()
-        .expect("run mpm-shadow bin --json");
+        .expect("run chromapm bin --json");
     assert_eq!(
         output.status.code(),
         Some(THE_REPORT_WAS_LOST_EXIT_CODE),
@@ -427,7 +427,7 @@ fn a_list_report_a_refused_standard_output_did_not_take_is_named_on_standard_err
         .command(&["list"])
         .stdout(Stdio::from(a_stream_that_refuses_every_byte()))
         .output()
-        .expect("run mpm-shadow list");
+        .expect("run chromapm list");
     let said: String = String::from_utf8_lossy(&output.stderr).to_string();
     assert!(
         said.contains("the report on standard output did not reach it whole"),
@@ -458,10 +458,10 @@ fn a_prune_that_deleted_the_stale_crates_keeps_its_own_status_when_its_report_is
         "the fixture holds a stale crate for the command to delete"
     );
     let output = fixture
-        .command(&["prune"])
+        .command(&["cache", "delete"])
         .stdout(Stdio::from(a_stream_that_refuses_every_byte()))
         .output()
-        .expect("run mpm-shadow prune");
+        .expect("run chromapm prune");
     assert_eq!(
         output.status.code(),
         Some(0),
@@ -503,7 +503,7 @@ fn an_install_whose_report_was_refused_still_reaches_its_lock_check() {
         ])
         .stdout(Stdio::from(a_stream_that_refuses_every_byte()))
         .output()
-        .expect("run mpm-shadow install");
+        .expect("run chromapm install");
     let said: String = String::from_utf8_lossy(&output.stderr).to_string();
     let written: String = fs::read_to_string(&plan).expect("read the plan the command wrote");
     assert!(
@@ -538,9 +538,9 @@ fn an_install_whose_report_was_refused_still_reaches_its_lock_check() {
 fn lines_a_prune_prints(stale_crates: usize) -> usize {
     let fixture = Fixture::new(stale_crates);
     let output = fixture
-        .command(&["prune"])
+        .command(&["cache", "delete"])
         .output()
-        .expect("run mpm-shadow prune");
+        .expect("run chromapm prune");
     assert_eq!(
         output.status.code(),
         Some(0),
@@ -561,13 +561,13 @@ fn seconds_of_prune_on_a_pipe_nobody_reads(stale_crates: usize) -> f64 {
     let (reading, writing) = a_pipe_nobody_reads();
     let started: Instant = Instant::now();
     let mut child = fixture
-        .command(&["prune"])
+        .command(&["cache", "delete"])
         .stdout(Stdio::from(writing))
         .stderr(Stdio::piped())
         .spawn()
-        .expect("start mpm-shadow prune");
+        .expect("start chromapm prune");
     let waited: Duration = {
-        let _status: std::process::ExitStatus = child.wait().expect("wait for mpm-shadow prune");
+        let _status: std::process::ExitStatus = child.wait().expect("wait for chromapm prune");
         started.elapsed()
     };
     assert!(
@@ -636,7 +636,7 @@ fn a_list_report_a_refused_standard_output_did_not_take_ends_non_zero_when_every
     let whole = fixture
         .command(&["list"])
         .output()
-        .expect("run mpm-shadow list");
+        .expect("run chromapm list");
     assert_eq!(
         whole.status.code(),
         Some(0),
@@ -647,7 +647,7 @@ fn a_list_report_a_refused_standard_output_did_not_take_ends_non_zero_when_every
         .command(&["list"])
         .stdout(Stdio::from(a_stream_that_refuses_every_byte()))
         .output()
-        .expect("run mpm-shadow list");
+        .expect("run chromapm list");
     assert_eq!(
         output.status.code(),
         Some(THE_REPORT_WAS_LOST_EXIT_CODE),
@@ -712,9 +712,9 @@ fn two_version_directories_no_lock_names(fixture: &Fixture) -> Vec<String> {
     }
     fixture.git_init();
     let output = fixture
-        .command(&["prune", "--toolchain", "--dry-run"])
+        .command(&["store", "prune", "--dry-run"])
         .output()
-        .expect("run mpm-shadow prune --toolchain --dry-run");
+        .expect("run chromapm store prune --dry-run");
     assert_eq!(
         output.status.code(),
         Some(0),
@@ -758,10 +758,10 @@ fn a_toolchain_prune_dry_run_whose_first_line_was_lost_ends_non_zero() {
     let room: usize = (first_line_bytes + last_line_bytes) / 2;
     let (mut reading, writing) = a_pipe_with_room_for(room);
     let output = fixture
-        .command(&["prune", "--toolchain", "--dry-run"])
+        .command(&["store", "prune", "--dry-run"])
         .stdout(Stdio::from(writing))
         .output()
-        .expect("run mpm-shadow prune --toolchain --dry-run");
+        .expect("run chromapm store prune --dry-run");
     assert_eq!(
         output.status.code(),
         Some(THE_REPORT_WAS_LOST_EXIT_CODE),
@@ -812,10 +812,10 @@ fn a_toolchain_prune_dry_run_ends_on_the_fate_of_every_line() {
     let whole: usize = lines.iter().map(|line| return line.len() + 1).sum();
     let (mut reading, writing) = a_pipe_with_room_for(whole);
     let output = fixture
-        .command(&["prune", "--toolchain", "--dry-run"])
+        .command(&["store", "prune", "--dry-run"])
         .stdout(Stdio::from(writing))
         .output()
-        .expect("run mpm-shadow prune --toolchain --dry-run");
+        .expect("run chromapm store prune --dry-run");
     assert_eq!(
         output.status.code(),
         Some(0),
@@ -855,10 +855,10 @@ fn a_toolchain_prune_dry_run_ends_on_the_fate_of_every_line() {
     }
     let (refused_reading, refused_writing) = a_pipe_with_room_for(0);
     let refused = fixture
-        .command(&["prune", "--toolchain", "--dry-run"])
+        .command(&["store", "prune", "--dry-run"])
         .stdout(Stdio::from(refused_writing))
         .output()
-        .expect("run mpm-shadow prune --toolchain --dry-run");
+        .expect("run chromapm store prune --dry-run");
     assert_eq!(
         refused.status.code(),
         Some(THE_REPORT_WAS_LOST_EXIT_CODE),

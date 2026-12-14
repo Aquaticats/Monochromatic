@@ -5,7 +5,7 @@
 //! Why:
 //! The owner's answer of 2026-12-04 makes a path unit watch for a marker file
 //! (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-//! the section "The owner's answer on what starts `mpm-shadow`'s cleanup pass",
+//! the section "The owner's answer on what starts `chromapm`'s cleanup pass",
 //! lines 8308 to 8329),
 //! and every control here runs the built binary in a disposable home and store of its own,
 //! so nothing reads or writes this account's `~/.config`,
@@ -38,7 +38,7 @@ use std::process::{
 
 /// Imports the plan and lock readers and writers,
 /// so a fixture signs its lock the way the program signs one,
-/// which `prune --managers` insists on.
+/// which `prune` insists on.
 use mpm_shadow::toolchain::lock::{
     parse_lock,
     render_lock,
@@ -70,10 +70,10 @@ use mpm_shadow::toolchain::scope::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const A_TABLE_A_CONTROL_NAMES = 'MPM_SHADOW_TEST_PROCESS_TABLE';
+/// const A_TABLE_A_CONTROL_NAMES = 'CHROMAPM_TEST_PROCESS_TABLE';
 /// const A_TABLE_THAT_NAMES_NO_PROCESS = 'a-table-that-names-no-process';
 /// ```
-const A_TABLE_A_CONTROL_NAMES: &str = "MPM_SHADOW_TEST_PROCESS_TABLE";
+const A_TABLE_A_CONTROL_NAMES: &str = "CHROMAPM_TEST_PROCESS_TABLE";
 
 /// The name of the folder inside the fixture that stands for this account's process table.
 const A_TABLE_THAT_NAMES_NO_PROCESS: &str = "a-table-that-names-no-process";
@@ -157,7 +157,7 @@ fn the_earlier_service_unit_text(scope: &Scope) -> String {
 /// The plan the prune arms read:
 /// one archive tool whose bin is `bin`.
 /// Why:
-/// `prune --toolchain` needs a plan and a lock it can read,
+/// `store prune` needs a plan and a lock it can read,
 /// and a row no version under the store belongs to is exactly the lock whose copies the pass may delete.
 ///
 /// In TS you'd write (pseudocode):
@@ -178,7 +178,7 @@ const PLAN: &str = r#"{
 /// the way the TypeScript tool wrote one.
 /// Why:
 /// The fixture signs it with the program's own writer,
-/// which is the state `prune --managers` reads and refuses without.
+/// which is the state `prune` reads and refuses without.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -404,14 +404,14 @@ impl Fixture {
             .work()
             .join(".cache")
             .join("toolchain-bin")
-            .join("mpm-shadow");
+            .join("chromapm");
     }
 
     /// What:
     /// Writes the machine-wide farm link,
     /// which that scope's service names instead of a checkout's.
     /// Why:
-    /// A `--global` unit runs `<machine-wide store>/exposure/mpm-shadow`,
+    /// A `--global` unit runs `<machine-wide store>/exposure/chromapm`,
     /// so the machine-wide arm needs that path to be a file before the units are written.
     ///
     /// In TS you'd write (pseudocode):
@@ -419,7 +419,7 @@ impl Fixture {
     /// plantTheMachineWideFarm(): void { mkdirSync(dirname(link), { recursive: true }); writeFileSync(link, '<a stand-in>') }
     /// ```
     fn plant_the_machine_wide_farm(&self) {
-        let link = self.global_store().join("exposure").join("mpm-shadow");
+        let link = self.global_store().join("exposure").join("chromapm");
         fs::create_dir_all(link.parent().expect("the link's folder"))
             .expect("make the machine-wide farm's folder");
         fs::write(&link, b"a stand-in for the installed program\n")
@@ -456,7 +456,7 @@ impl Fixture {
     /// Rewrites the lock with its digest,
     /// the way `update` would have written it.
     /// Why:
-    /// `prune --managers` refuses a lock that carries no digest,
+    /// `prune` refuses a lock that carries no digest,
     /// and this control is about the marker rather than about that refusal.
     ///
     /// In TS you'd write (pseudocode):
@@ -495,7 +495,7 @@ impl Fixture {
     }
 
     /// Plants a cargo version directory under the store that no lock names,
-    /// which is a copy `prune --toolchain` deletes.
+    /// which is a copy `store prune` deletes.
     /// Why:
     /// The pass has to have something to delete after it removes the marker,
     /// so the order of its report is observable.
@@ -512,7 +512,7 @@ impl Fixture {
     /// What:
     /// Makes the worktree a git repository.
     /// Why:
-    /// `prune --toolchain` asks git for the repository's worktrees before it deletes anything,
+    /// `store prune` asks git for the repository's worktrees before it deletes anything,
     /// because another checkout's lock may name a version this one does not.
     fn git_init(&self) {
         let status = Command::new("git")
@@ -583,7 +583,7 @@ impl Fixture {
         &self,
         arguments: &[&str],
     ) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_mpm-shadow"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_chromapm"));
         command
             .args(arguments)
             .current_dir(self.work().join("sub"))
@@ -604,7 +604,7 @@ impl Fixture {
         &self,
         arguments: &[&str],
     ) -> Output {
-        return self.command(arguments).output().expect("run mpm-shadow");
+        return self.command(arguments).output().expect("run chromapm");
     }
     /// What:
     /// Runs the binary with the fixture's program folder first on `PATH`,
@@ -629,7 +629,7 @@ impl Fixture {
                 self.directory.path().join("programs").display()
             ),
         );
-        return command.output().expect("run mpm-shadow");
+        return command.output().expect("run chromapm");
     }
 
     /// What:
@@ -756,7 +756,7 @@ fn the_pairs_a_unit_text_interpolates(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return [[farm, '<the farm\'s mpm-shadow>'], [globalFarm, '<the machine-wide farm>'], ...]
+    // return [[farm, '<the farm\'s chromapm>'], [globalFarm, '<the machine-wide farm>'], ...]
     // ```
     return vec![
         (
@@ -764,10 +764,10 @@ fn the_pairs_a_unit_text_interpolates(
                 .work()
                 .join(".cache")
                 .join("toolchain-bin")
-                .join("mpm-shadow")
+                .join("chromapm")
                 .display()
                 .to_string(),
-            "<the farm's mpm-shadow>".to_string(),
+            "<the farm's chromapm>".to_string(),
         ),
         (
             fixture
@@ -905,7 +905,7 @@ fn a_run_that_asks_for_no_enable_asks_no_manager() {
     let log = fixture.write_stand_in_systemctl(0, "the stand-in agreed");
     let units = fixture.directory.path().join("units-no-enable");
     let output = fixture.run_with_programs(&[
-        "service-install",
+        "setup",
         "--no-enable",
         "--unit-directory",
         &units.display().to_string(),
@@ -919,8 +919,8 @@ fn a_run_that_asks_for_no_enable_asks_no_manager() {
     assert_eq!(
         entries_of(&units),
         vec![
-            String::from("mpm-shadow-prune-repo.path"),
-            String::from("mpm-shadow-prune-repo.service")
+            String::from("chromapm-prune-repo.path"),
+            String::from("chromapm-prune-repo.service")
         ],
         "both files of the checkout's pair are there"
     );
@@ -971,7 +971,7 @@ fn an_install_asks_no_manager() {
 /// Why:
 /// The owner's answer of 2026-12-07 takes one pair of units per store
 /// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-/// the section "`mpm-shadow`'s cleanup unit is one pair per store"),
+/// the section "`chromapm`'s cleanup unit is one pair per store"),
 /// so a machine that installs both stores' pairs has four files,
 /// and each store's install starts only that store's pass.
 /// A pair whose name carries no store word is one file per account,
@@ -983,7 +983,7 @@ fn an_install_asks_no_manager() {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// install('repo'); install('--global');
-/// expect(entriesOf(units)).toEqual(['mpm-shadow-prune-global.path', 'mpm-shadow-prune-global.service', 'mpm-shadow-prune-repo.path', 'mpm-shadow-prune-repo.service'])
+/// expect(entriesOf(units)).toEqual(['chromapm-prune-global.path', 'chromapm-prune-global.service', 'chromapm-prune-repo.path', 'chromapm-prune-repo.service'])
 /// const globalPair = readPair('global'); install('repo'); expect(readPair('global')).toEqual(globalPair)
 /// ```
 #[test]
@@ -992,10 +992,10 @@ fn each_store_gets_a_pair_and_a_second_install_replaces_only_its_own() {
     fixture.plant_the_exposure_link();
     fixture.plant_the_machine_wide_farm();
     let units = fixture.directory.path().join("units-per-store");
-    let checkout_path_unit = String::from("mpm-shadow-prune-repo.path");
-    let checkout_service_unit = String::from("mpm-shadow-prune-repo.service");
-    let machine_wide_path_unit = String::from("mpm-shadow-prune-global.path");
-    let machine_wide_service_unit = String::from("mpm-shadow-prune-global.service");
+    let checkout_path_unit = String::from("chromapm-prune-repo.path");
+    let checkout_service_unit = String::from("chromapm-prune-repo.service");
+    let machine_wide_path_unit = String::from("chromapm-prune-global.path");
+    let machine_wide_service_unit = String::from("chromapm-prune-global.service");
     let four = vec![
         machine_wide_path_unit.clone(),
         machine_wide_service_unit.clone(),
@@ -1003,7 +1003,7 @@ fn each_store_gets_a_pair_and_a_second_install_replaces_only_its_own() {
         checkout_service_unit.clone(),
     ];
     let checkout = fixture.run_with_programs(&[
-        "service-install",
+        "setup",
         "--no-enable",
         "--unit-directory",
         &units.display().to_string(),
@@ -1015,7 +1015,7 @@ fn each_store_gets_a_pair_and_a_second_install_replaces_only_its_own() {
         text(&checkout.stderr)
     );
     let machine_wide = fixture.run_with_programs(&[
-        "service-install",
+        "setup",
         "--global",
         "--no-enable",
         "--unit-directory",
@@ -1046,7 +1046,7 @@ fn each_store_gets_a_pair_and_a_second_install_replaces_only_its_own() {
     );
     assert!(
         checkout_service.contains(&format!("WorkingDirectory={}", fixture.work().display()))
-            && checkout_service.contains("prune --toolchain\n")
+            && checkout_service.contains("store prune\n")
             && !checkout_service.contains("--global"),
         "the checkout's service runs the checkout's pass: {checkout_service}"
     );
@@ -1058,12 +1058,12 @@ fn each_store_gets_a_pair_and_a_second_install_replaces_only_its_own() {
         "the machine-wide path unit watches the machine-wide store: {machine_wide_path}"
     );
     assert!(
-        machine_wide_service.contains("prune --global --toolchain\n")
+        machine_wide_service.contains("store prune --global\n")
             && !machine_wide_service.contains("WorkingDirectory="),
         "the machine-wide service runs the machine-wide pass: {machine_wide_service}"
     );
     let again = fixture.run_with_programs(&[
-        "service-install",
+        "setup",
         "--no-enable",
         "--unit-directory",
         &units.display().to_string(),
@@ -1117,7 +1117,7 @@ fn each_store_gets_a_pair_and_a_second_install_replaces_only_its_own() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// runOnce('units'); const first = read(...); runOnce('units'); expect(read(...)).toEqual(first); expect(entriesOf('units')).toEqual(['mpm-shadow-prune-repo.path', 'mpm-shadow-prune-repo.service'])
+/// runOnce('units'); const first = read(...); runOnce('units'); expect(read(...)).toEqual(first); expect(entriesOf('units')).toEqual(['chromapm-prune-repo.path', 'chromapm-prune-repo.service'])
 /// ```
 #[test]
 fn a_second_run_of_one_store_leaves_that_store_s_pair_again() {
@@ -1125,12 +1125,12 @@ fn a_second_run_of_one_store_leaves_that_store_s_pair_again() {
     fixture.plant_the_exposure_link();
     let units = fixture.directory.path().join("units-again");
     let two = vec![
-        String::from("mpm-shadow-prune-repo.path"),
-        String::from("mpm-shadow-prune-repo.service"),
+        String::from("chromapm-prune-repo.path"),
+        String::from("chromapm-prune-repo.service"),
     ];
     for run in ["the first", "the second"] {
         let output = fixture.run_with_programs(&[
-            "service-install",
+            "setup",
             "--no-enable",
             "--unit-directory",
             &units.display().to_string(),
@@ -1148,15 +1148,15 @@ fn a_second_run_of_one_store_leaves_that_store_s_pair_again() {
         );
     }
     let path_unit =
-        fs::read_to_string(units.join("mpm-shadow-prune-repo.path")).expect("read the path unit");
-    let service_unit = fs::read_to_string(units.join("mpm-shadow-prune-repo.service"))
+        fs::read_to_string(units.join("chromapm-prune-repo.path")).expect("read the path unit");
+    let service_unit = fs::read_to_string(units.join("chromapm-prune-repo.service"))
         .expect("read the service unit");
     assert!(
         path_unit.contains(&format!("PathExists={}", fixture.marker().display())),
         "the pair still names the checkout's store: {path_unit}"
     );
     assert!(
-        service_unit.contains("prune --toolchain\n") && !service_unit.contains("--global"),
+        service_unit.contains("store prune\n") && !service_unit.contains("--global"),
         "the pair still runs the checkout's pass: {service_unit}"
     );
 }
@@ -1214,7 +1214,7 @@ fn a_pair_an_earlier_release_wrote_is_retired_by_the_store_s_own_install() {
     )
     .expect("plant the enable link a manager made for the earlier path unit");
     let output = fixture.run_with_programs(&[
-        "service-install",
+        "setup",
         "--no-enable",
         "--unit-directory",
         &units.display().to_string(),
@@ -1254,8 +1254,8 @@ fn a_pair_an_earlier_release_wrote_is_retired_by_the_store_s_own_install() {
         text(&output.stdout)
     );
     assert!(
-        units.join("mpm-shadow-prune-repo.path").is_file()
-            && units.join("mpm-shadow-prune-repo.service").is_file(),
+        units.join("chromapm-prune-repo.path").is_file()
+            && units.join("chromapm-prune-repo.service").is_file(),
         "the store's own pair is written beside the removals: {}",
         text(&stdout_and_stderr(&output))
     );
@@ -1265,18 +1265,18 @@ fn a_pair_an_earlier_release_wrote_is_retired_by_the_store_s_own_install() {
 /// The control that the line a retirement prints for a pair the other store watched names that store and the command
 /// that starts that store's pass again.
 /// Why:
-/// The pair an earlier release wrote served the one store whose `service-install` ran last,
+/// The pair an earlier release wrote served the one store whose `setup` ran last,
 /// so a checkout's install can retire the machine-wide store's unit,
 /// and after that nothing watches the machine-wide store's marker until a person installs its pair.
 /// The command the line names has to be the machine-wide one,
-/// because `mpm-shadow service-install` without `--global` writes the checkout's pair and leaves that store bare
+/// because `chromapm setup` without `--global` writes the checkout's pair and leaves that store bare
 /// (the second-pass read of `0.2.7-alpha.39`,
 /// L1).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// writeEarlierPair(units, globalStore); install('repo')
-/// expect(stdout).toContain(`that pair watched ${globalStore}, the machine-wide store, and nothing starts its pass again until a person runs \`mpm-shadow service-install -g\``)
+/// expect(stdout).toContain(`that pair watched ${globalStore}, the machine-wide store, and nothing starts its pass again until a person runs \`chromapm setup -g\``)
 /// ```
 #[test]
 fn the_line_for_a_retired_pair_names_the_store_it_watched_and_that_stores_command() {
@@ -1301,7 +1301,7 @@ fn the_line_for_a_retired_pair_names_the_store_it_watched_and_that_stores_comman
     )
     .expect("plant the machine-wide service an earlier release wrote");
     let output = fixture.run_with_programs(&[
-        "service-install",
+        "setup",
         "--no-enable",
         "--unit-directory",
         &units.display().to_string(),
@@ -1323,7 +1323,7 @@ fn the_line_for_a_retired_pair_names_the_store_it_watched_and_that_stores_comman
     assert!(
         said.contains(&format!(
             "it watched {}, the machine-wide store, and nothing starts its pass again until a person runs \
-             `mpm-shadow service-install -g`",
+             `chromapm setup -g`",
             fixture.global_store().display()
         )),
         "the line names the store that unit watched and the machine-wide command: {said}"
@@ -1380,7 +1380,7 @@ fn a_unit_file_a_person_changed_keeps_its_pair_and_is_named() {
     )
     .expect("plant the enable link a manager made for the earlier path unit");
     let output = fixture.run_with_programs(&[
-        "service-install",
+        "setup",
         "--no-enable",
         "--unit-directory",
         &units.display().to_string(),
@@ -1459,7 +1459,7 @@ fn a_path_unit_that_is_a_link_into_a_dotfiles_folder_is_kept_and_named() {
     )
     .expect("plant the service an earlier release wrote");
     let output = fixture.run_with_programs(&[
-        "service-install",
+        "setup",
         "--no-enable",
         "--unit-directory",
         &units.display().to_string(),
@@ -1531,7 +1531,7 @@ fn a_link_a_person_made_at_the_earlier_path_units_name_stays() {
     symlink(&someone_elses, &earlier_enable_link)
         .expect("plant the link the person made for another unit");
     let output = fixture.run_with_programs(&[
-        "service-install",
+        "setup",
         "--no-enable",
         "--unit-directory",
         &units.display().to_string(),
@@ -1578,7 +1578,7 @@ fn a_link_a_person_made_at_the_earlier_path_units_name_stays() {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// writeEarlierPair(units); symlink('../mpm-shadow-prune.path', wants); chmodSync(wants, 0o500); const output = install('repo'); chmodSync(wants, 0o755)
-/// expect(output.status.code).not.toBe(0); expect(output.stderr).toContain('Permission denied'); expect(existsSync(join(units, 'mpm-shadow-prune-repo.path'))).toBe(true)
+/// expect(output.status.code).not.toBe(0); expect(output.stderr).toContain('Permission denied'); expect(existsSync(join(units, 'chromapm-prune-repo.path'))).toBe(true)
 /// ```
 #[test]
 fn an_earlier_pair_that_cannot_be_removed_makes_the_install_refuse() {
@@ -1617,7 +1617,7 @@ fn an_earlier_pair_that_cannot_be_removed_makes_the_install_refuse() {
     fs::set_permissions(&wants, fs::Permissions::from_mode(0o500))
         .expect("make the wants folder one this account may read and not write");
     let output = fixture.run_with_programs(&[
-        "service-install",
+        "setup",
         "--no-enable",
         "--unit-directory",
         &units.display().to_string(),
@@ -1647,8 +1647,8 @@ fn an_earlier_pair_that_cannot_be_removed_makes_the_install_refuse() {
         "the sentence carries the kernel's own words: {said}"
     );
     assert!(
-        units.join("mpm-shadow-prune-repo.path").is_file()
-            && units.join("mpm-shadow-prune-repo.service").is_file(),
+        units.join("chromapm-prune-repo.path").is_file()
+            && units.join("chromapm-prune-repo.service").is_file(),
         "the store's own pair was written before the removal was tried: {}",
         text(&stdout_and_stderr(&output))
     );
@@ -1678,7 +1678,7 @@ fn each_setting_carries_a_path_through_the_characters_the_unit_grammar_reads() {
         fixture.plant_the_exposure_link();
         let units = fixture.directory.path().join(format!("units{character}"));
         let output = fixture.run(&[
-            "service-install",
+            "setup",
             "--no-enable",
             "--unit-directory",
             &units.display().to_string(),
@@ -1689,9 +1689,9 @@ fn each_setting_carries_a_path_through_the_characters_the_unit_grammar_reads() {
             "a {name} in the store's and the checkout's path is written and not refused: {}",
             text(&output.stderr)
         );
-        let path_unit = fs::read_to_string(units.join("mpm-shadow-prune-repo.path"))
-            .expect("read the path unit");
-        let service_unit = fs::read_to_string(units.join("mpm-shadow-prune-repo.service"))
+        let path_unit =
+            fs::read_to_string(units.join("chromapm-prune-repo.path")).expect("read the path unit");
+        let service_unit = fs::read_to_string(units.join("chromapm-prune-repo.service"))
             .expect("read the service unit");
         let marker = as_a_single_value_carries_it(&fixture.marker().display().to_string());
         let checkout = as_a_single_value_carries_it(&fixture.work().display().to_string());
@@ -1700,7 +1700,7 @@ fn each_setting_carries_a_path_through_the_characters_the_unit_grammar_reads() {
                 .work()
                 .join(".cache")
                 .join("toolchain-bin")
-                .join("mpm-shadow")
+                .join("chromapm")
                 .display()
                 .to_string(),
         );
@@ -1713,7 +1713,7 @@ fn each_setting_carries_a_path_through_the_characters_the_unit_grammar_reads() {
             "{name}: `WorkingDirectory=` carries the checkout's path as its own grammar reads it: {service_unit}"
         );
         assert!(
-            service_unit.contains(&format!("ExecStart={program} prune --toolchain\n")),
+            service_unit.contains(&format!("ExecStart={program} store prune\n")),
             "{name}: `ExecStart=` carries the program's path as one quoted word: {service_unit}"
         );
     }
@@ -1737,7 +1737,7 @@ fn a_path_a_unit_file_cannot_carry_is_refused_before_a_file_is_written() {
     fixture.plant_the_exposure_link();
     let units = fixture.directory.path().join("units-line-break");
     let output = fixture.run(&[
-        "service-install",
+        "setup",
         "--no-enable",
         "--unit-directory",
         &units.display().to_string(),
@@ -1758,8 +1758,8 @@ fn a_path_a_unit_file_cannot_carry_is_refused_before_a_file_is_written() {
         "the sentence names the path it cannot carry: {said}"
     );
     assert!(
-        !units.join("mpm-shadow-prune-repo.path").exists()
-            && !units.join("mpm-shadow-prune-repo.service").exists(),
+        !units.join("chromapm-prune-repo.path").exists()
+            && !units.join("chromapm-prune-repo.service").exists(),
         "no unit file is written for a path the grammar cannot carry: {said}"
     );
 }
@@ -1786,7 +1786,7 @@ fn the_units_of_a_checkout_name_its_marker_and_its_command_and_type_no_number() 
     fixture.plant_the_exposure_link();
     let units = fixture.directory.path().join("units");
     let output = fixture.run(&[
-        "service-install",
+        "setup",
         "--no-enable",
         "--unit-directory",
         &units.display().to_string(),
@@ -1794,12 +1794,12 @@ fn the_units_of_a_checkout_name_its_marker_and_its_command_and_type_no_number() 
     assert_eq!(
         output.status.code(),
         Some(0),
-        "`service-install --no-enable` writes the two units: {}",
+        "`setup --no-enable` writes the two units: {}",
         text(&output.stderr)
     );
-    let path_unit = fs::read_to_string(units.join("mpm-shadow-prune-repo.path"))
+    let path_unit = fs::read_to_string(units.join("chromapm-prune-repo.path"))
         .expect("read the path unit the command wrote");
-    let service_unit = fs::read_to_string(units.join("mpm-shadow-prune-repo.service"))
+    let service_unit = fs::read_to_string(units.join("chromapm-prune-repo.service"))
         .expect("read the service unit the command wrote");
     assert!(
         path_unit.contains(&format!("PathExists={}", fixture.marker().display())),
@@ -1817,7 +1817,7 @@ fn the_units_of_a_checkout_name_its_marker_and_its_command_and_type_no_number() 
     );
     assert!(
         service_unit.contains(&format!(
-            "ExecStart={} prune --toolchain",
+            "ExecStart={} store prune",
             as_a_command_word_carries_it(&fixture.exposure_link().display().to_string())
         )),
         "the service runs the store's own prune from the farm link, written as a command line's word: {service_unit}"
@@ -1851,12 +1851,12 @@ fn the_units_of_a_checkout_name_its_marker_and_its_command_and_type_no_number() 
 /// The control that a machine-wide install's two units name the machine-wide store and no checkout.
 /// Why:
 /// The record leaves the scope undecided for a machine with no checkout,
-/// and the proposal this build takes runs `prune --global --toolchain` there:
-/// a plain `prune --toolchain` started from `/` finds no plan and refuses.
+/// and the proposal this build takes runs `store prune --global` there:
+/// a plain `store prune` started from `/` finds no plan and refuses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(serviceUnit).toContain('prune --global --toolchain');
+/// expect(serviceUnit).toContain('store prune --global');
 /// expect(serviceUnit).not.toContain('WorkingDirectory=');
 /// ```
 #[test]
@@ -1865,7 +1865,7 @@ fn the_units_of_the_machine_wide_scope_name_that_store_and_no_checkout() {
     fixture.plant_the_machine_wide_farm();
     let units = fixture.directory.path().join("global-units");
     let output = fixture.run(&[
-        "service-install",
+        "setup",
         "--global",
         "--no-enable",
         "--unit-directory",
@@ -1874,12 +1874,12 @@ fn the_units_of_the_machine_wide_scope_name_that_store_and_no_checkout() {
     assert_eq!(
         output.status.code(),
         Some(0),
-        "`service-install --global --no-enable` writes the two units: {}",
+        "`setup --global --no-enable` writes the two units: {}",
         text(&output.stderr)
     );
-    let path_unit = fs::read_to_string(units.join("mpm-shadow-prune-global.path"))
+    let path_unit = fs::read_to_string(units.join("chromapm-prune-global.path"))
         .expect("read the machine-wide path unit");
-    let service_unit = fs::read_to_string(units.join("mpm-shadow-prune-global.service"))
+    let service_unit = fs::read_to_string(units.join("chromapm-prune-global.service"))
         .expect("read the machine-wide service unit");
     assert!(
         path_unit.contains(&format!(
@@ -1890,12 +1890,12 @@ fn the_units_of_the_machine_wide_scope_name_that_store_and_no_checkout() {
     );
     assert!(
         service_unit.contains(&format!(
-            "ExecStart={} prune --global --toolchain",
+            "ExecStart={} store prune --global",
             as_a_command_word_carries_it(
                 &fixture
                     .global_store()
                     .join("exposure")
-                    .join("mpm-shadow")
+                    .join("chromapm")
                     .display()
                     .to_string()
             )
@@ -1937,7 +1937,7 @@ fn the_units_of_the_machine_wide_scope_name_that_store_and_no_checkout() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(log).toBe('--user --no-ask-password enable --no-reload mpm-shadow-prune-repo.path\n--user --no-ask-password start mpm-shadow-prune-repo.path\n');
+/// expect(log).toBe('--user --no-ask-password enable --no-reload chromapm-prune-repo.path\n--user --no-ask-password start chromapm-prune-repo.path\n');
 /// ```
 #[test]
 fn the_command_enables_the_path_unit_and_starts_it_with_no_reload() {
@@ -1945,11 +1945,8 @@ fn the_command_enables_the_path_unit_and_starts_it_with_no_reload() {
     fixture.plant_the_exposure_link();
     let log = fixture.write_stand_in_systemctl(0, "the stand-in agreed");
     let units = fixture.directory.path().join("units");
-    let output = fixture.run_with_programs(&[
-        "service-install",
-        "--unit-directory",
-        &units.display().to_string(),
-    ]);
+    let output =
+        fixture.run_with_programs(&["setup", "--unit-directory", &units.display().to_string()]);
     assert_eq!(
         output.status.code(),
         Some(0),
@@ -1959,8 +1956,8 @@ fn the_command_enables_the_path_unit_and_starts_it_with_no_reload() {
     let asked = fs::read_to_string(&log).expect("read what the stand-in was asked");
     assert_eq!(
         asked,
-        "--user --no-ask-password enable --no-reload mpm-shadow-prune-repo.path\n\
-         --user --no-ask-password start mpm-shadow-prune-repo.path\n",
+        "--user --no-ask-password enable --no-reload chromapm-prune-repo.path\n\
+         --user --no-ask-password start chromapm-prune-repo.path\n",
         "the command asks for the path unit twice and never for a reload: {asked}"
     );
 }
@@ -1983,11 +1980,8 @@ fn a_manager_that_refuses_makes_the_command_refuse_in_words() {
     fixture.plant_the_exposure_link();
     fixture.write_stand_in_systemctl(1, "the stand-in refused");
     let units = fixture.directory.path().join("units");
-    let output = fixture.run_with_programs(&[
-        "service-install",
-        "--unit-directory",
-        &units.display().to_string(),
-    ]);
+    let output =
+        fixture.run_with_programs(&["setup", "--unit-directory", &units.display().to_string()]);
     assert_ne!(
         output.status.code(),
         Some(0),
@@ -2022,7 +2016,7 @@ fn the_command_refuses_when_the_farm_link_is_not_there() {
     let fixture = Fixture::new();
     let units = fixture.directory.path().join("units");
     let output = fixture.run(&[
-        "service-install",
+        "setup",
         "--no-enable",
         "--unit-directory",
         &units.display().to_string(),
@@ -2043,8 +2037,8 @@ fn the_command_refuses_when_the_farm_link_is_not_there() {
 /// What:
 /// The control that the refusal for a farm link that is not there names the install of the scope the command was
 /// asked for:
-/// `mpm-shadow install -g` for the machine-wide store,
-/// and `mpm-shadow install` for a checkout's.
+/// `chromapm install -g` for the machine-wide store,
+/// and `chromapm install` for a checkout's.
 /// Why:
 /// The sentence read the same in both scopes until this round,
 /// and for the machine-wide store the command it named is not one that makes that link:
@@ -2057,15 +2051,15 @@ fn the_command_refuses_when_the_farm_link_is_not_there() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const global = install(['--global']); expect(global.stderr).toContain('mpm-shadow install -g')
-/// const repo = install([]); expect(repo.stderr).toContain('mpm-shadow install')
+/// const global = install(['--global']); expect(global.stderr).toContain('chromapm install -g')
+/// const repo = install([]); expect(repo.stderr).toContain('chromapm install')
 /// ```
 #[test]
 fn a_refusal_of_a_missing_farm_link_names_the_install_of_the_runs_own_scope() {
     let fixture = Fixture::new();
     let units = fixture.directory.path().join("units-no-farm");
     let global = fixture.run(&[
-        "service-install",
+        "setup",
         "--global",
         "--no-enable",
         "--unit-directory",
@@ -2079,11 +2073,11 @@ fn a_refusal_of_a_missing_farm_link_names_the_install_of_the_runs_own_scope() {
     );
     let said = text(&global.stderr);
     assert!(
-        said.contains("mpm-shadow install -g"),
+        said.contains("chromapm install -g"),
         "the machine-wide refusal names the command that makes the machine-wide link: {said}"
     );
     let repo = fixture.run(&[
-        "service-install",
+        "setup",
         "--no-enable",
         "--unit-directory",
         &units.display().to_string(),
@@ -2096,7 +2090,7 @@ fn a_refusal_of_a_missing_farm_link_names_the_install_of_the_runs_own_scope() {
     );
     let said_in_a_checkout: String = text(&repo.stderr);
     assert!(
-        said_in_a_checkout.contains("mpm-shadow install"),
+        said_in_a_checkout.contains("chromapm install"),
         "the checkout's refusal names the install of its own scope: {said_in_a_checkout}"
     );
     assert!(
@@ -2255,7 +2249,7 @@ fn the_pass_removes_the_marker_before_it_deletes_a_version() {
     fixture.git_init();
     fixture.plant_a_version_no_lock_names();
     fixture.plant_the_marker();
-    let output = fixture.run(&["prune", "--toolchain"]);
+    let output = fixture.run(&["store", "prune"]);
     assert_eq!(
         output.status.code(),
         Some(0),
@@ -2325,15 +2319,15 @@ fn a_pass_that_refuses_leaves_no_marker() {
         .path()
         .join("a-lock-that-is-not-there.json");
     let output = fixture.run(&[
+        "store",
         "prune",
-        "--toolchain",
-        "--lock",
+        "--lockfile",
         &absent.display().to_string(),
     ]);
     assert_ne!(
         output.status.code(),
         Some(0),
-        "a `--lock` file that is not there refuses the pass: {}",
+        "a `--lockfile` file that is not there refuses the pass: {}",
         text(&output.stdout)
     );
     assert!(
@@ -2368,7 +2362,7 @@ fn a_dry_run_names_the_marker_and_removes_nothing() {
         .join("monochromatic-old")
         .join("0.1.0");
     fixture.plant_the_marker();
-    let output = fixture.run(&["prune", "--toolchain", "--dry-run"]);
+    let output = fixture.run(&["store", "prune", "--dry-run"]);
     assert_eq!(
         output.status.code(),
         Some(0),
@@ -2392,7 +2386,7 @@ fn a_dry_run_names_the_marker_and_removes_nothing() {
 }
 
 /// What:
-/// The control that `prune --managers` leaves the marker.
+/// The control that `prune` leaves the marker.
 /// Why:
 /// Only the toolchain pass cleans a store;
 /// a manager retirement deletes packages and never the file that says a store changed,
@@ -2408,7 +2402,7 @@ fn the_manager_pass_leaves_the_marker() {
     fixture.git_init();
     fixture.sign_lock();
     fixture.plant_the_marker();
-    let output = fixture.run(&["prune", "--managers"]);
+    let output = fixture.run(&["prune"]);
     assert_eq!(
         output.status.code(),
         Some(0),
@@ -2417,7 +2411,7 @@ fn the_manager_pass_leaves_the_marker() {
     );
     assert!(
         fixture.marker().is_file(),
-        "`prune --managers` leaves the marker for the pass that cleans a store: {}",
+        "`prune` leaves the marker for the pass that cleans a store: {}",
         text(&stdout_and_stderr(&output))
     );
 }
@@ -2439,7 +2433,7 @@ fn the_pass_does_not_read_the_marker_as_a_tool_folder() {
     let fixture = Fixture::new();
     fixture.git_init();
     fixture.plant_the_marker();
-    let output = fixture.run(&["prune", "--toolchain", "--dry-run"]);
+    let output = fixture.run(&["store", "prune", "--dry-run"]);
     assert_eq!(
         output.status.code(),
         Some(0),
@@ -2466,7 +2460,7 @@ fn the_grammar_offers_the_command_that_installs_the_units() {
     let help = text(&output.stdout);
     assert!(
         help.lines()
-            .any(|line| return line.split_whitespace().next() == Some("service-install")),
+            .any(|line| return line.split_whitespace().next() == Some("setup")),
         "`--help` lists the command that writes and enables the units:\n{help}"
     );
 }

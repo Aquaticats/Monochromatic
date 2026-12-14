@@ -281,7 +281,7 @@ pub(crate) enum Holds {
     ReplacedCopy,
     /// A finished copy this or another install claimed in order to publish it.
     Recovered,
-    /// A copy `prune --toolchain` moved aside in order to delete it.
+    /// A copy `store prune` moved aside in order to delete it.
     /// No install publishes one,
     /// and the prune removes one whatever the known locks say,
     /// because a copy that purpose names was already decided against.

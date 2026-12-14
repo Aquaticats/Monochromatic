@@ -1,5 +1,5 @@
 //! End-to-end tests of the installs this tool made through a package manager,
-//! run through the built `mpm-shadow` binary:
+//! run through the built `chromapm` binary:
 //! a row whose channel moves keeps the earlier installs,
 //! an install a manager shares leaves only when no known lock names it,
 //! and a dated nightly belongs to `cargo-shadow lean`.
@@ -712,12 +712,12 @@ impl Fixture {
         working: &Path,
         arguments: &[&str],
     ) -> Output {
-        let mut command: Command = Command::new(env!("CARGO_BIN_EXE_mpm-shadow"));
+        let mut command: Command = Command::new(env!("CARGO_BIN_EXE_chromapm"));
         command.args(arguments).current_dir(working).env_clear();
         for (name, value) in self.environment() {
             command.env(name, value);
         }
-        return command.output().expect("run mpm-shadow");
+        return command.output().expect("run chromapm");
     }
 
     /// What:
@@ -915,22 +915,17 @@ fn an_install_another_scopes_lock_still_names_is_not_removed() {
         "the run names the lock that still asks for each install: {left_text}"
     );
 
-    // `list` and `prune --managers --dry-run` read the same plan and say the same thing,
-    // and the dry run takes `--lock` for a clone git does not list.
+    // `list` and `prune --dry-run` read the same plan and say the same thing,
+    // and the dry run takes `--lockfile` for a clone git does not list.
     let named_lock: Vec<String> = vec![
         "prune".to_string(),
-        "--managers".to_string(),
         "--dry-run".to_string(),
-        "--lock".to_string(),
+        "--lockfile".to_string(),
         other_lock.clone(),
     ];
     let runs: [Vec<String>; 3] = [
         vec!["list".to_string()],
-        vec![
-            "prune".to_string(),
-            "--managers".to_string(),
-            "--dry-run".to_string(),
-        ],
+        vec!["prune".to_string(), "--dry-run".to_string()],
         named_lock,
     ];
     for arguments in runs {
@@ -1027,7 +1022,7 @@ fn a_clones_lock_protects_a_shared_install_only_when_it_is_named() {
     fixture.forget_calls();
     let kept: Output = fixture.run(
         &fixture.root,
-        &["prune", "--managers", "--dry-run", "--lock", named.as_str()],
+        &["prune", "--dry-run", "--lockfile", named.as_str()],
     );
     let kept_text: String = text(&kept.stdout) + &text(&kept.stderr);
     assert_eq!(kept.status.code(), Some(0), "{kept_text}");
@@ -1037,7 +1032,7 @@ fn a_clones_lock_protects_a_shared_install_only_when_it_is_named() {
     );
 
     // Without the name, the same lock protects nothing and the same dry run names the removal.
-    let unnamed: Output = fixture.run(&fixture.root, &["prune", "--managers", "--dry-run"]);
+    let unnamed: Output = fixture.run(&fixture.root, &["prune", "--dry-run"]);
     let unnamed_text: String = text(&unnamed.stdout) + &text(&unnamed.stderr);
     assert_eq!(unnamed.status.code(), Some(0), "{unnamed_text}");
     assert!(
@@ -1115,7 +1110,7 @@ fn a_row_moved_to_another_route_whose_install_fails_keeps_the_install_it_had() {
 #[test]
 fn a_known_lock_that_cannot_be_read_leaves_the_install_and_exits_zero() {
     // F1: `npm:wrangler` is installed and recorded, the checkout's lock drops its row, and the other worktree's
-    // lock is in the middle of a merge. Before this, `install`, `list` and `prune --managers` all exited 1 and the
+    // lock is in the middle of a merge. Before this, `install`, `list` and `prune` all exited 1 and the
     // daily update's repository group could not land anything until a person repaired that worktree.
     let fixture = Fixture::new();
     fixture.write_scope(&fixture.root, FIRST_CHANNEL, &[PNPM_ROW]);
@@ -1167,7 +1162,7 @@ fn a_known_lock_that_cannot_be_read_leaves_the_install_and_exits_zero() {
     assert_eq!(listed.status.code(), Some(0), "{listed_text}");
     assert!(listed_text.contains("is not JSON"), "{listed_text}");
 
-    let pruned: Output = fixture.run(&fixture.root, &["prune", "--managers", "--dry-run"]);
+    let pruned: Output = fixture.run(&fixture.root, &["prune", "--dry-run"]);
     let pruned_text: String = text(&pruned.stdout) + &text(&pruned.stderr);
     assert_eq!(pruned.status.code(), Some(0), "{pruned_text}");
     assert!(pruned_text.contains("is not JSON"), "{pruned_text}");
@@ -1197,7 +1192,7 @@ fn a_known_lock_that_cannot_be_read_leaves_the_install_and_exits_zero() {
 #[test]
 fn a_locked_worktree_whose_directory_is_gone_keeps_the_install_and_names_a_remedy_that_works() {
     // F1's other state, and the one whose words were wrong: `git worktree prune` leaves a locked entry alone and
-    // `install` takes no `--lock`.
+    // `install` takes no `--lockfile`.
     let fixture = Fixture::new();
     fixture.write_scope(&fixture.root, FIRST_CHANNEL, &[PNPM_ROW]);
     fixture.write_scope(&fixture.other, FIRST_CHANNEL, &[PNPM_ROW]);
@@ -1231,7 +1226,7 @@ fn a_locked_worktree_whose_directory_is_gone_keeps_the_install_and_names_a_remed
     assert!(
         installed_text.contains(&fixture.other.join(LOCK_FILE_NAME).display().to_string())
             && installed_text.contains("`git worktree unlock")
-            && !installed_text.contains("--lock"),
+            && !installed_text.contains("--lockfile"),
         "the remedy works from a shell and names no option `install` does not take: {installed_text}"
     );
     assert!(

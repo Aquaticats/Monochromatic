@@ -185,11 +185,11 @@ pub fn run_status(
     }
     let mut text: String = format_status(&observations);
     for warning in older_lock_warnings(scope, &lock.tools, host.family) {
-        text.push_str(&format!("toolchain list: warning: {warning}\n"));
+        text.push_str(&format!("chromapm list: warning: {warning}\n"));
     }
     // An old copy is not drift (the lock is satisfied); `list` names what `install` would do with each, and exits as before.
     for line in preview_lines(&plan_old_copies(&context, &[])) {
-        text.push_str(&format!("toolchain list: warning: {line}\n"));
+        text.push_str(&format!("chromapm list: warning: {line}\n"));
     }
     // What:
     // what this tool installed for a row through a manager once no row asks for it,
@@ -275,10 +275,10 @@ fn with_the_leftovers(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const line of preview.notices) rebuilt += `toolchain list: ${line}\n`;
+    // for (const line of preview.notices) rebuilt += `chromapm list: ${line}\n`;
     // ```
     for line in &preview.notices {
-        rebuilt.push_str(&format!("toolchain list: {line}\n"));
+        rebuilt.push_str(&format!("chromapm list: {line}\n"));
     }
     for line in &preview.removals {
         rebuilt.push_str(&format!("leftover  {line}\n"));
@@ -292,10 +292,10 @@ fn with_the_leftovers(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const line of preview.stays) rebuilt += `toolchain list: ${line}\n`;
+    // for (const line of preview.stays) rebuilt += `chromapm list: ${line}\n`;
     // ```
     for line in &preview.stays {
-        rebuilt.push_str(&format!("toolchain list: {line}\n"));
+        rebuilt.push_str(&format!("chromapm list: {line}\n"));
     }
     // What: the two clauses the summary names, each only when it has a count.
     // Why: "and 0 programs" says nothing a person needs,
@@ -398,12 +398,12 @@ fn with_the_leftovers(
     };
     if drifted {
         rebuilt.push_str(&format!(
-            "toolchain list: {}; beside those, these tools drifted from toolchain.lock.json\n",
+            "chromapm list: {}; beside those, these tools drifted from toolchain.lock.json\n",
             clauses.join(", and ")
         ));
     } else {
         rebuilt.push_str(&format!(
-            "toolchain list: {} in sync with toolchain.lock.json, but there {} {}; `install` removes what \
+            "chromapm list: {} in sync with toolchain.lock.json, but there {} {}; `install` removes what \
              it recorded for a row that has left and names the rest\n",
             counted_tools(total),
             if first_count == 1 { "is" } else { "are" },

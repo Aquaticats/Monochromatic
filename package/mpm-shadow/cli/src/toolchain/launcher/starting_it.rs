@@ -138,7 +138,7 @@ fn exec_program(
 /// The shadows a launcher starts (`cargo-shadow`,
 /// `pnpm-shadow`,
 /// `search-shadow`,
-/// `mpm-shadow` in its shim mode) skip a `PATH` candidate
+/// `chromapm` in its shim mode) skip a `PATH` candidate
 /// that is a launcher whose record leads back to themselves,
 /// and they read the path the record names.
 /// A record that names a deleted release folder leads nowhere they can resolve,
@@ -211,7 +211,7 @@ fn say_why_the_lock_is_unreadable(lock_file: &Path) {
             // Why: the launcher goes on to start the program either way (the doc above says it never blocks a run),
             //  so a stream that refuses this line must not stop the start.
             crate::notices::say(&format!(
-                "mpm-shadow: warning: {} cannot be read, so the version check was skipped and the tool runs anyway: {message}",
+                "chromapm: warning: {} cannot be read, so the version check was skipped and the tool runs anyway: {message}",
                 shown_in_a_sentence(lock_file)
             ));
         }
@@ -221,7 +221,7 @@ fn say_why_the_lock_is_unreadable(lock_file: &Path) {
             // What: the same notice writer for the unknown-cause arm.
             // Why: the same reason: the tool runs anyway.
             crate::notices::say(&format!(
-                "mpm-shadow: warning: {} cannot be read, so the version check was skipped and the tool runs anyway; the cause is unknown: {why}",
+                "chromapm: warning: {} cannot be read, so the version check was skipped and the tool runs anyway; the cause is unknown: {why}",
                 shown_in_a_sentence(lock_file)
             ));
         }
@@ -317,8 +317,8 @@ pub fn run_launcher(
     }
     // A launcher never starts itself: a chain of records that leads back to this launcher, or in a circle, is refused before anything is started.
     // What: the one command that writes this launcher's records again, worded for the scope this launcher belongs to:
-    //  a worktree's `mpm install`, or the machine-global `mpm-shadow install -g`, whose record no checkout owns.
-    // Why: a machine-global launcher's refusal that named `mpm install` in the tree sent a person to a command no tree
+    //  a worktree's `chromapm install`, or the machine-global `chromapm install -g`, whose record no checkout owns.
+    // Why: a machine-global launcher's refusal that named `chromapm install` in the tree sent a person to a command no tree
     //  of theirs can run, and to the real `mpm`, which refuses `-g` (M-2 of the second-pass read of `0.2.7-alpha.31`).
     //
     // In TS you'd write (pseudocode):
@@ -331,20 +331,20 @@ pub fn run_launcher(
             return repair_command(record.scope, &record.lock_file);
         })
     {
-        crate::notices::say(&format!("mpm-shadow: {problem}"));
+        crate::notices::say(&format!("chromapm: {problem}"));
         return EXEC_FAILED_EXIT_CODE;
     }
     if let Some(warning) = &launch.warning {
         // What: the crate's notice writer says the older-lock warning and drops a write the stream refuses.
         // Why: the program is started next, so a stream that refuses a warning must not keep it from running.
-        crate::notices::say(&format!("mpm-shadow: warning: {warning}"));
+        crate::notices::say(&format!("chromapm: warning: {warning}"));
     }
     if let Err(error) = refresh_stale_record(record, &launch.program) {
         // What: the same notice writer for the record that could not be refreshed.
         // Why: the start goes on after this line (the record keeps naming the old program), so a stream that
         //  refuses the line must not stop the tool running.
         crate::notices::say(&format!(
-            "mpm-shadow: warning: could not update the launcher record, so it keeps naming a program that no longer exists: {error}"
+            "chromapm: warning: could not update the launcher record, so it keeps naming a program that no longer exists: {error}"
         ));
     }
     // What:     `attempt` is one replacement of this process with the program, which answers only when it failed.
@@ -371,17 +371,17 @@ pub fn run_launcher(
         let (cause, remedy) =
             being_written_cause_and_remedy(&launch.program, &error, &retry.file_busy);
         crate::notices::say(&format!(
-            "mpm-shadow: could not start {}: {cause}",
+            "chromapm: could not start {}: {cause}",
             shown_in_a_sentence(&launch.program)
         ));
-        crate::notices::say(&format!("mpm-shadow: what to do: {remedy}"));
+        crate::notices::say(&format!("chromapm: what to do: {remedy}"));
         // What:     The third part, in the words the shadow mode prints for the same event, naming the program this
         //           launcher could not start.
         // Why:      These two lines are the only text a person sees for a start that did not happen, and without
         //           this part nothing says that 126 is this tool's own convention for a program that was found
         //           and not started, rather than the status of something that ran and failed.
         let status_part: String = exit_status_sentence(&launch.program);
-        crate::notices::say(&format!("mpm-shadow: {status_part}"));
+        crate::notices::say(&format!("chromapm: {status_part}"));
         return EXEC_FAILED_EXIT_CODE;
     }
     if error.kind() == std::io::ErrorKind::NotFound {
@@ -392,21 +392,21 @@ pub fn run_launcher(
         //           and a sentence about a first line would be false for a compiled program, which has none.
         let (cause, remedy) = missing_lines(record, &launch.program, &error);
         crate::notices::say(&format!(
-            "mpm-shadow: could not start {}: {cause}",
+            "chromapm: could not start {}: {cause}",
             shown_in_a_sentence(&launch.program)
         ));
-        crate::notices::say(&format!("mpm-shadow: what to do: {remedy}"));
+        crate::notices::say(&format!("chromapm: what to do: {remedy}"));
         return NOT_FOUND_EXIT_CODE;
     }
     // What:     The cause of a refusal no arm above knew, followed by the part that says what its status means.
     // Why:      This arm ends with the same status as the one above, and a person who reads only the system's own
     //           words there has nothing that says the number is this tool's own convention.
     crate::notices::say(&format!(
-        "mpm-shadow: could not start {}: {error}",
+        "chromapm: could not start {}: {error}",
         shown_in_a_sentence(&launch.program)
     ));
     let status_part: String = exit_status_sentence(&launch.program);
-    crate::notices::say(&format!("mpm-shadow: {status_part}"));
+    crate::notices::say(&format!("chromapm: {status_part}"));
     return EXEC_FAILED_EXIT_CODE;
 }
 
@@ -445,10 +445,10 @@ fn report_program_not_found(
     lock_text: Option<&str>,
 ) -> i32 {
     crate::notices::say(&format!(
-        "mpm-shadow: not starting {}: no file exists there",
+        "chromapm: not starting {}: no file exists there",
         shown_in_a_sentence(program)
     ));
-    crate::notices::say(&format!("mpm-shadow: {}", advice_for(record, lock_text)));
+    crate::notices::say(&format!("chromapm: {}", advice_for(record, lock_text)));
     return NOT_FOUND_EXIT_CODE;
 }
 

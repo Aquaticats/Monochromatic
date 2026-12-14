@@ -372,7 +372,7 @@ impl TheReportReachedTheStream {
     /// `bin`,
     /// `bin --json`,
     /// `list`,
-    /// `outdated` and a `prune --toolchain` dry run print the whole of their result,
+    /// `outdated` and a `store prune` dry run print the whole of their result,
     /// so a caller that received none of it has nothing and must not read a 0;
     /// a verb that changed a plan,
     /// a lock or a folder has a result of its own and keeps that status.
@@ -830,7 +830,7 @@ fn the_line_about_a_report_the_stream_did_not_take(
         }
     };
     return format!(
-        "mpm-shadow: {what} on standard output did not reach it whole ({} of {} bytes): {why}; what it had to say is lost",
+        "chromapm: {what} on standard output did not reach it whole ({} of {} bytes): {why}; what it had to say is lost",
         left_behind.taken, left_behind.of
     );
 }

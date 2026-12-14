@@ -165,7 +165,7 @@ pub fn install_rust_components(
 ///           `cmdline-tools/<version>/bin`.
 /// The package step is the last thing this route writes,
 /// and nothing it leaves afterwards shows that step ended,
-/// which is why `prune --toolchain` used to keep every copy of this route.
+/// which is why `store prune` used to keep every copy of this route.
 /// The marker says the step ended,
 /// and it is written after the step rather than beside it,
 /// so a process killed at any instruction of this install leaves no marked half copy.
@@ -262,7 +262,7 @@ pub fn install_android_sdk(
     run_checked(ctx, &request, "android sdk install", &tool.declaration.id)?;
     // What: the completion marker, written into the version directory now that the package step has succeeded
     //  (TS: `writeFileSync(join(sdkRoot, COMPLETE_MARKER), `${id} ${version}\n`)`).
-    // Why: it is the only record this route leaves that the package step ended, and `prune --toolchain` reads it to
+    // Why: it is the only record this route leaves that the package step ended, and `store prune` reads it to
     //  tell a finished copy from one an install may still be writing. It records no digest: the copy holds packages
     //  fetched after the archive was verified, so the archive's SHA-256 would not describe what is on disk, and no
     //  later install publishes a copy of this route anyway.

@@ -1,5 +1,5 @@
 //! What:
-//! Which `mpm-shadow` a launcher is a copy of:
+//! Which `chromapm` a launcher is a copy of:
 //! the newest installed one,
 //! found through its `current` link in either toolchain root,
 //! and,
@@ -8,13 +8,13 @@
 //! the running program itself.
 //! Also the `/proc/self/exe` read that makes a running program whose file was deleted copyable.
 //! Why:
-//! A launcher copied from whichever `mpm-shadow` ran `install` is as old as that copy.
+//! A launcher copied from whichever `chromapm` ran `install` is as old as that copy.
 //! The machine-global `git` launcher stayed a `0.2.7-alpha.2` copy that way,
 //! and a launcher older than the follow-`current` rule starts a recorded version folder that a newer install deleted
-//! (`doc/troubleshooting/mpm-shadow-launcher-names-a-deleted-release-folder-after-a-newer-install.md`).
+//! (`doc/troubleshooting/chromapm-launcher-names-a-deleted-release-folder-after-a-newer-install.md`).
 //! Copying the newest installed shadow gives every launcher the code that follows `current` and rewrites its record,
 //! and it also removes the dependence on the running file:
-//! an `mpm-shadow` that installs a newer one has just deleted its own file,
+//! an `chromapm` that installs a newer one has just deleted its own file,
 //! which no operating system without `/proc` can hand back.
 //!
 //! In TS you'd write (pseudocode):
@@ -73,7 +73,7 @@ pub fn running_program() -> Result<PathBuf, ToolchainError> {
     return match std::env::current_exe() {
         Ok(found) => Ok(found),
         Err(error) => Err(ToolchainError::failure(format!(
-            "cannot find the running mpm-shadow to make a launcher: {error}"
+            "cannot find the running chromapm to make a launcher: {error}"
         ))),
     };
 }
@@ -102,9 +102,9 @@ pub fn usable_source(
         return Ok(PathBuf::from(PROC_SELF_EXE));
     }
     return Err(ToolchainError::failure(format!(
-        "the running mpm-shadow, {}, no longer exists: installing a newer mpm-shadow removes the version directory this one was started from, \
+        "the running chromapm, {}, no longer exists: installing a newer chromapm removes the version directory this one was started from, \
          and this operating system has no way to read a running program whose file was deleted, so the launchers could not be made. \
-         The newer mpm-shadow is installed; run the same command again with it \
+         The newer chromapm is installed; run the same command again with it \
          (its `current` link in the toolchain root) and the launchers are made then",
         path.display()
     )));
@@ -207,7 +207,7 @@ pub(crate) fn install_below_root(
 /// without the kernel's ` (deleted)` note on a running program whose file was removed.
 /// Why:
 /// The search under `current` looks for the same file name the running install had,
-/// and the exposure farm links the running `mpm-shadow` under this name,
+/// and the exposure farm links the running `chromapm` under this name,
 /// which is the word the sentences it prints tell a person to type.
 ///
 /// In TS you'd write (pseudocode):
@@ -224,7 +224,7 @@ pub fn program_name(program: &Path) -> Option<OsString> {
 }
 
 /// What:
-/// The program of the newest installed `mpm-shadow` a launcher should be a copy of,
+/// The program of the newest installed `chromapm` a launcher should be a copy of,
 /// looked for in the same install directory below both toolchain roots,
 /// or `None` when the running program belongs to no install.
 /// Why:
@@ -264,7 +264,7 @@ pub fn newest_installed_shadow(
 
 /// What:
 /// The file to make a launcher from:
-/// the newest installed `mpm-shadow` when the running program belongs to an install,
+/// the newest installed `chromapm` when the running program belongs to an install,
 /// otherwise the running program itself (through `/proc/self/exe` when its file was deleted).
 /// Why:
 /// One place decides which binary every launcher is,

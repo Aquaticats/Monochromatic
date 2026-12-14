@@ -48,11 +48,11 @@ fn the_line_about_a_version_a_lock_names_now_names_the_version_and_the_lock() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(theLineAboutAVersionALockNamesNow(THE_VERSION, THE_LOCK)).toBe('mpm-shadow: kept ...');
+    // expect(theLineAboutAVersionALockNamesNow(THE_VERSION, THE_LOCK)).toBe('chromapm: kept ...');
     // ```
     assert_eq!(
         the_line_about_a_version_a_lock_names_now(Path::new(THE_VERSION), Path::new(THE_LOCK)),
-        "mpm-shadow: kept /home/a/.local/share/monochromatic-dev/toolchain/fd-find/1.1.0: the known lock \
+        "chromapm: kept /home/a/.local/share/monochromatic-dev/toolchain/fd-find/1.1.0: the known lock \
          /home/a/work/toolchain.lock.json names this version now, and no lock named it when this run planned the \
          deletions, so a version a lock names by then stays"
     );
@@ -65,11 +65,11 @@ fn the_line_about_a_lock_this_run_cannot_read_names_the_version_the_lock_and_whe
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(theLineAboutALockThisRunCannotRead(THE_VERSION, THE_LOCK)).toBe('mpm-shadow: kept ...');
+    // expect(theLineAboutALockThisRunCannotRead(THE_VERSION, THE_LOCK)).toBe('chromapm: kept ...');
     // ```
     assert_eq!(
         the_line_about_a_lock_this_run_cannot_read(Path::new(THE_VERSION), Path::new(THE_LOCK)),
-        "mpm-shadow: kept /home/a/.local/share/monochromatic-dev/toolchain/fd-find/1.1.0: the known lock \
+        "chromapm: kept /home/a/.local/share/monochromatic-dev/toolchain/fd-find/1.1.0: the known lock \
          /home/a/work/toolchain.lock.json could not be read again before this deletion, and a lock that cannot be \
          read keeps the version it may name; the next run reads that lock first and says what is wrong with it"
     );

@@ -1,5 +1,5 @@
 //! What:
-//! `mpm-shadow install` (alias `i`):
+//! `chromapm install` (alias `i`):
 //! the tools the command line names are added to the plan first,
 //! then the verb either writes or checks the lock (`--lockfile-only`)
 //! or installs every tool the lock names that is not at its version.
@@ -137,7 +137,7 @@ pub(super) fn install_verb(
             };
         for declaration in &additions.added {
             crate::notices::report_line(&format!(
-                "toolchain install: added {} to {}: request {}, route {}, bins {}",
+                "chromapm install: added {} to {}: request {}, route {}, bins {}",
                 declaration.id,
                 shown_in_a_sentence(&scope.plan_file),
                 declaration.request.text(),
@@ -145,7 +145,7 @@ pub(super) fn install_verb(
                 declaration.bins.join(", ")
             ));
             crate::notices::report_line(&format!(
-                "toolchain install: no comment says why {} is there; write one beside its entry in {}",
+                "chromapm install: no comment says why {} is there; write one beside its entry in {}",
                 declaration.id,
                 shown_in_a_sentence(&scope.plan_file)
             ));
@@ -170,12 +170,12 @@ pub(super) fn install_verb(
                 }
                 if prepared.resolved.is_empty() && prepared.rewritten.is_empty() {
                     crate::notices::report_line(&format!(
-                        "toolchain lock already current: {}",
+                        "chromapm lock already current: {}",
                         shown_in_a_sentence(&scope.lock_file)
                     ));
                 } else {
                     crate::notices::report_line(&format!(
-                        "toolchain install: wrote {}; nothing was installed",
+                        "chromapm install: wrote {}; nothing was installed",
                         shown_in_a_sentence(&scope.lock_file)
                     ));
                 }
@@ -196,7 +196,7 @@ pub(super) fn install_verb(
     ) {
         Ok(sync_report) => {
             crate::notices::report_line(&format!(
-                "toolchain install: platform {}, root {}, exposure {}",
+                "chromapm install: platform {}, root {}, exposure {}",
                 host.platform,
                 shown_in_a_sentence(&scope.toolchain_root),
                 shown_in_a_sentence(&scope.exposure_dir)

@@ -76,7 +76,7 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// The pairs of one known lock and whether the caller named it,
 /// in the order this run reads them:
 /// every lock a worktree list reported,
-/// then each file given with `--lock`.
+/// then each file given with `--lockfile`.
 /// Why:
 /// The read of the plan and the read taken again before each deletion both walk one list of files,
 /// and a lock the caller named is the one list's entry whose absence may not be read as naming nothing,
@@ -101,7 +101,7 @@ pub(crate) fn the_locks_in_the_order_this_run_reads_them<'a>(
     // ```
     let mut locks_to_read: Vec<(&PathBuf, bool)> =
         discovered.iter().map(|file| return (file, false)).collect();
-    // What: one entry per file the caller named with `--lock`, which may not be missing.
+    // What: one entry per file the caller named with `--lockfile`, which may not be missing.
     // Why: a file that said what to keep cannot be read as keeping nothing, so the read refuses it instead.
     //
     // In TS you'd write (pseudocode):
@@ -128,7 +128,7 @@ pub(crate) fn the_locks_in_the_order_this_run_reads_them<'a>(
 /// The two lists differ in what an absent file means.
 /// A lock `git worktree list` reported may be gone by the time it is read (another run moved it on),
 /// so a missing one names none.
-/// A lock the caller named with `--lock` may not be missing:
+/// A lock the caller named with `--lockfile` may not be missing:
 /// reading it as naming nothing would let this deletion command delete the version it names,
 /// so the refusal is raised where the file is read,
 /// never by a check that runs before the read,
@@ -203,7 +203,7 @@ pub(crate) fn what_one_lock_names(
         }
         Err(error) if named_by_the_caller => {
             return Err(ToolchainError::failure(format!(
-                "the --lock file {} cannot be read: {error}; nothing was deleted",
+                "the --lockfile file {} cannot be read: {error}; nothing was deleted",
                 shown_in_a_sentence(file)
             )));
         }
@@ -232,7 +232,7 @@ pub(crate) fn what_one_lock_names(
     //  and skips it, so the tool it installs is judged as a tool no lock names and the walk over the toolchain
     //  root removes every finished copy of it, the version the lock asks for among them; the owner answered on
     //  2026-11-15 that a damaged row makes the whole file unreadable and is named
-    //  (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`, lines 30 to 32), and this
+    //  (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`, lines 30 to 32), and this
     //  command deletes directories, so one read of the rows stops the run before it judges anything.
     //
     // In TS you'd write (pseudocode):

@@ -129,7 +129,7 @@ fn a_launcher_record_and_link_of_a_tool_the_lock_no_longer_declares_are_retired(
 #[test]
 fn a_launcher_and_link_of_a_tool_the_lock_still_declares_stay() {
     let rig = Rig::new();
-    let (launcher, record) = a_launcher(&rig, DECLARED, "mpm-shadow");
+    let (launcher, record) = a_launcher(&rig, DECLARED, "chromapm");
     let notice = retire(&rig);
     assert!(
         exists_at(&launcher),
@@ -330,8 +330,8 @@ fn a_link_the_lock_declares_keeps_the_launcher_it_reaches() {
 #[test]
 fn a_hidden_name_a_killed_run_left_beside_a_live_launcher_is_removed() {
     let rig = Rig::new();
-    let (launcher, record) = a_launcher(&rig, DECLARED, "mpm-shadow");
-    let hidden: PathBuf = rig.scope.launcher_dir.join(".mpm-shadow.4194303.1.retired");
+    let (launcher, record) = a_launcher(&rig, DECLARED, "chromapm");
+    let hidden: PathBuf = rig.scope.launcher_dir.join(".chromapm.4194303.1.retired");
     fs::hard_link(&launcher, &hidden).expect("a kill between the link and the unlink leaves this");
     let notice = retire(&rig);
     assert!(

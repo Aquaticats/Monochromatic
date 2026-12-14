@@ -76,7 +76,7 @@ pub(crate) use self::the_stale_launchers::{
 /// What:
 /// The most bytes of a launcher this tool reads.
 /// Why:
-/// A launcher is a hard link (or a copy) of an installed `mpm-shadow`,
+/// A launcher is a hard link (or a copy) of an installed `chromapm`,
 /// whose release binary is 5,979,312 bytes on this machine (measured 2026-12-10);
 /// the bound is that with room for a larger release,
 /// and a file bigger than it is not judged rather than read without end.

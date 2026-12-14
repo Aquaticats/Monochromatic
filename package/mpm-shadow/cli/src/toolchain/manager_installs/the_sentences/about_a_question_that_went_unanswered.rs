@@ -77,8 +77,8 @@ pub struct UnansweredRemoval<'a> {
 /// Why:
 /// The run cannot tell whether the install is gone,
 /// so it says what it could not learn and how to see the answer for oneself;
-/// a machine-wide run's sentence must name `mpm-shadow list -g`,
-/// because `mpm-shadow list` outside a checkout exits 2 with no plan to read (issue 6402).
+/// a machine-wide run's sentence must name `chromapm list -g`,
+/// because `chromapm list` outside a checkout exits 2 with no plan to read (issue 6402).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -195,7 +195,7 @@ pub fn the_unreadable_lock_sentence(
 /// because every rustup entry the question would have decided about stays
 /// (F2 of the second-pass read of `0.2.7-alpha.29`).
 /// The command it names is the scope's own,
-/// because `mpm-shadow install` pasted outside a checkout exits 2 instead of removing anything
+/// because `chromapm install` pasted outside a checkout exits 2 instead of removing anything
 /// (M-2 of the second-pass read of `0.2.7-alpha.31`).
 ///
 /// In TS you'd write (pseudocode):

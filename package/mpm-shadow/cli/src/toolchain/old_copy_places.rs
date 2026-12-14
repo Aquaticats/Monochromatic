@@ -188,7 +188,7 @@ fn visible_checkouts(
 ) -> Vec<PathBuf> {
     if scope.kind == ScopeKind::Global {
         places.incomplete.push(
-            "a global install does not search the repository's checkouts; run `mpm-shadow install` inside a checkout to include them"
+            "a global install does not search the repository's checkouts; run `chromapm install` inside a checkout to include them"
                 .to_string(),
         );
         return Vec::new();

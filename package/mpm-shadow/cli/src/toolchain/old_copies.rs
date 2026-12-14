@@ -4,7 +4,7 @@
 //! which links move to the managed copy and whether the copy may be removed.
 //! An old copy is a regular file in the shared cargo bin directory (`$CARGO_HOME/bin`,
 //! default `~/.cargo/bin`) named like a bin of a repository-published tool the scope's lock declares,
-//! which mpm-shadow did not install.
+//! which chromapm did not install.
 //! Why:
 //! The owner's rule:
 //! "No older repo-maintained tools should ever exist when newer is present."

@@ -3,7 +3,7 @@
 //! each declaration still takes the highest version of its own prefix,
 //! and a later update reads the list again rather than reusing an earlier answer.
 //! Why:
-//! A real `mpm-shadow update` of four declarations against one private endpoint sent four requests for
+//! A real `chromapm update` of four declarations against one private endpoint sent four requests for
 //! `releases?per_page=100&page=1`,
 //! and the selected prefixes of one repository cost the same page once.
 //! These controls assert the URLs and the count the fake network recorded,

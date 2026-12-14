@@ -63,7 +63,7 @@ fn record_in(
 /// The one command this tree's remedy names.
 fn repair_command_in(tree: &Path) -> String {
     return format!(
-        "run `mpm install` in {} to make this tree's links again",
+        "run `chromapm install` in {} to make this tree's links again",
         tree.display()
     );
 }

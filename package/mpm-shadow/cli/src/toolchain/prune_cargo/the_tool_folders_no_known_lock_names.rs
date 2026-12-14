@@ -9,7 +9,7 @@
 //! a dry run's paths are its only word,
 //! and a real run prints the paths it deleted and nothing before them.
 //! A person who is not watching the dry run therefore learns what went only after it went.
-//! The line names the folder and the `--lock` flag,
+//! The line names the folder and the `--lockfile` flag,
 //! which is the answer this command already has for a tree git does not list,
 //! and it is keyed to the folder rather than to a copy:
 //! a copy that sits in a folder some lock names at another version is not named by it,
@@ -279,13 +279,13 @@ pub(super) fn the_tool_folders_no_known_lock_names(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function theLine(folder: string): string {
-///   return `mpm-shadow: no lock this run reads names the tool folder ${folder}, so a copy in it that only another repository's lock names can be deleted; \`--lock <the lock of that repository>\` keeps it`;
+///   return `chromapm: no lock this run reads names the tool folder ${folder}, so a copy in it that only another repository's lock names can be deleted; \`--lockfile <the lock of that repository>\` keeps it`;
 /// }
 /// ```
 pub(super) fn the_line(folder: &Path) -> String {
     return format!(
-        "mpm-shadow: no lock this run reads names the tool folder {}, so a copy in it that only another \
-         repository's lock names can be deleted; `--lock <the lock of that repository>` keeps it",
+        "chromapm: no lock this run reads names the tool folder {}, so a copy in it that only another \
+         repository's lock names can be deleted; `--lockfile <the lock of that repository>` keeps it",
         shown_in_a_sentence(folder)
     );
 }

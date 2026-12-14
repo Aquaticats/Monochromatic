@@ -1,16 +1,16 @@
 //! What:
-//! The control for every sentence `mpm-shadow` prints that names a command a person is meant to paste:
+//! The control for every sentence `chromapm` prints that names a command a person is meant to paste:
 //! each one is read in both scopes,
 //! the machine-wide sentence must carry `-g` after its verb,
 //! and the checkout's sentence must read exactly as it did before this rule.
 //! Why:
 //! The sentence is the whole remedy a person is given,
 //! and a machine-wide run that named a verb with no `-g` was a second refusal when it was pasted:
-//! `mpm-shadow install --global --lockfile-only --offline` with no global lock printed
-//! `run \`mpm-shadow update\` to resolve the plan's tools and write it`,
+//! `chromapm install --global --lockfile-only --offline` with no global lock printed
+//! `run \`chromapm update\` to resolve the plan's tools and write it`,
 //! and that command, run as printed in a shell outside any checkout, exited 2 with
 //! `no toolchain.plan.jsonc in <dir> or any parent directory;
-//! run mpm-shadow inside the repository,
+//! run chromapm inside the repository,
 //! set MONOCHROMATIC_WORKTREE_ROOT,
 //! or use --global`
 //! (issue 6402, measured 2026-11-11 in a disposable home that held a global plan and lock).
@@ -282,7 +282,7 @@ fn a_missing_lock_read_by_install_names_the_runs_own_update() {
     let repo_error: ToolchainError = the_missing_lock_refusal(ScopeKind::Repo, &repo.lock_file);
     assert_scope(&global_error.text(), &repo_error.text());
     assert!(
-        global_error.text().contains("mpm-shadow update -g"),
+        global_error.text().contains("chromapm update -g"),
         "{global_error}"
     );
     let global_read: ToolchainError =
@@ -382,7 +382,7 @@ fn a_lock_that_needs_a_resolve_names_the_runs_own_update() {
         &message(&refusal(ScopeKind::Repo, &verdict)),
     );
     let printed: String = message(&refusal(ScopeKind::Global, &verdict));
-    assert!(printed.contains("mpm-shadow update -g"), "{printed}");
+    assert!(printed.contains("chromapm update -g"), "{printed}");
 }
 
 #[test]
@@ -400,7 +400,7 @@ fn a_lock_fixed_offline_names_the_runs_own_lockfile_only_command() {
     let repo: String = message(&refusal(ScopeKind::Repo, &verdict));
     assert_scope(&global, &repo);
     assert!(
-        global.contains("mpm-shadow install -g --lockfile-only --offline"),
+        global.contains("chromapm install -g --lockfile-only --offline"),
         "{global}"
     );
 }
@@ -415,7 +415,7 @@ fn a_lock_whose_digest_does_not_match_names_the_runs_own_update() {
     let global: String = message(&refusal(ScopeKind::Global, &verdict));
     let repo: String = message(&refusal(ScopeKind::Repo, &verdict));
     assert_scope(&global, &repo);
-    assert!(global.contains("mpm-shadow update -g"), "{global}");
+    assert!(global.contains("chromapm update -g"), "{global}");
 }
 
 #[test]
@@ -461,8 +461,8 @@ fn a_frozen_install_that_did_not_resolve_names_the_runs_own_commands() {
     let repo_text: String = message(&repo_error);
     assert_scope(&global_text, &repo_text);
     assert!(
-        global_text.contains("mpm-shadow update -g <ids>")
-            && global_text.contains("mpm-shadow install -g --no-frozen-lockfile"),
+        global_text.contains("chromapm update -g <ids>")
+            && global_text.contains("chromapm install -g --no-frozen-lockfile"),
         "{global_text}"
     );
 }
@@ -500,8 +500,8 @@ fn a_frozen_install_that_found_no_lock_names_the_runs_own_commands() {
     let repo_text: String = message(&repo_error);
     assert_scope(&global_text, &repo_text);
     assert!(
-        global_text.contains("mpm-shadow install -g --no-frozen-lockfile")
-            && global_text.contains("mpm-shadow update -g"),
+        global_text.contains("chromapm install -g --no-frozen-lockfile")
+            && global_text.contains("chromapm update -g"),
         "{global_text}"
     );
 }
@@ -544,8 +544,8 @@ fn a_failed_lookup_in_an_install_names_the_runs_own_commands() {
     let repo_text: String = message(&repo_error);
     assert_scope(&global_text, &repo_text);
     assert!(
-        global_text.contains("mpm-shadow install -g")
-            && global_text.contains("mpm-shadow update -g <id>"),
+        global_text.contains("chromapm install -g")
+            && global_text.contains("chromapm update -g <id>"),
         "{global_text}"
     );
 }
@@ -572,15 +572,15 @@ fn a_lock_with_no_artifact_for_this_platform_names_the_runs_own_update_and_insta
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(global).toContain(`then run \`mpm-shadow install -g\``);
-    // expect(repo).toContain(`then run \`mpm-shadow install\``);
+    // expect(global).toContain(`then run \`chromapm install -g\``);
+    // expect(repo).toContain(`then run \`chromapm install\``);
     // ```
     assert!(
-        global.contains(&format!("then run `mpm-shadow install {GLOBAL_WORD}`")),
+        global.contains(&format!("then run `chromapm install {GLOBAL_WORD}`")),
         "the machine-wide refusal prints its own install after the edit: {global}"
     );
     assert!(
-        repo.contains("then run `mpm-shadow install`"),
+        repo.contains("then run `chromapm install`"),
         "the checkout's refusal prints the install of its own scope after the edit: {repo}"
     );
     // What: the command the refusal prints, spelled out for each scope with the tool's id as its one name.
@@ -589,11 +589,11 @@ fn a_lock_with_no_artifact_for_this_platform_names_the_runs_own_update_and_insta
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(global).toContain(`mpm-shadow update -g ${tool.declaration.id}`);
-    // expect(repo).toContain(`mpm-shadow update ${tool.declaration.id}`);
+    // expect(global).toContain(`chromapm update -g ${tool.declaration.id}`);
+    // expect(repo).toContain(`chromapm update ${tool.declaration.id}`);
     // ```
-    let named_global: String = format!("mpm-shadow update {GLOBAL_WORD} {}", tool.declaration.id);
-    let named_repo: String = format!("mpm-shadow update {}", tool.declaration.id);
+    let named_global: String = format!("chromapm update {GLOBAL_WORD} {}", tool.declaration.id);
+    let named_repo: String = format!("chromapm update {}", tool.declaration.id);
     assert!(
         global.contains(&named_global),
         "the machine-wide refusal prints its own named update: {global}"
@@ -630,7 +630,7 @@ fn a_repository_crate_with_no_archive_names_the_runs_own_update() {
     .expect("the stop is the one this sentence is about");
     assert_scope(&message(&global), &message(&repo));
     assert!(
-        message(&global).contains("mpm-shadow update -g cargo:monochromatic-demo-tool"),
+        message(&global).contains("chromapm update -g cargo:monochromatic-demo-tool"),
         "{}",
         message(&global)
     );
@@ -674,7 +674,7 @@ fn a_cargo_uninstall_that_failed_names_the_runs_own_install() {
     };
     let error: String = remove_copy(&context, &plan).expect_err("cargo could not uninstall it");
     assert!(
-        error.contains("`mpm-shadow install -g` again"),
+        error.contains("`chromapm install -g` again"),
         "the machine-wide sentence names its scope: {error}"
     );
 }
@@ -684,7 +684,7 @@ fn a_cargo_uninstall_that_failed_names_the_runs_own_install() {
 /// which is the command a launcher's chain refusal now prints.
 /// Why:
 /// A machine-global launcher's record is written by the machine-global install,
-/// and a refusal that named `mpm install` in the tree sent a person to the real `mpm`,
+/// and a refusal that named `chromapm install` in the tree sent a person to the real `mpm`,
 /// which refuses `-g`,
 /// or to a checkout they do not have (M-2 of the second-pass read of `0.2.7-alpha.31`).
 #[test]
@@ -694,15 +694,15 @@ fn a_launchers_repair_names_the_install_of_its_own_scope() {
     let machine: String = repair_command(ScopeKind::Global, &repo_lock);
 
     assert!(
-        tree.contains("run `mpm install` in /a/tree to make this tree's links again"),
+        tree.contains("run `chromapm install` in /a/tree to make this tree's links again"),
         "the checkout's launcher is repaired by that tree's install: {tree}"
     );
     assert!(
-        machine.contains("run `mpm-shadow install -g` to make the machine-global links again"),
+        machine.contains("run `chromapm install -g` to make the machine-global links again"),
         "the machine-global launcher is repaired by the machine-wide install: {machine}"
     );
     assert!(
-        !machine.contains("`mpm install`"),
+        !machine.contains("`chromapm install`"),
         "the machine-global sentence names no checkout's install: {machine}"
     );
 }
@@ -725,7 +725,7 @@ fn a_manager_that_could_not_be_asked_names_the_runs_own_list() {
     let global: String = facts(ScopeKind::Global);
     let repo: String = facts(ScopeKind::Repo);
     assert_scope(&global, &repo);
-    assert!(global.contains("mpm-shadow list -g"), "{global}");
+    assert!(global.contains("chromapm list -g"), "{global}");
 }
 
 #[test]
@@ -734,7 +734,7 @@ fn an_unreadable_manager_record_names_the_runs_own_install() {
     let global: String = the_unreadable_record_sentence(ScopeKind::Global, file);
     let repo: String = the_unreadable_record_sentence(ScopeKind::Repo, file);
     assert_scope(&global, &repo);
-    assert!(global.contains("`mpm-shadow install -g` again"), "{global}");
+    assert!(global.contains("`chromapm install -g` again"), "{global}");
 }
 
 #[test]
@@ -744,7 +744,7 @@ fn a_named_update_that_left_tools_out_names_the_runs_own_update() {
     let repo: String = message(&left_out_refusal(ScopeKind::Repo, &ids));
     assert_scope(&global, &repo);
     assert!(
-        global.contains("mpm-shadow update -g ... npm:vite"),
+        global.contains("chromapm update -g ... npm:vite"),
         "{global}"
     );
 }
@@ -755,14 +755,14 @@ fn a_refused_addition_names_the_runs_own_commands() {
     let repo_frozen: String = AddRefusal::FrozenCheck.reason(ScopeKind::Repo);
     assert_scope(&global_frozen, &repo_frozen);
     assert!(
-        global_frozen.contains("mpm-shadow update -g <id>"),
+        global_frozen.contains("chromapm update -g <id>"),
         "{global_frozen}"
     );
     let global_offline: String = AddRefusal::Offline.reason(ScopeKind::Global);
     let repo_offline: String = AddRefusal::Offline.reason(ScopeKind::Repo);
     assert_scope(&global_offline, &repo_offline);
     assert!(
-        global_offline.contains("mpm-shadow install -g --lockfile-only --offline"),
+        global_offline.contains("chromapm install -g --lockfile-only --offline"),
         "{global_offline}"
     );
 }

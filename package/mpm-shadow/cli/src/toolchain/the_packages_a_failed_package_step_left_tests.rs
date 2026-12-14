@@ -22,7 +22,7 @@
 //! and that is what these controls read.
 //!
 //! Nothing here reads the completion marker,
-//! which the decision of 2026-11-30T20:54:38-05:00 keeps for `prune --toolchain` alone,
+//! which the decision of 2026-11-30T20:54:38-05:00 keeps for `store prune` alone,
 //! and that decision is the coordinating session's taking with the owner's veto open,
 //! never an answer of the owner's
 //! (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
@@ -200,7 +200,7 @@ fn the_tools_are_unpacked(directory: &Path) {
 /// Why:
 /// This is the invariant the copy below is read against:
 /// the step's own failure is the install's failure,
-/// and the record `prune --toolchain` reads is written only by a step that ended well.
+/// and the record `store prune` reads is written only by a step that ended well.
 /// The control starts green:
 /// the route returned the step's failure and wrote no marker before this branch,
 /// and it is here so a later change cannot lose that.

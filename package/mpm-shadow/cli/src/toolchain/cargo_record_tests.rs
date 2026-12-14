@@ -23,7 +23,7 @@ const RECORD: &str = r#"[v1]
     "cargo-ndk-env",
 ]
 "monochromatic-git-policy-cli 0.4.5 (registry+https://github.com/rust-lang/crates.io-index)" = ["cli-git-native"]
-"monochromatic-mpm-shadow 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)" = ["mpm-shadow"]
+"monochromatic-mpm-shadow 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)" = ["chromapm"]
 "#;
 
 fn install(
@@ -46,7 +46,7 @@ fn single_line_and_multi_line_entries_are_both_read_with_their_binaries() {
         vec![
             install("cargo-ndk", "4.1.2", &["cargo-ndk", "cargo-ndk-env"]),
             install("monochromatic-git-policy-cli", "0.4.5", &["cli-git-native"]),
-            install("monochromatic-mpm-shadow", "0.2.0", &["mpm-shadow"]),
+            install("monochromatic-mpm-shadow", "0.2.0", &["chromapm"]),
         ]
     );
 }

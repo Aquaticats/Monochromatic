@@ -31,7 +31,7 @@ use super::sync_report_text::format_sync_report;
 const LINKED: &str = "cargo:monochromatic-mpm-shadow";
 
 /// The program the link points at.
-const PROGRAM: &str = "mpm-shadow";
+const PROGRAM: &str = "chromapm";
 
 /// A rig whose linked tool has its program installed.
 fn rig_with_program() -> Rig {
@@ -252,7 +252,7 @@ fn the_install_report_prints_each_retired_link() {
     };
     assert!(
         format_sync_report(&report)
-            .contains("toolchain install: retired the postinstall link /x/cargo\n")
+            .contains("chromapm install: retired the postinstall link /x/cargo\n")
     );
 }
 

@@ -295,7 +295,7 @@ fn a_third_party_tool_and_a_repository_tool_with_no_copy_there_are_not_judged() 
         &scene
             .cargo_home()
             .join("bin")
-            .join("mpm-shadow-but-not-declared"),
+            .join("chromapm-but-not-declared"),
     );
     let context = Context {
         tools: &tools,
@@ -471,8 +471,8 @@ fn a_record_that_says_the_old_copy_is_newer_than_the_managed_one_keeps_it() {
     let reason = newer.plans[0].kept.clone().unwrap_or_default();
     assert!(
         reason.contains("0.4.6")
-            && reason.contains(&format!("`mpm update {GIT_TOOL}@0.4.6`"))
-            && reason.contains("`mpm install`"),
+            && reason.contains(&format!("`chromapm update {GIT_TOOL}@0.4.6`"))
+            && reason.contains("`chromapm install`"),
         "the sentence names the commands that raise the request and remove the copy: {reason}"
     );
     assert!(
@@ -689,7 +689,7 @@ fn the_git_wrapper_is_replaced_end_to_end_links_first_and_the_copy_and_its_recor
     let text = format_sync_report(&report);
     assert!(
         text.contains(&format!(
-            "toolchain install: re-pointed {} -> {}",
+            "chromapm install: re-pointed {} -> {}",
             scene.local_git().display(),
             managed.display()
         )),
@@ -986,7 +986,7 @@ fn list_names_what_install_would_do_and_stops_once_it_did() {
     .expect("listed");
     assert!(!before.drifted, "an old copy is not drift: {}", before.text);
     assert!(
-        before.text.contains("toolchain list: warning: old copy "),
+        before.text.contains("chromapm list: warning: old copy "),
         "{}",
         before.text
     );

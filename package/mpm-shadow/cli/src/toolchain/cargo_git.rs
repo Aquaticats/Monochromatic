@@ -65,7 +65,7 @@ use super::observe::package_name;
 /// const WHAT_A_LATER_INSTALL_DOES_WITH_A_FINISHED_BUILD =
 ///   'A later install of that version builds it again rather than publishing that copy, ...';
 /// ```
-pub(crate) const WHAT_A_LATER_INSTALL_DOES_WITH_A_FINISHED_BUILD: &str = "A later install of that version builds it again rather than publishing that copy, because nothing hashed those bytes before the build finished; no install publishes or removes that directory, prune --toolchain removes it once the process that made it has ended, and that prune names the one it cannot judge and leaves it";
+pub(crate) const WHAT_A_LATER_INSTALL_DOES_WITH_A_FINISHED_BUILD: &str = "A later install of that version builds it again rather than publishing that copy, because nothing hashed those bytes before the build finished; no install publishes or removes that directory, store prune removes it once the process that made it has ended, and that prune names the one it cannot judge and leaves it";
 
 /// What:
 /// The executables the plan declares for `tool` that `directory` does not hold.

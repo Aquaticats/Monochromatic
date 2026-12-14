@@ -1,8 +1,8 @@
-//! End-to-end test of the built `mpm-shadow` binary installing in a checkout that started as a copy of another one,
+//! End-to-end test of the built `chromapm` binary installing in a checkout that started as a copy of another one,
 //! the way the git wrapper's `git worktree add` makes a new worktree:
 //! a snapshot of the source checkout's ignored files,
 //! `.cache` included,
-//! then `mpm-shadow install --frozen-lockfile`.
+//! then `chromapm install --frozen-lockfile`.
 //! The copy carries the source's record of postinstall links,
 //! which names the source's links by absolute path.
 //! An install in the copy must leave every link of the source in place.
@@ -173,12 +173,12 @@ impl Fixture {
         );
     }
 
-    /// Runs `mpm-shadow install --frozen-lockfile` in `checkout` with a cleared environment.
+    /// Runs `chromapm install --frozen-lockfile` in `checkout` with a cleared environment.
     fn install_in(
         &self,
         checkout: &Path,
     ) -> Output {
-        return Command::new(env!("CARGO_BIN_EXE_mpm-shadow"))
+        return Command::new(env!("CARGO_BIN_EXE_chromapm"))
             .args(["install", "--frozen-lockfile"])
             .current_dir(checkout)
             .env_clear()
@@ -187,7 +187,7 @@ impl Fixture {
             // The fixture sits inside this repository's build directory: git must not find the repository above it.
             .env("GIT_CEILING_DIRECTORIES", self.directory.path())
             .output()
-            .expect("run mpm-shadow");
+            .expect("run chromapm");
     }
 
     /// Copies the source's `.cache` into the copy,

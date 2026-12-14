@@ -608,7 +608,7 @@ fn a_symlinked_or_hidden_directory_is_never_a_version() {
     let root = rig.scope.toolchain_root.clone();
     let tool_dir = tool_directory(&root, ID).expect("a plain name");
     // A finished-looking version that sorts above 0.2.0 under a hidden name, and a link to one outside the toolchain
-    // root: a copy below the root would be a version directory of the tool at that name, which `prune --toolchain`
+    // root: a copy below the root would be a version directory of the tool at that name, which `store prune`
     // removes once no known lock names it, and this control is about the link alone.
     finish_archive(&root, ".9.9.9");
     let elsewhere = rig._directory.path().join("elsewhere");
@@ -699,7 +699,7 @@ fn the_last_lock_read_decides_which_program_shows_an_install_finished() {
     );
     let extra = rig.scope.root.join("extra.lock.json");
 
-    // The scope's lock is read first and `--lock` files last, so the extra lock's program decides: no version of
+    // The scope's lock is read first and `--lockfile` files last, so the extra lock's program decides: no version of
     // the tool holds `other-program`, none is finished, and nothing is judged superseded.
     fs::write(&extra, lock_naming_first_bin("0.2.1", "other-program")).expect("write");
     let removed = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("planned");
@@ -831,7 +831,7 @@ fn prune_removes_hidden_installs_a_dead_installer_left_and_keeps_the_ones_it_can
 /// Why:
 /// The record's question is about the programs a plan declares and the archive placed,
 /// and one program cannot show a copy that lost one of two.
-const A_SECOND_PROGRAM: &str = "mpm-shadow-second";
+const A_SECOND_PROGRAM: &str = "chromapm-second";
 
 /// What:
 /// The fixture's tool at a version,

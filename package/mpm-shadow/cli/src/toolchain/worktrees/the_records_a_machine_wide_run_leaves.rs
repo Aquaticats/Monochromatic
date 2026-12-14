@@ -57,7 +57,7 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// both are runs that read the machine-wide lock,
 /// and the decision covers an account after either has run
 /// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-/// "How `mpm-shadow` closes the state of a mounted config folder that is away").
+/// "How `chromapm` closes the state of a mounted config folder that is away").
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,7 +117,7 @@ pub fn record_that_this_run_read_the_machine_wide_lock(
 /// Records that this run wrote the scope's own machine-wide lock,
 /// and answers the line a person needs when it could not.
 /// Why:
-/// `mpm-shadow install --global` publishes the machine-wide lock,
+/// `chromapm install --global` publishes the machine-wide lock,
 /// and it is the one run that learns where the lock is before the folder that holds it stops being reachable.
 /// A later run in a checkout reads a lock that is not there as a lock that names nothing,
 /// and removes what only that lock asks for,

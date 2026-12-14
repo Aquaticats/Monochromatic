@@ -1,5 +1,5 @@
 //! What:
-//! What a `service-install` run does with the three names an earlier release of this tool wrote for one store:
+//! What a `setup` run does with the three names an earlier release of this tool wrote for one store:
 //! the enable link a manager made for its path unit,
 //! the path unit,
 //! and the one-shot service.
@@ -440,7 +440,7 @@ pub(super) fn the_lines_of_a_retirement(
     }
     for (file, why) in &retirement.kept {
         lines.push(format!(
-            "toolchain service-install: left {} where it is, because {why}; nothing this tool did not write at that \
+            "chromapm setup: left {} where it is, because {why}; nothing this tool did not write at that \
              name is removed",
             shown_in_a_sentence(file)
         ));
@@ -483,7 +483,7 @@ fn the_line_of_a_removal(
     // const head = `removed ${path}, left by an earlier release's pair, whose two names carried no store word`
     // ```
     let head: String = format!(
-        "toolchain service-install: removed {}, left by an earlier release's pair, whose two names carried no \
+        "chromapm setup: removed {}, left by an earlier release's pair, whose two names carried no \
          store word",
         shown_in_a_sentence(path)
     );
@@ -520,7 +520,7 @@ fn the_line_of_a_removal(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const command = scope.kind === 'repo' ? 'the machine-wide store, and `mpm-shadow service-install -g`' : "a checkout's store, and `mpm-shadow service-install` inside that checkout"
+    // const command = scope.kind === 'repo' ? 'the machine-wide store, and `chromapm setup -g`' : "a checkout's store, and `chromapm setup` inside that checkout"
     // ```
     if *the_store == scope.other_toolchain_root {
         let command: String = match scope.kind {
@@ -530,11 +530,11 @@ fn the_line_of_a_removal(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // theCommand('global', 'service-install', '')
+            // theCommand('global', 'setup', '')
             // ```
             ScopeKind::Repo => format!(
                 "the machine-wide store, and nothing starts its pass again until a person runs `{}`",
-                the_command(ScopeKind::Global, "service-install", "")
+                the_command(ScopeKind::Global, "setup", "")
             ),
             // What: a machine-wide install retired a pair a checkout's store watched.
             // Why: a checkout's own install writes its pair,
@@ -542,12 +542,12 @@ fn the_line_of_a_removal(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // theCommand('repo', 'service-install', '') + ' inside that checkout'
+            // theCommand('repo', 'setup', '') + ' inside that checkout'
             // ```
             ScopeKind::Global => format!(
                 "a checkout's store, and nothing starts its pass again until a person runs `{}` inside that \
                  checkout",
-                the_command(ScopeKind::Repo, "service-install", "")
+                the_command(ScopeKind::Repo, "setup", "")
             ),
         };
         return format!(

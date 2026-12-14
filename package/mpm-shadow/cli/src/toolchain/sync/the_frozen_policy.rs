@@ -57,7 +57,7 @@ pub enum LockPolicy {
     /// write only their rows,
     /// then install.
     Resolve,
-    /// Refuse a plan that is ahead of the lock and name `mpm-shadow update <ids>`;
+    /// Refuse a plan that is ahead of the lock and name `chromapm update <ids>`;
     /// the reason says which switch or environment froze it.
     Frozen(
         /// Why the lock is frozen.
@@ -100,10 +100,10 @@ pub(super) fn frozen_refusal(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // parts.push(`mpm-shadow install did not resolve them itself because ${why}; ...`);
+    // parts.push(`chromapm install did not resolve them itself because ${why}; ...`);
     // ```
     parts.push(format!(
-        "mpm-shadow install did not resolve them itself because {why}; run `{}` (or `{}`), commit the lock, then install again",
+        "chromapm install did not resolve them itself because {why}; run `{}` (or `{}`), commit the lock, then install again",
         the_command(scope, "update", "<ids>"),
         the_command(scope, "install", "--no-frozen-lockfile")
     ));

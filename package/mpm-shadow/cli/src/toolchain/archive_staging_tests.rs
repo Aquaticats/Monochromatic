@@ -1891,7 +1891,7 @@ fn a_permission_denial_on_the_exchange_is_named_on_standard_error_and_the_other_
     assert!(denied.status.success(), "{denied:?}");
     let named: String = String::from_utf8_lossy(&denied.stderr).to_string();
     assert!(
-        named.starts_with("mpm-shadow: warning:"),
+        named.starts_with("chromapm: warning:"),
         "the denial is one line on standard error: {named}"
     );
     assert!(

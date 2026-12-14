@@ -149,7 +149,7 @@ fn run_groups(
             });
             if let Err(error) = started {
                 crate::notices::say(&format!(
-                    "toolchain update: could not start a registry worker ({error}). Its lookups will run on the calling thread."
+                    "chromapm update: could not start a registry worker ({error}). Its lookups will run on the calling thread."
                 ));
             }
         }

@@ -1,5 +1,5 @@
 //! What:
-//! `mpm-shadow list` (alias `ls`):
+//! `chromapm list` (alias `ls`):
 //! the status report of what the lock names against what is installed,
 //! and the exit code that says whether anything drifted.
 //! Why:

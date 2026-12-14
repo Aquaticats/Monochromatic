@@ -5,8 +5,8 @@
 //! with the route its prefix selects and the binaries that route's own source lists.
 //! Why:
 //! The owner's answer of 2026-11-13 is that the argument is "a request or an existing id":
-//! `mpm i -g cargo:fastmod` adds and installs a new tool,
-//! `mpm i -g tokei` installs the entry the plan holds under that id,
+//! `chromapm i -g cargo:fastmod` adds and installs a new tool,
+//! `chromapm i -g tokei` installs the entry the plan holds under that id,
 //! and a bare name that is neither is refused rather than guessed.
 //! A route whose entry needs more than a request can say (a download address,
 //! a checksum,

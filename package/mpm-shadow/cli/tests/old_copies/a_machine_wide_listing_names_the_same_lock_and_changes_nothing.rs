@@ -8,7 +8,7 @@
 //! a sentence that is right in the install report and wrong in the listing is one a person reads before the change.
 //! Measured on 2026-12-01 by the run this file belongs to:
 //! the listing exits 0,
-//! prints `toolchain list: warning: old copy <path> of <id> stays: ...` with the machine's words,
+//! prints `chromapm list: warning: old copy <path> of <id> stays: ...` with the machine's words,
 //! and leaves the copy,
 //! the link and the machine's lock exactly as they were.
 //!
@@ -16,7 +16,7 @@
 //! ```ts
 //! // old_copies/a_machine_wide_listing_names_the_same_lock_and_changes_nothing.test.ts
 //! const listed = fixture.runGlobal(['list', '--global']);
-//! expect(text(listed.stdout)).toContain('`mpm-shadow update -g cargo:monochromatic-git-policy-cli` and `mpm-shadow install -g`');
+//! expect(text(listed.stdout)).toContain('`chromapm update -g cargo:monochromatic-git-policy-cli` and `chromapm install -g`');
 //! expect(fs.readFileSync(machineLock, 'utf8')).toBe(lockBefore);
 //! ```
 
@@ -58,14 +58,14 @@ fn a_machine_wide_listing_names_the_same_lock_and_changes_nothing() {
     );
     assert!(
         printed.contains(&format!(
-            "toolchain list: warning: old copy {} of {TOOL_ID} stays",
+            "chromapm list: warning: old copy {} of {TOOL_ID} stays",
             fixture.old_copy().display()
         )),
         "the listing names the copy the install report names: {printed}"
     );
     assert!(
         printed.contains(&format!(
-            "`mpm-shadow update -g {TOOL_ID}@{NEWER}`, `mpm-shadow install -g`, and then `mpm-shadow install` \
+            "`chromapm update -g {TOOL_ID}@{NEWER}`, `chromapm install -g`, and then `chromapm install` \
              inside a checkout"
         )),
         "the listing carries the machine's own arm of the sentence, which names commands only: {printed}"
@@ -75,7 +75,8 @@ fn a_machine_wide_listing_names_the_same_lock_and_changes_nothing() {
         "and no edit of the plan a person makes by hand: {printed}"
     );
     assert!(
-        !printed.contains("this tree's lock") && !printed.contains("`mpm update"),
+        !printed.contains("this tree's lock")
+            && !printed.contains(&format!("`chromapm update {TOOL_ID}")),
         "and none of a checkout's update spelling: {printed}"
     );
     assert_eq!(

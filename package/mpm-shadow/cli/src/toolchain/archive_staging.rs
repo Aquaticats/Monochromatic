@@ -53,7 +53,7 @@
 //! it publishes the copy without downloading when the version's name holds no finished copy by then,
 //! and removes it as a second finished copy when that name holds one.
 //! An install in another process namespace does not judge that name and leaves the copy where it is,
-//! which `prune --toolchain` prints for a person,
+//! which `store prune` prints for a person,
 //! and a newer version of a tool this repository publishes leaves that copy hidden rather than published.
 //!
 //! In TS you'd write (pseudocode):
@@ -218,7 +218,7 @@ pub(crate) const REPLACED_PURPOSE: &str = "replaced";
 pub(crate) const RECOVERED_PURPOSE: &str = "recovered";
 
 /// What:
-/// The purpose in a hidden sibling's name that holds a copy `prune --toolchain` moved aside in order to delete it.
+/// The purpose in a hidden sibling's name that holds a copy `store prune` moved aside in order to delete it.
 /// Why:
 /// A rename is one step,
 /// so a prune killed while it removes a version directory leaves that name rather than a half-removed version,
@@ -259,7 +259,7 @@ pub(crate) const WHAT_A_LATER_INSTALL_DOES_WITH_THE_COPY: &str = "A later instal
      and removes it as a second finished copy when that name holds one; \
      it acts on that name in this process namespace and after a reboot, \
      but an install in another process namespace does not judge that name and leaves the copy where it is, \
-     and prune --toolchain prints that name and what deleting it costs; \
+     and store prune prints that name and what deleting it costs; \
      a newer version of a tool this repository publishes, installed by then, leaves that copy hidden, \
      because an older repository tool is never kept";
 
@@ -287,7 +287,7 @@ pub(crate) const WHAT_A_LATER_INSTALL_DOES_WITH_THE_SECOND_COPY: &str = "A later
      because the version's name holds a finished copy by then; \
      it acts on that name in this process namespace and after a reboot, \
      but an install in another process namespace does not judge that name and leaves the copy where it is, \
-     and prune --toolchain prints that name and what deleting it costs; \
+     and store prune prints that name and what deleting it costs; \
      a newer version of a tool this repository publishes, installed by then, leaves that copy hidden, \
      because an older repository tool is never kept";
 
@@ -532,10 +532,10 @@ fn replace_the_copy_that_is_there(
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // say(`mpm-shadow: warning: ${error}: the exchange ... was refused, so ...`);
+                // say(`chromapm: warning: ${error}: the exchange ... was refused, so ...`);
                 // ```
                 crate::notices::say(&format!(
-                    "mpm-shadow: warning: {error}: changing {} and {} in one exchange was refused, so they are changed in two renames instead, and the instant between those renames, in which {} names nothing, is back; a file system that cannot exchange two names answers the same way, and so does a policy that refuses only that one call",
+                    "chromapm: warning: {error}: changing {} and {} in one exchange was refused, so they are changed in two renames instead, and the instant between those renames, in which {} names nothing, is back; a file system that cannot exchange two names answers the same way, and so does a policy that refuses only that one call",
                     shown_in_a_sentence(staging),
                     shown_in_a_sentence(final_dir),
                     shown_in_a_sentence(final_dir)

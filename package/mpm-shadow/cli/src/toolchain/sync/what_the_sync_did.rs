@@ -151,8 +151,8 @@ fn hidden_directories(count: usize) -> String {
 }
 
 /// What:
-/// `an install of mpm-shadow that has ended`,
-/// or `installs of mpm-shadow that have ended`,
+/// `an install of chromapm that has ended`,
+/// or `installs of chromapm that have ended`,
 /// agreeing with the count of hidden directories.
 /// Why:
 /// A hidden directory is removed only when the system answered that its installer ended,
@@ -175,7 +175,7 @@ fn who_left_them(
 }
 
 /// What:
-/// `removed 1 hidden directory left behind by an install of mpm-shadow that has ended`,
+/// `removed 1 hidden directory left behind by an install of chromapm that has ended`,
 /// together with one clause for each removed directory that held a finished copy.
 /// Why:
 /// One wording,

@@ -1,7 +1,7 @@
 //! What:
-//! `mpm-shadow prune --toolchain` as a person runs it:
+//! `chromapm store prune` as a person runs it:
 //! the scope the working directory (or `--global`) selects,
-//! the locks named with `--lock`,
+//! the locks named with `--lockfile`,
 //! and one line per path the run deleted or would delete.
 //! Why:
 //! `cli.rs` hands the parsed arguments here,
@@ -56,7 +56,7 @@ use super::the_prune_itself::prune_toolchain;
 /// which shows every character of it nobody can see.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// What:
-/// `mpm-shadow prune --toolchain [--global] [--dry-run] [--lock <file>]...`:
+/// `chromapm store prune [--global] [--dry-run] [--lockfile <file>]...`:
 /// runs `prune_toolchain` for the scope the working directory (or `--global`) selects and prints the result.
 /// Why:
 /// `cli.rs` hands the parsed arguments here,
@@ -66,7 +66,10 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// ```ts
 /// export function runPruneCommand(matches: ParsedArgs): number
 /// ```
-pub fn run_prune_command(matches: &ArgMatches) -> i32 {
+pub fn run_prune_command(
+    matches: &ArgMatches,
+    managers: bool,
+) -> i32 {
     let env: EnvMap = EnvMap::from_process();
     let start: PathBuf = match std::env::current_dir() {
         Ok(directory) => directory,
@@ -80,7 +83,7 @@ pub fn run_prune_command(matches: &ArgMatches) -> i32 {
         }
     };
     let mut extras: Vec<PathBuf> = Vec::new();
-    if let Some(values) = matches.get_many::<String>("lock") {
+    if let Some(values) = matches.get_many::<String>("lockfile") {
         for value in values {
             extras.push(PathBuf::from(value));
         }
@@ -95,7 +98,7 @@ pub fn run_prune_command(matches: &ArgMatches) -> i32 {
     // ```ts
     // if (matches.getFlag('managers')) return runTheManagers(scope, env, dryRun);
     // ```
-    if matches.get_flag("managers") {
+    if managers {
         return run_the_managers(&scope, &env, &extras, dry_run);
     }
     return match prune_toolchain(&scope, &ProcessRunner, &extras, dry_run) {
@@ -153,7 +156,7 @@ pub fn run_prune_command(matches: &ArgMatches) -> i32 {
 }
 
 /// What:
-/// `mpm-shadow prune --managers [--global] [--dry-run]`:
+/// `chromapm prune [--global] [--dry-run]`:
 /// removes what this tool installed for a row through a manager once no row of the lock asks for it,
 /// names the programs a manager placed that no record names,
 /// and prints what it would do when given `--dry-run`.
@@ -196,18 +199,18 @@ fn run_the_managers(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const line of leftoversNothingRecords(context)) reportLine(`toolchain prune: ${line}`);
+    // for (const line of leftoversNothingRecords(context)) reportLine(`chromapm prune: ${line}`);
     // ```
     // What: every line of this report, accumulated rather than replaced by the last one.
     // Why: the same rule the dry run above keeps, on the verb that prints what a manager placed.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const line of leftoversNothingRecords(context)) reached = reached.andTheLineAfter(reportLine(`toolchain prune: ${line}`));
+    // for (const line of leftoversNothingRecords(context)) reached = reached.andTheLineAfter(reportLine(`chromapm prune: ${line}`));
     // ```
     for line in leftovers_nothing_records(&context) {
         reached = reached.and_the_line_after(crate::notices::report_line(&format!(
-            "toolchain prune: {line}"
+            "chromapm prune: {line}"
         )));
     }
     return match retire_with(&context, dry_run, None, extra_locks) {
@@ -219,11 +222,11 @@ fn run_the_managers(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // for (const line of retirement.notices) reached = reached.andTheLineAfter(reportLine(`toolchain prune: ${line}`));
+            // for (const line of retirement.notices) reached = reached.andTheLineAfter(reportLine(`chromapm prune: ${line}`));
             // ```
             for line in &retirement.notices {
                 reached = reached.and_the_line_after(crate::notices::report_line(&format!(
-                    "toolchain prune: {line}"
+                    "chromapm prune: {line}"
                 )));
             }
             for line in retirement
@@ -233,11 +236,11 @@ fn run_the_managers(
                 .chain(retirement.removed.iter())
             {
                 reached = reached.and_the_line_after(crate::notices::report_line(&format!(
-                    "toolchain prune: {line}"
+                    "chromapm prune: {line}"
                 )));
             }
             for (id, message) in &retirement.failed {
-                crate::notices::say(&format!("toolchain prune: {id} failed: {message}"));
+                crate::notices::say(&format!("chromapm prune: {id} failed: {message}"));
             }
             if retirement.removed.is_empty()
                 && retirement.left.is_empty()

@@ -1,4 +1,4 @@
-//! Unit tests of the newest-only layout for archive-route tools this repository publishes (`mpm-shadow` itself):
+//! Unit tests of the newest-only layout for archive-route tools this repository publishes (`chromapm` itself):
 //! which tools count,
 //! install and replacement,
 //! the no-downgrade guard,
@@ -80,12 +80,12 @@ use super::status_cmd::run_status;
 use super::sync::sync_tools;
 
 /// The tool id.
-pub(super) const ID: &str = "mpm-shadow";
+pub(super) const ID: &str = "chromapm";
 
 /// The program the release archive holds
-/// (not `mpm-shadow`,
+/// (not `chromapm`,
 /// which the sample plan's crate tool already exposes under that name).
-pub(super) const BIN: &str = "mpm-shadow-release";
+pub(super) const BIN: &str = "chromapm-release";
 
 /// The tag prefix that names this program's releases.
 pub(super) const PREFIX: &str = "monochromatic-mpm-shadow-v";
@@ -101,9 +101,7 @@ pub(super) fn release_digest(version: &str) -> String {
 
 /// Where a release of the tool is downloaded from.
 pub(super) fn release_url(version: &str) -> String {
-    return format!(
-        "https://example.invalid/releases/{PREFIX}{version}/mpm-shadow-{version}.tar.gz"
-    );
+    return format!("https://example.invalid/releases/{PREFIX}{version}/chromapm-{version}.tar.gz");
 }
 
 /// The bytes of a release archive (the fake `tar` does not read them).
@@ -144,7 +142,7 @@ pub(super) fn lock_at(
     };
 }
 
-/// Makes the fake network serve a release and the fake `tar` unpack it as `<folder>/mpm-shadow`.
+/// Makes the fake network serve a release and the fake `tar` unpack it as `<folder>/chromapm`.
 pub(super) fn serve_releases(
     rig: &Rig,
     versions: &[&str],
@@ -378,7 +376,7 @@ fn installing_a_newer_release_removes_the_older_one_its_download_and_leaves_no_d
         .join("downloads")
         .join(ID)
         .join("0.2.0")
-        .join("mpm-shadow-0.2.0.tar.gz");
+        .join("chromapm-0.2.0.tar.gz");
     assert!(old_download.is_file());
 
     let second = sync_tools(&context_of(&rig, &rig.scope, &lock_new), None);
@@ -395,7 +393,7 @@ fn installing_a_newer_release_removes_the_older_one_its_download_and_leaves_no_d
         root.join("downloads")
             .join(ID)
             .join("0.2.1")
-            .join("mpm-shadow-0.2.1.tar.gz")
+            .join("chromapm-0.2.1.tar.gz")
             .is_file()
     );
     assert!(
@@ -420,7 +418,7 @@ fn installing_a_newer_release_removes_the_older_one_its_download_and_leaves_no_d
     assert!(
         through_current
             .to_string_lossy()
-            .ends_with("0.2.1/release-folder/mpm-shadow-release"),
+            .ends_with("0.2.1/release-folder/chromapm-release"),
         "{}",
         through_current.display()
     );
@@ -570,7 +568,7 @@ fn a_tree_pinning_an_older_release_keeps_the_newer_install_runs_it_and_is_warned
         "{report_old:?}"
     );
     assert!(report_old.warnings[0].contains("older repository tools are never kept"));
-    assert!(report_old.warnings[0].contains(&format!("`mpm update {ID}`")));
+    assert!(report_old.warnings[0].contains(&format!("`chromapm update {ID}`")));
 
     // The old tree's link goes through its own launcher, so every run of the tool warns there.
     assert_eq!(
@@ -658,7 +656,7 @@ fn tree_with_installed(
     locked: &str,
     installed: &str,
 ) {
-    let entry = r#""mpm-shadow": { "request": "github:Aquaticats/Monochromatic@latest", "route": "archive", "bins": ["mpm-shadow-release"], "options": { "tagPrefix": "monochromatic-mpm-shadow-v" } },"#;
+    let entry = r#""chromapm": { "request": "github:Aquaticats/Monochromatic@latest", "route": "archive", "bins": ["chromapm-release"], "options": { "tagPrefix": "monochromatic-mpm-shadow-v" } },"#;
     let plan = fs::read_to_string(&rig.scope.plan_file).expect("read the plan");
     fs::write(
         &rig.scope.plan_file,
@@ -689,7 +687,7 @@ fn every_command_warns_about_an_older_lock_for_a_release_archive_and_stays_silen
     }
     let report = run_status(&rig.scope, &rig.env, &rig.runner, &rig.host).expect("status runs");
     let warning = format!(
-        "toolchain list: warning: {}\n",
+        "chromapm list: warning: {}\n",
         older_lock_message(ID, "0.2.0", "0.2.1", &rig.scope.lock_file)
     );
     assert!(report.text.contains(&warning), "{}", report.text);

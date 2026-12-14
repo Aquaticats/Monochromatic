@@ -6,7 +6,7 @@
 //! what therefore leaves,
 //! and what stays with the reason in words.
 //! Why:
-//! `install` and `prune --managers` remove what the plan names,
+//! `install` and `prune` remove what the plan names,
 //! and `list` reads the same plan without touching anything,
 //! so the decision and the words for it stand in one place and a person reading `list` sees
 //! exactly what the next `install` would do.
@@ -18,7 +18,7 @@
 //! A row that is still declared but now asks for another install is the one case a lock cannot answer:
 //! its old install may leave only when the run that installs the new one succeeded,
 //! so an install run passes the rows it installed and the rows that failed,
-//! and `prune --managers`,
+//! and `prune`,
 //! which installs nothing,
 //! passes no run at all.
 //! The record is renewed only for a row this run itself installed:
@@ -254,7 +254,7 @@ pub fn plan_the_retirement(
                 }
                 let brought: Entry = the_entry_brought_to(entry, row);
                 if this_run.is_none() {
-                    // What: `prune --managers` and `list` install nothing, so neither can say the version the row
+                    // What: `prune` and `list` install nothing, so neither can say the version the row
                     //  now names is on the machine; the record keeps naming what the manager holds.
                     // Why: a record renewed to a version nothing installed would name an install that is not there.
                     if brought != *entry {
@@ -284,7 +284,7 @@ pub fn plan_the_retirement(
             }
             // What: the row is still declared and now asks for another install, so this one is superseded.
             // Why: removing it before the new install succeeded would leave the row with nothing,
-            //  and `prune --managers` installs nothing, so it has no proof either.
+            //  and `prune` installs nothing, so it has no proof either.
             if this_run_failed_it(this_run, id) {
                 plan.left.push(the_held_sentence(
                     entry,
@@ -379,7 +379,7 @@ pub fn plan_the_retirement(
         ctx.scope,
         ctx.runner,
         extra_locks,
-        &the_command(ctx.scope.kind, "prune", "--managers"),
+        &the_command(ctx.scope.kind, "prune", ""),
     )?;
     // What: the host tuple rustup resolves a channel with, asked only when this run judges a rustup entry that is
     //  not a dated nightly.

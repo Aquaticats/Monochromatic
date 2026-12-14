@@ -104,7 +104,7 @@ const THE_VERSION: &str = "0.2.1";
 /// function theNextInstallPublishesTheCopy(rig: Rig, version: string, downloadsBefore: number): void {
 ///   const next = syncTools(contextOf(rig, rig.scope, lockAt(rig, version)));
 ///   expect(next.failed).toEqual([]);
-///   expect(formatSyncReport(next)).toContain(`toolchain install: finished the publish of ${ID} ${version} from the finished copy an earlier install left at`);
+///   expect(formatSyncReport(next)).toContain(`chromapm install: finished the publish of ${ID} ${version} from the finished copy an earlier install left at`);
 ///   expect(rig.http.requests()).toHaveLength(downloadsBefore);
 /// }
 /// ```
@@ -118,7 +118,7 @@ fn the_next_install_publishes_the_copy(
     let printed: String = format_sync_report(&next);
     assert!(
         printed.contains(&format!(
-            "toolchain install: finished the publish of {ID} {version} from the finished copy an earlier install left at"
+            "chromapm install: finished the publish of {ID} {version} from the finished copy an earlier install left at"
         )),
         "the next install publishes the copy the failure named: {printed}"
     );
@@ -144,7 +144,7 @@ fn the_next_install_publishes_the_copy(
 /// function theFailureSaysWhatALaterInstallDoes(rig: Rig, report: SyncReport, opening: string, copy: string, version: string): void {
 ///   expect(report.failed).toHaveLength(1);
 ///   const message = formatSyncReport(report);
-///   expect(message).toContain('toolchain install: ' + ID + ' failed: ' + opening);
+///   expect(message).toContain('chromapm install: ' + ID + ' failed: ' + opening);
 ///   expect(message).toContain(`still at ${copy}. ${WHAT_A_LATER_INSTALL_DOES_WITH_THE_COPY}`);
 ///   expect(isFinished(copy, BIN)).toBe(true);
 ///   const downloads = rig.http.requests().length;
@@ -162,7 +162,7 @@ fn the_failure_says_what_a_later_install_does(
     assert_eq!(report.failed.len(), 1, "{report:?}");
     let printed: String = format_sync_report(report);
     assert!(
-        printed.contains(&format!("toolchain install: {ID} failed: {opening}")),
+        printed.contains(&format!("chromapm install: {ID} failed: {opening}")),
         "the failure names the call that failed: {printed}"
     );
     assert!(
@@ -179,7 +179,7 @@ fn the_failure_says_what_a_later_install_does(
     // ```ts
     // expect(printed).toContain('publishes that copy without downloading when the version\'s name holds no finished copy by then');
     // expect(printed).toContain('an install in another process namespace does not judge that name and leaves the copy where it is');
-    // expect(printed).toContain('prune --toolchain prints that name and what deleting it costs');
+    // expect(printed).toContain('store prune prints that name and what deleting it costs');
     // ```
     assert!(
         printed.contains(
@@ -194,7 +194,7 @@ fn the_failure_says_what_a_later_install_does(
         "the sentence says which later install does not act on it: {printed}"
     );
     assert!(
-        printed.contains("prune --toolchain prints that name and what deleting it costs"),
+        printed.contains("store prune prints that name and what deleting it costs"),
         "the sentence says what a person does then: {printed}"
     );
     assert!(

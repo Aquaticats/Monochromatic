@@ -4,14 +4,14 @@
 //! a row whose value is not a JSON object,
 //! and a row whose object carries no `route` text.
 //! Why:
-//! `prune --toolchain` deletes version directories,
+//! `store prune` deletes version directories,
 //! and a reader of one lock's text that asks such a row for its `route` gets nothing back and skips it,
 //! so the tool the row installs is judged as a tool no lock names and every finished copy of it goes,
 //! the version the lock itself asks for among them.
 //! The owner answered on 2026-11-15 that a damaged row in a lock file makes the whole file unreadable and is named
-//! (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+//! (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
 //! lines 30 to 32),
-//! and `prune --managers` refuses these two shapes in the same words
+//! and `prune` refuses these two shapes in the same words
 //! (`manager_installs/what_the_known_locks_name.rs`,
 //! line 574 and line 579).
 //! Every row this tool writes carries a `route`:

@@ -1,5 +1,5 @@
 //! What:
-//! The sentence every message about a copy `prune --toolchain` moved aside gives,
+//! The sentence every message about a copy `store prune` moved aside gives,
 //! for each thing this reader can say about the run that moved it.
 //! Why:
 //! One sentence for all of them promised a removal no run makes in two states
@@ -59,7 +59,7 @@ fn each_answer_about_the_run_that_moved_a_copy_aside_names_the_run_that_removes_
     // In TS you'd write (pseudocode):
     // ```ts
     // const answers = [
-    //   ['running', "a prune --toolchain of this process namespace removes it once the run that moved it aside has ended, ..."],
+    //   ['running', "a store prune of this process namespace removes it once the run that moved it aside has ended, ..."],
     //   ['gone', theSameSentence],
     //   [{ unknown: 'this-run-cannot-place-itself' }, 'this run cannot read its own boot or its own process namespace, ...'],
     //   ...
@@ -68,14 +68,14 @@ fn each_answer_about_the_run_that_moved_a_copy_aside_names_the_run_that_removes_
     let answers: [(Liveness, &str); 7] = [
         (
             Liveness::Running,
-            "a `prune --toolchain` of this process namespace removes it \
+            "a `store prune` of this process namespace removes it \
              once the run that moved it aside has ended, \
              when its read of that run's record and of its own boot and process namespace answer, \
              and any prune after a reboot that can read its own boot and process namespace removes it",
         ),
         (
             Liveness::Gone,
-            "a `prune --toolchain` of this process namespace removes it \
+            "a `store prune` of this process namespace removes it \
              once the run that moved it aside has ended, \
              when its read of that run's record and of its own boot and process namespace answer, \
              and any prune after a reboot that can read its own boot and process namespace removes it",
@@ -88,26 +88,26 @@ fn each_answer_about_the_run_that_moved_a_copy_aside_names_the_run_that_removes_
         ),
         (
             Liveness::Unknown(WhyItCannotBeJudged::TheNameCarriesNoBootOrNamespace),
-            "no `prune --toolchain` removes it, \
+            "no `store prune` removes it, \
              not even after a reboot, \
              because its name carries no boot and no process namespace to judge the run that moved it aside by",
         ),
         (
             Liveness::Unknown(WhyItCannotBeJudged::TheNameCarriesNoStartTime),
-            "no `prune --toolchain` in this boot removes it, \
+            "no `store prune` in this boot removes it, \
              because the name carries no start time to judge the run that moved it aside by, \
              and a prune after a reboot that can read its own boot and process namespace removes it",
         ),
         (
             Liveness::Unknown(WhyItCannotBeJudged::TheNameIsOfAnotherProcessNamespace),
-            "no `prune --toolchain` of this process namespace judges it before a reboot, \
+            "no `store prune` of this process namespace judges it before a reboot, \
              a prune in the namespace that wrote it removes it once that run has ended \
              when its reads of that run and of its own boot and process namespace answer, \
              and a prune after a reboot that can read its own boot and process namespace removes it",
         ),
         (
             Liveness::Unknown(WhyItCannotBeJudged::TheRecordCannotBeRead),
-            "a `prune --toolchain` whose read of that process's record answers removes it \
+            "a `store prune` whose read of that process's record answers removes it \
              once the run that moved it aside has ended, \
              when it can read its own boot and process namespace, \
              and a prune after a reboot that can read both removes it too, \
@@ -177,13 +177,13 @@ fn each_answer_about_the_run_that_moved_a_copy_aside_names_the_run_that_removes_
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(noPlace).toContain('no prune --toolchain removes it, not even after a reboot');
+    // expect(noPlace).toContain('no store prune removes it, not even after a reboot');
     // expect(blind).not.toContain('removes it');
     // expect(otherNamespace).toContain('before a reboot');
     // ```
     let no_place: &String = &sentences[2];
     assert!(
-        no_place.contains("no `prune --toolchain` removes it, not even after a reboot"),
+        no_place.contains("no `store prune` removes it, not even after a reboot"),
         "a name that carries no place is removed by no run, after a reboot least of all: {no_place}"
     );
     let blind: &String = &sentences[1];

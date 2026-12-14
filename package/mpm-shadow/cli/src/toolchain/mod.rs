@@ -1,5 +1,5 @@
 //! What:
-//! The toolchain half of `mpm-shadow`:
+//! The toolchain half of `chromapm`:
 //! the plan and lock files,
 //! and the commands that read,
 //! check,
@@ -11,7 +11,7 @@
 //! `update`,
 //! `bin`).
 //! Why:
-//! mpm-shadow owns the toolchain plan (`toolchain.plan.jsonc`,
+//! chromapm owns the toolchain plan (`toolchain.plan.jsonc`,
 //! written by people) and the lock
 //!           (`toolchain.lock.json`,
 //! written only here),
@@ -151,7 +151,7 @@ pub mod repository_link_cause;
 /// or the sentence that names both versions and the command that fixes it.
 pub mod launcher_current_link;
 
-/// Which `mpm-shadow` a launcher is a copy of:
+/// Which `chromapm` a launcher is a copy of:
 /// the newest installed one,
 /// or the running program when it belongs to no install.
 pub mod launcher_source;
@@ -336,7 +336,7 @@ pub mod update_rust_node;
 /// Small named helpers shared by the toolchain modules.
 pub mod util;
 
-/// The `verify-archive` command.
+/// The `store status` command.
 pub mod verify_archive;
 
 /// Test fixtures shared by the toolchain unit tests.
@@ -455,7 +455,7 @@ mod install_argument_tests;
 #[cfg(test)]
 mod plan_insert_tests;
 
-/// The unit tests of the farm link to the running `mpm-shadow`.
+/// The unit tests of the farm link to the running `chromapm`.
 #[cfg(test)]
 mod exposure_tests;
 
@@ -513,7 +513,7 @@ mod update_named_tests;
 #[cfg(test)]
 mod request_tests;
 
-/// The unit tests of `verify-archive`.
+/// The unit tests of `store status`.
 #[cfg(test)]
 mod verify_archive_tests;
 
@@ -611,7 +611,7 @@ mod a_recovery_moves_current_before_it_removes_an_older_version_tests;
 #[cfg(test)]
 mod launcher_tests;
 
-/// The unit tests of which `mpm-shadow` a launcher is a copy of.
+/// The unit tests of which `chromapm` a launcher is a copy of.
 #[cfg(test)]
 mod launcher_source_tests;
 

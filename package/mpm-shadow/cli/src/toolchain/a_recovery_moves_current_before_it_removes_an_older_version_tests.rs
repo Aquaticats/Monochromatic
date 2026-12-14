@@ -940,7 +940,7 @@ fn a_run_that_publishes_after_a_failed_recovery_says_what_it_then_did() {
     assert!(
         warning.contains(
             "an install in another process namespace does not judge that name and leaves the copy where it is"
-        ) && warning.contains("prune --toolchain prints that name and what deleting it costs"),
+        ) && warning.contains("store prune prints that name and what deleting it costs"),
         "the warning says which later install acts on the copy and which one leaves it for a person: {warning}"
     );
     assert!(
@@ -1125,7 +1125,7 @@ fn a_failed_publish_of_a_name_that_holds_nothing_says_what_the_next_run_does() {
     let printed: String = format_sync_report(&report);
     assert!(
         printed.contains(&format!(
-            "toolchain install: warning: cannot move the finished install to {}: Input/output error (os error 5); \
+            "chromapm install: warning: cannot move the finished install to {}: Input/output error (os error 5); \
              the finished copy this run holds is still at {}; \
              the install this run went on to make put {ID} {THE_VERSION_A_KILL_LEFT_FINISHED} at its name, \
              so the run does not fail for it. {WHAT_A_LATER_INSTALL_DOES_WITH_THE_SECOND_COPY}\n",
@@ -1169,7 +1169,7 @@ fn a_failed_exchange_says_what_the_next_run_does_with_the_copy_it_kept() {
     let printed: String = format_sync_report(&report);
     assert!(
         printed.contains(&format!(
-            "toolchain install: warning: cannot put the finished install in place of the copy at {}: Input/output error (os error 5); \
+            "chromapm install: warning: cannot put the finished install in place of the copy at {}: Input/output error (os error 5); \
              that copy is as it was, the finished copy this run holds is still at {}; \
              the install this run went on to make put {ID} {THE_VERSION_A_KILL_LEFT_FINISHED} at its name, \
              so the run does not fail for it. {WHAT_A_LATER_INSTALL_DOES_WITH_THE_SECOND_COPY}\n",
@@ -1213,7 +1213,7 @@ fn a_failed_aside_rename_says_what_the_next_run_does_with_the_copy_it_kept() {
     let printed: String = format_sync_report(&report);
     assert!(
         printed.contains(&format!(
-            "toolchain install: warning: cannot move the copy at {} aside to install over it: Input/output error (os error 5); \
+            "chromapm install: warning: cannot move the copy at {} aside to install over it: Input/output error (os error 5); \
              that copy is as it was, the finished copy this run holds is still at {}; \
              the install this run went on to make put {ID} {THE_VERSION_A_KILL_LEFT_FINISHED} at its name, \
              so the run does not fail for it. {WHAT_A_LATER_INSTALL_DOES_WITH_THE_SECOND_COPY}\n",
@@ -1257,7 +1257,7 @@ fn a_failed_rename_into_a_name_put_back_says_what_the_next_run_does_with_the_kep
     let printed: String = format_sync_report(&report);
     assert!(
         printed.contains(&format!(
-            "toolchain install: warning: cannot move the finished install to {}: Input/output error (os error 5); \
+            "chromapm install: warning: cannot move the finished install to {}: Input/output error (os error 5); \
              the copy that was there is back at {}, the finished copy this run holds is still at {}; \
              the install this run went on to make put {ID} {THE_VERSION_A_KILL_LEFT_FINISHED} at its name, \
              so the run does not fail for it. {WHAT_A_LATER_INSTALL_DOES_WITH_THE_SECOND_COPY}\n",
@@ -1310,7 +1310,7 @@ fn a_failed_put_back_of_a_finished_copy_says_what_the_next_run_does_with_the_kep
     let printed: String = format_sync_report(&report);
     assert!(
         printed.contains(&format!(
-            "toolchain install: warning: cannot put the finished install that was at {} back from {}: Input/output error (os error 5); \
+            "chromapm install: warning: cannot put the finished install that was at {} back from {}: Input/output error (os error 5); \
              the finished copy this run holds is still at {}; \
              the install this run went on to make put {ID} {THE_VERSION_A_KILL_LEFT_FINISHED} at its name, \
              so the run does not fail for it. {WHAT_A_LATER_INSTALL_DOES_WITH_THE_SECOND_COPY}\n",

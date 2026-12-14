@@ -65,7 +65,7 @@ fn check_fails_without_a_lock_and_names_update() {
     fs::remove_file(&scope.lock_file).expect("remove the lock");
     let error = run_lock(&scope, LockMode::Check).expect_err("no lock");
     assert_eq!(error.kind, ErrorKind::Drift);
-    assert!(error.text().contains("mpm-shadow update"), "{error}");
+    assert!(error.text().contains("chromapm update"), "{error}");
 }
 
 #[test]
@@ -87,7 +87,7 @@ fn check_fails_after_a_plan_edit_that_the_lock_has_not_seen_and_names_lock() {
     assert!(
         error
             .text()
-            .contains("mpm-shadow install --lockfile-only --offline"),
+            .contains("chromapm install --lockfile-only --offline"),
         "{error}"
     );
 }
@@ -199,7 +199,7 @@ fn lock_refuses_a_new_tool_names_update_and_leaves_the_lock_untouched() {
             .contains("cargo:new-thing is in the plan but not in the lock"),
         "{error}"
     );
-    assert!(error.text().contains("mpm-shadow update"), "{error}");
+    assert!(error.text().contains("chromapm update"), "{error}");
     assert_eq!(fs::read_to_string(&scope.lock_file).expect("read"), before);
 }
 
@@ -241,7 +241,7 @@ fn a_lock_without_a_digest_is_refused_and_the_remedy_is_to_rebuild_it() {
         assert!(
             refused
                 .text()
-                .contains("delete it and run `mpm-shadow update`"),
+                .contains("delete it and run `chromapm update`"),
             "{refused}"
         );
     }

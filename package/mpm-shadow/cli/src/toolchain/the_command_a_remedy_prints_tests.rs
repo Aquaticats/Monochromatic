@@ -10,7 +10,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the-command-a-remedy-prints_tests.ts
-//! expect(theCommand('repo', 'update', 'cargo:x')).toBe('mpm-shadow update cargo:x');
+//! expect(theCommand('repo', 'update', 'cargo:x')).toBe('chromapm update cargo:x');
 //! ```
 
 /// Imports `ScopeKind` from `super::super::scope`.
@@ -18,7 +18,6 @@ use super::super::scope::ScopeKind;
 /// Imports the two scopes and the command builders.
 use super::{
     PROGRAM_NAME,
-    TREE_PROGRAM_NAME,
     the_command,
     the_command_in_a_checkout,
     the_steps_after_the_record_is_mended,
@@ -32,15 +31,15 @@ fn a_checkouts_command_names_the_verb_with_no_scope_word() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(theCommand('repo', 'update', 'cargo:x')).toBe('mpm-shadow update cargo:x');
+    // expect(theCommand('repo', 'update', 'cargo:x')).toBe('chromapm update cargo:x');
     // ```
     assert_eq!(
         the_command(ScopeKind::Repo, "update", "cargo:x"),
-        "mpm-shadow update cargo:x"
+        "chromapm update cargo:x"
     );
     assert_eq!(
         the_command(ScopeKind::Repo, "install", "--lockfile-only --offline"),
-        "mpm-shadow install --lockfile-only --offline"
+        "chromapm install --lockfile-only --offline"
     );
 }
 
@@ -53,15 +52,15 @@ fn a_machines_command_carries_the_scope_word_after_its_verb() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(theCommand('global', 'update', 'cargo:x')).toBe('mpm-shadow update -g cargo:x');
+    // expect(theCommand('global', 'update', 'cargo:x')).toBe('chromapm update -g cargo:x');
     // ```
     assert_eq!(
         the_command(ScopeKind::Global, "update", "cargo:x"),
-        "mpm-shadow update -g cargo:x"
+        "chromapm update -g cargo:x"
     );
     assert_eq!(
         the_command(ScopeKind::Global, "install", "--lockfile-only --offline"),
-        "mpm-shadow install -g --lockfile-only --offline"
+        "chromapm install -g --lockfile-only --offline"
     );
 }
 
@@ -69,23 +68,23 @@ fn a_machines_command_carries_the_scope_word_after_its_verb() {
 fn a_verb_with_no_arguments_ends_at_its_scope_word() {
     // What: `the_command` called with no arguments, in both scopes.
     // Why: a trailing space inside a Markdown code span is invisible,
-    //  and the sentences that print a bare verb (`run \`mpm-shadow update\``) must not end in one.
+    //  and the sentences that print a bare verb (`run \`chromapm update\``) must not end in one.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(theCommand('global', 'update', '')).toBe('mpm-shadow update -g');
+    // expect(theCommand('global', 'update', '')).toBe('chromapm update -g');
     // ```
     assert_eq!(
         the_command(ScopeKind::Repo, "update", ""),
-        "mpm-shadow update"
+        "chromapm update"
     );
     assert_eq!(
         the_command(ScopeKind::Global, "update", ""),
-        "mpm-shadow update -g"
+        "chromapm update -g"
     );
     assert_eq!(
         the_command(ScopeKind::Global, "list", ""),
-        "mpm-shadow list -g"
+        "chromapm list -g"
     );
 }
 
@@ -98,15 +97,15 @@ fn a_checkouts_own_command_names_the_program_only_a_checkout_has() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(theCommandInACheckout('install', '')).toBe('mpm install');
+    // expect(theCommandInACheckout('install', '')).toBe('chromapm install');
     // ```
     assert_eq!(
         the_command_in_a_checkout("install", ""),
-        format!("{TREE_PROGRAM_NAME} install")
+        format!("{PROGRAM_NAME} install")
     );
     assert_eq!(
         the_command_in_a_checkout("update", "cargo:x"),
-        format!("{TREE_PROGRAM_NAME} update cargo:x")
+        format!("{PROGRAM_NAME} update cargo:x")
     );
     assert!(
         !the_command_in_a_checkout("install", "").ends_with(' '),
@@ -121,7 +120,7 @@ fn a_process_that_is_not_this_tool_names_the_command_and_not_a_command_line_it_n
     //  The repair is `mend this by hand, then run that again`,
     //  and the command it names is the run's own argument list, which only the real program has:
     //  a test binary, a library caller or a shim that was handed another program must not have its own
-    //  arguments printed as a command a person could paste, so the process that is not `mpm-shadow` or `mpm` gets the
+    //  arguments printed as a command a person could paste, so the process that is not `chromapm` or `mpm` gets the
     //  words "the command" instead.
     //
     // In TS you'd write (pseudocode):
@@ -137,8 +136,8 @@ fn a_process_that_is_not_this_tool_names_the_command_and_not_a_command_line_it_n
     // What: the sentence a run that knows its own command line prints, which is the other arm of the same rule.
     // Why: a caller that passes the command has to get it back inside the backticks, or the mend a person reads would
     //  be followed by words they cannot paste.
-    let named: String = the_steps_after_the_record_is_mended("mpm-shadow install -g");
-    assert_eq!(named, "then run `mpm-shadow install -g` again");
+    let named: String = the_steps_after_the_record_is_mended("chromapm install -g");
+    assert_eq!(named, "then run `chromapm install -g` again");
 }
 
 #[test]

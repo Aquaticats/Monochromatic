@@ -106,7 +106,7 @@ pub fn directory_name_problem(text: &str) -> Option<&'static str> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function planNameRemedy(scope: 'repo' | 'global'): string  // 'rename it in toolchain.plan.jsonc and run `mpm-shadow update` to write the lock again'
+/// function planNameRemedy(scope: 'repo' | 'global'): string  // 'rename it in toolchain.plan.jsonc and run `chromapm update` to write the lock again'
 /// ```
 pub fn plan_name_remedy(scope: ScopeKind) -> String {
     return format!(

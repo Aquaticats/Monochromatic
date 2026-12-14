@@ -1,4 +1,4 @@
-//! Unit tests of `verify-archive`:
+//! Unit tests of `store status`:
 //! the bootstrap check of a downloaded file against the lock.
 
 use std::fs;

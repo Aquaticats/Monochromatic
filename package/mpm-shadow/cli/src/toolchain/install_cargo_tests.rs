@@ -220,7 +220,7 @@ fn a_repository_crate_without_a_fitting_archive_fails_naming_the_tool_the_reason
         COMPILE_DISABLED_TEXT,
         "Publish a release of the crate",
         "Lock a version whose release archive fits",
-        &format!("mpm-shadow update {PUBLISHED}"),
+        &format!("chromapm update {PUBLISHED}"),
         "GITHUB_TOKEN",
         "gh auth login",
         "BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT",

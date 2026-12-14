@@ -206,7 +206,7 @@ pub(super) fn a_known_lock_names_this_now(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function theLineAboutAVersionALockNamesNow(directory: string, lock: string): string {
-///   return `mpm-shadow: kept ${directory}: the known lock ${lock} names this version now, and no lock named it when this run planned the deletions, so a version a lock names by then stays`;
+///   return `chromapm: kept ${directory}: the known lock ${lock} names this version now, and no lock named it when this run planned the deletions, so a version a lock names by then stays`;
 /// }
 /// ```
 pub(in crate::toolchain) fn the_line_about_a_version_a_lock_names_now(
@@ -218,10 +218,10 @@ pub(in crate::toolchain) fn the_line_about_a_version_a_lock_names_now(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `mpm-shadow: kept ${directory}: ...`;
+    // return `chromapm: kept ${directory}: ...`;
     // ```
     return format!(
-        "mpm-shadow: kept {}: the known lock {} names this version now, and no lock named it when this run planned \
+        "chromapm: kept {}: the known lock {} names this version now, and no lock named it when this run planned \
          the deletions, so a version a lock names by then stays",
         shown_in_a_sentence(directory),
         shown_in_a_sentence(lock)
@@ -239,7 +239,7 @@ pub(in crate::toolchain) fn the_line_about_a_version_a_lock_names_now(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function theLineAboutALockThisRunCannotRead(directory: string, lock: string): string {
-///   return `mpm-shadow: kept ${directory}: the known lock ${lock} could not be read again before this deletion, and a lock that cannot be read keeps the version it may name; the next run reads that lock first and says what is wrong with it`;
+///   return `chromapm: kept ${directory}: the known lock ${lock} could not be read again before this deletion, and a lock that cannot be read keeps the version it may name; the next run reads that lock first and says what is wrong with it`;
 /// }
 /// ```
 pub(in crate::toolchain) fn the_line_about_a_lock_this_run_cannot_read(
@@ -251,10 +251,10 @@ pub(in crate::toolchain) fn the_line_about_a_lock_this_run_cannot_read(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `mpm-shadow: kept ${directory}: ...`;
+    // return `chromapm: kept ${directory}: ...`;
     // ```
     return format!(
-        "mpm-shadow: kept {}: the known lock {} could not be read again before this deletion, and a lock that \
+        "chromapm: kept {}: the known lock {} could not be read again before this deletion, and a lock that \
          cannot be read keeps the version it may name; the next run reads that lock first and says what is wrong \
          with it",
         shown_in_a_sentence(directory),

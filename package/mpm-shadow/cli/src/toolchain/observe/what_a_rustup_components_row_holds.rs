@@ -262,7 +262,7 @@ pub(super) fn read_a_components_row(
         // a person has to install the toolchain first,
         // and the sentence says so rather than counting the row absent with no explanation.
         // The install it names is the run's own scope's,
-        // because `mpm-shadow install` pasted outside a checkout exits 2 instead of installing the row
+        // because `chromapm install` pasted outside a checkout exits 2 instead of installing the row
         // (M-2 of the second-pass read of `0.2.7-alpha.31`).
         //
         // In TS you'd write (pseudocode):

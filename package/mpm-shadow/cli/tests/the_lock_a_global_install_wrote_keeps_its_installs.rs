@@ -8,10 +8,10 @@
 //! That removal was silent:
 //! the rule answered "the lock names nothing",
 //! and `install`,
-//! `prune --managers` and `prune --toolchain` took what only the machine-wide lock asked for,
+//! `prune` and `store prune` took what only the machine-wide lock asked for,
 //! with nothing in the output saying so
 //! (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-//! "How `mpm-shadow` closes the state of a mounted config folder that is away").
+//! "How `chromapm` closes the state of a mounted config folder that is away").
 //! The run that closes it is `install --global`,
 //! which records the lock it writes,
 //! so this control runs the built binary twice:
@@ -62,10 +62,10 @@ use mpm_shadow::toolchain::scope::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const A_TABLE_A_CONTROL_NAMES = 'MPM_SHADOW_TEST_PROCESS_TABLE';
+/// const A_TABLE_A_CONTROL_NAMES = 'CHROMAPM_TEST_PROCESS_TABLE';
 /// const A_TABLE_THAT_NAMES_NO_PROCESS = 'a-table-that-names-no-process';
 /// ```
-const A_TABLE_A_CONTROL_NAMES: &str = "MPM_SHADOW_TEST_PROCESS_TABLE";
+const A_TABLE_A_CONTROL_NAMES: &str = "CHROMAPM_TEST_PROCESS_TABLE";
 
 /// The name of the folder inside the fixture that stands for this account's process table.
 const A_TABLE_THAT_NAMES_NO_PROCESS: &str = "a-table-that-names-no-process";
@@ -181,7 +181,7 @@ fn a_lock_naming(
 /// Why:
 /// The machine-wide lock lives under the config home and the copies live under the data home,
 /// so both have to be inside the fixture;
-/// `prune --toolchain` asks git for the repository's worktrees,
+/// `store prune` asks git for the repository's worktrees,
 /// so the checkout has to be a real repository.
 struct Fixture {
     /// Removes everything when the fixture drops.
@@ -297,12 +297,12 @@ impl Fixture {
             .path()
             .join("data")
             .join("monochromatic-dev")
-            .join("mpm-shadow")
+            .join("chromapm")
             .join("read-locks");
     }
 
     /// Makes the checkout a Git repository,
-    /// which `prune --toolchain` asks for its worktrees.
+    /// which `store prune` asks for its worktrees.
     fn git_init(&self) {
         let status = Command::new("git")
             .args(["init", "--quiet"])
@@ -324,7 +324,7 @@ impl Fixture {
         working: &Path,
         arguments: &[&str],
     ) -> Output {
-        let mut command: Command = Command::new(env!("CARGO_BIN_EXE_mpm-shadow"));
+        let mut command: Command = Command::new(env!("CARGO_BIN_EXE_chromapm"));
         command
             .args(arguments)
             .current_dir(working)
@@ -345,7 +345,7 @@ impl Fixture {
                 A_TABLE_A_CONTROL_NAMES,
                 self.directory.path().join(A_TABLE_THAT_NAMES_NO_PROCESS),
             );
-        return command.output().expect("run mpm-shadow");
+        return command.output().expect("run chromapm");
     }
 
     /// What:
@@ -428,7 +428,7 @@ fn a_lock_a_global_install_wrote_keeps_the_copy_only_it_names_when_its_folder_is
         fixture.the_machine_wide_lock().display()
     );
     fixture.the_file_system_goes_away();
-    let pruned: Output = fixture.command(&fixture.work(), &["prune", "--toolchain"]);
+    let pruned: Output = fixture.command(&fixture.work(), &["store", "prune"]);
     // What: the copy the machine-wide lock names and this checkout does not, which a run that read the lock's absence
     //  as "it names nothing" deletes.
     // Why: this is the install the state removes in silence, so it is what the control holds.

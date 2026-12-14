@@ -5,14 +5,14 @@
 //! Why:
 //! The owner chose on 2026-12-04 that a path unit starts the pass
 //! (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-//! the section "The owner's answer on what starts `mpm-shadow`'s cleanup pass",
+//! the section "The owner's answer on what starts `chromapm`'s cleanup pass",
 //! lines 8308 to 8329):
 //! "`mpm-shadow-prune.path` with `[Path]` and `PathExists=<store>/an-install-finished`,
 //! `mpm-shadow-prune.service` with `[Service]`,
-//! `Type=oneshot` and `ExecStart=<mpm-shadow> prune --toolchain`".
+//! `Type=oneshot` and `ExecStart=<chromapm> store prune`".
 //! The owner then chose on 2026-12-07 that each store gets a pair of its own,
 //! whose name carries that store,
-//! in the section "`mpm-shadow`'s cleanup unit is one pair per store" of the same record,
+//! in the section "`chromapm`'s cleanup unit is one pair per store" of the same record,
 //! so one store's install adds its pair beside the other store's.
 //! A run of one such pair in a container on 2026-12-04 showed what the manager does with them
 //! (`doc/what-a-container-showed-the-path-unit-does-with-an-installs-marker-and-the-start-limit-2026-12-04.md`):
@@ -174,13 +174,13 @@ pub fn service_unit_name(scope: &Scope) -> String {
 
 /// What:
 /// `pub fn exposure_link(scope: &Scope) -> PathBuf` answers the path the account reaches the program by,
-/// which is the farm link named `mpm-shadow`.
+/// which is the farm link named `chromapm`.
 /// Why:
 /// The unit's `ExecStart=` may never name a build folder:
 /// a build goes away and the unit then fails on every trigger,
 /// and the store repoints this link through the tool's `current` link on every install
 /// (`package/mpm-shadow/cli/README.md`,
-/// the paragraph about the farm carrying the running `mpm-shadow`),
+/// the paragraph about the farm carrying the running `chromapm`),
 /// so a later version move leaves the unit working.
 ///
 /// In TS you'd write (pseudocode):
@@ -242,7 +242,7 @@ pub fn path_unit_text(marker: &Path) -> Result<String, ToolchainError> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const pathUnitTextFromItsSetting = (writtenMarker: string): string => `# A marker an install leaves in the store starts the cleanup pass of that store.\n# Written and enabled by \`mpm-shadow service-install\`; see \`mpm-shadow prune --toolchain\`.\n[Path]\nPathExists=${writtenMarker}\n\n[Install]\nWantedBy=default.target\n`
+/// const pathUnitTextFromItsSetting = (writtenMarker: string): string => `# A marker an install leaves in the store starts the cleanup pass of that store.\n# Written and enabled by \`chromapm setup\`; see \`chromapm store prune\`.\n[Path]\nPathExists=${writtenMarker}\n\n[Install]\nWantedBy=default.target\n`
 /// ```
 pub fn path_unit_text_from_its_setting(written_marker: &str) -> String {
     // What: `format!` fills the one value into the template's `PathExists=` line.
@@ -254,7 +254,7 @@ pub fn path_unit_text_from_its_setting(written_marker: &str) -> String {
     // ```
     return format!(
         "# A marker an install leaves in the store starts the cleanup pass of that store.\n\
-         # Written and enabled by `mpm-shadow service-install`; see `mpm-shadow prune --toolchain`.\n\
+         # Written and enabled by `chromapm setup`; see `chromapm store prune`.\n\
          [Path]\n\
          PathExists={marker}\n\n\
          [Install]\n\
@@ -276,9 +276,9 @@ pub fn path_unit_text_from_its_setting(written_marker: &str) -> String {
 /// scope the command runs in.
 /// Why:
 /// The command the pass runs has to name the scope whose store holds the marker:
-/// a checkout's pass is `prune --toolchain` and starts in that checkout,
-/// while the machine-wide pass is `prune --global --toolchain` and starts nowhere in particular,
-/// since a plain `prune --toolchain` started from `/` finds no plan and refuses
+/// a checkout's pass is `store prune` and starts in that checkout,
+/// while the machine-wide pass is `store prune --global` and starts nowhere in particular,
+/// since a plain `store prune` started from `/` finds no plan and refuses
 /// (`package/mpm-shadow/cli/src/toolchain/scope.rs`,
 /// `find_repo_root`).
 /// `Type=oneshot` needs no `TimeoutStartSec=`:
@@ -288,7 +288,7 @@ pub fn path_unit_text_from_its_setting(written_marker: &str) -> String {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function serviceUnitText(scope: Scope, program: string): string {
-///   const command = scope.kind === 'repo' ? 'prune --toolchain' : 'prune --global --toolchain'
+///   const command = scope.kind === 'repo' ? 'store prune' : 'store prune --global'
 ///   const directory = scope.kind === 'repo' ? `WorkingDirectory=${scope.root}\n` : ''
 ///   return `[Service]\nType=oneshot\n${directory}ExecStart=${program} ${command}\n`
 /// }
@@ -304,11 +304,11 @@ pub fn service_unit_text(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [arguments, writtenDirectory] = scope.kind === 'repo' ? ['prune --toolchain', asASingleValue(scope.root)] : ['prune --global --toolchain', undefined]
+    // const [arguments, writtenDirectory] = scope.kind === 'repo' ? ['store prune', asASingleValue(scope.root)] : ['store prune --global', undefined]
     // ```
     let (arguments, written_working_directory): (&str, Option<String>) = match scope.kind {
         ScopeKind::Repo => (
-            "prune --toolchain",
+            "store prune",
             Some(
                 // What: the checkout's own root as `WorkingDirectory=` reads one, or the refusal of a path no unit
                 //  file can carry.
@@ -322,7 +322,7 @@ pub fn service_unit_text(
                 as_a_single_value(&scope.root)?,
             ),
         ),
-        ScopeKind::Global => ("prune --global --toolchain", None),
+        ScopeKind::Global => ("store prune --global", None),
     };
     // What: the program's path as one word of a command line, or the refusal of a path no unit file can carry.
     // Why: `ExecStart=` splits its line into words and unquotes each, so a path with a space is written quoted and
@@ -379,7 +379,7 @@ pub fn service_unit_text(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const serviceUnitTextFromItsSettings = (writtenDirectory: string | undefined, commandLine: string): string => `# The cleanup pass of one store, started by the marker an install leaves in it.\n# Written and enabled by \`mpm-shadow service-install\`; one pass runs, prints to the journal, and ends.\n[Service]\nType=oneshot\n${writtenDirectory === undefined ? '' : `WorkingDirectory=${writtenDirectory}\n`}ExecStart=${commandLine}\n`
+/// const serviceUnitTextFromItsSettings = (writtenDirectory: string | undefined, commandLine: string): string => `# The cleanup pass of one store, started by the marker an install leaves in it.\n# Written and enabled by \`chromapm setup\`; one pass runs, prints to the journal, and ends.\n[Service]\nType=oneshot\n${writtenDirectory === undefined ? '' : `WorkingDirectory=${writtenDirectory}\n`}ExecStart=${commandLine}\n`
 /// ```
 pub fn service_unit_text_from_its_settings(
     written_working_directory: Option<&str>,
@@ -419,7 +419,7 @@ pub fn service_unit_text_from_its_settings(
     // ```
     return format!(
         "# The cleanup pass of one store, started by the marker an install leaves in it.\n\
-         # Written and enabled by `mpm-shadow service-install`; one pass runs, prints to the journal, and ends.\n\
+         # Written and enabled by `chromapm setup`; one pass runs, prints to the journal, and ends.\n\
          [Service]\n\
          Type=oneshot\n\
          {working_directory}\

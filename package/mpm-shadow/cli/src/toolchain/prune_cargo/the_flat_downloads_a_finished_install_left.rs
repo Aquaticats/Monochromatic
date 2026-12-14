@@ -16,7 +16,7 @@
 //! and both are downloaded again by the next install of that version,
 //! so a finished one costs its bytes for ever.
 //! The owner answered "Delete flat downloads (Recommended)"
-//! (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+//! (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
 //! lines 49 and 50),
 //! and set no size bound and no age floor for it:
 //! what goes is decided by fact alone,
@@ -150,7 +150,7 @@ fn the_name_is_an_installs_temporary_name(path: &Path) -> bool {
 /// Why:
 /// This is the removal the owner asked for,
 /// and it runs as a step of the pass a person already starts,
-/// so one `prune --toolchain` takes every one of them and a `--dry-run` names them without touching one.
+/// so one `store prune` takes every one of them and a `--dry-run` names them without touching one.
 /// A folder directly inside `downloads` is a version's own downloads,
 /// which go with their version and are never this step's;
 /// a file a process holds is one a program is reading right now;

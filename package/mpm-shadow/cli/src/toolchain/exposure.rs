@@ -3,7 +3,7 @@
 //! one per declared binary,
 //! that the scope puts first on
 //!           `PATH`),
-//! the postinstall links (`mpm-shadow` linked as `mpm`),
+//! the postinstall links (`chromapm` linked as `mpm`),
 //! and the postinstall commands.
 //! Why:
 //! Installers put binaries wherever their package manager decides;
@@ -248,7 +248,7 @@ pub fn rebuild_exposure(
 /// the program is searched under its route's
 ///           directories,
 /// aliases link their primary's program,
-/// and the running `mpm-shadow` is linked under its own name when no tool declares it.
+/// and the running `chromapm` is linked under its own name when no tool declares it.
 /// Why:
 /// Called after the installers ran,
 /// so freshly installed programs are found;
@@ -321,17 +321,17 @@ fn link_the_farm(
 }
 
 /// What:
-/// The farm link that makes the running `mpm-shadow` reachable under its own name,
+/// The farm link that makes the running `chromapm` reachable under its own name,
 /// or `None` when there is nothing to link.
 /// Why:
-/// The sentences `mpm-shadow` prints name it as the program a person runs:
-/// the machine-global older-lock sentence (`mpm-shadow update -g <tool id>`),
-/// the launcher's advice when a program under `current` is missing (`mpm-shadow install -g`),
-/// and `mpm-shadow --help` in the shim's help.
+/// The sentences `chromapm` prints name it as the program a person runs:
+/// the machine-global older-lock sentence (`chromapm update -g <tool id>`),
+/// the launcher's advice when a program under `current` is missing (`chromapm install -g`),
+/// and `chromapm --help` in the shim's help.
 /// A shell outside a checkout reaches only this scope's farm,
-/// so a machine whose global plan declares no `mpm-shadow` entry left every one of those commands unrunnable
+/// so a machine whose global plan declares no `chromapm` entry left every one of those commands unrunnable
 /// (measured 2026-11-11 in a home laid out like this machine's:
-/// `/bin/sh: line 1: mpm-shadow: command not found`,
+/// `/bin/sh: line 1: chromapm: command not found`,
 /// exit status 127).
 /// The link names the installed program,
 /// never the running file,
@@ -364,7 +364,7 @@ pub fn expose_running_shadow(
 }
 
 /// What:
-/// The name the farm links an installed `mpm-shadow` under:
+/// The name the farm links an installed `chromapm` under:
 /// the program's own file name,
 /// which every sentence this tool prints tells a person to type.
 /// Why:
@@ -373,9 +373,9 @@ pub fn expose_running_shadow(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_PROGRAMS_OWN_NAME = 'mpm-shadow';
+/// const THE_PROGRAMS_OWN_NAME = 'chromapm';
 /// ```
-pub(crate) const THE_PROGRAMS_OWN_NAME: &str = "mpm-shadow";
+pub(crate) const THE_PROGRAMS_OWN_NAME: &str = "chromapm";
 
 /// What:
 /// The crate this program is published as,
@@ -393,7 +393,7 @@ pub(crate) const THE_PROGRAMS_OWN_NAME: &str = "mpm-shadow";
 const THE_PROGRAMS_CRATE: &str = env!("CARGO_PKG_NAME");
 
 /// What:
-/// Whether a farm link is the one the program's own name carries and it resolves into an install of `mpm-shadow`
+/// Whether a farm link is the one the program's own name carries and it resolves into an install of `chromapm`
 /// in either toolchain root.
 /// Why:
 /// A shell outside a checkout reaches the program only through this link,
