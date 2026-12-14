@@ -11,13 +11,19 @@
 //! `T`, `t` or a space between the date and the time,
 //! an upper- or lower-case `z`,
 //! or a `+HH:MM` / `-HH:MM` offset,
-//! with a fraction of any length whose milliseconds are kept and the rest dropped.
+//! with a fraction of up to nine digits whose milliseconds are kept and the rest dropped.
 //! The drop is a floor: a moment before 1970 keeps the earlier millisecond,
 //! and so does a moment with more precision than a millisecond.
 //! A date or time the calendar does not have,
 //! text without an offset,
-//! and a seconds field of 60 (a leap second) are `None`,
+//! a seconds field of 60 (a leap second),
+//! and a fraction of more than nine digits are `None`,
 //! which callers treat as a missing time.
+//! The last two are narrower than the hand-written reader,
+//! which took a leap second as the next minute's start and dropped every fraction digit past the millisecond:
+//! the published calendar has neither,
+//! and no shape a producer here writes carries either
+//! (the crates.io API's `created_at` writes six fraction digits and the sparse index none).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -127,7 +133,9 @@ pub fn parse_rfc3339_millis(text: &str) -> Option<i64> {
     // Why: The published parser already knows every accepted shape and every date the calendar lacks, so this module
     //      checks none of them by hand.
     // Gotcha: the crate refuses a seconds field of 60, where the hand-written reader took it as the next minute's
-    //         start; the calendar has no leap second, and crates.io publishes none.
+    //         start, and it stops reading a fraction after nine digits, where the hand-written reader took any length
+    //         and dropped every digit past the millisecond; the calendar has no leap second, and no shape a producer
+    //         here writes carries either.
     //
     // In TS you'd write (pseudocode):
     // ```ts

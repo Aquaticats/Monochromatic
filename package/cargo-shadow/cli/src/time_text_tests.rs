@@ -91,6 +91,18 @@ fn a_leap_second_is_none_because_the_calendar_has_none() {
 }
 
 #[test]
+fn a_fraction_of_nine_digits_reads_and_a_longer_one_is_none() {
+    assert_eq!(
+        parse_rfc3339_millis("2026-10-29T12:00:00.123456789Z"),
+        Some(NOON_2026_10_29 + 123)
+    );
+    assert_eq!(
+        parse_rfc3339_millis("2026-10-29T12:00:00.1234567891Z"),
+        None
+    );
+}
+
+#[test]
 fn a_fraction_beyond_a_millisecond_is_floored() {
     assert_eq!(
         parse_rfc3339_millis("2026-10-29T12:00:00.9Z"),
