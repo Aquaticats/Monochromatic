@@ -77,23 +77,14 @@ type StopRemindersDependencies = {
 /**
  Builds the stop-reminders handler around its ambient inputs.
  
- All environment and filesystem access lives here so the policy stays pure and
- testable. Depth is only computed when forced continuation is enabled, since
- the transcript read is pointless otherwise.
- 
- When forced continuation applies, Luna reads the final message and the verdict
- picks the action (see `situation-action.ts`). State alone still ends the
- chain at the depth limit and when the last forced continuation issued no tool
- call, and a trailing question keeps its own reason, so none of those cases
- spends a request. Any Luna failure falls back to the state-based behavior this
- handler had before Luna and says so in a `systemMessage`.
+ The host reader supplies the task, question and retry evidence. The same policy and
+ judgment call serve both hosts. Word checks also run inside a chain, even when
+ automatic continuation is off. If history is unavailable, an active retry is released.
 
- When the question tool already asked, every reminder that says to ask through `AskUserQuestion` stands down:
- while a Code Mode script still shows the question, it is in front of the user (`open-question.ts`), and once the
- script's limit closed it unanswered, asking again only waits out the limit again, until the user types a turn
- (`question-closed-unanswered.ts`), as when the user declined its prompt.
- 
- @param dependencies - ambient inputs; each defaults to the real one
+ A failed judgment requires evidence of pending work. A missing key gets a desktop
+ notification once per session. Other failures produce an inline warning.
+
+  @param dependencies - ambient inputs; each defaults to the real one
  
  @returns handler for the `Stop` event
  

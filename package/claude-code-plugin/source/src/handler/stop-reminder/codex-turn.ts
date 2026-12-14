@@ -9,7 +9,7 @@
 
 import type { TurnFacts, } from './stop-host.ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { CodexToolEvidence, type Fields, fieldsOf, isFields, } from './codex-tool-evidence.ts';
+import { collectToolEvidence, type Fields, fieldsOf, isFields, } from './codex-tool-evidence.ts';
 import { CONTINUATION_MARKER, TAIL_BYTES, } from './continuation-depth.ts';
 import { transcriptBatches, } from './transcript-batches.ts';
 
@@ -59,95 +59,93 @@ function isToolCall(type: unknown,): boolean {
 //region Current turn
 
 /** One newest-first scan. Keep only stop feedback and the evidence needed by the decision. */
-class CodexTurn {
+function collectTurn(): {
+  readonly observe: (input: { readonly row: Fields; readonly turnId: string }) => void;
+  readonly facts: (mode: unknown) => TurnFacts;
+} {
   /** Matching tool outcomes, never tool arguments or results in the returned state. */
-  readonly #tools = new CodexToolEvidence();
+  const tools = collectToolEvidence();
 
   /** Structured evidence takes priority whenever the rollout supplies it. */
-  readonly #structured: Feedback[] = [];
+  const structured: Feedback[] = [];
 
   /** The fallback for legacy rollouts. */
-  readonly #legacy: Feedback[] = [];
+  const legacy: Feedback[] = [];
 
-  /** A call newer than the record being visited. */
-  #sawTool = false;
-
-  /** Actual input ends the retry window. Keep scanning only for the turn's mode and ID. */
-  #reachedInput = false;
-
-  /** A second user message in one Codex turn resets earlier feedback even when stop_hook_active stays set. */
-  #steered = false;
+  /** Stop at real human input but keep looking for a matching turn start and its collaboration mode. */
+  const state = { sawTool: false, reachedInput: false, steered: false, };
 
   /** Observe a structured host item. A user role alone is insufficient to identify new input. */
-  #item(item: Fields,): void {
+  function observeItem(item: Fields,): void {
     if (item.type === 'UserMessage') {
-      this.#steered = this.#reachedInput;
-      this.#reachedInput = true;
+      state.steered = state.reachedInput;
+      state.reachedInput = true;
       return;
     }
-    if (this.#reachedInput)
+    if (state.reachedInput)
       return;
     if ((item.type === 'AgentMessage') && (item.delivery === 'async')
       && Array.isArray(item.questions,) && (item.questions.length > 0))
-      this.#tools.observeQuestion();
+      tools.observeQuestion();
     if ((item.type !== 'HookPrompt') || !Array.isArray(item.fragments,))
       return;
     for (const fragment of item.fragments) {
       if (isFields(fragment,) && (typeof fragment.text === 'string')
         && (typeof fragment.hookRunId === 'string') && fragment.hookRunId.startsWith('stop:',))
-        this.#structured.push({ reason: fragment.text, workedAfter: this.#sawTool, },);
+        structured.push({ reason: fragment.text, workedAfter: state.sawTool, },);
     }
   }
 
   /** Only events emitted by this turn can describe its user input or feedback. */
-  observe({ row, turnId, }: { readonly row: Fields; readonly turnId: string },): void {
+  function observe({ row, turnId, }: { readonly row: Fields; readonly turnId: string },): void {
     /** The two rollout record families have different payloads. */
     const { payload, } = row;
     if (!isFields(payload,))
       return;
     if (row.type === 'event_msg') {
       if ((payload.type === 'item_completed') && (payload.turn_id === turnId) && isFields(payload.item,))
-        this.#item(payload.item,);
+        observeItem(payload.item,);
       else if (payload.type === 'user_message')
-        this.#item({ type: 'UserMessage', },);
+        observeItem({ type: 'UserMessage', },);
       return;
     }
-    if (this.#reachedInput || (row.type !== 'response_item'))
+    if (state.reachedInput || (row.type !== 'response_item'))
       return;
     /** Some response items repeat their turn ID. Reject a different turn if present. */
     const metadata = payload.internal_chat_message_metadata_passthrough;
     if (isFields(metadata,) && (typeof metadata.turn_id === 'string') && (metadata.turn_id !== turnId))
       return;
-    this.#sawTool ||= isToolCall(payload.type,);
-    this.#tools.observe(payload,);
+    state.sawTool ||= isToolCall(payload.type,);
+    tools.observe(payload,);
     if ((payload.type !== 'message') || (payload.role !== 'user') || !Array.isArray(payload.content,))
       return;
     for (const part of payload.content) {
       /** A real legacy prompt carries one such element per blocking handler. */
       const reason = legacyReason(part,);
       if (reason !== '')
-        this.#legacy.push({ reason, workedAfter: this.#sawTool, },);
+        legacy.push({ reason, workedAfter: state.sawTool, },);
     }
   }
 
   /** Only a matching task_started row allows a decision based on this turn. */
-  facts(mode: unknown,): TurnFacts {
+  function facts(mode: unknown,): TurnFacts {
     /** Both formats describe the same feedback. Never sum the two counts. */
-    const prompts = this.#structured.length > 0 ? this.#structured : this.#legacy;
+    const prompts = structured.length > 0 ? structured : legacy;
     /** Wording-only reminders count for deduplication but do not force a progress check. */
     const forced = prompts.filter(function automatic(prompt,) {
       return prompt.reason.includes(CONTINUATION_MARKER,);
     },);
     return {
-      ...this.#tools.facts,
+      ...tools.facts(),
       plan: mode === 'plan',
       unavailable: (mode !== 'default') && (mode !== 'plan'),
-      retryEvidence: this.#steered || (prompts.length > 0),
+      retryEvidence: state.steered || (prompts.length > 0),
       worked: forced[0]?.workedAfter ?? true,
       depth: forced.length,
       previousReminders: prompts.map(function text(prompt,) { return prompt.reason; },),
     };
   }
+  return { observe, facts, };
 }
 
 //endregion Current turn
@@ -170,11 +168,11 @@ export async function readCodexTurn({
   readonly turnId: string;
 },): Promise<TurnFacts> {
   /** No transcript means no way to establish the current collaboration mode. */
-  const unavailable = new CodexTurn().facts('unknown',);
+  const unavailable = collectTurn().facts('unknown',);
   if ((path === '') || (turnId === ''))
     return unavailable;
   /** This state is discarded if the current turn cannot be identified. */
-  const turn = new CodexTurn();
+  const turn = collectTurn();
   try {
     for await (const batch of transcriptBatches({ path, chunkBytes: TAIL_BYTES, },)) {
       for (const line of batch.newestFirst) {

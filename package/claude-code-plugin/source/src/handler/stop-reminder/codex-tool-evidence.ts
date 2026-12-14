@@ -102,24 +102,29 @@ function isQuestionCall(call: Fields,): boolean {
 }
 
 /** Paired results are discarded immediately, including results from unrelated tools. */
-export class CodexToolEvidence {
+export function collectToolEvidence(): {
+  readonly observeQuestion: () => void;
+  readonly observe: (item: Fields) => void;
+  readonly facts: () => {
+    readonly tasks: TaskListState;
+    readonly questionOpen: boolean;
+    readonly questionClosedUnanswered: boolean;
+  };
+} {
   /** Only unpaired results of interest to a reverse scan. */
-  readonly #results = new Map<string, Result>();
+  const results = new Map<string, Result>();
 
-  /** The latest confirmed question status wins in a backwards scan. */
-  #question: Question = 'none';
-
-  /** A later successful update replaces the entire earlier checklist. */
-  #tasks?: TaskListState;
+  /** A newer confirmed status supersedes earlier checklist and question results. */
+  const recent: { question: Question; tasks?: TaskListState } = { question: 'none', };
 
   /** The new history format records a delivered async question directly on the assistant item. */
-  observeQuestion(): void {
-    if (this.#question === 'none')
-      this.#question = 'open';
+  function observeQuestion(): void {
+    if (recent.question === 'none')
+      recent.question = 'open';
   }
 
   /** Match a result to a call ID, excluding payloads that only quote a tool name. */
-  observe(item: Fields,): void {
+  function observe(item: Fields,): void {
     /** Result pairing never depends on the contents of a user message. */
     const id = item.call_id;
     if (typeof id !== 'string')
@@ -128,34 +133,35 @@ export class CodexToolEvidence {
       /** Decode only the host envelope, never a line of assistant prose. */
       const result = item.type === 'function_call_output' ? resultOf(item.output,) : codeResult(item.output,);
       if (result !== 'none')
-        this.#results.set(id, result,);
+        results.set(id, result,);
       return;
     }
     if ((item.type !== 'function_call') && (item.type !== 'custom_tool_call'))
       return;
     /** The tool that produced this result is known only now. */
-    const result = this.#results.get(id,);
-    this.#results.delete(id,);
+    const result = results.get(id,);
+    results.delete(id,);
     if ((result === 'plan-updated') && (item.name === 'update_plan') && (item.namespace === undefined)) {
-      this.#tasks ??= checklist(item.arguments,);
+      recent.tasks ??= checklist(item.arguments,);
       return;
     }
-    if ((result !== undefined) && (result !== 'plan-updated') && (this.#question === 'none') && isQuestionCall(item,))
-      this.#question = result;
+    if ((result !== undefined) && (result !== 'plan-updated') && (recent.question === 'none') && isQuestionCall(item,))
+      recent.question = result;
   }
 
   /** Confirmed evidence for the shared stop policy. */
-  get facts(): {
+  function facts(): {
     readonly tasks: TaskListState;
     readonly questionOpen: boolean;
     readonly questionClosedUnanswered: boolean;
   } {
     return {
-      tasks: this.#tasks ?? 'no-task-list',
-      questionOpen: this.#question === 'open',
-      questionClosedUnanswered: this.#question === 'unanswered',
+      tasks: recent.tasks ?? 'no-task-list',
+      questionOpen: recent.question === 'open',
+      questionClosedUnanswered: recent.question === 'unanswered',
     };
   }
+  return { observeQuestion, observe, facts, };
 }
 
 //endregion Match host confirmations
