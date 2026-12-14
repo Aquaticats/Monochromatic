@@ -16,7 +16,7 @@ export const LOCK_FILE_NAME = 'chromapm.lock.json';
 /**
  Empty text is still a file. Keep absence distinct from a broken lock.
  */
-export const NO_LOCK_IN_DIRECTORY: unique symbol = Symbol('no chromapm lock in this directory');
+export const NO_LOCK_IN_DIRECTORY: unique symbol = Symbol('chromapm.lock.json is absent from this directory');
 
 /**
  Read a local lock, leaving the directory search to the caller.
@@ -26,13 +26,25 @@ export const NO_LOCK_IN_DIRECTORY: unique symbol = Symbol('no chromapm lock in t
  @returns file contents, or {@link NO_LOCK_IN_DIRECTORY} if the file is absent
 
  @throws the filesystem error when the file cannot be read
+
+ @example
+ ```ts
+ const contents = await readLockIn('/workspace',);
+ ```
  */
 export async function readLockIn(directory: string,): Promise<string | typeof NO_LOCK_IN_DIRECTORY> {
   try {
-    return await readFile(join(directory, LOCK_FILE_NAME,), 'utf8',);
+    return await readFile(
+      join(
+        directory,
+        LOCK_FILE_NAME,
+      ),
+      'utf8',
+    );
   }
   catch (error) {
-    if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT')) {
+    if ((Error.isError(error,)) && ('code' in error)
+      && (error.code === 'ENOENT')) {
       return NO_LOCK_IN_DIRECTORY;
     }
     throw error;
