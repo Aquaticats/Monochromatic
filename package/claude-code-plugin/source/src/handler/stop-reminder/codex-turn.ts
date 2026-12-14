@@ -7,6 +7,7 @@
  @module
  */
 
+import type { TurnFacts, } from './stop-host.ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { CodexToolEvidence, type Fields, fieldsOf, isFields, } from './codex-tool-evidence.ts';
 import { CONTINUATION_MARKER, TAIL_BYTES, } from './continuation-depth.ts';
@@ -130,7 +131,7 @@ class CodexTurn {
   }
 
   /** Only a matching task_started row allows a decision based on this turn. */
-  facts(mode: unknown,) {
+  facts(mode: unknown,): TurnFacts {
     /** Both formats describe the same feedback. Never sum the two counts. */
     const prompts = this.#structured.length > 0 ? this.#structured : this.#legacy;
     /** Wording-only reminders count for deduplication but do not force a progress check. */
@@ -167,7 +168,7 @@ export async function readCodexTurn({
 }: {
   readonly path: string;
   readonly turnId: string;
-},): Promise<ReturnType<CodexTurn['facts']>> {
+},): Promise<TurnFacts> {
   /** No transcript means no way to establish the current collaboration mode. */
   const unavailable = new CodexTurn().facts('unknown',);
   if ((path === '') || (turnId === ''))

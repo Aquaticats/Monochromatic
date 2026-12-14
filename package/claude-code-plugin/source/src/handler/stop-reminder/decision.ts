@@ -121,11 +121,9 @@ function stopRemindersDecision(
     readonly previousReminders?: readonly string[];
   },
 ): StopRemindersOutput {
-  /**
-   Final assistant message with code blocks, inline code, and quotes stripped before scanning.
-   */
   /** Codex identifies each turn in its Stop payload. */
   const host = event.turn_id === undefined ? 'Claude Code' : 'Codex';
+  /** Final message with quoted and non-prose regions excluded. */
   const prose = stripNonProseRegions(event.last_assistant_message
     ?? '',);
 

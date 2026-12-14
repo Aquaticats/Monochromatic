@@ -5,6 +5,7 @@
  @module
  */
 
+import type { TaskListState, } from './continuation-tasks.ts';
 import type { StopInput, } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
 import { makeHookInputParser, } from '../../runtime/handler-runtime.ts';
 
@@ -32,6 +33,19 @@ export function stopRemindersParser(raw: string,): StopEvent {
     last_assistant_message: typeof last_assistant_message === 'string' ? last_assistant_message : '',
   };
 }
+
+/** Host-independent evidence for a single attempt to end the current turn. */
+export type TurnFacts = {
+  readonly plan: boolean;
+  readonly unavailable: boolean;
+  readonly retryEvidence: boolean;
+  readonly worked: boolean;
+  readonly depth: number;
+  readonly previousReminders: readonly string[];
+  readonly tasks: TaskListState;
+  readonly questionOpen: boolean;
+  readonly questionClosedUnanswered: boolean;
+};
 
 //endregion Stop payload
 
