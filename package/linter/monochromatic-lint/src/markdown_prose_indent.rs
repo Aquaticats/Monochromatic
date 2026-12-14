@@ -32,7 +32,10 @@ use satteri_ast::mdast::MdastNodeType;
 /// ```ts
 /// function ordinaryParagraph(document: MarkdownSource, paragraph: number): boolean;
 /// ```
-pub(crate) fn ordinary_paragraph(context: &MarkdownSource, paragraph: u32) -> bool {
+pub(crate) fn ordinary_paragraph(
+    context: &MarkdownSource,
+    paragraph: u32,
+) -> bool {
     // Projected comments preserve their host's prefix and relative indentation.
     if context.host_prefix_chars != 0 {
         return false;
@@ -64,7 +67,10 @@ fn starts_extension(body: &str) -> bool {
     return body.starts_with([':', '-'])
         && body.contains(['|', ':'])
         && body.contains('-')
-        && body.trim_end().chars().all(|c: char| return matches!(c, ' ' | '\t' | '-' | ':' | '|'));
+        && body
+            .trim_end()
+            .chars()
+            .all(|c: char| return matches!(c, ' ' | '\t' | '-' | ':' | '|'));
 }
 
 /// What:
@@ -91,9 +97,11 @@ pub(crate) fn indentation_edits(
     let mut next: usize = paragraph_line_start(source, start);
     // Inspect just the candidates. A paragraph with no horizontal margin needs no inline scan.
     let written: &str = &source[next..end];
-    if !written.starts_with([' ', '\t']) && !written.as_bytes().windows(2).any(|pair: &[u8]| {
-        return matches!(pair, [b'\r' | b'\n', b' ' | b'\t']);
-    }) {
+    if !written.starts_with([' ', '\t'])
+        && !written.as_bytes().windows(2).any(|pair: &[u8]| {
+            return matches!(pair, [b'\r' | b'\n', b' ' | b'\t']);
+        })
+    {
         return Vec::new();
     }
     // A corrupt child index cannot safely distinguish text from code.
@@ -105,8 +113,11 @@ pub(crate) fn indentation_edits(
     for id in ids {
         match context.kind(id) {
             // These containers can themselves contain protected syntax, visited next.
-            MdastNodeType::Paragraph | MdastNodeType::Text | MdastNodeType::Strong
-                | MdastNodeType::Emphasis | MdastNodeType::Delete => {}
+            MdastNodeType::Paragraph
+            | MdastNodeType::Text
+            | MdastNodeType::Strong
+            | MdastNodeType::Emphasis
+            | MdastNodeType::Delete => {}
             // Inline HTML tags can enclose text that the parser labels as ordinary prose.
             MdastNodeType::Html => return Vec::new(),
             // The traversal visits parents before children. Ranges are ordered by start byte.
@@ -134,11 +145,19 @@ pub(crate) fn indentation_edits(
             continue;
         }
         // Skip past earlier joins and empty slots. The break planner emits them in source order.
-        while join < joins.len() && joins[join].as_ref().is_none_or(|item: &FragmentJoin| return item.end < content) {
+        while join < joins.len()
+            && joins[join]
+                .as_ref()
+                .is_none_or(|item: &FragmentJoin| return item.end < content)
+        {
             join += 1;
         }
         // A join replaces this prefix and the preceding line ending with one space.
-        if join < joins.len() && joins[join].as_ref().is_some_and(|item: &FragmentJoin| return item.end == content) {
+        if join < joins.len()
+            && joins[join]
+                .as_ref()
+                .is_some_and(|item: &FragmentJoin| return item.end == content)
+        {
             continue;
         }
         // A span starting on this line owns its contents but leaves its leading margin to the paragraph.

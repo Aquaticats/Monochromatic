@@ -585,9 +585,15 @@ fn top_level_prose_cleans_mixed_rule_lines_and_leading_whitespace() {
         "\u{feff}Intro,\r\ndéjà vu.\r\nNext.\r\n"
     );
     // Existing wraps need cleanup even when no new break is called for.
-    assert_eq!(fixed("  First line\n second line\n   third line.\n"), "First line\nsecond line\nthird line.\n");
+    assert_eq!(
+        fixed("  First line\n second line\n   third line.\n"),
+        "First line\nsecond line\nthird line.\n"
+    );
     // Blank lines and the spaces that signal a hard break belong to the source.
-    assert_eq!(fixed("Intro  \n body\n\n  Tail.\n"), "Intro  \nbody\n\nTail.\n");
+    assert_eq!(
+        fixed("Intro  \n body\n\n  Tail.\n"),
+        "Intro  \nbody\n\nTail.\n"
+    );
 }
 
 /// A left shift cannot turn protected content into a new block or rewrite a literal.
@@ -622,7 +628,11 @@ fn aligning_prose_cannot_introduce_footnotes_or_table_delimiters() {
     ] {
         // No indentation change may turn literal text into a new block or touch a protected span.
         let result: FixedSource = fix_loop(text);
-        assert!(result.source.contains("\n    [^sample]") || !text.contains("[^sample]"), "{:?}", result.source);
+        assert!(
+            result.source.contains("\n    [^sample]") || !text.contains("[^sample]"),
+            "{:?}",
+            result.source
+        );
         if !text.contains("[^sample]") {
             assert_eq!(result.source, text, "{text:?}");
         }
@@ -634,9 +644,18 @@ fn aligning_prose_cannot_introduce_footnotes_or_table_delimiters() {
 /// An existing fragment join owns its following indentation. The two edits together settle in one pass.
 #[test]
 fn aligned_paragraphs_keep_join_targets_and_soft_wrapped_emphasis() {
-    assert_eq!(fixed(" First, the\n   next example.\n"), "First,\nthe next example.\n");
-    assert_eq!(fixed("Lead **whole\n  words** here.\n"), "Lead **whole\nwords** here.\n");
-    assert_eq!(fixed("  This paragraph\r continues\r"), "This paragraph\rcontinues\r");
+    assert_eq!(
+        fixed(" First, the\n   next example.\n"),
+        "First,\nthe next example.\n"
+    );
+    assert_eq!(
+        fixed("Lead **whole\n  words** here.\n"),
+        "Lead **whole\nwords** here.\n"
+    );
+    assert_eq!(
+        fixed("  This paragraph\r continues\r"),
+        "This paragraph\rcontinues\r"
+    );
 }
 
 /// A paragraph that is one tag has no prose to break,

@@ -41,7 +41,10 @@ use crate::markdown_prose_context::{
     paragraph_for,
 };
 /// Import the root paragraph checks shared by existing and new lines.
-use crate::markdown_prose_indent::{indentation_edits, ordinary_paragraph};
+use crate::markdown_prose_indent::{
+    indentation_edits,
+    ordinary_paragraph,
+};
 /// Import the parsed Markdown source that paragraphs are read from.
 use crate::markdown_source::MarkdownSource;
 /// Import the node kind catalog the rule reads paragraphs and text nodes by.
@@ -79,7 +82,11 @@ fn is_tag_like_paragraph(
 /// ```ts
 /// function indentFinding(context: MarkdownSource, edits: Edit[], severity: Severity): Diagnostic | undefined;
 /// ```
-fn indent_finding(context: &MarkdownSource, edits: Vec<Edit>, severity: Severity) -> Option<Diagnostic> {
+fn indent_finding(
+    context: &MarkdownSource,
+    edits: Vec<Edit>,
+    severity: Severity,
+) -> Option<Diagnostic> {
     // No deletion means no finding. Borrow the first edit to report its original location.
     let first: &Edit = edits.first()?;
     let mut diagnostic: Diagnostic = Diagnostic::new(
@@ -117,8 +124,10 @@ pub fn semantic_line_breaks(
     let mut planned: Vec<(u32, Vec<(usize, usize)>)> = Vec::<(u32, Vec<(usize, usize)>)>::new();
     for id in context.visible_nodes() {
         // Existing indentation also matters in paragraphs with no missing wrap.
-        if context.kind(*id) == MdastNodeType::Paragraph && ordinary_paragraph(context, *id)
-            && !is_tag_like_paragraph(context, *id) {
+        if context.kind(*id) == MdastNodeType::Paragraph
+            && ordinary_paragraph(context, *id)
+            && !is_tag_like_paragraph(context, *id)
+        {
             // The paragraph's text nodes append their breaks to this entry.
             planned.push((*id, Vec::new()));
             continue;

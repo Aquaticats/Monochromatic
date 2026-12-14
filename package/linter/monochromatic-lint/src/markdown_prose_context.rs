@@ -105,7 +105,10 @@ pub(crate) fn delimiter_tail(
 /// ```ts
 /// function paragraphLineStart(source: string, start: number): number;
 /// ```
-pub(crate) fn paragraph_line_start(source: &str, start: usize) -> usize {
+pub(crate) fn paragraph_line_start(
+    source: &str,
+    start: usize,
+) -> usize {
     // The offset points into this source. LF is the last byte of a CRLF pair.
     if let Some(ending) = source[..start].rfind(['\n', '\r']) {
         return ending + 1;
