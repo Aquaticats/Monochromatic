@@ -240,8 +240,15 @@ matter when deciding how often to warn.
 Use separate command arguments,
 a bounded attempt and no message text or credentials in the notification.
 The local verdict log remains a record even when desktop delivery fails.
-One alert per session reduces repetition but needs a local record of delivery.
-One per affected stop gives the earliest repeated signal but can flood the desktop.
+The owner chose one system notification per session for a missing key.
+Store a successful receipt under a hash of the host and session ID,
+with no reply text or credential.
+Keep that receipt separate from continuation counts and the verdict log.
+Retry on the next affected stop if delivery failed.
+A configured gateway request that fails still produces its ordinary warning.
+For both failure paths,
+only a known unfinished task can justify another pass.
+An intentionally disabled Luna check retains the separate state-only behavior.
 
 In a local Messages fixture Claude Code 2.1.346 passed the same hedge on retry.
 Its SDK prompt had a matching `promptId` and `turnPromptId` with `rowSource` of `local`.
@@ -249,3 +256,15 @@ Its feedback had `rowSource` of `hook` and no `turnPromptId`.
 In a separate Codex legacy history fixture only the XML-wrapped user-role hook prompt was present.
 Handle that representation as well as the structured one in paginated history,
 counting a single reminder only once.
+
+## Proposed installation
+
+Use `MONOCHROMATIC_STOP_AUTO_CONTINUE=on` for one user-level Codex `Stop` command,
+running Node.js on the same
+[`ccsr` bundle](../../package/claude-code-plugin/stop-reminder/bundle/node/index.mjs)
+that the local Claude installation uses.
+Keep the observer asynchronous and verify both entries independently.
+The installation adds one declaration and its matching trust entry.
+The existing switches and `/hooks` control remain available.
+No new package dependency is proposed.
+The final design check and confirmation are open.
