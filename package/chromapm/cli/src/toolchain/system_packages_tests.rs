@@ -490,3 +490,167 @@ fn a_manager_command_before_the_preferred_program_on_path_is_reported_and_preser
         );
     }
 }
+
+#[test]
+fn update_retry_installs_its_own_prerequisites_even_when_a_system_package_matches() {
+    let (_temporary, scope, env, http, runner) = super::update_tests::auto_sync_rig();
+    let mut machine = Machine::new();
+    machine.rig.runner = runner;
+    machine.system_package("pnpm", "1.2.3-1", &["pnpm"]);
+    let registry = super::update_tests::NPM_URL;
+    http.fail_first(registry, "connection reset", 1);
+    http.serve(registry, br#"{"dist-tags":{"latest":"4.156.0"}}"#);
+    let report = super::update::run_update(&scope, &env, &machine, &http, &machine.rig.host, false)
+        .expect("retry the lookup with persistent managed tools");
+    assert_eq!(report.synced, ["node", "pnpm", "npm:wrangler"]);
+    assert_eq!(
+        http.requests()
+            .iter()
+            .filter(|url| return url.as_str() == registry)
+            .count(),
+        2
+    );
+    assert!(report.wrote);
+}
+
+#[test]
+fn inventory_needs_all_the_links_to_a_selected_package_and_preserves_drift() {
+    let machine = Machine::new();
+    let old = machine.managed();
+    machine.system_package("uv", "1.2.3-1", &["uv", "uvx"]);
+    let inventory = || {
+        return super::status_cmd::run_status(
+            &machine.rig.scope,
+            &machine.rig.env,
+            &machine,
+            &machine.rig.host,
+        )
+        .expect("inventory");
+    };
+    let first = inventory();
+    assert!(first.text.contains("drift   uv  "), "{}", first.text);
+    let installed = machine.install();
+    assert!(installed.failed.is_empty(), "{installed:?}");
+    let link = machine.rig.scope.exposure_dir.join("uvx");
+    fs::remove_file(&link).expect("remove the second command");
+    std::os::unix::fs::symlink(&old, &link).expect("leave an old managed link");
+    let changed = inventory();
+    assert!(
+        changed.text.contains("drift   uv  ") && changed.text.contains("install --frozen-lockfile"),
+        "{}",
+        changed.text
+    );
+    assert_eq!(machine.linked("uvx"), old);
+    assert!(machine.install().failed.is_empty());
+    assert!(inventory().text.contains("ok      uv  1.2.3"));
+}
+
+#[test]
+fn global_inventory_names_the_account_install_in_its_repair() {
+    let mut machine = Machine::new();
+    let global = super::scope::global_scope(&machine.rig.env).expect("global scope");
+    fs::create_dir_all(global.plan_file.parent().expect("account folder")).expect("make folder");
+    fs::copy(&machine.rig.scope.plan_file, &global.plan_file).expect("account plan");
+    fs::copy(&machine.rig.scope.lock_file, &global.lock_file).expect("account lock");
+    machine.rig.scope = global;
+    machine.managed();
+    machine.system_package("uv", "1.2.3-1", &["uv", "uvx"]);
+    let first = machine.install();
+    assert!(first.failed.is_empty(), "{first:?}");
+    fs::remove_file(machine.root.join("usr/bin/uvx")).expect("system upgrade");
+    let status = super::status_cmd::run_status(
+        &machine.rig.scope,
+        &machine.rig.env,
+        &machine,
+        &machine.rig.host,
+    )
+    .expect("machine inventory");
+    assert!(
+        status.text.contains("install -g --frozen-lockfile"),
+        "{}",
+        status.text
+    );
+}
+
+#[test]
+fn a_first_install_predicts_the_path_after_linking_the_farm() {
+    let mut machine = Machine::new();
+    machine.rig.lock = super::fixtures::sample_lock();
+    machine
+        .rig
+        .lock
+        .tools
+        .retain(|row| return row.declaration.id == "pipx:slopo");
+    let existing = machine.rig.scope.home.join(".local/bin");
+    write_executable(&existing.join("slopo"));
+    machine.system_package("slopo", "1.2.3-1", &["slopo"]);
+    let preferred = &machine.rig.scope.exposure_dir;
+    let first = std::env::join_paths([preferred, &existing]).expect("exposure first");
+    machine.rig.env = machine
+        .rig
+        .env
+        .with("PATH", first.to_str().expect("text paths"));
+    let report = machine.install();
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert!(
+        report
+            .warnings
+            .iter()
+            .all(|note| return !note.contains("PATH")),
+        "{report:?}"
+    );
+    machine.rig.env = machine
+        .rig
+        .env
+        .with("PATH", existing.to_str().expect("text path"));
+    let conflict = machine.install();
+    assert!(
+        conflict.warnings.iter().any(
+            |note| return note.contains(&preferred.display().to_string()) && note.contains("PATH")
+        ),
+        "{conflict:?}"
+    );
+}
+
+#[test]
+fn the_right_commands_at_the_right_version_from_a_different_package_are_insufficient() {
+    let machine = Machine::new();
+    machine.system_package("other", "1.2.3-1", &["uv", "uvx"]);
+    machine.expect_choice(false);
+}
+
+#[test]
+fn a_package_with_an_unparseable_arch_release_cannot_supply_the_lock() {
+    for release in ["abc:1.2.3-2", "1.2.3-r2", "1.2.3-1..2"] {
+        let machine = Machine::new();
+        machine.system_package("uv", release, &["uv", "uvx"]);
+        machine.expect_choice(false);
+    }
+}
+
+#[test]
+fn a_debian_diversion_of_the_second_command_leaves_both_links_managed() {
+    for (line, prefer) in [
+        ("/usr/bin/uvx\n/usr/bin/uvx.distrib\n:\n", false),
+        ("/usr/bin/uvx\n/usr/bin/uvx.distrib\nother\n", false),
+        ("/usr/bin/elsewhere\n/usr/bin/elsewhere.distrib\n:\n", true),
+        ("/usr/bin/uvx\n", false),
+    ] {
+        let machine = Machine::other_system();
+        machine.dpkg("install ok installed", "1.2.3-1", "");
+        fs::write(machine.root.join("var/lib/dpkg/diversions"), line).expect("diverted paths");
+        machine.expect_choice(prefer);
+    }
+}
+
+#[test]
+fn a_system_wide_database_has_room_for_more_than_one_packages_manifest() {
+    let machine = Machine::other_system();
+    machine.dpkg("install ok installed", "1.2.3-1", "");
+    let path = machine.root.join("var/lib/dpkg/status");
+    let mut database = fs::read_to_string(&path).expect("read database");
+    database.push_str("Package: other\nStatus: install ok installed\nArchitecture: amd64\nVersion: 2\nDescription: other\n ");
+    database.push_str(&"x".repeat(8 * 1024 * 1024));
+    fs::write(path, database).expect("system database");
+    machine.expect_choice(true);
+}
