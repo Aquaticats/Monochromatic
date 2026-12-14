@@ -1,13 +1,10 @@
 /**
  Maps Jev's reading of a final message to a stop decision.
 
- The table follows rules this repository already states rather than a fresh
- judgment: an announced next step, or open work the agent could do itself, is
- done now, a wait on the user goes through
- `AskUserQuestion`, and a wait on background work is refused only when no
- background task is running, because then nothing can resume the turn. A
- running task means Claude Code will wake the session itself, and whether it
- does so reliably is measured by the verdict log before this table widens.
+ The situation selects the usual action for this host. A question belongs in
+ the host's question tool. A wait releases when a job is running or the host
+ supplies no task registry. Corroborating answers can distinguish a quoted
+ wait from an actual dependency and identify independently actionable work.
 
  A wait on the user is released, and leaves the split-verdict mass, when the question tool already asked:
  a Code Mode script still shows a question tool call (`open-question.ts`), or the limit of the script that asked
@@ -357,7 +354,7 @@ function withWorkWording({
 }
 
 /**
- Chooses the action for one verdict.
+ Chooses the initial action from the primary verdict and host state.
 
  A verdict whose top label is under the cutoff releases, unless the always-blocking labels together reach
  {@link SPLIT_BLOCK_PROBABILITY}: Jev is then sure the stop is premature and only unsure which kind, so the stop
@@ -373,10 +370,10 @@ function withWorkWording({
 
  @example
  ```ts
- situationAction({ verdict, backgroundTasks: [] }).kind; // 'block'
+ primaryAction({ verdict, backgroundTasks: [] }).kind; // 'block'
  ```
  */
-function situationAction(
+function primaryAction(
   {
     verdict,
     host = 'Claude Code',
@@ -445,6 +442,61 @@ function situationAction(
   },);
 }
 
+/**
+ Apply the owner's paired checks after the ordinary stop policy.
+
+ A supported quoted status can release only an otherwise unsupported Claude wait.
+ A work pair can recover a missed obligation only from an uncertain work release
+ or an apparent wait. A conflict leaves the original host decision intact.
+ See `package/claude-code-plugin/stop-reminder/doc/additional-stop-questions.md`.
+
+ @param input - original host state and the validated answers about this reply
+
+ @returns stop decision with its explanation for the verdict log
+
+ @example
+ ```ts
+ situationAction({ verdict, backgroundTasks: [] });
+ ```
+ */
+export function situationAction(input: SituationState & { readonly verdict: SituationVerdict },): SituationAction {
+  const action = primaryAction(input,);
+  const { verdict, host = 'Claude Code', } = input;
+  const { situation, evidence, } = verdict;
+  if (evidence === undefined)
+    return action;
+  const wait = situation === 'waits_on_background_work';
+  if ((!wait) && (situation !== 'announces_own_next_step') && (situation !== 'leaves_open_work'))
+    return action;
+  const { pending_duty: duty, job_state: job, status_source: status, surrounding_report: report, } = evidence;
+  const actionable = (duty?.choice === 'active') && (duty.probability >= ACT_PROBABILITY)
+    && (job?.choice === 'owed') && (job.probability >= ACT_PROBABILITY);
+  const quotedResult = (status?.choice === 'artifact') && (status.probability >= ACT_PROBABILITY)
+    && (report?.choice === 'delivered') && (report.probability >= ACT_PROBABILITY);
+  if (actionable === quotedResult)
+    return action;
+  if (quotedResult) {
+    // A low primary probability may still mean a split block. A quoted status cannot cancel one.
+    if (wait && (verdict.probability >= ACT_PROBABILITY) && (action.kind === 'block'))
+      return { kind: 'release', why: 'quoted status in a finished report, no actual wait', };
+    return action;
+  }
+  if (action.kind !== 'release')
+    return action;
+  // Only an existing work decision may use the wording vote.
+  const label = 'leaves_open_work' as const;
+  return withWorkWording({
+    host,
+    label,
+    ownership: verdict.ownership,
+    action: {
+      kind: 'block',
+      why: `actionable work with no required running job (primary: ${situation})`,
+      reason: blockReason({ label, host, },),
+    },
+  },);
+}
+
 export type {
   SituationAction,
   SituationState,
@@ -454,5 +506,4 @@ export {
   ACTIONS,
   ACT_PROBABILITY,
   SPLIT_BLOCK_PROBABILITY,
-  situationAction,
 };
