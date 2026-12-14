@@ -1658,13 +1658,12 @@ SBS:
 ### Who declares completion
 
 SGO:
- Only the owner declares work complete,
- final or approved.
-An agent must mark its docs and reports incomplete,
- unapproved or non-final,
- stating what was done and checked,
- by whom,
- and what is open.
+ Docs and reports must name who did and checked each task,
+ results and steps left.
+For each revision,
+ quote the owner's acceptance,
+ rejection or requested edits,
+ or say this report cites none.
 
 ### Package completeness
 

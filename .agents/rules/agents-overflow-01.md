@@ -262,6 +262,11 @@ IMM:
 UTL:
  Reuse existing repo utilities (e.g. `wait()` from `@monochromatic-dev/async-time-core`) before writing helpers.
 
+LCR:
+ Use a library already in the relevant catalog whenever it reduces the total lines of code the project owns.
+ Count the integration code the library requires.
+ Exclude comments and tests from both sides of the comparison.
+
 XNC:
  Name extracted concepts by role and boundary behavior,
  revealing sentinel and fallback semantics;
@@ -699,13 +704,12 @@ SBS:
 ### Who declares completion
 
 SGO:
- Only the owner declares work complete,
- final or approved.
-An agent must mark its docs and reports incomplete,
- unapproved or non-final,
- stating what was done and checked,
- by whom,
- and what is open.
+ Docs and reports must name who did and checked each task,
+ results and steps left.
+For each revision,
+ quote the owner's acceptance,
+ rejection or requested edits,
+ or say this report cites none.
 
 ### Package completeness
 
@@ -1016,15 +1020,3 @@ H0P:
  then delete it from the handover.
 
 ### Handling external changes
-
-EC1:
- Worktree changes you did not make are concurrent work,
- not emergencies:
- never restore,
- stash,
- or revert them;
- touch only task files.
-Unrelated change blocks your edit:
- say so and ask.
-
-### Git commit guidelines
