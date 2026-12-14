@@ -53,7 +53,9 @@ use std::path::{
 ///  A worktree that holds neither is answered with both names,
 ///  because a record naming the lock the worktree expects is not a copy of another checkout's,
 ///  which is the answer the repair gave before these names were asked at all.
-///  The name is looked up, not read, so a lock behind a link of the person's own counts as held:
+///  The name is looked up,
+///  not read,
+///  so a lock behind a link of the person's own counts as held:
 ///  that is the lock the worktree means.
 ///
 /// In TS you'd write (pseudocode):

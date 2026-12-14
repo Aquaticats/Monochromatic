@@ -67,7 +67,8 @@ pub const CATALOG_ROOT_CRATE_DIR: &str = ".";
 /// `&[&str]`,
 /// a borrowed view of a list of unknown length,
 /// and `Vec<&str>`,
-/// the owned growable list); the count is known here and no name is added at run time,
+/// the owned growable list);
+/// the count is known here and no name is added at run time,
 /// so the fixed array is the whole list.
 /// Why:
 /// The lock is `chromapm.lock.json` since the tool that writes it was renamed,

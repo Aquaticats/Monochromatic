@@ -9,9 +9,12 @@
 
 /// What:
 /// `use std::collections::BTreeSet;` imports a set of unique values kept in sorted order:
-/// it answers whether a value is in it, and holds no value twice.
-/// The siblings are `HashSet`, which is unordered and cheaper for a huge set,
-/// and `Vec`, which is a list that may hold one value twice.
+/// it answers whether a value is in it,
+/// and holds no value twice.
+/// The siblings are `HashSet`,
+/// which is unordered and cheaper for a huge set,
+/// and `Vec`,
+/// which is a list that may hold one value twice.
 /// Why:
 /// The names one `git ls-tree` prints are compared with the paths that call was given,
 /// and a lookup by value is what that comparison needs.
@@ -110,7 +113,9 @@ struct GitLockfiles {
 
 /// Read a group with `git cat-file` when the requests fit its NUL-delimited protocol.
 impl ReadBaseLockfiles for GitLockfiles {
-    /// Keep replies in root order, and settle every `missing` reply with one `git ls-tree`, or with the
+    /// Keep replies in root order,
+    /// and settle every `missing` reply with one `git ls-tree`,
+    /// or with the
     /// individual reader's own answer when that question did not settle it.
     fn read_lockfiles(
         &self,
@@ -283,17 +288,23 @@ fn parse_replies<'a>(
 
 /// What:
 ///     `fn lockfiles_the_base_holds(root, commit, paths, limit) -> Option<BTreeSet<String>>` asks one
-///     `git ls-tree` which of these lockfile paths the commit holds, and answers the names it printed;
+///     `git ls-tree` which of these lockfile paths the commit holds,
+///     and answers the names it printed;
 ///     `None` means the question itself did not answer.
-///     The sibling a reader might expect is one `git ls-tree` per path, which is the two-child cost per root
+///     The sibling a reader might expect is one `git ls-tree` per path,
+///     which is the two-child cost per root
 ///     this call replaces.
 /// Why:
 ///     `git cat-file --batch` answers `missing` both for a path the commit does not hold and for an object it
-///     cannot read, and a successful `git ls-tree` that prints no name for a path is the one proof of absence;
-///     one call takes every path a batch could not settle, whatever the group's size.
+///     cannot read,
+///     and a successful `git ls-tree` that prints no name for a path is the one proof of absence;
+///     one call takes every path a batch could not settle,
+///     whatever the group's size.
 /// Gotcha:
-///     A path this call did not print is an absence or an object that could not be read, and this function
-///     cannot tell them apart: the caller keeps the individual reader's answer for every such path.
+///     A path this call did not print is an absence or an object that could not be read,
+///     and this function
+///     cannot tell them apart:
+///     the caller keeps the individual reader's answer for every such path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

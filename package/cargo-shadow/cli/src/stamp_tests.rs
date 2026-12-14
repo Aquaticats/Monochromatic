@@ -35,7 +35,8 @@ const MANIFEST_BEFORE: &str = "[package]\nname = \"y\"\nversion = \"0.1.0\"\n";
 /// so only the content moved and neither the size nor the modification time can see it.
 const MANIFEST_AFTER: &str = "[package]\nname = \"y\"\nversion = \"0.2.0\"\n";
 
-/// One fixture workspace: its folder guard first so it lives as long as the paths,
+/// One fixture workspace:
+/// its folder guard first so it lives as long as the paths,
 /// then the lockfile,
 /// the manifest,
 /// and the stamp file beside them.
@@ -51,7 +52,9 @@ struct Fixture {
     stamp: PathBuf,
 }
 
-/// Builds an unstamped fixture: the lockfile and the manifest before the change written, no stamp yet.
+/// Builds an unstamped fixture:
+/// the lockfile and the manifest before the change written,
+/// no stamp yet.
 fn fixture() -> Fixture {
     let root: tempfile::TempDir = scratch();
     let lock: PathBuf = root.path().join("Cargo.lock");
@@ -217,8 +220,7 @@ fn a_file_replaced_by_another_of_the_same_length_and_time_is_not_fresh() {
 
 /// A stamp written before the identity keys existed holds only the path,
 /// the modification time and the length,
-/// and must still answer fresh:
-/// otherwise every checkout pays one full check for a stamp no pass can refresh.
+/// so it needs one check before its replacement can safely answer fresh.
 #[test]
 fn a_stamp_without_identity_requires_one_recheck() {
     let place: Fixture = fixture();

@@ -333,7 +333,8 @@ pub fn asserts_lock(arguments: &[OsString]) -> bool {
 /// What:
 /// `fn is_offline_word(word: &str) -> bool` tells whether one command-line word makes cargo stay offline:
 /// `--offline`,
-/// or `--frozen`, which cargo documents as `--locked` and `--offline` together.
+/// or `--frozen`,
+/// which cargo documents as `--locked` and `--offline` together.
 /// Why:
 /// A command that asked for either must not make the wrapper's own crates.io lookups reach the network.
 ///
@@ -352,7 +353,9 @@ fn is_offline_word(word: &str) -> bool {
 /// or no value,
 /// does not.
 /// Why:
-/// The variable is a cargo configuration value, not a command-line switch, and cargo reads it as a TOML boolean.
+/// The variable is a cargo configuration value,
+/// not a command-line switch,
+/// and cargo reads it as a TOML boolean.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -363,9 +366,11 @@ pub fn offline_from_environment(value: Option<&str>) -> bool {
 }
 
 /// What:
-/// `pub fn cargo_net_offline() -> bool` is this process's `CARGO_NET_OFFLINE` setting, read once.
+/// `pub fn cargo_net_offline() -> bool` is this process's `CARGO_NET_OFFLINE` setting,
+/// read once.
 /// Why:
-/// The shadow and the catalog commands both build a registry, and both must agree on what the environment asked.
+/// The shadow and the catalog commands both build a registry,
+/// and both must agree on what the environment asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -379,7 +384,9 @@ pub fn cargo_net_offline() -> bool {
 
 /// What:
 /// `pub fn asks_offline(arguments: &[OsString], environment_says_offline: bool) -> bool` says whether a cargo command
-/// line, or the environment it runs in, asked cargo to stay offline.
+/// line,
+/// or the environment it runs in,
+/// asked cargo to stay offline.
 /// Why:
 /// The wrapper's own cargo calls and its crates.io lookups must follow that request;
 /// words after `--` belong to the program cargo runs and are not read.

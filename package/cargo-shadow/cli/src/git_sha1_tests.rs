@@ -46,7 +46,8 @@ fn hex(name: &[u8]) -> String {
 
 /// What:
 /// `fn name_git_gives(kind: &str, body: &[u8]) -> String` asks the installed Git for the name of these bytes as an
-/// object of that kind, by writing them to `git hash-object` on its standard input.
+/// object of that kind,
+/// by writing them to `git hash-object` on its standard input.
 /// Why:
 /// Git is the oracle for an object's name,
 /// so the test compares with what Git computes instead of with another copy of the same arithmetic.
@@ -81,10 +82,12 @@ fn name_git_gives(
     return String::from_utf8_lossy(&output.stdout).trim().to_string();
 }
 
-/// Git's name for an empty blob, captured from `printf '' | git hash-object -t blob --stdin`.
+/// Git's name for an empty blob,
+/// captured from `printf '' | git hash-object -t blob --stdin`.
 const EMPTY_BLOB_NAME: &str = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
 
-/// Git's name for an empty tree, captured from `git hash-object -t tree /dev/null`.
+/// Git's name for an empty tree,
+/// captured from `git hash-object -t tree /dev/null`.
 const EMPTY_TREE_NAME: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
 #[test]

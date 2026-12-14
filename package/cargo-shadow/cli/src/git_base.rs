@@ -263,9 +263,11 @@ pub enum LockBaseRead {
     ),
     /// The base holds no lockfile for that crate root,
     /// which is what a crate added since the base is.
-    /// Two reads establish it, and nothing else may:
+    /// Two reads establish it,
+    /// and nothing else may:
     /// a `git ls-tree` that succeeds and prints no such path,
-    /// whether it is asked about one path or, for a whole group at once,
+    /// whether it is asked about one path or,
+    /// for a whole group at once,
     /// about every path a `git cat-file --batch` answered `missing` for;
     /// and the group reader asks that one question in one call.
     /// Every version in the lockfile then counts as new since the base and the check widens to all of them.

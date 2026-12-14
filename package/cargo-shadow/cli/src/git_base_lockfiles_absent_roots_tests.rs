@@ -30,9 +30,12 @@ use crate::test_scratch::probe_test_in_a_child::{
 };
 use crate::test_scratch::scratch;
 
-/// The system git, not the `git` on PATH:
+/// The system git,
+/// not the `git` on PATH:
 /// the wrapper on PATH refuses a bare `git commit` in a fixture.
-/// This is the same choice, and the same reason, as `git_base_tests::SYSTEM_GIT`.
+/// This is the same choice,
+/// and the same reason,
+/// as `git_base_tests::SYSTEM_GIT`.
 const SYSTEM_GIT: &str = "/usr/bin/git";
 
 /// How many crate roots this control adds after the base commit.
@@ -88,7 +91,8 @@ fn roots() -> Vec<String> {
 
 /// Builds a repository whose base commit holds one lockfile at its root,
 /// then adds the crate roots of this control after that commit.
-/// Answers the folder guard, the checkout path and the base commit.
+/// Answers the folder guard,
+/// the checkout path and the base commit.
 fn repository_with_roots_added_after_the_base() -> (tempfile::TempDir, PathBuf, String) {
     let root: tempfile::TempDir = scratch();
     let work: PathBuf = root.path().join("checkout");
@@ -187,13 +191,16 @@ fn a_group_of_roots_the_base_does_not_hold_costs_one_extra_git_process() {
 }
 
 /// What:
-/// A stand-in for a `git` that answers every `cat-file` request with `missing`, and answers no `ls-tree` and no
+/// A stand-in for a `git` that answers every `cat-file` request with `missing`,
+/// and answers no `ls-tree` and no
 /// `show` at all:
 /// each request line is echoed back with the missing marker,
 /// and the two other subcommands end at once with status 128.
-/// It is not a capture of any program, and it stands for a Git whose object store cannot be read at all.
+/// It is not a capture of any program,
+/// and it stands for a Git whose object store cannot be read at all.
 /// Why:
-/// A batch that answers `missing` for every root, behind a question about the base that cannot be answered,
+/// A batch that answers `missing` for every root,
+/// behind a question about the base that cannot be answered,
 /// must leave every root unreadable rather than turn it into an absence.
 ///
 /// In TS you'd write (pseudocode):
@@ -206,7 +213,9 @@ const A_STAND_IN_GIT_WHOSE_ABSENCE_QUESTION_CANNOT_ANSWER: &str = "#!/bin/sh\nif
 /// The folder the stand-in of the control below is written in.
 const STAND_IN_FOLDER_VARIABLE: &str = "CARGO_SHADOW_ABSENT_ROOTS_STAND_IN";
 
-/// A group the batch answered `missing` for, behind an `ls-tree` that did not answer, keeps the individual
+/// A group the batch answered `missing` for,
+/// behind an `ls-tree` that did not answer,
+/// keeps the individual
 /// reader's answer at every root:
 /// a read that did not answer is never an absence.
 /// Why:

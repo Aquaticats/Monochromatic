@@ -2143,7 +2143,8 @@ const NAMED_BY_THE_CURRENT_RECORD: &str = "nightly-2026-11-83";
 /// The nightly the same checkout's environment record names under the name an install older than the rename left.
 const NAMED_BY_THE_OLDER_RECORD: &str = "nightly-2026-11-84";
 
-/// The nightly no pin file of a control names, so a control can show it is retired once nothing may keep it.
+/// The nightly no pin file of a control names,
+/// so a control can show it is retired once nothing may keep it.
 const PINNED_BY_NOTHING: &str = "nightly-2026-11-85";
 
 /// What:
@@ -2163,7 +2164,8 @@ fn lock_text_naming(nightly: &str) -> String {
 /// What:
 /// `fn record_text_naming(nightly: &str) -> String` is the text of a generated environment record that names one nightly.
 /// Why:
-/// The record is read as JSON with one key, and both of its names hold the same shape.
+/// The record is read as JSON with one key,
+/// and both of its names hold the same shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2434,7 +2436,8 @@ fn a_lock_this_pass_cannot_read_keeps_every_dated_nightly_under_either_name() {
 /// Why:
 /// A record whose write stopped inside its value is the state a half-written record leaves,
 /// and it is there and unreadable rather than absent:
-/// the record may name any dated nightly, so every one is kept and the line names the file.
+/// the record may name any dated nightly,
+/// so every one is kept and the line names the file.
 #[test]
 fn an_environment_record_this_pass_cannot_read_keeps_every_dated_nightly_under_either_name() {
     // This test's own state directory, so the records the pass reads are its fixtures, never this account's.

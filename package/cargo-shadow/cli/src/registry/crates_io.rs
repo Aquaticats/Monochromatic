@@ -174,7 +174,8 @@ use std::time::{
 /// `mod crates_io_offline;` declares the answer a command that asked cargo to stay offline gets when its registry
 /// lookup has no local copy.
 /// Why:
-/// The refusal names what is missing and the command to run once, and keeping it beside this file's constants would push
+/// The refusal names what is missing and the command to run once,
+/// and keeping it beside this file's constants would push
 /// the module over its code-line limit.
 ///
 /// In TS you'd write (pseudocode):
@@ -370,10 +371,12 @@ pub struct CratesIo {
     /// ```
     last_request: Cell<Option<Instant>>,
     /// What:
-    /// Field `network_forbidden: bool` says whether this registry may make a request at all (`bool`: true or false).
+    /// Field `network_forbidden: bool` says whether this registry may make a request at all (`bool`:
+    /// true or false).
     /// Why:
     /// A command line that asked cargo to stay offline must not make the wrapper's own crates.io lookups reach the
-    /// network, so every lookup answers from the cache or refuses.
+    /// network,
+    /// so every lookup answers from the cache or refuses.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -818,7 +821,8 @@ impl Registry for CratesIo {
 /// `#[cfg(test)] mod crates_io_tests;` declares the controls of the offline answers;
 /// the attribute compiles it only for test builds.
 /// Why:
-/// They pin that an offline command reads the cache and makes no request, and that a missing cache entry is refused.
+/// They pin that an offline command reads the cache and makes no request,
+/// and that a missing cache entry is refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

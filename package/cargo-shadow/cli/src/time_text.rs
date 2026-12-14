@@ -4,8 +4,10 @@
 //! milliseconds since 1970 and back.
 //! Why:
 //! The release-age and trust rules compare publish times with "now" and with each other.
-//! Jiff handles the calendar. The wire format requires seconds and either Z or a full numeric offset.
-//! Fractions are floored to milliseconds, including before the epoch.
+//! Jiff handles the calendar.
+//! The wire format requires seconds and either Z or a full numeric offset.
+//! Fractions are floored to milliseconds,
+//! including before the epoch.
 //! An input leap second rolls into the next minute just as it did in the previous reader.
 //! Invalid dates and missing offsets remain unreadable.
 //!
@@ -30,16 +32,26 @@
 pub const MS_PER_MINUTE: i64 = 60_000;
 
 /// What:
-/// `const NANOS_PER_MILLISECOND: i32` is the number of nanoseconds in one millisecond, in the signed width a `jiff`
+/// `const NANOS_PER_MILLISECOND: i32` is the number of nanoseconds in one millisecond,
+/// in the signed width a `jiff`
 /// timestamp states its fraction in (the siblings `u32` and `i64` would need a cast at the division below).
 /// Why:
-/// The parser drops the part of a fraction below a millisecond, and this is the divisor that does it.
+/// The parser drops the part of a fraction below a millisecond,
+/// and this is the divisor that does it.
 const NANOS_PER_MILLISECOND: i32 = 1_000_000;
 
 /// What:
 /// `const ISO_MILLIS_FORMAT: &str` is the `jiff` pattern for the stamp a message prints:
-/// year, month, day, `T`, hour, minute, second, exactly three fractional digits and `Z`,
-/// which is JavaScript's `toISOString` shape (`&str` because the pattern is never changed; `String` would own a copy
+/// year,
+/// month,
+/// day,
+/// `T`,
+/// hour,
+/// minute,
+/// second,
+/// exactly three fractional digits and `Z`,
+/// which is JavaScript's `toISOString` shape (`&str` because the pattern is never changed;
+/// `String` would own a copy
 /// of the same fixed text).
 /// Why:
 /// The message naming when a young release matures must read the same whatever moment it names.
@@ -64,11 +76,14 @@ const CUTOFF_FORMAT: &str = "%Y-%m-%dT%H:%M:%SZ";
 
 /// What:
 /// `fn instant_of_millis(milliseconds: i64) -> jiff::Timestamp` is the instant a count of milliseconds from 1970
-/// names, and a count outside the calendar the crate can name is clamped to its nearer end.
+/// names,
+/// and a count outside the calendar the crate can name is clamped to its nearer end.
 /// Why:
 /// Both writers take a moment as a number and need the crate's instant to print it.
-/// A count can be past the calendar (a cutoff derived from a nonsense release age), and a clamped end is still a date
-/// the reader sees, where refusing would leave the message without one.
+/// A count can be past the calendar (a cutoff derived from a nonsense release age),
+/// and a clamped end is still a date
+/// the reader sees,
+/// where refusing would leave the message without one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -97,7 +112,8 @@ fn instant_of_millis(milliseconds: i64) -> jiff::Timestamp {
 
 /// What:
 /// `pub fn parse_rfc3339_millis(text: &str) -> Option<i64>` reads a timestamp as milliseconds since 1970,
-/// and `None` says the text is not one (`&str` borrows the text; the returned count is a plain number).
+/// and `None` says the text is not one (`&str` borrows the text;
+/// the returned count is a plain number).
 /// Why:
 /// Both crates.io shapes (`2026-10-29T12:00:00Z` from the sparse index and `2026-10-29T12:00:00.123456+00:00` from
 /// the API) are covered,

@@ -192,15 +192,19 @@ The install step:
   That is `pnpm install --frozen-lockfile`.
   In CI the check also drops `--offline`,
   because a fresh runner has no cached registry index,
-  unless your own command asked cargo to stay offline (`--offline`, `--frozen`, or `CARGO_NET_OFFLINE=true`).
-- A command that asked cargo to stay offline (any of those three, read before any `--`)
+  unless your own command asked cargo to stay offline (`--offline`,
+  `--frozen`,
+  or `CARGO_NET_OFFLINE=true`).
+- A command that asked cargo to stay offline (any of those three,
+  read before any `--`)
   keeps the wrapper's own cargo calls offline in CI too,
   and its policy lookups read only the local history cache under `.cache/cargo-shadow/crates-io/`.
   A crate whose history the cache does not list is a registry lookup failure,
   which the operational-failure rule below warns about and answers with `--locked`;
   it is never fetched,
   and a partial cache is never read as a pass.
-  The publish-time list, the yanked list and the owner list are not cached,
+  The publish-time list,
+  the yanked list and the owner list are not cached,
   so an offline command cannot check the release age and knows of no yanked release or listed owner
   (see `doc/an-explicitly-offline-command-keeps-the-wrapper-off-the-network.md`).
 - For an explicit `cargo-shadow install --frozen-lockfile` over multiple workspaces,
@@ -770,7 +774,8 @@ The lock is `chromapm.lock.json` since the tool that writes it was renamed,
 and a checkout an older install wrote still holds `toolchain.lock.json`:
 the current name is read first and the older one when the current one is not there,
 so a checkout in the middle of the rename keeps the toolchain it builds with.
-The pin wins over an inherited `RUSTUP_TOOLCHAIN` (a warning says so, and names the file it read),
+The pin wins over an inherited `RUSTUP_TOOLCHAIN` (a warning says so,
+and names the file it read),
 so every lockfile the step writes has one format.
 The user's own cargo command is not changed:
 the shadow starts the PATH candidate under its own name,

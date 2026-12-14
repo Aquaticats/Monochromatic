@@ -48,7 +48,9 @@ use std::path::{
 };
 use std::time::Duration;
 
-/// Import both lock file names, both program names, and the record byte bound the controls write at.
+/// Import both lock file names,
+/// both program names,
+/// and the record byte bound the controls write at.
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::names_and_bounds::{
     CHROMAPM_LOCK_FILE,
     CHROMAPM_PROGRAM,
@@ -176,7 +178,8 @@ fn a_worktree_without_launchers_has_nothing_stale() {
 ///  only the prefix moved with the rename.
 const SUMMARY: &str = "chromapm install: 3 installed, 62 unchanged, 0 failed";
 
-/// The summary line a real `mpm-shadow install` prints, which is the same counter after the prefix of the layout older
+/// The summary line a real `mpm-shadow install` prints,
+/// which is the same counter after the prefix of the layout older
 /// than the rename.
 const EARLIER_SUMMARY: &str = "toolchain install: 3 installed, 62 unchanged, 0 failed";
 

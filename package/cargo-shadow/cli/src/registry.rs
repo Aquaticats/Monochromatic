@@ -9,8 +9,8 @@
 //! so a history that already lists every version being checked is read from
 //! `.cache/cargo-shadow/crates-io/<name>.json` with no request.
 //! A command that asked cargo to stay offline reads that cache and nothing else:
-//! a missing or partial history is refused, never fetched
-//! (`doc/an-explicitly-offline-command-keeps-the-wrapper-off-the-network.md`).
+//! a missing or partial history is refused,
+//! never fetched (`doc/an-explicitly-offline-command-keeps-the-wrapper-off-the-network.md`).
 //! The API allows about one request per second,
 //! so requests
 //! are spaced and an HTTP 429 is retried after its `Retry-After`,

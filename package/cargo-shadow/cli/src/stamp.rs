@@ -13,7 +13,8 @@
 //! cargo start plus index reads;
 //! measured on the largest lockfile in the repository it took 0.20 to 0.29 seconds.
 //! If every
-//! recorded file still has the same identity, size and times,
+//! recorded file still has the same identity,
+//! size and times,
 //! nothing the check reads has changed,
 //! so the answer is still
 //! "satisfied" and no process is started.
@@ -54,15 +55,19 @@ use std::fs;
 /// `ino` (its number on that device),
 /// `ctime` (the whole seconds of its change time) and
 /// `ctime_nsec` (the nanoseconds on top of those).
-/// The siblings are `modified()` and `accessed()`, which `std::fs` provides on every system.
+/// The siblings are `modified()` and `accessed()`,
+/// which `std::fs` provides on every system.
 /// Why:
-/// Only these four values tell "the same file, untouched" from "another file that shares its size and
-/// modification time", and the stamp has to tell them apart.
+/// Only these four values tell "the same file,
+/// untouched" from "another file that shares its size and
+/// modification time",
+/// and the stamp has to tell them apart.
 /// Gotcha:
 /// A change time is not a creation time and not a modification time:
 /// a program can put a modification time back (that is what `touch --reference` does)
 /// and cannot put this one back,
-/// because the system rewrites it on every write, rename and permission change.
+/// because the system rewrites it on every write,
+/// rename and permission change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -149,11 +154,15 @@ pub fn stamp_file(
 
 /// What:
 ///     `fn stamp_fields(path) -> Option<Vec<(&'static str, String)>>` reads one file's status with a single
-///     `fs::metadata` call and answers the values a stamp records for it, each beside the key it is stored
+///     `fs::metadata` call and answers the values a stamp records for it,
+///     each beside the key it is stored
 ///     under:
-///     `mtimeNanos` (the modification time in nanoseconds since 1970, as text),
-///     `length` (the size in bytes, as text),
-///     `ctimeNanos` (the change time, `<seconds>.<nine nanoseconds>`),
+///     `mtimeNanos` (the modification time in nanoseconds since 1970,
+///     as text),
+///     `length` (the size in bytes,
+///     as text),
+///     `ctimeNanos` (the change time,
+///     `<seconds>.<nine nanoseconds>`),
 ///     `device` and `inode` (the file's number on the device it lives on).
 ///     `None` means the file cannot be read at all.
 ///     The sibling a reader might expect is one struct with five named fields;
@@ -251,9 +260,12 @@ fn stamp_fields(path: &Path) -> Option<Vec<(&'static str, String)>> {
 ///     `fn unchanged(path, entry) -> bool` says whether the file at `path` still holds every value the
 ///     stamp's one `entry` recorded for it.
 /// Why:
-///     A listed file answers one question, "is this still the file the check passed on", and a caller that
+///     A listed file answers one question,
+///     "is this still the file the check passed on",
+///     and a caller that
 ///     could read half of it would take the fast path on a rewrite;
-///     a wrong `true` lets cargo rewrite the lockfile, so every doubt is `false`.
+///     a wrong `true` lets cargo rewrite the lockfile,
+///     so every doubt is `false`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

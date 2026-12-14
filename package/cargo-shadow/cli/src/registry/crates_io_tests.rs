@@ -30,14 +30,17 @@ use crate::registry::{
 use crate::registry_record_reading::history_to_json;
 use crate::test_scratch::scratch;
 
-/// A sparse index body with one entry, copied from the shape `parse_index_pubtimes` reads.
+/// A sparse index body with one entry,
+/// copied from the shape `parse_index_pubtimes` reads.
 const INDEX_BODY: &str =
     "{\"name\":\"dep\",\"vers\":\"1.0.0\",\"pubtime\":\"2026-01-01T00:00:00Z\",\"yanked\":false}\n";
 
-/// A version list body with one release, copied from the shape `parse_version_history` reads.
+/// A version list body with one release,
+/// copied from the shape `parse_version_history` reads.
 const HISTORY_BODY: &str = "{\"versions\":[{\"num\":\"1.0.0\",\"created_at\":\"2026-01-01T00:00:00Z\",\"published_by\":{\"id\":7}}]}\n";
 
-/// An owner list body with one individual owner, copied from the shape `parse_owner_ids` reads.
+/// An owner list body with one individual owner,
+/// copied from the shape `parse_owner_ids` reads.
 const OWNERS_BODY: &str = "{\"users\":[{\"id\":7,\"kind\":\"user\"}]}\n";
 
 /// A text fetcher that counts every request and answers one canned body.
@@ -104,7 +107,8 @@ fn write_cache(
     .expect("the cache file is written");
 }
 
-/// A registry that may make no request, with a fetcher and a dump that count what they are asked.
+/// A registry that may make no request,
+/// with a fetcher and a dump that count what they are asked.
 fn offline_registry(
     root: &Path,
     body: &str,

@@ -3,7 +3,8 @@
 //! when the launchers copied into a new worktree's `.cache/toolchain-launchers` still name another
 //!  checkout's toolchain lock,
 //! rebuild the worktree's own links and launchers with an install
-//!  (`chromapm install --frozen-lockfile`, or `mpm-shadow install --frozen-lockfile` in a checkout that
+//!  (`chromapm install --frozen-lockfile`,
+//!  or `mpm-shadow install --frozen-lockfile` in a checkout that
 //!  predates the rename).
 //! Why:
 //!  `chromapm` owns `chromapm.plan.jsonc`,
@@ -30,7 +31,8 @@
 //! and both the line this release prints and the one an older program prints are read.
 //! A failed install never fails the add:
 //! it prints the reason and
-//!  the task its own layout has (`mise run chromapm:install`, or `mise run toolchain:install` in an older one).
+//!  the task its own layout has (`mise run chromapm:install`,
+//!  or `mise run toolchain:install` in an older one).
 //! A launcher record whose name the worktree's own lock declares nowhere is a copy of a layout an earlier release
 //!  had:
 //! no install rewrites it,
@@ -59,9 +61,11 @@
 //!   which of the two layouts a worktree holds:
 //!   the lock names it may have,
 //!   the program its layout needs,
-//!   the programs to try, and where its own link to each sits.
+//!   the programs to try,
+//!   and where its own link to each sits.
 //! - `the_commands_a_repair_prints.rs`:
-//!   the command a person runs to finish the repair, in the layout the worktree holds.
+//!   the command a person runs to finish the repair,
+//!   in the layout the worktree holds.
 //! - `package_repair_toolchain_object_identity.rs`:
 //!   the object a name holds,
 //!   and whether a record names another lock or another object.

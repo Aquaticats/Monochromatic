@@ -30,7 +30,9 @@ use super::names_and_bounds::TAG;
 use super::names_and_bounds::SUMMARY_PREFIXES;
 /// Import the variable the program is started with.
 use super::names_and_bounds::ROOT_VARIABLE;
-/// Import the programs to try, where the worktree keeps its own link, and the one its layout needs.
+/// Import the programs to try,
+/// where the worktree keeps its own link,
+/// and the one its layout needs.
 use super::layout::{
     expected_program_of,
     own_link_of,
@@ -69,7 +71,8 @@ use crate::repairing_installed_packages::package_repair_request::RepairEnvironme
 /// which a notice about a record a killed pass kept aside is asked of,
 /// and the shared pointer it travels as.
 use crate::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
-/// Import the command a person runs, in the layout the worktree holds.
+/// Import the command a person runs,
+/// in the layout the worktree holds.
 use crate::repairing_installed_packages::the_commands_a_repair_prints::manual_command;
 /// Import the owned argument a command is started with.
 use std::ffi::OsString;
@@ -162,7 +165,8 @@ pub(super) struct Install {
     pub(super) program: PathBuf,
     /// That program's own name,
     /// which the success line and the missing-program line say:
-    /// a worktree of either layout has its own program, and the line must name the one this repair needed.
+    /// a worktree of either layout has its own program,
+    /// and the line must name the one this repair needed.
     pub(super) program_name: &'static str,
     /// What it is started with and where.
     pub(super) command: ToolCommand,
@@ -339,8 +343,10 @@ fn prepare_install_on_a_caller_thread(
 }
 
 /// Find the executable that reads this exact plan and lock pair.
-/// Look on PATH and then at the worktree's link, with no cross-generation fallback.
-/// If it is missing, return the usual diagnostic for a missing installer.
+/// Look on PATH and then at the worktree's link,
+/// with no cross-generation fallback.
+/// If it is missing,
+/// return the usual diagnostic for a missing installer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

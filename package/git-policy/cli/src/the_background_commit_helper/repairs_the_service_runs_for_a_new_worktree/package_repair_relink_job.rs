@@ -7,7 +7,8 @@
 //! so the two tools that rewrite link layouts in place are the service's work:
 //! pnpm's own `install --offline --frozen-lockfile` for the new depth,
 //! and the toolchain program's `install --frozen-lockfile` for the new checkout
-//! (`chromapm`, or `mpm-shadow` in a worktree that keeps the lock older than the rename).
+//! (`chromapm`,
+//!  or `mpm-shadow` in a worktree that keeps the lock older than the rename).
 //! Both runs keep every guarantee the add gave them:
 //! each tool's own command,
 //! the same quiet window and the same ceiling,

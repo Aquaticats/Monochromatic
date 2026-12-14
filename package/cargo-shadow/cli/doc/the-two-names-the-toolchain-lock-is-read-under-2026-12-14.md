@@ -14,7 +14,8 @@ and `toolchain.*` became `chromapm.*`
 section "Move away from Meta Package Manager").
 
 Cargo shadow does not write either file.
-It reads them, so the rename reaches it as a reading that accepts both names while existing checkouts,
+It reads them,
+so the rename reaches it as a reading that accepts both names while existing checkouts,
 existing global folders and the installs that have not been re-run still hold the old one.
 
 ## The names, and the order they are read in
@@ -67,8 +68,10 @@ whichever of the two names it sits at:
 
 `rust-toolchain` and `rust-toolchain.toml` are rustup's own file names and keep both their spellings and their readings.
 `toolchain.rs` keeps its name:
-it reads the toolchain, and the file it reads is not what names the module.
-`Cargo.lock` is cargo's, `toolchain.plan.jsonc` is the released tool's plan and not a pin,
+it reads the toolchain,
+and the file it reads is not what names the module.
+`Cargo.lock` is cargo's,
+`toolchain.plan.jsonc` is the released tool's plan and not a pin,
 and neither is read here.
 
 ## What holds it

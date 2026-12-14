@@ -65,7 +65,9 @@ fn locked_and_frozen_assert_the_lock() {
 }
 
 /// What a command that already asked cargo to stay offline must stop the wrapper from reaching the network.
-/// `--frozen` implies `--offline` in cargo, so both count; `--locked` does not.
+/// `--frozen` implies `--offline` in cargo,
+/// so both count;
+/// `--locked` does not.
 #[test]
 fn offline_and_frozen_ask_cargo_to_stay_offline() {
     assert!(asks_offline(&arguments(&["check", "--offline"]), false));
@@ -75,7 +77,8 @@ fn offline_and_frozen_ask_cargo_to_stay_offline() {
     assert!(!asks_offline(&arguments(&["check"]), false));
 }
 
-/// An offline word after `--` is the program's own option, not cargo's.
+/// An offline word after `--` is the program's own option,
+/// not cargo's.
 #[test]
 fn an_offline_word_after_the_double_dash_is_not_read() {
     assert!(!asks_offline(
@@ -85,7 +88,8 @@ fn an_offline_word_after_the_double_dash_is_not_read() {
     assert!(!asks_offline(&arguments(&["run", "--", "--frozen"]), false));
 }
 
-/// Cargo reads the variable as a configuration boolean, so only its `true` spelling asks for offline.
+/// Cargo reads the variable as a configuration boolean,
+/// so only its `true` spelling asks for offline.
 #[test]
 fn only_the_true_environment_spelling_asks_for_offline() {
     assert!(offline_from_environment(Some("true")));

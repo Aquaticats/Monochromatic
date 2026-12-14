@@ -4,7 +4,8 @@
 /// What:
 /// `use std::os::unix::fs::PermissionsExt;` imports the trait that sets a file's mode.
 /// Why:
-/// The control that a lock nothing can read is refused rather than passed over makes a real read fail, and a mode of `000`
+/// The control that a lock nothing can read is refused rather than passed over makes a real read fail,
+/// and a mode of `000`
 /// is how a file of this account's own is made to deny that read.
 ///
 /// In TS you'd write (pseudocode):
@@ -194,7 +195,8 @@ fn a_lock_this_run_cannot_read_is_refused_under_either_name() {
 /// What:
 /// `an_unreadable_current_lock_is_refused_rather_than_answered_from_the_older_one` is the control of the refusal's own order.
 /// Why:
-/// The read tries the current name first, and a run that met an unreadable current file must say so rather than quietly answer
+/// The read tries the current name first,
+/// and a run that met an unreadable current file must say so rather than quietly answer
 /// from the older file it could read.
 #[test]
 fn an_unreadable_current_lock_is_refused_rather_than_answered_from_the_older_one() {

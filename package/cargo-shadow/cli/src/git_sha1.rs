@@ -24,7 +24,8 @@
 //! ```
 
 /// What:
-/// `use sha1::{Digest, Sha1};` imports the published SHA-1 hasher (`Sha1`, whose sibling here is `sha2::Sha256`)
+/// `use sha1::{Digest, Sha1};` imports the published SHA-1 hasher (`Sha1`,
+/// whose sibling here is `sha2::Sha256`)
 /// and the `Digest` trait that gives it `new`,
 /// `update` and `finalize`.
 /// Why:

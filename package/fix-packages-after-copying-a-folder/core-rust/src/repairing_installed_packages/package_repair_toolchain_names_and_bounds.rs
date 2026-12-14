@@ -44,7 +44,8 @@
 ///  which is what a lock or a record this release cannot read already gets.
 const READING_BYTES_AT_MOST: u64 = 1 << 20;
 
-/// The bytes of a toolchain lock (`chromapm.lock.json`, or `toolchain.lock.json` in a checkout older than the rename)
+/// The bytes of a toolchain lock (`chromapm.lock.json`,
+/// or `toolchain.lock.json` in a checkout older than the rename)
 /// this repair reads,
 ///  past which the lock is no lock it can read.
 ///  Measured on this repository on 2026-11-13:

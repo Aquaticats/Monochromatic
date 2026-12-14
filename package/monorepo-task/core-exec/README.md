@@ -300,16 +300,24 @@ There is no fallback between the two.
 A tree reads and runs one program and never the other era's,
 however new the other one is:
 
-- `chromapm`: the plan `chromapm.plan.jsonc`, the program `chromapm`,
-  the store `<toolchain root>/chromapm/`, the exposure link `.cache/toolchain-bin/chromapm`,
-  the lock row id `chromapm`, and the marker `.chromapm-installed`.
-- `mpm-shadow`: `toolchain.plan.jsonc`, `mpm-shadow`,
-  `<toolchain root>/mpm-shadow/`, `.cache/toolchain-bin/mpm-shadow`,
+- `chromapm`:
+  the plan `chromapm.plan.jsonc`,
+  the program `chromapm`,
+  the store `<toolchain root>/chromapm/`,
+  the exposure link `.cache/toolchain-bin/chromapm`,
+  the lock row id `chromapm`,
+  and the marker `.chromapm-installed`.
+- `mpm-shadow`:
+  `toolchain.plan.jsonc`,
+  `mpm-shadow`,
+  `<toolchain root>/mpm-shadow/`,
+  `.cache/toolchain-bin/mpm-shadow`,
   the row ids `mpm-shadow` and `cargo:monochromatic-mpm-shadow`,
   and the marker `.mpm-shadow-installed`.
 
 A `chromapm` install writes `.chromapm-installed` and reads that marker or the `.mpm-shadow-installed` a finished install
-of the era before the rename left, so a version folder the old installer finished keeps counting.
+of the era before the rename left,
+so a version folder the old installer finished keeps counting.
 An `mpm-shadow` install writes and reads `.mpm-shadow-installed` only.
 
 Installed copies are looked for under the tree's exposure link and in the finished version folders of the tree's own store
@@ -341,7 +349,9 @@ where it is asked for its version first and runs only when that is at or above t
 (a note on standard error says so,
 and an older one is refused in one line that names the version to install).
 A platform the lock has no row for keeps that refusal for the tree's own program:
-the other era's copy, installed or on `PATH`, is never run in its place.
+the other era's copy,
+installed or on `PATH`,
+is never run in its place.
 
 Versions are ordered by numeric core,
 then a release above its pre-release,

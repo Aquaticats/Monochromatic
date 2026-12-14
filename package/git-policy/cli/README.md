@@ -331,7 +331,8 @@ Read-only commands,
    one record that hands the two tools rewriting link layouts in place to that service:
    `pnpm install --offline --frozen-lockfile` for the copied `node_modules`
    and the toolchain install for toolchain launchers that still name another checkout's lock
-   (`chromapm install --frozen-lockfile`, or `mpm-shadow install --frozen-lockfile` in a checkout older than the rename)
+   (`chromapm install --frozen-lockfile`,
+  or `mpm-shadow install --frozen-lockfile` in a checkout older than the rename)
    run there after the add returns.
   Where no commit service can be reached,
    the add runs those two tools itself,
