@@ -845,6 +845,11 @@ GPW:
 
 ## Before running a command
 
+LXO:
+Use local resources first.
+Use external resources only for work that cannot run locally
+or for the portion that exceeds local capacity.
+
 ### Command execution conventions
 
 TMO:
@@ -1686,6 +1691,11 @@ TPF:
 
 ### Dependency management
 
+LCR:
+Use a library already in the relevant catalog whenever it reduces total project-owned lines of code.
+Include integration code.
+Exclude comments and tests from both sides.
+
 DM1:
  Internal dependencies use `workspace:*`;
  external ones use `catalog:`,
@@ -2148,6 +2158,14 @@ XCM:
  "want me to");
  user-only choices get asked before sending;
  necessary blocker questions to the recipient are fine.
+
+### When to release
+
+RQB:
+Batch planned changes to conserve GitHub Actions compute.
+Release only at a milestone,
+for a critical fix,
+or when no further changes are planned for the component.
 
 ## Architecture decisions
 
