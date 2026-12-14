@@ -41,6 +41,28 @@ pub(crate) const STEP_SENTENCES: &[(&str, &str)] = &[
     ),
     ("chooseRung", "it is deciding how to make the worktree"),
     (
+        "zfsPreflight",
+        "it is checking whether the checkout can supply a ZFS clone",
+    ),
+    (
+        "zfsRegistration",
+        "it is checking or making Git's registration for the clone",
+    ),
+    (
+        "zfsSnapshot",
+        "it is recording the source files and checking or taking the ZFS snapshot",
+    ),
+    ("zfsClone", "it is checking or creating the ZFS clone"),
+    ("zfsMount", "it is checking or waiting for the clone mount"),
+    (
+        "zfsFill",
+        "it is preparing the files and index in the mounted clone",
+    ),
+    (
+        "zfsFinish",
+        "it is finishing the clone and handing off its package repairs",
+    ),
+    (
         "startBesideTheCheck",
         "it is starting the size read the snapshot rung decides with",
     ),

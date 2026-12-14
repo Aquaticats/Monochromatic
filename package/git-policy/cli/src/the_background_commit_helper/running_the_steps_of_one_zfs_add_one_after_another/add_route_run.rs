@@ -95,8 +95,9 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     the_line_of_a_handed_on_removal,
 };
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
+use super::add_route_report::{end_step_with, report_zfs_attempt};
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
 use std::ffi::OsString;
-use std::io::Write as _;
 use std::path::PathBuf;
 
 /// The line a filled clone prints,
@@ -158,28 +159,9 @@ pub fn run_a_zfs_add(
         common_dir: Some(common_dir.clone()),
         step_record: CurrentStepRecord::nothing(),
     };
-    return match run_the_route(&route, plan, &context, real_git, arguments, overlay) {
-        // What: `Answered::Served(lines)` is the route's own add, and every line it printed goes out here, ...
-        Ok(Answered::Served(lines)) => {
-            for line in lines {
-                let _written: std::io::Result<()> = std::io::stderr().write_all(line.as_bytes());
-            }
-            Some(ForwardedRun::Ran(0))
-        }
-        // What: `Answered::Declined(decline)` says the one line a person reads and answers `None`, ...
-        Ok(Answered::Declined(decline)) => {
-            let line: String = decline.line();
-            let _written: std::io::Result<()> = std::io::stderr().write_all(line.as_bytes());
-            None
-        }
-        Err(failure) => Some(match failure.message.is_empty() {
-            true => ForwardedRun::Ran(failure.code),
-            false => ForwardedRun::Failed {
-                stderr: format!("monochromatic-git-policy-cli: {}\n", failure.message),
-                code: failure.code,
-            },
-        }),
-    };
+    return report_zfs_attempt(common_dir, facts.quiet, || {
+        return run_the_route(&route, plan, &context, real_git, arguments, overlay);
+    });
 }
 
 /// What:
@@ -223,7 +205,10 @@ fn run_the_route(
     let stops: Stops = Stops::from_environment().map_err(StepRefusal::refused)?;
     // The release opens the kernel's device behind the compatibility gate, as it always did.
     let devices: TheLiveDevice = TheLiveDevice;
-    let answered: Answered<Preflight> = preflight_the_add(route, plan, context, &devices)?;
+    let answered: Answered<Preflight> = end_step_with(
+        begin_step("zfsPreflight"),
+        preflight_the_add(route, plan, context, &devices),
+    )?;
     // What: the match hands a served preflight on and returns a decline as it stands, ...
     let preflight: Preflight = match answered {
         Answered::Served(preflight) => preflight,
@@ -362,16 +347,22 @@ fn run_the_route(
         _mounted => {}
     }
     if phase_before == Phase::Claimed || phase_before == Phase::Slot {
-        step_git(&steps, &mut record)?;
+        end_step_with(begin_step("zfsRegistration"), step_git(&steps, &mut record))?;
     }
-    step_snapshot(&steps, &mut record)?;
-    step_clone(&steps, &mut record)?;
-    step_mount(&steps, &mut record)?;
+    end_step_with(
+        begin_step("zfsSnapshot"),
+        step_snapshot(&steps, &mut record),
+    )?;
+    end_step_with(begin_step("zfsClone"), step_clone(&steps, &mut record))?;
+    end_step_with(begin_step("zfsMount"), step_mount(&steps, &mut record))?;
     let trash = match record.phase {
-        Phase::Mounted => step_fill(&steps, &mut record)?,
+        Phase::Mounted => end_step_with(begin_step("zfsFill"), step_fill(&steps, &mut record))?,
         _filled => None,
     };
-    finish_the_add(&steps, trash, &mut record)?;
+    end_step_with(
+        begin_step("zfsFinish"),
+        finish_the_add(&steps, trash, &mut record),
+    )?;
     claim.release().map_err(|error| return StepRefusal::refused(format!("the claim on {} cannot be released ({error:?}); the worktree is whole and the claim's own liveness rule lets the next add go on", route.slot)))?;
     let mut lines: Vec<String> = steps.out.borrow().clone();
     // What: the line about a handed-on removal of this slot,

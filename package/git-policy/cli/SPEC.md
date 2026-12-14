@@ -27216,9 +27216,23 @@ Each line has `schemaVersion`,
 steps are disjoint (a step inside another is taken out of the outer one) and
 `otherMs` is what no step covers,
 so the steps and `otherMs` add up to `totalMs`.
-The steps are,
-in order:
-`recover`,
+A managed ZFS candidate starts recording when it passes the checkout and account checks.
+If this route answers,
+`notes.route` is `zfs` and `exitCode` is zero on success or the refusal's own code.
+The steps it reaches are `zfsPreflight`,
+`zfsRegistration`,
+`zfsSnapshot`,
+`zfsClone`,
+`zfsMount`,
+`zfsFill` and `zfsFinish`.
+A resume can skip steps it has already finished.
+Work handed to the service can continue after the add returns.
+The record covers only the work done before that return.
+A decline ends the progress notice and discards the attempted route's measurements before the ordinary route begins.
+Only the route that answers writes a timing line.
+
+The ordinary route records the steps it reaches in order.
+They include `recover`,
 `chooseRung` (its parts `refusals`,
 `checkSource`,
 `claimStage`,

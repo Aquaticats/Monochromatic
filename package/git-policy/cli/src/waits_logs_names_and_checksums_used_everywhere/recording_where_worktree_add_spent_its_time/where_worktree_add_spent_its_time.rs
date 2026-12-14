@@ -137,7 +137,13 @@ pub fn note_work(
 /// finish(exitCode);
 /// ```
 pub fn finish(exit_code: i32) {
-    // The add answered, so its notice ends here and nothing it says can outlive the answer.
+    finish_attempt(Some(exit_code));
+}
+
+/// End the notice and clear the shared work list even when a route hands the add back.
+/// Only the route that answers writes a line with an exit code.
+pub(crate) fn finish_attempt(outcome: Option<i32>) {
+    // No notice from this attempt can outlive its answer or its handoff.
     NOTICE.set(None);
     let taken: Option<(Instant, Recorder)> = ACTIVE.take();
     let drained: Option<Vec<(String, Duration)>> = match WORK.lock() {
@@ -153,6 +159,9 @@ pub fn finish(exit_code: i32) {
     recorder.quiet = drain();
     // No step is published once the add answered, so a notice that arrives after the answer cannot name one.
     crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice::the_add_ended();
+    let Some(exit_code) = outcome else {
+        return;
+    };
     let target: PathBuf = recorder.common_dir().join(ADD_TIMING_FILE);
     let line: String = recorder.line(began.elapsed(), exit_code);
     if let Err(error) = append_line(target.as_path(), line.as_bytes(), &UNPINNED_LOG) {

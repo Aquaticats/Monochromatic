@@ -127,13 +127,8 @@ pub(super) fn finish_the_add(
             encoded_name_of_a_path: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
         };
         let mut findings = std::io::stderr();
-        // The repair measures its own steps, so each duration is noted here as the repair's own calls noted it before
-        //  (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair reports its step times"). This route keeps
-        //  no record to note them in: the add's recording is begun by `settle_invocation`
-        //  (`the_background_commit_helper/running_one_command_and_cleaning_up_the_worktree_it_made/worktree_copy_settles_one_invocation.rs`), which `run_served` reaches only after this add
-        //  answered nothing, so `note_work` keeps nothing here and a control of that record cannot read this call. The
-        //  call stays because the repair measures the steps whatever route serves the add, and a recording begun here
-        //  one day would then hold the names it always did.
+        // Package repair reports worker durations separately from elapsed time.
+        // Record them while the ZFS add still owns its timing record.
         // What: the program's own part of the repair, which the commit service's hand-over and the notice of a given-up
         //       relink are asked of.
         // Why:  one repair has one program's part, and the library names no file of the program.

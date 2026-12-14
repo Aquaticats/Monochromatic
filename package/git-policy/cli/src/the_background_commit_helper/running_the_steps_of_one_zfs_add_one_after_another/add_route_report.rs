@@ -1,0 +1,85 @@
+//! What:
+//! The progress of a managed ZFS add and the answer that owns its timing line.
+//! Why:
+//! This route can finish before the ordinary checkout sees the command.
+//! A decline must give the ordinary checkout a fresh recorder.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const answer = reportZfsAttempt(common, quiet, run);
+//! ```
+
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_decline::Answered;
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::StepRefusal;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{begin, end_step, note};
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::finish_attempt;
+use std::io::Write as _;
+
+/// What:
+/// Finish measuring a route step before its caller propagates an error.
+/// Why:
+/// Rust evaluates arguments left to right.
+/// The first argument starts the clock,
+/// the next runs the step and this function ends the clock for both outcomes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = endStepWith(beginStep(name), runStep());
+/// ```
+pub(super) fn end_step_with<T>(
+    entered: bool,
+    result: Result<T, StepRefusal>,
+) -> Result<T, StepRefusal> {
+    end_step(entered);
+    return result;
+}
+
+/// What:
+/// Run the candidate once and preserve its three possible answers.
+/// Why:
+/// A ZFS add can decline after checking the source.
+/// Only a route that answers the command owns its timing line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const result = reportZfsAttempt(common, quiet, () => runTheRoute());
+/// ```
+pub(super) fn report_zfs_attempt(
+    common: &std::path::Path,
+    quiet: bool,
+    attempt: impl FnOnce() -> Result<Answered<Vec<String>>, StepRefusal>,
+) -> Option<ForwardedRun> {
+    begin(common.to_path_buf(), quiet);
+    note("route", "zfs");
+    return match attempt() {
+        Ok(Answered::Served(lines)) => {
+            finish_attempt(Some(0));
+            for line in lines {
+                let _written: std::io::Result<()> = std::io::stderr().write_all(line.as_bytes());
+            }
+            Some(ForwardedRun::Ran(0))
+        }
+        Ok(Answered::Declined(decline)) => {
+            finish_attempt(None);
+            let line: String = decline.line();
+            let _written: std::io::Result<()> = std::io::stderr().write_all(line.as_bytes());
+            None
+        }
+        Err(failure) => {
+            finish_attempt(Some(failure.code));
+            if failure.message.is_empty() {
+                return Some(ForwardedRun::Ran(failure.code));
+            }
+            Some(ForwardedRun::Failed {
+                stderr: format!("monochromatic-git-policy-cli: {}\n", failure.message),
+                code: failure.code,
+            })
+        }
+    };
+}
+
+/// The timing and the answer of the route in one process.
+#[cfg(test)]
+#[path = "add_route_report_tests.rs"]
+mod tests;

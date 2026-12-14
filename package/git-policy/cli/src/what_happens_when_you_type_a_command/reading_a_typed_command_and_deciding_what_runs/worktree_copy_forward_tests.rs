@@ -579,8 +579,7 @@ fn a_forwarded_removal_takes_the_removed_worktrees_shadow_pool_with_it() {
 /// The attribute selects a filter whose driver is not the standard LFS definition,
 /// so `prepare_target`
 ///  refuses the rung and the fallback checkout is the step that would run the filter,
-/// and the filter is a
-///  `git-lfs` on the overlay's `PATH` that waits longer than the ceiling.
+/// and the `git-lfs` on the overlay's `PATH` waits longer than the ceiling.
 /// The filter leaves evidence of entry and completion.
 /// A permission error before it starts must fail the control.
 /// The source is a subvolume root,

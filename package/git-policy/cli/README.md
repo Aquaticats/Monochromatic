@@ -12322,6 +12322,21 @@ the tools' repairs and the source checks run side by
 so a name's sum can exceed the step that waited for it),
 and `notes.route` names the rung that served the add.
 
+For a managed ZFS add,
+look for `notes.route` equal to `zfs`.
+The record starts once the wrapper recognizes a managed candidate.
+It includes the source checks,
+registration,
+snapshot,
+clone,
+mount,
+file and index preparation and the final handoff to the repair service.
+A refused add keeps the exit status of the failed step.
+When the ZFS route hands the command back to the ordinary checkout,
+only the ordinary route writes a line.
+A quiet add still records its time.
+The published `0.6.1-alpha.100` predates the ZFS timing change.
+
 ```sh
 # sh: the newest add of this repository, one line
 tail --lines=1 -- "$(git rev-parse --path-format=absolute --git-common-dir)/monochromatic-git-policy-cli-worktree-add-timing.jsonl"
