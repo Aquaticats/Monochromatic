@@ -145,8 +145,8 @@ pub(super) fn is_left_out(
 /// by route.
 pub(super) fn prerequisites(route: Route) -> &'static [&'static str] {
     return match route {
-        Route::MpmPnpm => &["node", "pnpm"],
-        Route::MpmUvx => &["uv"],
+        Route::Pnpm => &["node", "pnpm"],
+        Route::Uv => &["uv"],
         _ => &[],
     };
 }

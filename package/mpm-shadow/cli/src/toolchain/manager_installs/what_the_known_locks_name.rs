@@ -59,7 +59,10 @@ use super::super::error::ToolchainError;
 /// Imports the rule that says whether a row applies on this machine.
 use super::super::layout::applies_to_family;
 /// Imports the OS family a row may be restricted to.
-use super::super::model::OsFamily;
+use super::super::model::{
+    OsFamily,
+    Route,
+};
 /// Imports the known locks the registry of lock files is held in,
 /// and the shape of a lock the run could not read.
 use super::super::worktrees::{
@@ -87,16 +90,6 @@ use super::what_a_rustup_name_names::the_directory_a_channel_resolves_to;
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
-
-/// The route text a lock row holds for each manager that installs outside the toolchain root,
-/// in declaration order;
-/// `names_in_lock` reads this one table.
-const MANAGER_ROUTES: [(Manager, &str); 4] = [
-    (Manager::Pnpm, "mpm-pnpm"),
-    (Manager::Uv, "mpm-uvx"),
-    (Manager::Rustup, "rustup-toolchain"),
-    (Manager::Bin, "bin-sourced"),
-];
 
 /// What:
 /// The installs the known locks name,
@@ -456,8 +449,8 @@ pub fn the_remedy_for_a_lock_that_cannot_be_read(error: &std::io::Error) -> Stri
 /// written as commands that work in those states.
 /// Why:
 /// A lock in the middle of a merge is the README's ordinary case,
-/// and git refuses `git restore -- toolchain.lock.json` while that path is unmerged
-/// (`error: path 'toolchain.lock.json' is unmerged`,
+/// and git refuses `git restore -- chromapm.lock.json` while that path is unmerged
+/// (`error: path 'chromapm.lock.json' is unmerged`,
 /// exit 1),
 /// so the remedy names the two commands that do work there:
 /// `git merge --abort`,
@@ -579,10 +572,7 @@ pub fn names_in_lock(
                 "holds tools.{id}, which has no `route` text, so the install it names cannot be told"
             )));
         };
-        let Some((manager, _route)) = MANAGER_ROUTES
-            .iter()
-            .find(|(_manager, spelled)| return *spelled == route)
-        else {
+        let Some(manager) = Route::from_record(route).and_then(Manager::of_route) else {
             continue;
         };
         // What: whether this row installs on this machine at all.
@@ -598,14 +588,14 @@ pub fn names_in_lock(
         }
         match manager {
             Manager::Pnpm | Manager::Uv => {
-                named.push((*manager, the_package_the_row_installs(id, object, &origin)?));
+                named.push((manager, the_package_the_row_installs(id, object, &origin)?));
             }
             Manager::Rustup => {
-                named.push((*manager, the_channel_the_row_names(id, object, &origin)?))
+                named.push((manager, the_channel_the_row_names(id, object, &origin)?))
             }
             Manager::Bin => {
                 for program in the_programs_the_row_declares(id, object, &origin)? {
-                    named.push((*manager, program));
+                    named.push((manager, program));
                 }
             }
         }

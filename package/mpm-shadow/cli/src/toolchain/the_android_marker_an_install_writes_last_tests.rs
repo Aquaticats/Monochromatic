@@ -120,7 +120,7 @@ fn unpacking_the_tools() -> Box<dyn Fn(&super::runner::RunRequest)> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function markerOf(directory: string): string { return join(directory, '.mpm-shadow-installed'); }
+/// function markerOf(directory: string): string { return join(directory, '.chromapm-installed'); }
 /// ```
 fn marker_of(directory: &Path) -> PathBuf {
     return directory.join(COMPLETE_MARKER);

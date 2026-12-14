@@ -117,7 +117,7 @@ struct ARegistryForm {
     prefix: &'static str,
     /// What the sentence spells between the prefix and the version (`<package>`).
     placeholder: &'static str,
-    /// The route the request is read by (`mpm-pnpm`).
+    /// The route the request is read by (`pnpm`).
     route: &'static str,
     /// The plan row that route runs (`pnpm`).
     manager: &'static str,
@@ -129,13 +129,13 @@ const REGISTRY_FORMS: [ARegistryForm; 3] = [
     ARegistryForm {
         prefix: "npm:",
         placeholder: "<package>",
-        route: "mpm-pnpm",
+        route: "pnpm",
         manager: "pnpm",
     },
     ARegistryForm {
         prefix: "pipx:",
         placeholder: "<package>",
-        route: "mpm-uvx",
+        route: "uv",
         manager: "uv",
     },
     ARegistryForm {

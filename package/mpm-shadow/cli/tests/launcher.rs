@@ -175,7 +175,7 @@ impl Tree {
     }
 
     fn lock_file(&self) -> PathBuf {
-        return self.directory.path().join("toolchain.lock.json");
+        return self.directory.path().join("chromapm.lock.json");
     }
 
     fn launcher(&self) -> PathBuf {
@@ -919,7 +919,7 @@ fn an_unreadable_lock_under_a_repository_that_is_not_there_names_the_cause_and_s
         "{stderr}"
     );
     assert!(
-        first.contains("toolchain.lock.json"),
+        first.contains("chromapm.lock.json"),
         "the line names the unreadable file: {stderr}"
     );
 }
@@ -958,7 +958,7 @@ impl VerbTree {
         let work = directory.path().join("work");
         fs::create_dir_all(&work).expect("make the worktree");
         fs::write(
-            work.join("toolchain.plan.jsonc"),
+            work.join("chromapm.plan.jsonc"),
             format!(
                 "{{ \"schemaVersion\": 1, \"tools\": {{ \"{TOOL_ID}\": {{ \"request\": \"cargo:monochromatic-demo-tool@{locked}\", \"route\": \"cargo-binstall\", \"bins\": [\"tool\"] }} }} }}"
             ),
@@ -969,7 +969,7 @@ impl VerbTree {
         );
         let parsed =
             parse_lock(ScopeKind::Repo, &unsigned, "fixture").expect("the fixture lock parses");
-        fs::write(work.join("toolchain.lock.json"), render_lock(&parsed.lock))
+        fs::write(work.join("chromapm.lock.json"), render_lock(&parsed.lock))
             .expect("write the lock");
         let root = directory
             .path()
@@ -998,7 +998,7 @@ impl VerbTree {
             .directory
             .path()
             .join("work")
-            .join("toolchain.lock.json");
+            .join("chromapm.lock.json");
     }
 
     fn run(
@@ -1025,7 +1025,7 @@ fn verb_warning(
     lock_file: &Path,
 ) -> String {
     return format!(
-        "toolchain {verb}: warning: {TOOL_ID} is locked at {locked} in this tree's lock, {}, but {used} runs, because older repository tools \
+        "chromapm {verb}: warning: {TOOL_ID} is locked at {locked} in this tree's lock, {}, but {used} runs, because older repository tools \
          are never kept once a newer one is installed; upgrade this tree's lock with `chromapm update {TOOL_ID}` or merge main\n",
         lock_file.display()
     );
@@ -1088,7 +1088,7 @@ fn archive_tree(
     // The test starts this program, so a child process writes it.
     write_program(&folder.join("tool"), REAL_PROGRAM.as_bytes());
     symlink(used, tool_dir.join("current")).expect("link current");
-    let lock_file = directory.path().join("toolchain.lock.json");
+    let lock_file = directory.path().join("chromapm.lock.json");
     fs::write(&lock_file, format!("{{\"schemaVersion\":1,\"tools\":{{\"demo-release\":{{\"version\":\"{locked}\",\"route\":\"archive\"}}}}}}"))
         .expect("write the lock");
     let launcher = directory.path().join("launchers").join("tool");
@@ -1117,7 +1117,7 @@ fn a_release_archive_tool_warns_on_every_run_when_the_lock_pins_an_older_version
     let warning = format!(
         "chromapm: warning: demo-release is locked at 0.2.0 in this tree's lock, {}, but 0.2.1 runs, because older repository tools are \
          never kept once a newer one is installed; upgrade this tree's lock with `chromapm update demo-release` or merge main; starting ",
-        _directory.path().join("toolchain.lock.json").display()
+        _directory.path().join("chromapm.lock.json").display()
     );
     assert_eq!(
         String::from_utf8_lossy(&launched.stderr),
@@ -1188,7 +1188,7 @@ impl MovedArchive {
         let directory =
             tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a fixture root");
         let tool_dir = directory.path().join("root").join("demo-release");
-        let lock_file = directory.path().join("toolchain.lock.json");
+        let lock_file = directory.path().join("chromapm.lock.json");
         let launcher = directory.path().join("launchers").join("tool");
         let moved = MovedArchive {
             directory,

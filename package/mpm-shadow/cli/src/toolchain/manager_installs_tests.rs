@@ -228,8 +228,8 @@ fn only_the_routes_a_manager_installs_are_recorded() {
     let rig = Rig::new();
     // An npm row, a uv row, a rustup row and a bin-sourced row: one entry each.
     for (id, manager, route) in [
-        ("npm:wrangler", Manager::Pnpm, Route::MpmPnpm),
-        ("pipx:slopo", Manager::Uv, Route::MpmUvx),
+        ("npm:wrangler", Manager::Pnpm, Route::Pnpm),
+        ("pipx:slopo", Manager::Uv, Route::Uv),
         ("rust", Manager::Rustup, Route::RustupToolchain),
         ("pnpm", Manager::Bin, Route::BinSourced),
     ] {
@@ -289,7 +289,7 @@ fn each_route_is_removed_with_its_own_managers_command() {
                 return an_entry(
                     rig,
                     "npm:wrangler",
-                    Route::MpmPnpm,
+                    Route::Pnpm,
                     Manager::Pnpm,
                     "wrangler",
                     "1.2.3",
@@ -303,7 +303,7 @@ fn each_route_is_removed_with_its_own_managers_command() {
                 return an_entry(
                     rig,
                     "pipx:slopo",
-                    Route::MpmUvx,
+                    Route::Uv,
                     Manager::Uv,
                     "slopo",
                     "1.2.3",
@@ -417,7 +417,7 @@ fn the_removal_sentence_names_what_left_the_version_and_the_row() {
     let entry = an_entry(
         &rig,
         "npm:wrangler",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "wrangler",
         "1.2.3",
@@ -443,7 +443,7 @@ fn a_package_the_manager_lists_at_another_version_stays() {
         &[an_entry(
             &rig,
             "npm:wrangler",
-            Route::MpmPnpm,
+            Route::Pnpm,
             Manager::Pnpm,
             "wrangler",
             "1.2.3",
@@ -495,7 +495,7 @@ fn a_package_the_manager_no_longer_lists_is_only_forgotten() {
         &[an_entry(
             &rig,
             "npm:wrangler",
-            Route::MpmPnpm,
+            Route::Pnpm,
             Manager::Pnpm,
             "wrangler",
             "1.2.3",
@@ -529,7 +529,7 @@ fn a_removal_the_manager_refuses_is_a_failure_that_keeps_the_entry() {
     let entry = an_entry(
         &rig,
         "npm:wrangler",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "wrangler",
         "1.2.3",
@@ -581,7 +581,7 @@ fn a_removal_the_manager_does_not_show_as_done_is_a_failure() {
         &[an_entry(
             &rig,
             "npm:wrangler",
-            Route::MpmPnpm,
+            Route::Pnpm,
             Manager::Pnpm,
             "wrangler",
             "1.2.3",
@@ -619,7 +619,7 @@ fn a_dry_run_names_the_removals_and_touches_nothing() {
     let entry = an_entry(
         &rig,
         "npm:wrangler",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "wrangler",
         "1.2.3",
@@ -671,7 +671,7 @@ fn a_row_whose_install_failed_keeps_its_install() {
     let entry = an_entry(
         &rig,
         "npm:wrangler",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "wrangler",
         "1.2.3",
@@ -704,7 +704,7 @@ fn a_row_that_moved_and_whose_install_failed_keeps_the_version_the_record_names(
     let entry = an_entry(
         &rig,
         "npm:wrangler",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "wrangler",
         "1.2.3",
@@ -749,7 +749,7 @@ fn an_entry_another_worktree_recorded_is_kept_in_the_copy_that_names_it() {
     let mut entry = an_entry(
         &rig,
         "npm:wrangler",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "wrangler",
         "1.2.3",
@@ -791,7 +791,7 @@ fn an_entry_of_a_checkout_no_record_of_this_repository_speaks_for_is_judged_by_t
     let mut entry = an_entry(
         &rig,
         "npm:wrangler",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "wrangler",
         "1.2.3",
@@ -855,7 +855,7 @@ fn one_question_is_asked_per_stale_entry_and_none_for_a_row_that_is_still_there(
     let stale = an_entry(
         &rig,
         "npm:gone",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "gone",
         "1.0.0",
@@ -864,7 +864,7 @@ fn one_question_is_asked_per_stale_entry_and_none_for_a_row_that_is_still_there(
     let current = an_entry(
         &rig,
         "npm:wrangler",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "wrangler",
         "1.2.3",
@@ -896,7 +896,7 @@ fn the_answer_names_a_listing_that_failed_as_a_question_that_could_not_be_asked(
         &[an_entry(
             &rig,
             "npm:gone",
-            Route::MpmPnpm,
+            Route::Pnpm,
             Manager::Pnpm,
             "gone",
             "1.0.0",
@@ -910,7 +910,7 @@ fn the_answer_names_a_listing_that_failed_as_a_question_that_could_not_be_asked(
         &an_entry(
             &rig,
             "npm:gone",
-            Route::MpmPnpm,
+            Route::Pnpm,
             Manager::Pnpm,
             "gone",
             "1.0.0",
@@ -948,7 +948,7 @@ fn a_partial_sync_retires_nothing() {
         &[an_entry(
             &rig,
             "npm:gone",
-            Route::MpmPnpm,
+            Route::Pnpm,
             Manager::Pnpm,
             "gone",
             "1.0.0",
@@ -970,7 +970,7 @@ fn list_names_what_the_next_install_would_remove_and_counts_it_as_drift() {
         &[an_entry(
             &rig,
             "npm:gone",
-            Route::MpmPnpm,
+            Route::Pnpm,
             Manager::Pnpm,
             "gone",
             "1.0.0",
@@ -1079,7 +1079,7 @@ fn the_farm_scan_leaves_a_name_a_record_covers_alone() {
         &[an_entry(
             &rig,
             "npm:wrangler",
-            Route::MpmPnpm,
+            Route::Pnpm,
             Manager::Pnpm,
             "wrangler",
             "1.2.3",
@@ -1098,7 +1098,7 @@ fn a_plan_with_a_stale_entry_and_nothing_else_asks_once_and_keeps_the_rest() {
         an_entry(
             &rig,
             "npm:gone",
-            Route::MpmPnpm,
+            Route::Pnpm,
             Manager::Pnpm,
             "gone",
             "1.0.0",
@@ -1107,7 +1107,7 @@ fn a_plan_with_a_stale_entry_and_nothing_else_asks_once_and_keeps_the_rest() {
         an_entry(
             &rig,
             "npm:wrangler",
-            Route::MpmPnpm,
+            Route::Pnpm,
             Manager::Pnpm,
             "wrangler",
             "1.2.3",
@@ -1351,7 +1351,7 @@ fn a_record_written_by_an_older_release_is_read_as_an_entry_it_names() {
     fs::create_dir_all(file.parent().expect("a parent")).expect("make the launcher directory");
     fs::write(
         &file,
-        "{\n  \"installs\": {\n    \"npm:gone\": {\n      \"scope\": \"/x\",\n      \"route\": \"mpm-pnpm\",\n      \"manager\": \"pnpm\",\n      \"package\": \"gone\",\n      \"version\": \"1.0.0\"\n    }\n  }\n}\n",
+        "{\n  \"installs\": {\n    \"npm:gone\": {\n      \"scope\": \"/x\",\n      \"route\": \"pnpm\",\n      \"manager\": \"pnpm\",\n      \"package\": \"gone\",\n      \"version\": \"1.0.0\"\n    }\n  }\n}\n",
     )
     .expect("write the record");
     let (record, unreadable): (Record, Option<String>) = read_record(ScopeKind::Repo, &file);
@@ -1372,7 +1372,7 @@ fn an_entry_the_record_cannot_read_names_nothing() {
     fs::create_dir_all(file.parent().expect("a parent")).expect("make the launcher directory");
     fs::write(
         &file,
-        "{\n  \"installs\": {\n    \"npm:gone\": {\n      \"route\": \"mpm-pnpm\",\n      \"manager\": \"pnpm\"\n    }\n  }\n}\n",
+        "{\n  \"installs\": {\n    \"npm:gone\": {\n      \"route\": \"pnpm\",\n      \"manager\": \"pnpm\"\n    }\n  }\n}\n",
     )
     .expect("write the record");
     let (record, unreadable): (Record, Option<String>) = read_record(ScopeKind::Repo, &file);
@@ -1409,7 +1409,7 @@ fn with_another_worktree(
         .expect("the scope root has a parent")
         .join("another-worktree");
     fs::create_dir_all(&directory).expect("make the other worktree");
-    fs::write(directory.join("toolchain.lock.json"), lock).expect("write the other lock");
+    fs::write(directory.join("chromapm.lock.json"), lock).expect("write the other lock");
     rig.runner.answer(
         "git -C",
         &format!(
@@ -1427,7 +1427,7 @@ fn with_another_worktree(
 fn a_lock_naming_a_uv_package(package: &str) -> String {
     return format!(
         "{{\"schemaVersion\":1,\"tools\":{{\"pipx:{package}\":{{\"request\":\"pipx:{package}@2.0.0\",\"version\":\"2.0.0\",\
-         \"route\":\"mpm-uvx\",\"bins\":[\"{package}\"]}}}}}}"
+         \"route\":\"uv\",\"bins\":[\"{package}\"]}}}}}}"
     );
 }
 
@@ -1436,7 +1436,7 @@ fn a_lock_naming_a_uv_package(package: &str) -> String {
 fn a_lock_naming_a_pnpm_package(package: &str) -> String {
     return format!(
         "{{\"schemaVersion\":1,\"tools\":{{\"npm:{package}\":{{\"request\":\"npm:{package}@1.2.3\",\
-         \"version\":\"1.2.3\",\"route\":\"mpm-pnpm\",\"bins\":[\"{package}\"]}}}}}}"
+         \"version\":\"1.2.3\",\"route\":\"pnpm\",\"bins\":[\"{package}\"]}}}}}}"
     );
 }
 
@@ -1452,7 +1452,7 @@ fn a_row_whose_version_moved_keeps_its_install_and_the_record_follows_the_row() 
             an_entry(
                 &Rig::new(),
                 "npm:wrangler",
-                Route::MpmPnpm,
+                Route::Pnpm,
                 Manager::Pnpm,
                 "wrangler",
                 "1.2.3",
@@ -1470,7 +1470,7 @@ fn a_row_whose_version_moved_keeps_its_install_and_the_record_follows_the_row() 
             an_entry(
                 &Rig::new(),
                 "pipx:slopo",
-                Route::MpmUvx,
+                Route::Uv,
                 Manager::Uv,
                 "slopo",
                 "1.2.3",
@@ -1556,7 +1556,7 @@ fn an_install_another_worktrees_lock_still_names_is_left_alone() {
     let entry = an_entry(
         &rig,
         "npm:wrangler",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "wrangler",
         "1.2.3",
@@ -1577,8 +1577,7 @@ fn an_install_another_worktrees_lock_still_names_is_left_alone() {
     assert_eq!(retirement.left.len(), 1, "{retirement:?}");
     assert!(
         retirement.left[0].contains("still names it")
-            && retirement.left[0]
-                .contains(&other.join("toolchain.lock.json").display().to_string()),
+            && retirement.left[0].contains(&other.join("chromapm.lock.json").display().to_string()),
         "the sentence names the lock that still asks for it: {}",
         retirement.left[0]
     );
@@ -1604,7 +1603,7 @@ fn an_install_no_known_lock_names_is_removed_as_before() {
     let entry = an_entry(
         &rig,
         "npm:wrangler",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "wrangler",
         "1.2.3",
@@ -1651,7 +1650,7 @@ fn a_named_lock_protects_an_install_the_registered_worktrees_do_not_name() {
     let entry = an_entry(
         &rig,
         "npm:wrangler",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "wrangler",
         "1.2.3",
@@ -1660,7 +1659,7 @@ fn a_named_lock_protects_an_install_the_registered_worktrees_do_not_name() {
     plant_a_record(&rig, std::slice::from_ref(&entry));
     let clone: std::path::PathBuf = rig.scope.root.parent().expect("a parent").join("a-clone");
     fs::create_dir_all(&clone).expect("make the clone's directory");
-    let named_lock: std::path::PathBuf = clone.join("toolchain.lock.json");
+    let named_lock: std::path::PathBuf = clone.join("chromapm.lock.json");
     fs::write(&named_lock, a_lock_naming_a_pnpm_package("wrangler"))
         .expect("write the clone's lock");
     let host: Host = Host::current();
@@ -1691,7 +1690,7 @@ fn a_clone_git_does_not_list_is_not_a_known_lock() {
     let entry = an_entry(
         &rig,
         "npm:wrangler",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "wrangler",
         "1.2.3",
@@ -1701,7 +1700,7 @@ fn a_clone_git_does_not_list_is_not_a_known_lock() {
     let clone: std::path::PathBuf = rig.scope.root.parent().expect("a parent").join("a-clone");
     fs::create_dir_all(&clone).expect("make the clone's directory");
     fs::write(
-        clone.join("toolchain.lock.json"),
+        clone.join("chromapm.lock.json"),
         a_lock_naming_a_pnpm_package("wrangler"),
     )
     .expect("write the clone's lock");
@@ -1732,7 +1731,7 @@ fn a_clone_git_does_not_list_is_not_a_known_lock() {
 }
 
 /// What:
-/// A helper that makes the other worktree of a rig a directory whose `toolchain.lock.json` is a symbolic link to
+/// A helper that makes the other worktree of a rig a directory whose `chromapm.lock.json` is a symbolic link to
 /// `target`,
 /// and answers the worktree list with both.
 /// Why:
@@ -1757,7 +1756,7 @@ fn a_worktree_whose_lock_is_a_link(
         .expect("the scope root has a parent")
         .join("a-worktree-whose-lock-is-a-link");
     fs::create_dir_all(&other).expect("make the other worktree");
-    let link: std::path::PathBuf = other.join("toolchain.lock.json");
+    let link: std::path::PathBuf = other.join("chromapm.lock.json");
     if link.exists() || link.symlink_metadata().is_ok() {
         fs::remove_file(&link).expect("the link from an earlier control is gone");
     }
@@ -1826,7 +1825,7 @@ fn a_machine_wide_lock_behind_a_folder_that_is_a_link_to_nothing_keeps_every_ins
     let entry = an_entry(
         &rig,
         "npm:gone",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "gone",
         "1.0.0",
@@ -1896,7 +1895,7 @@ fn a_machine_wide_lock_whose_folder_is_gone_keeps_what_the_record_says_it_read()
     let entry = an_entry(
         &rig,
         "npm:gone",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "gone",
         "1.0.0",
@@ -1951,7 +1950,7 @@ fn a_machine_wide_lock_whose_folder_is_gone_keeps_what_the_record_says_it_read()
     let other_entry = an_entry(
         &control,
         "npm:gone",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "gone",
         "1.0.0",
@@ -1992,7 +1991,7 @@ fn a_lock_behind_a_link_whose_target_is_missing_keeps_every_install_and_names_wh
     let entry = an_entry(
         &rig,
         "npm:gone",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "gone",
         "1.0.0",
@@ -2003,7 +2002,7 @@ fn a_lock_behind_a_link_whose_target_is_missing_keeps_every_install_and_names_wh
         ._directory
         .path()
         .join("a-lock-that-was-moved")
-        .join("toolchain.lock.json");
+        .join("chromapm.lock.json");
     let link: std::path::PathBuf = a_worktree_whose_lock_is_a_link(&rig, target);
     let host: Host = Host::current();
     let retirement = retire_with(
@@ -2042,7 +2041,7 @@ fn a_lock_that_cannot_be_read_through_keeps_every_install_whatever_the_shape_of_
         let entry = an_entry(
             &rig,
             "npm:gone",
-            Route::MpmPnpm,
+            Route::Pnpm,
             Manager::Pnpm,
             "gone",
             "1.0.0",
@@ -2077,7 +2076,7 @@ fn a_lock_that_cannot_be_read_through_keeps_every_install_whatever_the_shape_of_
                 .expect("the scope root has a parent")
                 .join("a-worktree-whose-lock-is-a-link");
             fs::create_dir_all(&other).expect("make the other worktree");
-            let link: std::path::PathBuf = other.join("toolchain.lock.json");
+            let link: std::path::PathBuf = other.join("chromapm.lock.json");
             std::os::unix::fs::symlink(&link, &link).expect("link the link to itself");
             rig.runner.answer(
                 "git -C",
@@ -2129,7 +2128,7 @@ fn the_remedy_a_locked_slot_prints_is_the_one_git_accepts_in_that_state() {
     let entry = an_entry(
         &rig,
         "npm:gone",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "gone",
         "1.0.0",
@@ -2430,7 +2429,7 @@ fn the_notice_about_a_question_that_could_not_be_read_comes_before_every_removal
             an_entry(
                 &rig,
                 "npm:gone",
-                Route::MpmPnpm,
+                Route::Pnpm,
                 Manager::Pnpm,
                 "gone",
                 "1.0.0",
@@ -2524,7 +2523,7 @@ fn a_lock_that_cannot_be_read_keeps_every_install_and_says_so() {
     let entry = an_entry(
         &rig,
         "npm:gone",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "gone",
         "1.0.0",
@@ -2538,7 +2537,7 @@ fn a_lock_that_cannot_be_read_keeps_every_install_and_says_so() {
         .parent()
         .expect("the scope root has a parent")
         .join("another-worktree");
-    fs::create_dir_all(other.join("toolchain.lock.json"))
+    fs::create_dir_all(other.join("chromapm.lock.json"))
         .expect("make a directory in the lock's place");
     rig.runner.answer(
         "git -C",
@@ -2561,8 +2560,7 @@ fn a_lock_that_cannot_be_read_keeps_every_install_and_says_so() {
     assert_eq!(retirement.left.len(), 1, "{retirement:?}");
     assert!(
         retirement.left[0].contains("left the pnpm package gone 1.0.0 alone")
-            && retirement.left[0]
-                .contains(&other.join("toolchain.lock.json").display().to_string())
+            && retirement.left[0].contains(&other.join("chromapm.lock.json").display().to_string())
             && retirement.left[0].contains("cannot be read")
             && retirement.left[0].contains("so nothing it might still ask for is removed"),
         "the line names the install, the file and what the silence means: {}",
@@ -2584,12 +2582,12 @@ fn a_lock_that_cannot_be_read_keeps_every_install_and_says_so() {
 #[test]
 fn a_lock_left_in_the_middle_of_a_merge_keeps_every_install_and_gives_the_remedy() {
     // F1's realistic trigger: the repository merges `origin/main` into branches constantly, and a conflict in
-    // `toolchain.lock.json` is an ordinary state of a worktree.
+    // `chromapm.lock.json` is an ordinary state of a worktree.
     let rig = Rig::new();
     let entry = an_entry(
         &rig,
         "npm:wrangler",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "wrangler",
         "1.2.3",
@@ -2604,7 +2602,7 @@ fn a_lock_left_in_the_middle_of_a_merge_keeps_every_install_and_gives_the_remedy
         .join("mid-merge");
     fs::create_dir_all(&other).expect("make the other worktree");
     fs::write(
-        other.join("toolchain.lock.json"),
+        other.join("chromapm.lock.json"),
         "<<<<<<< HEAD\n{\"schemaVersion\":1,\"tools\":{}}\n=======\n{\"schemaVersion\":1,\"tools\":{}}\n>>>>>>> origin/main\n",
     )
     .expect("write a lock mid-merge");
@@ -2642,7 +2640,7 @@ fn a_worktree_whose_directory_is_gone_keeps_every_install_and_names_unlock_not_p
     let entry = an_entry(
         &rig,
         "npm:wrangler",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "wrangler",
         "1.2.3",
@@ -2678,7 +2676,7 @@ fn a_checkout_git_cannot_list_keeps_every_install_and_says_which_command_to_run(
     let entry = an_entry(
         &rig,
         "npm:wrangler",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "wrangler",
         "1.2.3",
@@ -2717,7 +2715,7 @@ fn a_lock_that_cannot_be_read_names_the_other_locks_too_when_there_are_more() {
         &[an_entry(
             &rig,
             "npm:wrangler",
-            Route::MpmPnpm,
+            Route::Pnpm,
             Manager::Pnpm,
             "wrangler",
             "1.2.3",
@@ -2738,7 +2736,7 @@ fn a_lock_that_cannot_be_read_names_the_other_locks_too_when_there_are_more() {
         .join("unreadable-two");
     for directory in [&first, &second] {
         fs::create_dir_all(directory).expect("make the other worktree");
-        fs::write(directory.join("toolchain.lock.json"), "<<<<<<< HEAD\n")
+        fs::write(directory.join("chromapm.lock.json"), "<<<<<<< HEAD\n")
             .expect("write a broken lock");
     }
     rig.runner.answer(
@@ -2759,7 +2757,7 @@ fn a_lock_that_cannot_be_read_names_the_other_locks_too_when_there_are_more() {
     //  the second file at all is what the second-pass read of `0.2.7-alpha.26` (L2) found missing, so the count and
     //  the two lines are what this control now holds.
     for directory in [&first, &second] {
-        let file: String = directory.join("toolchain.lock.json").display().to_string();
+        let file: String = directory.join("chromapm.lock.json").display().to_string();
         assert!(
             retirement
                 .left
@@ -2784,7 +2782,7 @@ fn a_named_lock_that_is_missing_refuses_the_run_instead_of_naming_nothing() {
         &[an_entry(
             &rig,
             "npm:wrangler",
-            Route::MpmPnpm,
+            Route::Pnpm,
             Manager::Pnpm,
             "wrangler",
             "1.2.3",
@@ -2909,22 +2907,22 @@ fn the_raw_lock_reader_names_what_the_decoded_lock_names() {
     // What: every manager row of this repository's own lock, read both ways.
     // Why: the raw reader exists because a foreign worktree's lock may be a format this release refuses to decode,
     //  and it must ask the same question the decoded lock asks, or a removal would judge a name no row ever named.
-    let path: std::path::PathBuf = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("..")
-        .join("..")
-        .join("toolchain.lock.json");
+    let path = super::fixtures::checked_in_lock(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../..")
+            .join(super::scope::LOCK_FILE_NAME),
+    );
     let text: String = fs::read_to_string(&path).expect("this repository's lock is readable");
-    let parsed = super::lock::parse_lock(ScopeKind::Repo, &text, "toolchain.lock.json")
+    let parsed = super::lock::parse_lock(ScopeKind::Repo, &text, "chromapm.lock.json")
         .expect("the lock decodes");
     let mut decoded: std::collections::BTreeSet<(String, String)> =
         std::collections::BTreeSet::new();
     for tool in &parsed.lock.tools {
         match tool.declaration.route {
-            Route::MpmPnpm => {
+            Route::Pnpm => {
                 decoded.insert(("pnpm".to_string(), super::observe::package_name(tool)));
             }
-            Route::MpmUvx => {
+            Route::Uv => {
                 decoded.insert(("uv".to_string(), super::observe::package_name(tool)));
             }
             Route::RustupToolchain => {
@@ -2990,7 +2988,7 @@ fn a_row_that_moved_to_another_route_loses_the_old_install_once_the_new_one_is_m
     let uv_entry = an_entry(
         &rig,
         "pipx:slopo",
-        Route::MpmUvx,
+        Route::Uv,
         Manager::Uv,
         "slopo",
         "1.2.3",
@@ -2999,7 +2997,7 @@ fn a_row_that_moved_to_another_route_loses_the_old_install_once_the_new_one_is_m
     let pnpm_entry = an_entry(
         &rig,
         "pipx:slopo",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "slopo",
         "1.2.3",
@@ -3013,7 +3011,7 @@ fn a_row_that_moved_to_another_route_loses_the_old_install_once_the_new_one_is_m
     // The checkout's lock now asks for the pnpm install only, which is the state a route move leaves on disk.
     write_lock_file(&rig, &[]);
     let mut tool = rig.tool("pipx:slopo");
-    tool.declaration.route = Route::MpmPnpm;
+    tool.declaration.route = Route::Pnpm;
     let context: Context = Context {
         scope: &rig.scope,
         env: &rig.env,
@@ -3061,7 +3059,7 @@ fn a_row_that_moved_and_whose_new_install_failed_keeps_the_install_it_had() {
     let uv_entry = an_entry(
         &rig,
         "pipx:slopo",
-        Route::MpmUvx,
+        Route::Uv,
         Manager::Uv,
         "slopo",
         "1.2.3",
@@ -3069,7 +3067,7 @@ fn a_row_that_moved_and_whose_new_install_failed_keeps_the_install_it_had() {
     );
     plant_a_record(&rig, std::slice::from_ref(&uv_entry));
     let mut tool = rig.tool("pipx:slopo");
-    tool.declaration.route = Route::MpmPnpm;
+    tool.declaration.route = Route::Pnpm;
     let context: Context = Context {
         scope: &rig.scope,
         env: &rig.env,
@@ -3118,7 +3116,7 @@ fn prune_leaves_a_row_that_now_asks_for_another_install_to_install() {
     let uv_entry = an_entry(
         &rig,
         "pipx:slopo",
-        Route::MpmUvx,
+        Route::Uv,
         Manager::Uv,
         "slopo",
         "1.2.3",
@@ -3126,7 +3124,7 @@ fn prune_leaves_a_row_that_now_asks_for_another_install_to_install() {
     );
     plant_a_record(&rig, std::slice::from_ref(&uv_entry));
     let mut tool = rig.tool("pipx:slopo");
-    tool.declaration.route = Route::MpmPnpm;
+    tool.declaration.route = Route::Pnpm;
     let context: Context = Context {
         scope: &rig.scope,
         env: &rig.env,
@@ -3213,7 +3211,7 @@ fn a_pre_release_of_the_recorded_version_stays() {
         &[an_entry(
             &rig,
             "npm:foo",
-            Route::MpmPnpm,
+            Route::Pnpm,
             Manager::Pnpm,
             "foo",
             "1.0.0",
@@ -3258,7 +3256,7 @@ fn a_pnpm_listing_that_is_not_json_is_a_question_that_could_not_be_asked() {
     let entry = an_entry(
         &rig,
         "npm:gone",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "gone",
         "1.0.0",
@@ -3299,7 +3297,7 @@ fn a_uv_listing_that_warns_about_a_broken_tool_is_a_question_that_could_not_be_a
     let entry = an_entry(
         &rig,
         "pipx:bar",
-        Route::MpmUvx,
+        Route::Uv,
         Manager::Uv,
         "bar",
         "2.0.0",
@@ -3335,7 +3333,7 @@ fn an_entry_whose_package_or_program_starts_with_a_dash_names_no_install() {
     fs::create_dir_all(file.parent().expect("a parent")).expect("make the launcher directory");
     fs::write(
         &file,
-        "{\n  \"installs\": {\n    \"npm:gone\": {\n      \"scope\": \"/x\",\n      \"route\": \"mpm-pnpm\",\n      \"manager\": \"pnpm\",\n      \"package\": \"--help\",\n      \"version\": \"1.0.0\"\n    },\n    \"ripgrep\": {\n      \"scope\": \"/x\",\n      \"route\": \"bin-sourced\",\n      \"manager\": \"bin\",\n      \"package\": \"\",\n      \"version\": \"1.0.0\",\n      \"programs\": [\"--force\"]\n    }\n  }\n}\n",
+        "{\n  \"installs\": {\n    \"npm:gone\": {\n      \"scope\": \"/x\",\n      \"route\": \"pnpm\",\n      \"manager\": \"pnpm\",\n      \"package\": \"--help\",\n      \"version\": \"1.0.0\"\n    },\n    \"ripgrep\": {\n      \"scope\": \"/x\",\n      \"route\": \"bin-sourced\",\n      \"manager\": \"bin\",\n      \"package\": \"\",\n      \"version\": \"1.0.0\",\n      \"programs\": [\"--force\"]\n    }\n  }\n}\n",
     )
     .expect("write the record");
     let (record, unreadable): (Record, Option<String>) = read_record(ScopeKind::Repo, &file);
@@ -3360,7 +3358,7 @@ fn a_removal_whose_record_cannot_be_written_names_both_the_removal_and_the_failu
         &[an_entry(
             &rig,
             "npm:gone",
-            Route::MpmPnpm,
+            Route::Pnpm,
             Manager::Pnpm,
             "gone",
             "1.0.0",
@@ -3404,7 +3402,7 @@ fn the_same_checkout_through_a_symbolic_link_is_one_scope() {
     let entry = an_entry(
         &rig,
         "npm:wrangler",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "wrangler",
         "1.2.3",
@@ -3441,7 +3439,7 @@ fn a_machine_wide_lock_names_an_install_a_checkout_dropped() {
     let entry = an_entry(
         &rig,
         "npm:foo",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "foo",
         "1.0.0",
@@ -3488,7 +3486,7 @@ fn an_install_a_worktree_recorded_is_removed_once_no_lock_names_it() {
     let mut entry = an_entry(
         &rig,
         "npm:foo",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "foo",
         "1.0.0",
@@ -3568,7 +3566,7 @@ fn list_counts_only_the_installs_install_would_remove() {
         &[an_entry(
             &rig,
             "npm:gone",
-            Route::MpmPnpm,
+            Route::Pnpm,
             Manager::Pnpm,
             "gone",
             "1.0.0",
@@ -3657,7 +3655,7 @@ fn prune_names_the_version_a_row_asks_for_without_renewing_the_record() {
     let entry = an_entry(
         &rig,
         "npm:wrangler",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "wrangler",
         "1.2.3",
@@ -3701,7 +3699,7 @@ fn an_install_run_that_installed_nothing_does_not_renew_the_record() {
     let entry = an_entry(
         &rig,
         "npm:wrangler",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "wrangler",
         "1.2.3",
@@ -3756,7 +3754,7 @@ fn an_install_a_person_made_at_the_new_version_stays_when_the_row_leaves() {
     let entry = an_entry(
         &rig,
         "npm:wrangler",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "wrangler",
         "1.2.3",
@@ -3910,7 +3908,7 @@ fn a_uv_tool_another_lock_spells_with_a_capital_is_named() {
     let entry = an_entry(
         &rig,
         "pipx:bar",
-        Route::MpmUvx,
+        Route::Uv,
         Manager::Uv,
         "bar",
         "2.0.0",
@@ -3919,7 +3917,7 @@ fn a_uv_tool_another_lock_spells_with_a_capital_is_named() {
     plant_a_record(&rig, std::slice::from_ref(&entry));
     let other: std::path::PathBuf = with_another_worktree(
         &rig,
-        r#"{"schemaVersion":1,"tools":{"pipx:Bar":{"request":"pipx:Bar@latest","version":"2.0.0","route":"mpm-uvx","bins":["bar"]}}}"#,
+        r#"{"schemaVersion":1,"tools":{"pipx:Bar":{"request":"pipx:Bar@latest","version":"2.0.0","route":"uv","bins":["bar"]}}}"#,
     );
     let host: Host = Host::current();
     let retirement = retire_with(
@@ -3931,7 +3929,7 @@ fn a_uv_tool_another_lock_spells_with_a_capital_is_named() {
     .expect("a plan");
     assert!(retirement.removed.is_empty(), "{retirement:?}");
     assert!(
-        retirement.left[0].contains(&other.join("toolchain.lock.json").display().to_string()),
+        retirement.left[0].contains(&other.join("chromapm.lock.json").display().to_string()),
         "the lock that still asks for it is named: {}",
         retirement.left[0]
     );
@@ -3942,10 +3940,10 @@ fn a_row_whose_os_is_null_names_its_install() {
     // F4's other half, and the one the many-worktree fixture caught: the lock of `e7e3be50ab` writes
     // `"os": null` on every row, and a reader that refused it would make every worktree on an older commit
     // unreadable, which is the state the raw reader exists to read.
-    let text: &str = r#"{"schemaVersion":1,"tools":{"npm:foo":{"request":"npm:foo@1.0.0","version":"1.0.0","route":"mpm-pnpm","bins":["foo"],"os":null}}}"#;
+    let text: &str = r#"{"schemaVersion":1,"tools":{"npm:foo":{"request":"npm:foo@1.0.0","version":"1.0.0","route":"pnpm","bins":["foo"],"os":null}}}"#;
     let read = super::manager_installs::names_in_lock(
         text,
-        &std::path::PathBuf::from("/x/toolchain.lock.json"),
+        &std::path::PathBuf::from("/x/chromapm.lock.json"),
         Host::current().family,
     )
     .expect("a null `os` is the older locks' spelling for every family");
@@ -3955,11 +3953,11 @@ fn a_row_whose_os_is_null_names_its_install() {
         "the install is named"
     );
     // A string where the list belongs is refused rather than read as one family.
-    let wrong: &str = r#"{"schemaVersion":1,"tools":{"npm:foo":{"request":"npm:foo@1.0.0","version":"1.0.0","route":"mpm-pnpm","os":"linux"}}}"#;
+    let wrong: &str = r#"{"schemaVersion":1,"tools":{"npm:foo":{"request":"npm:foo@1.0.0","version":"1.0.0","route":"pnpm","os":"linux"}}}"#;
     assert!(
         super::manager_installs::names_in_lock(
             wrong,
-            &std::path::PathBuf::from("/x/toolchain.lock.json"),
+            &std::path::PathBuf::from("/x/chromapm.lock.json"),
             Host::current().family
         )
         .is_err(),
@@ -3976,7 +3974,7 @@ fn a_row_for_another_operating_system_names_no_install_here() {
     let entry = an_entry(
         &rig,
         "npm:foo",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "foo",
         "1.0.0",
@@ -3991,7 +3989,7 @@ fn a_row_for_another_operating_system_names_no_install_here() {
     let _other: std::path::PathBuf = with_another_worktree(
         &rig,
         &format!(
-            r#"{{"schemaVersion":1,"tools":{{"npm:foo":{{"request":"npm:foo@1.0.0","version":"1.0.0","route":"mpm-pnpm","bins":["foo"],"os":["{other_family}"]}}}}}}"#
+            r#"{{"schemaVersion":1,"tools":{{"npm:foo":{{"request":"npm:foo@1.0.0","version":"1.0.0","route":"pnpm","bins":["foo"],"os":["{other_family}"]}}}}}}"#
         ),
     );
     rig.runner
@@ -4025,7 +4023,7 @@ fn list_names_an_install_it_keeps_because_a_known_lock_still_asks() {
     let entry = an_entry(
         &rig,
         "npm:gone",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "gone",
         "1.0.0",
@@ -4064,7 +4062,7 @@ fn list_counts_an_install_a_lock_it_could_not_read_keeps() {
     let entry = an_entry(
         &rig,
         "npm:gone",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "gone",
         "1.0.0",
@@ -4262,7 +4260,7 @@ fn a_uv_tool_another_worktree_spells_with_an_underscore_or_a_dot_is_the_tool_the
         let entry = an_entry(
             &rig,
             "pipx:foo-bar",
-            Route::MpmUvx,
+            Route::Uv,
             Manager::Uv,
             "foo-bar",
             "2.0.0",
@@ -4286,7 +4284,7 @@ fn a_uv_tool_another_worktree_spells_with_an_underscore_or_a_dot_is_the_tool_the
         assert!(
             retirement.left[0].contains("still names it")
                 && retirement.left[0]
-                    .contains(&other.join("toolchain.lock.json").display().to_string()),
+                    .contains(&other.join("chromapm.lock.json").display().to_string()),
             "{spelling}: the line names the lock that still asks for it: {}",
             retirement.left[0]
         );
@@ -4297,7 +4295,7 @@ fn a_uv_tool_another_worktree_spells_with_an_underscore_or_a_dot_is_the_tool_the
     let entry = an_entry(
         &rig,
         "pipx:foo-bar",
-        Route::MpmUvx,
+        Route::Uv,
         Manager::Uv,
         "foo-bar",
         "2.0.0",
@@ -4335,7 +4333,7 @@ fn a_listed_worktree_whose_directory_holds_no_git_is_a_lock_that_could_not_be_re
     let entry = an_entry(
         &rig,
         "npm:foo",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "foo",
         "1.0.0",
@@ -4405,7 +4403,7 @@ fn a_listed_worktree_whose_directory_holds_no_git_is_a_lock_that_could_not_be_re
         &[an_entry(
             &unlisted,
             "npm:foo",
-            Route::MpmPnpm,
+            Route::Pnpm,
             Manager::Pnpm,
             "foo",
             "1.0.0",
@@ -4457,7 +4455,7 @@ fn every_unreadable_lock_is_named_in_a_line_of_its_own() {
     let by_pnpm = an_entry(
         &rig,
         "npm:foo",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "foo",
         "1.0.0",
@@ -4466,7 +4464,7 @@ fn every_unreadable_lock_is_named_in_a_line_of_its_own() {
     let by_uv = an_entry(
         &rig,
         "pipx:bar",
-        Route::MpmUvx,
+        Route::Uv,
         Manager::Uv,
         "bar",
         "2.0.0",
@@ -4484,12 +4482,12 @@ fn every_unreadable_lock_is_named_in_a_line_of_its_own() {
     fs::create_dir_all(&conflicted).expect("make the worktree mid-merge");
     fs::create_dir_all(&cut).expect("make the worktree with the cut lock");
     fs::write(
-        conflicted.join("toolchain.lock.json"),
+        conflicted.join("chromapm.lock.json"),
         "{\n<<<<<<< HEAD\n  \"tools\": {}\n=======\n  \"tools\": {}\n>>>>>>> other\n}\n",
     )
     .expect("write the conflicted lock");
     fs::write(
-        cut.join("toolchain.lock.json"),
+        cut.join("chromapm.lock.json"),
         "{\"tools\":{\"npm:foo\":{\"req",
     )
     .expect("write the cut lock");
@@ -4514,7 +4512,7 @@ fn every_unreadable_lock_is_named_in_a_line_of_its_own() {
     .expect("three unreadable locks are lines, not a failure");
     assert!(retirement.removed.is_empty(), "{retirement:?}");
     for directory in [&conflicted, &cut, &gone] {
-        let file: String = directory.join("toolchain.lock.json").display().to_string();
+        let file: String = directory.join("chromapm.lock.json").display().to_string();
         let named: usize = retirement
             .left
             .iter()
@@ -4541,14 +4539,14 @@ fn a_locked_registration_whose_lock_is_not_there_is_a_lock_that_could_not_be_rea
     // H1 of the second-pass read of 0.2.7-alpha.27: a managed clone that is not mounted is a registration git
     // holds locked from its first moment (`package/git-policy/cli/SPEC.md`, "the registration is locked from its
     // first moment") over a slot folder that shows only the `.git` file git wrote, because the clone's own
-    // `toolchain.lock.json` is inside the clone (`SPEC.md`, "while the clone is unmounted"). git marks a locked
+    // `chromapm.lock.json` is inside the clone (`SPEC.md`, "while the clone is unmounted"). git marks a locked
     // entry prunable in no state (a probe of git 2.56.1 in this round's scratch folder), so the run read the
     // missing lock as a lock naming nothing and removed the installs only that clone's lock names.
     let rig = Rig::new();
     let entry = an_entry(
         &rig,
         "npm:foo",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "foo",
         "1.0.0",
@@ -4742,14 +4740,14 @@ fn a_recorded_channel_spelled_with_the_hosts_target_is_the_toolchain_that_row_in
 #[test]
 fn a_prunable_registration_whose_lock_is_there_is_read_and_keeps_what_it_names() {
     // L6 of the second-pass read of 0.2.7-alpha.27: a worktree whose `.git` file is gone but whose
-    // `toolchain.lock.json` is there is marked prunable by git, and the run refused the state as a lock that
+    // `chromapm.lock.json` is there is marked prunable by git, and the run refused the state as a lock that
     // "cannot be read" without opening the file. The file is there and readable, so its names are what decides,
     // and the line says which lock still asks for the install rather than that nobody could read it.
     let rig = Rig::new();
     let entry = an_entry(
         &rig,
         "npm:foo",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "foo",
         "1.0.0",
@@ -4775,7 +4773,7 @@ fn a_prunable_registration_whose_lock_is_there_is_read_and_keeps_what_it_names()
         .join("another-worktree");
     fs::create_dir_all(&other).expect("make the other worktree");
     fs::write(
-        other.join("toolchain.lock.json"),
+        other.join("chromapm.lock.json"),
         a_lock_naming_a_pnpm_package("foo"),
     )
     .expect("write the other lock");
@@ -4817,8 +4815,8 @@ fn a_prunable_registration_whose_lock_is_there_is_read_and_keeps_what_it_names()
 
 #[test]
 fn the_remedy_for_a_lock_that_is_not_json_works_in_a_mid_merge_worktree_and_outside_a_checkout() {
-    // L1 of the second-pass read of 0.2.7-alpha.27: the remedy named `git restore -- toolchain.lock.json`, which
-    // git refuses while the path is unmerged (`path 'toolchain.lock.json' is unmerged`, exit 1), and named a
+    // L1 of the second-pass read of 0.2.7-alpha.27: the remedy named `git restore -- chromapm.lock.json`, which
+    // git refuses while the path is unmerged (`path 'chromapm.lock.json' is unmerged`, exit 1), and named a
     // checkout for the machine-wide lock, which is in no checkout at all (`not a git repository`, exit 128).
     // `git merge --abort` and `git checkout HEAD -- <path>` both put a readable lock back here (this round's
     // fixture runs), and a lock outside a checkout is put back from the copy its owner keeps.
@@ -4826,7 +4824,7 @@ fn the_remedy_for_a_lock_that_is_not_json_works_in_a_mid_merge_worktree_and_outs
     let entry = an_entry(
         &rig,
         "npm:foo",
-        Route::MpmPnpm,
+        Route::Pnpm,
         Manager::Pnpm,
         "foo",
         "1.0.0",
@@ -4846,7 +4844,7 @@ fn the_remedy_for_a_lock_that_is_not_json_works_in_a_mid_merge_worktree_and_outs
         .join("a-worktree-mid-merge");
     fs::create_dir_all(&conflicted).expect("make the worktree");
     fs::write(
-        conflicted.join("toolchain.lock.json"),
+        conflicted.join("chromapm.lock.json"),
         "{\n<<<<<<< HEAD\n  \"tools\": {}\n=======\n  \"tools\": {}\n>>>>>>> other\n}\n",
     )
     .expect("write the conflicted lock");
@@ -4879,7 +4877,7 @@ fn the_remedy_for_a_lock_that_is_not_json_works_in_a_mid_merge_worktree_and_outs
     assert!(
         line.contains(&format!(
             "`git checkout HEAD -- {}`",
-            conflicted.join("toolchain.lock.json").display()
+            conflicted.join("chromapm.lock.json").display()
         )),
         "the other command that puts the committed copy back is named, with its path: {line}"
     );
@@ -4926,7 +4924,7 @@ fn two_locks_that_spell_one_rustup_toolchain_two_ways_name_the_same_toolchain() 
         .join("another-worktree");
     fs::create_dir_all(&other).expect("make the other worktree");
     fs::write(
-        other.join("toolchain.lock.json"),
+        other.join("chromapm.lock.json"),
         "{\"schemaVersion\":1,\"tools\":{\"rust\":{\"request\":\"rust@stable\",\"version\":\"stable-gnu\",\
          \"route\":\"rustup-toolchain\",\"packageId\":\"stable-gnu\",\"bins\":[\"rustc\"]}}}",
     )
@@ -4994,7 +4992,7 @@ fn two_locks_that_spell_one_rustup_toolchain_two_ways_name_the_same_toolchain() 
         .join("another-worktree");
     fs::create_dir_all(&elsewhere).expect("make the other worktree");
     fs::write(
-        elsewhere.join("toolchain.lock.json"),
+        elsewhere.join("chromapm.lock.json"),
         "{\"schemaVersion\":1,\"tools\":{\"rust\":{\"request\":\"rust@1.80\",\"version\":\"1.80\",\
          \"route\":\"rustup-toolchain\",\"packageId\":\"1.80\",\"bins\":[\"rustc\"]}}}",
     )

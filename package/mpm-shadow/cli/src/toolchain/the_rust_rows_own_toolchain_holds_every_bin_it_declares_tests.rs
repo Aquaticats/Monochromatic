@@ -85,7 +85,7 @@ use super::fakes::{
 };
 use super::scope::ScopeKind;
 // What:
-// `use super::lock::parse_lock` imports the reader of `toolchain.lock.json`.
+// `use super::lock::parse_lock` imports the reader of `chromapm.lock.json`.
 // Why:
 // The row under test is the repository's own declaration,
 // and this is the decoder the program itself uses on that file.
@@ -150,7 +150,7 @@ use super::runner::RunRequest;
 // `use super::scope::LOCK_FILE_NAME` imports the name of the lock file,
 // so this file names the file the program names.
 // Why:
-// A second spelling of `toolchain.lock.json` here could drift from the program's.
+// A second spelling of `chromapm.lock.json` here could drift from the program's.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -758,7 +758,7 @@ fn repository_root() -> PathBuf {
 
 // What:
 // `fn the_repository_rust_row() -> LockedTool` is the lock's row for this repository's Rust
-// toolchain, decoded from `toolchain.lock.json` at the repository root.
+// toolchain, decoded from `chromapm.lock.json` at the repository root.
 // Why:
 // The control's subject is the committed row,
 // so it reads that file rather than a row written into this test.
@@ -778,7 +778,7 @@ fn the_repository_rust_row() -> LockedTool {
     // ```ts
     // const lockFile = pathJoin(repositoryRoot(), LOCK_FILE_NAME);
     // ```
-    let lock_file: PathBuf = repository_root().join(LOCK_FILE_NAME);
+    let lock_file = super::fixtures::checked_in_lock(repository_root().join(LOCK_FILE_NAME));
     // What:
     // `fs::read_to_string` returns `Result<String, io::Error>`,
     // and `.expect(...)` unwraps its success value.
@@ -790,7 +790,7 @@ fn the_repository_rust_row() -> LockedTool {
     // const text = readFileSync(lockFile, 'utf8');
     // ```
     let text: String =
-        fs::read_to_string(&lock_file).expect("the repository's toolchain.lock.json is readable");
+        fs::read_to_string(&lock_file).expect("the repository's chromapm.lock.json is readable");
     // What:
     // `.display()` renders the path for a message,
     // and `.to_string()` copies that text into an owned `String` the decoder can keep.
@@ -2248,7 +2248,7 @@ const THE_QUESTIONS_A_LIST_ASKS: usize = 2;
 
 // What:
 // `fn write_a_plan_and_lock_of_the_rows_rust_row(rig: &Rig, row: &LockedTool)` writes the fixture's
-// `toolchain.plan.jsonc` and `toolchain.lock.json` so both hold the repository's rust row alone.
+// `chromapm.plan.jsonc` and `chromapm.lock.json` so both hold the repository's rust row alone.
 // Why:
 // `list` reads the two files from the scope,
 // while `install` takes the rig's in-memory lock,

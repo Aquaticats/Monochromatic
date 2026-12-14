@@ -114,7 +114,7 @@ fn unaddable_reason(source: &str) -> String {
             .to_string();
     }
     if source.starts_with("pipx:") {
-        return "the `mpm-uvx` route exposes the entry points the package declares, which PyPI's metadata does not list"
+        return "the `uv` route exposes the entry points the package declares, which PyPI's metadata does not list"
             .to_string();
     }
     if source.starts_with("git:") {

@@ -66,6 +66,7 @@ pub(super) fn decode_declaration_fields(
     id: &str,
     map: &Map<String, Value>,
     path: &str,
+    decode_route: fn(&str) -> Option<Route>,
 ) -> DecodeResult<Declaration> {
     // The id becomes a directory name under the toolchain root, and a name such as `..` would leave it.
     if let Err(message) = check_tool_id(scope, id) {
@@ -79,7 +80,7 @@ pub(super) fn decode_declaration_fields(
         return Err(format!("{path}.route is required"));
     };
     let route_text: String = as_text(route_value, &format!("{path}.route"))?;
-    let Some(route) = Route::parse(&route_text) else {
+    let Some(route) = decode_route(&route_text) else {
         let mut names: Vec<&str> = Vec::new();
         for (_, route_name) in ROUTE_NAMES {
             names.push(route_name);
@@ -161,7 +162,7 @@ pub(super) fn decode_declaration_fields(
 }
 
 /// What:
-/// Decodes one plan entry (`tools.<id>` in `toolchain.plan.jsonc`):
+/// Decodes one plan entry (`tools.<id>` in `chromapm.plan.jsonc`):
 /// the declaration fields only.
 /// Why:
 /// A plan entry that names `version` or `artifacts` is a hand edit of what `update` owns,
@@ -193,5 +194,5 @@ pub fn decode_plan_entry(
         ],
         path,
     )?;
-    return decode_declaration_fields(scope, id, map, path);
+    return decode_declaration_fields(scope, id, map, path, Route::parse);
 }

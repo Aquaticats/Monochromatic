@@ -22,7 +22,7 @@
 //! the version directory,
 //! which the unpacking only reaches by a rename after it finished
 //!   (`an_archive_...`).
-//! - `mpm-pnpm` and `mpm-uvx`:
+//! - `pnpm` and `uv`:
 //! the manager's own listing,
 //! which the install reads back
 //!   (`an_npm_tool_...`,

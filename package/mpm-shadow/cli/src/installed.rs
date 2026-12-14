@@ -3,13 +3,15 @@
 
 /// Decode the v1 table with the same TOML parser used for binary ownership.
 use crate::toolchain::cargo_record::read_recorded_installs;
-/// The last entry for a crate wins, as in the previous cache reader.
+/// The last entry for a crate wins,
+/// as in the previous cache reader.
 use std::collections::BTreeMap;
 /// The caller supplies the Cargo home.
 use std::path::Path;
 
 /// A missing or damaged record gives the cache no preferred version.
-/// Cache cleanup can retain the newest archive in that case. Removing installed programs
+/// Cache cleanup can retain the newest archive in that case.
+/// Removing installed programs
 /// instead uses the fallible reader directly and keeps the program on any read error.
 ///
 /// In TS you'd write (pseudocode):

@@ -398,12 +398,12 @@ fn with_the_leftovers(
     };
     if drifted {
         rebuilt.push_str(&format!(
-            "chromapm list: {}; beside those, these tools drifted from toolchain.lock.json\n",
+            "chromapm list: {}; beside those, these tools drifted from chromapm.lock.json\n",
             clauses.join(", and ")
         ));
     } else {
         rebuilt.push_str(&format!(
-            "chromapm list: {} in sync with toolchain.lock.json, but there {} {}; `install` removes what \
+            "chromapm list: {} in sync with chromapm.lock.json, but there {} {}; `install` removes what \
              it recorded for a row that has left and names the rest\n",
             counted_tools(total),
             if first_count == 1 { "is" } else { "are" },

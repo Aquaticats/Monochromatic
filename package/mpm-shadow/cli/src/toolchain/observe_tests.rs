@@ -597,7 +597,7 @@ fn the_status_report_marks_matches_and_drift_and_skips_tools_for_other_operating
         "{text}"
     );
     assert!(
-        text.contains("tools drifted from toolchain.lock.json"),
+        text.contains("tools drifted from chromapm.lock.json"),
         "{text}"
     );
 }
@@ -613,7 +613,7 @@ fn a_fully_matching_report_says_so() {
     }];
     assert!(
         format_status(&observations)
-            .ends_with("chromapm list: 1 tool in sync with toolchain.lock.json\n")
+            .ends_with("chromapm list: 1 tool in sync with chromapm.lock.json\n")
     );
 }
 

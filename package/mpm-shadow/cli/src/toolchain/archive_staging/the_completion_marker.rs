@@ -38,21 +38,32 @@ use std::path::{
 /// Imports `ToolchainError` from the toolchain error module.
 use super::super::error::ToolchainError;
 
-/// Imports the rule a path inside a printed sentence obeys,
-/// which shows every character of it nobody can see.
-use crate::a_path_in_a_printed_line::shown_in_a_sentence;
-
 /// The file whose presence shows an install finished;
 /// it is the last file written before the version directory takes its name.
-pub const COMPLETE_MARKER: &str = ".mpm-shadow-installed";
+pub const COMPLETE_MARKER: &str = ".chromapm-installed";
+
+/// Both generations read the same completion evidence inside each finished archive.
+const PREVIOUS_MARKER: &str = ".mpm-shadow-installed";
 
 /// Whether `dir` holds the completion marker as a regular file
 /// (a link of that name does not count).
 pub fn has_complete_marker(dir: &Path) -> bool {
-    return match fs::symlink_metadata(dir.join(COMPLETE_MARKER)) {
-        Ok(metadata) => metadata.is_file(),
-        Err(_) => false,
-    };
+    return installed_marker(dir).is_some();
+}
+
+/// Read earlier installs in place so a rename never forces another archive download.
+/// An invalid new marker blocks fallback.
+/// Neither generation follows a symlink.
+fn installed_marker(dir: &Path) -> Option<PathBuf> {
+    for name in [COMPLETE_MARKER, PREVIOUS_MARKER] {
+        let marker = dir.join(name);
+        match fs::symlink_metadata(&marker) {
+            Ok(metadata) => return metadata.is_file().then_some(marker),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => return None,
+        }
+    }
+    return None;
 }
 
 /// What:
@@ -143,17 +154,10 @@ pub fn write_complete_marker(
     version: &str,
     archive_sha256: &str,
 ) -> Result<(), ToolchainError> {
-    let marker: PathBuf = dir.join(COMPLETE_MARKER);
-    if let Err(error) = fs::write(
-        &marker,
-        format!("{tool_id} {version} sha256:{archive_sha256}\n"),
-    ) {
-        return Err(ToolchainError::failure(format!(
-            "cannot write {}: {error}",
-            shown_in_a_sentence(&marker)
-        )));
-    }
-    return Ok(());
+    return mark_finished(
+        dir,
+        &format!("{tool_id} {version} sha256:{archive_sha256}\n"),
+    );
 }
 
 /// What:
@@ -177,14 +181,7 @@ pub fn write_completion_marker_without_a_digest(
     tool_id: &str,
     version: &str,
 ) -> Result<(), ToolchainError> {
-    let marker: PathBuf = dir.join(COMPLETE_MARKER);
-    if let Err(error) = fs::write(&marker, format!("{tool_id} {version}\n")) {
-        return Err(ToolchainError::failure(format!(
-            "cannot write {}: {error}",
-            shown_in_a_sentence(&marker)
-        )));
-    }
-    return Ok(());
+    return mark_finished(dir, &format!("{tool_id} {version}\n"));
 }
 
 /// What:
@@ -199,10 +196,10 @@ pub fn write_completion_marker_without_a_digest(
 /// function readCompleteMarker(dir: string): CompleteMarker;
 /// ```
 pub(crate) fn read_complete_marker(dir: &Path) -> CompleteMarker {
-    if !has_complete_marker(dir) {
+    let Some(marker) = installed_marker(dir) else {
         return CompleteMarker::Unreadable;
-    }
-    let text: String = match fs::read_to_string(dir.join(COMPLETE_MARKER)) {
+    };
+    let text: String = match fs::read_to_string(marker) {
         Ok(text) => text,
         Err(_) => return CompleteMarker::Unreadable,
     };
@@ -271,4 +268,16 @@ pub(crate) fn marker_vouches(
         }
         | CompleteMarker::Unreadable => false,
     };
+}
+
+/// A previous installer must recognize the copy before a hidden staging directory is published.
+/// Replace the names atomically so a pre-existing link cannot redirect either write.
+fn mark_finished(
+    dir: &Path,
+    evidence: &str,
+) -> Result<(), ToolchainError> {
+    for name in [PREVIOUS_MARKER, COMPLETE_MARKER] {
+        super::super::util::write_atomically(&dir.join(name), evidence.as_bytes())?;
+    }
+    return Ok(());
 }

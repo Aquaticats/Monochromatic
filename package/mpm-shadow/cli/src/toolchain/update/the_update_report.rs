@@ -95,7 +95,7 @@ pub fn format_update_report(
     };
     if failed > 0 {
         text.push_str(&format!(
-            "chromapm update: {} failed; toolchain.lock.json was not written\n",
+            "chromapm update: {} failed; chromapm.lock.json was not written\n",
             counted(failed, "lookup", "lookups")
         ));
     } else if check {
@@ -104,27 +104,27 @@ pub fn format_update_report(
         ));
     } else if report.rewrote_plan && report.wrote {
         text.push_str(&format!(
-            "chromapm update: wrote toolchain.plan.jsonc and toolchain.lock.json ({counts})\n"
+            "chromapm update: wrote chromapm.plan.jsonc and chromapm.lock.json ({counts})\n"
         ));
     } else if report.rewrote_plan && held > 0 {
         text.push_str(&format!(
-            "chromapm update: wrote toolchain.plan.jsonc; toolchain.lock.json is already current ({counts})\n"
+            "chromapm update: wrote chromapm.plan.jsonc; chromapm.lock.json is already current ({counts})\n"
         ));
     } else if report.rewrote_plan {
         text.push_str(
-            "chromapm update: wrote toolchain.plan.jsonc; toolchain.lock.json is already current\n",
+            "chromapm update: wrote chromapm.plan.jsonc; chromapm.lock.json is already current\n",
         );
     } else if report.wrote {
         text.push_str(&format!(
-            "chromapm update: wrote toolchain.lock.json ({counts})\n"
+            "chromapm update: wrote chromapm.lock.json ({counts})\n"
         ));
     } else if held > 0 {
         text.push_str(&format!(
-            "chromapm update: toolchain.lock.json is already current ({counts})\n"
+            "chromapm update: chromapm.lock.json is already current ({counts})\n"
         ));
     } else {
         text.push_str(&format!(
-            "chromapm update: toolchain.lock.json is already current\n"
+            "chromapm update: chromapm.lock.json is already current\n"
         ));
     }
     return text;

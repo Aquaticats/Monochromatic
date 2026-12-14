@@ -1,7 +1,7 @@
 //! What:
 //! The data model the plan file and the lock file share:
 //! one tool's declaration (what a person writes in
-//!           `toolchain.plan.jsonc`),
+//!           `chromapm.plan.jsonc`),
 //! the same declaration plus its resolved version and artifacts (a lock entry),
 //! and
 //!           the decoding of both from JSON values with a message naming the path of every wrong field.
@@ -37,7 +37,7 @@ pub use super::request::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Route = 'bin-sourced' | 'archive' | 'cargo-binstall' | 'cargo-git' | 'mpm-pnpm' | 'mpm-uvx' | 'go-install'
+/// type Route = 'bin-sourced' | 'archive' | 'cargo-binstall' | 'cargo-git' | 'pnpm' | 'uv' | 'go-install'
 ///   | 'rustup-toolchain' | 'rustup-components' | 'android-sdk';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -52,9 +52,9 @@ pub enum Route {
     /// `cargo install --git <url> --rev <rev>`.
     CargoGit,
     /// `pnpm add --global <package>@<locked>`.
-    MpmPnpm,
+    Pnpm,
     /// `uv tool install` of a package or a verified wheel.
-    MpmUvx,
+    Uv,
     /// `go install <module>@<locked>` into a scoped `GOBIN`.
     GoInstall,
     /// `rustup toolchain install <locked channel>`.
@@ -73,8 +73,8 @@ pub(crate) const ROUTE_NAMES: [(Route, &str); 10] = [
     (Route::Archive, "archive"),
     (Route::CargoBinstall, "cargo-binstall"),
     (Route::CargoGit, "cargo-git"),
-    (Route::MpmPnpm, "mpm-pnpm"),
-    (Route::MpmUvx, "mpm-uvx"),
+    (Route::Pnpm, "pnpm"),
+    (Route::Uv, "uv"),
     (Route::GoInstall, "go-install"),
     (Route::RustupToolchain, "rustup-toolchain"),
     (Route::RustupComponents, "rustup-components"),
@@ -83,7 +83,28 @@ pub(crate) const ROUTE_NAMES: [(Route, &str); 10] = [
 
 /// The methods of `Route`.
 impl Route {
-    /// The lock spelling of the route (`"bin-sourced"`).
+    /// Schema 1 stores these two manager identifiers in locks and ownership records.
+    /// Earlier cleanup programs skip unknown identifiers and can then uninstall a live package.
+    /// Plans and diagnostics use the actual package manager name.
+    pub fn record_name(self) -> &'static str {
+        return match self {
+            Self::Pnpm => "mpm-pnpm",
+            Self::Uv => "mpm-uvx",
+            _ => self.as_str(),
+        };
+    }
+
+    /// Only generated data accepts earlier names.
+    /// User-edited plans use the native vocabulary.
+    pub fn from_record(text: &str) -> Option<Self> {
+        return match text {
+            "mpm-pnpm" => Some(Self::Pnpm),
+            "mpm-uvx" => Some(Self::Uv),
+            _ => Self::parse(text),
+        };
+    }
+
+    /// The plan spelling of the route (`"bin-sourced"`).
     pub fn as_str(self) -> &'static str {
         for (route, name) in ROUTE_NAMES {
             if route == self {
@@ -183,7 +204,7 @@ pub enum Postinstall {
     ),
 }
 
-/// Bootstrap metadata of the pinned `mpm` and `bin` prerequisites.
+/// Bootstrap metadata for standalone binaries and pinned wheels.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Bootstrap {
     /// Tool that must be installed before this one.

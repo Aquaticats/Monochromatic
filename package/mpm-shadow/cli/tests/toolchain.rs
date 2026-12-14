@@ -120,7 +120,7 @@ const PLAN_WITH_A_ROW_THE_LOCK_LACKS: &str = r#"{
   "tools": {
     "bin": { "request": "github:marcosnils/bin@0.29.4", "route": "archive", "bins": ["bin"] },
     "cargo:fd-find": { "request": "cargo:fd-find@latest", "route": "cargo-binstall", "packageId": "fd-find", "bins": ["fd"] },
-    "npm:left-pad": { "request": "npm:left-pad@latest", "route": "mpm-pnpm", "bins": ["left-pad"] },
+    "npm:left-pad": { "request": "npm:left-pad@latest", "route": "pnpm", "bins": ["left-pad"] },
   },
 }
 "#;
@@ -360,11 +360,11 @@ const ANDROID_PLAN: &str = r#"{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const ANDROID_LOCK = `{ "schemaVersion": 1, "generatedFrom": "toolchain.plan.jsonc", "tools": { "android-sdk": { ... } } }`;
+/// const ANDROID_LOCK = `{ "schemaVersion": 1, "generatedFrom": "chromapm.plan.jsonc", "tools": { "android-sdk": { ... } } }`;
 /// ```
 const ANDROID_LOCK: &str = r#"{
   "schemaVersion": 1,
-  "generatedFrom": "toolchain.plan.jsonc",
+  "generatedFrom": "chromapm.plan.jsonc",
   "tools": {
     "android-sdk": {
       "request": "android-sdk@23.0", "version": "23.0", "route": "android-sdk",
@@ -3595,7 +3595,7 @@ fn update_with_a_version_rewrites_one_request_and_keeps_every_other_byte() {
         "the lock's row moved with the request"
     );
     assert!(
-        text(&updated.stdout).contains("wrote toolchain.plan.jsonc and toolchain.lock.json"),
+        text(&updated.stdout).contains("wrote chromapm.plan.jsonc and chromapm.lock.json"),
         "the report says which two files moved: {}",
         text(&updated.stdout)
     );

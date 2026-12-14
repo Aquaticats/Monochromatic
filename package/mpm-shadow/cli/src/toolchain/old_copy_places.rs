@@ -52,7 +52,6 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// The suffix of the link directories a checkout keeps under `.cache`
 /// (`monochromatic-git-policy-cli-bin`,
-/// `mpm-shadow-bin`,
 /// `search-shadow-bin`,
 /// `toolchain-bin`).
 /// The directories are found by this suffix,

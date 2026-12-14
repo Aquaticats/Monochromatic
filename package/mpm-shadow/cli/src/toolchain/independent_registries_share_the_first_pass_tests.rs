@@ -464,8 +464,8 @@ fn crate_release(version: &str) -> String {
 const ONE_TOOL_PER_SERVICE_PLAN: &str = r#"{
   "schemaVersion": 1,
   "tools": {
-    "npm:wrangler": { "request": "npm:wrangler@latest", "route": "mpm-pnpm", "manager": "pnpm", "packageId": "wrangler", "bins": ["wrangler"] },
-    "pipx:slopo": { "request": "pipx:slopo@latest", "route": "mpm-uvx", "manager": "uvx", "packageId": "slopo", "bins": ["slopo"] },
+    "npm:wrangler": { "request": "npm:wrangler@latest", "route": "pnpm", "manager": "pnpm", "packageId": "wrangler", "bins": ["wrangler"] },
+    "pipx:slopo": { "request": "pipx:slopo@latest", "route": "uv", "manager": "uvx", "packageId": "slopo", "bins": ["slopo"] },
     "cargo:fd-find": { "request": "cargo:fd-find@latest", "route": "cargo-binstall", "manager": "cargo", "packageId": "fd-find", "bins": ["fd"] },
   },
 }
@@ -479,9 +479,9 @@ const ONE_TOOL_PER_SERVICE_PLAN: &str = r#"{
 const TWO_NPM_TOOLS_PLAN: &str = r#"{
   "schemaVersion": 1,
   "tools": {
-    "npm:wrangler": { "request": "npm:wrangler@latest", "route": "mpm-pnpm", "manager": "pnpm", "packageId": "wrangler", "bins": ["wrangler"] },
-    "npm:vite": { "request": "npm:vite@latest", "route": "mpm-pnpm", "manager": "pnpm", "packageId": "vite", "bins": ["vite"] },
-    "pipx:slopo": { "request": "pipx:slopo@latest", "route": "mpm-uvx", "manager": "uvx", "packageId": "slopo", "bins": ["slopo"] },
+    "npm:wrangler": { "request": "npm:wrangler@latest", "route": "pnpm", "manager": "pnpm", "packageId": "wrangler", "bins": ["wrangler"] },
+    "npm:vite": { "request": "npm:vite@latest", "route": "pnpm", "manager": "pnpm", "packageId": "vite", "bins": ["vite"] },
+    "pipx:slopo": { "request": "pipx:slopo@latest", "route": "uv", "manager": "uvx", "packageId": "slopo", "bins": ["slopo"] },
   },
 }
 "#;
@@ -495,10 +495,10 @@ const TWO_NPM_TOOLS_PLAN: &str = r#"{
 const EXACT_REQUESTS_PLAN: &str = r#"{
   "schemaVersion": 1,
   "tools": {
-    "npm:wrangler": { "request": "npm:wrangler@latest", "route": "mpm-pnpm", "manager": "pnpm", "packageId": "wrangler", "bins": ["wrangler"] },
-    "npm:vite": { "request": "npm:vite@7.0.0", "route": "mpm-pnpm", "manager": "pnpm", "packageId": "vite", "bins": ["vite"] },
+    "npm:wrangler": { "request": "npm:wrangler@latest", "route": "pnpm", "manager": "pnpm", "packageId": "wrangler", "bins": ["wrangler"] },
+    "npm:vite": { "request": "npm:vite@7.0.0", "route": "pnpm", "manager": "pnpm", "packageId": "vite", "bins": ["vite"] },
     "cargo:fastmod": { "request": "cargo:fastmod@2.0.0", "route": "cargo-binstall", "manager": "cargo", "packageId": "fastmod", "bins": ["fastmod"] },
-    "pipx:slopo": { "request": "pipx:slopo@latest", "route": "mpm-uvx", "manager": "uvx", "packageId": "slopo", "bins": ["slopo"] },
+    "pipx:slopo": { "request": "pipx:slopo@latest", "route": "uv", "manager": "uvx", "packageId": "slopo", "bins": ["slopo"] },
   },
 }
 "#;

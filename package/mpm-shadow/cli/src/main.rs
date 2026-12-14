@@ -1,5 +1,6 @@
 //! chromapm manages pinned tools and launches the programs installed for a checkout.
-//! An adjacent launch record selects a tool. Every other invocation uses the same
+//! An adjacent launch record selects a tool.
+//! Every other invocation uses the same
 //! command grammar even if an old link still names this program `mpm`.
 
 /// Parse native package commands.

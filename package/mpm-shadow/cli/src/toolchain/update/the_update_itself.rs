@@ -353,7 +353,7 @@ fn retry_after_sync(
     let mut candidates: Vec<usize> = Vec::new();
     for (index, declaration) in plan.iter().enumerate() {
         let failed: bool = matches!(results[index].outcome.kind, OutcomeKind::Failed { .. });
-        let manager_route: bool = matches!(declaration.route, Route::MpmPnpm | Route::MpmUvx);
+        let manager_route: bool = matches!(declaration.route, Route::Pnpm | Route::Uv);
         let Some(locked) = find_tool(context.tools, &declaration.id) else {
             continue;
         };

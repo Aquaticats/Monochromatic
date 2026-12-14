@@ -152,7 +152,7 @@ pub fn lock_entry_value(tool: &LockedTool) -> Value {
     map.insert("version".to_string(), Value::String(tool.version.clone()));
     map.insert(
         "route".to_string(),
-        Value::String(declaration.route.as_str().to_string()),
+        Value::String(declaration.route.record_name().to_string()),
     );
     if let Some(manager) = &declaration.manager {
         map.insert("manager".to_string(), Value::String(manager.clone()));

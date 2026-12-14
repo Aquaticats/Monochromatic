@@ -58,9 +58,9 @@ use super::update_tests::{
 
 pub(super) const VITE_URL: &str = "https://registry.npmjs.org/vite";
 
-pub(super) const WRANGLER_LINE: &str = "    \"npm:wrangler\": { \"request\": \"npm:wrangler@latest\", \"route\": \"mpm-pnpm\", \"manager\": \"pnpm\", \"packageId\": \"wrangler\", \"bins\": [\"wrangler\"] },\n";
+pub(super) const WRANGLER_LINE: &str = "    \"npm:wrangler\": { \"request\": \"npm:wrangler@latest\", \"route\": \"pnpm\", \"manager\": \"pnpm\", \"packageId\": \"wrangler\", \"bins\": [\"wrangler\"] },\n";
 
-pub(super) const VITE_LINE: &str = "    \"npm:vite\": { \"request\": \"npm:vite@latest\", \"route\": \"mpm-pnpm\", \"manager\": \"pnpm\", \"packageId\": \"vite\", \"bins\": [\"vite\"] },\n";
+pub(super) const VITE_LINE: &str = "    \"npm:vite\": { \"request\": \"npm:vite@latest\", \"route\": \"pnpm\", \"manager\": \"pnpm\", \"packageId\": \"vite\", \"bins\": [\"vite\"] },\n";
 
 pub(super) fn names(given: &[&str]) -> Vec<String> {
     return given
@@ -299,7 +299,7 @@ fn naming_a_tool_moves_only_that_row_and_looks_up_only_that_tool() {
         "{text}"
     );
     assert!(
-        text.contains("wrote toolchain.lock.json (1 tool moved"),
+        text.contains("wrote chromapm.lock.json (1 tool moved"),
         "{text}"
     );
 }
@@ -938,7 +938,8 @@ fn the_fixture_registry_urls_are_the_ones_the_resolvers_ask_for() {
     );
 }
 
-/// A star is the only metacharacter, including in scoped names and version strings.
+/// A star is the only metacharacter,
+/// including in scoped names and version strings.
 #[test]
 fn the_selector_treats_other_glob_and_regex_punctuation_as_text() {
     for (pattern, candidate) in [

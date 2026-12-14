@@ -127,14 +127,14 @@ impl Fixture {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function lockFile(): string { return join(this.directory, 'config', 'monochromatic-dev', 'toolchain', 'toolchain.lock.json'); }
+    /// function lockFile(): string { return join(this.directory, 'config', 'monochromatic-dev', 'toolchain', 'chromapm.lock.json'); }
     /// ```
     fn lock_file(&self) -> PathBuf {
         let mut path: PathBuf = self.directory.path().join("config");
         path.push("monochromatic-dev");
         path.push("toolchain");
         fs::create_dir_all(&path).expect("make the machine-wide config folder");
-        return path.join("toolchain.lock.json");
+        return path.join("chromapm.lock.json");
     }
 
     /// What:

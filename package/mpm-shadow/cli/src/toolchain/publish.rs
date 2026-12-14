@@ -1,5 +1,5 @@
 //! What:
-//! Publishing a new `toolchain.lock.json` safely:
+//! Publishing a new `chromapm.lock.json` safely:
 //! record the revisions (content hashes) of the plan and the
 //!           lock when they are read,
 //! then,
@@ -73,9 +73,9 @@ pub struct Revision(
 /// read together.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Revisions {
-    /// Revision of `toolchain.plan.jsonc`.
+    /// Revision of `chromapm.plan.jsonc`.
     pub plan: Revision,
-    /// Revision of `toolchain.lock.json`.
+    /// Revision of `chromapm.lock.json`.
     pub lock: Revision,
 }
 
@@ -230,7 +230,7 @@ pub fn write_atomically(
 /// refuses when
 ///           either moved,
 /// and writes atomically;
-/// nothing else in the crate writes `toolchain.lock.json`.
+/// nothing else in the crate writes `chromapm.lock.json`.
 /// A machine-wide lock is recorded in the record of the locks this tool has read or written as it is published,
 /// because a checkout reads that lock's absence as "it names nothing" unless the record names a lock there,
 /// and this run is the one that learns where the lock is before its folder can stop being reachable

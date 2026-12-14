@@ -168,7 +168,7 @@ impl Account {
     /// a plan that declares no tool keeps the run at the lock and record steps,
     /// which is where the sentence is printed.
     fn plan(&self) -> PathBuf {
-        return self.config().join("toolchain.plan.jsonc");
+        return self.config().join("chromapm.plan.jsonc");
     }
 
     /// What:
@@ -177,7 +177,7 @@ impl Account {
     /// the sentence that cannot read the record names this file,
     /// and its name holds the awkward value too.
     fn lock(&self) -> PathBuf {
-        return self.config().join("toolchain.lock.json");
+        return self.config().join("chromapm.lock.json");
     }
 
     /// What:
@@ -310,7 +310,7 @@ impl Account {
             ],
         );
         fs::write(
-            checkout.join("toolchain.plan.jsonc"),
+            checkout.join("chromapm.plan.jsonc"),
             "{\n  \"schemaVersion\": 1,\n  \"tools\": {}\n}\n",
         )
         .expect("write the checkout's plan");
@@ -452,7 +452,7 @@ fn a_path_in_a_printed_sentence_cannot_end_the_line() {
         // Why: the sentence is about two files under this account's home, and both of them carry the value.
         let lock: PathBuf = account.lock();
         assert!(
-            lock.starts_with(account.home()) && printed.contains("toolchain.lock.json"),
+            lock.starts_with(account.home()) && printed.contains("chromapm.lock.json"),
             "the sentence names the machine-wide lock this account's home holds: {lock:?} in {printed:?}"
         );
         // What: the value's own unseeable characters, which must not stand in the sentence raw.

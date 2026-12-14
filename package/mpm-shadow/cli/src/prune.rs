@@ -4,9 +4,7 @@
 //! keep one version per crate and delete
 //!           the rest.
 //! Why:
-//! mpm 8.2.0 removes no previous version on install or upgrade and has no cleanup for the `cargo` manager,
-//! so
-//!           the copies a plain `cargo install` leaves behind pile up in cargo's registry.
+//! Cargo leaves older copies in its registry after an upgrade.
 //!
 //! The kept version is the installed one when an install record names the crate (that is the version just
 //! provisioned):
@@ -184,10 +182,7 @@ pub fn installed_everywhere(
 ///           public function that deletes the stale entries under a cargo home and returns the paths it deleted.
 ///           The kept version of a crate comes from `installed_everywhere`.
 /// Why:
-/// A deletion that fails is reported on standard error and skipped:
-/// a leftover cache entry never affects the
-///           mpm run that just finished,
-/// so it must not change its exit code.
+/// A failure on one cached archive must not stop the pass before it examines the rest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -201,7 +196,7 @@ pub fn prune_stale_own_crates(
     for (path, reason) in &report.failed {
         // What: the crate's notice writer reports a deletion that failed, one line per path,
         //  and drops a write the stream refuses.
-        // Why: the doc above this function says the failure must not change the mpm run's exit code,
+        // Why: a cache cleanup can still make progress on other entries,
         //  and a stream that refuses the line must not change it either.
         //
         // In TS you'd write (pseudocode):

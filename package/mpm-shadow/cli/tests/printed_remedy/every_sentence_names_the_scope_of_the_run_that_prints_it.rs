@@ -9,7 +9,7 @@
 //! `chromapm install --global --lockfile-only --offline` with no global lock printed
 //! `run \`chromapm update\` to resolve the plan's tools and write it`,
 //! and that command, run as printed in a shell outside any checkout, exited 2 with
-//! `no toolchain.plan.jsonc in <dir> or any parent directory;
+//! `no chromapm.plan.jsonc in <dir> or any parent directory;
 //! run chromapm inside the repository,
 //! set MONOCHROMATIC_WORKTREE_ROOT,
 //! or use --global`
@@ -116,7 +116,7 @@ const PLAN: &str = r#"{
   "tools": {
     "npm:vite": {
       "request": "npm:vite@1.0.0",
-      "route": "mpm-pnpm",
+      "route": "pnpm",
       "bins": ["vite"]
     }
   }
@@ -127,7 +127,7 @@ const PLAN: &str = r#"{
 /// the same row at the same pin,
 /// and no artifact row,
 /// because the npm route installs by name and version.
-const LOCK: &str = r#"{"schemaVersion":1,"tools":{"npm:vite":{"request":"npm:vite@1.0.0","version":"1.0.0","route":"mpm-pnpm","bins":["vite"],"env":{},"options":{},"artifacts":{}}}}"#;
+const LOCK: &str = r#"{"schemaVersion":1,"tools":{"npm:vite":{"request":"npm:vite@1.0.0","version":"1.0.0","route":"pnpm","bins":["vite"],"env":{},"options":{},"artifacts":{}}}}"#;
 
 /// What:
 /// A lock the plan disagrees with,
@@ -138,11 +138,11 @@ const LOCK: &str = r#"{"schemaVersion":1,"tools":{"npm:vite":{"request":"npm:vit
 /// a lock that pins another request needs a resolve,
 /// a changed bin is fixed offline,
 /// and a hand-edited digest is put back from version control.
-const LOCK_WITHOUT_THE_BIN: &str = r#"{"schemaVersion":1,"tools":{"npm:vite":{"request":"npm:vite@1.0.0","version":"1.0.0","route":"mpm-pnpm","bins":["vite","vite-alias"],"env":{},"options":{},"artifacts":{}}}}"#;
+const LOCK_WITHOUT_THE_BIN: &str = r#"{"schemaVersion":1,"tools":{"npm:vite":{"request":"npm:vite@1.0.0","version":"1.0.0","route":"pnpm","bins":["vite","vite-alias"],"env":{},"options":{},"artifacts":{}}}}"#;
 
 /// The same lock row at a pin the plan no longer asks for,
 /// which is a resolution-affecting edit.
-const LOCK_AT_ANOTHER_PIN: &str = r#"{"schemaVersion":1,"tools":{"npm:vite":{"request":"npm:vite@0.9.0","version":"0.9.0","route":"mpm-pnpm","bins":["vite"],"env":{},"options":{},"artifacts":{}}}}"#;
+const LOCK_AT_ANOTHER_PIN: &str = r#"{"schemaVersion":1,"tools":{"npm:vite":{"request":"npm:vite@0.9.0","version":"0.9.0","route":"pnpm","bins":["vite"],"env":{},"options":{},"artifacts":{}}}}"#;
 
 /// A directory with a home,
 /// so a scope's paths land in a fixture and nowhere else.
@@ -324,19 +324,19 @@ fn a_plan_entry_refused_while_the_plan_is_decoded_names_the_runs_own_update() {
     let crafted: &str =
         r#"{"schemaVersion": 1, "tools": {"..": {"request": "npm:vite@1.0.0", "route": "npm"}}}"#;
     let global: ToolchainError =
-        parse_plan(ScopeKind::Global, crafted, "toolchain.plan.jsonc").expect_err("refused");
+        parse_plan(ScopeKind::Global, crafted, "chromapm.plan.jsonc").expect_err("refused");
     let repo: ToolchainError =
-        parse_plan(ScopeKind::Repo, crafted, "toolchain.plan.jsonc").expect_err("refused");
+        parse_plan(ScopeKind::Repo, crafted, "chromapm.plan.jsonc").expect_err("refused");
     assert_scope(&global.text(), &repo.text());
 }
 
 #[test]
 fn a_lock_entry_refused_while_the_lock_is_decoded_names_the_runs_own_update() {
-    let crafted: &str = r#"{"schemaVersion":1,"tools":{"..":{"request":"npm:vite@1.0.0","version":"1.0.0","route":"mpm-pnpm","env":{},"options":{},"artifacts":{}}}}"#;
+    let crafted: &str = r#"{"schemaVersion":1,"tools":{"..":{"request":"npm:vite@1.0.0","version":"1.0.0","route":"pnpm","env":{},"options":{},"artifacts":{}}}}"#;
     let global: ToolchainError =
-        parse_lock(ScopeKind::Global, crafted, "toolchain.lock.json").expect_err("refused");
+        parse_lock(ScopeKind::Global, crafted, "chromapm.lock.json").expect_err("refused");
     let repo: ToolchainError =
-        parse_lock(ScopeKind::Repo, crafted, "toolchain.lock.json").expect_err("refused");
+        parse_lock(ScopeKind::Repo, crafted, "chromapm.lock.json").expect_err("refused");
     assert_scope(&global.text(), &repo.text());
 }
 
@@ -689,7 +689,7 @@ fn a_cargo_uninstall_that_failed_names_the_runs_own_install() {
 /// or to a checkout they do not have (M-2 of the second-pass read of `0.2.7-alpha.31`).
 #[test]
 fn a_launchers_repair_names_the_install_of_its_own_scope() {
-    let repo_lock: PathBuf = PathBuf::from("/a/tree/toolchain.lock.json");
+    let repo_lock: PathBuf = PathBuf::from("/a/tree/chromapm.lock.json");
     let tree: String = repair_command(ScopeKind::Repo, &repo_lock);
     let machine: String = repair_command(ScopeKind::Global, &repo_lock);
 

@@ -44,7 +44,7 @@ use super::a_declaration::decode_declaration_fields;
 /// Imports the artifact rows of the pinned version.
 use super::the_artifacts_and_their_digests::decode_artifacts;
 /// What:
-/// Decodes one lock entry (`tools.<id>` in `toolchain.lock.json`):
+/// Decodes one lock entry (`tools.<id>` in `chromapm.lock.json`):
 /// declaration fields,
 /// `version`,
 /// `artifacts`.
@@ -82,7 +82,13 @@ pub fn decode_lock_entry(
         ],
         path,
     )?;
-    let declaration: Declaration = decode_declaration_fields(scope, id, map, path)?;
+    let declaration: Declaration = decode_declaration_fields(
+        scope,
+        id,
+        map,
+        path,
+        super::super::model::Route::from_record,
+    )?;
     let Some(version_value) = map.get("version") else {
         return Err(format!("{path}.version is required"));
     };

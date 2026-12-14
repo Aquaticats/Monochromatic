@@ -150,7 +150,7 @@ fn a_launcher_whose_record_names_another_checkouts_lock_stays() {
             .scope
             .root
             .join("another-checkout")
-            .join("toolchain.lock.json"),
+            .join("chromapm.lock.json"),
         real: rig
             .scope
             .toolchain_root

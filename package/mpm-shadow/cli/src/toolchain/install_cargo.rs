@@ -4,10 +4,7 @@
 //!           with `--features` and `--no-default-features` when the row names them) and
 //!           `cargo-git` (`cargo install --git <url> --rev <rev> --root <install dir> <package>`).
 //! Why:
-//! The version always comes from the lock,
-//! so a crate is installed at exactly the locked version and never
-//!           through mpm,
-//! which drops pinned versions for cargo.
+//! Cargo receives the exact version or revision selected by the lock.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

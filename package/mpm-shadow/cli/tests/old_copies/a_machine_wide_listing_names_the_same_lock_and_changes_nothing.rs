@@ -53,7 +53,7 @@ fn a_machine_wide_listing_names_the_same_lock_and_changes_nothing() {
         "an old copy is not drift, so the listing's status is unchanged: {printed}"
     );
     assert!(
-        !printed.contains("no toolchain.plan.jsonc"),
+        !printed.contains("no chromapm.plan.jsonc"),
         "the listing read the machine's plan: {printed}"
     );
     assert!(

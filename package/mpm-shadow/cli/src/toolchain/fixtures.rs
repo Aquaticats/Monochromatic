@@ -100,13 +100,13 @@ pub(crate) const SAMPLE_PLAN: &str = r#"{
       "options": {
         "postinstall": {
           "when": "always",
-          "link": { "sourceBin": "chromapm", "linkName": "mpm", "linkDir": ".cache/mpm-shadow-bin" },
+          "link": { "sourceBin": "chromapm", "linkName": "alternate-tool", "linkDir": ".cache/fixture-alias-bin" },
         },
       },
     },
     "npm:wrangler": {
       "request": "npm:wrangler@latest",
-      "route": "mpm-pnpm",
+      "route": "pnpm",
       "manager": "pnpm",
       "packageId": "wrangler",
       "bins": ["wrangler"],
@@ -114,7 +114,7 @@ pub(crate) const SAMPLE_PLAN: &str = r#"{
     },
     "pipx:slopo": {
       "request": "pipx:slopo@latest",
-      "route": "mpm-uvx",
+      "route": "uv",
       "manager": "uvx",
       "packageId": "slopo",
       "bins": ["slopo"],
@@ -228,4 +228,15 @@ pub(crate) fn sample_scope_on_disk() -> (tempfile::TempDir, Scope, EnvMap) {
     std::fs::write(&scope.plan_file, SAMPLE_PLAN).expect("write the plan");
     std::fs::write(&scope.lock_file, render_lock(&sample_lock())).expect("write the lock");
     return (directory, scope, env);
+}
+
+/// The wrapper and reader can land before their first native archive is available.
+/// Test the repository's actual pinned rows under either layout during that transition.
+/// Only definite absence chooses the earlier name.
+/// Read failures remain visible.
+pub(crate) fn checked_in_lock(current: std::path::PathBuf) -> std::path::PathBuf {
+    if matches!(current.symlink_metadata(), Err(error) if error.kind() == std::io::ErrorKind::NotFound) {
+        return current.with_file_name("toolchain.lock.json");
+    }
+    return current;
 }

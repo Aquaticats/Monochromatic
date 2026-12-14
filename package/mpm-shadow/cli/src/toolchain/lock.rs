@@ -1,5 +1,5 @@
 //! What:
-//! `toolchain.lock.json`:
+//! `chromapm.lock.json`:
 //! building it from a list of locked tools,
 //! rendering it as strict JSON,
 //! reading it
@@ -49,7 +49,7 @@ use super::util::find_tool;
 pub const LOCK_SCHEMA_VERSION: u64 = 1;
 
 /// The plan file the lock says it was projected from (`generatedFrom`).
-pub const LOCK_GENERATED_FROM: &str = "toolchain.plan.jsonc";
+pub const LOCK_GENERATED_FROM: &str = "chromapm.plan.jsonc";
 
 /// The prefix of the digest text,
 /// naming the hash so a later change of hash is visible in the file.
@@ -162,7 +162,7 @@ pub fn lock_digest(lock: &Lock) -> String {
 }
 
 /// What:
-/// The text of `toolchain.lock.json`:
+/// The text of `chromapm.lock.json`:
 /// the document with its digest last,
 /// pretty-printed with two-space
 ///           indentation and one trailing newline.

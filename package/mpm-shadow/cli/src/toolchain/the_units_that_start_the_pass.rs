@@ -24,7 +24,8 @@
 //! The texts are here and nowhere else,
 //! because a control reads them and a person copies them into a bug report.
 //! An earlier release of this program wrote both files under the name `mpm-shadow`,
-//! with the comments that named `mpm-shadow service-install`, `mpm-shadow prune --toolchain` and the pass's own
+//! with the comments that named `mpm-shadow service-install`,
+//! `mpm-shadow prune --toolchain` and the pass's own
 //! arguments,
 //! so the text that release made stands here beside this build's own:
 //! the install retires a file at an earlier name only when its bytes are one of those texts.
@@ -139,7 +140,8 @@ pub const THE_LINE_A_SUCCESSFUL_PASS_APPENDS: &str =
 /// so the name is built in one place and read by every sentence that tells a person which unit to ask about.
 /// `program` is a parameter rather than the constant below,
 /// because two names are in use at once:
-/// the one this build writes, and the one an earlier release of this program wrote at files that stay on a person's
+/// the one this build writes,
+/// and the one an earlier release of this program wrote at files that stay on a person's
 /// disk until this build retires them.
 /// `String` is owned rather than borrowed `&str`,
 /// because the name is built at run time from the store's word.
@@ -372,7 +374,8 @@ pub fn path_unit_text_from_its_setting(written_marker: &str) -> String {
 /// its second comment line named `mpm-shadow service-install` and `mpm-shadow prune --toolchain`,
 /// and a comparison with today's comment keeps every earlier file where it is.
 /// The two lines after the comments are the same words in both generations,
-/// because neither path unit types a duration, a burst or a limit.
+/// because neither path unit types a duration,
+/// a burst or a limit.
 /// The value is taken already written,
 /// so a text an older writer escaped differently reads back byte for byte.
 ///
@@ -608,7 +611,8 @@ pub fn service_unit_text_from_its_settings(
 /// while its command line read `prune --toolchain` or `prune --global --toolchain`;
 /// the command line is read from the file itself,
 /// so only the comments and the shape of the two settings have to stand here.
-/// One earlier shape ended here, and the next appended the line a successful pass takes
+/// One earlier shape ended here,
+/// and the next appended the line a successful pass takes
 /// (`THE_LINE_A_SUCCESSFUL_PASS_APPENDS`),
 /// so a caller that judges a name holding the newer shape appends that line to this text.
 ///

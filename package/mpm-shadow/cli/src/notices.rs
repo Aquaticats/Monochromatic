@@ -5,7 +5,7 @@
 //! (the wait a long answer takes,
 //! the warning about a lock older than the tool that runs,
 //! the lines naming what a run left in a folder,
-//! the cleanup summary after an mpm command,
+//! the cleanup summary,
 //! and the sentence that ends a command that failed).
 //! Why:
 //! A person reading a terminal or a log needs those words,
@@ -530,7 +530,7 @@ pub(crate) fn say_on(
 /// Why:
 /// Several of this program's refusals are built as parts that are meant to be read apart:
 /// the cause,
-/// the `mpm` commands the lookup read,
+/// the commands a lookup read,
 /// the ways past a count,
 /// and the exit status.
 /// A notice is handed over as one text per line rather than as one text with line breaks in it,

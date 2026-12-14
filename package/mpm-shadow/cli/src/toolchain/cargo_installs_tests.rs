@@ -248,8 +248,8 @@ fn a_tree_pinning_an_older_repository_tool_keeps_the_newer_install_runs_it_and_i
             scope_old
                 .root
                 .join(".cache")
-                .join("mpm-shadow-bin")
-                .join("mpm")
+                .join("fixture-alias-bin")
+                .join("alternate-tool")
         )
         .expect("a link"),
         launcher
@@ -397,7 +397,7 @@ fn install_update_outdated_and_bin_warn_on_standard_error_with_their_own_verb() 
         assert_eq!(
             lines,
             vec![format!(
-                "toolchain {verb}: warning: {}",
+                "chromapm {verb}: warning: {}",
                 older_lock_message(PUBLISHED, "0.4.0", "0.4.4", &rig.scope.lock_file)
             )],
             "{verb}"

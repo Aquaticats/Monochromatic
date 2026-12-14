@@ -1,5 +1,5 @@
 //! What:
-//! Appending plan entries to `toolchain.plan.jsonc` as text:
+//! Appending plan entries to `chromapm.plan.jsonc` as text:
 //! the entry each declaration writes,
 //! the place in the file it goes,
 //! and every other byte of the file kept as it was.

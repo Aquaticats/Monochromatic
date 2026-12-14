@@ -176,7 +176,8 @@ mod the_patterns_that_select_tools;
 /// The rows a named update left out that the lock cannot hold.
 mod the_rows_a_named_update_left_out;
 
-/// Public selection by id, version and wildcard.
+/// Public selection by id,
+/// version and wildcard.
 pub use self::the_patterns_that_select_tools::select_tools;
 /// Imports the refusal of a name that selects no tool,
 /// which a version whose tool the plan does not hold answers with too.

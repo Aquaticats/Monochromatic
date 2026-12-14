@@ -88,7 +88,7 @@ pub(super) fn the_os_the_row_names(
 }
 
 /// What:
-/// The package a `mpm-pnpm` or `mpm-uvx` row installs,
+/// The package a `pnpm` or `uv` row installs,
 /// from its `packageId` or the package its request names.
 /// Why:
 /// The name is the install's identity,

@@ -231,10 +231,10 @@ const THE_LAUNCHER_A_CONTROL_STARTS: &str = "toolchain::a_recovery_moves_current
 const THE_RUN_A_CONTROL_KILLS: &str = "toolchain::a_recovery_moves_current_before_it_removes_an_older_version_tests::the_run_a_control_kills_between_the_two_steps";
 
 /// The variable the run a control kills reads the fixture's home directory from.
-const HOME_VARIABLE: &str = "MPM_SHADOW_TEST_FIXTURE_HOME";
+const HOME_VARIABLE: &str = "CHROMAPM_TEST_FIXTURE_HOME";
 
 /// The variable that same run reads the fixture's tree from.
-const TREE_VARIABLE: &str = "MPM_SHADOW_TEST_FIXTURE_TREE";
+const TREE_VARIABLE: &str = "CHROMAPM_TEST_FIXTURE_TREE";
 
 /// What:
 /// The tool directory below the toolchain root of `root`,
@@ -565,7 +565,7 @@ fn start_the_tool(exposed: &Path) -> Output {
 /// ```ts
 /// function runTheRunAControlKills(rig: Rig): ExitStatus {
 ///   return spawnSync(process.execPath, ['--exact', THE_RUN_A_CONTROL_KILLS, '--ignored', '--test-threads=1'], {
-///     env: { ...process.env, MPM_SHADOW_TEST_FIXTURE_HOME: rig.scope.home, MPM_SHADOW_TEST_FIXTURE_TREE: rig.scope.root },
+///     env: { ...process.env, CHROMAPM_TEST_FIXTURE_HOME: rig.scope.home, CHROMAPM_TEST_FIXTURE_TREE: rig.scope.root },
 ///   }).status;
 /// }
 /// ```
@@ -690,7 +690,7 @@ fn the_launcher_a_control_starts() {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('the run a control kills between the two steps', () => {
-///   const scope = repoScope(process.env.MPM_SHADOW_TEST_FIXTURE_TREE!, homeOnly(process.env));
+///   const scope = repoScope(process.env.CHROMAPM_TEST_FIXTURE_TREE!, homeOnly(process.env));
 ///   const held = holdingTheNextInstant({ killAtTheInstant: true });
 ///   const report = syncTools(contextOverTheFixturesLock(scope));
 ///   fail(`the run returned (${report}), so no kill between the two steps happened`);

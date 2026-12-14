@@ -37,9 +37,9 @@ const THE_VERSION: &str = "/home/a/.local/share/monochromatic-dev/toolchain/fd-f
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_LOCK: string = '/home/a/work/toolchain.lock.json';
+/// const THE_LOCK: string = '/home/a/work/chromapm.lock.json';
 /// ```
-const THE_LOCK: &str = "/home/a/work/toolchain.lock.json";
+const THE_LOCK: &str = "/home/a/work/chromapm.lock.json";
 
 #[test]
 fn the_line_about_a_version_a_lock_names_now_names_the_version_and_the_lock() {
@@ -53,7 +53,7 @@ fn the_line_about_a_version_a_lock_names_now_names_the_version_and_the_lock() {
     assert_eq!(
         the_line_about_a_version_a_lock_names_now(Path::new(THE_VERSION), Path::new(THE_LOCK)),
         "chromapm: kept /home/a/.local/share/monochromatic-dev/toolchain/fd-find/1.1.0: the known lock \
-         /home/a/work/toolchain.lock.json names this version now, and no lock named it when this run planned the \
+         /home/a/work/chromapm.lock.json names this version now, and no lock named it when this run planned the \
          deletions, so a version a lock names by then stays"
     );
 }
@@ -70,7 +70,7 @@ fn the_line_about_a_lock_this_run_cannot_read_names_the_version_the_lock_and_whe
     assert_eq!(
         the_line_about_a_lock_this_run_cannot_read(Path::new(THE_VERSION), Path::new(THE_LOCK)),
         "chromapm: kept /home/a/.local/share/monochromatic-dev/toolchain/fd-find/1.1.0: the known lock \
-         /home/a/work/toolchain.lock.json could not be read again before this deletion, and a lock that cannot be \
+         /home/a/work/chromapm.lock.json could not be read again before this deletion, and a lock that cannot be \
          read keeps the version it may name; the next run reads that lock first and says what is wrong with it"
     );
 }

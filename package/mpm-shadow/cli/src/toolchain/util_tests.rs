@@ -161,7 +161,7 @@ fn the_new_content_is_only_ever_in_a_file_of_the_kept_mode_whatever_the_umask() 
     let mut problems: Vec<String> = Vec::new();
     for (kept, umask_asked) in arms {
         let directory = crate::test_scratch::scratch();
-        let target = directory.path().join("toolchain.plan.jsonc");
+        let target = directory.path().join("chromapm.plan.jsonc");
         std::fs::write(&target, "the plan the person wrote\n").expect("write the plan");
         std::fs::set_permissions(&target, std::fs::Permissions::from_mode(kept))
             .expect("set the plan's mode");
@@ -223,7 +223,7 @@ fn the_new_content_is_only_ever_in_a_file_of_the_kept_mode_whatever_the_umask() 
 fn a_killed_write_leaves_a_copy_no_wider_than_the_plan_and_the_next_write_removes_it() {
     let _umask = set_umask(0o022);
     let directory = crate::test_scratch::scratch();
-    let target = directory.path().join("toolchain.plan.jsonc");
+    let target = directory.path().join("chromapm.plan.jsonc");
     std::fs::write(&target, "the plan the person wrote\n").expect("write the plan");
     std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o600))
         .expect("set the plan's mode");
@@ -277,7 +277,7 @@ fn a_killed_write_leaves_a_copy_no_wider_than_the_plan_and_the_next_write_remove
 #[cfg(target_os = "linux")]
 fn the_next_write_clears_a_temporary_of_a_process_that_is_gone_and_keeps_a_live_one() {
     let directory = crate::test_scratch::scratch();
-    let target = directory.path().join("toolchain.lock.json");
+    let target = directory.path().join("chromapm.lock.json");
     std::fs::write(&target, "the old lock\n").expect("write the lock");
     let gone = directory.path().join(format!(
         ".{}.{}.tmp",

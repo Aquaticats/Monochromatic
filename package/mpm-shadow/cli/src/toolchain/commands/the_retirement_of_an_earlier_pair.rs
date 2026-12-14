@@ -4,7 +4,8 @@
 //! the path unit,
 //! and the one-shot service.
 //! Why:
-//! The first of those releases wrote one pair per account, whose two names carried no store word,
+//! The first of those releases wrote one pair per account,
+//! whose two names carried no store word,
 //! and the second wrote one pair per store under the program's own earlier name `mpm-shadow`;
 //! this build writes one pair per store under `chromapm`,
 //! so an account that ran either earlier release holds pairs until those go.

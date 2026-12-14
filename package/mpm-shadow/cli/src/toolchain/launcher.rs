@@ -92,7 +92,7 @@ pub const RECORD_SUFFIX: &str = ".launch";
 pub struct LaunchRecord {
     /// The tool's id in the lock.
     pub tool_id: String,
-    /// The tree's `toolchain.lock.json`.
+    /// The tree's `chromapm.lock.json`.
     pub lock_file: PathBuf,
     /// The binary to run:
     /// `<crate directory>/current/bin/<name>`.

@@ -1861,7 +1861,8 @@ fn plant_a_legacy_pair(
 /// This program wrote its units under the name `mpm-shadow`
 /// and named each store's pair `mpm-shadow-prune-repo` and `mpm-shadow-prune-global`,
 /// so an account that ran it holds a pair whose name is neither the earlier unsuffixed one nor this build's.
-/// Left in place, that path unit keeps starting the earlier program's pass beside this store's new pair,
+/// Left in place,
+/// that path unit keeps starting the earlier program's pass beside this store's new pair,
 /// and on a machine where the earlier farm link has gone it fails on every trigger.
 /// The text planted here is the newer of the two shapes that generation wrote,
 /// which ended at the action a successful pass appends.
@@ -2006,7 +2007,8 @@ fn the_other_store_s_previous_generation_pair_stays() {
 /// The stop is asked for a name whose enable link this install removed,
 /// which is the proof that a manager had that unit;
 /// an account that wrote an earlier release's pair with `--no-enable` has the files and no such link,
-/// so a stop there would be an ask about a unit nothing here can claim, and the manager would answer one.
+/// so a stop there would be an ask about a unit nothing here can claim,
+/// and the manager would answer one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2265,7 +2267,8 @@ fn a_line_a_person_added_to_the_previous_generation_suffixed_pair_keeps_it() {
 /// so a command that only unlinked them would leave three path units watching one store's marker and a pass running
 /// twice per install.
 /// The exact sequence is read from the stand-in's log,
-/// because the enable, the start and the two stops are the whole of what a manager sees.
+/// because the enable,
+/// the start and the two stops are the whole of what a manager sees.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

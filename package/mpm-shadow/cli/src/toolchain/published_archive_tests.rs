@@ -679,7 +679,7 @@ fn every_command_warns_about_an_older_lock_for_a_release_archive_and_stays_silen
         assert_eq!(
             lines,
             vec![format!(
-                "toolchain {verb}: warning: {}",
+                "chromapm {verb}: warning: {}",
                 older_lock_message(ID, "0.2.0", "0.2.1", &rig.scope.lock_file)
             )],
             "{verb}"
@@ -719,7 +719,7 @@ fn record_below_current(
     }
     return LaunchRecord {
         tool_id: ID.to_string(),
-        lock_file: directory.join("toolchain.lock.json"),
+        lock_file: directory.join("chromapm.lock.json"),
         real: real.join(BIN),
         scope: ScopeKind::Repo,
     };
@@ -758,7 +758,7 @@ fn the_launcher_finds_the_version_of_a_release_archive_below_any_number_of_folde
     }
     let unlinked = LaunchRecord {
         tool_id: ID.to_string(),
-        lock_file: rig._directory.path().join("toolchain.lock.json"),
+        lock_file: rig._directory.path().join("chromapm.lock.json"),
         real: rig
             ._directory
             .path()
@@ -783,7 +783,7 @@ fn an_archive_folder_named_current_does_not_hide_the_link_that_names_the_version
     std::os::unix::fs::symlink("0.2.1", tool_dir.join("current")).expect("link current");
     let record = LaunchRecord {
         tool_id: ID.to_string(),
-        lock_file: rig._directory.path().join("toolchain.lock.json"),
+        lock_file: rig._directory.path().join("chromapm.lock.json"),
         real: tool_dir.join("current").join("current").join(BIN),
         scope: ScopeKind::Repo,
     };
@@ -968,7 +968,7 @@ fn a_failure_after_the_crate_deletions_names_what_was_removed() {
     let cargo_entry = "{\"cargo:fd-find\":{\"request\":\"cargo:fd-find@latest\",\"version\":\"1.2.0\",\"route\":\"cargo-binstall\"},";
     let prefix = format!("{{\"tools\":{cargo_entry}");
     let lock = named_lock("0.2.0").replace("{\"tools\":{", &prefix);
-    fs::write(rig.scope.root.join("toolchain.lock.json"), lock).expect("write");
+    fs::write(rig.scope.root.join("chromapm.lock.json"), lock).expect("write");
     rig.runner.answer(
         "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
@@ -1007,7 +1007,7 @@ fn an_archive_prune_that_cannot_repoint_current_deletes_no_version() {
     // `current` is a directory here, so the atomic link write cannot land: the prune stops at the repoint.
     fs::create_dir(current_link_of(&root, ID).expect("a plain name")).expect("squat the link");
     fs::write(
-        rig.scope.root.join("toolchain.lock.json"),
+        rig.scope.root.join("chromapm.lock.json"),
         named_lock("0.2.0"),
     )
     .expect("write");
@@ -1061,7 +1061,7 @@ fn the_prune_command_removes_older_release_archives_a_lock_names_and_leaves_othe
     let third_party = root.join("node").join("1.0.0");
     fs::create_dir_all(&third_party).expect("make");
     fs::write(
-        rig.scope.root.join("toolchain.lock.json"),
+        rig.scope.root.join("chromapm.lock.json"),
         named_lock("0.2.0"),
     )
     .expect("write");
@@ -1126,7 +1126,7 @@ fn the_prune_command_removes_older_release_archives_a_lock_names_and_leaves_othe
     finish_archive(&unnamed.scope.toolchain_root, "0.2.0");
     finish_archive(&unnamed.scope.toolchain_root, "0.2.1");
     fs::write(
-        unnamed.scope.root.join("toolchain.lock.json"),
+        unnamed.scope.root.join("chromapm.lock.json"),
         "{\"tools\":{}}",
     )
     .expect("write");
@@ -1255,7 +1255,7 @@ fn a_tool_of_another_repository_with_this_repositorys_style_of_prefix_keeps_its_
     // The cleanup reads it as a third-party archive: the copy the count leaves out goes, while the newest-only rule
     // of this repository's own releases is not inherited.
     let named = named_lock("0.2.1").replace("Aquaticats/Monochromatic", "other-owner/other-repo");
-    fs::write(rig.scope.root.join("toolchain.lock.json"), named).expect("write");
+    fs::write(rig.scope.root.join("chromapm.lock.json"), named).expect("write");
     rig.runner.answer(
         "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),

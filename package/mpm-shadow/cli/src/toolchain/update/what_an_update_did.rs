@@ -74,10 +74,10 @@ pub struct UpdateReport {
     /// One outcome per plan tool,
     /// in plan order.
     pub outcomes: Vec<Outcome>,
-    /// Whether `toolchain.lock.json` was written.
+    /// Whether `chromapm.lock.json` was written.
     pub wrote: bool,
     /// What:
-    /// Whether `toolchain.plan.jsonc` was written.
+    /// Whether `chromapm.plan.jsonc` was written.
     /// Why:
     /// `update <tool id>@<version>` moves one entry's request as well as the lock's row for it,
     /// so the report a person reads has to say that two files moved and not one.

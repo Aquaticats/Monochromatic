@@ -54,7 +54,7 @@ fn record_in(
 ) -> LaunchRecord {
     return LaunchRecord {
         tool_id: TOOL_ID.to_string(),
-        lock_file: tree.join("toolchain.lock.json"),
+        lock_file: tree.join("chromapm.lock.json"),
         real: program.to_path_buf(),
         scope: ScopeKind::Repo,
     };

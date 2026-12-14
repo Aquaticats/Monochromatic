@@ -443,9 +443,12 @@ pub(in crate::toolchain) fn write_atomically_at(
     return Ok(());
 }
 
-/// Match an entire tool id or asset name, allowing only a star to stand for arbitrary text.
-/// Escape everything before expanding stars so dots, brackets and question marks stay literal.
-/// Compile the expression once per selector, outside the loop over tools or assets.
+/// Match an entire tool id or asset name,
+/// allowing only a star to stand for arbitrary text.
+/// Escape everything before expanding stars so dots,
+/// brackets and question marks stay literal.
+/// Compile the expression once per selector,
+/// outside the loop over tools or assets.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

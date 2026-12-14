@@ -1603,11 +1603,11 @@ fn the_npm_form_on_a_recorded_platform_gives_the_platform_the_tool_and_the_insta
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(printed).toContain('`npm:<package>@<version>` with `mpm-pnpm`');
+    // expect(printed).toContain('`npm:<package>@<version>` with `pnpm`');
     // expect(printed).toContain('`npm:` starts the plan's own `pnpm` row');
     // ```
     assert!(
-        printed.contains("`npm:<package>@<version>` with `mpm-pnpm`"),
+        printed.contains("`npm:<package>@<version>` with `pnpm`"),
         "the refusal prints the npm form where its manager can install here: {printed}"
     );
     assert!(
@@ -1628,7 +1628,7 @@ fn the_npm_form_on_a_recorded_platform_gives_the_platform_the_tool_and_the_insta
         &fixture,
         &[a_manager_entry(&PNPM_ROW)],
         "npm:is-odd@3.0.1",
-        "mpm-pnpm",
+        "pnpm",
         &["is-odd"],
         "",
     );
@@ -1660,14 +1660,14 @@ fn the_npm_form_on_a_musl_platform_gives_the_platform_the_tool_and_the_install_a
     );
     let printed: String = fixture.refusal(MUSL_PLATFORM);
     assert!(
-        printed.contains("`npm:<package>@<version>` with `mpm-pnpm`"),
+        printed.contains("`npm:<package>@<version>` with `pnpm`"),
         "the refusal prints the npm form on a musl platform whose plan holds the row: {printed}"
     );
     write_the_edited_entry(
         &fixture,
         &[a_manager_entry(&PNPM_ROW)],
         "npm:is-odd@3.0.1",
-        "mpm-pnpm",
+        "pnpm",
         &["is-odd"],
         "",
     );
@@ -1694,7 +1694,7 @@ fn the_pipx_form_on_a_recorded_platform_gives_the_platform_the_tool_and_the_inst
     );
     let printed: String = fixture.refusal(GLOB_PLATFORM);
     assert!(
-        printed.contains("`pipx:<package>@<version>` with `mpm-uvx`"),
+        printed.contains("`pipx:<package>@<version>` with `uv`"),
         "the refusal prints the pipx form where its manager can install here: {printed}"
     );
     assert!(
@@ -1705,7 +1705,7 @@ fn the_pipx_form_on_a_recorded_platform_gives_the_platform_the_tool_and_the_inst
         &fixture,
         &[a_manager_entry(&UV_ROW)],
         "pipx:black@24.10.0",
-        "mpm-uvx",
+        "uv",
         &["black"],
         "",
     );
@@ -1737,14 +1737,14 @@ fn the_pipx_form_on_a_musl_platform_gives_the_platform_the_tool_and_the_install_
     );
     let printed: String = fixture.refusal(MUSL_PLATFORM);
     assert!(
-        printed.contains("`pipx:<package>@<version>` with `mpm-uvx`"),
+        printed.contains("`pipx:<package>@<version>` with `uv`"),
         "the refusal prints the pipx form on a musl platform whose plan holds the row: {printed}"
     );
     write_the_edited_entry(
         &fixture,
         &[a_manager_entry(&UV_ROW)],
         "pipx:black@24.10.0",
-        "mpm-uvx",
+        "uv",
         &["black"],
         "",
     );
@@ -1810,14 +1810,14 @@ fn the_cargo_form_on_a_platform_no_lock_records_gives_the_machine_the_tool() {
     // In TS you'd write (pseudocode):
     // ```ts
     // expect(printed).toContain('`cargo:<crate>@<version>` with `cargo-binstall`');
-    // expect(printed).not.toContain('with `mpm-pnpm`');
+    // expect(printed).not.toContain('with `pnpm`');
     // ```
     assert!(
         printed.contains("`cargo:<crate>@<version>` with `cargo-binstall`"),
         "the refusal prints the cargo form where no lock records the platform: {printed}"
     );
     assert!(
-        !printed.contains("with `mpm-pnpm`"),
+        !printed.contains("with `pnpm`"),
         "the refusal prints no manager form whose row this platform has none of: {printed}"
     );
     write_the_edited_entry(
@@ -1846,12 +1846,12 @@ fn a_manager_form_on_a_platform_no_lock_records_is_not_printed_and_its_manager_i
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(printed).not.toContain('with `mpm-pnpm`');
+    // expect(printed).not.toContain('with `pnpm`');
     // expect(printed).toContain("`npm:` needs the plan's `pnpm` row installed");
     // expect(printed).toContain('that row has no artifact for macos-arm64');
     // ```
     assert!(
-        !printed.contains("with `mpm-pnpm`"),
+        !printed.contains("with `pnpm`"),
         "the refusal prints no manager form on a platform no lock records: {printed}"
     );
     assert!(
@@ -1868,7 +1868,7 @@ fn a_manager_form_on_a_platform_no_lock_records_is_not_printed_and_its_manager_i
         &fixture,
         &[a_manager_entry(&PNPM_ROW)],
         "npm:is-odd@3.0.1",
-        "mpm-pnpm",
+        "pnpm",
         &["is-odd"],
         "",
     );

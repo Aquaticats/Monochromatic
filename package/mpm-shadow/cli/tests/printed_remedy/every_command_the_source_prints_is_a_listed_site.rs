@@ -9,7 +9,7 @@
 //! which is how five machine-wide sentences still told a person to run `chromapm install`
 //! or `chromapm install` in the tree,
 //! and that command pasted outside a checkout exits 2
-//! (`no toolchain.plan.jsonc in <dir> or any parent directory; run chromapm inside the repository,
+//! (`no chromapm.plan.jsonc in <dir> or any parent directory; run chromapm inside the repository,
 //! set MONOCHROMATIC_WORKTREE_ROOT, or use --global`),
 //! the second refusal issue 6402 reported
 //! (M-2 of the second-pass read of `0.2.7-alpha.31`).

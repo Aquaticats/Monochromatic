@@ -105,7 +105,7 @@ pub fn run_lock(
             return Err(refusal(scope.kind, &verdict));
         }
         return Ok(format!(
-            "toolchain lock is current: {}, digest verified ({})",
+            "chromapm lock is current: {}, digest verified ({})",
             counted_tools(parsed.lock.tools.len()),
             shown_in_a_sentence(&scope.lock_file)
         ));
@@ -137,7 +137,7 @@ pub fn run_lock(
         ));
     }
     // The text must itself be a lock chromapm accepts: decode what is about to be published.
-    parse_lock(scope.kind, &text, "the new toolchain.lock.json")?;
+    parse_lock(scope.kind, &text, "the new chromapm.lock.json")?;
     publish_lock(
         scope,
         &loaded.revisions,
@@ -145,7 +145,7 @@ pub fn run_lock(
         &the_command(scope.kind, "install", ""),
     )?;
     return Ok(format!(
-        "toolchain lock rewritten from the plan, {}, resolution kept ({})",
+        "chromapm lock rewritten from the plan, {}, resolution kept ({})",
         counted_tools(projected.tools.len()),
         shown_in_a_sentence(&scope.lock_file)
     ));

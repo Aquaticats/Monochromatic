@@ -106,11 +106,11 @@ pub fn directory_name_problem(text: &str) -> Option<&'static str> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function planNameRemedy(scope: 'repo' | 'global'): string  // 'rename it in toolchain.plan.jsonc and run `chromapm update` to write the lock again'
+/// function planNameRemedy(scope: 'repo' | 'global'): string  // 'rename it in chromapm.plan.jsonc and run `chromapm update` to write the lock again'
 /// ```
 pub fn plan_name_remedy(scope: ScopeKind) -> String {
     return format!(
-        "rename it in toolchain.plan.jsonc and run `{}` to write the lock again",
+        "rename it in chromapm.plan.jsonc and run `{}` to write the lock again",
         the_command(scope, "update", "")
     );
 }
@@ -128,14 +128,14 @@ pub fn plan_name_remedy(scope: ScopeKind) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const A_PLAN_NAME_REMEDY = 'rename it in toolchain.plan.jsonc and run the command that read it again';
+/// const A_PLAN_NAME_REMEDY = 'rename it in chromapm.plan.jsonc and run the command that read it again';
 /// ```
 pub const A_PLAN_NAME_REMEDY: &str =
-    "rename it in toolchain.plan.jsonc and run the command that read it again";
+    "rename it in chromapm.plan.jsonc and run the command that read it again";
 
 /// What a person can do about a refused version.
 const VERSION_REMEDY: &str = "pin a version that is one plain name in the request, \
-                              or correct the version in toolchain.lock.json if the lock was edited by hand";
+                              or correct the version in chromapm.lock.json if the lock was edited by hand";
 
 /// The refusal text for a name that is not one plain directory name:
 /// what it is called here (`label`),

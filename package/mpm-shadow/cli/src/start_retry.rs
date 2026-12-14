@@ -693,12 +693,8 @@ pub fn retry_refused_start_with<T>(
 }
 
 /// What:
-/// The production entry of the shadow:
-/// tries both causes again,
-/// pausing for real.
-/// Why:
-/// The shadow starts the real `mpm` and waits for it,
-/// so both refusals can reach a person as a failure the tool can avoid.
+/// Retry the two transient errors when a caller creates a child process.
+/// Launchers replacing the current process use the busy-file retry below.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

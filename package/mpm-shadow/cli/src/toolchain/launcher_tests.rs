@@ -94,7 +94,7 @@ fn record_with_current(
     std::os::unix::fs::symlink(current, crate_dir.join("current")).expect("link current");
     return LaunchRecord {
         tool_id: TOOL.to_string(),
-        lock_file: directory.join("toolchain.lock.json"),
+        lock_file: directory.join("chromapm.lock.json"),
         real: crate_dir.join("current").join("bin").join("cli-git-native"),
         scope: ScopeKind::Repo,
     };
@@ -104,7 +104,7 @@ fn record_with_current(
 fn a_record_round_trips_and_a_bad_one_is_refused() {
     let record = LaunchRecord {
         tool_id: TOOL.to_string(),
-        lock_file: PathBuf::from("/work/toolchain.lock.json"),
+        lock_file: PathBuf::from("/work/chromapm.lock.json"),
         real: PathBuf::from("/root/cargo/x/current/bin/x"),
         scope: ScopeKind::Repo,
     };
@@ -121,7 +121,7 @@ fn a_record_round_trips_and_a_bad_one_is_refused() {
 fn a_global_record_round_trips_and_a_record_without_a_scope_belongs_to_a_tree() {
     let record = LaunchRecord {
         tool_id: TOOL.to_string(),
-        lock_file: PathBuf::from("/config/toolchain.lock.json"),
+        lock_file: PathBuf::from("/config/chromapm.lock.json"),
         real: PathBuf::from("/root/cargo/x/current/bin/x"),
         scope: ScopeKind::Global,
     };
@@ -299,7 +299,7 @@ fn a_launcher_is_made_with_its_record_beside_it() {
 /// it holds the file the child writes its report to,
 /// and its presence is the guard against the child starting another child.
 #[cfg(target_os = "linux")]
-const DELETED_BINARY_CHILD: &str = "MPM_SHADOW_TEST_DELETED_BINARY_CHILD";
+const DELETED_BINARY_CHILD: &str = "CHROMAPM_TEST_DELETED_BINARY_CHILD";
 
 /// The full test name the child is asked to run.
 #[cfg(target_os = "linux")]
@@ -407,7 +407,7 @@ fn moved_archive_record(
     fs::remove_dir_all(tool_dir.join(recorded)).expect("remove the recorded version");
     return LaunchRecord {
         tool_id: "demo-release".to_string(),
-        lock_file: directory.join("toolchain.lock.json"),
+        lock_file: directory.join("chromapm.lock.json"),
         real: tool_dir
             .join("current")
             .join(format!("demo-release-{recorded}-linux"))
@@ -558,7 +558,7 @@ fn the_warning_names_the_program_under_current_when_the_recorded_folder_was_dele
     std::os::unix::fs::symlink("0.4.4", crate_dir.join("current")).expect("link current");
     let record = LaunchRecord {
         tool_id: TOOL.to_string(),
-        lock_file: directory.join("toolchain.lock.json"),
+        lock_file: directory.join("chromapm.lock.json"),
         real: recorded.clone(),
         scope: ScopeKind::Global,
     };
@@ -584,11 +584,11 @@ fn the_warning_names_the_program_under_current_when_the_recorded_folder_was_dele
 /// The environment variable that makes a copy of the test binary act as the installed `chromapm` of the test below;
 /// it holds the file the child writes the launcher's bytes to.
 #[cfg(target_os = "linux")]
-const INSTALLED_SHADOW_CHILD: &str = "MPM_SHADOW_TEST_INSTALLED_SHADOW_CHILD";
+const INSTALLED_SHADOW_CHILD: &str = "CHROMAPM_TEST_INSTALLED_SHADOW_CHILD";
 
 /// The worktree root the child builds its scope from.
 #[cfg(target_os = "linux")]
-const INSTALLED_SHADOW_ROOT: &str = "MPM_SHADOW_TEST_INSTALLED_SHADOW_ROOT";
+const INSTALLED_SHADOW_ROOT: &str = "CHROMAPM_TEST_INSTALLED_SHADOW_ROOT";
 
 /// The full test name the child is asked to run.
 #[cfg(target_os = "linux")]

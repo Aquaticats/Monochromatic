@@ -591,13 +591,13 @@ fn the_postinstall_link_makes_mpm_point_at_mpm_shadow_in_the_declared_directory(
             .expect("shadow"),
     ];
     let created = run_postinstall_links(&rig.context(), &tools).expect("linked");
-    assert_eq!(created, vec!["mpm".to_string()]);
+    assert_eq!(created, vec!["alternate-tool".to_string()]);
     let link = rig
         .scope
         .root
         .join(".cache")
-        .join("mpm-shadow-bin")
-        .join("mpm");
+        .join("fixture-alias-bin")
+        .join("alternate-tool");
     assert_eq!(
         fs::read_link(&link).expect("a symlink"),
         rig.scope.launcher_dir.join("chromapm"),

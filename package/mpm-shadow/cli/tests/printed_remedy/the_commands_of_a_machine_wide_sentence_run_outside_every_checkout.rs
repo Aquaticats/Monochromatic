@@ -6,7 +6,7 @@
 //! A sentence is the whole remedy a person is given,
 //! and the defect this file holds was that the command it named was refused where it was pasted:
 //! `chromapm install` outside a checkout exits 2 with:
-//! `no toolchain.plan.jsonc in <dir> or any parent directory`,
+//! `no chromapm.plan.jsonc in <dir> or any parent directory`,
 //! followed by three ways out of which the last is `or use --global`,
 //! which is the second refusal issue 6402 reported
 //! (M-2 of the second-pass read of `0.2.7-alpha.31`).
@@ -147,7 +147,7 @@ fn assert_they_run_as_printed(
 /// Why:
 /// A command that reaches the machine-wide plan does its own work and may fail at it,
 /// and a command that reached no plan exits 2 with these words instead.
-const A_REFUSAL_FOR_WANT_OF_A_SCOPE: &str = "no toolchain.plan.jsonc in";
+const A_REFUSAL_FOR_WANT_OF_A_SCOPE: &str = "no chromapm.plan.jsonc in";
 
 /// What:
 /// Asserts that every command a sentence prints read the machine-wide plan where it is pasted,

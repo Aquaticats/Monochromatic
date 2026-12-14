@@ -267,7 +267,7 @@ fn publishing_refuses_when_the_plan_changed_after_it_was_read() {
     .expect("concurrent edit");
     let before = fs::read_to_string(&scope.lock_file).expect("read");
     let error = publish_lock(&scope, &revisions, "{}", "").expect_err("the plan moved");
-    assert!(error.text().contains("toolchain.plan.jsonc"), "{error}");
+    assert!(error.text().contains("chromapm.plan.jsonc"), "{error}");
     assert!(error.text().contains("run the command again"), "{error}");
     assert_eq!(fs::read_to_string(&scope.lock_file).expect("read"), before);
 }
@@ -284,7 +284,7 @@ fn publishing_refuses_when_the_lock_changed_after_it_was_read() {
         "",
     )
     .expect_err("the lock moved");
-    assert!(error.text().contains("toolchain.lock.json"), "{error}");
+    assert!(error.text().contains("chromapm.lock.json"), "{error}");
     assert_eq!(
         fs::read_to_string(&scope.lock_file).expect("read"),
         "{\"someone\": \"else\"}"

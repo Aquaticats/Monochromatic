@@ -5,7 +5,7 @@
 //! Why:
 //! The row's `bins` is what the exposure farm links
 //! and what the report's `unresolved bins` line is made of,
-//! and this file reads that list from the repository's own `toolchain.lock.json`,
+//! and this file reads that list from the repository's own `chromapm.lock.json`,
 //! so a program the `rustup-toolchain` route cannot put in the farm fails here.
 //! Each install runs against a disposable home
 //! whose toolchain holds the programs a toolchain of this machine holds,
@@ -67,7 +67,7 @@ use super::fakes::{
 };
 use super::scope::ScopeKind;
 // What:
-// `use super::lock::parse_lock` imports the reader of `toolchain.lock.json`.
+// `use super::lock::parse_lock` imports the reader of `chromapm.lock.json`.
 // Why:
 // The row comes from the repository's own lock,
 // and this is the decoder the program itself uses.
@@ -94,7 +94,7 @@ use super::model::LockedTool;
 // `use super::scope::LOCK_FILE_NAME` imports the name of the lock file,
 // so the test names the file the program names.
 // Why:
-// A second spelling of `toolchain.lock.json` here could drift from the program's.
+// A second spelling of `chromapm.lock.json` here could drift from the program's.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -271,7 +271,7 @@ fn repository_root() -> PathBuf {
 // What:
 // `fn the_repository_rust_row() -> LockedTool` is the lock's row for this repository's
 // Rust toolchain,
-// decoded from `toolchain.lock.json` at the repository root.
+// decoded from `chromapm.lock.json` at the repository root.
 // Why:
 // This is the exact list `unresolvable_bins` reads after an install,
 // so the control fails when the row declares a program the route cannot provide.
@@ -292,7 +292,7 @@ fn the_repository_rust_row() -> LockedTool {
     // ```ts
     // const lockFile = pathJoin(repositoryRoot(), LOCK_FILE_NAME);
     // ```
-    let lock_file: PathBuf = repository_root().join(LOCK_FILE_NAME);
+    let lock_file = super::fixtures::checked_in_lock(repository_root().join(LOCK_FILE_NAME));
     // What:
     // `fs::read_to_string` returns `Result<String, io::Error>`,
     // and `.expect(...)` unwraps its success value.
@@ -305,7 +305,7 @@ fn the_repository_rust_row() -> LockedTool {
     // const text = readFileSync(lockFile, 'utf8');
     // ```
     let text: String =
-        fs::read_to_string(&lock_file).expect("the repository's toolchain.lock.json is readable");
+        fs::read_to_string(&lock_file).expect("the repository's chromapm.lock.json is readable");
     // What:
     // `.display()` renders the path for a message,
     // and `.to_string()` copies that text into an owned `String` the decoder can keep.

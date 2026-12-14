@@ -4,10 +4,7 @@
 //!           targets) and the `android-sdk` route (command-line tools from a verified zip,
 //! then `android sdk install` packages).
 //! Why:
-//! Rust channels install directly from the lock:
-//! mpm honours a rustup version only because the package id is
-//!           the channel,
-//! and the prototype showed the direct call produces the same toolchain list.
+//! Rustup receives the locked channel directly.
 //!
 //! The parts question and the adds it drives live in `the_parts_a_rust_toolchain_lacks.rs`.
 //!

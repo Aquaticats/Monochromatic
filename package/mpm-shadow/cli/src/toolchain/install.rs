@@ -28,8 +28,8 @@ use super::install_cargo::{
 /// Imports what this module uses from `super::install_managers`.
 use super::install_managers::{
     install_go_install,
-    install_mpm_pnpm,
-    install_mpm_uvx,
+    install_pnpm,
+    install_uv,
 };
 /// Imports what this module uses from `super::install_rust_android`.
 use super::install_rust_android::{
@@ -64,8 +64,8 @@ pub fn install_tool(
         Route::Archive => install_archive(ctx, tool)?,
         Route::CargoBinstall => install_cargo_binstall(ctx, tool)?,
         Route::CargoGit => install_cargo_git(ctx, tool)?,
-        Route::MpmPnpm => install_mpm_pnpm(ctx, tool)?,
-        Route::MpmUvx => install_mpm_uvx(ctx, tool)?,
+        Route::Pnpm => install_pnpm(ctx, tool)?,
+        Route::Uv => install_uv(ctx, tool)?,
         Route::GoInstall => install_go_install(ctx, tool)?,
         Route::RustupToolchain => install_rust_toolchain(ctx, tool)?,
         Route::RustupComponents => {}

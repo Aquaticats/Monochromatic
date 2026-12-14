@@ -463,7 +463,7 @@ fn two_tools_in_one_command_are_both_added_in_the_order_given() {
         .iter()
         .find(|tool| return tool.id == "npm:is-odd")
         .expect("the npm entry");
-    assert_eq!(npm.route, super::model::Route::MpmPnpm);
+    assert_eq!(npm.route, super::model::Route::Pnpm);
     assert_eq!(
         npm.bins,
         vec!["is-odd".to_string()],
@@ -1075,7 +1075,7 @@ fn an_install_clears_the_plan_temporary_a_killed_run_left_behind() {
         .expect("read the scope root")
         .flatten()
         .map(|entry| return entry.file_name().to_string_lossy().to_string())
-        .filter(|name| return name.starts_with(".toolchain.plan.jsonc.") && name.ends_with(".tmp"))
+        .filter(|name| return name.starts_with(".chromapm.plan.jsonc.") && name.ends_with(".tmp"))
         .collect();
     assert!(
         beside.is_empty(),

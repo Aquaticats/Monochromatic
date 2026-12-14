@@ -86,7 +86,7 @@ pub fn shell_word(word: &str) -> String {
 /// What:
 /// The sentence that says a scope runs a newer repository-published tool than its lock pins,
 /// naming that lock file,
-/// with the remedy for that scope as mpm's own pnpm-style verb naming the tool:
+/// with the remedy for that scope as a command naming the tool:
 /// `chromapm update <tool id>` for a tree's lock,
 /// `chromapm update -g <tool id>` for the machine-global lock,
 /// the id written as one shell word (`shell_word`).
@@ -101,11 +101,7 @@ pub fn shell_word(word: &str) -> String {
 /// so a warning from another checkout's launcher looks stale until the file it read is visible.
 /// The remedy names the tool so it moves only that row of the lock,
 /// and names a program rather than a mise task because the repository is moving away from mise.
-/// The machine-global sentence names `chromapm`,
-/// never `mpm`:
-/// only a worktree's `PATH` makes `mpm` this tool (the plan's postinstall link),
-/// and the machine-wide `mpm` is the real mpm,
-/// which reads `update -g` as its own `upgrade` and refuses it.
+/// The same executable repairs both scopes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -36,7 +36,9 @@ pub struct RecordedInstall {
     pub bins: Vec<String>,
 }
 
-/// Read just the install table. TOML handles escaped names, comments and multiline arrays.
+/// Read just the install table.
+/// TOML handles escaped names,
+/// comments and multiline arrays.
 /// Preserve Cargo's row order so a repeated binary name keeps its first owner.
 /// A malformed row invalidates the record for deletion purposes.
 ///
@@ -47,7 +49,13 @@ pub struct RecordedInstall {
 pub fn parse_recorded_installs(text: &str) -> Option<Vec<RecordedInstall>> {
     let document = text.parse::<toml::Table>().ok()?;
     let mut installs = Vec::new();
-    for (key, bins) in document.get("v1")?.as_table()? {
+    // Some stored installations have a root table without a v1 header. The same key
+    // and binary validation applies, and an explicit v1 table always wins.
+    let entries = match document.get("v1") {
+        Some(table) => table.as_table()?,
+        None => &document,
+    };
+    for (key, bins) in entries {
         let mut words = key.split_whitespace();
         installs.push(RecordedInstall {
             crate_name: words.next()?.to_owned(),
@@ -62,7 +70,8 @@ pub fn parse_recorded_installs(text: &str) -> Option<Vec<RecordedInstall>> {
     return Some(installs);
 }
 
-/// A missing record means no program is registered. Treat a damaged or unreadable record
+/// A missing record means no program is registered.
+/// Treat a damaged or unreadable record
 /// separately because a binary may belong to another crate.
 pub fn read_recorded_installs(cargo_home: &Path) -> Result<Vec<RecordedInstall>, String> {
     let file = cargo_home.join(".crates.toml");

@@ -223,7 +223,7 @@ fn a_directory_with_an_executable_of_the_right_name_but_no_marker_is_never_finis
     );
 
     fs::write(
-        rig.scope.root.join("toolchain.lock.json"),
+        rig.scope.root.join("chromapm.lock.json"),
         named_lock("0.2.1"),
     )
     .expect("write the lock");
@@ -623,7 +623,7 @@ fn a_symlinked_or_hidden_directory_is_never_a_version() {
     );
 
     fs::write(
-        rig.scope.root.join("toolchain.lock.json"),
+        rig.scope.root.join("chromapm.lock.json"),
         named_lock("0.2.0"),
     )
     .expect("write the lock");
@@ -688,7 +688,7 @@ fn the_last_lock_read_decides_which_program_shows_an_install_finished() {
     finish_archive(&root, "0.2.0");
     finish_archive(&root, "0.2.1");
     fs::write(
-        rig.scope.root.join("toolchain.lock.json"),
+        rig.scope.root.join("chromapm.lock.json"),
         named_lock("0.2.1"),
     )
     .expect("write the lock");
@@ -719,7 +719,7 @@ fn the_last_lock_read_decides_which_program_shows_an_install_finished() {
     // The same two locks in the other order: the scope's program is last, and 0.2.0 is superseded again.
     fs::write(&extra, named_lock("0.2.1")).expect("write");
     fs::write(
-        rig.scope.root.join("toolchain.lock.json"),
+        rig.scope.root.join("chromapm.lock.json"),
         lock_naming_first_bin("0.2.1", "other-program"),
     )
     .expect("write");

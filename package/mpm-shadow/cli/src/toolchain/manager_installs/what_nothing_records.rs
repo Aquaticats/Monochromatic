@@ -181,7 +181,7 @@ fn the_sentence_of(
 
 /// What:
 /// The uv tool that lists `name` among its programs,
-/// from the same `uv tool list` the mpm-uvx route is read with.
+/// from the same `uv tool list` the uv route is read with.
 /// Why:
 /// uv's listing is the one manager listing that maps a program to the unit that installed it,
 /// so this sentence can name the exact command.

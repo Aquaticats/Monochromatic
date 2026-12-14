@@ -71,8 +71,8 @@ pub(super) const REGISTRY_PLAN: &str = r#"{
   "schemaVersion": 1,
   "tools": {
     "cargo:fd-find": { "request": "cargo:fd-find@latest", "route": "cargo-binstall", "manager": "cargo", "packageId": "fd-find", "bins": ["fd"] },
-    "npm:wrangler": { "request": "npm:wrangler@latest", "route": "mpm-pnpm", "manager": "pnpm", "packageId": "wrangler", "bins": ["wrangler"] },
-    "pipx:slopo": { "request": "pipx:slopo@latest", "route": "mpm-uvx", "manager": "uvx", "packageId": "slopo", "bins": ["slopo"] },
+    "npm:wrangler": { "request": "npm:wrangler@latest", "route": "pnpm", "manager": "pnpm", "packageId": "wrangler", "bins": ["wrangler"] },
+    "pipx:slopo": { "request": "pipx:slopo@latest", "route": "uv", "manager": "uvx", "packageId": "slopo", "bins": ["slopo"] },
     "rust": {
       "request": "rust@nightly", "route": "rustup-toolchain", "manager": "rustup", "packageId": "{version}",
       "bins": ["rustc"], "env": { "RUSTUP_TOOLCHAIN": "{version}" }
@@ -239,7 +239,7 @@ fn a_moved_registry_updates_the_versions_and_the_placeholder_follows_the_toolcha
         "{text}"
     );
     assert!(
-        text.contains("wrote toolchain.lock.json (2 tools moved"),
+        text.contains("wrote chromapm.lock.json (2 tools moved"),
         "{text}"
     );
 }
@@ -284,7 +284,7 @@ fn a_first_update_holds_the_tool_whose_lookup_failed_and_writes_the_rows_it_reso
         text.contains(&format!("held      pipx:slopo  {PYPI_URL}: timed out")),
         "{text}"
     );
-    assert!(text.contains("wrote toolchain.lock.json"), "{text}");
+    assert!(text.contains("wrote chromapm.lock.json"), "{text}");
 }
 
 #[test]
@@ -412,7 +412,7 @@ fn auto_sync_rig() -> (tempfile::TempDir, Scope, EnvMap, FakeHttp, FakeRunner) {
     let plan = "{ \"schemaVersion\": 1, \"tools\": {
       \"pnpm\": { \"request\": \"github:pnpm/pnpm@1.2.3\", \"route\": \"archive\", \"bins\": [\"pnpm\"] },
       \"node\": { \"request\": \"node@1.2.3\", \"route\": \"archive\", \"bins\": [\"node\", \"npm\", \"npx\"] },
-      \"npm:wrangler\": { \"request\": \"npm:wrangler@latest\", \"route\": \"mpm-pnpm\", \"manager\": \"pnpm\", \"packageId\": \"wrangler\", \"bins\": [\"wrangler\"] }
+      \"npm:wrangler\": { \"request\": \"npm:wrangler@latest\", \"route\": \"pnpm\", \"manager\": \"pnpm\", \"packageId\": \"wrangler\", \"bins\": [\"wrangler\"] }
     } }";
     fs::write(&scope.plan_file, plan).expect("write the plan");
     let http = FakeHttp::new();
@@ -670,7 +670,7 @@ fn an_update_does_not_publish_over_a_plan_that_changed_while_it_ran() {
     assert!(
         error
             .text()
-            .contains("toolchain.plan.jsonc changed while this command was running"),
+            .contains("chromapm.plan.jsonc changed while this command was running"),
         "{error}"
     );
     assert!(!scope.lock_file.exists());
@@ -770,7 +770,7 @@ fn a_first_update_where_every_lookup_fails_writes_nothing_and_files_the_failures
     assert_eq!(report.the_status_of_the_work(false), 1);
     let text = format_update_report(&report, false);
     assert!(
-        text.contains("4 lookups failed; toolchain.lock.json was not written"),
+        text.contains("4 lookups failed; chromapm.lock.json was not written"),
         "{text}"
     );
 }
@@ -787,7 +787,7 @@ const NODE_PLAN: &str = r#"{
   "tools": {
     "node": { "request": "node@latest", "route": "archive", "bins": ["node", "npm", "npx"] },
     "cargo:fd-find": { "request": "cargo:fd-find@latest", "route": "cargo-binstall", "manager": "cargo", "packageId": "fd-find", "bins": ["fd"] },
-    "npm:wrangler": { "request": "npm:wrangler@latest", "route": "mpm-pnpm", "manager": "pnpm", "packageId": "wrangler", "bins": ["wrangler"] },
+    "npm:wrangler": { "request": "npm:wrangler@latest", "route": "pnpm", "manager": "pnpm", "packageId": "wrangler", "bins": ["wrangler"] },
   },
 }
 "#;
@@ -974,7 +974,7 @@ fn a_failed_lookup_holds_that_tool_at_its_row_and_the_others_move_and_the_lock_i
     );
     let last: &str = text.lines().last().expect("a last line");
     assert!(
-        last.contains("wrote toolchain.lock.json") && last.contains("1 tool held"),
+        last.contains("wrote chromapm.lock.json") && last.contains("1 tool held"),
         "{last}"
     );
 }
@@ -1100,7 +1100,7 @@ fn a_named_update_of_the_tool_whose_lookup_fails_writes_nothing_and_names_it_as_
         "{text}"
     );
     assert!(
-        text.contains("1 lookup failed; toolchain.lock.json was not written"),
+        text.contains("1 lookup failed; chromapm.lock.json was not written"),
         "{text}"
     );
     assert_eq!(report.the_status_of_the_work(false), 1);
@@ -1114,7 +1114,7 @@ fn a_held_tool_the_lock_has_no_row_for_gets_no_row_and_the_others_still_move() {
         &scope.plan_file,
         plan.replace(
             "    \"node\":",
-            "    \"npm:vite\": { \"request\": \"npm:vite@latest\", \"route\": \"mpm-pnpm\", \"manager\": \"pnpm\", \"packageId\": \"vite\", \"bins\": [\"vite\"] },\n    \"node\":",
+            "    \"npm:vite\": { \"request\": \"npm:vite@latest\", \"route\": \"pnpm\", \"manager\": \"pnpm\", \"packageId\": \"vite\", \"bins\": [\"vite\"] },\n    \"node\":",
         ),
     )
     .expect("add a new entry");

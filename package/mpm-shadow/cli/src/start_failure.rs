@@ -10,7 +10,8 @@ use crate::named_interpreter::{
     NamedInterpreter,
     named_interpreter,
 };
-/// The measured retry attempt count, elapsed time and pauses.
+/// The measured retry attempt count,
+/// elapsed time and pauses.
 use crate::start_retry::RetryTally;
 /// Kernel error returned by the failed launch.
 use std::io::Error;
@@ -124,17 +125,7 @@ fn tried_again_note(tally: &RetryTally) -> String {
 /// and what the command therefore reports,
 /// which is a number rather than a status of the program's own.
 /// Why:
-/// This is the one sentence a person has to read that number with,
-/// because the number is this tool's own convention rather than the status of anything that ran;
-/// the shadow mode prints it as a part of its message,
-/// and a launcher mode that explained a refusal without it left its reader to take `126` for the status of
-/// the tool's own failure.
-/// One function holds the words,
-/// so the two modes cannot drift apart.
-/// The program is a parameter because the two modes start different ones:
-/// the shadow mode starts the real `mpm`,
-/// and a launcher starts whatever program its record names,
-/// so a sentence that always said `mpm` named a program a launcher's failed start never touched.
+/// A failure to start a recorded program is different from that program returning status 126.
 /// `program: &Path` is a borrowed path,
 /// the sibling of an owned `PathBuf` and of a `&str` of text:
 /// the sentence shows it by the rule for a path in a line this tool prints,

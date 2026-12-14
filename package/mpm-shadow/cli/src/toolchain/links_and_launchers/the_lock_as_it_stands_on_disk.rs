@@ -1,5 +1,5 @@
 //! What:
-//! `toolchain.lock.json` as it stands on disk at the instant a removal decides,
+//! `chromapm.lock.json` as it stands on disk at the instant a removal decides,
 //! and the names and link paths its rows declare.
 //! Why:
 //! The owner's answer of 2026-11-15 is "read again before each deletion":
@@ -51,7 +51,7 @@ use super::super::model::{
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// What:
-/// The most bytes of `toolchain.lock.json` this tool reads.
+/// The most bytes of `chromapm.lock.json` this tool reads.
 /// Why:
 /// This repository's lock is 54,400 bytes (measured 2026-12-10),
 /// and the bound is far above a plan of a few hundred rows;

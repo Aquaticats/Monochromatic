@@ -106,7 +106,7 @@ pub fn older_lock_warning_lines(
     };
     let mut lines: Vec<String> = Vec::new();
     for warning in older_lock_warnings(scope, &parsed.lock.tools, family) {
-        lines.push(format!("toolchain {verb}: warning: {warning}"));
+        lines.push(format!("chromapm {verb}: warning: {warning}"));
     }
     return lines;
 }

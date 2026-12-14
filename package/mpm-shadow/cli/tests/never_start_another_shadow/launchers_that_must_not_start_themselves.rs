@@ -1,4 +1,5 @@
-//! A launcher can start another launcher, provided the chain terminates.
+//! A launcher can start another launcher,
+//! provided the chain terminates.
 
 use std::fs;
 use std::path::{
@@ -80,7 +81,7 @@ fn a_refused_chain_never_promises_to_start_the_newer_version() {
     let root = scratch();
     let version = root.path().join("2.0.0");
     let current = root.path().join("current");
-    let lock = root.path().join("toolchain.lock.json");
+    let lock = root.path().join("chromapm.lock.json");
     let text = r#"{"tools":{"cargo:monochromatic-demo-tool":{"version":"1.0.0"}}}"#;
     fs::create_dir(&version).expect("make the installed version");
     std::os::unix::fs::symlink("2.0.0", &current).expect("point current at the installed version");

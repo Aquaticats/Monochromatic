@@ -96,7 +96,9 @@ fn a_missing_record_file_names_nothing_and_a_present_one_is_read_from_the_cargo_
     );
 }
 
-/// Cargo records are TOML. Only v1 owns installs, and a bracket or a quote can occur in the data.
+/// Cargo records are TOML.
+/// Only v1 owns installs,
+/// and a bracket or a quote can occur in the data.
 #[test]
 fn comments_escapes_and_other_tables_do_not_invent_or_truncate_bin_names() {
     let record = r#"[v1]
@@ -114,5 +116,15 @@ fn comments_escapes_and_other_tables_do_not_invent_or_truncate_bin_names() {
             install("z-first", "1.0.0", &["bin]name", "tool-name"]),
             install("a-next", "2.0.0", &["other"]),
         ]
+    );
+}
+
+/// A tool store can still carry the older headerless form of Cargo's table.
+#[test]
+fn a_headerless_install_still_protects_its_cached_version() {
+    let raw = r#""example 1.0.0 (registry+https://example.org)" = ["demo"]"#;
+    assert_eq!(
+        parse_recorded_installs(raw).expect("install"),
+        [install("example", "1.0.0", &["demo"])]
     );
 }

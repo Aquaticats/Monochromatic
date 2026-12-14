@@ -15,11 +15,11 @@
 //! Before the round of 2026-12-01 that gave `update` a version,
 //! the sentence named an edit of the machine's plan a person made by hand,
 //! because `` `chromapm update -g <tool id>` `` moves nothing while the plan pins the managed version
-//! (the lock keeps a pinned entry and answers `toolchain.lock.json is already current`).
+//! (the lock keeps a pinned entry and answers `chromapm.lock.json is already current`).
 //! Measured on 2026-12-01 by the round this file belongs to,
 //! over a home laid out the way this fixture lays one out:
 //! the old sentence's command exited 0 with `pinned cargo:monochromatic-git-policy-cli`
-//! and the line `chromapm update: toolchain.lock.json is already current`,
+//! and the line `chromapm update: chromapm.lock.json is already current`,
 //! and the copy and its link were where they were.
 //! The commands come from the printed text and not from this file,
 //! so nothing here edits the plan by hand:

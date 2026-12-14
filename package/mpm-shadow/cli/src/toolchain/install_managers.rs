@@ -1,24 +1,17 @@
 //! What:
-//! The routes that install through another package manager:
-//! `mpm-pnpm` (`pnpm add --global`),
-//! `mpm-uvx`
-//!           (`uv tool install`,
-//! from a verified wheel for the `mpm` bootstrap) and `go-install` (`go install` into a
-//!           scoped `GOBIN`).
+//! Install pinned packages via pnpm,
+//! uv and Go.
+//! The uv route can also install a verified wheel.
 //! Why:
-//! Despite the `mpm-` in two route names,
-//! nothing here runs mpm:
-//! mpm 8.2.0 drops the pinned version for pnpm
-//!           (probe 1b),
-//! so each manager is called directly with the locked version.
+//! Each manager receives the version selected by the lock.
 //! Every route reads its tool back after the manager reported success,
 //! because an exit status is not evidence that a tool is there.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // install-managers.ts
-//! export function installMpmPnpm(ctx: Context, tool: LockedTool): void
-//! export function installMpmUvx(ctx: Context, tool: LockedTool): void
+//! export function installPnpm(ctx: Context, tool: LockedTool): void
+//! export function installUv(ctx: Context, tool: LockedTool): void
 //! export function installGoInstall(ctx: Context, tool: LockedTool): void
 //! ```
 
@@ -112,9 +105,9 @@ fn observed_state(observed: Option<&str>) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function installMpmPnpm(ctx: Context, tool: LockedTool): void
+/// export function installPnpm(ctx: Context, tool: LockedTool): void
 /// ```
-pub fn install_mpm_pnpm(
+pub fn install_pnpm(
     ctx: &Context,
     tool: &LockedTool,
 ) -> Result<(), ToolchainError> {
@@ -175,7 +168,7 @@ pub fn install_mpm_pnpm(
 ///           `<package>==<locked version>`,
 /// and then the same `uv tool list` reading that `list` uses.
 /// Why:
-/// The wheel route is how `mpm` itself is installed from the lock's SHA-256 before anything else can verify.
+/// Verify the digest of a pinned wheel before giving it to uv.
 /// The exit status alone is not evidence that a tool is there:
 /// `pnpm add --global` reported eleven npm tools installed that the next listing read as absent
 /// (`doc/troubleshooting/pnpm-symlinked-store-path.md`),
@@ -184,9 +177,9 @@ pub fn install_mpm_pnpm(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function installMpmUvx(ctx: Context, tool: LockedTool): void
+/// export function installUv(ctx: Context, tool: LockedTool): void
 /// ```
-pub fn install_mpm_uvx(
+pub fn install_uv(
     ctx: &Context,
     tool: &LockedTool,
 ) -> Result<(), ToolchainError> {

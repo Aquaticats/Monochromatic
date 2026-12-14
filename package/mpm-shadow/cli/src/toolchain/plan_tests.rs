@@ -24,8 +24,8 @@ fn every_route_has_a_name_that_parses_back() {
         Route::Archive,
         Route::CargoBinstall,
         Route::CargoGit,
-        Route::MpmPnpm,
-        Route::MpmUvx,
+        Route::Pnpm,
+        Route::Uv,
         Route::GoInstall,
         Route::RustupToolchain,
         Route::RustupComponents,
@@ -88,8 +88,8 @@ fn the_sample_plan_keeps_the_written_order_and_decodes_every_field() {
     let Some(Postinstall::Link(link)) = &shadow.options.postinstall else {
         panic!("the shadow entry carries a postinstall link");
     };
-    assert_eq!(link.link_name, "mpm");
-    assert_eq!(link.link_dir.as_deref(), Some(".cache/mpm-shadow-bin"));
+    assert_eq!(link.link_name, "alternate-tool");
+    assert_eq!(link.link_dir.as_deref(), Some(".cache/fixture-alias-bin"));
 }
 
 #[test]
@@ -167,13 +167,13 @@ fn a_wrong_typed_field_names_the_path_and_what_was_found() {
 
 #[test]
 fn text_that_is_not_jsonc_names_the_file() {
-    let error = parse_plan(ScopeKind::Repo, "{ \"tools\": ", "toolchain.plan.jsonc")
+    let error = parse_plan(ScopeKind::Repo, "{ \"tools\": ", "chromapm.plan.jsonc")
         .expect_err("truncated input is rejected");
     assert_eq!(error.kind, ErrorKind::Config);
     assert!(
         error
             .text()
-            .starts_with("toolchain.plan.jsonc is not valid JSONC"),
+            .starts_with("chromapm.plan.jsonc is not valid JSONC"),
         "{error}"
     );
 }
@@ -192,16 +192,16 @@ fn a_wrong_schema_version_is_rejected() {
 #[test]
 fn reading_a_missing_plan_file_names_the_path() {
     let directory = scratch();
-    let path = directory.path().join("toolchain.plan.jsonc");
+    let path = directory.path().join("chromapm.plan.jsonc");
     let error = read_plan(ScopeKind::Repo, &path).expect_err("the file does not exist");
     assert_eq!(error.kind, ErrorKind::Config);
-    assert!(error.text().contains("toolchain.plan.jsonc"), "{error}");
+    assert!(error.text().contains("chromapm.plan.jsonc"), "{error}");
 }
 
 #[test]
 fn reading_a_plan_file_decodes_it() {
     let directory = scratch();
-    let path = directory.path().join("toolchain.plan.jsonc");
+    let path = directory.path().join("chromapm.plan.jsonc");
     std::fs::write(&path, SAMPLE_PLAN).expect("write the plan");
     let plan = read_plan(ScopeKind::Repo, &path).expect("the written plan reads");
     assert_eq!(plan, sample_plan());
@@ -228,8 +228,8 @@ fn a_cargo_row_reads_the_default_features_switch_and_a_row_without_it_keeps_them
         \"options\": {\"cargoNoDefaultFeatures\": true}},\n\
         \"cargo:on\": {\"request\": \"cargo:on@latest\", \"route\": \"cargo-binstall\", \"bins\": [\"on\"]}\n\
         }}";
-    let plan = parse_plan(ScopeKind::Repo, source, "toolchain.plan.jsonc")
-        .expect("both cargo rows decode");
+    let plan =
+        parse_plan(ScopeKind::Repo, source, "chromapm.plan.jsonc").expect("both cargo rows decode");
     assert!(plan.tools[0].options.cargo_no_default_features);
     assert!(!plan.tools[1].options.cargo_no_default_features);
 }
@@ -240,7 +240,7 @@ fn a_cargo_row_reads_the_default_features_switch_and_a_row_without_it_keeps_them
 #[test]
 fn a_text_in_the_default_features_switch_is_refused_with_its_path() {
     let source = "{\"schemaVersion\": 1, \"tools\": {\"cargo:off\": {\"request\": \"cargo:off@latest\", \"route\": \"cargo-binstall\", \"bins\": [\"off\"], \"options\": {\"cargoNoDefaultFeatures\": \"true\"}}}}";
-    let error = parse_plan(ScopeKind::Repo, source, "toolchain.plan.jsonc")
+    let error = parse_plan(ScopeKind::Repo, source, "chromapm.plan.jsonc")
         .expect_err("a text is not a switch");
     assert_eq!(error.kind, ErrorKind::Config);
     assert!(
@@ -285,7 +285,7 @@ fn an_entry_with_a_cargo_id_on_the_archive_route_takes_a_tag_prefix_and_a_postin
 #[test]
 fn a_postinstall_holding_both_a_link_and_a_run_is_refused_with_both_fields_named() {
     let source = "{\"schemaVersion\": 1, \"tools\": {\"x\": {\"request\": \"node@latest\", \"route\": \"archive\", \"bins\": [\"x\"], \"options\": {\"postinstall\": {\"when\": \"always\", \"link\": {\"sourceBin\": \"x\", \"linkName\": \"x\"}, \"run\": {\"sourceBin\": \"x\", \"args\": []}}}}}}";
-    let error = parse_plan(ScopeKind::Repo, source, "toolchain.plan.jsonc")
+    let error = parse_plan(ScopeKind::Repo, source, "chromapm.plan.jsonc")
         .expect_err("both steps cannot be kept");
     assert!(error.text().contains("link"), "{error}");
     assert!(error.text().contains("run"), "{error}");
@@ -298,7 +298,7 @@ fn a_postinstall_holding_both_a_link_and_a_run_is_refused_with_both_fields_named
 #[test]
 fn a_cargo_git_plan_entry_without_a_package_id_is_refused_at_decode_time() {
     let source = "{\"schemaVersion\": 1, \"tools\": {\"tools-ok\": {\"request\": \"git:https://github.com/o/r@main\", \"route\": \"cargo-git\", \"bins\": [\"x\"]}}}";
-    let error = parse_plan(ScopeKind::Repo, source, "toolchain.plan.jsonc")
+    let error = parse_plan(ScopeKind::Repo, source, "chromapm.plan.jsonc")
         .expect_err("the crate name is unknown");
     assert!(
         error.text().contains("packageId"),

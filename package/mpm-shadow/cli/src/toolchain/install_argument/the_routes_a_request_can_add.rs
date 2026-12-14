@@ -73,7 +73,7 @@ pub const ADDABLE_ROUTES: [AddableRoute; 3] = [
     },
     AddableRoute {
         prefix: "npm:",
-        route: Route::MpmPnpm,
+        route: Route::Pnpm,
         bins_from: BinsFrom::NpmRegistry,
         installs_with: Some("pnpm"),
     },

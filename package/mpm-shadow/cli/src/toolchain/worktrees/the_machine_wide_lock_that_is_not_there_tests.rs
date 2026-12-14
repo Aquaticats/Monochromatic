@@ -723,7 +723,7 @@ fn a_record_that_cannot_be_read_keeps_what_the_lock_may_name() {
 fn the_record_names_the_locks_a_run_read_or_wrote() {
     let (_directory, root, env, _home) = an_account();
     let scope = repo_scope(&root, &env).expect("a scope");
-    let lock: PathBuf = PathBuf::from("/a/folder/toolchain.lock.json");
+    let lock: PathBuf = PathBuf::from("/a/folder/chromapm.lock.json");
     let state: PathBuf = scope.state_dir;
     assert_eq!(
         record(&state, &lock, &the_command_of_this_prune()),

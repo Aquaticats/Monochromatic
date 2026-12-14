@@ -29,9 +29,11 @@ use std::path::PathBuf;
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// What:
-/// Parse one invocation, using the same parser for direct and linked invocations.
+/// Parse one invocation,
+/// using the same parser for direct and linked invocations.
 /// Why:
-/// Only `cache delete` may remove cached crates, and only a specific prune may remove installations.
+/// Only `cache delete` may remove cached crates,
+/// and only a specific prune may remove installations.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -53,7 +55,8 @@ pub fn run_cli(arguments: Vec<std::ffi::OsString>) -> i32 {
     };
 }
 
-/// Clean superseded cached registry copies, preserving all installed versions.
+/// Clean superseded cached registry copies,
+/// preserving all installed versions.
 fn prune_now() -> i32 {
     let Some(directory) = cargo_home(env::var("CARGO_HOME").ok(), env::var("HOME").ok()) else {
         crate::notices::say(

@@ -163,8 +163,8 @@ impl Manager {
     /// ```
     pub fn of_route(route: Route) -> Option<Manager> {
         return match route {
-            Route::MpmPnpm => Some(Manager::Pnpm),
-            Route::MpmUvx => Some(Manager::Uv),
+            Route::Pnpm => Some(Manager::Pnpm),
+            Route::Uv => Some(Manager::Uv),
             Route::RustupToolchain => Some(Manager::Rustup),
             Route::BinSourced => Some(Manager::Bin),
             _ => None,

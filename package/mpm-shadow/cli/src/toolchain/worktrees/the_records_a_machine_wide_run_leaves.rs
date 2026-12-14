@@ -198,6 +198,7 @@ pub fn record_the_machine_wide_lock_a_writing_run_left(
     // What: the record's own sentence about the lock it could not name, or nothing when it names the lock.
     // Why: the sentence carries the file, the reason and what a person does about it, and this function adds only the
     //  fact that the lock the run left is the one the record does not name.
+    super::earlier_installations::share_lock_if_needed(scope)?;
     let Some(line) = record_that_this_run_wrote_the_machine_wide_lock(scope, command) else {
         return Ok(());
     };

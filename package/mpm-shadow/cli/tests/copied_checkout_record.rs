@@ -105,9 +105,9 @@ impl Fixture {
         let parsed =
             parse_lock(ScopeKind::Repo, UNSIGNED_LOCK, "lock").expect("the fixture lock parses");
         for checkout in [fixture.source(), fixture.copy()] {
-            fs::write(checkout.join("toolchain.plan.jsonc"), PLAN).expect("write the plan");
+            fs::write(checkout.join("chromapm.plan.jsonc"), PLAN).expect("write the plan");
             fs::write(
-                checkout.join("toolchain.lock.json"),
+                checkout.join("chromapm.lock.json"),
                 render_lock(&parsed.lock),
             )
             .expect("write the signed lock");

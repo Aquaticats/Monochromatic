@@ -1,4 +1,5 @@
-//! Chromapm installs locked tools, cleans their stores and starts recorded launchers.
+//! Chromapm installs locked tools,
+//! cleans their stores and starts recorded launchers.
 //! The entry point and the integration tests use the same library.
 
 /// What:
@@ -52,7 +53,8 @@ pub mod start_retry;
 /// which a stream that refuses them cannot turn into a failure.
 pub mod notices;
 
-/// Explain an unsuccessful launch, including the file and time spent retrying.
+/// Explain an unsuccessful launch,
+/// including the file and time spent retrying.
 pub mod start_failure;
 
 /// The toolchain plan and lock,

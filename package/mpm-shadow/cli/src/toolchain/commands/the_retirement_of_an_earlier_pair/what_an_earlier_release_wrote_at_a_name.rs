@@ -8,7 +8,8 @@
 //! Only a name that holds exactly what that earlier release's own writer made of it may be removed,
 //! and a file a person edited,
 //! a link into their dotfiles folder and a folder standing at the name are all somebody else's.
-//! The texts compared against are the ones that release wrote, not this build's:
+//! The texts compared against are the ones that release wrote,
+//! not this build's:
 //! its comments named `mpm-shadow service-install` and its command line read `prune --toolchain`,
 //! so a comparison with today's comments would read every earlier file as a person's and keep it.
 //!

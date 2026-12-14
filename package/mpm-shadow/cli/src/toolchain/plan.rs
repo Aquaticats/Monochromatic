@@ -1,5 +1,5 @@
 //! What:
-//! Reading `toolchain.plan.jsonc`:
+//! Reading `chromapm.plan.jsonc`:
 //! the hand-written file where people declare which tools the toolchain
 //!           holds,
 //! with comments explaining each pin.

@@ -1,7 +1,8 @@
 //! Clap owns both the public spellings and the aliases shown by `chromapm help`.
 //! Handlers receive the canonical name even when the user typed an alias.
 
-/// The parser, its arguments and the actions for switches and repeated values.
+/// The parser,
+/// its arguments and the actions for switches and repeated values.
 use clap::{
     Arg,
     ArgAction,
@@ -35,9 +36,11 @@ fn install_tools_arg() -> Arg {
         );
 }
 
-/// Build the command tree once so help, completions and parsing agree.
+/// Build the command tree once so help,
+/// completions and parsing agree.
 /// Both install forms share the same lock and resolver options.
-/// The add form requires a request, just as `pnpm add` does.
+/// The add form requires a request,
+/// just as `pnpm add` does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

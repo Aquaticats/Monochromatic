@@ -91,7 +91,7 @@ fn without_an_identity_file_nothing_is_asked() {
     assert_eq!(
         repository_link_verdict(
             home.path(),
-            home.link().join("toolchain.lock.json").as_path(),
+            home.link().join("chromapm.lock.json").as_path(),
             DEADLINE
         ),
         LinkVerdict::NotConfigured
@@ -108,7 +108,7 @@ fn a_path_elsewhere_is_not_asked_about() {
     assert_eq!(
         repository_link_verdict(
             home.path(),
-            home.path().join("elsewhere/toolchain.lock.json").as_path(),
+            home.path().join("elsewhere/chromapm.lock.json").as_path(),
             DEADLINE
         ),
         LinkVerdict::NotConfigured
@@ -201,7 +201,7 @@ fn every_spelling_of_the_repository_is_under_it_and_no_neighbour_is() {
     std::os::unix::fs::symlink(home.path(), alias.as_path()).expect("alias of the home");
     for under in [
         home.link(),
-        home.link().join("toolchain.lock.json"),
+        home.link().join("chromapm.lock.json"),
         home.path()
             .join("drive/repository/Monochromatic/.cache/launchers"),
         alias.join("Monochromatic/.cache"),

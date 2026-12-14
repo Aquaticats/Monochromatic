@@ -135,7 +135,7 @@ fn status_reports_in_sync_when_everything_matches() {
     assert!(
         report
             .text
-            .ends_with("chromapm list: 1 tool in sync with toolchain.lock.json\n"),
+            .ends_with("chromapm list: 1 tool in sync with chromapm.lock.json\n"),
         "{}",
         report.text
     );

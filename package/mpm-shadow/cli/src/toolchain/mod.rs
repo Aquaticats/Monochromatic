@@ -11,9 +11,9 @@
 //! `update`,
 //! `bin`).
 //! Why:
-//! chromapm owns the toolchain plan (`toolchain.plan.jsonc`,
+//! chromapm owns the toolchain plan (`chromapm.plan.jsonc`,
 //! written by people) and the lock
-//!           (`toolchain.lock.json`,
+//!           (`chromapm.lock.json`,
 //! written only here),
 //! so the modules live together under one directory.
 //!

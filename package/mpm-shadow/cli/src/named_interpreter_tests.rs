@@ -35,7 +35,7 @@ use std::path::Path;
 #[test]
 fn a_script_names_the_program_after_the_hash_and_bang() {
     let directory = scratch();
-    let program: std::path::PathBuf = directory.path().join("mpm");
+    let program: std::path::PathBuf = directory.path().join("fixture-tool");
     fs::write(&program, "#!/bin/sh\necho hi\n").expect("write the fixture script");
     match named_interpreter(&program) {
         NamedInterpreter::Script {
@@ -50,7 +50,7 @@ fn a_script_names_the_program_after_the_hash_and_bang() {
 #[test]
 fn a_script_line_with_arguments_still_names_only_the_program() {
     let directory = scratch();
-    let program: std::path::PathBuf = directory.path().join("mpm");
+    let program: std::path::PathBuf = directory.path().join("fixture-tool");
     fs::write(&program, "#!/usr/bin/env bash\n").expect("write the fixture script");
     match named_interpreter(&program) {
         NamedInterpreter::Script {
@@ -64,7 +64,7 @@ fn a_script_line_with_arguments_still_names_only_the_program() {
 #[test]
 fn a_script_line_with_no_program_cannot_be_read_as_a_program() {
     let directory = scratch();
-    let program: std::path::PathBuf = directory.path().join("mpm");
+    let program: std::path::PathBuf = directory.path().join("fixture-tool");
     fs::write(&program, "#!\n").expect("write the fixture script");
     assert!(
         matches!(named_interpreter(&program), NamedInterpreter::Unknown),
@@ -76,7 +76,7 @@ fn a_script_line_with_no_program_cannot_be_read_as_a_program() {
 #[test]
 fn a_wide_little_endian_program_names_the_linker_its_entry_holds() {
     let directory = scratch();
-    let program: std::path::PathBuf = directory.path().join("mpm");
+    let program: std::path::PathBuf = directory.path().join("fixture-tool");
     fs::write(&program, elf(&WIDE, false, Some("/lib64/ld-fixture.so\0")))
         .expect("write the fixture program");
     match named_interpreter(&program) {
@@ -92,7 +92,7 @@ fn a_wide_little_endian_program_names_the_linker_its_entry_holds() {
 #[test]
 fn a_narrow_big_endian_program_names_its_linker_too() {
     let directory = scratch();
-    let program: std::path::PathBuf = directory.path().join("mpm");
+    let program: std::path::PathBuf = directory.path().join("fixture-tool");
     fs::write(&program, elf(&NARROW, true, Some("/lib/ld-fixture.so\0")))
         .expect("write the fixture program");
     match named_interpreter(&program) {
@@ -108,7 +108,7 @@ fn a_narrow_big_endian_program_names_its_linker_too() {
 #[test]
 fn a_program_with_no_interpreter_entry_names_none() {
     let directory = scratch();
-    let program: std::path::PathBuf = directory.path().join("mpm");
+    let program: std::path::PathBuf = directory.path().join("fixture-tool");
     fs::write(&program, elf(&WIDE, false, None)).expect("write the fixture program");
     assert!(
         matches!(named_interpreter(&program), NamedInterpreter::NoInterpreter),
@@ -120,7 +120,7 @@ fn a_program_with_no_interpreter_entry_names_none() {
 #[test]
 fn a_text_file_that_is_not_a_script_cannot_be_read_as_a_program() {
     let directory = scratch();
-    let program: std::path::PathBuf = directory.path().join("mpm");
+    let program: std::path::PathBuf = directory.path().join("fixture-tool");
     fs::write(&program, "this is not a program\n").expect("write the fixture file");
     assert!(matches!(
         named_interpreter(&program),
@@ -132,7 +132,7 @@ fn a_text_file_that_is_not_a_script_cannot_be_read_as_a_program() {
 #[test]
 fn a_file_cut_inside_its_header_cannot_be_read_as_a_program() {
     let directory = scratch();
-    let program: std::path::PathBuf = directory.path().join("mpm");
+    let program: std::path::PathBuf = directory.path().join("fixture-tool");
     fs::write(&program, [0x7f, b'E', b'L', b'F']).expect("write the cut file");
     assert!(matches!(
         named_interpreter(&program),
@@ -176,7 +176,7 @@ fn a_real_compiled_program_answers_as_a_compiled_program() {
 #[test]
 fn a_script_whose_interpreter_is_not_there_answers_with_that_interpreter() {
     let directory = scratch();
-    let program: std::path::PathBuf = directory.path().join("mpm");
+    let program: std::path::PathBuf = directory.path().join("fixture-tool");
     fs::write(&program, "#!/nonexistent/interpreter\nexit 0\n").expect("write the fixture script");
     match missing_interpreter(&program) {
         MissingInterpreter::Script {
@@ -190,7 +190,7 @@ fn a_script_whose_interpreter_is_not_there_answers_with_that_interpreter() {
 #[test]
 fn a_script_whose_interpreter_is_there_says_nothing() {
     let directory = scratch();
-    let program: std::path::PathBuf = directory.path().join("mpm");
+    let program: std::path::PathBuf = directory.path().join("fixture-tool");
     fs::write(&program, "#!/bin/sh\nexit 0\n").expect("write the fixture script");
     assert!(matches!(
         missing_interpreter(&program),
@@ -202,7 +202,7 @@ fn a_script_whose_interpreter_is_there_says_nothing() {
 #[test]
 fn a_compiled_program_whose_linker_is_not_there_answers_with_that_linker() {
     let directory = scratch();
-    let program: std::path::PathBuf = directory.path().join("mpm");
+    let program: std::path::PathBuf = directory.path().join("fixture-tool");
     fs::write(
         &program,
         elf(&WIDE, false, Some("/nowhere/ld-fixture.so\0")),
@@ -220,7 +220,7 @@ fn a_compiled_program_whose_linker_is_not_there_answers_with_that_linker() {
 #[test]
 fn a_compiled_program_whose_linker_is_there_says_nothing() {
     let directory = scratch();
-    let program: std::path::PathBuf = directory.path().join("mpm");
+    let program: std::path::PathBuf = directory.path().join("fixture-tool");
     fs::write(&program, elf(&WIDE, false, Some("/bin/sh\0"))).expect("write the fixture program");
     assert!(matches!(
         missing_interpreter(&program),
@@ -250,7 +250,7 @@ fn a_program_that_is_gone_says_nothing() {
 #[test]
 fn an_interpreter_the_system_cannot_look_at_says_nothing() {
     let directory = scratch();
-    let program: std::path::PathBuf = directory.path().join("mpm");
+    let program: std::path::PathBuf = directory.path().join("fixture-tool");
     let first_line: String = format!("#!{}/interpreter\nexit 0\n", program.display());
     fs::write(&program, first_line).expect("write the fixture script");
     assert!(

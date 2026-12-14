@@ -17,8 +17,8 @@
 //! ```ts
 //! function uvKey(tool: LockedTool): string
 //! export function observeBinSourced(ctx: Context, tool: LockedTool): string | undefined
-//! export function observeMpmPnpm(ctx: Context, tool: LockedTool): string | undefined
-//! export function observeMpmUvx(ctx: Context, tool: LockedTool): string | undefined
+//! export function observePnpm(ctx: Context, tool: LockedTool): string | undefined
+//! export function observeUv(ctx: Context, tool: LockedTool): string | undefined
 //! export function observeRustupToolchain(ctx: Context, tool: LockedTool): string | undefined  // throws when the question ended
 //! ```
 
@@ -117,8 +117,8 @@ pub(super) fn observe_bin_sourced(
 }
 
 /// `pnpm list --global --depth=0 --json`,
-/// for the mpm-pnpm route.
-pub(super) fn observe_mpm_pnpm(
+/// for the pnpm route.
+pub(super) fn observe_pnpm(
     ctx: &Context,
     tool: &LockedTool,
 ) -> Result<Option<String>, ToolchainError> {
@@ -160,8 +160,8 @@ pub(super) fn observe_mpm_pnpm(
 }
 
 /// `uv tool list`,
-/// for the mpm-uvx route.
-pub(super) fn observe_mpm_uvx(
+/// for the uv route.
+pub(super) fn observe_uv(
     ctx: &Context,
     tool: &LockedTool,
 ) -> Result<Option<String>, ToolchainError> {

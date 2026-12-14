@@ -69,9 +69,9 @@ mod what_the_file_system_holds;
 /// Imports the observers that read a program's output.
 use self::what_a_program_prints::{
     observe_bin_sourced,
-    observe_mpm_pnpm,
-    observe_mpm_uvx,
+    observe_pnpm,
     observe_rustup_toolchain,
+    observe_uv,
 };
 /// Imports the reading of a `rustup-components` row,
 /// which `list` and `install` both take from `rustup`:
@@ -170,8 +170,8 @@ pub fn observe_tool(
         // A build from a Git source is finished when its marker and the plan's own executables are there,
         // because `cargo install --root` makes the directory before it fetches anything.
         Route::CargoGit => return Ok(observe_cargo_git(ctx.scope, tool)),
-        Route::MpmPnpm => return observe_mpm_pnpm(ctx, tool),
-        Route::MpmUvx => return observe_mpm_uvx(ctx, tool),
+        Route::Pnpm => return observe_pnpm(ctx, tool),
+        Route::Uv => return observe_uv(ctx, tool),
         Route::GoInstall => return Ok(observe_go_install(ctx, tool)),
         Route::RustupToolchain => return observe_rustup_toolchain(ctx, tool),
         Route::AndroidSdk => return Ok(observe_android_sdk(ctx, tool)),
@@ -418,12 +418,12 @@ pub fn format_status(observations: &[Observation]) -> String {
     }
     if drifted == 0 {
         text.push_str(&format!(
-            "chromapm list: {} in sync with toolchain.lock.json\n",
+            "chromapm list: {} in sync with chromapm.lock.json\n",
             counted_tools(observations.len())
         ));
     } else {
         text.push_str(&format!(
-            "chromapm list: {drifted} of {} drifted from toolchain.lock.json\n",
+            "chromapm list: {drifted} of {} drifted from chromapm.lock.json\n",
             counted_tools(observations.len())
         ));
     }

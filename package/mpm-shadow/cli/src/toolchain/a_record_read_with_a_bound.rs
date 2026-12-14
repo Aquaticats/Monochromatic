@@ -3,7 +3,7 @@
 //! read whole only while the file is no larger than the bound its caller names,
 //! and an answer that says so when it is larger.
 //! Why:
-//! Every record this crate reads again (`toolchain.lock.json`,
+//! Every record this crate reads again (`chromapm.lock.json`,
 //! the launch record beside a launcher,
 //! the record of postinstall links,
 //! and the note a locked run leaves for the run that waits for it)

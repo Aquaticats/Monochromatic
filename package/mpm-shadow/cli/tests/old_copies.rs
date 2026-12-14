@@ -140,11 +140,11 @@ impl Fixture {
                 &fixture.work_two().to_string_lossy(),
             ],
         );
-        fs::write(fixture.work().join("toolchain.plan.jsonc"), PLAN).expect("write the plan");
+        fs::write(fixture.work().join("chromapm.plan.jsonc"), PLAN).expect("write the plan");
         let parsed =
             parse_lock(ScopeKind::Repo, UNSIGNED_LOCK, "lock").expect("the fixture lock parses");
         fs::write(
-            fixture.work().join("toolchain.lock.json"),
+            fixture.work().join("chromapm.lock.json"),
             render_lock(&parsed.lock),
         )
         .expect("write the signed lock");

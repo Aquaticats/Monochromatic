@@ -318,8 +318,7 @@ pub fn run_launcher(
     // A launcher never starts itself: a chain of records that leads back to this launcher, or in a circle, is refused before anything is started.
     // What: the one command that writes this launcher's records again, worded for the scope this launcher belongs to:
     //  a worktree's `chromapm install`, or the machine-global `chromapm install -g`, whose record no checkout owns.
-    // Why: a machine-global launcher's refusal that named `chromapm install` in the tree sent a person to a command no tree
-    //  of theirs can run, and to the real `mpm`, which refuses `-g` (M-2 of the second-pass read of `0.2.7-alpha.31`).
+    // Why: a global launcher can be started in any directory and always needs the global switch.
     //
     // In TS you'd write (pseudocode):
     // ```ts

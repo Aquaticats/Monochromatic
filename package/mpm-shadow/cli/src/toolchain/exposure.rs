@@ -3,7 +3,7 @@
 //! one per declared binary,
 //! that the scope puts first on
 //!           `PATH`),
-//! the postinstall links (`chromapm` linked as `mpm`),
+//! the postinstall links the plan requests,
 //! and the postinstall commands.
 //! Why:
 //! Installers put binaries wherever their package manager decides;

@@ -125,12 +125,12 @@ pub fn bin_search_dirs(
             dirs.push(scope.home.join(".local").join("bin"));
             dirs.extend(extra_dirs.iter().cloned());
         }
-        Route::MpmPnpm => {
+        Route::Pnpm => {
             dirs.extend(extra_dirs.iter().cloned());
             dirs.push(pnpm_home_dir(env, &scope.home));
             dirs.push(scope.toolchain_root.join("node"));
         }
-        Route::MpmUvx => {
+        Route::Uv => {
             dirs.push(uv_tool_bin_dir(env, &scope.home));
             dirs.extend(extra_dirs.iter().cloned());
         }

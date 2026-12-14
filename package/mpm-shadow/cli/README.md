@@ -34,6 +34,39 @@ a lock or a store takes `--global`
 to act on the machine-wide pair instead of a checkout's,
 and every prune takes `--lockfile <file>` for a lock a checkout `git` does not list.
 
+## Upgrade from an earlier installation
+
+Use `chromapm.plan.jsonc` and `chromapm.lock.json` together.
+Keep a copy of the previous plan and lock outside the active directory until the new installation passes its frozen check.
+The account-wide files live in `$XDG_CONFIG_HOME/monochromatic-dev/toolchain`,
+or `~/.config/monochromatic-dev/toolchain` when the variable is unset.
+A frozen install refuses a missing plan or lock and leaves the previous files untouched.
+
+In the plan,
+use `pnpm` and `uv` as the route names.
+Remove the Meta Package Manager prerequisite and its link.
+This repository's bootstrap row is `chromapm` with a single binary of the same name.
+The release tag still begins with `monochromatic-mpm-shadow-v`.
+
+Version-one lockfiles and manager records keep the wire identifiers `mpm-pnpm` and `mpm-uvx`.
+Earlier cleanup programs need those identifiers to recognize packages still in use.
+The private `toolchain.guard` and `.toolchain.guard` files keep the two generations of writers on the same file lock.
+Chromapm calls pnpm and uv directly.
+When a previous installer is still in the shared store,
+a writing run can create a relative `toolchain.lock.json` link to the new lock for that installer.
+It never replaces an existing file or link there.
+Only the native files are needed on a clean account.
+Both generations’ saved lock lists remain effective if they coexist.
+
+For a new plan without a lock,
+`chromapm update` resolves the tools.
+Add `-g` for the account.
+This can change floating versions.
+Use `chromapm install --frozen-lockfile` to check an already migrated pair and install its tools.
+Run `chromapm setup` for each scope that used automatic cleanup.
+A manual `chromapm store prune --dry-run` previews store cleanup.
+Use `chromapm prune --dry-run` to preview removals by package managers.
+
 ## The C library the Linux archive needs
 
 The two GNU Linux archives of this tool (`linux-x64` and `linux-arm64`)
@@ -1249,18 +1282,19 @@ naming the program and every argument it was started with:
   and never from the store folder's name
   (`src/toolchain/scope.rs`,
   `ScopeKind::store_word`).
-  An install of one store's pair also retires what an earlier release wrote
-  at `mpm-shadow-prune.path` and `mpm-shadow-prune.service`,
-  whose names carried no store word:
-  after it writes its own store's pair it removes those two files,
-  and the link `systemctl --user enable` made for the earlier path unit under `default.target.wants/`,
-  and says one line for each path it removed.
-  A retired pair served the one store whose `setup` ran last,
-  and the line for its path unit names the store that unit watched,
-  which its own `PathExists=` setting spells.
-  When that is the other store,
-  the line also names the command that starts that store's pass again,
-  because until a person runs it that store has no unit at all and the marker its installs leave starts nothing.
+  Setup recognizes two earlier generations of cleanup units.
+  The oldest used a single pair called `mpm-shadow-prune.path` and `mpm-shadow-prune.service`.
+  The following generation added `-repo` and `-global` to distinguish the two stores.
+  Setup retires its own store's previous pair and the pair with no suffix.
+  It leaves the other store's suffixed pair alone.
+  Run `chromapm setup` in the checkout and `chromapm setup --global` for an account that used both.
+  After starting the new watch,
+  setup asks the manager to stop each retired watch whose enable link it removed.
+  If a stop fails,
+  the report gives the command to retry.
+  The new watch remains installed.
+  With `--no-enable` no manager is contacted,
+  so an earlier watch may still need to be stopped before the switch.
   Nothing is removed that an earlier release did not write:
   a file at one of those names whose bytes are not the text that release's writer made,
   a name that holds a symbolic link or a folder rather than that file,
@@ -1306,8 +1340,8 @@ naming the program and every argument it was started with:
   So a manager that answers costs milliseconds and a wedged one costs about a minute and a half,
   and neither figure is one this tool chose
   (`doc/what-a-container-showed-the-marker-the-units-and-the-wheel-a-pass-can-take-2026-12-05.md`).
-  A manager that refuses,
-  or one whose wait ends without an answer,
+  A manager that refuses the enable or start request,
+  or one whose wait for either request ends without an answer,
   makes the command say one sentence naming `systemctl` and the manager's own words and end 1,
   which is the record's "refuses with words where no user manager answers" (line 8358).
   `--no-enable` writes both files and asks no manager.
@@ -2369,8 +2403,7 @@ whichever route installed them.
   or an earlier installer’s `.mpm-shadow-installed`
   and the tool's first declared bin is found in it as an executable file
   (a tool that declares no bin finishes on the marker alone).
-  The marker keeps the name the release that introduced it gave it,
-  so a copy an install of that release finished still reads as finished
+  The installer writes both names so an earlier cleanup sees the same completed copies
   (`src/toolchain/archive_staging/the_completion_marker.rs`).
 - An archive is unpacked into a hidden staging directory beside the version directory
   (`.<version>.staging.<process id>.<process start time>.<process namespace>.<boot id>`,
@@ -4912,7 +4945,6 @@ and the launchers it made were made before the removal.
   relative) would dangle once the copy is gone;
   rustup's proxies and links to other programs there are never touched.
 - Every directory under `.cache` whose name ends in `-bin` (`monochromatic-git-policy-cli-bin`,
-  `chromapm-bin`,
   `search-shadow-bin`,
   `toolchain-bin`) in the scope's own worktree and in every worktree that `git worktree list --porcelain` reports.
 - Only symbolic links directly in those directories are looked at.

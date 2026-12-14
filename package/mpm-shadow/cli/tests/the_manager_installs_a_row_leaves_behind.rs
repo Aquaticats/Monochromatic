@@ -309,7 +309,7 @@ fn rows(
         Row {
             id: PNPM_ROW,
             request: "npm:wrangler@1.2.3",
-            route: "mpm-pnpm",
+            route: "pnpm",
             manager: Some("pnpm"),
             package_id: Some("wrangler".to_string()),
             bins: vec!["wrangler"],
@@ -321,7 +321,7 @@ fn rows(
             } else {
                 "pipx:slopo@1.2.3"
             },
-            route: if moved_to_pnpm { "mpm-pnpm" } else { "mpm-uvx" },
+            route: if moved_to_pnpm { "pnpm" } else { "uv" },
             manager: Some(if moved_to_pnpm { "pnpm" } else { "uvx" }),
             package_id: Some("slopo".to_string()),
             bins: vec!["slopo"],
@@ -579,8 +579,8 @@ impl Fixture {
     /// Lays down the three managers' own installs,
     /// so the route that calls one finds it under its row's search directory and no archive is downloaded.
     /// Why:
-    /// The `mpm-pnpm`,
-    /// `mpm-uvx` and `bin-sourced` routes look their manager up through the lock entry a plan row gives it,
+    /// The `pnpm`,
+    /// `uv` and `bin-sourced` routes look their manager up through the lock entry a plan row gives it,
     /// never through `PATH` alone,
     /// and a download would put the network in the fixture.
     fn lay_down_the_managers(&self) {

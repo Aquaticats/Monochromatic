@@ -123,12 +123,7 @@ fn an_added_entry_keeps_every_comment_trailing_comma_and_the_plans_own_order() {
 
 #[test]
 fn two_entries_in_one_call_land_in_the_order_they_were_given() {
-    let second = declaration(
-        "npm:is-odd",
-        "npm:is-odd@latest",
-        Route::MpmPnpm,
-        &["is-odd"],
-    );
+    let second = declaration("npm:is-odd", "npm:is-odd@latest", Route::Pnpm, &["is-odd"]);
     let updated = plan_with_entries(ScopeKind::Repo, PLAN, "plan", &[fastmod(), second])
         .expect("both are added");
     let plan = parse_plan(ScopeKind::Repo, &updated, "plan").expect("the new text parses");

@@ -382,7 +382,7 @@ fn an_unfinished_newer_version_in_the_other_root_is_not_a_copy_that_wins() {
 
 #[test]
 fn the_older_lock_sentence_names_the_upgrade_command_of_the_scope_it_is_for() {
-    const LOCK_FILE: &str = "/work/toolchain.lock.json";
+    const LOCK_FILE: &str = "/work/chromapm.lock.json";
     let repository = older_lock_message_for(
         ScopeKind::Repo,
         GIT_TOOL,
@@ -1374,14 +1374,14 @@ fn the_hint_names_the_tool_as_one_shell_word_and_names_no_mise_task() {
             odd,
             "0.4.4",
             "0.4.5",
-            Path::new("/work/toolchain.lock.json"),
+            Path::new("/work/chromapm.lock.json"),
         );
         let global: String = older_lock_message_for(
             ScopeKind::Global,
             odd,
             "0.4.4",
             "0.4.5",
-            Path::new("/work/toolchain.lock.json"),
+            Path::new("/work/chromapm.lock.json"),
         );
         assert!(
             repository.contains(&format!("`chromapm update {quoted}` or merge main")),
@@ -1401,7 +1401,7 @@ fn the_hint_names_the_tool_as_one_shell_word_and_names_no_mise_task() {
         GIT_TOOL,
         "0.4.4",
         "0.4.5",
-        Path::new("/work/toolchain.lock.json"),
+        Path::new("/work/chromapm.lock.json"),
     );
     assert!(
         plain.contains(&format!("`chromapm update -g {GIT_TOOL}`")),

@@ -112,13 +112,13 @@ mod the_words_a_failed_publish_prints_tests;
 mod the_liveness_of_a_hidden_name_tests;
 
 /// The variable the installer this control kills reads the tool directory of its fixture from.
-const TOOL_DIRECTORY_VARIABLE: &str = "MPM_SHADOW_TEST_FIXTURE_TOOL_DIRECTORY";
+const TOOL_DIRECTORY_VARIABLE: &str = "CHROMAPM_TEST_FIXTURE_TOOL_DIRECTORY";
 
 /// The variable that same installer reads the version it publishes from.
-const VERSION_VARIABLE: &str = "MPM_SHADOW_TEST_FIXTURE_VERSION";
+const VERSION_VARIABLE: &str = "CHROMAPM_TEST_FIXTURE_VERSION";
 
 /// The variable the fixture whose exchange a policy refuses reads that refusal's operating system number from.
-const REFUSAL_VARIABLE: &str = "MPM_SHADOW_TEST_FIXTURE_EXCHANGE_REFUSAL";
+const REFUSAL_VARIABLE: &str = "CHROMAPM_TEST_FIXTURE_EXCHANGE_REFUSAL";
 
 /// The test a control starts to publish a copy whose exchange the file system refuses,
 /// named the way the test binary's own filter names it.
@@ -1924,7 +1924,7 @@ fn a_permission_denial_on_the_exchange_is_named_on_standard_error_and_the_other_
 /// ```ts
 /// function runTheInstallerWhoseExchangeIsRefused(refusal: number): ChildProcessOutput {
 ///   return spawnSync(process.execPath, [testBinary, '--exact', INSTALLER_WHOSE_EXCHANGE_IS_REFUSED, '--ignored', '--test-threads=1'], {
-///     env: { ...process.env, MPM_SHADOW_TEST_FIXTURE_TOOL_DIRECTORY: toolDir, MPM_SHADOW_TEST_FIXTURE_VERSION: version, MPM_SHADOW_TEST_FIXTURE_EXCHANGE_REFUSAL: String(refusal) },
+///     env: { ...process.env, CHROMAPM_TEST_FIXTURE_TOOL_DIRECTORY: toolDir, CHROMAPM_TEST_FIXTURE_VERSION: version, CHROMAPM_TEST_FIXTURE_EXCHANGE_REFUSAL: String(refusal) },
 ///   });
 /// }
 /// ```
@@ -2330,5 +2330,35 @@ fn a_name_of_an_earlier_build_does_not_hold_the_copy_back() {
     assert!(
         earlier.is_dir(),
         "the name an earlier build wrote is left where it is: {recovered:?}"
+    );
+}
+
+/// A previous marker must remain usable without allowing a broken replacement to hide behind it.
+#[test]
+fn a_regular_earlier_marker_is_accepted_only_when_the_current_one_is_absent() {
+    let root = crate::test_scratch::scratch();
+    let previous = root.path().join(".mpm-shadow-installed");
+    let current = root.path().join(COMPLETE_MARKER);
+    assert_eq!(COMPLETE_MARKER, ".chromapm-installed");
+    fs::write(
+        &previous,
+        "demo 1.0.0
+",
+    )
+    .expect("old marker");
+    assert!(has_complete_marker(root.path()));
+    std::os::unix::fs::symlink(&previous, &current).expect("link in place of the marker");
+    assert!(!has_complete_marker(root.path()));
+}
+
+/// A cleanup still running the previous version reads the same evidence as chromapm.
+#[test]
+fn earlier_cleanup_sees_a_newly_finished_install() {
+    let root = crate::test_scratch::scratch();
+    write_complete_marker(root.path(), ID, "0.2.1", A_TEST_SHA256).expect("finish");
+    let legacy = root.path().join(".mpm-shadow-installed");
+    assert_eq!(
+        fs::read_to_string(legacy).expect("shared completion"),
+        fs::read_to_string(root.path().join(COMPLETE_MARKER)).expect("current completion")
     );
 }

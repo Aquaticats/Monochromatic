@@ -413,7 +413,7 @@ fn a_cause_left_out_is_reported_at_once_with_no_pause() {
 /// and says nothing at all when it was not refused.
 #[test]
 fn a_start_that_a_later_try_worked_says_so_for_each_cause_and_nothing_without_a_refusal() {
-    let program: &Path = Path::new("/repo/.cache/mpm-shadow-bin/mpm");
+    let program: &Path = Path::new("/repo/.cache/toolchain-bin/fixture-tool");
     let refusals: u32 = 3;
     // What:
     // the measured wait this control says the start took,
@@ -547,7 +547,7 @@ fn the_line_states_the_wait_that_happened_and_not_the_pauses_it_asked_for() {
     // const line = retryLine(program, RefusalCause.FileBusy, report.fileBusy);
     // expect(line).toContain(`${report.fileBusy.waited} ms after the first refusal, of which ${report.fileBusy.paused} ms were the pauses it asked for`);
     // ```
-    let program: &Path = Path::new("/repo/.cache/mpm-shadow-bin/mpm");
+    let program: &Path = Path::new("/repo/.cache/toolchain-bin/fixture-tool");
     let line: String = retry_line(program, RefusalCause::FileBusy, &report.file_busy)
         .expect("a line for the refusal");
     let expected: String = format!(

@@ -301,14 +301,14 @@ pub fn compare(
     match &parsed.recorded_digest {
         None => {
             result.digest_problem = Some(
-                "toolchain.lock.json has no digest, so it was not written by chromapm".to_string(),
+                "chromapm.lock.json has no digest, so it was not written by chromapm".to_string(),
             );
         }
         Some(recorded) => {
             let expected: String = lock_digest(lock);
             if *recorded != expected {
                 result.digest_problem = Some(format!(
-                    "toolchain.lock.json does not match its digest (recorded {recorded}, contents hash to {expected}); \
+                    "chromapm.lock.json does not match its digest (recorded {recorded}, contents hash to {expected}); \
                      it was edited by hand or by another tool"
                 ));
             }
@@ -430,7 +430,7 @@ pub fn refusal(
 ) -> ToolchainError {
     let remedy: String = if disagreement.digest_problem.is_some() {
         format!(
-            "restore toolchain.lock.json from version control, or delete it and run `{}`",
+            "restore chromapm.lock.json from version control, or delete it and run `{}`",
             the_command(scope, "update", "")
         )
     } else if disagreement.needs_update() {

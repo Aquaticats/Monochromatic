@@ -48,7 +48,7 @@ fn a_path_with_a_space_is_read_back_as_the_path_it_names() {
         &file,
         "# the lock files a run of chromapm has read or written, one to a line; delete a line when no lock will be at \
          that path again\n\
-         lock /home/a folder/toolchain.lock.json\n\
+         lock /home/a folder/chromapm.lock.json\n\
          something else\n",
     )
     .expect("write the record");
@@ -58,7 +58,7 @@ fn a_path_with_a_space_is_read_back_as_the_path_it_names() {
     };
     assert_eq!(locks.len(), 1, "{locks:?}");
     assert!(
-        locks.contains(&PathBuf::from("/home/a folder/toolchain.lock.json")),
+        locks.contains(&PathBuf::from("/home/a folder/chromapm.lock.json")),
         "the path is everything after the prefix: {locks:?}"
     );
 }
@@ -74,12 +74,12 @@ fn a_record_an_earlier_release_wrote_is_read_as_this_one() {
         &file,
         "# the lock files a run of mpm-shadow has read, one to a line; delete a line when no lock will be at that path \
          again\n\
-         lock /home/read/toolchain.lock.json\n",
+         lock /home/read/chromapm.lock.json\n",
     )
     .expect("write the record");
     let held: TheLocksThisToolHasRead = read_apart(Some(&file));
     assert!(
-        matches!(held, TheLocksThisToolHasRead::Names(ref locks) if locks.contains(&PathBuf::from("/home/read/toolchain.lock.json"))),
+        matches!(held, TheLocksThisToolHasRead::Names(ref locks) if locks.contains(&PathBuf::from("/home/read/chromapm.lock.json"))),
         "an earlier release's record is this tool's record: {held:?}"
     );
 }
@@ -93,7 +93,7 @@ fn a_text_with_another_header_is_not_this_record() {
     let file: PathBuf = the_file_in(directory.path());
     fs::write(
         &file,
-        "a text of another program\nlock /home/x/toolchain.lock.json\n",
+        "a text of another program\nlock /home/x/chromapm.lock.json\n",
     )
     .expect("write the text");
     assert!(
@@ -167,7 +167,7 @@ fn every_sentence_about_the_record_names_the_locks_a_run_read_or_wrote() {
         why.contains(named),
         "the reader's answer names what the record holds: {why}"
     );
-    let lock: PathBuf = PathBuf::from("/a/folder/toolchain.lock.json");
+    let lock: PathBuf = PathBuf::from("/a/folder/chromapm.lock.json");
     let unreadable: String = record(&folder, &lock, "chromapm store prune")
         .expect("a record this run cannot read is a sentence");
     assert!(
@@ -245,4 +245,23 @@ fn a_shared_record_is_still_readable_by_an_older_checkout() {
     assert_eq!(text.lines().next(), Some(super::SHARED_HEADER));
     assert!(text.contains("lock /old/toolchain.lock.json"));
     assert!(text.contains("lock /new/chromapm.lock.json"));
+}
+
+/// A later start by an old checkout cannot cause an earlier native history to vanish.
+#[test]
+fn protections_from_both_generations_survive_a_change_of_writer() {
+    let root = scratch();
+    let new = root.path().join("chromapm");
+    let old = root.path().join("mpm-shadow");
+    let first = Path::new("/one/chromapm.lock.json");
+    let second = Path::new("/two/toolchain.lock.json");
+    assert!(record(&new, first, "chromapm install").is_none());
+    assert!(record(&old, second, "earlier install").is_none());
+    for account in [&new, &old] {
+        let history = super::super::earlier_installations::account_history(account);
+        let TheLocksThisToolHasRead::Names(held) = history else {
+            panic!("unreadable record")
+        };
+        assert!(held.contains(first) && held.contains(second));
+    }
 }

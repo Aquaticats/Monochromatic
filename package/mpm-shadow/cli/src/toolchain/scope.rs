@@ -40,10 +40,10 @@ use super::error::ToolchainError;
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// The file name of the plan in both scopes.
-pub const PLAN_FILE_NAME: &str = "toolchain.plan.jsonc";
+pub const PLAN_FILE_NAME: &str = "chromapm.plan.jsonc";
 
 /// The file name of the lock in both scopes.
-pub const LOCK_FILE_NAME: &str = "toolchain.lock.json";
+pub const LOCK_FILE_NAME: &str = "chromapm.lock.json";
 
 /// The generated mise fragment that carries the repository scope's tool environment,
 /// relative to the worktree.
@@ -308,7 +308,7 @@ impl EnvMap {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ScopeKind {
     /// This repository's worktree:
-    /// `toolchain.plan.jsonc` and `toolchain.lock.json` at the root.
+    /// `chromapm.plan.jsonc` and `chromapm.lock.json` at the root.
     Repo,
     /// The machine:
     /// the same two files in `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain`.
@@ -554,6 +554,7 @@ pub fn repo_scope(
         state_dir,
         plan_file: root.join(PLAN_FILE_NAME),
         lock_file: root.join(LOCK_FILE_NAME),
+        // The lock inode is shared with older installs that update the same links.
         guard_file: root.join(".cache").join("toolchain.guard"),
         exposure_dir: root.join(".cache").join("toolchain-bin"),
         exposure_dir_relative: EXPOSURE_DIR_RELATIVE.to_string(),
@@ -602,6 +603,7 @@ pub fn global_scope(env: &EnvMap) -> Result<Scope, ToolchainError> {
         state_dir,
         plan_file: config_dir.join(PLAN_FILE_NAME),
         lock_file: config_dir.join(LOCK_FILE_NAME),
+        // The lock inode is shared with older installs that update the same links.
         guard_file: config_dir.join(".toolchain.guard"),
         exposure_dir: toolchain_root.join("exposure"),
         exposure_dir_relative: "exposure".to_string(),
@@ -651,7 +653,7 @@ pub fn user_unit_directory(
 /// and the machine-global one,
 /// `<data home>/monochromatic-dev/toolchain-global`.
 /// Why:
-/// The registry prune runs as the `mpm` shim,
+/// The registry prune runs as `chromapm cache delete`,
 /// which knows no scope and no worktree,
 /// yet must read the version-keyed install records of every root `install` writes to.
 /// Both roots come from the environment alone,
@@ -674,7 +676,7 @@ pub fn toolchain_roots(env: &EnvMap) -> Vec<PathBuf> {
 /// Finds the worktree root:
 /// `MONOCHROMATIC_WORKTREE_ROOT` when set,
 /// otherwise the nearest directory at or
-///           above `start` that holds `toolchain.plan.jsonc`.
+///           above `start` that holds `chromapm.plan.jsonc`.
 /// Why:
 /// The IDE launcher and a person at a shell both start somewhere inside the worktree.
 ///

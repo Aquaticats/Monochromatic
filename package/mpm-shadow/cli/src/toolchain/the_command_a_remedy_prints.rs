@@ -7,7 +7,7 @@
 //! `chromapm install --global --lockfile-only --offline` with no global lock printed
 //! `run \`chromapm update\` to resolve the plan's tools and write it`,
 //! and that command, run as printed in a shell outside any checkout, exited 2 with
-//! `no toolchain.plan.jsonc in <dir> or any parent directory;
+//! `no chromapm.plan.jsonc in <dir> or any parent directory;
 //! run chromapm inside the repository,
 //! set MONOCHROMATIC_WORKTREE_ROOT,
 //! or use --global`

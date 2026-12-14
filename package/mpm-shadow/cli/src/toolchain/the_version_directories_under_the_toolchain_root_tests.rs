@@ -262,14 +262,14 @@ fn a_lock_naming(rows: &[(&str, &str, &str, &[&str])]) -> String {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function writeTheScopesLock(rig: Rig, lockText: string): void {
-///   writeFileSync(join(rig.scope.root, 'toolchain.lock.json'), lockText);
+///   writeFileSync(join(rig.scope.root, 'chromapm.lock.json'), lockText);
 /// }
 /// ```
 fn write_the_scopes_lock(
     rig: &Rig,
     lock_text: &str,
 ) {
-    fs::write(rig.scope.root.join("toolchain.lock.json"), lock_text)
+    fs::write(rig.scope.root.join("chromapm.lock.json"), lock_text)
         .expect("write the scope's lock");
 }
 
@@ -755,7 +755,7 @@ fn a_version_another_worktree_lock_names_stays_on_every_route() {
     let other_tree: PathBuf = rig._directory.path().join("other-tree");
     fs::create_dir_all(&other_tree).expect("make the other worktree");
     fs::write(
-        other_tree.join("toolchain.lock.json"),
+        other_tree.join("chromapm.lock.json"),
         a_lock_naming(&[
             ("uv", "archive", "0.13.10", &["uv"]),
             ("goserve", "go-install", "1.0.0", &["goserve"]),
@@ -808,7 +808,7 @@ fn a_version_a_lock_given_on_the_command_line_names_stays_on_every_route() {
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
     let clone: PathBuf = rig._directory.path().join("clone");
     fs::create_dir_all(&clone).expect("make the clone's directory");
-    let clone_lock: PathBuf = clone.join("toolchain.lock.json");
+    let clone_lock: PathBuf = clone.join("chromapm.lock.json");
     fs::write(
         &clone_lock,
         a_lock_naming(&[
@@ -1001,7 +1001,7 @@ fn a_directory_name_two_different_tool_ids_share_is_not_judged() {
     let other_tree: PathBuf = rig._directory.path().join("other-tree");
     fs::create_dir_all(&other_tree).expect("make the other worktree");
     fs::write(
-        other_tree.join("toolchain.lock.json"),
+        other_tree.join("chromapm.lock.json"),
         a_lock_naming(&[("npm:scope-tool", "archive", "2.0.0", &["tool"])]),
     )
     .expect("write the other worktree's lock");
@@ -1253,7 +1253,7 @@ fn a_copy_a_lock_gains_a_row_for_while_the_prune_runs_stays() {
     // ```ts
     // const armed = theLockAControlRewritesWhileThePruneRuns(() => { if (written) return; written = true; writeTheScopesLock(rig, row); });
     // ```
-    let the_lock_the_control_rewrites: PathBuf = rig.scope.root.join("toolchain.lock.json");
+    let the_lock_the_control_rewrites: PathBuf = rig.scope.root.join("chromapm.lock.json");
     let _armed = the_lock_a_control_rewrites_while_the_prune_runs(Box::new(move || {
         if written.replace(true) {
             return;
@@ -1275,10 +1275,10 @@ fn a_copy_a_lock_gains_a_row_for_while_the_prune_runs_stays() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const line = theLineAboutAVersionALockNamesNow(judged, join(rig.scope.root, 'toolchain.lock.json'));
+    // const line = theLineAboutAVersionALockNamesNow(judged, join(rig.scope.root, 'chromapm.lock.json'));
     // expect(line).toContain(lock);
     // ```
-    let lock: PathBuf = rig.scope.root.join("toolchain.lock.json");
+    let lock: PathBuf = rig.scope.root.join("chromapm.lock.json");
     let line: String = the_line_about_a_version_a_lock_names_now(&judged, &lock);
     assert!(
         line.contains(&lock.display().to_string()) && line.contains(&judged.display().to_string()),
@@ -1478,7 +1478,7 @@ fn a_row_whose_route_is_not_text_keeps_its_directory() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // writeFileSync(join(rig.scope.root, 'toolchain.lock.json'), JSON.stringify({ tools: { 'newroute-tool': { request: 'newroute-tool@latest', version: '1.0.0', route: { kind: 'a-route-of-a-later-release' }, bins: ['newroute-tool'] } } }));
+    // writeFileSync(join(rig.scope.root, 'chromapm.lock.json'), JSON.stringify({ tools: { 'newroute-tool': { request: 'newroute-tool@latest', version: '1.0.0', route: { kind: 'a-route-of-a-later-release' }, bins: ['newroute-tool'] } } }));
     // ```
     write_the_scopes_lock(
         &rig,

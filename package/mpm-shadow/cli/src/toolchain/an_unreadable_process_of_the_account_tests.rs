@@ -143,9 +143,9 @@ use std::time::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const A_STAND_IN_THAT_HIDES_ITS_RECORD = 'MPM_SHADOW_TEST_STAND_IN_THAT_HIDES_ITS_RECORD';
+/// const A_STAND_IN_THAT_HIDES_ITS_RECORD = 'CHROMAPM_TEST_STAND_IN_THAT_HIDES_ITS_RECORD';
 /// ```
-const A_STAND_IN_THAT_HIDES_ITS_RECORD: &str = "MPM_SHADOW_TEST_STAND_IN_THAT_HIDES_ITS_RECORD";
+const A_STAND_IN_THAT_HIDES_ITS_RECORD: &str = "CHROMAPM_TEST_STAND_IN_THAT_HIDES_ITS_RECORD";
 
 /// The name of the stand-in's own case in this binary,
 /// which is the one case a started stand-in runs.

@@ -105,7 +105,7 @@ fn a_crafted_tool_id_is_refused_and_the_message_names_it() {
             "the message names the id {id:?}: {message}"
         );
         assert!(
-            message.contains("toolchain.plan.jsonc"),
+            message.contains("chromapm.plan.jsonc"),
             "and says what to do: {message}"
         );
     }
@@ -186,7 +186,7 @@ fn the_plan_refuses_a_crafted_tool_id_bin_name_alias_or_package_name() {
     let accepted = parse_plan(
         ScopeKind::Repo,
         &plan_with("tools-ok", ", \"bins\": [\"ok\"]"),
-        "toolchain.plan.jsonc",
+        "chromapm.plan.jsonc",
     )
     .expect("a plain plan parses");
     assert_eq!(accepted.tools[0].id, "tools-ok");
@@ -201,8 +201,7 @@ fn the_plan_refuses_a_crafted_tool_id_bin_name_alias_or_package_name() {
         ("..", "{\"schemaVersion\": 1, \"tools\": {\"cargo:x\": {\"request\": \"cargo:x@latest\", \"route\": \"cargo-binstall\", \"packageId\": \"..\"}}}".to_string()),
     ];
     for (named, source) in cases {
-        let error =
-            parse_plan(ScopeKind::Repo, &source, "toolchain.plan.jsonc").expect_err(&source);
+        let error = parse_plan(ScopeKind::Repo, &source, "chromapm.plan.jsonc").expect_err(&source);
         assert_eq!(error.kind, ErrorKind::Config, "{source}");
         assert!(
             error.text().contains(&format!("{named:?}")),
@@ -211,7 +210,7 @@ fn the_plan_refuses_a_crafted_tool_id_bin_name_alias_or_package_name() {
     }
     let by_request = "{\"schemaVersion\": 1, \"tools\": {\"cargo:x\": {\"request\": \"cargo:..@latest\", \"route\": \"cargo-binstall\"}}}";
     assert!(
-        parse_plan(ScopeKind::Repo, by_request, "toolchain.plan.jsonc").is_err(),
+        parse_plan(ScopeKind::Repo, by_request, "chromapm.plan.jsonc").is_err(),
         "the crate name in the request becomes a directory too"
     );
 }
@@ -219,14 +218,14 @@ fn the_plan_refuses_a_crafted_tool_id_bin_name_alias_or_package_name() {
 #[test]
 fn the_lock_refuses_a_version_or_id_that_leaves_the_tool_directory() {
     let rendered = render_lock(&super::fixtures::sample_lock());
-    assert!(parse_lock(ScopeKind::Repo, &rendered, "toolchain.lock.json").is_ok());
+    assert!(parse_lock(ScopeKind::Repo, &rendered, "chromapm.lock.json").is_ok());
     for crafted in ["../x", "..", "a/b", "a\\b", ".hidden", "current"] {
         let source = rendered.replacen(
             "\"version\": \"1.2.3\"",
             &format!("\"version\": {crafted:?}"),
             1,
         );
-        let error = parse_lock(ScopeKind::Repo, &source, "toolchain.lock.json").expect_err(crafted);
+        let error = parse_lock(ScopeKind::Repo, &source, "chromapm.lock.json").expect_err(crafted);
         assert!(error.text().contains(&format!("{crafted:?}")), "{error}");
         assert!(
             error.text().contains(".version"),
@@ -235,7 +234,7 @@ fn the_lock_refuses_a_version_or_id_that_leaves_the_tool_directory() {
     }
     let renamed = rendered.replacen("\"node\": {", "\"..\": {", 1);
     assert!(
-        parse_lock(ScopeKind::Repo, &renamed, "toolchain.lock.json").is_err(),
+        parse_lock(ScopeKind::Repo, &renamed, "chromapm.lock.json").is_err(),
         "the lock's tool id is checked too"
     );
 }
@@ -266,11 +265,11 @@ fn the_cleanup_refuses_a_lock_that_names_a_release_archive_under_a_crafted_name(
     ] {
         let error = named_archives(
             &archive_lock(id, version, first_bin),
-            "/work/toolchain.lock.json",
+            "/work/chromapm.lock.json",
         )
         .expect_err(id);
         assert!(
-            error.text().contains("/work/toolchain.lock.json"),
+            error.text().contains("/work/chromapm.lock.json"),
             "the message names the lock: {error}"
         );
         assert!(error.text().contains("nothing was deleted"), "{error}");
@@ -312,7 +311,7 @@ fn a_crafted_lock_cannot_make_the_cleanup_delete_the_toolchain_root() {
             .join("marker"),
     );
     fs::write(
-        rig.scope.root.join("toolchain.lock.json"),
+        rig.scope.root.join("chromapm.lock.json"),
         archive_lock("..", "1.0.0", "marker"),
     )
     .expect("write the lock");

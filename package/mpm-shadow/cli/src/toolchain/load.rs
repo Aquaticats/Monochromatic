@@ -96,6 +96,11 @@ pub struct Loaded {
 pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
     let plan_bytes: Option<Vec<u8>> = read_optional(&scope.plan_file)?;
     let Some(plan_content) = &plan_bytes else {
+        if scope.root.join("toolchain.plan.jsonc").is_file() {
+            return Err(ToolchainError::config(String::from(
+                "this folder has the earlier toolchain.plan.jsonc and may have toolchain.lock.json. Migrate them to chromapm.plan.jsonc and chromapm.lock.json together before installing. See the upgrade instructions in the chromapm README",
+            )));
+        }
         return Err(ToolchainError::config(format!(
             "the toolchain plan {} does not exist",
             shown_in_a_sentence(&scope.plan_file)
@@ -175,7 +180,7 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
 /// The sentence is built once here so every one of them says it the same way,
 /// and a machine-wide run's sentence carries `-g`:
 /// `chromapm update` run outside a checkout exits 2 with
-/// `no toolchain.plan.jsonc in <dir> or any parent directory`,
+/// `no chromapm.plan.jsonc in <dir> or any parent directory`,
 /// as issue 6402 measured on 2026-11-11.
 ///
 /// In TS you'd write (pseudocode):

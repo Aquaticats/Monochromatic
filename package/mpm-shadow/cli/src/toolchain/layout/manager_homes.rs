@@ -53,7 +53,7 @@ pub fn cargo_bin_dir(
 /// What:
 /// The directory `uv tool dir --bin` names for a tool's console scripts.
 /// Why:
-/// The mpm-uvx route searches it for a tool's programs,
+/// The uv route searches it for a tool's programs,
 /// and the manager-installs record asks it which programs a uv tool put there.
 /// Match `uv_dirs::user_executable_directory`.
 /// Only XDG paths have to be absolute.
@@ -88,7 +88,7 @@ pub fn uv_tool_bin_dir(
 /// default `~/.local/share/pnpm`:
 /// the directory pnpm keeps its global store and its executable shims in.
 /// Why:
-/// The mpm-pnpm route searches it for a tool's programs,
+/// The pnpm route searches it for a tool's programs,
 /// and the manager-installs record names it as the folder a program no record names sits in.
 ///
 /// In TS you'd write (pseudocode):

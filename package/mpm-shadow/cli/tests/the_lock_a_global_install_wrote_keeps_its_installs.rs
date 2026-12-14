@@ -76,7 +76,7 @@ const A_TABLE_THAT_NAMES_NO_PROCESS: &str = "a-table-that-names-no-process";
 /// Why:
 /// The rule's answer is about a lock that may name any install,
 /// so one row of a route that installs one copy per version is the whole of what the state needs;
-/// `mpm-pnpm` writes no version directory,
+/// `pnpm` writes no version directory,
 /// and `go-install` writes `<toolchain root>/<tool>/<version>/bin/<program>` with nothing else,
 /// which is the shape this fixture plants.
 const THE_ROW_THE_MACHINE_WIDE_LOCK_NAMES: &str = "npm:kept";
@@ -132,7 +132,7 @@ const THE_ROW_THE_CHECKOUT_NAMES: &str = "npm:mine";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const aPlanNaming = (id: string, version: string): string => JSON.stringify({ schemaVersion: 1, tools: { [id]: { request: `${id}@${version}`, route: 'mpm-pnpm', manager: 'pnpm', packageId: id.split(':')[1], bins: [THE_PROGRAM] } } }, null, 2) + '\n';
+/// const aPlanNaming = (id: string, version: string): string => JSON.stringify({ schemaVersion: 1, tools: { [id]: { request: `${id}@${version}`, route: 'pnpm', manager: 'pnpm', packageId: id.split(':')[1], bins: [THE_PROGRAM] } } }, null, 2) + '\n';
 /// ```
 fn a_plan_naming(
     id: &str,
@@ -140,7 +140,7 @@ fn a_plan_naming(
 ) -> String {
     return format!(
         "{{\n  \"schemaVersion\": 1,\n  \"tools\": {{\n    \"{id}\": {{ \"request\": \"{id}@{version}\", \"route\": \
-         \"mpm-pnpm\", \"manager\": \"pnpm\", \"packageId\": \"{package}\", \"bins\": [\"{THE_PROGRAM}\"] }}\n  }}\n}}\n",
+         \"pnpm\", \"manager\": \"pnpm\", \"packageId\": \"{package}\", \"bins\": [\"{THE_PROGRAM}\"] }}\n  }}\n}}\n",
         package = id.split(':').next_back().unwrap_or(id)
     );
 }
@@ -154,15 +154,15 @@ fn a_plan_naming(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const aLockNaming = (id: string, version: string): string => renderLock(parseLock('repo', JSON.stringify({ schemaVersion: 1, generatedFrom: 'toolchain.plan.jsonc', tools: { [id]: { request: `${id}@${version}`, version, route: 'mpm-pnpm', manager: 'pnpm', packageId: id.split(':')[1], bins: [THE_PROGRAM], env: {}, options: {}, artifacts: {} } } }), 'the fixture lock').lock);
+/// const aLockNaming = (id: string, version: string): string => renderLock(parseLock('repo', JSON.stringify({ schemaVersion: 1, generatedFrom: 'chromapm.plan.jsonc', tools: { [id]: { request: `${id}@${version}`, version, route: 'pnpm', manager: 'pnpm', packageId: id.split(':')[1], bins: [THE_PROGRAM], env: {}, options: {}, artifacts: {} } } }), 'the fixture lock').lock);
 /// ```
 fn a_lock_naming(
     id: &str,
     version: &str,
 ) -> String {
     let unsigned: String = format!(
-        "{{\n  \"schemaVersion\": 1,\n  \"generatedFrom\": \"toolchain.plan.jsonc\",\n  \"tools\": {{\n    \"{id}\": \
-         {{ \"request\": \"{id}@{version}\", \"version\": \"{version}\", \"route\": \"mpm-pnpm\", \"manager\": \
+        "{{\n  \"schemaVersion\": 1,\n  \"generatedFrom\": \"chromapm.plan.jsonc\",\n  \"tools\": {{\n    \"{id}\": \
+         {{ \"request\": \"{id}@{version}\", \"version\": \"{version}\", \"route\": \"pnpm\", \"manager\": \
          \"pnpm\", \"packageId\": \"{package}\", \"bins\": [\"{THE_PROGRAM}\"], \"env\": {{}}, \"options\": {{}}, \
          \"artifacts\": {{}} }}\n  }}\n}}\n",
         package = id.split(':').next_back().unwrap_or(id)

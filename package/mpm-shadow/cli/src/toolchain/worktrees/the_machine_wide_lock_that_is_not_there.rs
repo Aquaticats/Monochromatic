@@ -64,7 +64,6 @@ use super::UnreadableLock;
 /// which is the only witness a path this tool chose leaves.
 use super::the_locks_this_tool_has_read::{
     TheLocksThisToolHasRead,
-    read_apart,
     the_file_in,
 };
 /// Imports what is mounted now,
@@ -567,7 +566,7 @@ pub(in crate::toolchain::worktrees) fn the_word_for_the_scope(
     return the_word_for_a_machine_wide_lock_that_is_not_there(
         lock,
         &read(),
-        &read_apart(Some(&record)),
+        &super::earlier_installations::account_history(&scope.state_dir),
         Some(&record),
         command,
     );

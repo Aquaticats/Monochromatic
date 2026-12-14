@@ -23,6 +23,8 @@
 //! export function knownLocks(scope: Scope, runner: Runner, extra: string[]): KnownLocks  // throws
 //! ```
 
+/// A checkout may still use the previous lock or carry both names during an upgrade.
+use super::scope::LOCK_FILE_NAME;
 /// Imports `fs` from `std`,
 /// which asks a path's own metadata without following a symbolic link.
 use std::fs;
@@ -32,6 +34,13 @@ use std::path::{
     PathBuf,
 };
 
+/// Compatibility for stores an earlier release may still clean.
+mod earlier_installations;
+/// The other lock filename can still protect tools used by earlier worktrees.
+use earlier_installations::{
+    EARLIER_LOCK,
+    previous_lock,
+};
 /// The record of the locks a run of this tool has read or written,
 /// which is the only witness for a lock whose folder it cannot reach.
 mod the_locks_this_tool_has_read;
@@ -229,33 +238,22 @@ pub fn worktree_lock_files(
     let mut files: Vec<PathBuf> = Vec::new();
     let mut unreadable: Vec<UnreadableLock> = Vec::new();
     for worktree in listed {
-        let lock: PathBuf = worktree.directory.join("toolchain.lock.json");
-        // What: a lock that is there is handed to the reader, whatever state git reports the entry in.
-        // Why: the states below are about a lock the run cannot read; a file that is there can be read and says what
-        //  it asks for, and a run that refused it under the words "cannot be read" sent a person to repair a lock
-        //  nothing was wrong with (the second-pass read of `0.2.7-alpha.27`, L6). `symlink_metadata` is what "there"
-        //  means here: a lock that is a dangling link or a directory is a state for the reader to name, never an
-        //  absence.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (lock.symlinkMetadata().isOk()) { files.push(lock); continue; }
-        // ```
-        if lock.symlink_metadata().is_ok() {
+        let lock: PathBuf = worktree.directory.join(LOCK_FILE_NAME);
+        // If the directory itself is unreadable, keep the locked-slot diagnosis below.
+        // A readable directory can hold either or both lockfiles during the rename.
+        let previous = lock.with_file_name(EARLIER_LOCK);
+        let current_here = lock.symlink_metadata().is_ok();
+        let previous_here = previous.symlink_metadata().is_ok();
+        if previous_here {
+            files.push(previous);
+        }
+        if current_here {
             files.push(lock);
             continue;
         }
-        // What: the entry of a worktree git marks prunable while its directory is still there.
-        // Why: git calls an entry prunable when the `.git` file the entry points at is gone, and that is exactly what
-        //  an unmounted disk (a ZFS clone whose disk is not mounted, on this machine) and a directory a person
-        //  emptied leave behind; reading the missing lock there as a lock that declares nothing removed the installs
-        //  only that worktree's lock names (the second-pass read of `0.2.7-alpha.26`, M3). The two states cannot be
-        //  told apart from here, so both keep what the lock may name and the line says which two they are.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (worktree.directory.isDir() && worktree.prunable) { ...unreadable...; continue; }
-        // ```
+        if previous_here {
+            continue;
+        }
         if worktree.directory.is_dir() && worktree.prunable {
             // What: the state, which says what git's own mark means and what the directory may hold.
             // Why: git calls an entry prunable when the `.git` file the registration points at is gone, and that says
@@ -341,7 +339,7 @@ pub fn worktree_lock_files(
         // What: the locked registration whose directory is there and whose lock file is not.
         // Why: a managed clone that is not mounted is one of the states here: the wrapper registers it locked from
         //  its first moment (`package/git-policy/cli/SPEC.md`, "the design registers a slot locked from its first
-        //  moment") and the clone's own `toolchain.lock.json` lives inside the clone, so the slot shows only the
+        //  moment") and the clone's own `chromapm.lock.json` lives inside the clone, so the slot shows only the
         //  `.git` file git wrote (`SPEC.md`, "while the clone is unmounted"). git marks no locked entry prunable (a
         //  probe of git 2.56.1 printed `locked managed clone` and no `prunable` for every one of those states), so
         //  the prunable branch above never saw it, and the missing lock was read as one that names nothing (the
@@ -389,7 +387,7 @@ pub fn worktree_lock_files(
             //   : empty
             //     ? [`the directory is there and holds nothing, which is what an unmounted disk and a worktree a person emptied both leave`,
             //        `mount that disk if the worktree is on one, or run \`git worktree unlock ${dir}\` and then \`git worktree prune\` if it is gone (prune drops the registration and leaves the directory)`]
-            //     : [`its files are there and its commit holds no \`toolchain.lock.json\`, which is what a worktree a person locked on an older commit looks like`,
+            //     : [`its files are there and its commit holds no \`chromapm.lock.json\`, which is what a worktree a person locked on an older commit looks like`,
             //        `mount that disk if the worktree is on one, or run \`git worktree unlock ${dir}\`, which ends this keep: a checkout with no lock file names nothing, and that worktree's next install puts back what it wants`];
             // ```
             // What: the slot's folder as one word a shell reads back, which every command of these remedies names.
@@ -433,7 +431,7 @@ pub fn worktree_lock_files(
                 )
             } else {
                 (
-                    "its files are there and its commit holds no `toolchain.lock.json`, which is what a worktree a \
+                    "its files are there and its commit holds no `chromapm.lock.json`, which is what a worktree a \
                      person locked on an older commit looks like"
                         .to_string(),
                     format!(
@@ -444,7 +442,7 @@ pub fn worktree_lock_files(
                 )
             };
             let state: String = format!(
-                "is behind the worktree {}, which git lists as locked and whose toolchain.lock.json is not there \
+                "is behind the worktree {}, which git lists as locked and whose chromapm.lock.json is not there \
                  ({}), so it cannot be read",
                 worktree.directory.display(),
                 what_the_slot_shows
@@ -528,7 +526,7 @@ pub struct KnownLocks {
 /// What:
 /// Every lock the toolchain root's cleanup and the retirement of a manager install judge an install by:
 /// this scope's own lock,
-/// the `toolchain.lock.json` of every worktree `git worktree list --porcelain` reports,
+/// the `chromapm.lock.json` of every worktree `git worktree list --porcelain` reports,
 /// each file given with `--lockfile`,
 /// and the ones the run could not name.
 /// Why:
@@ -549,6 +547,7 @@ pub fn known_locks(
     command: &str,
 ) -> Result<KnownLocks, ToolchainError> {
     let mut discovered: Vec<PathBuf> = vec![scope.lock_file.clone()];
+    discovered.extend(previous_lock(&scope.lock_file));
     let mut unreadable: Vec<UnreadableLock> = Vec::new();
     if scope.kind == ScopeKind::Repo {
         match worktree_lock_files(runner, &scope.root) {
@@ -607,6 +606,7 @@ pub fn known_locks(
     // ```
     if let Some(other) = &scope.other_scope_lock {
         discovered.push(other.clone());
+        discovered.extend(previous_lock(other));
         // What: whether that path can be reached at all, without following a link.
         // Why: a path whose own metadata fails is the one state this rule decides, and a path the reader names (a link,
         //  a folder this account may not search) is left to the reader so one state does not earn two lines.
