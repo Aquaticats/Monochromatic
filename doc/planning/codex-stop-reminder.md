@@ -267,4 +267,19 @@ Keep the observer asynchronous and verify both entries independently.
 The installation adds one declaration and its matching trust entry.
 The existing switches and `/hooks` control remain available.
 No new package dependency is proposed.
-The final design check and confirmation are open.
+
+## Implementation authorized, 2026-12-14T05:55:53-05:00
+
+The owner directed implementation within the agreed scope.
+Codex normally asks asynchronously and can also ask synchronously.
+Prefer `request_user_input_async` in Codex feedback,
+with `request_user_input` when appropriate.
+The offline app-server test delivered the asynchronous question as an `agentMessage` with `questions`.
+Implementation and verification remain open.
+
+- [ ] Share the stop decision across both hosts
+- [ ] Recover retry history and reset progress on human input
+- [ ] Require pending tasks after a missing key or outage
+- [ ] Notify once per session about missing keys
+- [ ] Verify the built hook with both hosts
+- [ ] Install and check the user-level Codex hook
