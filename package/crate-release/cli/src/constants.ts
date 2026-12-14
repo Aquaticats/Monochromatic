@@ -337,9 +337,9 @@ export const dispatchEventName = 'workflow_dispatch';
 export const pushEventName = 'push';
 
 /**
- Long-form option of `git cat-file` that asks whether an object exists, so the call reads as a question.
+ Git's existence check reads the object without printing its contents.
  */
-export const gitCatFileExistsOption = '--error-unmatch';
+export const gitCatFileExistsOption = '-e';
 
 /**
  Crates whose whole publish chain stays idle when a push finds their version already on crates.io.
