@@ -140,8 +140,6 @@ use super::the_sentences::{
     the_install_is_not_this_tools_sentence,
     the_install_the_row_asks_for,
     the_lean_retires_it_sentence,
-    the_lock_declares_the_row_sentence,
-    the_lock_names_it_sentence,
     the_record_waits_for_install_sentence,
     the_replacement_needs_install_sentence,
     the_row_moved_sentence,
@@ -450,7 +448,7 @@ pub fn plan_the_retirement(
         return Ok(plan);
     }
     for one in judged {
-        if let Some(reason) = why_a_lock_keeps(&named, &one.entry, one.own) {
+        if let Some(reason) = named.why_kept(&one.entry, one.own) {
             plan.keep(&one.entry, one.slot);
             plan.left.push(reason);
             plan.kept_by_a_lock += 1;
@@ -488,27 +486,12 @@ pub fn plan_the_retirement(
     return Ok(plan);
 }
 
-/// A different checkout can still need the installation or its original row.
-/// Both the first plan and the last check must honor those same claims.
-fn why_a_lock_keeps(
-    named: &NamedInstalls,
-    entry: &Entry,
-    own: bool,
-) -> Option<String> {
-    if let Some(lock) = named.naming(entry) {
-        return Some(the_lock_names_it_sentence(entry, lock));
-    }
-    if !own && named.declares_the_row(&entry.id).is_some() {
-        return Some(the_lock_declares_the_row_sentence(entry));
-    }
-    return None;
-}
-
 /// What:
 /// Discover and read the locks again before a manager removes one installation.
 /// Why:
 /// A second checkout may have appeared or changed its mind while a manager listed packages
-/// or while an earlier uninstall ran. Recheck only an actual removal.
+/// or while an earlier uninstall ran.
+/// Recheck only an actual removal.
 /// The rustup host tuple stays cached for this invocation.
 ///
 /// In TS you'd write (pseudocode):
@@ -531,9 +514,5 @@ pub(super) fn reason_to_keep_before_removal(
     if !named.unreadable.is_empty() {
         return Ok(Some(the_unreadable_lock_sentence(entry, &named.unreadable)));
     }
-    return Ok(why_a_lock_keeps(
-        &named,
-        entry,
-        this_scope(&entry.scope, &ctx.scope.root),
-    ));
+    return Ok(named.why_kept(entry, this_scope(&entry.scope, &ctx.scope.root)));
 }
