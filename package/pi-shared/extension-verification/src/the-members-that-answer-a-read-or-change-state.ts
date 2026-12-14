@@ -49,6 +49,7 @@ export type StateMembers = Pick<
     | 'getThinkingLevel'
     | 'setThinkingLevel'
     | 'getMcpServers'
+    | 'getPendingNamespaces'
     | 'events'
   >;
 
@@ -202,6 +203,14 @@ export function answerOrChange(
         arguments: [],
       },);
       return stated.mcpServers
+        ?? [];
+    },
+    getPendingNamespaces: function getPendingNamespaces(): ReturnType<ExtensionAPI['getPendingNamespaces']> {
+      recording.record({
+        member: 'getPendingNamespaces',
+        arguments: [],
+      },);
+      return stated.pendingNamespaces
         ?? [];
     },
     events: createEventBus(),

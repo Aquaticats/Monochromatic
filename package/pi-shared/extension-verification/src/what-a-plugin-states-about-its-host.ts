@@ -63,6 +63,10 @@ export type FakeExtensionHostOptions = {
    extension registered; absent, none, as every fake of 2026-12-01 answered.
    */
   readonly mcpServers?: ReturnType<ExtensionAPI['getMcpServers']>;
+  /**
+   The pending namespace list returned by the host fixture, independent of the registrations it records.
+   */
+  readonly pendingNamespaces?: ReturnType<ExtensionAPI['getPendingNamespaces']>;
 };
 
 //endregion What a plugin states

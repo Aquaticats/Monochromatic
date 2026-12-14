@@ -44,6 +44,7 @@ const EXPECTED_MEMBERS: Readonly<Record<keyof ExtensionAPI, true>> = {
   getCommands: true,
   getFlag: true,
   getMcpServers: true,
+  getPendingNamespaces: true,
   getSessionName: true,
   getSettings: true,
   getThinkingLevel: true,
@@ -54,6 +55,7 @@ const EXPECTED_MEMBERS: Readonly<Record<keyof ExtensionAPI, true>> = {
   registerMarkdownTransformer: true,
   registerMcpServer: true,
   registerMessageRenderer: true,
+  registerPendingNamespace: true,
   registerProvider: true,
   registerShortcut: true,
   registerTool: true,
@@ -572,6 +574,33 @@ await describe({
       },
     },),
 
+    it({
+      name: 'records a pending namespace and exposes the list supplied by the host fixture',
+      fn: async function recordsPendingNamespace(): Promise<void> {
+        /**
+         The namespace and completion signal supplied to Pi.
+         */
+        const request = {
+          namespace: { name: 'documentation', },
+          ready: Promise.resolve(),
+        };
+        /**
+         The host controls its read answers independently of its registration history.
+         */
+        const host = createFakeExtensionHost({
+          ...HOST_OPTIONS,
+          pendingNamespaces: [request,],
+        },);
+        host.api.registerPendingNamespace(
+          request.namespace,
+          request.ready,
+        );
+        expect(host.registrations(),).toEqual(['pending-namespace:documentation',],);
+        expect(host.api.getPendingNamespaces(),).toEqual([request,],);
+        expect(host.calls('getPendingNamespaces',),).toHaveLength(1,);
+        expect(createFakeExtensionHost(HOST_OPTIONS,).api.getPendingNamespaces(),).toEqual([],);
+      },
+    },),
     it({
       name: 'records a provider registration under the name it was given',
       fn: async function recordsProviderName(): Promise<void> {
