@@ -87,7 +87,8 @@ Pi on DeepSeek read all four packages.
 These leads need reproduction before changing the code.
 
 - Check the duplicate program name in pnpm's refusal for a link to a shadow.
-  Keep the identity code in Cargo, pnpm and search identical.
+  Keep the identity code in Cargo,
+  pnpm and search identical.
   The standalone package manager no longer carries it.
 - Measure how many fresh startup folders the shared sweep opens.
   Preserve the checks immediately before clearing an old one.
