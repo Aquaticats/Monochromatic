@@ -1189,3 +1189,17 @@ fn a_link_to_matching_bytes_is_replaced_with_an_ordinary_download() {
         b"payload"
     );
 }
+
+/// The cache and the HTTP client enforce the same maximum size.
+/// A short bound exercises both edges without a large fixture.
+#[test]
+fn the_cache_rejects_an_archive_one_byte_over_its_download_limit() {
+    let rig = Rig::new();
+    let target = rig.scope.root.join("archive");
+    fs::write(&target, b"1234").expect("prime the cache");
+    assert_eq!(
+        super::hash::cached_digest(&target, 4),
+        Some(sha256_hex(b"1234"))
+    );
+    assert_eq!(super::hash::cached_digest(&target, 3), None);
+}

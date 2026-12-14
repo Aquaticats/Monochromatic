@@ -116,6 +116,7 @@ pub(super) fn cached_digest(
     // Open without following a late symlink or waiting for a pipe writer.
     #[cfg(unix)]
     let file = {
+        /// A nonblocking open of the original file without following a link.
         use rustix::fs::{
             Mode,
             OFlags,
@@ -139,7 +140,7 @@ pub(super) fn cached_digest(
     return Some(digest);
 }
 
-/// Share one fixed-size buffer between the archive verifier and the cache reader.
+/// Both the archive verifier and the cache reader hash the input a fixed-size chunk at a time.
 /// The caller chooses the maximum length when it opens a cached file.
 fn hash_stream(
     mut file: impl Read,
