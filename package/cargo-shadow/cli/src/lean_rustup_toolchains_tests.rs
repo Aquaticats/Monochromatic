@@ -2235,7 +2235,7 @@ fn a_record_under_a_name_nothing_writes_keeps_no_nightly() {
         !pins
             .files_not_read
             .iter()
-            .any(|line| line.contains(&leftover.display().to_string())),
+            .any(|line| return line.contains(&leftover.display().to_string())),
         "a name nothing writes is not read at all, so no line names it: {:?}",
         pins.files_not_read
     );
@@ -2282,11 +2282,8 @@ fn a_lock_under_a_name_nothing_writes_keeps_no_nightly() {
     let root = scratch();
     let checkout: PathBuf = root.path().join("checkout");
     fs::create_dir_all(&checkout).expect("checkout");
-    fs::write(
-        checkout.join(A_NAME_NOTHING_WRITES),
-        lock_text_naming(LOCKED_BY_THE_LOCK),
-    )
-    .expect("the leftover lock");
+    let leftover = checkout.join(A_NAME_NOTHING_WRITES);
+    fs::write(&leftover, lock_text_naming(LOCKED_BY_THE_LOCK)).expect("the unrelated lock");
     let pins: Pins = pinned_by(
         std::slice::from_ref(&checkout),
         &root.path().join("no-settings.toml"),
@@ -2302,7 +2299,7 @@ fn a_lock_under_a_name_nothing_writes_keeps_no_nightly() {
         !pins
             .files_not_read
             .iter()
-            .any(|line| line.contains(&leftover.display().to_string())),
+            .any(|line| return line.contains(&leftover.display().to_string())),
         "a name nothing writes is not read at all, so no line names it: {:?}",
         pins.files_not_read
     );
