@@ -1,6 +1,6 @@
 # Shared stop hook and Markdown rules
 
-## Current state at 2026-12-14T11:16:47-05:00
+## Current state at 2026-12-14T11:24:28-05:00
 
 The owner asked “Also,
 write a handover now and update it as you go.”
@@ -65,13 +65,10 @@ fixed the [linter](../../package/linter/monochromatic-lint/README.md)
 and normalized the shared rules using the package's `:run` task.
 Commit `1bdd16101f` protected footnote and table syntax on new wraps and existing lines.
 The package run passed 1,380 tests with three skipped.
-After the additional regression test,
-all 267 focused Markdown tests passed.
-The separate real-tree run checked 12,675 tracked inputs on standard input.
-Of these,
-1,405 changed in memory under the test configuration.
-The comparison preserved 24,795,911 tokens,
-paragraph placement and block structure in 4,441 Markdown and MDX files and 19,685 quoted blocks.
+The release changes passed 270 focused Markdown tests.
+The corrected build's real-tree test checked 12,680 tracked inputs on standard input.
+It changed 1,412 in memory and preserved 24,794,671 tokens,
+paragraphs and block structure in 4,446 Markdown and MDX inputs and 19,689 quoted blocks.
 Rust type checks,
 Clippy and rustfmt passed.
 Codex compared the CLI output in CommonMark and GFM and confirmed the updated command reproduced `AGENTS.md`.
@@ -94,8 +91,13 @@ Codex verified repeat formatting and parsed 17 example documents with the matchi
 
 The [corrected publication](https://github.com/Aquaticats/Monochromatic/actions/runs/49332461778)
 builds commit `30310bd32a`.
-Codex is checking the eight release archives and the real-tree property test.
-Update the `cargo:monochromatic-lint` row in `chromapm.lock.json` and exercise the installed command after publication.
+All four Linux jobs succeeded.
+Codex verified the x86-64 GNU and musl archive attestations against that commit,
+matched each download to its signed hash and ran both programs on the 17 review fixtures.
+Their output matched the corrected local build exactly.
+The Windows and macOS jobs are still outstanding.
+Verify all eight published archives,
+update the `cargo:monochromatic-lint` row in `chromapm.lock.json` and exercise the installed command after publication.
 One conservative behavior remains.
 A fragment can stay on its own line when the original indentation made a join look too wide.
 The owner has been asked whether to use the resulting width instead.
