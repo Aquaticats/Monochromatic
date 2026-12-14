@@ -7,16 +7,19 @@
 //! so a group of roots the base does not hold costs one child instead of two per root;
 //! a path that question did not settle keeps the individual reader's answer.
 
-// What:     `use std::collections::BTreeSet;` imports a sorted set of unique values: it answers whether a value
-//           is in it, and answers no duplicates. The siblings are `HashSet` (unordered, and cheaper for a huge
-//           set) and `Vec` (a list that may hold one value twice).
-// Why:      The names one `git ls-tree` prints are compared with a path, and a lookup by value is what that
-//           comparison needs.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const held = new Set<string>();
-// ```
+/// What:
+/// `use std::collections::BTreeSet;` imports a set of unique values kept in sorted order:
+/// it answers whether a value is in it, and holds no value twice.
+/// The siblings are `HashSet`, which is unordered and cheaper for a huge set,
+/// and `Vec`, which is a list that may hold one value twice.
+/// Why:
+/// The names one `git ls-tree` prints are compared with the paths that call was given,
+/// and a lookup by value is what that comparison needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
 /// Borrow the checkout path at construction and keep an owned path for later Git calls.
 use std::path::{

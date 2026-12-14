@@ -47,22 +47,28 @@
 /// import { fs } from 'std';
 /// ```
 use std::fs;
-// What:     `use std::os::unix::fs::MetadataExt;` adds methods to the status `fs::metadata` answers that
-//           only a Unix system provides: `dev` (the device the file lives on), `ino` (its number on that
-//           device), `ctime` (the whole seconds of its change time) and `ctime_nsec` (the nanoseconds on
-//           top of those). The siblings are `modified()` and `accessed()`, which `std::fs` provides on
-//           every system.
-// Why:      Only these four values tell "the same file, untouched" from "another file that shares its size
-//           and modification time", and the stamp has to tell them apart.
-// Gotcha:   A change time is not a creation time and not a modification time: a program can put a
-//           modification time back (that is what `touch --reference` does) and cannot put this one back,
-//           because the system rewrites it on every write, rename and permission change.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { statSync } from 'node:fs';
-// const s = statSync(path);   // s.dev, s.ino, s.ctimeMs hold the same four values
-// ```
+/// What:
+/// `use std::os::unix::fs::MetadataExt;` adds methods to the status `fs::metadata` answers that only a Unix
+/// system provides:
+/// `dev` (the device the file lives on),
+/// `ino` (its number on that device),
+/// `ctime` (the whole seconds of its change time) and
+/// `ctime_nsec` (the nanoseconds on top of those).
+/// The siblings are `modified()` and `accessed()`, which `std::fs` provides on every system.
+/// Why:
+/// Only these four values tell "the same file, untouched" from "another file that shares its size and
+/// modification time", and the stamp has to tell them apart.
+/// Gotcha:
+/// A change time is not a creation time and not a modification time:
+/// a program can put a modification time back (that is what `touch --reference` does)
+/// and cannot put this one back,
+/// because the system rewrites it on every write, rename and permission change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { statSync } from 'node:fs';
+/// const s = statSync(path);   // s.dev, s.ino, s.ctimeMs hold the same four values
+/// ```
 use std::os::unix::fs::MetadataExt;
 // Imports `std::path::{Path, PathBuf}`.
 // What:     `PathBuf` is an owned file path and `&Path` the borrowed view of one (the same pair as `String` and `&str`).
