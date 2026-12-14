@@ -3,7 +3,9 @@
 ## Plan for the comparison, 2026-12-14T07:59:00-05:00
 
 Codex is testing the owner's suggestion to ask more questions in the shared stop hook.
-This record is unapproved.
+The owner said “I suspect we can do even better if we ask more questions.”
+This record cites no owner acceptance,
+rejection or requested edits for this experiment plan.
 The control is the [installed pair of questions](jev-comparison.md).
 Each candidate still sends one copy of the proposed answer in one Gateway Decisions call.
 The owner assigns no latency penalty up to one second.
