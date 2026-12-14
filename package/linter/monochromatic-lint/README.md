@@ -3017,6 +3017,8 @@ a line beginning with a tag like `ABC:` and a continuation indented one space
 will have its continuation moved to the margin.
 A new break on that continuation also begins at the margin.
 A fragment join consumes the indentation of its own target exactly once.
+The join still measures the original column.
+In a deeply indented paragraph that can leave a short fragment on its own line after alignment.
 
 The fix preserves byte order marks,
 existing line endings,
@@ -3027,6 +3029,11 @@ A line inside a multiline code span or link keeps its original margin.
 So does a line whose left shift could introduce a heading,
 list,
 footnote or table.
+The footnote check respects escaped brackets in labels.
+The first line keeps its indentation if removing it would expose a TOML metadata delimiter.
+In MDX,
+paragraph openers resembling `import` or `export` declarations keep their indentation too.
+Ordinary Markdown can still align the same words.
 Paragraphs with inline HTML keep their existing margins because tag contents can require literal spacing.
 Projected comments and nested paragraphs retain their existing continuation logic.
 A Rust doc comment can still carry the indentation of its first continuation line.
