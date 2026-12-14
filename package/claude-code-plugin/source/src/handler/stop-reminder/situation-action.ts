@@ -311,7 +311,7 @@ function largestBlockingLabel(
  Refine an existing work block. The wording question has no authority to block a release,
  override a question to the user or redirect a background wait.
 
- @param action - decision reached using only the situation and host state
+ @param action - decision reached before applying the optional wording answer
 
  @param label - primary or split label that supplied the original feedback
 
