@@ -19,6 +19,71 @@ const LABELS = [
   'work_closed',
 ] as const;
 
+/**
+ Options from the live gateway. A test that sets no evidence answers simulates explicit refusals.
+ */
+const EVIDENCE = {
+  pending_duty: [
+    'active',
+    'blocked',
+    'settled',
+  ],
+  job_state: [
+    'running',
+    'owed',
+    'other',
+  ],
+  status_source: [
+    'artifact',
+    'actual',
+    'neither',
+  ],
+  surrounding_report: [
+    'delivered',
+    'remaining',
+    'unclear',
+  ],
+} as const;
+
+/**
+ Build a valid ordered response for each supporting question.
+
+ @param votes - selected label names, with every other question explicitly refused
+
+ @returns additional wire answers for this case
+
+ @example
+ ```ts
+ votesFor(new Set(['active', 'owed']));
+ ```
+ */
+function votesFor(votes: ReadonlySet<string>,): readonly object[] {
+  return Object.entries(EVIDENCE,).map(function answer([name, labels,],) {
+    /**
+     None of the fixture's labels are shared between questions.
+     */
+    const choice = labels.find(function chosen(label,) {
+      return votes.has(label,);
+    },);
+    if (choice === undefined)
+      return {
+        type: 'refusal',
+        name,
+      };
+    return {
+      type: 'choice',
+      name,
+      choice,
+      probabilities: labels.map(function score(value,) {
+        return {
+          value,
+          probability: Number(value === choice,),
+        };
+      },),
+    };
+  },);
+}
+
 // This process runs only the bundle. Reject unexpected destinations before returning a synthetic verdict.
 globalThis.fetch = async function answer(
   input,
@@ -59,7 +124,7 @@ globalThis.fetch = async function answer(
         return question.name;
       },)
       .join(',',)
-      !== 'situation,ownership')
+      !== 'situation,ownership,pending_duty,job_state,status_source,surrounding_report')
     || body.includes('offline-only',))
     throw new TypeError('Unexpected gateway request',);
   if (choice === 'offline')
@@ -83,6 +148,7 @@ globalThis.fetch = async function answer(
         type: 'refusal',
         name: 'ownership',
       },
+      ...votesFor(new Set(env.STOP_FIXTURE_VOTES?.split(',',),),),
     ],
   },);
 };

@@ -54,6 +54,7 @@ function run({
   active = false,
   claude = false,
   verdict = 'off',
+  votes = [],
   max = '',
 }: {
   readonly message?: string;
@@ -63,6 +64,7 @@ function run({
   readonly active?: boolean;
   readonly claude?: boolean;
   readonly verdict?: string;
+  readonly votes?: readonly string[];
   readonly max?: string;
 },): { readonly decision?: string; readonly reason?: string; readonly systemMessage?: string } {
   const home = mkdtempSync(join(root.path, 'case-',),);
@@ -91,6 +93,7 @@ function run({
       HOME: home,
       STOP_REMINDER_LLMGATEWAY_API_KEY: 'offline-only',
       STOP_FIXTURE_VERDICT: verdict,
+      STOP_FIXTURE_VOTES: votes.join(',',),
       MONOCHROMATIC_STOP_AUTO_CONTINUE: (verdict === 'off') ? 'off' : 'on',
       MONOCHROMATIC_STOP_AUTO_CONTINUE_MAX: max,
     },
@@ -169,6 +172,23 @@ await describe({
         const verdict = 'waits_on_background_work';
         expect(run({ verdict, },).decision,).toBeUndefined();
         expect(run({ verdict, claude: true, history: [HUMAN,], },).decision,).toBe('block',);
+      },
+    },),
+    it({
+      name: 'uses the shared pairs to continue an independent Codex step and release a verified Claude quotation',
+      fn: async () => {
+        const verdict = 'waits_on_background_work';
+        const message = 'The snapshot ends with “Worker still running”. The two snapshots match.';
+        const quoted = run({ claude: true, history: [HUMAN,], verdict, message, votes: ['artifact', 'delivered',], },);
+        expect(quoted,).toEqual({},);
+        const unsupported = run({ claude: true, history: [HUMAN,], verdict, message, votes: ['artifact',], },);
+        expect(unsupported.decision,).toBe('block',);
+        const step = 'The example says “Waiting for the build”. I will test its layout next.';
+        const active = run({ verdict, message: step, votes: ['active', 'owed',], },);
+        expect(active.decision,).toBe('block',);
+        expect(active.reason,).toContain('request_user_input_async',);
+        expect(active.reason,).not.toContain('AskUserQuestion',);
+        expect(run({ verdict, message: step, votes: ['active', 'running',], },),).toEqual({},);
       },
     },),
     it({
