@@ -130,7 +130,11 @@ fn put_the_time_back(
 #[test]
 fn an_untouched_workspace_is_fresh() {
     let place: Fixture = fixture();
-    record(&place.stamp, &place.lock, &[place.manifest.clone()]);
+    record(
+        &place.stamp,
+        &place.lock,
+        std::slice::from_ref(&place.manifest),
+    );
     assert!(
         is_fresh(&place.stamp, &place.lock),
         "a workspace nothing touched, with a stamp this pass wrote, was answered stale"
@@ -147,7 +151,11 @@ fn a_manifest_rewritten_to_the_same_length_and_time_is_not_fresh() {
     let place: Fixture = fixture();
     let before_nanos: u128 = modification_nanos(&place.manifest);
     let before_length: u64 = length(&place.manifest);
-    record(&place.stamp, &place.lock, &[place.manifest.clone()]);
+    record(
+        &place.stamp,
+        &place.lock,
+        std::slice::from_ref(&place.manifest),
+    );
     assert!(
         is_fresh(&place.stamp, &place.lock),
         "the untouched fixture was not fresh before the rewrite, so this control cannot show anything"
@@ -180,7 +188,11 @@ fn a_file_replaced_by_another_of_the_same_length_and_time_is_not_fresh() {
     let place: Fixture = fixture();
     let before_nanos: u128 = modification_nanos(&place.manifest);
     let before_length: u64 = length(&place.manifest);
-    record(&place.stamp, &place.lock, &[place.manifest.clone()]);
+    record(
+        &place.stamp,
+        &place.lock,
+        std::slice::from_ref(&place.manifest),
+    );
 
     let other: PathBuf = place.manifest.with_file_name("other.toml");
     fs::write(&other, MANIFEST_AFTER).expect("write the file that takes the manifest's place");
@@ -227,16 +239,9 @@ fn a_stamp_without_the_identity_keys_still_answers() {
         );
         files.push(Value::Object(entry));
     }
-    fs::write(
-        &place.stamp,
-        format!(
-            "{}\n",
-            serde_json::json!({
-                "files": files,
-            })
-        ),
-    )
-    .expect("write the older stamp");
+    let mut stamp = serde_json::Map::new();
+    stamp.insert("files".to_owned(), Value::Array(files));
+    fs::write(&place.stamp, Value::Object(stamp).to_string()).expect("write the older stamp");
 
     assert!(
         is_fresh(&place.stamp, &place.lock),
@@ -248,7 +253,11 @@ fn a_stamp_without_the_identity_keys_still_answers() {
 #[test]
 fn a_listed_file_that_is_gone_is_not_fresh() {
     let place: Fixture = fixture();
-    record(&place.stamp, &place.lock, &[place.manifest.clone()]);
+    record(
+        &place.stamp,
+        &place.lock,
+        std::slice::from_ref(&place.manifest),
+    );
     fs::remove_file(&place.manifest).expect("remove the manifest");
     assert!(
         !is_fresh(&place.stamp, &place.lock),
@@ -261,7 +270,11 @@ fn a_listed_file_that_is_gone_is_not_fresh() {
 #[test]
 fn a_stamp_that_does_not_list_the_lockfile_is_not_fresh() {
     let place: Fixture = fixture();
-    record(&place.stamp, &place.lock, &[place.manifest.clone()]);
+    record(
+        &place.stamp,
+        &place.lock,
+        std::slice::from_ref(&place.manifest),
+    );
     let other_lock: PathBuf = place.lock.with_file_name("Another.lock");
     fs::write(&other_lock, LOCK).expect("write the other lockfile");
     assert!(

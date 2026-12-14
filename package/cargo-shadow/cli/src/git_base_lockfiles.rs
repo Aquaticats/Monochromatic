@@ -307,6 +307,8 @@ fn lockfiles_the_base_holds(
 ) -> Option<BTreeSet<String>> {
     // `Command::new("git")` is one Git process; `.arg(...)` adds one argument to it.
     let mut command: Command = Command::new("git");
+    // Lockfiles are literal repository paths, including paths containing pathspec punctuation.
+    command.env("GIT_LITERAL_PATHSPECS", "1");
     command.args(["ls-tree", "--name-only", "-z", commit, "--"]);
     for path in paths {
         command.arg(path);
@@ -344,7 +346,7 @@ fn lockfiles_the_base_holds(
     // const names = new Set(Buffer.from(out).toString().split('\0').filter((n) => n !== ''));
     // ```
     let mut held: BTreeSet<String> = BTreeSet::new();
-    for name in listed.stdout.split(|byte: &u8| *byte == 0) {
+    for name in listed.stdout.split(|byte: &u8| return *byte == 0) {
         if name.is_empty() {
             continue;
         }
