@@ -31,11 +31,12 @@ so an agent could end a continuation with “Do you want me to?”
 
 ## Forced continuation
 
-Off by default;
- set `MONOCHROMATIC_STOP_AUTO_CONTINUE` to `on`,
- `1`,
- `true`,
- or `yes` to enable it.
+The executable defaults to wording checks.
+Set `MONOCHROMATIC_STOP_AUTO_CONTINUE` to `on`,
+`1`,
+`true`,
+or `yes` to enable automatic continuation.
+The Codex user registration and the Claude Code workspace registration both enable it.
 The response-quality detectors run either way.
 
 When enabled,
@@ -177,7 +178,7 @@ Claude Code documents none of these records,
 so a release that changes them returns the hook to nudging.
 A question the script started without awaiting reads as closed once the script ends.
 Evidence and limits:
-[Claude Code question history][questions].
+[Claude Code question history][qa].
 
 ## Question closed unanswered
 
@@ -374,9 +375,11 @@ A rebuild or change of checkout can change behavior in every session using it.
 Add the command group to the `Stop` array in `$CODEX_HOME/hooks.json`,
 normally `~/.codex/hooks.json`.
 Keep other handlers in place.
-The example uses the workspace binary in `~/Monochromatic`.
-The installed hook runs the same `bundle/node/index.mjs` directly with Node.js.
-Its shell default enables automatic continuation unless the environment overrides the switch.
+The example uses the workspace binary in `~/Monochromatic` and explicitly enables automatic continuation.
+The installation on this machine runs the same `bundle/node/index.mjs` directly with Node.js.
+It defaults to `on` and honors a nonempty `MONOCHROMATIC_STOP_AUTO_CONTINUE` environment override.
+For wording checks alone,
+start a fresh Codex session with `MONOCHROMATIC_STOP_AUTO_CONTINUE=off`.
 
 ```jsonc
 // ~/.codex/hooks.json
@@ -431,5 +434,5 @@ The bundle tests exercise both wire formats with synthetic replies and an offlin
 The [host checks](../../../doc/planning/codex-stop-reminder.md) record what was verified on the installed hosts.
 
 [probes]: ../../../doc/troubleshooting/claude-code-opus-5-premature-turn-end.md
-[questions]: ../../../doc/troubleshooting/claude-code-code-mode-ends-the-turn-while-a-repl-script-holds-a-question-open.md
+[qa]: ../../../doc/troubleshooting/claude-code-code-mode-ends-the-turn-while-a-repl-script-holds-a-question-open.md
 [history]: ../../../doc/troubleshooting/stop-reminder-decisions-with-incomplete-turn-history.md
