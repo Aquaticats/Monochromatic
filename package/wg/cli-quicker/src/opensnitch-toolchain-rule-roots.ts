@@ -36,7 +36,7 @@ export const REPOSITORY_ROOT_ABSENT: unique symbol = Symbol('wg-quicker reposito
  Marker file at the repository root,
  used to find the checkout from the running bundle.
  */
-const REPOSITORY_MARKER = 'toolchain.lock.json';
+const REPOSITORY_MARKER = 'chromapm.lock.json';
 
 /**
  Path segment linked worktrees live under inside the main checkout.
@@ -145,7 +145,7 @@ export async function directorySpellings(
 /**
  Finds the main checkout containing a directory.
 
- Walks up from `start` to the nearest directory holding `toolchain.lock.json`,
+ Walks up from `start` to the nearest directory holding `chromapm.lock.json`,
  then drops a trailing `/.claude/worktrees/<id>` so a worktree run covers the main checkout and all its worktrees.
 
  @param start - Directory inside a checkout.

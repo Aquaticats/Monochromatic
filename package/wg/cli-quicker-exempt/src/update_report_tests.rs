@@ -54,8 +54,8 @@ fn the_start_notice_names_the_traffic_and_the_absence_of_a_switch() {
         "A toolchain folder that is a link is ignored: links are not followed, wherever they point",
         "reported loudly as not in force every time the watcher starts",
         "Update entry points",
-        "mpm-shadow install, update and outdated",
-        "the TypeScript mpm-shadow launcher",
+        "chromapm add, install, update and outdated",
+        "the TypeScript chromapm launcher",
         "install roots",
         "monochromatic-dev data directory",
         "update-host list",
@@ -63,8 +63,7 @@ fn the_start_notice_names_the_traffic_and_the_absence_of_a_switch() {
         "every script and dev server run by the toolchain's node",
         "Installed on this machine now: node, uv.",
         "what can imitate it",
-        "the executable's file name (mise, mpm-shadow, mpm, node)",
-        "any executable named mpm",
+        "the executable's file name (mise, chromapm, node)",
         "inside a home directory the user can write",
         "another pid namespace",
         "share one scope that carries that cgroup's CPU, memory, task and I/O weight limits once",
@@ -108,7 +107,7 @@ fn only_adoptions_and_problems_are_logged() {
     }
     let adopted = Outcome::Adopted {
         pid: 5,
-        reason: MatchReason::MpmShim,
+        reason: MatchReason::ChromapmVerb,
         count: 2,
         left_behind: 3,
     };
