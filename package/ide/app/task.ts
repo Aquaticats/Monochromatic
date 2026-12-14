@@ -174,8 +174,8 @@ try {
   version = 'none (' + String(error.message).split(String.fromCharCode(10))[0] + ')'
 }
 // The image installs the cargo-about version the repository lock records (Containerfile, build argument
-// CARGO_ABOUT_VERSION; chromapm.lock.json, or toolchain.lock.json in a checkout not yet re-installed), so a lock
-// update leaves an older image stale and this check names the rebuild.
+// CARGO_ABOUT_VERSION; chromapm.lock.json), so a lock update leaves an older image stale and this check names the
+// rebuild.
 const lockedVersion = execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts'), 'cargo-about'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim().replace('CARGO_ABOUT_VERSION=', 'cargo-about ')
 if (version !== lockedVersion) {
   throw new Error('The build image has ' + version + ', but the repository lock records ' + lockedVersion + '. Rebuild the image with task-run //package/ide/app:image, which installs it, then run this task again.')

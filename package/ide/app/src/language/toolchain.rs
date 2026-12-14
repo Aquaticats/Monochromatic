@@ -8,18 +8,13 @@
 //! so a Node launcher finds its `node`.
 //! A folder without one keeps the plain `PATH` lookup.
 //!
-//! A worktree made before the rename to `chromapm` holds `toolchain.plan.jsonc` and links `mpm-shadow` instead.
-//! The plan file a worktree holds names its era,
-//! and each era's plan is asked with that era's own program,
-//! never with the other's.
-//!
 //! The lookup is asked once per registry build,
 //! never per server,
 //! and only for what it resolves:
 //! `chromapm bin --json`,
 //! run by the explicit path `.cache/toolchain-bin/chromapm` of the worktree,
 //! the published bin interface
-//! (`package/mpm-shadow/cli/README.md`).
+//! (`package/chromapm/cli/README.md`).
 //! It runs in the servers' sandbox
 //! (`command.rs`),
 //! with a time
@@ -75,59 +70,26 @@ use std::{
     },
 };
 
-/// One era's names:
-///  the file that makes a directory a toolchain worktree,
-///  the program that answers the lookup,
-///  the lookup as a person types it,
-///  and the root task that installs the era.
-/// Why one value and not four constants:
-///  the four are chosen together,
-///  so a worktree of one era can never be asked with the other era's program
-///  nor sent to the other era's install task.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Layout {
-    /// The plan file,
-    ///  relative to a worktree root.
-    pub plan_file: &'static str,
-    /// The program that answers the lookup,
-    ///  relative to a worktree root:
-    ///  the exposure link of the plan's own program,
-    ///  named explicitly because no `PATH` of the application holds it.
-    pub program: &'static str,
-    /// The lookup as a person types it,
-    ///  for messages.
-    pub command_line: &'static str,
-    /// The root task that installs this era's tools,
-    ///  as `mise run` takes it.
-    pub install_task: &'static str,
-}
+/// The plan file that makes a directory a toolchain worktree,
+///  relative to the worktree root.
+pub const PLAN_FILE: &str = "chromapm.plan.jsonc";
 
-/// The names written since the rename to `chromapm`:
-///  its plan is `chromapm.plan.jsonc`,
-///  its link `.cache/toolchain-bin/chromapm`,
-///  and its install task `chromapm:install`.
-pub const LAYOUT: Layout = Layout {
-    plan_file: "chromapm.plan.jsonc",
-    program: ".cache/toolchain-bin/chromapm",
-    command_line: "chromapm bin --json",
-    install_task: "chromapm:install",
-};
+/// The program that answers the lookup,
+///  relative to a worktree root:
+///  the exposure link of the plan's program,
+///  named explicitly because no `PATH` of the application holds it.
+pub const PROGRAM: &str = ".cache/toolchain-bin/chromapm";
 
-/// The names written before the rename:
-///  a worktree made then still holds `toolchain.plan.jsonc`,
-///  links `mpm-shadow`,
-///  and has the `toolchain:install` task in its own root.
-/// Its plan is asked with that program alone;
-///  `mpm` is the retired alias of that era and is never run.
-pub const EARLIER_LAYOUT: Layout = Layout {
-    plan_file: "toolchain.plan.jsonc",
-    program: ".cache/toolchain-bin/mpm-shadow",
-    command_line: "mpm-shadow bin --json",
-    install_task: "toolchain:install",
-};
+/// The lookup as a person types it,
+///  for messages.
+pub const COMMAND_LINE: &str = "chromapm bin --json";
+
+/// The root task that installs the worktree's tools,
+///  as `mise run` takes it.
+pub const INSTALL_TASK: &str = "chromapm:install";
 
 /// The lookup's arguments after the program name:
-///  the IDE launcher document both eras print.
+///  the IDE launcher document the program prints.
 pub const ARGUMENTS: [&str; 2] = ["bin", "--json"];
 
 /// Longest time the lookup run may take.
@@ -219,24 +181,20 @@ impl Runner for ConfinedRunner<'_> {
 }
 
 /// What:
-///  The toolchain worktree of a project root,
-///  and the era it was made in.
+///  The toolchain worktree of a project root.
 /// Why:
 ///  The plan file marks one directory as a toolchain worktree,
 ///  and a folder opened below the worktree root is served by the same worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type EntryPoint = { worktreeRoot: string; layout: Layout; program: string };
+/// type EntryPoint = { worktreeRoot: string; program: string };
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EntryPoint {
     /// The worktree root the plan file belongs to.
     pub worktree_root: PathBuf,
-    /// The era whose plan file marks the worktree,
-    ///  which also names the program that answers the lookup.
-    pub layout: Layout,
-    /// The worktree's program link of that era,
+    /// The worktree's program link,
     ///  an absolute path that may not exist yet.
     pub program: PathBuf,
 }
@@ -244,12 +202,10 @@ pub struct EntryPoint {
 /// What:
 ///  The toolchain worktree at `root` or at the closest directory above it.
 ///  `Option<EntryPoint>` is that worktree and its program path,
-///  or nothing when no ancestor carries a plan file of either era.
+///  or nothing when no ancestor carries a plan file.
 /// Why:
 ///  A folder without a plan has no toolchain this lookup can ask,
 ///  and the walk stops at the file system root.
-///  The current era is checked first at each directory,
-///  so a directory holding both plans is read as the current one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -257,36 +213,14 @@ pub struct EntryPoint {
 /// ```
 pub fn entry_point(root: &Path) -> Option<EntryPoint> {
     for worktree in root.ancestors() {
-        for era in [LAYOUT, EARLIER_LAYOUT] {
-            if worktree.join(era.plan_file).is_file() {
-                return Some(EntryPoint {
-                    worktree_root: worktree.to_path_buf(),
-                    layout: era,
-                    program: worktree.join(era.program),
-                });
-            }
+        if worktree.join(PLAN_FILE).is_file() {
+            return Some(EntryPoint {
+                worktree_root: worktree.to_path_buf(),
+                program: worktree.join(PROGRAM),
+            });
         }
     }
     return None;
-}
-
-/// What:
-///  The names of the era that marks `root`,
-///  or the current era's when no plan is there.
-/// Why:
-///  A notice tells the user what to run,
-///  and a worktree of the earlier era answers only its own program
-///  and has only its own install task.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const layoutOf = (root: string) => (entryPoint(root)?.layout ?? LAYOUT);
-/// ```
-pub fn layout(root: &Path) -> Layout {
-    return match entry_point(root) {
-        Some(entry) => entry.layout,
-        None => LAYOUT,
-    };
 }
 
 /// What:
@@ -374,7 +308,6 @@ pub fn resolve_with(
         return ToolchainState::Unused("the project has no toolchain plan".to_string());
     };
     let started = Instant::now();
-    let command_line = entry.layout.command_line;
     // A plan without the program link means nothing is installed in this worktree yet;
     //  a dangling link counts as missing.
     if !entry.program.is_file() {
@@ -384,7 +317,7 @@ pub fn resolve_with(
         );
         return ToolchainState::Failed(Failed {
             message: format!(
-                "`{command_line}` cannot run: {} does not exist, so the toolchain is not installed in this worktree yet",
+                "`{COMMAND_LINE}` cannot run: {} does not exist, so the toolchain is not installed in this worktree yet",
                 entry.program.display()
             ),
         });
@@ -406,12 +339,12 @@ pub fn resolve_with(
         Err(command::RunFailure::Failed(reason)) => {
             tracing::warn!(%reason, "the toolchain lookup could not serve the project");
             return ToolchainState::Failed(Failed {
-                message: format!("`{command_line}` {reason}"),
+                message: format!("`{COMMAND_LINE}` {reason}"),
             });
         }
     };
     if !done.success {
-        let failed = failure(&done, command_line);
+        let failed = failure(&done, COMMAND_LINE);
         tracing::warn!(status = %done.status, message = %failed.message, "the toolchain lookup could not serve the project");
         return ToolchainState::Failed(failed);
     }

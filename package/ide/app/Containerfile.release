@@ -22,7 +22,7 @@ RUN CARGO_HOME=/usr/local rustup component add rustfmt
 
 # cargo-about writes the Rust crate license list the executable carries (the `notices` task; user decision of
 # 2026-10-06). The version is the one the repository lock records (`.tools["cargo:cargo-about"].version`;
-# `chromapm.lock.json`, or `toolchain.lock.json` in a checkout not yet re-installed), so the image builds with what
+# `chromapm.lock.json`), so the image builds with what
 # developers and CI build with and a daily lock update moves it. The build context is this package
 # directory, not the repository root, so the lock cannot be read at build time: the caller passes the version as
 # `--build-arg CARGO_ABOUT_VERSION=` (package/test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts cargo-about
