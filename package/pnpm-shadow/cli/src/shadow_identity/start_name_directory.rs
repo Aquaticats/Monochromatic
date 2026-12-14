@@ -103,8 +103,30 @@ const ABANDONED_AFTER: Duration = Duration::from_secs(60);
 /// Every start makes one folder and removes up to this many,
 /// so the number of folders left behind falls by one per start while any are left;
 /// a start whose sweep finds more than this removes some now and the rest on later starts,
-/// which is why the sweep's own cost is bounded and measured (see `README.md`).
+/// which is why the cost of one start is at most one reading of each name in the root
+/// plus this many cleared folders.
 const ABANDONED_REMOVED_PER_START: u32 = 4;
+
+// What:     `#[cfg(test)]` compiles the two items below into a test build only, and `pub` is what lets the shared unit
+//           tests read them.
+// Why:      A test stages these folders by hand and has to spell the prefix the sweep looks for and an age the sweep
+//           acts on; reading them from here means a test cannot drift away from the one value the code uses.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export const START_FOLDER_PREFIX_FOR_TESTS = START_FOLDER_PREFIX;   // test build only
+// export const ABANDONED_AFTER_FOR_TESTS = ABANDONED_AFTER;           // test build only
+// ```
+#[cfg(test)]
+pub const START_FOLDER_PREFIX_FOR_TESTS: &str = START_FOLDER_PREFIX;
+
+/// What:
+/// `pub const ABANDONED_AFTER_FOR_TESTS: Duration` is the age at which a start's folder counts as abandoned.
+/// Why:
+/// A test ages a folder it wants removed, and one it wants left alone is made now,
+/// so the threshold the sweep compares with is the one value that decides both.
+#[cfg(test)]
+pub const ABANDONED_AFTER_FOR_TESTS: Duration = ABANDONED_AFTER;
 
 /// What:
 /// `pub struct StartName` is one start's own folder and the link inside it,
@@ -345,6 +367,70 @@ pub fn use_root_for_test(choice: Option<RootChoice>) {
 #[cfg(test)]
 fn chosen_root() -> Option<RootChoice> {
     return ROOT_CHOICE.with(|slot| return slot.borrow().clone());
+}
+
+// What:     `thread_local!` declares storage each thread has its own copy of, and `Cell<u32>` is a number the tests both
+//           read and write without borrowing the storage.
+// Why:      The tests of this crate run as threads of one process, so one test's count of opens must not reach another
+//           test's; the siblings `RefCell<u32>` and `AtomicU32` would either borrow the value or share it across
+//           threads, and neither is what a count per test wants.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const openedStartFolders = { value: 0 };  // per test, not per process
+// ```
+#[cfg(test)]
+thread_local! {
+    /// How many start folders the sweeps of this thread have opened.
+    static OPENED_START_FOLDERS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// What:
+/// `pub fn opened_start_folders_for_test() -> u32` is how many start folders the sweeps of this thread have opened.
+/// Why:
+/// The sweep leaves a young folder alone, and whether it opened that folder is the one thing a test can read that a
+/// slow host cannot move;
+/// a count of opens therefore answers what a timing could only guess at.
+/// It is compiled for tests only, so no shipped start reads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function openedStartFoldersForTest(): number { return openedStartFolders.value; }
+/// ```
+#[cfg(test)]
+pub fn opened_start_folders_for_test() -> u32 {
+    // What: `count.get()` copies the number out of this thread's storage, so the test reads it and the storage stays
+    //       whole for the next call.
+    // Why: a count handed back by reference would need a borrow that outlives this call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return openedStartFolders.value;
+    // ```
+    return OPENED_START_FOLDERS.with(|count| return count.get());
+}
+
+/// What:
+/// `pub fn forget_opened_start_folders_for_test()` sets that count back to none.
+/// Why:
+/// Other tests of this thread may have run a start before this one, and a test that counted those opens would fail on
+/// work another test did.
+/// It is compiled for tests only, so no shipped start reads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function forgetOpenedStartFoldersForTest(): void { openedStartFolders.value = 0; }
+/// ```
+#[cfg(test)]
+pub fn forget_opened_start_folders_for_test() {
+    // What: `count.set(0)` writes the number this thread's storage holds, and holds nothing else.
+    // Why: the caller then counts from this start alone, whatever this thread did before it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // openedStartFolders.value = 0;
+    // ```
+    OPENED_START_FOLDERS.with(|count| count.set(0));
 }
 
 /// What:
@@ -673,6 +759,17 @@ fn open_start_folder(
     folder: &Path,
     account: u32,
 ) -> Option<fs::File> {
+    // What: `#[cfg(test)]` keeps this line out of a shipped start, and the call adds one to this thread's count of the
+    //       folders its sweeps opened.
+    // Why: the count is how a test reads that a folder the sweep will not remove was never opened, which no timing on a
+    //      loaded machine can say as exactly.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // openedStartFolders.value += 1;   // test build only
+    // ```
+    #[cfg(test)]
+    OPENED_START_FOLDERS.with(|count| count.set(count.get() + 1));
     // What: `named_before_open` is the entry's own record, read before anything is opened.
     // Why: it decides what the entry is, and an entry that is not a folder is never opened, so a named pipe there
     // cannot make this call wait for a writer.
