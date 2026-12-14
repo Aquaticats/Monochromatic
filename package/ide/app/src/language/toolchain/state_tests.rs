@@ -1,13 +1,18 @@
 //! The notice text and the lookup facts of every state.
 
 use super::{
+    EARLIER_LAYOUT,
     Failed,
+    LAYOUT,
     Provided,
     ToolchainState,
 };
-use std::path::{
-    Path,
-    PathBuf,
+use std::{
+    fs,
+    path::{
+        Path,
+        PathBuf,
+    },
 };
 
 fn provided() -> ToolchainState {
@@ -49,7 +54,7 @@ fn directories_and_warnings_exist_only_when_the_toolchain_provided_them() {
 #[test]
 fn a_failure_is_named_quoted_and_left_to_the_user_to_fix() {
     let state = ToolchainState::Failed(Failed {
-        message: "Error: toolchain.lock.json is unreadable".to_string(),
+        message: "Error: chromapm.lock.json is unreadable".to_string(),
     });
     let paragraphs = state.advisory(Path::new("/work/project one"));
     assert_eq!(paragraphs.len(), 3);
@@ -62,7 +67,11 @@ fn a_failure_is_named_quoted_and_left_to_the_user_to_fix() {
         "{paragraphs:?}"
     );
     assert!(
-        paragraphs[1].contains("mpm-shadow bin --json"),
+        paragraphs[1].contains(LAYOUT.command_line),
+        "{paragraphs:?}"
+    );
+    assert!(
+        paragraphs[1].contains(&format!("mise run {}", LAYOUT.install_task)),
         "{paragraphs:?}"
     );
     assert!(
@@ -75,14 +84,36 @@ fn a_failure_is_named_quoted_and_left_to_the_user_to_fix() {
     );
     assert_eq!(
         paragraphs[2],
-        "the toolchain lookup said: Error: toolchain.lock.json is unreadable"
+        "the toolchain lookup said: Error: chromapm.lock.json is unreadable"
+    );
+}
+
+#[test]
+fn the_advice_names_the_program_of_the_era_that_marks_the_project() {
+    let state = ToolchainState::Failed(Failed {
+        message: "`mpm-shadow bin --json` did not finish within 10 s and was stopped".to_string(),
+    });
+    let base = crate::test_scratch::scratch().expect("directory");
+    fs::write(base.path().join(EARLIER_LAYOUT.plan_file), "{}\n").expect("plan");
+    let earlier = state.advisory(base.path()).join("\n");
+    assert!(earlier.contains(EARLIER_LAYOUT.command_line), "{earlier}");
+    assert!(
+        earlier.contains(&format!("mise run {}", EARLIER_LAYOUT.install_task)),
+        "{earlier}"
+    );
+    assert!(!earlier.contains(LAYOUT.command_line), "{earlier}");
+    let current = state.advisory(Path::new("/work/project")).join("\n");
+    assert!(current.contains(LAYOUT.command_line), "{current}");
+    assert!(
+        current.contains(&format!("mise run {}", LAYOUT.install_task)),
+        "{current}"
     );
 }
 
 #[test]
 fn a_failure_that_stopped_the_run_points_at_the_run() {
     let state = ToolchainState::Failed(Failed {
-        message: "`mpm-shadow bin --json` did not finish within 10 s and was stopped".to_string(),
+        message: "`chromapm bin --json` did not finish within 10 s and was stopped".to_string(),
     });
     let paragraphs = state.advisory(Path::new("/work/project"));
     assert_eq!(paragraphs.len(), 3);
@@ -138,7 +169,7 @@ fn only_a_message_that_begins_with_bubblewraps_prefix_is_the_sandbox() {
             false,
         ),
         (
-            "`mpm-shadow bin --json` did not finish within 10 s and was stopped",
+            "`chromapm bin --json` did not finish within 10 s and was stopped",
             false,
         ),
         ("node: the word bwrap: appears later", false),

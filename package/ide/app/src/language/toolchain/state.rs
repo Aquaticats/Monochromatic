@@ -164,14 +164,17 @@ impl ToolchainState {
                 format!("bubblewrap said: {}", failed.message),
             ];
         }
+        // The era that marks the project names both commands the user runs: a worktree made before the rename answers
+        //  only its own program and has only its own install task.
+        let layout = super::layout(root);
         return vec![
             format!(
                 "The toolchain lookup for {} could not be used, so language servers are looked up on PATH only.",
                 root.display()
             ),
             format!(
-                "Fix what the lookup reports (run `{}` at the worktree root in a terminal to see it yourself; a worktree whose toolchain is not installed needs `mise run toolchain:install` first), then display a file again.",
-                super::COMMAND_LINE
+                "Fix what the lookup reports (run `{}` at the worktree root in a terminal to see it yourself; a worktree whose toolchain is not installed needs `mise run {}` first), then display a file again.",
+                layout.command_line, layout.install_task
             ),
             format!("the toolchain lookup said: {}", failed.message),
         ];

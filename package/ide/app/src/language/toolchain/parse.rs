@@ -30,7 +30,7 @@ use std::path::{
 pub const MESSAGE_LIMIT: usize = 1000;
 
 /// What:
-///  The tool directories in the output of `mpm-shadow bin --json`:
+///  The tool directories in the output of `chromapm bin --json`:
 ///  the `pathDirs` of the pinned answer,
 ///  kept only when absolute and an existing directory,
 ///  first occurrence only.
