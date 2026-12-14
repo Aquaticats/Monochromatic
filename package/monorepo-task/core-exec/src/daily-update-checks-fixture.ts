@@ -31,12 +31,12 @@ export const FIXTURE_REPOSITORY = '/repo';
 /**
  Absolute path of the pretend machine-global lock.
  */
-export const FIXTURE_GLOBAL_LOCK = '/config/toolchain.lock.json';
+export const FIXTURE_GLOBAL_LOCK = '/config/chromapm.lock.json';
 
 /**
- Absolute path of the pretend machine-global plan, beside its lock as `mpm-shadow` keeps the pair (`scope.rs`).
+ Absolute path of the pretend machine-global plan, beside its lock as `chromapm` keeps the pair (`scope.rs`).
  */
-export const FIXTURE_GLOBAL_PLAN = '/config/toolchain.plan.jsonc';
+export const FIXTURE_GLOBAL_PLAN = '/config/chromapm.plan.jsonc';
 
 /**
  Milliseconds the pretend clock moves for each second a scripted check reports.

@@ -48,9 +48,9 @@ const CATALOG: &str = include_str!("fixtures/drift/catalog.toml");
 fn fixtures() -> [Fixture; 4] {
     return [
         Fixture {
-            path: "package/mpm-shadow/cli/Cargo.toml",
-            stale: include_str!("fixtures/drift/mpm-shadow.stale.toml"),
-            expected: include_str!("fixtures/drift/mpm-shadow.expected.toml"),
+            path: "package/chromapm/cli/Cargo.toml",
+            stale: include_str!("fixtures/drift/chromapm.stale.toml"),
+            expected: include_str!("fixtures/drift/chromapm.expected.toml"),
         },
         Fixture {
             path: "package/music-player/desktop-app/Cargo.toml",

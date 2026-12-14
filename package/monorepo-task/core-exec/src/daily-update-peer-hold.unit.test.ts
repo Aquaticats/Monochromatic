@@ -38,12 +38,12 @@ const REPOSITORY = '/repo';
 /**
  Absolute path of the pretend machine-global lock.
  */
-const GLOBAL_LOCK = '/config/toolchain.lock.json';
+const GLOBAL_LOCK = '/config/chromapm.lock.json';
 
 /**
  Absolute path of the pretend machine-global plan, beside its lock.
  */
-const GLOBAL_PLAN = '/config/toolchain.plan.jsonc';
+const GLOBAL_PLAN = '/config/chromapm.plan.jsonc';
 
 /**
  The catalog as `pnpm-workspace.yaml` declared it on 2026-11-30: the entries the conflict turns on, then the two floors the
@@ -103,8 +103,8 @@ catalogs:
  Tracked files of the night's repository.
  */
 const TRACKED: Readonly<Record<string, string>> = {
-  'toolchain.lock.json': 'lock-before',
-  'toolchain.plan.jsonc': 'plan',
+  'chromapm.lock.json': 'lock-before',
+  'chromapm.plan.jsonc': 'plan',
   'pnpm-lock.yaml': LOCK,
   'pnpm-workspace.yaml': WORKSPACE,
   'rust-catalog.toml': 'catalog-before',
@@ -375,8 +375,8 @@ function scriptedNight({
     repository: REPOSITORY,
     runCommand: (command: UpdateCommand,) => {
       world.ran.push(command.label,);
-      if (command.label === 'mise run toolchain:update') {
-          world.files.set(`${REPOSITORY}/toolchain.lock.json`, 'lock-after',);
+      if (command.label === 'mise run chromapm:update') {
+          world.files.set(`${REPOSITORY}/chromapm.lock.json`, 'lock-after',);
           return Promise.resolve({
             exitCode: 0,
             timedOut: false,

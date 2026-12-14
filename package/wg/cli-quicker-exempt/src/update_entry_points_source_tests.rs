@@ -1,14 +1,14 @@
 //! Checks the update entry-point list against the sources that say what exists and what fetches:
 //! the root and package `mise.toml` tasks,
-//! the `mpm-shadow` verb grammar
+//! the `chromapm` verb grammar
 //! and the TypeScript launcher.
 //! A name the sources no longer have fails here,
 //! and so does a fetching task or verb the list lacks.
 
 /// The list under test.
 use crate::update_entry_points::{
+    CHROMAPM_VERBS,
     MISE_TASKS,
-    MPM_SHADOW_VERBS,
     TOOLCHAIN_SCRIPT_TAILS,
 };
 /// Repository paths.
@@ -17,22 +17,22 @@ use std::path::{
     PathBuf,
 };
 
-/// `mpm-shadow` verbs that open a network connection,
-/// as `package/mpm-shadow/cli/README.md` documents them:
+/// `chromapm` verbs that open a network connection,
+/// as `package/chromapm/cli/README.md` documents them:
 /// `install` downloads what the lock names,
 /// `update` and `outdated` look versions up.
-const FETCHING_VERBS: &[&str] = &["install", "update", "outdated"];
+const FETCHING_VERBS: &[&str] = &["install", "add", "update", "outdated"];
 
-/// `mpm-shadow` verbs that read the lock,
+/// `chromapm` verbs that read the lock,
 /// the file system and archives already on disk,
 /// and open no connection.
-const OFFLINE_VERBS: &[&str] = &["list", "bin", "verify-archive", "prune"];
+const OFFLINE_VERBS: &[&str] = &["list", "bin", "setup", "prune", "store", "cache"];
 
 /// Root tasks that must be found as fetching,
-/// proving the detection can see a task that runs `mpm-shadow` and an alias of one.
+/// proving the detection can see a task that runs `chromapm` and an alias of one.
 const DETECTION_POSITIVE_CONTROL: &[&str] = &[
-    "toolchain:install",
-    "toolchain:update:global",
+    "chromapm:install",
+    "chromapm:update:global",
     "bootstrap",
     "prepare:android",
 ];
@@ -40,9 +40,9 @@ const DETECTION_POSITIVE_CONTROL: &[&str] = &[
 /// Root tasks that read the lock and the file system only,
 /// so the detection must not find them fetching and the list must not name them.
 const OFFLINE_TASKS: &[&str] = &[
-    "toolchain:list",
-    "toolchain:list:global",
-    "toolchain:lock:check",
+    "chromapm:list",
+    "chromapm:list:global",
+    "chromapm:lock:check",
 ];
 
 /// One task of a `mise.toml` file.
@@ -311,11 +311,14 @@ fn collect_mise_files(
     for entry in entries.flatten() {
         let path = entry.path();
         let name = entry.file_name();
-        if path.is_dir() {
+        // A package's uses/ links can point to modules that link back to it.
+        // Inspect the entry itself so the scan never follows a directory link.
+        let kind = entry.file_type().expect("read the package entry type");
+        if kind.is_dir() {
             if name != "node_modules" && name != "target" && name != "dist" && name != ".git" {
                 collect_mise_files(&path, found);
             }
-        } else if name == "mise.toml" {
+        } else if kind.is_file() && name == "mise.toml" {
             found.push(path);
         }
     }
@@ -340,11 +343,11 @@ fn all_tasks() -> Vec<Task> {
     return tasks;
 }
 
-/// The words of each `mpm-shadow` call in a task body:
-/// `runMpmShadow(['install', '--global'])` and a shell line `mpm-shadow install --global`.
-fn mpm_shadow_calls(body: &str) -> Vec<Vec<String>> {
+/// The words of each `chromapm` call in a task body:
+/// `runChromapm(['install', '--global'])` and a shell line `chromapm install --global`.
+fn chromapm_calls(body: &str) -> Vec<Vec<String>> {
     let mut calls: Vec<Vec<String>> = Vec::new();
-    for part in body.split("runMpmShadow([").skip(1) {
+    for part in body.split("runChromapm([").skip(1) {
         let inside = part.split("])").next().unwrap_or("");
         calls.push(
             inside
@@ -353,7 +356,7 @@ fn mpm_shadow_calls(body: &str) -> Vec<Vec<String>> {
                 .collect(),
         );
     }
-    for part in body.split("mpm-shadow ").skip(1) {
+    for part in body.split("chromapm ").skip(1) {
         let line = part.lines().next().unwrap_or("");
         calls.push(
             line.split_whitespace()
@@ -379,7 +382,7 @@ fn canonical_verb<'a>(
     return spelling;
 }
 
-/// Reports whether an `mpm-shadow` call fetches:
+/// Reports whether a `chromapm` call fetches:
 /// its verb,
 /// under any alias the grammar declares,
 /// is a fetching verb,
@@ -497,7 +500,7 @@ fn reference_fetches(
 }
 
 /// The names and aliases of every task that fetches:
-/// one that calls a fetching `mpm-shadow` verb under any spelling the grammar declares,
+/// one that calls a fetching `chromapm` verb under any spelling the grammar declares,
 /// or one that runs a task that does,
 /// by `mise run`,
 /// `depends`,
@@ -513,7 +516,7 @@ fn fetching_names(
             if fetching.contains(&task.name) {
                 continue;
             }
-            let calls = mpm_shadow_calls(&task.body)
+            let calls = chromapm_calls(&task.body)
                 .iter()
                 .any(|words| return call_fetches(words, grammar));
             let delegates = mise_run_targets(&task.body)
@@ -534,38 +537,21 @@ fn fetching_names(
     }
 }
 
-/// Parses the verbs a grammar source declares:
-/// each `Verb { name: "...", aliases: &["..."], build: ... }` literal as its name and aliases.
-fn declared_verbs(text: &str) -> Vec<(String, Vec<String>)> {
-    let mut verbs: Vec<(String, Vec<String>)> = Vec::new();
-    for part in text.split("Verb {").skip(1) {
-        let literal = part.split('}').next().unwrap_or("");
-        if !literal.contains("build:") {
-            continue;
-        }
-        let Some(after_name) = literal.split("name: \"").nth(1) else {
-            continue;
-        };
-        let name = after_name.split('"').next().unwrap_or("").to_string();
-        let aliases = match literal.split("aliases: &[").nth(1) {
-            Some(after) => quoted_strings(after.split(']').next().unwrap_or("")),
-            None => Vec::new(),
-        };
-        verbs.push((name, aliases));
-    }
-    return verbs;
-}
+/// Compile the actual parser in this repository-only control.
+#[path = "../../../chromapm/cli/src/toolchain/verb_grammar.rs"]
+mod command_line;
 
-/// Every verb `mpm-shadow` declares:
-/// the toolchain verbs and `prune`.
-fn grammar_verbs() -> Vec<(String, Vec<String>)> {
-    let mut verbs = declared_verbs(&read_repository_file(
-        "package/mpm-shadow/cli/src/toolchain/verb_grammar.rs",
-    ));
-    verbs.extend(declared_verbs(&read_repository_file(
-        "package/mpm-shadow/cli/src/cli.rs",
-    )));
-    return verbs;
+/// Read the commands and aliases Clap registers, including names declared by helper functions.
+fn grammar_verbs() -> Grammar {
+    return command_line::build_command()
+        .get_subcommands()
+        .map(|command| {
+            return (
+                command.get_name().to_owned(),
+                command.get_all_aliases().map(str::to_owned).collect(),
+            );
+        })
+        .collect();
 }
 
 /// A fixture `mise.toml` with the shapes that must not fool the reader.
@@ -575,7 +561,7 @@ description = "mise run beta mentions a task in prose"
 alias = "a"
 run = """
 [not-a-header]
-runMpmShadow(['update'])
+runChromapm(['update'])
 """
 
 # mise run alpha in a comment
@@ -590,22 +576,22 @@ X = "mise run alpha"
 run = ["mise run alpha"]
 
 [tasks.delta]
-run = "runMpmShadow(['install', '--lockfile-only', '--frozen-lockfile'])"
+run = "runChromapm(['install', '--lockfile-only', '--frozen-lockfile'])"
 
 [tasks.epsilon]
-run = "runMpmShadow(['install', '--lockfile-only', '--offline'])"
+run = "runChromapm(['install', '--lockfile-only', '--offline'])"
 
 [tasks.zeta]
-run = "mpm-shadow install --global"
+run = "chromapm install --global"
 
 [tasks.eta]
 run = "mise run //package/x:other"
 
 [tasks.theta]
-run = "runMpmShadow(['i'])"
+run = "runChromapm(['i'])"
 
 [tasks.iota]
-run = "mpm-shadow i --global"
+run = "chromapm i --global"
 
 [tasks.kappa]
 depends = ["alpha"]
@@ -758,7 +744,7 @@ fn task_patterns_follow_the_wildcard_rules() {
 #[test]
 fn a_package_reference_reaches_its_own_file_by_the_local_name() {
     let own = parse_tasks(
-        "[tasks.fetch]\nrun = \"runMpmShadow(['update'])\"\n[tasks.group]\ndepends = [\"fetch\"]\n",
+        "[tasks.fetch]\nrun = \"runChromapm(['update'])\"\n[tasks.group]\ndepends = [\"fetch\"]\n",
         "//package/x:",
     );
     assert!(
@@ -768,7 +754,7 @@ fn a_package_reference_reaches_its_own_file_by_the_local_name() {
     );
     let other = parse_tasks("[tasks.group]\ndepends = [\"fetch\"]\n", "//package/y:");
     let mut both = parse_tasks(
-        "[tasks.fetch]\nrun = \"runMpmShadow(['update'])\"\n",
+        "[tasks.fetch]\nrun = \"runChromapm(['update'])\"\n",
         "//package/x:",
     );
     both.extend(other);
@@ -783,7 +769,7 @@ fn a_package_reference_reaches_its_own_file_by_the_local_name() {
 #[test]
 fn package_task_names_carry_the_package_path() {
     let tasks = parse_tasks(
-        "[tasks.build]\nalias = \"b\"\nrun = \"runMpmShadow(['update'])\"\n",
+        "[tasks.build]\nalias = \"b\"\nrun = \"runChromapm(['update'])\"\n",
         "//package/x/y:",
     );
     assert_eq!(
@@ -792,21 +778,12 @@ fn package_task_names_carry_the_package_path() {
     );
 }
 
-/// The grammar literal reader finds names and aliases and skips the struct declaration.
+/// Both the primary command and its short form are classified from the real parser.
 #[test]
-fn the_verb_reader_reads_literals_and_not_the_declaration() {
-    let text = "pub struct Verb { pub name: &'static str, pub build: fn() }\n\
-                const X: &[Verb] = &[Verb { name: \"install\", aliases: &[\"i\", \"add\"], build: f }, Verb { name: \"bin\", aliases: &[], build: g }];";
-    assert_eq!(
-        declared_verbs(text),
-        [
-            (
-                "install".to_string(),
-                vec!["i".to_string(), "add".to_string()]
-            ),
-            ("bin".to_string(), Vec::new())
-        ]
-    );
+fn grammar_includes_installs_alias() {
+    assert!(grammar_verbs().iter().any(|(name, aliases)| {
+        return name == "install" && aliases.iter().any(|alias| return alias == "i");
+    }));
 }
 
 /// Every fetching task in the root and package `mise.toml` files must be on the list.
@@ -866,7 +843,7 @@ fn offline_mise_tasks_are_not_listed() {
 /// every listed verb is a name or alias in it,
 /// and every verb it declares is classified as fetching or offline.
 #[test]
-fn listed_mpm_shadow_verbs_match_the_current_grammar() {
+fn listed_chromapm_verbs_match_the_current_grammar() {
     let grammar = grammar_verbs();
     let names: Vec<&str> = grammar
         .iter()
@@ -884,10 +861,10 @@ fn listed_mpm_shadow_verbs_match_the_current_grammar() {
                 .map(String::as_str);
         })
         .collect();
-    for verb in MPM_SHADOW_VERBS {
+    for verb in CHROMAPM_VERBS {
         assert!(
             spellings.contains(verb),
-            "mpm-shadow has no verb or alias {verb}: {spellings:?}"
+            "chromapm has no verb or alias {verb}: {spellings:?}"
         );
     }
     for (name, aliases) in &grammar {
@@ -898,7 +875,7 @@ fn listed_mpm_shadow_verbs_match_the_current_grammar() {
         );
         for spelling in std::iter::once(name).chain(aliases.iter()) {
             assert_eq!(
-                MPM_SHADOW_VERBS.contains(&spelling.as_str()),
+                CHROMAPM_VERBS.contains(&spelling.as_str()),
                 fetches,
                 "{spelling}"
             );

@@ -202,7 +202,7 @@ export function selects({
 /**
  Builds a mise task command.
 
- @param task - task name, for example `toolchain:update`
+ @param task - task name, for example `chromapm:update`
 
  @param timeoutMs - longest the task may run
 
@@ -210,7 +210,7 @@ export function selects({
 
  @example
  ```ts
- miseTask({ task: 'toolchain:update', timeoutMs: RESOLVE_TIMEOUT_MS, },);
+ miseTask({ task: 'chromapm:update', timeoutMs: RESOLVE_TIMEOUT_MS, },);
  ```
  */
 export function miseTask({
@@ -270,7 +270,7 @@ export function miseExec({
  */
 const TOOLCHAIN_LOCK: PathSelector = {
   exact: [
-    'toolchain.lock.json',
+    'chromapm.lock.json',
     'package/linter/monochromatic-lint-closure/rust-toolchain.toml',
   ],
   suffixes: [],
@@ -348,7 +348,7 @@ const NO_FILES: PathSelector = {
  File name of the machine-global plan, beside the lock in the same scope folder (`scope.rs`, `global_scope`: both files
  are joined onto the profile's `monochromatic-dev/toolchain`).
  */
-const GLOBAL_PLAN_FILE_NAME = 'toolchain.plan.jsonc';
+const GLOBAL_PLAN_FILE_NAME = 'chromapm.plan.jsonc';
 
 /**
  The one line the run says on a machine whose global plan is not there.
@@ -359,25 +359,25 @@ const GLOBAL_PLAN_FILE_NAME = 'toolchain.plan.jsonc';
 
  @example
  ```ts
- noGlobalPlanLine('/home/x/.config/monochromatic-dev/toolchain/toolchain.plan.jsonc',);
+ noGlobalPlanLine('/home/x/.config/monochromatic-dev/toolchain/chromapm.plan.jsonc',);
  ```
  */
 export function noGlobalPlanLine(globalPlanPath: string,): string {
   return `machine-global toolchain: no plan at ${globalPlanPath}, so this machine has no machine-global toolchain to `
     + 'update and nothing was changed; a plan is written there by hand or seeded from the tools an older install left, '
-    + 'and mpm-shadow only adds tools to a plan that already exists';
+    + 'and chromapm only adds tools to a plan that already exists';
 }
 
 /**
  Builds the groups for a machine whose global toolchain lock sits at a path.
 
- @param globalLockPath - absolute path of the machine-global `toolchain.lock.json`
+ @param globalLockPath - absolute path of the machine-global `chromapm.lock.json`
 
  @returns the groups in the order they run
 
  @example
  ```ts
- const groups = dailyUpdateGroups({ globalLockPath: '/home/user/.config/monochromatic-dev/toolchain/toolchain.lock.json', },);
+ const groups = dailyUpdateGroups({ globalLockPath: '/home/user/.config/monochromatic-dev/toolchain/chromapm.lock.json', },);
  ```
  */
 export function dailyUpdateGroups({
@@ -396,7 +396,7 @@ export function dailyUpdateGroups({
       owns: {
         exact: [
           ...TOOLCHAIN_LOCK.exact,
-          'toolchain.plan.jsonc',
+          'chromapm.plan.jsonc',
         ],
         suffixes: [],
       },
@@ -406,18 +406,18 @@ export function dailyUpdateGroups({
           name: 'update and install the repository toolchain',
           commands: [
             miseTask({
-              task: 'toolchain:update',
+              task: 'chromapm:update',
               timeoutMs: RESOLVE_TIMEOUT_MS,
             },),
             miseTask({
-              task: 'toolchain:install',
+              task: 'chromapm:install',
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
             // The Dylint library `rust/avoidable-closure` reads its compiler from a generated toolchain file, so a lock
             // move and the file that follows it are one commit; a run that skipped this would leave the file naming
             // last night's nightly, which the file's own control refuses.
             miseTask({
-              task: 'toolchain:rust-toolchain-file',
+              task: 'chromapm:rust-toolchain-file',
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
           ],
@@ -440,11 +440,11 @@ export function dailyUpdateGroups({
           name: 'update and install the machine-global toolchain',
           commands: [
             miseTask({
-              task: 'toolchain:update:global',
+              task: 'chromapm:update:global',
               timeoutMs: RESOLVE_TIMEOUT_MS,
             },),
             miseTask({
-              task: 'toolchain:install:global',
+              task: 'chromapm:install:global',
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
           ],

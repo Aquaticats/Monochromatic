@@ -85,7 +85,7 @@ const CAPTURE_TIMESPAN_NONE = 'systemd-analyze-timespan-0-2026-11-28T17-35-00-05
 
 /**
  The last daily update of the toolchain lock this repository's history holds: `git log --max-count=1 --fixed-strings
- --grep='chore(toolchain): daily update of the repository toolchain lock' --format='%H %cI' -- toolchain.lock.json`.
+ --grep='chore(toolchain): daily update of the repository toolchain lock' --format='%H %cI' -- chromapm.lock.json`.
  */
 const CAPTURE_LAST_TOOLCHAIN_UPDATE = 'git-log-last-toolchain-update-2026-11-28T17-36-00-05-00.txt';
 
@@ -672,7 +672,7 @@ await describe({
               .toBe(
               [
                 "The daily update's service unit is not installed on this account, so the timer has nothing to start.",
-                'Install it from the main checkout with: `mise run toolchain:timer:install`',
+                'Install it from the main checkout with: `mise run chromapm:timer:install`',
               ].join('\n',),
               );
           },
@@ -819,7 +819,7 @@ await describe({
             expect(answer.notice,)
               .toContain('not counted as a fault',);
             expect(answer.notice,)
-              .toContain('mise run toolchain:timer:install',);
+              .toContain('mise run chromapm:timer:install',);
           },
         },),
         it({
@@ -840,7 +840,7 @@ await describe({
             expect(answer.notice,)
               .toContain('the timer unit static',);
             expect(answer.notice,)
-              .toContain('mise run toolchain:timer:install',);
+              .toContain('mise run chromapm:timer:install',);
           },
         },),
         it({

@@ -4,7 +4,7 @@
 //! Why:
 //! rustup walks from the directory a build runs in up to the root,
 //! so a `rust-toolchain` file above a workspace selects the toolchain of every build under it,
-//! and this repository's tooling takes the toolchain from the `toolchain.lock.json` beside the `mise.toml` the launcher
+//! and this repository's tooling takes the toolchain from the `chromapm.lock.json` beside the `mise.toml` the launcher
 //! found,
 //! which for a build in `package/<category>/<name>` is the copy's own root and not the folder a keyed folder's ledger names
 //! (High 1 of the second-pass read of `0.1.5-alpha.25`).
@@ -89,9 +89,9 @@ pub(in crate::lean_rustup_toolchains) fn pins_in_ancestors_of(
 /// Why:
 /// This repository has no `Cargo.toml` at its root and every Rust package is its own workspace,
 /// so the ledger of a build in a copy names `<copy>/package/<category>/<name>`
-/// while the copy's `toolchain.lock.json` and `.cache/toolchain.env.json` sit at `<copy>`,
+/// while the copy's `chromapm.lock.json` and `.cache/chromapm.env.json` sit at `<copy>`,
 /// and this repository's tooling sets `RUSTUP_TOOLCHAIN` from that lock
-/// (`tools.rust.env` in `toolchain.lock.json`,
+/// (`tools.rust.env` in `chromapm.lock.json`,
 /// and `apply_keyed_build_dir` in `src/lean_keyed_folder.rs`,
 /// where the shim is handed the variable a launcher exported).
 /// A pass that read only the two `rust-toolchain` names above the ledger's workspace retired the copy's nightly and removed its

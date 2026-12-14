@@ -179,7 +179,7 @@ export async function layOutRepository({
     put({
       path: join(
         root,
-        'toolchain.lock.json',
+        'chromapm.lock.json',
       ),
       content: '{"tools":{"rust":{"version":"nightly-1"}}}\n',
     },),
@@ -323,7 +323,7 @@ export async function layOutRepository({
   const committed = [
     'mise.toml',
     '.gitignore',
-    'toolchain.lock.json',
+    'chromapm.lock.json',
     'pnpm-workspace.yaml',
     'pnpm-lock.yaml',
     'rust-catalog.toml',

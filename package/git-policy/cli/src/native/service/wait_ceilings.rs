@@ -643,7 +643,7 @@ pub const PLUMBING_STEP_CEILING: Duration = Duration::from_secs(2 * 60);
 /// The longest one package-manager tool of a worktree repair (`pnpm install`,
 /// `cargo metadata`,
 /// `cargo clean`,
-/// `mpm-shadow install`)
+/// `chromapm install`)
 ///  takes to start,
 /// before the run says it gave no answer and stops the child it finally starts.
 ///  Why:
@@ -816,7 +816,7 @@ pub const PREPARATION_READ_CEILING: Duration = LANDING_STATE_CEILING;
 /// nothing ends at it,
 /// and the quiet window (600 s) and `REPAIR_TOOL_CEILING` (18 minutes) stay what ends the tool.
 ///  Measured:
-/// the longest `pnpm install` stage of the add timing log took 53.1 s and the longest `mpm-shadow install` stage 30.0 s
+/// the longest `pnpm install` stage of the add timing log took 53.1 s and the longest `chromapm install` stage 30.0 s
 /// (`REPAIR_TOOL_CEILING`),
 /// so a tool still running after two seconds is one the person is waiting for and should hear about;
 /// two seconds is twice the slowest of 52 cold service starts,

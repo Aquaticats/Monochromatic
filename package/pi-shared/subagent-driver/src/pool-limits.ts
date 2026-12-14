@@ -232,8 +232,7 @@ export const NEURALWATT_KIMI_FLEX: ProviderPool = {
  each ending came with six to nine runs on this model going; by minute, none in the 278 minutes with five or fewer going, one
  in the 40 minutes at six, five in the 21 at seven, one in the 5 at eight, one in the single minute at nine. Six to nine runs
  on the plan's DeepSeek model were going beside them each time, and whether the plan counts those against the same limit is
- not shown. The owner, 2026-11-13T15:2x-05:00: "You're responsible for the driver, the wrapper, mpm, cargo. If you find a
- issue you or a subagent fix it."
+ not shown. The owner assigned the driver, the wrapper, the package manager and Cargo to this work.
 
  Corrected the same day at 15:45: five does not prevent the answer. Between 15:36:05 and 15:41:05 it ended three more runs with
  only two and three runs on this model going (by minute then: two of the 297 minutes at five or fewer held an ending, against

@@ -206,7 +206,7 @@ fn without_the_toolchain_the_lookup_and_its_message_are_what_they_were() {
 #[test]
 fn a_failure_falls_back_to_the_plain_lookup_and_is_told_to_the_reader() {
     let (_directory, root) = project();
-    answers(vec![failed("Error: toolchain.lock.json is unreadable")]);
+    answers(vec![failed("Error: chromapm.lock.json is unreadable")]);
     let languages = Languages::new(&root, setup()).expect("registry");
     // `sh` is on the plain PATH, so its server still starts.
     assert_eq!(languages.unavailable("sh-ls"), None);
@@ -216,7 +216,7 @@ fn a_failure_falls_back_to_the_plain_lookup_and_is_told_to_the_reader() {
     );
     let notice = languages.toolchain_advisory().join("\n");
     assert!(
-        notice.contains("the toolchain lookup said: Error: toolchain.lock.json is unreadable"),
+        notice.contains("the toolchain lookup said: Error: chromapm.lock.json is unreadable"),
         "{notice}"
     );
     assert!(notice.contains(&root.display().to_string()), "{notice}");
