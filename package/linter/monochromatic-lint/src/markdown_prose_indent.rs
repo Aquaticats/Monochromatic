@@ -50,6 +50,28 @@ pub(crate) fn ordinary_paragraph(
 }
 
 /// What:
+/// Recognize the starts of module declarations accepted by Sätteri's MDX scanner.
+/// Why:
+/// Moving the first words of a paragraph to column zero can make them JavaScript.
+/// Keyword prefixes such as "exporter" remain prose.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startsMdxModule(body: string): boolean;
+/// ```
+fn starts_mdx_module(body: &str) -> bool {
+    // Sätteri's scan_mdx_esm also accepts a brace after either keyword.
+    if let Some(rest) = body.strip_prefix("import") {
+        return rest.starts_with([' ', '\t', '{']);
+    }
+    // An export may start with a star or continue on the next line.
+    if let Some(rest) = body.strip_prefix("export") {
+        return rest.starts_with([' ', '\t', '{', '*', '\r', '\n']);
+    }
+    return false;
+}
+
+/// What:
 /// Walk the paragraph's lines alongside its protected spans and planned joins.
 /// The returned Vec owns a variable number of edits.
 /// The slice borrows the caller's join plan.
@@ -71,7 +93,10 @@ pub(crate) fn indentation_edits(
     // The platform-sized unsigned offsets index the UTF-8 bytes without narrowing a u64 or extending a u32.
     let (start, end): (usize, usize) = context.offsets(paragraph);
     // Start at the physical margin even when the parser skipped initial indentation.
-    let mut next: usize = paragraph_line_start(source, start);
+    let first_line: usize = paragraph_line_start(source, start);
+    // A byte order mark may precede the first physical line in the file.
+    let initial: bool = first_line == 0 || &source[..first_line] == "\u{feff}";
+    let mut next: usize = first_line;
     // Inspect just the candidates. A paragraph with no horizontal margin needs no inline scan.
     let written: &str = &source[next..end];
     if !written.starts_with([' ', '\t'])
@@ -117,6 +142,12 @@ pub(crate) fn indentation_edits(
         }
         // The offset of the first visible byte also identifies the target of a fragment join.
         let content: usize = next - body.len();
+        // The document opener can become TOML metadata. Only an MDX block opener can start a module.
+        if left == first_line
+            && ((initial && body.trim_end() == "+++") || (context.mdx && starts_mdx_module(body)))
+        {
+            continue;
+        }
         // Removing indentation must never expose a heading, fence, list or other block marker.
         if starts_block_construct(source, content) {
             continue;

@@ -23,7 +23,7 @@ fn boundary(byte: Option<u8>) -> bool {
 /// Distinguish a footnote definition from an ordinary reference.
 /// Why:
 /// Moving a definition to the margin can remove visible text from the paragraph.
-/// Stop at the next bracket or line ending so adjacent candidates never rescan a long suffix.
+/// Stop at the next unescaped bracket or line ending so adjacent candidates never rescan a long suffix.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -34,14 +34,19 @@ fn starts_footnote(line: &[u8]) -> bool {
     let Some(label) = line.strip_prefix(b"[^") else {
         return false;
     };
-    // Each byte can be inspected without converting UTF-8 offsets to character positions.
-    let Some(end) = label
-        .iter()
-        .position(|byte: &u8| return matches!(*byte, b'[' | b']' | b'\r' | b'\n'))
-    else {
-        return false;
-    };
-    return label[end..].starts_with(b"]:");
+    // An odd run of backslashes escapes a bracket. A pair quotes itself.
+    let mut escaped: bool = false;
+    for (index, byte) in label.iter().copied().enumerate() {
+        // Definitions cannot cross physical lines. The next unescaped bracket closes this scan.
+        match byte {
+            b'\n' | b'\r' => return false,
+            b'[' if !escaped => return false,
+            b']' if !escaped => return label[index..].starts_with(b"]:"),
+            _ => {}
+        }
+        escaped = !escaped && byte == b'\\';
+    }
+    return false;
 }
 
 /// What:
