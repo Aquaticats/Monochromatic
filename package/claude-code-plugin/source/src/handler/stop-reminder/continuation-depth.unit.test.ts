@@ -283,6 +283,20 @@ await describe({
       name: continuationDepthAt.name,
       children: [
         it({
+          name: 'reads past a single multi-window tool result to the current turn only',
+          fn: async () => {
+            const large = JSON.stringify({
+              type: 'user',
+              toolUseResult: { stdout: '漢'.repeat(TAIL_BYTES,), },
+            },);
+            const path = await writeTranscriptFixture({
+              name: 'long-turn.jsonl',
+              content: [HUMAN_LINE, BLOCK_LINE, HUMAN_LINE, BLOCK_LINE, large, ASSISTANT_LINE,].join('\n',),
+            },);
+            expect(await continuationDepthAt(path,),).toBe(1,);
+          },
+        },),
+        it({
           name: 'reports zero rather than throwing when the transcript is missing',
           fn: async () => {
             expect(await continuationDepthAt('/nonexistent/transcript.jsonl',),).toBe(0,);
