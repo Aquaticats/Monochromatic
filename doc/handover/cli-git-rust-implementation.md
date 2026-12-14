@@ -17,47 +17,49 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## Start here for the wrapper and shadows at 2026-12-14T11:36:00+00:00
+## Start here for the wrapper and shadows at 2026-12-14T13:30:00+00:00
 
 The ZFS checkout is live.
-The shadow work is still in progress.
-Passing GitHub checks do not settle the remaining work.
-The owner asked to keep working and to use judgment about which choices warrant a question.
+The current work is the switch to `chromapm`.
+The owner asked to keep working and to use judgment on decisions.
 
-### Move away from Meta Package Manager
+### Local resources and overflow
 
-On 2026-12-14T10:36:24+00:00 the owner directed the migration away from calling Meta Package Manager under the hood and a rename of the binary.
-The owner rejected `toolchain` as too generic.
-The owner approved `chromapm` at 2026-12-14T10:37:33+00:00 and asked to change `toolchain.*` to `chromapm.*`.
-Use `chromapm.plan.jsonc` and `chromapm.lock.json` for the plan and the lock.
-Existing repository and global files still have their old names at this checkpoint.
-The installed program is still `mpm-shadow` alpha.49.
+The owner changed the resource policy on 2026-12-14 at 13:28 UTC.
+Use local resources first for every kind of work.
+External resources cover only work that cannot run here or the portion that exceeds local capacity.
+For external compute use `beam` on spot capacity only.
+Do not provision OVH or on-demand instances.
+Older provider directions below are historical.
+The worker for the earlier combined checks was released at 12:46 UTC.
+The provider and Kubernetes showed no remaining pools, nodes or volumes.
+The cost and cleanup record is in `a209202e35`.
 
-The standalone program landed in `c5ffd8dbac`.
-Only an adjacent launcher record directs it to start another program.
-Through a link named `mpm` it still parses its own commands.
-An executable stand-in confirmed that a refused option never reached Meta Package Manager.
-The public commands include `add`,
-`setup`,
-`store status`,
-`store prune`,
-`cache delete` and `prune`.
-The Cargo package and release tags keep the original series so a new executable can be distributed through the same release workflow.
-Do not release a partial rename.
+### One package manager in every checkout
 
-The file migration reached Cargo in `1919b317c7`,
-Git and the package repair library in `cd2f86b958` and the bootstrap in `abfe48276e`.
-The fixes in `dc1270e5e8` verify declared launchers with stale records and both local lock names through an alias.
-The worker passed 127 Git tests and all 27 repair library tests.
-The bootstrap build,
-15 command suites and type checks passed.
-Restrict program selection to the layout the executable understands before the live switch.
-Still migrate the package manager's own plan and lock,
-the install routes,
-task entry points,
-CI and the account configuration.
-Keep the working prebuilt bootstrap usable throughout.
-Record any service action and preserve both existing lock records and rollback binaries.
+Use `chromapm.plan.jsonc`, `chromapm.lock.json` and `chromapm.env.json`.
+The owner extended the switch to all older worktrees at 13:02 UTC.
+Remove both old programs from active code, configuration, installs and services.
+Use only `chromapm`, including for a worktree that predates it.
+The public operations include `add`, `setup`, `store status`, `store prune`, `cache delete` and `prune`.
+Only an adjacent launch record selects a tool to start.
+
+The single-layout installer is in `5f2a413272` and `5de2c253bd`.
+The release candidate is on `fix/chromapm-package-1214`.
+The first push of the new crate path to main triggers publishing.
+Verify that run before considering another dispatch.
+The lock transition preserved the artifacts and versions of 67 project tools and 59 account tools.
+A release rehearsal of the new name passed all 1,475 active tests after a targeted rerun.
+The native test harness passed 42 checks.
+The live install is still pending.
+
+The original worktrees have 28 peers beside the main checkout.
+Sixteen peers held changes at the inventory.
+Preserve the unfinished merge, missing files, local edits, untracked files and distinct branch tips.
+The private inventory, generated seeds and release checks live under
+`~/temp/agent/shadows-after-zfs-20261214T1024Z/retire`.
+Keep system changes and undo instructions under
+`~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z`.
 
 The owner asked to use libraries already in the catalog whenever they reduce owned production lines.
 Rule `LCR` landed in `3706f92320`.
@@ -67,47 +69,24 @@ The two files and dependency declarations together lost 161 production lines.
 The registry timestamp fixes and comparison with Git on PATH are in `1581441d2e`.
 All 23 focused tests and Clippy passed.
 
-A temporary OVH worker runs the combined checks in namespace `shadows-coverage-1214` on pool `shadows-core-1214`.
-Its ownership evidence is in `~/temp/agent/shadows-after-zfs-20261214T1024Z/cloud`.
-While active,
-verify both UIDs,
-finish the pod and remove the namespace before deleting only that pool.
-The workload deadline stops the pod but leaves the node billable.
-Update the cost record after confirming the cluster has no remaining pool from this run.
-
 The [distro preference](../decision/mpm-toolchain-adoption.md#distro-package-manager-preference-2026-11-17t163103-0500) in [issue 6316](https://github.com/Aquaticats/Monochromatic/issues/6316) is unfinished.
 The proposed rule is to prefer a verified installed distro copy at the locked upstream version on a non-atomic system and fall back to the managed copy otherwise.
 On CachyOS,
 `rg` matched 16.0.0 while system pnpm 12.28.0 differed from the 12.29.0 pin.
 Exercise both cases and the paths a manager links itself.
 
-### What to verify next on the other shadows
+### Release and verification checkpoint
 
-Pi on DeepSeek read all four packages.
-These leads need reproduction before changing the code.
-
-- Check the duplicate program name in pnpm's refusal for a link to a shadow.
-  Keep the identity code in Cargo,
-  pnpm and search identical.
-  The standalone package manager no longer carries it.
-- Measure how many fresh startup folders the shared sweep opens.
-  Preserve the checks immediately before clearing an old one.
-- Verify Cargo's fallback for missing lockfiles in grouped reads and whether freshness checks can miss an edit.
-  Keep confirmed absence distinct from an unreadable base.
-- Check whether cleanup can use an outdated plan after another install has declared a link.
-  Reproduce this in disposable roots.
-
-### Checkout and checks
-
-The owner requested the pending files committed.
-`e003c0248d` pins rumdl 0.4.2,
-`899011e7de` records IntelliJ settings,
-`5d8fe509f1` preserves the triage records and `3f0d99c882` saves the workflow skill.
-`7e160b5752` formats the two Markdown files.
-The main checkout was clean after those commits.
-The [push checks](https://github.com/Aquaticats/Monochromatic/actions/runs/49265418435) are separate from the [passing checks for the previous handover](https://github.com/Aquaticats/Monochromatic/actions/runs/49203183592).
-The OVH control plane answered with no pools or nodes when work resumed.
-Use a shared Kubernetes build for the shadows and reuse its build outputs.
+All five preceding releases were published.
+Both GNU Git archives and four Linux archives of each other tool passed checksums and attestations.
+The Cargo shadow now batches absent lock lookups, checks file identity before accepting a stamp
+and respects the offline and frozen switches.
+A recent directory sweep opened one of 201 fixture directories.
+Keep pairwise launcher ownership checks intact during the switch.
+Use the latest signed release for each installed client and the matching Git event handler.
+The upstream Dylint issue remains separate.
+The owner requested the pending files committed and the seven original changes landed in
+`e003c0248d`, `899011e7de`, `5d8fe509f1`, `3f0d99c882` and `7e160b5752`.
 
 [zed-operator]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
 [snapshot-read]: ../troubleshooting/apparmor-git-cannot-read-the-commit-in-an-hourly-checkout-snapshot.md
@@ -344,10 +323,10 @@ and each stays in force until the owner changes it.
 - At 2026-12-10T11:49:04-05:00 the owner declared the split finished.
   The [split handover][split-result] records the passing tree check and the decision.
   Questions held in [the owner list](questions-for-the-owner.md) stay there until the owner opens the review.
-- Follow the [compute and release decisions][compute] for the wrapper and shadows.
-  Use OVHcloud Kubernetes for work it can run,
-  save guest machines for tests that require them,
-  and use the published archives for installs.
+- Use local resources first.
+  For work that needs external compute or exceeds local capacity use `beam` on spot capacity only.
+  Use guests only when required and install verified prebuilt archives.
+  The [earlier compute and release decisions][compute] describe the previous provider.
 - The ZFS route comes first among the remaining work.
   Heavy use of worktrees waits for it,
   by the owner's word of 2026-11-18:
