@@ -398,3 +398,95 @@ fn the_package_manager_and_published_clients_keep_their_verified_archive_route()
     });
     assert!(selected.system_tools.is_empty());
 }
+
+#[test]
+fn inventory_reports_the_system_selection_and_stale_links_without_repairing_them() {
+    let machine = Machine::new();
+    let managed = machine.managed();
+    machine.system_package("uv", "1.2.3-1", &["uv", "uvx"]);
+    let first = machine.install();
+    assert!(first.failed.is_empty(), "{first:?}");
+    let summary = super::sync_report_text::format_sync_report(&first);
+    assert!(summary.contains("system packages for uv"), "{summary}");
+    let status = || {
+        return super::status_cmd::run_status(
+            &machine.rig.scope,
+            &machine.rig.env,
+            &machine,
+            &machine.rig.host,
+        )
+        .expect("inventory");
+    };
+    let ok = status();
+    assert!(ok.text.contains("system packages for uv"), "{}", ok.text);
+    assert!(ok.text.contains("ok      uv  1.2.3"), "{}", ok.text);
+    fs::remove_file(machine.root.join("usr/bin/uvx")).expect("the package was changed");
+    let drift = status();
+    assert!(
+        drift.drifted
+            && drift.text.contains("drift   uv  ")
+            && drift.text.contains("install --frozen-lockfile"),
+        "{}",
+        drift.text
+    );
+    assert_eq!(
+        machine.linked("uvx"),
+        machine.root.join("usr/bin/uvx"),
+        "list must be read-only"
+    );
+    let after = machine.install();
+    assert!(after.failed.is_empty(), "{after:?}");
+    assert_eq!(machine.linked("uv"), managed);
+    assert!(status().text.contains("ok      uv  1.2.3"));
+}
+
+#[test]
+fn a_manager_command_before_the_preferred_program_on_path_is_reported_and_preserved() {
+    for (id, command, folder) in [
+        ("pipx:slopo", "slopo", ".local/bin"),
+        ("npm:wrangler", "wrangler", ".local/share/pnpm/bin"),
+    ] {
+        let mut machine = Machine::new();
+        machine.rig.lock = super::fixtures::sample_lock();
+        machine
+            .rig
+            .lock
+            .tools
+            .retain(|item| return item.declaration.id == id);
+        let native = machine.rig.scope.home.join(folder);
+        let program = native.join(command);
+        write_executable(&program);
+        machine.system_package(command, "1.2.3-1", &[command]);
+        let system = machine.root.join("usr/bin");
+        let path = std::env::join_paths([&native, &system]).expect("two directories");
+        machine.rig.env = machine
+            .rig
+            .env
+            .with("PATH", path.to_str().expect("text paths"));
+        let report = machine.install();
+        assert!(report.failed.is_empty(), "{report:?}");
+        assert!(
+            report
+                .warnings
+                .iter()
+                .any(|note| return note.contains("PATH")
+                    && note.contains(&program.display().to_string())),
+            "{report:?}"
+        );
+        assert_eq!(machine.linked(command), system.join(command));
+        assert!(!program.is_symlink() && program.is_file());
+        let preferred = std::env::join_paths([&system, &native]).expect("system first");
+        machine.rig.env = machine
+            .rig
+            .env
+            .with("PATH", preferred.to_str().expect("text paths"));
+        let again = machine.install();
+        assert!(
+            again
+                .warnings
+                .iter()
+                .all(|note| return !note.contains("PATH")),
+            "{again:?}"
+        );
+    }
+}
