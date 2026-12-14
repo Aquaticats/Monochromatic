@@ -1,45 +1,38 @@
-# mpm-shadow
+# chromapm
 
 EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
-Owns this repository's toolchain plan and lock,
-and shadows `mpm` ([Meta Package Manager](https://mpm.run)).
+Installs the tools a toolchain plan locks,
+links the programs their rows declare,
+starts them through a launcher that checks the tree's lock,
+and cleans the stores it fills.
+It owns this repository's plan,
+`chromapm.plan.jsonc`,
+and the lock it writes from it,
+`chromapm.lock.json`.
+A checkout's store is `<data home>/monochromatic-dev/toolchain`,
+and the machine-wide one is `<data home>/monochromatic-dev/toolchain-global`.
 
-- As `mpm-shadow` it runs the toolchain commands,
-  named after pnpm's
-  (see "Command names follow pnpm"):
-  `install` (alias `i`),
-  `update`,
+The command names follow pnpm.
+The [command guide](#command-names-follow-pnpm) explains how they apply to development tools.
+
+- `install` (alias `i`) and `add` bring the lock's tools to this machine:
+  `add` is the spelling that requires at least one request on its command line,
+  and `install` given tools does the same work.
+- `update` (aliases `up` and `upgrade`),
   `outdated`,
-  `list` (alias `ls`),
-  `bin`,
-  `prune`,
-  and `verify-archive`.
-- As `mpm` (a link the toolchain plan creates) it takes pnpm's verbs too:
-  a command line whose first word is one of the commands named here or one of their aliases
-  (`mpm i -g`,
-  `mpm up`,
-  `mpm ls`)
-  runs that command,
-  exactly as `mpm-shadow` would.
-  The owner's words (2026-11-03,
-  after `mpm i -g` had reached mpm 8.2.0 and failed with "No such command 'i'"):
-  "I want pnpm style verbs.
-  We talked about this!"
-- Every other command line typed to `mpm`,
-  including one that starts with one of mpm's own options
-  (`mpm --verbosity DEBUG outdated`),
-  goes to the real `mpm` found on `PATH`:
-  the shadow runs it with the arguments untouched and the standard streams inherited,
-  waits for it,
-  deletes the superseded cached versions of this repository's own crates from cargo's registry,
-  and exits with mpm's own status.
-  mpm 8.2.0's own `install`,
-  `outdated`,
-  `upgrade` (and its alias `update`)
-  and the `list` alias of `installed` are therefore not reachable through `mpm`:
-  type `mpm installed` for the list,
-  and run the real `mpm` by its path for the others.
+  `list` (alias `ls`) and `bin`
+  move,
+  compare and print the versions and the directory the executables are linked into.
+- `store status` checks a downloaded archive against the lock,
+  `store prune` deletes what a store keeps no more,
+  and `cache delete` cleans cargo's registry cache.
+- `setup` writes the two user units that start one store's cleanup pass.
+
+Every command that reads a plan,
+a lock or a store takes `--global`
+to act on the machine-wide pair instead of a checkout's,
+and every prune takes `--lockfile <file>` for a lock a checkout `git` does not list.
 
 ## The C library the Linux archive needs
 
@@ -55,7 +48,7 @@ use the static `musl` archives for `linux-x64-musl` and `linux-arm64-musl`.
 The first release with both static archives is `0.2.7-alpha.47`.
 Older versions ship GNU archives only.
 If your lock selects one of those versions,
-run `mpm-shadow update mpm-shadow` before installing.
+run `chromapm update chromapm` before installing.
 See [the published versions and checks](../../../doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md).
 
 ## Design rule: pnpm answers first
@@ -65,9 +58,8 @@ Where pnpm's behaviour answers a toolchain question
 the lock,
 `update`,
 `install`,
-`install`,
 or what happens in CI and when frozen),
-mpm-shadow follows it,
+chromapm follows it,
 and the change is recorded,
 even when it overrides an earlier decision line.
 Only what pnpm leaves open goes to the owner.
@@ -92,6 +84,12 @@ The old names (`sync`,
 and `--no-frozen-lock`)
 no longer exist and have no aliases,
 because pnpm has none.
+The names an earlier grammar of this program carried have no aliases either:
+`verify-archive` is now `store status`,
+`service-install` is `setup`,
+`prune --toolchain` is `store prune`,
+`prune --managers` is `prune`,
+and the registry cleanup plain `prune` did is `cache delete`.
 
 - `install`:
   <https://pnpm.io/cli/install>,
@@ -107,12 +105,13 @@ because pnpm has none.
   as `pnpm i -g <package>` does
   (read with pnpm 12.18.0 on 2026-11-13:
   `pnpm i -g is-odd` printed `+ is-odd 3.0.1`),
-  which is the only way a new tool is declared by this command
+  which is one of the two ways a new tool is declared by these verbs,
+  `add` being the other
   (see "Adding a tool with install").
 - `install --lockfile-only --offline`:
   replaces `lock`.
   pnpm's `--offline` resolves from its metadata cache;
-  mpm-shadow has no such cache,
+  chromapm has no such cache,
   so an offline run rewrites only the declaration fields of rows the lock already holds
   and refuses an entry that needs resolving.
 - `install --lockfile-only --frozen-lockfile`:
@@ -160,19 +159,22 @@ because pnpm has none.
   upgrade"
   (read 2026-11-03),
   so `up` and `upgrade` are `update`.
-- Unchanged:
-  `prune`,
-  which keeps its name,
-  and `verify-archive`,
-  which has no pnpm counterpart,
-  and `service-install`,
-  which has none either:
-  it writes the two user units that start the cleanup pass and enables the one that watches the marker
+- No pnpm counterpart:
+  `store status`,
+  which checks a downloaded archive against the lock's row,
+  `store prune`,
+  which deletes what a store keeps no more,
+  `cache delete`,
+  which cleans cargo's registry cache,
+  and `setup`,
+  which writes the two user units that start a store's cleanup pass and enables the one that watches the marker
   (see "Commands").
+  `prune` keeps pnpm's verb and its meaning:
+  it removes what a package manager installed for a row no known lock asks for any more.
 
 ## Toolchain plan and lock
 
-People edit `toolchain.plan.jsonc` (JSONC:
+People edit `chromapm.plan.jsonc` (JSONC:
 comments and trailing commas are allowed).
 Two commands write it,
 and each keeps every comment and the file's layout:
@@ -182,7 +184,7 @@ which appends the entry a request describes and writes nothing else in the file
 and `update <tool id>@<version>`,
 which rewrites that one entry's `request`
 (see "Updating named tools").
-mpm-shadow is the only writer and the only checker of `toolchain.lock.json`,
+chromapm is the only writer and the only checker of `chromapm.lock.json`,
 which stays strict JSON because `jq` readers in CI and Dockerfiles select
 `.tools.<id>.version`,
 `.tools.<id>.artifacts.<platform>.{url,sha256}`
@@ -190,7 +192,7 @@ and `.tools.<id>.options.androidPackages`.
 
 The machine-global toolchain has the same two files in `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain`;
 every command takes `--global` to act on them.
-The repository scope is found from the working directory by the nearest `toolchain.plan.jsonc`,
+The repository scope is found from the working directory by the nearest `chromapm.plan.jsonc`,
 or from `MONOCHROMATIC_WORKTREE_ROOT`.
 
 A row taken out of the plan leaves on the next full `install`:
@@ -225,7 +227,7 @@ a channel such as `nightly`,
 or a Java major line such as `21`).
 
 ```jsonc
-// toolchain.plan.jsonc
+// chromapm.plan.jsonc
 {
   "schemaVersion": 1,
   "tools": {
@@ -275,8 +277,8 @@ or a Java major line such as `21`).
   `archive`,
   `cargo-binstall`,
   `cargo-git`,
-  `mpm-pnpm`,
-  `mpm-uvx`,
+  `pnpm`,
+  `uv`,
   `go-install`,
   `rustup-toolchain`,
   `rustup-components`
@@ -308,7 +310,7 @@ or a Java major line such as `21`).
   its host triple is the kernel's own answer plus its build's C library,
   or the `default_host_tuple` of its settings,
   and a custom linked toolchain's directory is the link's own name,
-  so `mpm-shadow` asks rather than reading the directory names.
+  so `chromapm` asks rather than reading the directory names.
   The names in `~/.rustup/toolchains` sorted like anything else are not read at all
   (a second toolchain beside the pin answered for the farm's `rustc`,
   `cargo` and `rustfmt` before issue 6634,
@@ -320,8 +322,8 @@ or a Java major line such as `21`).
   installed there.
   `rustup` is never one of them:
   it is the manager,
-  which `rustup-init` or the distribution's package installs before the first `mpm-shadow` run,
-  and `mpm-shadow` never does (see "Bootstrap"),
+  which `rustup-init` or the distribution's package installs before the first `chromapm` run,
+  and `chromapm` never does (see "Bootstrap"),
   so the farm links `rustup` only where a `rustup` proxy of that name already sits in the cargo bin
   directory,
   and a row that declared it names an unresolved bin wherever none does.
@@ -430,14 +432,13 @@ or a Java major line such as `21`).
   one sentence in its report for each part it adds,
   so a complete machine adds nothing and says `unchanged` for the row.
   The parts a row added stay when the row leaves the plan,
-  and "Cleanup" says what `prune --toolchain` leaves.
+  and "Cleanup" says what `store prune` leaves.
 - An unknown field or origin is an error naming its path.
   `version` and `artifacts` are not plan fields:
   only `update` writes them.
 - Tools install in the order written,
   except that `bin`,
   `uv`,
-  `mpm`,
   `rustup`,
   `rust`,
   `cargo-binstall`,
@@ -523,7 +524,7 @@ or a Java major line such as `21`).
   A lookup of `watchexec` produced this warning.
 
   ```text
-  mpm-shadow: warning: github.com/watchexec/watchexec v2.9.0 lists no release asset at all; the newest older release that carries an asset for the platforms looked for is v2.8.0, so that is the release this lookup answers with (version 2.8.0)
+  chromapm: warning: github.com/watchexec/watchexec v2.9.0 lists no release asset at all; the newest older release that carries an asset for the platforms looked for is v2.8.0, so that is the release this lookup answers with (version 2.8.0)
   ```
 
   A request that names a version never takes this fallback:
@@ -652,7 +653,7 @@ or a Java major line such as `21`).
   or of a logged-in `gh`,
   when there is one.
   Changing the prefix is a resolution-affecting edit:
-  it needs `mpm-shadow update`.
+  it needs `chromapm update`.
   Characters other than letters,
   digits,
   `.`,
@@ -695,7 +696,8 @@ or a Java major line such as `21`).
   A third,
   Windows,
   is no host at all,
-  because the crate's `shadow_identity` module is `std::os::unix`.
+  because the crate runs on `std::os::unix` systems only
+  (`src/toolchain/runner/ending_a_program_at_its_deadline.rs`).
   `install` there prints the refusal that names the platform and the steps that end it:
   a `cargo:` request set on that entry's `request` and `route` together,
   the entry deleted,
@@ -728,7 +730,7 @@ or a Java major line such as `21`).
 ### The lock
 
 - The lock is derived from the plan and nothing else.
-  Deleting `toolchain.lock.json` and running `update` rebuilds it
+  Deleting `chromapm.lock.json` and running `update` rebuilds it
   (the same versions for exact requests,
   the newest for `latest`).
   No resolver reads a previous lock row to learn a repository,
@@ -792,17 +794,13 @@ and the request decides what the next `update` does with them:
 an exact request the lock already holds keeps every row it holds,
 so the pinned `github:ggml-org/llama.cpp@b9829` keeps both of its `musl` keys while its request text is unchanged,
 and a floating request's keys go on the next `update` that resolves that request.
-The lock's `mpm` rows are one `py3-none-any` wheel and its `java` rows are `alpine-linux` builds,
-so neither is a glibc archive under a `musl` key,
+The lock's `java` rows are `alpine-linux` builds,
+so they are not a glibc archive under a `musl` key,
 and neither the exception nor the floating rule is about them:
 
 - `bin`:
   `github:marcosnils/bin@0.29.4` (pinned;
   keep the `bootstrap` option).
-- `mpm`:
-  `pipx:meta-package-manager@latest`
-  (floating;
-  keep `route: mpm-uvx` and the `bootstrap` option with `distribution: wheel`).
 - `bun`:
   `github:oven-sh/bun@bun-v1.3.14` (pinned tag;
   keep `binAliases`).
@@ -889,7 +887,7 @@ In `binAliases` the key is the exposed name and the value is the executable insi
 the same direction as the `bunx` and `pnpm` entries.
 
 ```jsonc
-// ${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/toolchain.plan.jsonc
+// ${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/chromapm.plan.jsonc
 "llama.cpp-cpu": {
   "request": "github:ggml-org/llama.cpp@b9829",
   "route": "archive",
@@ -902,10 +900,10 @@ Adding it is the ordinary lifecycle,
 never `update --all`:
 
 ```sh
-# Lock the new entry alone, then converge the machine-global tools; both work from any directory,
-# because they name `mpm-shadow`, the program that owns these verbs (the machine-wide `mpm` is the real mpm).
-mpm-shadow update -g llama.cpp-cpu
-mpm-shadow install -g
+# Lock the new entry alone, then converge the machine-global tools; both are the machine-wide pair,
+# so they work from any directory.
+chromapm update -g llama.cpp-cpu
+chromapm install -g
 ```
 
 The lock then records `llama-b9829-bin-ubuntu-x64.tar.gz` for `linux-x64`,
@@ -922,7 +920,7 @@ and printed the same text for the sample image as the Transformers recipe did on
 Xiaomi says it has not evaluated those community conversions,
 and the check covered one image.
 
-Weights are not an mpm tool,
+Weights are not a tool the plan installs,
 so they are pinned with `hf download`,
 which the global plan already provides through `pipx:huggingface_hub`.
 They live in `${HOME}/models/Xiaomi-OCR-0-GGUF`,
@@ -973,14 +971,14 @@ llama-cpu-cli \
   after an empty `<think>` block,
   but the ROCm entry owns that name and no CPU alias exists for it.
 - No `xiaomi-ocr` verb exists:
-  mpm links binaries as they are,
+  chromapm links binaries as they are,
   and this repository ships no wrapper script.
 
 [bootstrap-upgrade]: ../../../doc/troubleshooting/mpm-shadow-global-command-breaks-when-the-bootstrap-archive-changes.md
 
 ## Commands
 
-- `mpm-shadow install --lockfile-only --offline`:
+- `chromapm install --lockfile-only --offline`:
   rewrites the lock's declaration fields from the plan without the network,
   keeping every resolved version and artifact.
   It refuses a new tool or a resolution-affecting edit
@@ -991,19 +989,19 @@ llama-cpu-cli \
   `os`,
   `asset`,
   `bootstrap`)
-  and names `mpm-shadow update <id>` for just those tools.
-- `mpm-shadow install --lockfile-only --frozen-lockfile`:
+  and names `chromapm update <id>` for just those tools.
+- `chromapm install --lockfile-only --frozen-lockfile`:
   the toolchain drift gate for CI,
   beside `file-enforcer check`.
   Writes nothing.
   Exits 1 when the plan and lock disagree or the digest does not match.
   In CI the frozen default applies when a lock exists,
   so `install --lockfile-only` alone is the same check there.
-- `mpm-shadow install --lockfile-only`:
+- `chromapm install --lockfile-only`:
   resolves the entries the lock lacks or holds for an older request,
   writes only their rows,
   and installs nothing.
-- `mpm-shadow update [<tool>...]`:
+- `chromapm update [<tool>...]`:
   resolves every tool and writes the whole lock,
   or,
   given tool ids,
@@ -1014,12 +1012,12 @@ llama-cpu-cli \
   A brand-new downloaded tool is just a new plan entry:
   every origin has a resolver,
   and none reads the previous lock.
-- `mpm-shadow outdated [<tool>...]`:
+- `chromapm outdated [<tool>...]`:
   reports what `update` would move,
   writes nothing,
   installs nothing,
   and exits 1 when something would move.
-- `mpm-shadow install [<tool>...] [--frozen-lockfile | --no-frozen-lockfile]`:
+- `chromapm install [<tool>...] [--frozen-lockfile | --no-frozen-lockfile]`:
   with a tool,
   first adds the ones the plan does not hold yet and then installs,
   as `pnpm i -g <package>` does
@@ -1034,7 +1032,12 @@ llama-cpu-cli \
   runs the postinstall commands
   and then retires the old copies of this repository's tools
   (see "Old copies of this repository's tools").
-- `mpm-shadow list`:
+- `chromapm add <tool>... [--frozen-lockfile | --no-frozen-lockfile] [--global]`:
+  the same run as `install` with tools,
+  with at least one tool required on its command line,
+  so a bare `add` is a usage error (status 2)
+  (see "Adding a tool with install").
+- `chromapm list`:
   compares the installed tools with the lock.
   Exits 1 on drift.
   Also names the old copies of this repository's tools that `install` would retire,
@@ -1052,7 +1055,7 @@ llama-cpu-cli \
   An ended `rustup which` fails the command with a sentence saying the toolchain's parts could not be read:
 
   ```text
-  mpm-shadow: `rustup which --toolchain nightly-2026-11-30 rustc` gave no answer within 0.5 s of this command starting it, so this command stopped waiting for it, ending it if it was still running, and the toolchain's parts could not be read. That is not an answer that the toolchain holds nothing: this command stops rather than act on an answer that never came, so nothing is installed, removed or written down on the strength of it. The bound is 0.5 s because that is about 14 times the slowest of 1,200 ordinary answers these two questions gave in a measurement taken for this release, on one machine, on 2026-11-30, so a machine whose ordinary answers are slower than that one's gets less room than 14 times. A busy machine, the first question after a boot, or a toolchain folder on a network file system can be slower than the measurement was. Run the command again when the machine is quieter, and if the same question still does not answer, run `rustup which --toolchain nightly-2026-11-30 rustc` yourself: what that prints, or the toolchain folders it reads, is then what to look at
+  chromapm: `rustup which --toolchain nightly-2026-11-30 rustc` gave no answer within 0.5 s of this command starting it, so this command stopped waiting for it, ending it if it was still running, and the toolchain's parts could not be read. That is not an answer that the toolchain holds nothing: this command stops rather than act on an answer that never came, so nothing is installed, removed or written down on the strength of it. The bound is 0.5 s because that is about 14 times the slowest of 1,200 ordinary answers these two questions gave in a measurement taken for this release, on one machine, on 2026-11-30, so a machine whose ordinary answers are slower than that one's gets less room than 14 times. A busy machine, the first question after a boot, or a toolchain folder on a network file system can be slower than the measurement was. Run the command again when the machine is quieter, and if the same question still does not answer, run `rustup which --toolchain nightly-2026-11-30 rustc` yourself: what that prints, or the toolchain folders it reads, is then what to look at
   ```
 
 What each command does when that first question is ended is under its own bullet:
@@ -1123,16 +1126,15 @@ a `tar`,
 a `rustup toolchain install` or a compile that takes minutes is not ended;
 one that never answers makes that command wait for ever,
 and the line below is the only word it gives.
-Three starts do not go through the runner and print no such line,
+Two starts do not go through the runner and print no such line,
 which is what each needs:
-the shadow mode starts the real `mpm` with the standard streams inherited and waits for it (`src/shim.rs`),
 a launcher replaces itself with the program its record names (`src/toolchain/launcher/starting_it.rs`),
 and the check for the repository link to the 860 drive starts its own program under its own deadline (`src/toolchain/repository_link_cause.rs`).
 What such a wait says is one line on standard error once it has passed 2 s,
 naming the program and every argument it was started with:
 
   ```text
-  mpm-shadow: still waiting for `cargo binstall --no-confirm fd-find` to answer, 2.0 s after this command started it; no deadline ends that wait
+  chromapm: still waiting for `cargo binstall --no-confirm fd-find` to answer, 2.0 s after this command started it; no deadline ends that wait
   ```
 
   The 2 s comes from what an ordinary answer costs.
@@ -1158,7 +1160,7 @@ naming the program and every argument it was started with:
   A cut-off for those other programs is not shipped:
   a crate that compiles for minutes would be ended,
   and an ended `cargo install` leaves a partial build.
-- `mpm-shadow prune --toolchain [--global] [--dry-run] [--lock <file>]...`:
+- `chromapm store prune [--global] [--dry-run] [--lockfile <file>]...`:
   deletes the cargo tool versions and the version directories the `archive`,
   `cargo-git`,
   `go-install` and `android-sdk` routes install directly under the toolchain root
@@ -1166,7 +1168,7 @@ naming the program and every argument it was started with:
   (a crate this repository publishes keeps its newest finished copy alone),
   and the superseded versions of this repository's release archives (see "Cleanup").
   Before it deletes anything it says one line on standard error for each tool folder no known lock names,
-  naming the folder and the `--lock` flag that keeps a copy in it,
+  naming the folder and the `--lockfile` flag that keeps a copy in it,
   and one line for each copy it keeps for want of a completion marker,
   naming the copy and saying that a person removes that directory by hand once no lock of theirs wants it,
   and a dry run says the same lines.
@@ -1177,26 +1179,27 @@ naming the program and every argument it was started with:
   It removes no component and no target:
   the parts a `rustup-components` row added stay until the toolchain itself goes,
   which the Cleanup section says in the owner's words of 2026-11-30.
-  Plain `mpm-shadow prune` is unchanged:
-  it cleans cargo's registry.
-- `mpm-shadow prune --managers [--global] [--dry-run] [--lock <file>]...`:
+  `chromapm cache delete` is the separate question of cargo's registry cache:
+  it deletes the superseded cached copies of this repository's own crates
+  and leaves every installed version where it is.
+- `chromapm prune [--global] [--dry-run] [--lockfile <file>]...`:
   removes what this tool installed for a row through `pnpm`,
   `uv`,
   `rustup` or the `bin` CLI once no known lock names it,
   and names the programs a manager placed that no record of this tool names
   (see "What a manager installed and the lock no longer declares").
   `--dry-run` prints the same lines and removes nothing,
-  and `--lock` protects a clone git does not list.
-- `mpm-shadow verify-archive <tool> <file> [--platform <id>]`:
+  and `--lockfile` protects a clone git does not list.
+- `chromapm store status <tool> <file> [--platform <id>]`:
   hashes a downloaded file and compares it with the lock's SHA-256 for that tool and platform.
-- `mpm-shadow bin [--json]`:
+- `chromapm bin [--json]`:
   prints the directory the executables are linked into;
   with `--json`,
   `exposureDir`,
   `pathDirs`
   and `bins` as JSON for the IDE launcher.
   It reads only the plan and the file system.
-- `mpm-shadow service-install [--global] [--no-enable] [--unit-directory <folder>]`:
+- `chromapm setup [--global] [--no-enable] [--unit-directory <folder>]`:
   writes the two systemd user units that start one store's cleanup pass when an install leaves the marker in that
   store,
   and enables the path unit that watches that file
@@ -1204,18 +1207,18 @@ naming the program and every argument it was started with:
   The record that decided this behaviour,
   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   calls the names proposals and leaves the command's own name open (lines 8308 and 8344 to 8345),
-  so the verb name `service-install`,
+  so the verb name `setup`,
   the option names and the unit names are proposals the owner may veto.
   It writes one pair per store,
   and each file's name carries the store's own word:
-  `mpm-shadow-prune-repo.path` and `mpm-shadow-prune-repo.service` for a checkout's store,
-  `mpm-shadow-prune-global.path` and `mpm-shadow-prune-global.service` for the machine-wide one.
+  `chromapm-prune-repo.path` and `chromapm-prune-repo.service` for a checkout's store,
+  `chromapm-prune-global.path` and `chromapm-prune-global.service` for the machine-wide one.
   The path unit holds `[Path]` with `PathExists=<store>/an-install-finished` and `[Install]` with
   `WantedBy=default.target`,
   and the service holds `[Service]` with `Type=oneshot` and the store's own pass,
-  `ExecStart=<mpm-shadow> prune --toolchain` (line 8311).
+  `ExecStart=<chromapm> store prune` (line 8311).
   A checkout's service also carries `WorkingDirectory=<that checkout>`,
-  and `--global` writes a pair whose command is `prune --global --toolchain` and which carries no `WorkingDirectory=`,
+  and `--global` writes a pair whose command is `store prune --global` and which carries no `WorkingDirectory=`,
   since a command started from `/` finds no plan and says so
   (`src/toolchain/scope.rs`,
   `find_repo_root`).
@@ -1224,8 +1227,8 @@ naming the program and every argument it was started with:
   the manager's own defaults decide those,
   and the container run of 2026-12-04 measured which limit stops a failing pass
   (`doc/what-a-container-showed-the-path-unit-does-with-an-installs-marker-and-the-start-limit-2026-12-04.md`).
-  `ExecStart=` names the account's exposure farm link `mpm-shadow` and never a build folder
-  (see "The farm also carries the running `mpm-shadow`"),
+  `ExecStart=` names the account's exposure farm link `chromapm` and never a build folder
+  (see "The farm also carries the running `chromapm`"),
   and the command refuses in words when that path is not a file.
   Each unit goes into the folder a user manager reads,
   `$XDG_CONFIG_HOME/systemd/user` (`~/.config/systemd/user` when that variable is unset),
@@ -1252,7 +1255,7 @@ naming the program and every argument it was started with:
   after it writes its own store's pair it removes those two files,
   and the link `systemctl --user enable` made for the earlier path unit under `default.target.wants/`,
   and says one line for each path it removed.
-  A retired pair served the one store whose `service-install` ran last,
+  A retired pair served the one store whose `setup` ran last,
   and the line for its path unit names the store that unit watched,
   which its own `PathExists=` setting spells.
   When that is the other store,
@@ -1314,10 +1317,10 @@ naming the program and every argument it was started with:
   nothing cleans up (no hard dependency on
   systemd)" (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   lines 7186 and 7187),
-  and a person runs `mpm-shadow prune --toolchain` by hand there.
+  and a person runs `chromapm store prune` by hand there.
 
 `list` refuses when the plan and lock disagree,
-and names `mpm-shadow install --lockfile-only --offline` or `mpm-shadow update <ids>`;
+and names `chromapm install --lockfile-only --offline` or `chromapm update <ids>`;
 `install` does the same when frozen,
 and otherwise updates the lock itself:
 it resolves the new entries and writes the plan's other declaration changes.
@@ -1329,14 +1332,14 @@ and that command names the scope of the run that printed it:
 a machine-wide run's command carries `-g` after its verb,
 and a checkout's run names no scope word at all.
 The scope word follows the verb,
-so `mpm-shadow update -g <tool id>` and `mpm-shadow install -g --lockfile-only --offline` are one command each,
+so `chromapm update -g <tool id>` and `chromapm install -g --lockfile-only --offline` are one command each,
 and every sentence still names the same repair it named before.
 
 A machine-wide sentence may name a checkout's command when it says "inside a checkout",
 and no machine-wide command does that work:
 the sentence printed for an old copy,
 in `src/toolchain/old_copies/why_the_copy_stays.rs`,
-names `mpm-shadow install` that way,
+names `chromapm install` that way,
 because a machine-wide install searches no checkout and keeps the copy,
 and the note a machine-wide install records when it searched no checkout,
 in `src/toolchain/old_copy_places.rs`,
@@ -1344,20 +1347,20 @@ names the same command for the checkouts it did not read.
 
 Issue 6402 reported what the missing word cost.
 In a disposable home that held a machine-global plan and lock,
-`mpm-shadow install --global --lockfile-only --offline` printed
-`run mpm-shadow update to resolve the plan's tools and write it`,
+`chromapm install --global --lockfile-only --offline` printed
+`run chromapm update to resolve the plan's tools and write it`,
 and that command,
 run as printed in a shell outside any checkout,
 exited 2 with
-`no toolchain.plan.jsonc in <dir> or any parent directory;
-run mpm-shadow inside the repository,
+`no chromapm.plan.jsonc in <dir> or any parent directory;
+run chromapm inside the repository,
 set MONOCHROMATIC_WORKTREE_ROOT,
 or use --global`.
 The pasted command was a second refusal instead of the repair.
 
 Two sentences printed the word before this rule and are the model for the rest:
-the machine-global older-lock warning (`mpm-shadow update -g <tool id>`)
-and the launcher's advice for a missing program (`mpm-shadow install -g`).
+the machine-global older-lock warning (`chromapm update -g <tool id>`)
+and the launcher's advice for a missing program (`chromapm install -g`).
 
 The controls are in `tests/printed_remedy/`.
 One reads the sentences its own list names.
@@ -1387,18 +1390,19 @@ the three machine-wide sentences earlier controls held,
 the install a run that could not read rustup's host tuple names,
 the install a `rustup-components` row whose channel this host does not hold names,
 and the install a machine-global launcher whose record leads back names.
-A run in a checkout names the same repairs through `mpm`,
-because only a worktree's own install links that name (`tests/printed_remedy/` reads both).
+A run in a checkout names the same repairs through `chromapm` too,
+because the tree's own install links that name into its exposure folder
+(`tests/printed_remedy/` reads both).
 
 One of these sentences is the old-copy cleanup's.
 Its two arms are the two scopes,
 as the heading "When a copy stays" under "Old copies of this repository's tools" says:
 a checkout's run names this tree's plan,
-`mpm update <tool id>` and `mpm install`,
+`chromapm update <tool id>` and `chromapm install`,
 and a machine-wide run names this machine's plan,
-`mpm-shadow update -g <tool id>`,
-`mpm-shadow install -g`,
-and the `mpm-shadow install` a checkout runs,
+`chromapm update -g <tool id>`,
+`chromapm install -g`,
+and the `chromapm install` a checkout runs,
 which is the run that removes the copy.
 `tests/old_copies/` runs the built binary as a machine-wide run,
 in a directory outside every checkout and over a disposable home,
@@ -1420,7 +1424,7 @@ the postinstall links and the exposure rebuild,
 and names each one the exposure folder holds no link for:
 
 ```text
-toolchain install: unresolved bins: npm, npx
+chromapm install: unresolved bins: npm, npx
 ```
 
 That line is two cases,
@@ -1433,7 +1437,7 @@ and the counts and the exit status tell them apart.
   naming the programs the plan asked for:
 
   ```text
-  toolchain install: cargo:below counts as not installed: the plan declares the bin `below` for it, the exposure folder links none of them, and this run's install of it did not finish
+  chromapm install: cargo:below counts as not installed: the plan declares the bin `below` for it, the exposure folder links none of them, and this run's install of it did not finish
   ```
 
   The run counts the tool as failed,
@@ -1460,7 +1464,7 @@ A version directory a release archive was unpacked into says nothing about which
 archive held,
 so `list` could not tell a program the install placed and a later change deleted from a program
 no install of that tool adds.
-Every archive install now writes `.mpm-shadow-programs` beside the completion marker:
+Every archive install now writes `.chromapm-programs` beside the completion marker:
 one line for each declared program the copy held when the install finished,
 written before the marker.
 
@@ -1572,21 +1576,21 @@ reads that fragment.
 
 ### Updating named tools
 
-`mpm-shadow update <tool>...` mirrors `pnpm update <pkg>...`:
+`chromapm update <tool>...` mirrors `pnpm update <pkg>...`:
 it looks up and moves only the tools it selects,
 and every other lock row keeps its version and artifacts
 (and takes the plan's current `bins`,
 `env`
 and `options`,
 as offline `install --lockfile-only` would give it).
-Adding a tool to the plan and running `mpm-shadow update <new id>` locks that tool alone,
+Adding a tool to the plan and running `chromapm update <new id>` locks that tool alone,
 the way `pnpm install` after adding one dependency resolves only that dependency.
 
 - A name is a tool id,
   or a pattern in which `*` stands for any run of characters
-  (`mpm-shadow update 'npm:*'`);
+  (`chromapm update 'npm:*'`);
   a leading `!` excludes
-  (`mpm-shadow update 'npm:*' '!npm:wrangler'`),
+  (`chromapm update 'npm:*' '!npm:wrangler'`),
   and only exclusions select everything else.
   This is the pattern grammar of `pnpm update "@babel/*" "!@babel/core"`.
 - A name that matches no tool of the plan is refused with exit code 2,
@@ -1616,7 +1620,7 @@ the way `pnpm install` after adding one dependency resolves only that dependency
   it reports only the selected tools and exits 1 when one of them would move.
 - A name may carry the version to set,
   as `pnpm update <pkg>@<version>` does:
-  `mpm-shadow update cargo:fastmod@2.0.0` writes that version into the one entry's `request`
+  `chromapm update cargo:fastmod@2.0.0` writes that version into the one entry's `request`
   and resolves that row to it,
   keeping every other row,
   every comment and the file's layout.
@@ -1653,7 +1657,7 @@ the way `pnpm install` after adding one dependency resolves only that dependency
   A version that is not one plain directory name is refused by the same check every resolution passes.
 - The tool id is the plan's key and the version is that entry's own request's suffix,
   so the two need not look alike:
-  `mpm-shadow update llama.cpp@b9830` writes `github:ggml-org/llama.cpp@b9830`.
+  `chromapm update llama.cpp@b9830` writes `github:ggml-org/llama.cpp@b9830`.
 - A version naming a tool the plan does not hold is refused with exit code 2,
   before any lookup,
   with the same sentence an unknown name gets.
@@ -1700,7 +1704,7 @@ See [the refused host lookup reproduction][host-lookup-refused] for the diagnost
 
 ### A tool whose lookup fails is held
 
-A plain `mpm-shadow update` (no tool names) sweeps the whole plan.
+A plain `chromapm update` (no tool names) sweeps the whole plan.
 When one tool's lookup fails there,
 that tool is held:
 the lock keeps the version and artifacts its row already holds,
@@ -1715,7 +1719,7 @@ which is what an unreachable registry met before this rule existed.
 - The report names each held tool on a line of its own:
   `held      <tool id>  <why the lookup failed>`,
   and its last line counts what moved and how many tools were held,
-  as `wrote toolchain.lock.json (12 tools moved, 1 tool held)`,
+  as `wrote chromapm.lock.json (12 tools moved, 1 tool held)`,
   or `is already current (0 tools moved, 1 tool held)` on a night where the held tool was the only news.
 - The command then ends `3`,
   which tells this run from one that held nothing (`0`),
@@ -1747,22 +1751,25 @@ which is what an unreachable registry met before this rule existed.
 
 ### Adding a tool with install
 
-`mpm-shadow install <tool>...` (alias `i`) declares a tool and then converges every row of the lock
+`chromapm add <tool>...` declares a tool and then converges every row of the lock
 that applies to this host,
+and `chromapm install <tool>...` (alias `i`) does the same when its command line names tools,
 the way `pnpm add <package>` writes a package into a project and the install that follows brings in
 every package the manifest and lockfile name.
 That is what pnpm says of its own install,
 "pnpm install is used to install all dependencies for a project",
 at <https://pnpm.io/cli/install>,
 read 2026-12-01.
-There is no separate `add` verb,
+`add` is the spelling whose command line requires at least one tool,
+where `install` with none converges what the plan already holds,
 and an argument adds a tool the way pnpm's does
 (read with pnpm 12.18.0 on 2026-11-13 in a disposable home:
 `pnpm i -g is-odd` printed `+ is-odd 3.0.1` and `pnpm ls -g` then listed it).
 With `--global` the command writes the machine's plan and lock;
 without it,
 this repository's.
-A run that leaves the machine-wide lock in place also records it in `<data home>/monochromatic-dev/mpm-shadow/read-locks`,
+A run that leaves the machine-wide lock in place also records it in
+`<data home>/monochromatic-dev/chromapm/read-locks`,
 which is what keeps a checkout from reading that lock's absence as a lock that names nothing
 (see "Cleanup",
 under the machine-wide lock's questions).
@@ -1776,7 +1783,7 @@ the postinstall links and commands of every row run,
 the exposure folder is rebuilt,
 and the old copies of this repository's tools are retired.
 A row that fails is printed as one line,
-`toolchain install: <id> failed: <message>`,
+`chromapm install: <id> failed: <message>`,
 whether or not the command line named that row,
 and a failure on any row ends the command with exit code 1,
 the rows that did install left installed.
@@ -1786,8 +1793,8 @@ No verb of this tool installs a tool on request and nothing else:
 `update <tool>` writes and locks only what it names but installs only to retry a failed lookup,
 and `--lockfile-only` installs nothing.
 
-- An argument is a tool id the plan already holds (`mpm i -g tokei`),
-  or a request the command adds to the plan first (`mpm i -g cargo:fastmod`).
+- An argument is a tool id the plan already holds (`chromapm i -g tokei`),
+  or a request the command adds to the plan first (`chromapm i -g cargo:fastmod`).
   An id the plan holds is installed as it is and the plan is not written at all.
 - A request is `<prefix>:<name>` with an optional `@<version>`;
   without a version it asks for the newest,
@@ -1805,7 +1812,7 @@ and what names each route's binaries:
   Its `bins` are crates.io's own `bin_names` for the version the request asks for
   (`GET https://crates.io/api/v1/crates/<crate>`,
   and `.../<crate>/<version>` for a pinned one).
-- `npm:<package>` adds the `mpm-pnpm` route,
+- `npm:<package>` adds the `pnpm` route,
   whose installer is the plan's `pnpm` entry.
   Its `bins` are the `bin` field's names from the registry's manifest
   (`GET https://registry.npmjs.org/<package>/<version-or-tag>`),
@@ -1843,7 +1850,7 @@ and "The `github:` resolver" shows how one release's assets are chosen.
 The entry the command writes carries the three fields a request and its route settle:
 
 ```jsonc
-// toolchain.plan.jsonc, the entry `mpm-shadow install cargo:fastmod` writes
+// chromapm.plan.jsonc, the entry `chromapm install cargo:fastmod` writes
 "cargo:fastmod": {
   "request": "cargo:fastmod@latest",
   "route": "cargo-binstall",
@@ -1865,17 +1872,17 @@ The entry the command writes carries the three fields a request and its route se
 - **It lands without the comment that says why the tool is there.**
   Only a person knows that,
   so the command prints
-  `toolchain install: no comment says why <id> is there; write one beside its entry in <plan file>`;
+  `chromapm install: no comment says why <id> is there; write one beside its entry in <plan file>`;
   write that comment above the entry.
 - The write is one temporary file renamed over the plan,
   under the scope's OS lock,
   and only when the plan still has the content the command read.
-  A file another mpm-shadow wrote meanwhile is not overwritten:
+  A file another chromapm wrote meanwhile is not overwritten:
   the command refuses and says to run it again.
   The plan also keeps the permissions it had.
 - The plan is written first and the lock second.
   A run killed in between leaves the new entry in the plan with no lock row,
-  which is exactly the state a plain `mpm-shadow install` finishes
+  which is exactly the state a plain `chromapm install` finishes
   (see "Installing a plan that is ahead of the lock").
 - With `--frozen-lockfile`,
   or in a CI environment,
@@ -1893,7 +1900,7 @@ The entry the command writes carries the three fields a request and its route se
 
 ### Installing a plan that is ahead of the lock
 
-`mpm-shadow install` mirrors `pnpm install` after a dependency was added to `package.json`:
+`chromapm install` mirrors `pnpm install` after a dependency was added to `package.json`:
 the entries the lock cannot hold as they are
 (the same set the named `update` refuses to leave out:
 no lock row,
@@ -1908,21 +1915,21 @@ are resolved,
 only their rows are written to the lock,
 and then the install runs.
 No other row moves,
-exactly as with `mpm-shadow update <those ids>`,
-and the report prints `toolchain install: locked <id> <version> ...` for each.
+exactly as with `chromapm update <those ids>`,
+and the report prints `chromapm install: locked <id> <version> ...` for each.
 
 - **Frozen:**
   with `--frozen-lockfile`,
   or when a CI environment is detected,
   `install` resolves nothing into an existing lock:
   it refuses as before,
-  names `mpm-shadow update <ids>` for exactly those entries,
+  names `chromapm update <ids>` for exactly those entries,
   and says why it did not resolve.
   pnpm's `--frozen-lockfile` is "true by default in CI environments"
   and "pnpm detects a CI environment with the same rules as the ci-info package.
   Set `CI=false` to turn detection off"
   (<https://pnpm.io/cli/install>).
-  mpm-shadow ports those rules (`src/toolchain/ci_detect.rs`):
+  chromapm ports those rules (`src/toolchain/ci_detect.rs`):
   `CI=false` means not CI,
   otherwise `CI`,
   `BUILD_ID`,
@@ -1948,7 +1955,7 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   `--frozen-lockfile` given explicitly refuses instead,
   as `pnpm install --frozen-lockfile` does with no lockfile
   (it fails with `ERR_PNPM_NO_LOCKFILE`),
-  and names `mpm-shadow update`.
+  and names `chromapm update`.
 - **A failed lookup** stops `install` before anything is written or installed,
   naming the entry and the URL.
   `install` never holds a tool:
@@ -1965,7 +1972,7 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   the order)
   is written into the lock by a non-frozen `install`,
   without a lookup and without moving any version,
-  and the report prints `toolchain install: lock updated from the plan: ...` for each change.
+  and the report prints `chromapm install: lock updated from the plan: ...` for each change.
   This is pnpm's non-frozen install,
   which updates the lockfile for any manifest change.
   The same write also carries these edits when a new entry is resolved in the same run.
@@ -1973,7 +1980,7 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   or CI with a lock present)
   refuses instead,
   writes nothing,
-  and names `mpm-shadow install --lockfile-only --offline`.
+  and names `chromapm install --lockfile-only --offline`.
 - **A lock whose digest does not match**
   is refused naming the restore,
   under either policy.
@@ -2065,7 +2072,7 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   or in two renames where it cannot (see "Repository-published tools keep only the newest version");
   only a release archive of this repository is also checked for its first program before it is published.
   Every archive install writes one more file beside the marker,
-  `.mpm-shadow-programs`,
+  `.chromapm-programs`,
   naming the declared programs it found in the copy,
   and a copy that no longer holds one of them is not finished:
   `list` reads drift and the next install replaces it (see "A program an install placed and a later change removed").
@@ -2087,7 +2094,7 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   so neither the directory nor the marker says anything about the packages.
   What it reads is the programs and the SDK's records,
   and not the marker:
-  the marker stays `prune --toolchain`'s to read,
+  the marker stays `store prune`'s to read,
   which is the decision of 2026-11-30T20:54:38-05:00,
   taken by the coordinating session with the owner's veto open,
   not an answer of the owner's:
@@ -2114,7 +2121,7 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   Two limits stay open.
   A copy whose packages are all recorded but whose install was killed between the last package and this tool's
   marker still reads as installed here,
-  while `prune --toolchain` keeps it for want of the marker;
+  while `store prune` keeps it for want of the marker;
   a package whose own installation `sdkmanager` records before its files are all in place would read as finished too,
   and nothing on a machine of this project can show that order without downloading a package.
   A re-run does `remove_dir_all` of `<install dir>/cmdline-tools/<version>` and then renames the fresh one in,
@@ -2169,9 +2176,6 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   A file system that cannot be asked leaves the question open,
   and the link write's own error is what a person meets then.
   Entries in the plan's `postinstall` are not checked this way.
-- mpm is never asked to install or look up a version:
-  mpm 8.2.0 ignores a pinned version for cargo and pnpm,
-  and reports registry failures only in an `errors` array while exiting 0.
 
 ## Cargo tool installs
 
@@ -2222,7 +2226,7 @@ cargo binstall --no-confirm --root <toolchain root>/cargo/monochromatic-mpm-shad
   for these crates,
   so their binaries come only from the crate's own release archive.
   cargo-binstall still finds that archive itself from the crate's published binstall metadata;
-  mpm-shadow passes no URL.
+  chromapm passes no URL.
   Owner decision 2026-11-04 (question tool),
   "A:
   one flag,
@@ -2261,7 +2265,7 @@ cargo binstall --no-confirm --root <toolchain root>/cargo/monochromatic-mpm-shad
   because GitHub owner and repository names are case-insensitive)
   and whose `options.tagPrefix` starts with `monochromatic-`:
   a release archive of this repository,
-  such as `mpm-shadow` itself,
+  such as `chromapm` itself,
   whose plan entry is `github:Aquaticats/Monochromatic@latest` with `"tagPrefix": "monochromatic-mpm-shadow-v"`
   so that the lock records the archive's SHA-256 for the bootstrap.
   A tool of any other repository is never judged by this rule,
@@ -2310,9 +2314,9 @@ so the version's name is given to a build only when the build has finished:
   and its failure says what the later install does with it:
   that install builds the version again rather than publishing those bytes,
   no install publishes or removes the directory,
-  `prune --toolchain` removes it once the process that made it has ended,
+  `store prune` removes it once the process that made it has ended,
   and that prune names the one it cannot judge and leaves it.
-  No task or timer runs `prune`,
+  No task or timer runs `store prune`,
   so a killed installer's hidden directory stays until a person runs it
   (see "What a kill leaves and what the next install does about it").
 
@@ -2361,9 +2365,13 @@ whichever route installed them.
   and after installing a version it deletes every older one
   (for a release archive also the archives downloaded for them).
   A cargo version is finished when cargo's record names the crate;
-  a release-archive version is finished when its directory carries the completion marker `.mpm-shadow-installed`
+  a release-archive version is finished when its directory carries the completion marker `.chromapm-installed`
+  or an earlier installer’s `.mpm-shadow-installed`
   and the tool's first declared bin is found in it as an executable file
   (a tool that declares no bin finishes on the marker alone).
+  The marker keeps the name the release that introduced it gave it,
+  so a copy an install of that release finished still reads as finished
+  (`src/toolchain/archive_staging/the_completion_marker.rs`).
 - An archive is unpacked into a hidden staging directory beside the version directory
   (`.<version>.staging.<process id>.<process start time>.<process namespace>.<boot id>`,
   or the shorter `.<version>.staging.<process id>.<process start time>` by a run that cannot read its own boot or
@@ -2405,7 +2413,7 @@ whichever route installed them.
   are denials of permission rather than a file system that cannot exchange two names,
   so a policy that refuses only the exchange would be silent;
   one of them is named on standard error:
-  `mpm-shadow: warning: <the error>: changing <the finished copy's path> and <the version's name> in one exchange was refused, so they are changed in two renames instead, and the instant between those renames, in which <the version's name> names nothing, is back; a file system that cannot exchange two names answers the same way, and so does a policy that refuses only that one call`.
+  `chromapm: warning: <the error>: changing <the finished copy's path> and <the version's name> in one exchange was refused, so they are changed in two renames instead, and the instant between those renames, in which <the version's name> names nothing, is back; a file system that cannot exchange two names answers the same way, and so does a policy that refuses only that one call`.
   The other three answers fall back in silence.
 - A release archive of this repository gets one link per declared program before the marker is written:
   `<version directory>/<program name>`,
@@ -2426,7 +2434,7 @@ whichever route installed them.
   the layout an earlier release wrote is `<tool id>-<version>-<file>`,
   and this build writes the wheel `install` hands `uv` and the Android command-line tools archive there too,
   so a flat download is not only a name an earlier release left.
-  `prune --toolchain` deletes every flat file that no process of this account holds,
+  `store prune` deletes every flat file that no process of this account holds,
   that no process whose record this account may not read can have opened
   (such a process counts when it started in the second the file was born or later,
   and the file stays when its birth,
@@ -2459,12 +2467,12 @@ whichever route installed them.
   a crate's program is `current/bin/<name>`,
   and a release archive's is `current/<program name>`,
   because of the link the previous bullet describes.
-- A running `mpm-shadow` that installs a newer `mpm-shadow` has just deleted its own file.
+- A running `chromapm` that installs a newer `chromapm` has just deleted its own file.
   That no longer stops the launchers:
   they are copied from the newest install,
   through its `current` link,
   so nothing reads the running file.
-  Only a shadow that belongs to no install (a build folder,
+  Only a program that belongs to no install (a build folder,
   a copy fetched to a scratch path) is read from its own
   file,
   through `/proc/self/exe` on Linux;
@@ -2476,18 +2484,17 @@ whichever route installed them.
   in the same words everywhere:
 
   ```text
-  <tool id> is locked at <locked> in this tree's lock, <path to that lock file>, but <used> runs, because older repository tools are never kept once a newer one is installed; upgrade this tree's lock with `mpm update <tool id>` or merge main
+  <tool id> is locked at <locked> in this tree's lock, <path to that lock file>, but <used> runs, because older repository tools are never kept once a newer one is installed; upgrade this tree's lock with `chromapm update <tool id>` or merge main
   ```
 
   The lock file is named because a launcher and a shell read whichever lock their own record names,
   so a warning from another checkout's launcher looks stale until the file it read is visible.
 
-  `install` and `list` print it as `toolchain <verb>: warning: ...` in their report on standard output;
+  `install` and `list` print it as `chromapm <verb>: warning: ...` in their report on standard output;
   `install --lockfile-only`,
   `update`,
   `outdated` and `bin` print the same line on standard error
-  (`bin` writes JSON on standard output);
-  the shim path (`mpm`) resolves no tool versions and prints none.
+  (`bin` writes JSON on standard output).
 
 ### What a kill leaves and what the next install does about it
 
@@ -2551,7 +2558,7 @@ and nothing ever publishes it:
   A run killed in it leaves it where it is,
   and the next install of that version builds again under a name of its own,
   because no lock vouches for bytes nothing hashed.
-  `prune --toolchain` removes the dead one once it can show that installer ended,
+  `store prune` removes the dead one once it can show that installer ended,
   and names the one it cannot judge and leaves it.
 
 A hidden copy that holds a finished install is published by the next install of that version,
@@ -2563,7 +2570,7 @@ and an install after a reboot is the same,
 because a name from another boot belongs to an installer that reboot certainly ended.
 An install in another process namespace does not judge such a name at all:
 it publishes nothing from that copy and removes nothing,
-and `prune --toolchain` prints the name on standard error with what deleting it costs.
+and `store prune` prints the name on standard error with what deleting it costs.
 A newer version of a tool this repository publishes,
 installed by then,
 leaves the hidden copy where it is,
@@ -2605,7 +2612,7 @@ leaves the copy hidden,
 which is what the sentence itself then says:
 
 ```text
-toolchain install: mpm-shadow failed: cannot move the finished install to <toolchain root>/mpm-shadow/0.2.7-alpha.13: Input/output error (os error 5); the finished copy this run holds is still at <toolchain root>/mpm-shadow/.0.2.7-alpha.13.staging.4242.99.424242.22222222-2222-2222-2222-222222222222. A later install of that version publishes that copy without downloading when the version's name holds no finished copy by then, and removes it as a second finished copy when that name holds one; it acts on that name in this process namespace and after a reboot, but an install in another process namespace does not judge that name and leaves the copy where it is, and prune --toolchain prints that name and what deleting it costs; a newer version of a tool this repository publishes, installed by then, leaves that copy hidden, because an older repository tool is never kept
+chromapm install: chromapm failed: cannot move the finished install to <toolchain root>/chromapm/0.2.7-alpha.13: Input/output error (os error 5); the finished copy this run holds is still at <toolchain root>/chromapm/.0.2.7-alpha.13.staging.4242.99.424242.22222222-2222-2222-2222-222222222222. A later install of that version publishes that copy without downloading when the version's name holds no finished copy by then, and removes it as a second finished copy when that name holds one; it acts on that name in this process namespace and after a reboot, but an install in another process namespace does not judge that name and leaves the copy where it is, and store prune prints that name and what deleting it costs; a newer version of a tool this repository publishes, installed by then, leaves that copy hidden, because an older repository tool is never kept
 ```
 
 A recovery's own failure carries the same words and no sentence of its own,
@@ -2629,7 +2636,7 @@ so its copy is never published.
 A name an earlier build wrote carries neither a boot nor a namespace,
 so no run can show that its installer ended,
 and a copy such a name holds is never removed either:
-`prune --toolchain` prints that name on every run,
+`store prune` prints that name on every run,
 says what it read there,
 and leaves it for a person.
 An install of that version that cannot download leaves the version's name empty,
@@ -2658,7 +2665,7 @@ which names the removal alone,
 because the version's name holds a finished copy by then and no install can publish the kept copy any more:
 
 ```text
-A later install of that version removes that copy as a second finished copy, because the version's name holds a finished copy by then; it acts on that name in this process namespace and after a reboot, but an install in another process namespace does not judge that name and leaves the copy where it is, and prune --toolchain prints that name and what deleting it costs; a newer version of a tool this repository publishes, installed by then, leaves that copy hidden, because an older repository tool is never kept
+A later install of that version removes that copy as a second finished copy, because the version's name holds a finished copy by then; it acts on that name in this process namespace and after a reboot, but an install in another process namespace does not judge that name and leaves the copy where it is, and store prune prints that name and what deleting it costs; a newer version of a tool this repository publishes, installed by then, leaves that copy hidden, because an older repository tool is never kept
 ```
 
 when that install failed too,
@@ -2681,7 +2688,7 @@ which is when the install that followed failed too.
 A run whose recovery put the version at its name also ends 1 when the link that names the newest finished version cannot be placed,
 even when a later step of the same run places it:
 nothing is removed under a link that does not name the newest finished version yet,
-so the version directories older than it stay until `prune --toolchain` removes them.
+so the version directories older than it stay until `store prune` removes them.
 A publish that finds a copy at the version's name in the instant between its own check and its rename replaces it,
 in the same step it uses for a copy that was there all along,
 so a second install's put-back costs no finished copy.
@@ -2715,7 +2722,7 @@ so it does not hold the copy back.
 That is the cost this rule accepts for an earlier build's name:
 a live install of an earlier build holding such a name loses the finished copy it holds,
 because its own publish does not retry over a name that appeared.
-`prune --toolchain` prints such a name,
+`store prune` prints such a name,
 and its line says what deleting that directory costs.
 
 A dead install's copy is claimed before anything is published from it:
@@ -2745,7 +2752,7 @@ so it cannot be judged and is left where it is.
 Nothing is read of that other process except its own `/proc/<pid>/stat` record and whether its number is held.
 A finished copy under another version's name may be the only copy of that version,
 so it is left for that version's own install to publish,
-and `prune --toolchain` removes it once no known lock names that version.
+and `store prune` removes it once no known lock names that version.
 
 `install` prints one sentence for each version a recovery touched,
 and the blocks here are that sentence,
@@ -2761,32 +2768,32 @@ The publish it finished,
 naming the hidden name the copy was read at:
 
 ```text
-toolchain install: finished the publish of mpm-shadow 0.2.7-alpha.13 from the finished copy an earlier install left at <toolchain root>/mpm-shadow/.0.2.7-alpha.13.staging.4242.99.424242.22222222-2222-2222-2222-222222222222
+chromapm install: finished the publish of chromapm 0.2.7-alpha.13 from the finished copy an earlier install left at <toolchain root>/chromapm/.0.2.7-alpha.13.staging.4242.99.424242.22222222-2222-2222-2222-222222222222
 ```
 
 The copy it dropped because another install published the version meanwhile:
 
 ```text
-toolchain install: dropped the copy of mpm-shadow 0.2.7-alpha.13 that an earlier install left, because another install published that version meanwhile
+chromapm install: dropped the copy of chromapm 0.2.7-alpha.13 that an earlier install left, because another install published that version meanwhile
 ```
 
 The finished copy it left hidden because an older repository tool is never kept:
 
 ```text
-toolchain install: left the finished copy of mpm-shadow 0.2.7-alpha.13 under the hidden name an earlier install left it at, because 0.2.7-alpha.14 is installed and an older repository tool is never kept
+chromapm install: left the finished copy of chromapm 0.2.7-alpha.13 under the hidden name an earlier install left it at, because 0.2.7-alpha.14 is installed and an older repository tool is never kept
 ```
 
 The copy an earlier install had moved aside and this run put back:
 
 ```text
-toolchain install: put back the copy of mpm-shadow 0.2.7-alpha.13 that an earlier install had moved aside
+chromapm install: put back the copy of chromapm 0.2.7-alpha.13 that an earlier install had moved aside
 ```
 
 The copy it left where it is,
 because an install that is still running holds a hidden name for that version:
 
 ```text
-toolchain install: left the copy of mpm-shadow 0.2.7-alpha.13 that an earlier install had moved aside where it is, because an install that is still running holds the hidden name <toolchain root>/mpm-shadow/.0.2.7-alpha.13.staging.4343.101.434343.22222222-2222-2222-2222-222222222222
+chromapm install: left the copy of chromapm 0.2.7-alpha.13 that an earlier install had moved aside where it is, because an install that is still running holds the hidden name <toolchain root>/chromapm/.0.2.7-alpha.13.staging.4343.101.434343.22222222-2222-2222-2222-222222222222
 ```
 
 and,
@@ -2794,7 +2801,7 @@ when no run can judge the install that holds that name,
 with the finished copy that name holds when it holds one:
 
 ```text
-toolchain install: left the copy of mpm-shadow 0.2.7-alpha.13 that an earlier install had moved aside where it is, because the hidden name <toolchain root>/mpm-shadow/.0.2.7-alpha.13.recovered.4343.101.434343.22222222-2222-2222-2222-222222222222 may belong to an install that is still running, and nothing here can judge that install; that name holds a finished copy of 0.2.7-alpha.13, which nothing here publishes while that install cannot be judged
+chromapm install: left the copy of chromapm 0.2.7-alpha.13 that an earlier install had moved aside where it is, because the hidden name <toolchain root>/chromapm/.0.2.7-alpha.13.recovered.4343.101.434343.22222222-2222-2222-2222-222222222222 may belong to an install that is still running, and nothing here can judge that install; that name holds a finished copy of 0.2.7-alpha.13, which nothing here publishes while that install cannot be judged
 ```
 
 and the hidden directories it removed,
@@ -2803,7 +2810,7 @@ left behind by installs whose process the system reports ended,
 with what went with each one that held a finished copy:
 
 ```text
-toolchain install: removed 2 hidden directories left behind by installs of mpm-shadow that have ended
+chromapm install: removed 2 hidden directories left behind by installs of chromapm that have ended
 ```
 
 A removed finished copy is either a second one,
@@ -2819,17 +2826,17 @@ keeping a second copy whose program differs means reading both programs on every
 and it still cannot tell a program cut short from one rebuilt at the same size.
 
 ```text
-toolchain install: removed 1 hidden directory left behind by an install of mpm-shadow that has ended, 1 of which held a second finished copy of 0.2.7-alpha.13, because 0.2.7-alpha.13 holds its completion marker and its program at its name
+chromapm install: removed 1 hidden directory left behind by an install of chromapm that has ended, 1 of which held a second finished copy of 0.2.7-alpha.13, because 0.2.7-alpha.13 holds its completion marker and its program at its name
 ```
 
 ```text
-toolchain install: removed 1 hidden directory left behind by an install of mpm-shadow that has ended, 1 of which held a finished copy of 0.2.7-alpha.13 that this run did not publish, because that copy's completion marker does not record the archive this lock names; no finished copy of 0.2.7-alpha.13 is at its name, so that copy is gone
+chromapm install: removed 1 hidden directory left behind by an install of chromapm that has ended, 1 of which held a finished copy of 0.2.7-alpha.13 that this run did not publish, because that copy's completion marker does not record the archive this lock names; no finished copy of 0.2.7-alpha.13 is at its name, so that copy is gone
 ```
 
 A copy of a version that may not be kept beside a newer one says that rule instead:
 
 ```text
-toolchain install: removed 1 hidden directory left behind by an install of mpm-shadow that has ended, 1 of which held a finished copy of 0.2.7-alpha.13 that this run did not publish, because 0.2.7-alpha.14 is installed and an older repository tool is never kept; no finished copy of 0.2.7-alpha.13 is at its name, so that copy is gone
+chromapm install: removed 1 hidden directory left behind by an install of chromapm that has ended, 1 of which held a finished copy of 0.2.7-alpha.13 that this run did not publish, because 0.2.7-alpha.14 is installed and an older repository tool is never kept; no finished copy of 0.2.7-alpha.13 is at its name, so that copy is gone
 ```
 
 A recovery never publishes an older version beside a newer installed one:
@@ -2856,11 +2863,11 @@ The report names each version it removed that way and says what that version was
 the one the recovery published,
 or one that was installed before the run.
 
-`prune --toolchain` also reports and removes hidden directories whose installer has provably ended,
+`store prune` also reports and removes hidden directories whose installer has provably ended,
 except a finished copy whose marker records an archive digest,
 for a version some known lock names:
 such a copy is one that version's own install publishes or removes,
-so `prune` leaves that decision to the install.
+so `store prune` leaves that decision to the install.
 A hidden name it cannot judge is printed on standard error and left,
 and the line says what that run read there and what deleting that directory would cost.
 When a known lock names the program that finishes the tool's install,
@@ -2868,11 +2875,11 @@ a copy the run reads as finished is the version's only one here unless the versi
 same test:
 
 ```text
-mpm-shadow: left <toolchain root>/mpm-shadow/.0.2.7-alpha.13.staging.42.100: the installer that made it cannot be judged, so it is not removed; it holds a finished copy of mpm-shadow 0.2.7-alpha.13, and deleting it by hand loses that copy, which nothing publishes while its installer cannot be judged
+chromapm: left <toolchain root>/chromapm/.0.2.7-alpha.13.staging.42.100: the installer that made it cannot be judged, so it is not removed; it holds a finished copy of chromapm 0.2.7-alpha.13, and deleting it by hand loses that copy, which nothing publishes while its installer cannot be judged
 ```
 
 ```text
-mpm-shadow: left <toolchain root>/mpm-shadow/.0.2.7-alpha.13.staging.42.100: the installer that made it cannot be judged, so it is not removed; it holds a second finished copy of mpm-shadow 0.2.7-alpha.13, because 0.2.7-alpha.13 holds its completion marker and its program at its name, and deleting it by hand loses that second copy
+chromapm: left <toolchain root>/chromapm/.0.2.7-alpha.13.staging.42.100: the installer that made it cannot be judged, so it is not removed; it holds a second finished copy of chromapm 0.2.7-alpha.13, because 0.2.7-alpha.13 holds its completion marker and its program at its name, and deleting it by hand loses that second copy
 ```
 
 That line names the two reads and no conclusion drawn from them:
@@ -2880,25 +2887,25 @@ whether the copy the version's name holds behaves when it is started is somethin
 A directory the run reads as holding no finished copy loses nothing:
 
 ```text
-mpm-shadow: left <toolchain root>/mpm-shadow/.0.2.7-alpha.13.staging.42.100: the installer that made it cannot be judged, so it is not removed; it holds no finished copy, so deleting it by hand loses no finished copy, once no install uses it
+chromapm: left <toolchain root>/chromapm/.0.2.7-alpha.13.staging.42.100: the installer that made it cannot be judged, so it is not removed; it holds no finished copy, so deleting it by hand loses no finished copy, once no install uses it
 ```
 
 A tool no known lock names gives the run no program to look for,
 so the completion marker is the whole read there:
 
 ```text
-mpm-shadow: left <toolchain root>/mpm-shadow/.0.2.7-alpha.13.staging.42.100: the installer that made it cannot be judged, so it is not removed; it holds a completion marker, but no known lock names the program that would finish a copy of mpm-shadow 0.2.7-alpha.13, so deleting it by hand loses whatever that name holds, which nothing publishes while its installer cannot be judged
+chromapm: left <toolchain root>/chromapm/.0.2.7-alpha.13.staging.42.100: the installer that made it cannot be judged, so it is not removed; it holds a completion marker, but no known lock names the program that would finish a copy of chromapm 0.2.7-alpha.13, so deleting it by hand loses whatever that name holds, which nothing publishes while its installer cannot be judged
 ```
 
 ```text
-mpm-shadow: left <toolchain root>/mpm-shadow/.0.2.7-alpha.13.staging.42.100: the installer that made it cannot be judged, so it is not removed; it holds no completion marker, so deleting it by hand loses no finished copy, once no install uses it
+chromapm: left <toolchain root>/chromapm/.0.2.7-alpha.13.staging.42.100: the installer that made it cannot be judged, so it is not removed; it holds no completion marker, so deleting it by hand loses no finished copy, once no install uses it
 ```
 
 To delete such a directory by hand,
 remove the hidden name whose version and purpose it carries,
-for example `rm -r <toolchain root>/mpm-shadow/.0.2.7-alpha.13.staging.4242.99.424242.22222222-2222-2222-2222-222222222222`
+for example `rm -r <toolchain root>/chromapm/.0.2.7-alpha.13.staging.4242.99.424242.22222222-2222-2222-2222-222222222222`
 on the shape this build writes,
-or `rm -r <toolchain root>/mpm-shadow/.0.2.7-alpha.13.staging.4242.99` on the shape an earlier build wrote,
+or `rm -r <toolchain root>/chromapm/.0.2.7-alpha.13.staging.4242.99` on the shape an earlier build wrote,
 once no install is using that tool.
 
 ### One set across both toolchain roots
@@ -2918,46 +2925,32 @@ the newest finished copy wins wherever it is.
   `update`,
   `outdated` and `bin`,
   and each time the tool runs through its launcher.
-- The warning names the upgrade command of that scope as mpm's own pnpm-style verb with the tool id,
+- The warning names the upgrade command of that scope as chromapm's own pnpm-style verb with the tool id,
   so it moves only that row:
-  `mpm update <tool id>` for a tree,
-  and `mpm-shadow update -g <tool id>` for the machine-global lock.
+  `chromapm update <tool id>` for a tree,
+  and `chromapm update -g <tool id>` for the machine-global lock.
   The id is printed as one shell word,
   single-quoted when it holds anything other than letters,
   digits and `@%+=:,./_-`,
   so the command can be pasted as it is.
   It names no mise task,
   because the repository is moving away from mise.
-- The machine-global sentence names `mpm-shadow`,
-  never `mpm`.
-  Only a worktree's `PATH` makes `mpm` this tool:
-  the `mpm-shadow` plan entry's postinstall link puts it first under `.cache/mpm-shadow-bin`.
-  The machine-wide `mpm` is the real mpm of the global plan's `mpm` entry,
-  and it reads `update` as its own `upgrade` verb,
-  so a sentence naming `mpm` failed wherever a shell stood outside a worktree
-  (`Usage: mpm upgrade [OPTIONS] [PACKAGES_SPECS]...`,
-  `Error: No such option '-g'.`,
-  measured 2026-11-08).
-  A machine whose global plan declares no `mpm-shadow` entry has none of that plan's entries on `PATH` either,
-  so the machine-global remedy named a program no shell outside a worktree could find
-  (`/bin/sh: line 1: mpm-shadow: command not found`,
-  exit status 127,
-  measured 2026-11-11 in a home laid out like this machine's).
-  The scope's own install puts it there:
-  the farm also links the running `mpm-shadow` under its own name,
-  which is the program every sentence prints,
-  so the command runs as printed in a fresh shell.
-  See "The farm also carries the running `mpm-shadow`".
+- The machine-global sentence names `chromapm`,
+  the program every sentence prints.
+  A shell outside every checkout finds it through that scope's exposure farm,
+  which links the running `chromapm` under its own name,
+  so the command runs as printed there
+  (see "The farm also carries the running `chromapm`").
 - The exposed links,
   postinstall links and postinstall commands of both scopes use the winning copy,
-  so `mpm-shadow install --global` makes `~/.local/bin/git` run the repository root's newest wrapper (through the global launcher) when that is the newest.
+  so `chromapm install --global` makes `~/.local/bin/git` run the repository root's newest wrapper (through the global launcher) when that is the newest.
 - A scope whose lock pins a newer version than any copy installs it into its own root,
   and `install` then retires the older managed copies in the other root.
 - The sentence for the machine-global lock,
   in the same words everywhere the tree's sentence appears:
 
   ```text
-  <tool id> is locked at <locked> in this machine's global lock, <path to that lock file>, but <used> runs, because older repository tools are never kept once a newer one is installed; upgrade the global lock with `mpm-shadow update -g <tool id>`
+  <tool id> is locked at <locked> in this machine's global lock, <path to that lock file>, but <used> runs, because older repository tools are never kept once a newer one is installed; upgrade the global lock with `chromapm update -g <tool id>`
   ```
 
 #### Older managed copies
@@ -2982,7 +2975,7 @@ every `install` removes the older managed copies of this repository's tools:
   and it owns its `current`).
 - When the emptied root's scope installs a newer version,
   its `current` becomes a real link again and the other root forwards instead.
-- `prune --toolchain` leaves a crate directory that holds only such a forward,
+- `store prune` leaves a crate directory that holds only such a forward,
   and never removes a cargo version that the other root's `current` forwards to (it reads only this scope's locks).
 - Every `install`,
   in either scope,
@@ -3015,7 +3008,7 @@ toolchain and manager `bin` directories,
 then every entry of the environment's own `PATH`.
 That inherited list is read as operating-system text,
 so a `PATH` whose bytes are not valid UTF-8 no longer ends a toolchain command.
-`mpm-shadow list` with one entry holding byte `0xFF` used to abort on the standard library's own panic (`exit status 134`),
+`chromapm list` with one entry holding byte `0xFF` used to abort on the standard library's own panic (`exit status 134`),
 and it now reads the toolchain as it does from a list of text alone.
 The child's own environment is text,
 so an inherited entry whose bytes are not valid UTF-8 is written there as its nearest text,
@@ -3053,9 +3046,9 @@ A `PATH` that is not set at all gives the child the scope's directories alone.
   Two kinds of link stay that a name alone would mark:
   - the program's own link,
     which the rebuild made when the running binary belongs to an install,
-    and which a rebuild keeps while it resolves into an installed `mpm-shadow` of either toolchain root,
+    and which a rebuild keeps while it resolves into an installed `chromapm` of either toolchain root,
     whatever binary runs that rebuild
-    (see "The farm also carries the running `mpm-shadow`");
+    (see "The farm also carries the running `chromapm`");
   - the dotted temporary name of a link an install is in the middle of writing,
     which is that install's while that install may still run,
     and which a rebuild removes and names once it can show that install has ended
@@ -3077,7 +3070,7 @@ A `PATH` that is not set at all gives the child the scope's directories alone.
     and a rebuild names it once and says what deleting it by hand would risk:
 
     ```text
-    toolchain install: left the temporary link <name>: this run cannot judge the install its name records, so it is not removed, and deleting it by hand may make that install fail where it gives the link its name
+    chromapm install: left the temporary link <name>: this run cannot judge the install its name records, so it is not removed, and deleting it by hand may make that install fail where it gives the link its name
     ```
 
     The pass reads the folder's entries in the order the directory lists them,
@@ -3118,15 +3111,15 @@ The window closes when every session that rebuilds the farm runs this release,
 and this repository's lock has named `0.2.7-alpha.19` alone since 2026-11-27,
 so the scopes that lock covers are past it.
 
-### The farm also carries the running `mpm-shadow`
+### The farm also carries the running `chromapm`
 
-Every sentence `mpm-shadow` prints tells a person to run `mpm-shadow` or `mpm`,
+Every sentence `chromapm` prints tells a person to run `chromapm`,
 so every command that syncs a scope (`install`,
 and the `update` that syncs the tools it needs)
-makes those names reachable from a fresh shell:
+makes that name reachable from a fresh shell:
 
-- The scope's exposure farm holds a link named after the running `mpm-shadow`,
-  pointing at the installed program through the tool's `current/mpm-shadow` entry.
+- The scope's exposure farm holds a link named after the running `chromapm`,
+  pointing at the installed program through the tool's `current/chromapm` entry.
   A global link created by an older bootstrap may still name a release folder under `current`.
   If that command disappears on upgrade,
   [refresh the affected scope][bootstrap-upgrade].
@@ -3137,30 +3130,27 @@ makes those names reachable from a fresh shell:
   so a run from a build folder puts no build on the machine's `PATH`
   (`src/toolchain/exposure.rs`,
   `expose_running_shadow`).
-  A rebuild keeps it while it resolves into an install of `mpm-shadow` in either toolchain root,
+  A rebuild keeps it while it resolves into an install of `chromapm` in either toolchain root,
   whatever binary runs that rebuild,
   so a run from a build folder,
   a `cargo install` binary or the bootstrap archive
   no longer takes the name away from a scope that has the program installed.
-  An install of `mpm-shadow` is the program's own install directory below either toolchain root:
-  `<root>/mpm-shadow` for a release archive,
+  An install of `chromapm` is the program's own install directory below either toolchain root:
+  `<root>/chromapm` for a release archive,
   or `<root>/cargo/monochromatic-mpm-shadow` for the cargo route.
-  A file named `mpm-shadow` inside another tool's install directory is not one,
+  A file named `chromapm` inside another tool's install directory is not one,
   and the link to it goes with the other links no row declares.
   A scope that has the program installed nowhere,
   or a link that resolves nowhere,
   removes it as a link no row declares
   (see "What the exposure folder holds").
-- The repository plan's `mpm-shadow` row also links `mpm` in `.cache/mpm-shadow-bin`,
-  which a worktree's `PATH` holds.
-  A machine-global plan need not declare `mpm-shadow` at all,
+- A machine-global plan need not declare a `chromapm` row at all,
   and this machine's does not,
-  so before the farm link the machine-global sentences
-  (`mpm-shadow update -g <tool id>`,
-  `mpm-shadow install -g`,
-  `mpm-shadow --help`)
+  so before the farm link held it the machine-global sentences
+  (`chromapm update -g <tool id>`,
+  `chromapm install -g`)
   named a program nothing outside a worktree could find
-  (`/bin/sh: line 1: mpm-shadow: command not found`,
+  (`/bin/sh: line 1: chromapm: command not found`,
   exit status 127,
   measured 2026-11-11 in a home laid out like this machine's).
 - An install is found by the file it is,
@@ -3176,7 +3166,7 @@ makes those names reachable from a fresh shell:
   runs each printed sentence's own command in a fresh shell,
   and asserts every program it names resolves through the scope's install
   (measured 2026-11-11:
-  `mpm-shadow update -g cargo:monochromatic-git-policy-cli` moved the fixture's global lock to the version that runs
+  `chromapm update -g cargo:monochromatic-git-policy-cli` moved the fixture's global lock to the version that runs
   and the warning was gone).
 
 ### The launcher
@@ -3185,13 +3175,13 @@ A bare symlink to the binary has nowhere to check the tree's lock,
 so the exposed link of a repository-published tool (`.cache/toolchain-bin/<bin>`)
 and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point at a launcher in `.cache/toolchain-launchers/<bin>`.
 
-- The launcher is a hard link of the newest installed `mpm-shadow` (a copy across file systems),
+- The launcher is a hard link of the newest installed `chromapm` (a copy across file systems),
   whichever copy ran `install`:
   the running program's install directory is found from its own path (the nearest ancestor that holds a `current` link),
   and the program under that link in whichever of the two toolchain roots names the newest version is copied
   (`src/toolchain/launcher_source.rs`).
   A program that belongs to no install (a build folder) is copied as it is.
-  Before this rule the launcher was a hard link of whichever `mpm-shadow` ran `install`,
+  Before this rule the launcher was a hard link of whichever `chromapm` ran `install`,
   so an installer older than the newest installed one placed a launcher
   that followed no `current` and rewrote no record:
   that is how the machine-global `git` launcher stayed a `0.2.7-alpha.2` copy and started a deleted `0.6.0` folder
@@ -3207,7 +3197,7 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   so a hard link per tree is what lets the running process learn which tree's link started it
   (`/proc/self/exe`).
 - Started under that path,
-  `mpm-shadow` reads the record and the lock.
+  `chromapm` reads the record and the lock.
   A matching version string in a generated lock rules out a warning.
   The launcher can compare it without allocating all the download and install settings.
   Every warning and every repair message still uses the full lock reader.
@@ -3239,7 +3229,7 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   Following `current` therefore runs the program the version that runs holds,
   and the rewrite below names `current/<program name>`,
   a path no later version move can stale.
-  Before that rule every other tree's launcher exited 127 with `mpm-shadow: could not start <path>: No such file or directory`
+  Before that rule every other tree's launcher exited 127 with `chromapm: could not start <path>: No such file or directory`
   although `current` named a working program
   (measured 2026-11-07:
   122 of the 853 launcher records in this repository's checkouts named a deleted folder).
@@ -3276,14 +3266,13 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   a launcher in front of a shadow is the intended arrangement (`.cache/cargo-shadow-bin/cargo`),
   and the shadow behind it decides (it stops when a shadow that started the launcher's process is the one that reached it).
   It makes no check for a shadow either:
-  `install` links `mpm` to a launcher whose record names that tree's `mpm-shadow` binary,
-  so a record naming a shadow is the arrangement,
-  not a loop,
-  and the words for a refused shadow belong to the check the shadow makes on its own start
+  a launcher in front of another shadow is the intended arrangement,
+  and a launcher whose record names a shadow is that arrangement and not a loop,
+  so the words for a refused shadow belong to the check that shadow makes on its own start
   (`tests/never_start_another_shadow/launchers_that_must_not_start_themselves.rs` runs the pair through).
   A tree that has not run `install` since these rules shipped still has the launcher binary it had,
-  and such a binary exits 127 for a record that names a deleted folder until `mise run toolchain:install`
-  or `mpm install` runs in that tree
+  and such a binary exits 127 for a record that names a deleted folder until `mise run chromapm:install`
+  or `chromapm install` runs in that tree
   (that run places the newest binary and rewrites the record from `current`).
   The rule above fixes the binary a launcher is placed *with*,
   not the ones already on disk:
@@ -3291,14 +3280,15 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
 - When no program of that name exists under `current` either,
   the launcher exits 127 without starting anything:
   it checks that the program is a file before it starts it,
-  prints `mpm-shadow: not starting <path>: no file exists there` with no older-lock warning,
+  prints `chromapm: not starting <path>: no file exists there` with no older-lock warning,
   and then
   one sentence naming the tool,
   the version the lock pins,
   the version `current` names
   and the command to run:
-  `mpm install` in the tree (`mpm-shadow install -g` for the machine-global launcher,
-  because the machine-wide `mpm` is the real mpm and refuses `-g`).
+  `chromapm install` in the tree,
+  or `chromapm install -g` for the machine-global launcher,
+  whose record no checkout owns.
   An unreadable lock or link leaves out the version it would have named.
   A file that vanishes between the check and the start still gets a `could not start` line:
   the message names the file that is missing,
@@ -3309,12 +3299,12 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   because `execve` answers one error for both;
   the message gives the command that writes the tool's links again,
   and then installing the interpreter or the linker when that is the file that is missing.
-  A start the system refused because another process holds a file it needs open for writing gets the same explanation the shadow mode gives:
+  A start the system refused because another process holds a file it needs open for writing gets the same explanation this program gives:
   some process holds open for writing the program's file,
   or the interpreter the program's own file names,
   which is the program after `#!` on a script's first line or a compiled program's dynamic linker,
   and which of the two whenever the program's own file says so,
-  the shadow cannot tell which process holds it or why,
+  the launcher cannot tell which process holds it or why,
   the same command works once that write has finished and left a whole program,
   and a write cut short leaves a broken program,
   which installing the tool again replaces.
@@ -3327,11 +3317,9 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   after the cause and,
   where the arm knows one,
   the remedy:
-  `mpm-shadow: exit status: mpm-shadow exits with 126, ...`,
+  `chromapm: exit status: chromapm exits with 126, ...`,
   built by `src/start_failure.rs` (`exit_status_sentence`),
-  which is the sentence the shadow mode prints as its own `exit status:` part with the real `mpm` named in it
-  (see "mpm shadow mode"),
-  and which names here the program this launcher could not start.
+  which names here the program this launcher could not start.
   It says the number is the shell's convention for a program that was found and not started,
   so the command reports `126` rather than an exit status of the program's own,
   and a reader never takes it for the status of something that ran and failed.
@@ -3399,7 +3387,7 @@ and they are not one rule:
   lines 261 to 267.
   Those two records are stricter than the limit,
   so they stand for these tools.
-- **mpm-shadow removes,
+- **chromapm removes,
   by itself,
   what it itself made**,
   at `doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md`,
@@ -3633,10 +3621,10 @@ and a version a running process holds stays
 lines 8203 to 8241),
 which answers the largest values that `doc/handover/questions-for-the-owner.md`,
 section "Moved from the old handover",
-bullet "mpm-shadow's cleanup (tip `3a96da6dbf`)",
+bullet "chromapm's cleanup (tip `3a96da6dbf`)",
 held open.
 
-`mpm-shadow prune --toolchain [--global] [--dry-run] [--lock <file>]...` deletes every copy the keep rules do not keep.
+`chromapm store prune [--global] [--dry-run] [--lockfile <file>]...` deletes every copy the keep rules do not keep.
 It runs only when asked;
 `install` never deletes another tree's version folder.
 The owner chose on 2026-12-04 what starts it when nobody types the command
@@ -3668,16 +3656,16 @@ An install whose marker cannot be written says one line naming the file and the 
 and ends 1,
 as a run that cannot record its lock's line does,
 because a miss in silence would hide that no pass will run on that account.
-`mpm-shadow service-install` writes the two user units that watch that file and run this pass,
+`chromapm setup` writes the two user units that watch that file and run this pass,
 for the store the run named,
 and enables the path unit (see "Commands").
 Where a user manager runs,
-one pass then runs in the journal as `mpm-shadow-prune-repo.service` or `mpm-shadow-prune-global.service`,
+one pass then runs in the journal as `chromapm-prune-repo.service` or `chromapm-prune-global.service`,
 named for the store it cleans,
 with its final status.
 Where no user manager runs nothing cleans up,
 which is the owner's answer of 2026-12-02 (lines 7186 and 7187 of the same record),
-and a person runs `mpm-shadow prune --toolchain` by hand there.
+and a person runs `chromapm store prune` by hand there.
 
 The pass removes the marker first and reads nothing it judges before that,
 so no second pass starts while one runs.
@@ -3685,7 +3673,7 @@ An install that ends during a pass writes the file again,
 and the manager starts one more pass when the first ends,
 which the container run of 2026-12-04 measured at 8.227 ms between the two passes' own journal lines
 (`doc/what-a-container-showed-the-path-unit-does-with-an-installs-marker-and-the-start-limit-2026-12-04.md`).
-`prune --managers` removes no marker:
+`prune` removes no marker:
 it answers a different question,
 and the marker belongs to the store a toolchain pass cleans.
 A `--dry-run` removes nothing and names the marker it would remove.
@@ -3704,8 +3692,8 @@ and a failed `systemctl` call is visible in the service's status.
 
 Updating the executable alone leaves the installed unit files unchanged.
 From the checkout,
-run `mpm-shadow service-install` to rewrite its pair.
-Use `mpm-shadow service-install --global` for the machine-wide pair.
+run `chromapm setup` to rewrite its pair.
+Use `chromapm setup --global` for the machine-wide pair.
 A running manager can keep the previous definitions after the files change.
 Check `NeedDaemonReload` and `ExecStartPost` with `systemctl --user show` for each service.
 A new manager reads the files at startup.
@@ -3723,10 +3711,10 @@ the manager used for the reproduction allowed five starts in ten seconds.
 The generated files inherit the manager's limits.
 The service then answers `Result=start-limit-hit` and the path unit `Result=unit-start-limit-hit` in the state
 `failed`,
-which `systemctl --user status mpm-shadow-prune-repo.service mpm-shadow-prune-repo.path` shows for a checkout's pair
+which `systemctl --user status chromapm-prune-repo.service chromapm-prune-repo.path` shows for a checkout's pair
 in one command,
 and the same two names with `global` in place of `repo` for the machine's pair.
-A container run of 2026-12-05 measured that with this release's own `mpm-shadow`,
+A container run of 2026-12-05 measured that with this release's own `chromapm`,
 and it also measured what this pass does to a wheel another install has finished downloading and not yet opened:
 the pass removes the wheel at its last step,
 that install ends with `uv`'s own error and is run again,
@@ -3752,7 +3740,7 @@ rustup toolchain or `bin` program is one install for the account,
 so `install` does take one another tree shares,
 but only while no known lock names it,
 which is what the same known-lock list is for.
-`mpm-shadow prune --managers [--global] [--dry-run] [--lock <file>]...` is a different question:
+`chromapm prune [--global] [--dry-run] [--lockfile <file>]...` is a different question:
 it removes what a package manager installed for a row no known lock asks for,
 which `--toolchain` never looks at (see "What a manager installed and the lock no longer declares").
 Both read the same known locks,
@@ -3763,8 +3751,8 @@ from one list in the code.
   it asks that the toolchain its channel names hold some components and targets,
   and they sit in rustup's own toolchain folder,
   beside the profile the toolchain was installed with.
-  So `prune --toolchain` removes neither a component nor a target,
-  and `mpm-shadow` never runs `rustup component remove` or `rustup target remove`:
+  So `store prune` removes neither a component nor a target,
+  and `chromapm` never runs `rustup component remove` or `rustup target remove`:
   taking one away would change what that toolchain builds for every plan that uses it,
   and the `rustup-toolchain` row that installed the toolchain is what decides whether the toolchain goes.
   A row that leaves every plan therefore leaves its parts behind,
@@ -3775,17 +3763,17 @@ from one list in the code.
   and two picks the session made itself").
 
 - Known locks are this scope's lock,
-  the `toolchain.lock.json` of every worktree `git worktree list --porcelain` reports,
+  the `chromapm.lock.json` of every worktree `git worktree list --porcelain` reports,
   the machine-wide scope's lock when the run is a repository scope,
-  and each file given with `--lock` (a clone that git does not list).
+  and each file given with `--lockfile` (a clone that git does not list).
   The machine-wide scope knows no checkout of this repository,
-  so it reads its own lock and the ones `--lock` names.
+  so it reads its own lock and the ones `--lockfile` names.
 - The machine-wide lock is the one known lock no `git worktree list` reports on,
   so its absence is the one absence this tool has to ask about before it reads it as a lock that names nothing:
   a folder a person removed,
   a mount point whose file system is not mounted,
   a link whose target is not there,
-  and a machine where nobody ever ran `mpm-shadow install --global` all answer "no such file or directory".
+  and a machine where nobody ever ran `chromapm install --global` all answer "no such file or directory".
   The rule asks about the deepest folder above the lock that is there,
   in this order,
   and the first question that answers decides:
@@ -3817,29 +3805,29 @@ from one list in the code.
       so the lock could not be read,
       and the line names that folder,
       the machine-wide plan a person writes in it,
-      and `mpm-shadow install --global` as the ways out.
+      and `chromapm install --global` as the ways out.
       The plan comes first because a folder that holds no lock holds no plan either,
       and that command reads the plan before it writes anything:
       measured on 2026-12-01 in that state,
-      `mpm-shadow install --global` ended 2 with
-      `the toolchain plan /x/config/monochromatic-dev/toolchain/toolchain.plan.jsonc does not exist`.
+      `chromapm install --global` ended 2 with
+      `the toolchain plan /x/config/monochromatic-dev/toolchain/chromapm.plan.jsonc does not exist`.
 
   Anything else is the state before anyone ran `--global`.
   That lock names nothing.
   Each state a person meets keeps every install that lock may name.
   It prints one line naming the lock and the state and what to do:
-  ``toolchain prune: left the pnpm package gone 1.0.0 alone: the lock
-  /x/config/monochromatic-dev/toolchain/toolchain.lock.json is not there, and this tool has recorded a lock below
+  ``chromapm prune: left the pnpm package gone 1.0.0 alone: the lock
+  /x/config/monochromatic-dev/toolchain/chromapm.lock.json is not there, and this tool has recorded a lock below
   /x/config/monochromatic-dev/toolchain before, which its record of the locks it has read or written names, so the
   folder above this one is a mount point whose file system is not mounted, or it was removed, so nothing it might
   still ask for is removed; mount the file system that holds it and run the command again, or delete its line from
-  /x/data/monochromatic-dev/mpm-shadow/read-locks if no machine-wide lock will be at that path again``.
+  /x/data/monochromatic-dev/chromapm/read-locks if no machine-wide lock will be at that path again``.
   Two kinds of run write that line:
   a run of a verb that read the lock,
   and a run that leaves the machine-wide lock in place,
   whether it wrote the lock or found it current.
   The verbs that read it are the ones whose removal step runs:
-  `install` and `prune --managers` and `prune --toolchain` in a checkout,
+  `install` and `prune` and `store prune` in a checkout,
   and the same two prunes with `--global`,
   and each of them records the machine-wide lock it read when that step runs.
   `install --global` and `install --global --lockfile-only` and `update --global` each add the line,
@@ -3872,14 +3860,14 @@ from one list in the code.
     Measured on 2026-12-01 in a throwaway account:
     the lock named both rows of a two-row plan afterwards,
     the toolchain root held no exposure folder,
-    and the run printed no `toolchain install:` line.
-  - `prune --global --toolchain` and `prune --global --managers` end with status 0 and go on:
+    and the run printed no `chromapm install:` line.
+  - `store prune --global` and `prune --global` end with status 0 and go on:
     a prune records the lock it read,
     so a record it cannot write does not change what it judges or deletes,
     and it prints the same sentence as a notice before the lines about what it removed.
     Measured on 2026-12-01 in the same state:
-    `mpm-shadow prune --global --toolchain` printed the notice and then deleted a copy no lock names,
-    and `mpm-shadow prune --global --managers` printed the notice and ended 0.
+    `chromapm store prune --global` printed the notice and then deleted a copy no lock names,
+    and `chromapm prune --global` printed the notice and ended 0.
 
   The sentence names what a person does first,
   and then the command.
@@ -3889,7 +3877,7 @@ from one list in the code.
   and then what to mend.
   Three kinds of record failure are told apart that way:
   a record that cannot be read,
-  at `<data home>/monochromatic-dev/mpm-shadow/read-locks`,
+  at `<data home>/monochromatic-dev/chromapm/read-locks`,
   with the kernel's `Permission denied (os error 13)` or the first line that is not this tool's header;
   a record whose folder may not be written,
   which names the temporary file it could not publish;
@@ -3901,9 +3889,9 @@ from one list in the code.
   The command comes last,
   and it is the command that run was in its plain form,
   without the optional flags it may have carried:
-  `mpm-shadow install -g`,
-  `mpm-shadow update -g`,
-  `mpm-shadow prune -g --toolchain`,
+  `chromapm install -g`,
+  `chromapm update -g`,
+  `chromapm store prune -g`,
   or that same command for a checkout's own scope with no `-g`.
   A run whose command line is not this tool's own keeps the older words,
   `then run the command again`,
@@ -3935,7 +3923,7 @@ from one list in the code.
   so the fifth question above answers "not empty" and the rule says the lock names nothing.
   The owner chose the smaller of two answers on 2026-11-30
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  "How `mpm-shadow` closes the state of a mounted config folder that is away"):
+  "How `chromapm` closes the state of a mounted config folder that is away"):
   `install --global` records the lock it writes,
   as one line in the record that already exists,
   so the third question above finds that line and every install the lock may name stays,
@@ -3969,7 +3957,7 @@ from one list in the code.
   except a finished copy whose marker records an archive digest,
   for a version some known lock names.
   Such a copy is one that version's own install publishes or removes,
-  so `prune` leaves that decision to the install.
+  so `store prune` leaves that decision to the install.
   A name whose installer cannot be judged is printed on standard error and left,
   and its line says what the run read there and what deleting the directory would cost;
   that covers another process namespace,
@@ -3978,7 +3966,7 @@ from one list in the code.
   Delete such a directory by hand once no install is using that tool,
   which costs the copy its line names.
   One name is a run's own rather than an install's:
-  a copy under `<tool id>/.<version>.removing.<facts of the run>` is one `prune` moved aside in order to delete it,
+  a copy under `<tool id>/.<version>.removing.<facts of the run>` is one `store prune` moved aside in order to delete it,
   which it does in one rename so that a run killed while it removes the copy leaves that name
   and not a version directory part of whose tree is gone.
   Such a copy is removed whatever the known locks say,
@@ -3992,7 +3980,7 @@ from one list in the code.
   and the record of the run that moved the copy aside;
   a run after a reboot needs the first two and no record,
   because no process survives one.
-  So a `prune --toolchain` of the process namespace that wrote the name removes the copy once that run has ended,
+  So a `store prune` of the process namespace that wrote the name removes the copy once that run has ended,
   and any prune after a reboot does,
   each of them once its own reads answer.
   Two states are narrowed in their own words:
@@ -4056,9 +4044,9 @@ from one list in the code.
   and writes the marker last,
   at the price of the download.
   Or remove the version's directory by hand,
-  which is what `prune --toolchain` names the copy for in its line about it.
+  which is what `store prune` names the copy for in its line about it.
   Taking away the marker alone changes nothing,
-  because no command but `prune --toolchain` reads it.
+  because no command but `store prune` reads it.
   The same directory is `ANDROID_HOME` and `ANDROID_SDK_ROOT` for the rest of the repository,
   so an install's copy can also receive packages written by the SDK's own programs,
   `sdkmanager` among them and a Gradle build that installs a missing component:
@@ -4079,7 +4067,7 @@ from one list in the code.
   one line per copy on standard error before the first deletion and in a dry run alike:
 
   ```text
-  mpm-shadow: kept <the version directory>: it carries no completion marker, so nothing shows an install of it finished, and no lock this run reads names it at that version; delete the directory by hand if no lock of yours wants it
+  chromapm: kept <the version directory>: it carries no completion marker, so nothing shows an install of it finished, and no lock this run reads names it at that version; delete the directory by hand if no lock of yours wants it
   ```
   The line is keyed to the copy and not to the folder:
   a marked copy that this run deletes is not named,
@@ -4094,7 +4082,7 @@ from one list in the code.
 - It refuses,
   deleting nothing,
   when git cannot list the worktrees,
-  when a worktree git lists holds no `toolchain.lock.json` this run can read,
+  when a worktree git lists holds no `chromapm.lock.json` this run can read,
   or when a known lock exists but cannot be read,
   or when this scope's own lock is not there at all,
   or when a known lock names a release archive of this repository under an id,
@@ -4105,10 +4093,10 @@ from one list in the code.
   and a locked registration whose slot holds no lock file is a third whose words depend on what the slot holds.
   "What a manager installed and the lock no longer declares" names every one of them,
   with each state's own words and the command that ends it,
-  because `prune --managers` meets the same list and keeps what it cannot read instead of refusing.
+  because `prune` meets the same list and keeps what it cannot read instead of refusing.
   The scope's own lock is the one state where the other three verbs and this one have to agree:
-  `install` and `list` and `prune --managers` refuse a checkout with no lock with
-  ``<lock> does not exist; run `mpm-shadow update` to resolve the plan's tools and write it``,
+  `install` and `list` and `prune` refuse a checkout with no lock with
+  ``<lock> does not exist; run `chromapm update` to resolve the plan's tools and write it``,
   and this verb refused nothing and deleted the versions only that lock names,
   in silence;
   it now refuses with the same words.
@@ -4135,14 +4123,14 @@ from one list in the code.
   the lock read last decides which program shows an install finished
   (this scope's lock first,
   then the worktrees',
-  then each `--lock` file).
-- A `--lock` is the only way to protect a tree that git does not list.
+  then each `--lockfile` file).
+- A `--lockfile` is the only way to protect a tree that git does not list.
   The toolchain root is one per account,
   so a repository whose lock is none of the locks this run reads installs into the same root this checkout prunes,
   and its finished copies go with the versions that are no longer named.
   Before the first deletion this run therefore says one line on standard error for each tool folder under the root
   that no lock it reads names,
-  naming the folder and the `--lock` flag that keeps a copy in it.
+  naming the folder and the `--lockfile` flag that keeps a copy in it.
   The line is keyed to the folder and never to a copy,
   and a person must not read it as covering every copy another repository needs:
   a copy that sits in a folder some known lock names at another version is not named by it,
@@ -4336,7 +4324,7 @@ under one lock on the launchers and the links
   because such an entry may name the link that still reaches one;
   a record this tool cannot read at all holds them back too,
   and says so.
-  Both the record and `toolchain.lock.json` are read with a size bound,
+  Both the record and `chromapm.lock.json` are read with a size bound,
   and a file larger than that bound is not read rather than read without end.
 - A launcher with no record beside it,
   or a record naming no launcher,
@@ -4348,7 +4336,7 @@ under one lock on the launchers and the links
   and `retired the record ...`.
   Each file this pass leaves is one warning naming it and the reason.
   `install` has no dry run;
-  `prune --toolchain --dry-run` lists what a prune would delete.
+  `store prune --dry-run` lists what a prune would delete.
 
 #### The names one removal stands under, and what a kill leaves
 
@@ -4384,12 +4372,12 @@ The names and the states between them are:
 ### What a manager installed and the lock no longer declares
 
 A row can install through a package manager rather than into a directory of this tool's own:
-`pnpm add --global` for `mpm-pnpm`,
-`uv tool install` for `mpm-uvx`,
+`pnpm add --global` for the `pnpm` route,
+`uv tool install` for the `uv` route,
 `rustup toolchain install` for `rustup-toolchain`,
 and `bin install` for `bin-sourced`.
 Such an install lives outside the toolchain root,
-where `prune --toolchain` never looks,
+where `store prune` never looks,
 and its folder sits early on `PATH`;
 a row taken out of the plan used to leave it installed and first on `PATH`
 while `list` read every tool in sync (issue 6687).
@@ -4468,16 +4456,16 @@ beside `.postinstall-links.json`.
   An install that was already there when the lock moved is not proof either:
   the older one stays and the line says this tool installed nothing for the row.
   The line for a removal it does make names both installs:
-  `removed the uv tool bar 2.0.0 (it was installed for the row bar, which now asks for the mpm-pnpm package bar; this run installed that one first)`.
-  `prune --managers` installs nothing,
+  `removed the uv tool bar 2.0.0 (it was installed for the row bar, which now asks for the pnpm package bar; this run installed that one first)`.
+  `prune` installs nothing,
   so it has no such proof and leaves that entry to `install`,
   with a line saying which install the row asks for now.
-- The known locks are the ones `prune --toolchain` reads,
+- The known locks are the ones `store prune` reads,
   from one place:
   this scope's lock,
-  the `toolchain.lock.json` of every worktree `git worktree list --porcelain` reports,
+  the `chromapm.lock.json` of every worktree `git worktree list --porcelain` reports,
   the machine-wide scope's lock when this scope is a repository one,
-  and each file given with `--lock`.
+  and each file given with `--lockfile`.
   An install a manager shares is one for the whole account,
   used by the machine-wide scope,
   the main checkout and every worktree,
@@ -4493,24 +4481,24 @@ beside `.postinstall-links.json`.
   still names it,
   including a machine-wide plan this checkout cannot see any other way,
   and the line names the lock that still asks for it:
-  `left the pnpm package wrangler 1.2.3 alone: the lock /x/toolchain.lock.json still names it (it was installed for the row npm:wrangler)`.
-  A clone git does not list is not a known lock unless it is named with `--lock`,
-  which `prune --managers` takes as `prune --toolchain` does.
+  `left the pnpm package wrangler 1.2.3 alone: the lock /x/chromapm.lock.json still names it (it was installed for the row npm:wrangler)`.
+  A clone git does not list is not a known lock unless it is named with `--lockfile`,
+  which `prune` takes as `store prune` does.
 - A known lock that cannot be read keeps every install a stale entry would have removed,
   because a lock read as naming nothing is a lock that protects nothing,
   and the run goes on:
   each entry it would have judged is one line naming the file,
   what is wrong with it and what a person does about it.
   A worktree in the middle of a merge is the ordinary case:
-  ``left the pnpm package foo 1.0.0 alone: the lock /x/toolchain.lock.json is not JSON: expected value at line 1 column 4, so nothing it might still ask for is removed; finish the merge and commit it, or abort it with `git merge --abort`, or put the committed copy back with `git checkout HEAD -- /x/toolchain.lock.json` where that checkout is; the machine-wide lock, which is in no checkout, is put back from the copy you keep of it``.
-  `git restore -- toolchain.lock.json` is not one of those commands:
-  git refuses it while the path is unmerged (`error: path 'toolchain.lock.json' is unmerged`,
+  ``left the pnpm package foo 1.0.0 alone: the lock /x/chromapm.lock.json is not JSON: expected value at line 1 column 4, so nothing it might still ask for is removed; finish the merge and commit it, or abort it with `git merge --abort`, or put the committed copy back with `git checkout HEAD -- /x/chromapm.lock.json` where that checkout is; the machine-wide lock, which is in no checkout, is put back from the copy you keep of it``.
+  `git restore -- chromapm.lock.json` is not one of those commands:
+  git refuses it while the path is unmerged (`error: path 'chromapm.lock.json' is unmerged`,
   exit 1),
   and for the machine-wide lock there is no checkout to restore anything from
   (`fatal: not a git repository`,
   exit 128).
   No verb of this tool rewrites a lock it cannot read,
-  and `mpm-shadow update` refuses on the same text,
+  and `chromapm update` refuses on the same text,
   so putting the committed copy back is what a person does.
   A registered worktree whose directory is gone is the same kind of state until a person settles it:
   a locked entry names `git worktree unlock <path>` and then `git worktree remove <path>`,
@@ -4521,8 +4509,8 @@ beside `.postinstall-links.json`.
   which is what an unmounted disk and a worktree a person removed the files of both leave,
   and that says nothing about what else the directory holds,
   so the line names git's own mark rather than calling the directory empty:
-  ``left the pnpm package foo 1.0.0 alone: the lock /x/toolchain.lock.json is behind the worktree /x/wt, which git lists and marks prunable while its directory is still there (the `.git` file the registration points at is gone, which is what a disk that is not mounted and a worktree a person removed the files of both leave), so it cannot be read, so nothing it might still ask for is removed; mount that disk if the worktree is on one, or run `git worktree prune` if it is gone``.
-  A registered worktree git lists as locked and whose `toolchain.lock.json` is not in its directory is that same kind
+  ``left the pnpm package foo 1.0.0 alone: the lock /x/chromapm.lock.json is behind the worktree /x/wt, which git lists and marks prunable while its directory is still there (the `.git` file the registration points at is gone, which is what a disk that is not mounted and a worktree a person removed the files of both leave), so it cannot be read, so nothing it might still ask for is removed; mount that disk if the worktree is on one, or run `git worktree prune` if it is gone``.
+  A registered worktree git lists as locked and whose `chromapm.lock.json` is not in its directory is that same kind
   of state,
   and the three shapes its slot can have are told apart by what the slot holds,
   because the command that ends each one is not the same command:
@@ -4530,7 +4518,7 @@ beside `.postinstall-links.json`.
   (the wrapper registers such a clone locked from its first moment,
   and the clone's own lock file lives inside the clone),
   an empty directory is the mount point whose disk is not there,
-  and a slot holding the worktree's own files is a worktree a person locked on a commit whose `toolchain.lock.json` is
+  and a slot holding the worktree's own files is a worktree a person locked on a commit whose `chromapm.lock.json` is
   not in it.
   git marks no locked entry prunable at all,
   so the lock flag is what tells all three from a worktree a person emptied and left unlocked.
@@ -4540,7 +4528,7 @@ beside `.postinstall-links.json`.
   and neither `git worktree prune` nor `git worktree remove` is named,
   because both drop the registration of a worktree whose files may all still be there.
   The line says which of the three it met and what ends the keep:
-  ``left the pnpm package foo 1.0.0 alone: the lock /x/wt/toolchain.lock.json is behind the worktree /x/wt, which git lists as locked and whose toolchain.lock.json is not there (the slot holds only the `.git` file git wrote in it, which is what a managed clone that is not mounted keeps), so it cannot be read, so nothing it might still ask for is removed; mount that disk if the worktree is on one, or run `git worktree unlock /x/wt` and then `git worktree remove --force /x/wt` if the clone is not coming back``.
+  ``left the pnpm package foo 1.0.0 alone: the lock /x/wt/chromapm.lock.json is behind the worktree /x/wt, which git lists as locked and whose chromapm.lock.json is not there (the slot holds only the `.git` file git wrote in it, which is what a managed clone that is not mounted keeps), so it cannot be read, so nothing it might still ask for is removed; mount that disk if the worktree is on one, or run `git worktree unlock /x/wt` and then `git worktree remove --force /x/wt` if the clone is not coming back``.
   A slot holding only the `.git` file needs `--force`,
   because git refuses `git worktree remove` there with `contains modified or untracked files, use --force to delete it`;
   an emptied mount point needs `git worktree prune` after the unlock instead,
@@ -4561,7 +4549,7 @@ beside `.postinstall-links.json`.
   which is why the line names both commands.
   A lock file that is there is read whatever state git marks its entry in,
   and a lock file that is there and cannot be read through is a lock this run could not read too:
-  that is what a `toolchain.lock.json` which is a symbolic link into a folder that is no longer reachable leaves,
+  that is what a `chromapm.lock.json` which is a symbolic link into a folder that is no longer reachable leaves,
   the link resolves to nothing,
   and reading through it reports "no such file or directory" for a path that is there.
   A folder above the lock that is a link whose target is gone leaves the same answer for a lock that may name any
@@ -4572,13 +4560,13 @@ beside `.postinstall-links.json`.
   and a link whose target cannot be read,
   a link to a directory and a link that points at itself are that same state;
   a worktree whose `.git` file is gone and whose lock file stands keeps and removes by what that lock names;
-  `prune --toolchain` deletes version directories,
+  `store prune` deletes version directories,
   so it refuses for each of the states whose lock cannot be read rather than deleting on their silence.
   The line for such a lock names the file and where the link points.
   It also names the remedy that fits its state:
-  ``left the pnpm package foo 1.0.0 alone: the lock /x/wt/toolchain.lock.json is a symbolic link whose target /x/moved-away/toolchain.lock.json is not there, so the lock it points at cannot be read, so nothing it might still ask for is removed; check where the link points and put its target back, or replace the link with the lock itself``,
+  ``left the pnpm package foo 1.0.0 alone: the lock /x/wt/chromapm.lock.json is a symbolic link whose target /x/moved-away/chromapm.lock.json is not there, so the lock it points at cannot be read, so nothing it might still ask for is removed; check where the link points and put its target back, or replace the link with the lock itself``,
   and one whose folder above is the link names that folder instead:
-  ``… the lock /x/config/monochromatic-dev/toolchain/toolchain.lock.json is behind /x/config/monochromatic-dev, which is a symbolic link whose target /x/a-disk-that-is-not-mounted/monochromatic-dev is not there, so the lock behind it cannot be read …``.
+  ``… the lock /x/config/monochromatic-dev/toolchain/chromapm.lock.json is behind /x/config/monochromatic-dev, which is a symbolic link whose target /x/a-disk-that-is-not-mounted/monochromatic-dev is not there, so the lock behind it cannot be read …``.
   A folder where the lock belongs,
   a link loop and a file this account may not read keep the same way,
   and each of those three earns the remedy that fits it rather than one remedy for all three:
@@ -4599,7 +4587,7 @@ beside `.postinstall-links.json`.
   and the command's status is that of its installs and its removals,
   never that of a lock it could not read:
   a night whose installs all succeeded is a night that succeeded.
-  The one refusal is a `--lock` file a person named that is not there,
+  The one refusal is a `--lockfile` file a person named that is not there,
   which ends the command non-zero,
   because only the person who typed that path can say which file they meant.
   A worktree whose directory is there,
@@ -4674,7 +4662,7 @@ beside `.postinstall-links.json`.
   The run says so once.
   That line comes before any line about a removal.
   and each entry it keeps says which question went unanswered and names the command that removes the toolchain by hand:
-  ``kept every rustup toolchain this run would have removed, because the host tuple `rustup toolchain uninstall` resolves a channel with could not be read: rustup exited with status 1: …; a toolchain another lock names under another spelling is not removed on a comparison by channel text alone, and `mpm-shadow install` removes them once `rustup show` answers``,
+  ``kept every rustup toolchain this run would have removed, because the host tuple `rustup toolchain uninstall` resolves a channel with could not be read: rustup exited with status 1: …; a toolchain another lock names under another spelling is not removed on a comparison by channel text alone, and `chromapm install` removes them once `rustup show` answers``,
   then
   ``left the rustup toolchain stable alone: the host tuple that decides which toolchain the channel stable names could not be read (…), so this run cannot tell it from the toolchain another lock names under another spelling; `rustup toolchain uninstall stable` removes it if no lock wants it``.
   So the matching below holds when `rustup show` answers and prints that first line,
@@ -4787,7 +4775,7 @@ beside `.postinstall-links.json`.
   Closing that needs one file per install,
   so a writer touches only its own,
   or an exclusive lock file held across the read and the write.
-- `mpm-shadow prune --managers [--global] [--dry-run] [--lock <file>]...` is the same question on its own,
+- `chromapm prune [--global] [--dry-run] [--lockfile <file>]...` is the same question on its own,
   reads the same known locks and the same records,
   and its dry run is what a person is shown before an install removes anything.
 - `list` prints one line per install the next `install` would remove,
@@ -4846,18 +4834,18 @@ The rule,
 in the owner's words:
 "No older repo-maintained tools should ever exist when newer is present."
 An old copy is a regular file in the shared cargo bin directory (`$CARGO_HOME/bin`,
-default `~/.cargo/bin`) that is named like a bin the scope's lock declares for a repository-published tool and that mpm-shadow did not install.
+default `~/.cargo/bin`) that is named like a bin the scope's lock declares for a repository-published tool and that chromapm did not install.
 Repository-published has the meaning of the section "Cargo tool installs":
 a `cargo-binstall` crate named `monochromatic-*`,
 or an `archive` tool of `github:Aquaticats/Monochromatic` with a `monochromatic-` tag prefix.
 The retired TypeScript sync put such copies there (measured on the owner's machine on 2026-11-01:
 `cli-git-native`,
-`mpm-shadow`,
+`chromapm`,
 `search-shadow`,
 `monochromatic-lint` and `monochromatic-nested-wayland-session`),
 and links in `~/.local/bin` and in every checkout's `.cache/*-bin` still run them.
 Cargo's records cannot say which copies are old:
-on that machine `.crates2.json` named `monochromatic-git-policy-cli` 0.2.13 for a 0.4.5 binary and had no entry for `mpm-shadow`,
+on that machine `.crates2.json` named `monochromatic-git-policy-cli` 0.2.13 for a 0.4.5 binary and had no entry for `chromapm`,
 and a copy placed by hand has no record at all.
 So the decision rests on where the file is.
 `.crates.toml` (the file `cargo uninstall` reads) is consulted for three things only:
@@ -4879,7 +4867,7 @@ the global farm) that target an old copy are re-pointed to the managed copy;
 then the old copy and its cargo record are removed,
 each action printed."
 The cost the owner accepted:
-mpm-shadow edits links it did not create,
+chromapm edits links it did not create,
 but only links that resolve to an old copy of this repository's own tool.
 Every `install`,
 in the repository scope and with `--global`,
@@ -4909,10 +4897,10 @@ exposure directory and postinstall commands are done:
   "Keep it as built:
   any unrecorded copy with a declared bin name is removed after its links are re-pointed."
 - Each action is printed after the counts line,
-  as `toolchain install: re-pointed <link> -> <managed copy>` and `toolchain install: removed <copy> (...)`.
+  as `chromapm install: re-pointed <link> -> <managed copy>` and `chromapm install: removed <copy> (...)`.
 - A second `install` finds nothing to do and prints nothing.
 
-The mpm-shadow that runs can itself be the old copy it removes.
+The chromapm that runs can itself be the old copy it removes.
 On Linux it keeps running from its open file,
 and the launchers it made were made before the removal.
 
@@ -4924,7 +4912,7 @@ and the launchers it made were made before the removal.
   relative) would dangle once the copy is gone;
   rustup's proxies and links to other programs there are never touched.
 - Every directory under `.cache` whose name ends in `-bin` (`monochromatic-git-policy-cli-bin`,
-  `mpm-shadow-bin`,
+  `chromapm-bin`,
   `search-shadow-bin`,
   `toolchain-bin`) in the scope's own worktree and in every worktree that `git worktree list --porcelain` reports.
 - Only symbolic links directly in those directories are looked at.
@@ -4948,7 +4936,7 @@ The next `install` in a checkout replaces its link with that tree's own launcher
 #### When a copy stays
 
 An old copy is kept,
-with `toolchain install: warning: old copy <path> of <id> is kept ...` and the reason,
+with `chromapm install: warning: old copy <path> of <id> is kept ...` and the reason,
 when:
 - the tool's own install failed in this run,
   or no finished managed copy of the bin exists (a version directory that cargo never recorded does not count),
@@ -4957,10 +4945,10 @@ when:
   the version a scope installs is the version its plan's `request` names,
   and the lock keeps that entry until the plan's text changes,
   so this copy goes only after the request is raised to the copy's version and an install follows:
-  `mpm update <tool id>@<the copy's version>` then `mpm install` in a checkout,
-  and for a machine-wide run `mpm-shadow update -g <tool id>@<the copy's version>`,
-  `mpm-shadow install -g`,
-  and then `mpm-shadow install` inside a checkout,
+  `chromapm update <tool id>@<the copy's version>` then `chromapm install` in a checkout,
+  and for a machine-wide run `chromapm update -g <tool id>@<the copy's version>`,
+  `chromapm install -g`,
+  and then `chromapm install` inside a checkout,
   because a machine-wide run searches no checkout and so never removes the copy itself.
   The sentence names those commands and no file a person has to edit:
   `update <tool id>@<version>` writes the request (see "Updating named tools").
@@ -4970,7 +4958,7 @@ when:
   a listed worktree's directory is missing and not marked `prunable`,
   a directory could not be read,
   or the run is `install --global`,
-  which has no repository and searches no checkout (run `mpm-shadow install` inside a checkout to finish).
+  which has no repository and searches no checkout (run `chromapm install` inside a checkout to finish).
   The links that can be seen are still moved.
 - a link to the copy appeared after the search,
   or a link could not be re-pointed (that is also a failure,
@@ -5000,11 +4988,11 @@ fix what cargo reports and run `install` again.
   `--lockfile-only` never does,
   and `list` names what `install` would remove.
 - `list` only reads:
-  for each old copy it prints a `toolchain list: warning:` line that says what `install` would do (which links it would re-point,
+  for each old copy it prints a `chromapm list: warning:` line that says what `install` would do (which links it would re-point,
   and that it would remove the copy) or why the copy stays,
   and an old copy is not drift,
   so the exit code does not change.
-- `prune --toolchain` does not remove old copies:
+- `store prune` does not remove old copies:
   it deletes version directories under the toolchain root that the keep rules of "Cleanup" leave,
   an old copy lies outside that root,
   and judging one needs the managed copy that only `install` makes sure of.
@@ -5065,543 +5053,22 @@ A changed file refuses the publish and names the file.
 
 ## Bootstrap
 
-A fresh machine needs one prebuilt `mpm-shadow` archive whose SHA-256 is in the lock,
-or `cargo install monochromatic-mpm-shadow` after a verified `rustup` install.
+A fresh machine needs one prebuilt `chromapm` archive whose SHA-256 is in the lock,
+or `cargo install monochromatic-mpm-shadow`,
+whose binary is `chromapm`,
+after a verified `rustup` install.
 The archive route installs no `rustup`,
-and neither does `mpm-shadow` on any route:
+and neither does `chromapm` on any route:
 both need a `rustup` the machine already has,
 from `rustup-init` or from the distribution's package,
 because the `rust` row asks it for the toolchain,
 its components and its targets.
-The `cargo install` route is the other way a machine gets `mpm-shadow`,
+The `cargo install` route is the other way a machine gets `chromapm`,
 and the `cargo` it runs is the one a verified `rustup` install provides.
-`mpm-shadow verify-archive` checks a downloaded archive against the lock before it is run.
+`chromapm store status` checks a downloaded archive against the lock before it is run.
 Containers and CI can use the same `jq`,
 `curl`
 and `sha256sum` pattern they use for Node and pnpm.
-
-## The name the started program shows
-
-The program this crate starts is started the way every shadow of this family starts one:
-through a symbolic link whose own name is the tool's name,
-in a folder made for that one start,
-pointing at the open descriptor of the file that was checked.
-The kernel names a process after the last segment of the path as written,
-so the process is called `mpm` there (`/proc/<pid>/comm`),
-`pgrep mpm`,
-`pkill mpm` and `killall mpm` find it,
-and a process list shows its name;
-the link still opens the checked file,
-so the program that runs is the one that was checked.
-`argv[0]` is the name the caller used,
-so the program's own messages name it the way a person typed it (issue 6779).
-
-A machine that gives the start no folder this account may write in falls back to the descriptor path itself,
-which runs the same file and shows the descriptor's number as the name;
-the process is then found by its command line
-(`pgrep --full --exact "mpm <the arguments>"`).
-Only a folder this account owns is used:
-a folder that another account owns,
-with mode `0700` or any other,
-is passed over as the next candidate is tried,
-because that folder's owner could replace the start folder and the link inside it.
-A start that runs the tool as a child removes its folder when the real tool has finished;
-a start that replaces the shadow's own process cannot,
-and the next start removes a folder older than a minute.
-A name in that folder that is a symbolic link is left alone,
-and nothing in the folder it leads to is removed:
-the sweep removes only a real folder this account owns and names like a start folder.
-It reads a name's own record before it opens anything,
-and it never opens a name whose own record is not a folder,
-so a named pipe there is left alone rather than waited on.
-A name that is a folder when its record is read and is swapped for a pipe before the open is still waited on:
-only a process of this same account can make that swap,
-and the doc of `open_start_folder` in `src/shadow_identity/start_name_directory.rs` says why the open does not refuse it.
-
-What the route gives up against the release before it:
-the link is a name in a folder this account owns,
-so a process running as the same account could replace it in the instant between its creation and the start.
-That instant was measured at 191 to 299 microseconds for a start that replaces the shadow's own process and
-324 to 491 microseconds for one that starts the tool as a child,
-ten rounds for each under a tracer,
-which stops the traced process at every call and so makes each reading longer than it is
-(`package/search-shadow/cli/doc/start-names/start-folder-life-arms.txt`).
-That release started the tool through `/proc/self/fd/<n>` itself,
-which no name can change.
-Against another account the route gives up nothing:
-a folder that is not this account's own is never used.
-The lanes,
-the kernels and the cost are measured in `package/search-shadow/cli/doc/start-names/` and explained in
-`doc/troubleshooting/a-process-is-named-after-the-last-segment-of-the-path-its-start-was-given.md`;
-the code is `src/shadow_identity/start_name_directory.rs`,
-one of the nine files this crate carries byte for byte with the other three shadows.
-
-## mpm shadow mode
-
-mpm 8.2.0 has no cleanup for its `cargo` manager and removes no previous version on install or upgrade
-(`doc/decision/mpm-toolchain-adoption.md`,
-section on pruning the repository's own crates).
-Plain `cargo install` fills `registry/cache/<index>/<crate>-<version>.crate`
-and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched.
-
-- Runs the real `mpm` as a child,
-  not by replacing itself,
-  because the prune has to run after mpm finishes.
-- Passes arguments through byte for byte,
-  including ones that are not valid UTF-8,
-  and adds nothing to standard output.
-- Exits with mpm's exit code,
-  or `128` plus the signal number when mpm died from a signal.
-- Prunes after every run that started,
-  whatever the exit code and whatever the verb.
-  A run that could not start prunes nothing.
-- Touches only crates whose name starts with `monochromatic-`.
-  For each,
-  it keeps the newest version an install record names as installed,
-  or the newest cached version when no record names the crate,
-  and deletes every other cached archive and extracted source.
-  The records are the version-keyed ones `install` writes under `<toolchain root>/cargo/<crate>/<version>/.crates.toml`,
-  read in both the repository root and the machine-global root
-  (`<data home>/monochromatic-dev/toolchain` and `toolchain-global`,
-  `XDG_DATA_HOME` or `~/.local/share`),
-  and cargo's own `<cargo home>/.crates.toml`,
-  which trees still on the TypeScript toolchain keep writing;
-  the newest across them wins,
-  so a stale legacy file cannot keep an old version or delete a newer cached archive.
-  A version directory without a record is an unfinished install and names nothing.
-- Reports the cleanup as one summary line on standard error,
-  `mpm-shadow: post-run cleanup after the mpm command (not part of it): removed <n> superseded cached copies ... (<size>) under <cargo home>/registry`,
-  so it cannot be read as part of the mpm command that ran before it.
-  Nothing is printed when nothing was removed.
-  `MPM_SHADOW_VERBOSE=1` adds one `mpm-shadow: deleted stale <path>` line per removed path after the summary.
-  A path that could not be removed is always listed,
-  with the system's reason,
-  and the summary line counts it.
-- Finds the real `mpm` by reading `PATH` as operating-system text:
-  an entry whose bytes are not valid UTF-8 is an entry like any other,
-  and the real `mpm` behind it is found and started as it would be from any other entry
-  (issue 6803).
-  An entry that is empty is skipped on purpose,
-  because a shell reads it as the folder the run stands in,
-  so a plain file named `mpm` in that folder would otherwise become the real tool.
-  A `PATH` that is not set at all is its own state,
-  never an empty list:
-  the shadow prints a line that names the missing variable,
-  says it keeps no default path of its own,
-  and ends with status `127`.
-- Skips every candidate that resolves to its own executable when it looks for the real `mpm`,
-  and every launcher whose record names its own executable.
-  `install` links `mpm` to a per-tree launcher (a copy or hard link of this binary with a `.launch` record beside it),
-  which starts the installed binary under the name `mpm`;
-  the launcher is another file,
-  so skipping only the binary's own path took the launcher for the real `mpm`,
-  started it,
-  and the chain repeated until the host refused new processes (issue 6259).
-  When no candidate is left,
-  the message names every `mpm` the lookup saw,
-  in the order it read them,
-  with the reason each was passed over
-  (this shadow,
-  a launcher of it,
-  a shadow of another version,
-  a directory of that name,
-  a file with no execute bit,
-  or a symbolic link that leads to no file),
-  and the remedy that fits what was found:
-  `chmod +x` for a file without its execute bit,
-  a replacement or a `PATH` edit for a directory of that name,
-  a repaired link,
-  and installing the real `mpm` only where that is what is missing.
-- Never starts a shadow of any version as the real `mpm`:
-  A shadow never starts a shadow of any version as its real tool,
-  whatever the path or the version of the candidate
-  (owner,
-  2026-11-07:
-  "We should never invoke ourselves recursively.
-  That's bad design.").
-  Every shadow program (`cargo-shadow`,
-  `mpm-shadow`,
-  `pnpm-shadow` and `search-shadow`) carries the same identity text in the ELF section `.monochromatic_shadow_identity`
-  (`src/shadow_identity.rs` and its parts under `src/shadow_identity/`,
-  byte-identical copies in each crate,
-  and `tests/shadow_identity_copies.rs` is one of the copies;
-  each crate's copy of that test reads its own `src/shadow_identity/`
-  and the same folder in each other crate,
-  so a part added to one crate alone,
-  a part renamed there,
-  and a part whose bytes differ each fail,
-  and a change to any crate's copy fails all four suites).
-  The lookup skips a candidate that carries it,
-  or a launcher whose record leads to one,
-  without starting it,
-  and the start checks the open file again.
-  A start that check refuses says what was found,
-  never the words for a program fault:
-  the path the lookup chose,
-  the shadow the file is or leads to,
-  why starting it would run a shadow instead of `mpm`
-  (a shadow looks for the real `mpm` again,
-  and two shadows that each stood first for the other started each other without end
-  when this was measured on 2026-11-07:
-  about 105 starts a second),
-  the fact that the same path was not a shadow when the lookup read it a moment earlier,
-  so the file there or a launcher record beside it changed in between,
-  and what repairs it:
-  the message itself lists every `mpm` the lookup read,
-  in that order,
-  with why it took or passed over each,
-  so no sentence sends the reader to a command a shell may reject,
-  the shadow's own directory belongs first and the real `mpm`'s after it,
-  and `mpm install` in a launcher's tree writes a record that names a shadow again.
-  A shadow that finds `MONOCHROMATIC_SHADOW_STARTED_BY` left for its own process or its direct parent
-  was started by a shadow,
-  and the marker says which tool that start looked up and how many shadow starts its chain has made.
-  It stops before doing anything,
-  with one line and exit status 2,
-  in three states of a marker written for this process:
-  the marker names the tool this shadow runs as,
-  so looking that tool up again would reach this program once more;
-  the chain has made eight shadow starts
-  (`MAX_ARRIVAL_HOPS` in `src/shadow_identity/arrival_marker.rs`),
-  which is what ends a chain that changes its name at every start;
-  and the marker names no tool,
-  which is the shape a release older than this one wrote.
-  A fourth state stops a start the marker's name says nothing about:
-  a count of eight reached through a program the chain started,
-  in a marker that names a process this start is not,
-  stops the start that reaches it,
-  because the name such a marker holds is not this process's to stop on,
-  and the count is.
-  The count survives that hand-off:
-  every start writes the next start of the chain it inherited,
-  whoever the marker was written for,
-  so no chain of starts reaches a ninth shadow.
-  A stop at the cap says the count the marker holds,
-  the cap,
-  and the variable the count rides in,
-  `MONOCHROMATIC_SHADOW_STARTED_BY`,
-  and the two ways past it for a chain a person meant to run:
-  the inner command started with that variable unset,
-  written as `env --unset=MONOCHROMATIC_SHADOW_STARTED_BY <the command>`,
-  and the real `mpm` run by its own path,
-  where no shadow stands in front of it.
-  The tool it names is the one the marker was written for,
-  not only the one this shadow runs as
-  (`package/pnpm-shadow/cli/doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
-  A marker that names another tool and counts fewer than eight starts
-  is a script of the family that handed this shadow another name,
-  as GNU's `/usr/bin/egrep` ends in `exec grep -E "$@"`,
-  and this shadow then runs the real tool of the name it runs as.
-  This release's marker ends with two keyed fields,
-  ` hop=<n> tool=<name>`.
-  An installed shadow older than this release reads them as part of the starting shadow's identity text:
-  it still parses the marker and still stops on it,
-  and its one line names the starter as `monochromatic-mpm-shadow 0.2.7-alpha.30 hop=1 tool=egrep`.
-  So the script above passes in a chain whose every shadow is this release or newer,
-  and a chain that holds one older shadow stops there,
-  which is what a person on an older release meets.
-  The full description,
-  the measurement and the cost are in `package/search-shadow/cli/README.md`,
-  section "Never starts a shadow",
-  and the incident in `doc/troubleshooting/search-shadow-copies-start-each-other-without-end.md`.
-- Counts the shadows that started it in the `MPM_SHADOW_NESTING` environment variable,
-  passes the count plus one to the program it starts,
-  and refuses to start a program from the fourth level on (exit status 126,
-  with a message that says why).
-  Since the arrival rule above stops the same name at once,
-  this count bounds what it lets through:
-  indirect recursion through programs the real `mpm` runs,
-  and a chain that changes its name at every start,
-  which reaches this count's refusal at its fourth level.
-  Measured 2026-11-30T21:12:58-05:00 against the built shadow:
-  a program named `mpm` on `PATH` that runs this shadow as a child of its own is a process the shared arrival marker does not name,
-  so the marker's name does not decide it,
-  and this count does,
-  at four starts of that program,
-  where the shadow the fifth start would have been refuses with a message of several lines,
-  and whose first line begins with "refusing to start",
-  names the program it would have started and the command,
-  and says this mpm-shadow was started by another mpm-shadow,
-  with the nesting level and the limit in it,
-  and exits with status 126.
-  In the measurement below the refusal printed seven lines:
-  that first line;
-  a `cause:` line naming the variable the count rides in,
-  `MPM_SHADOW_NESTING`,
-  with the count this process inherited and the limit,
-  and saying a chain that deep is what this count stops and not proof of a loop;
-  a line that introduces the `mpm` commands the lookup read,
-  and one line for each of them;
-  a `what to do:` line giving the same two ways past the count as the cap of starts,
-  the inner command started with that variable unset,
-  written as `env --unset=MPM_SHADOW_NESTING <the command>`,
-  and the real `mpm` run by its own path,
-  where no shadow stands in front of it;
-  and an `exit status:` line.
-  Taking either way past the shared marker's count does not lift this one:
-  a chain whose every start leaves the marker unset still ends at this count,
-  at four starts,
-  with status 126.
-  The shared marker's count is carried through the same hand-off,
-  the four starts' markers reading `hop=1` to `hop=4`,
-  so this crate's own count is the tighter of the two limits.
-- Starts the real `mpm` again,
-  with pauses that double up to half a second and total at most five seconds,
-  when the system refuses the start for lack of processes (`EAGAIN`,
-  "Resource temporarily unavailable").
-  A refused start started nothing,
-  so starting again is safe.
-  After a start that needed retries it says so once on standard error.
-- Tries a start again,
-  then explains it,
-  when the system refused it because another process holds open for writing a file it needs
-  (`ETXTBSY`,
-  "Text file busy"):
-  a start that a later try started says so once on standard error,
-  naming this cause,
-  the number of tries,
-  the time from the first refusal to the try that started,
-  and how much of that time the pauses asked for,
-  and a start that stays busy prints the message below with what was tried added before the words
-  for the cause.
-  The waits are this cause's own:
-  a budget of twenty milliseconds,
-  spent on pauses of one,
-  two,
-  four and eight milliseconds,
-  which put the last try fifteen milliseconds after the first.
-  The budget holds the pauses the retry asks for and not the time the tries really took:
-  `std::thread::sleep` promises at least the time it is given,
-  so the message names the two figures apart,
-  "it started 23 ms after the first refusal,
-  of which 15 ms were the pauses it asked for",
-  and the second is the one the budget rules on.
-  The message says the file is the program or the interpreter the program names,
-  which is the program after `#!` on a script's first line or a compiled program's dynamic linker,
-  and which of the two whenever the program's own file says so,
-  that the shadow cannot tell which process holds it or why,
-  that the same command works once that write has finished and left a whole program,
-  and that a write cut short leaves a broken program,
-  which installing it again replaces.
-  It never names a usual cause,
-  because no measurement shows one,
-  and it never names running the program by hand,
-  which shows nothing once the write is over.
-  No writer of the two paths a start through this tool resolves opens them for writing.
-  Traced 2026-11-27 with a prober starting the published path while the writer ran under `strace`:
-  `uv tool upgrade --all` writes the tool environment's console script as `bin/.tmpXXXXXX`
-  and renames it,
-  then removes the `bin` entry and makes it again:
-  the file it publishes is absent for 44.7 ms and open for writing for none of it.
-  The real `mpm` on this machine is such a link
-  (`~/.local/bin/mpm` to the tool environment's `bin/mpm`).
-  `cargo install` stages the program under `bin/cargo-installXXXXXX` and renames it
-  (24.9 ms under the temporary name),
-  `cargo binstall` renames,
-  or copies to a temporary file beside the target and renames that
-  (read,
-  not run),
-  and this tool's own launcher placement,
-  download,
-  gunzip and `tar` extraction write only the staging name.
-  Two writers this tool starts do open a published path for writing:
-  `go install` where its work directory is on another file system
-  (3.5 ms,
-  the one refusal this round measured)
-  and `pnpm add --global` (0.09 ms);
-  neither writes a path a start through this tool resolves,
-  because a Go-route tool is linked straight into the exposure directory.
-  The window the retry carries does exist,
-  and it is not a writer:
-  a `fork` copies a write descriptor and the child holds that copy from its `fork` to its own `execve`,
-  about 1 to 3 ms in this crate's own tests,
-  which the record's threaded arm refused in 5 to 12 of 20 starts
-  and in none of 20 with the forking thread off;
-  the pauses above put the last try five times the longest of those holds after the first.
-  A start that meets one of those renames instead of a write finds the program absent,
-  which `uv` shows,
-  and which the archive install showed before it replaced a version in one exchange
-  (see "What a kill leaves and what the next install does about it"),
-  and that is reported as a program that is not there:
-  one cause and one remedy,
-  whichever step found nothing:
-  the lookup,
-  the check on the open file,
-  or the start itself.
-  A writer that does hold the published file open is outside this tool
-  and keeps it for as long as its own work takes:
-  its message arrives later by exactly the budget,
-  which is what the owner weighed on 2026-11-30 when choosing to retry and then explain
-  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  "Whether `mpm-shadow` repeats a start the kernel refuses as busy").
-  The budget is sized from probes and test processes and never from a production writer,
-  which is the limit the record states.
-  A launcher that replaces itself with a program tries again too,
-  and says nothing when a later try works,
-  because `exec` never returns on success:
-  its only line about a retry is the one the message prints when the budget runs out.
-  The arms,
-  the probe and the syscall timestamps are in
-  `doc/troubleshooting/mpm-shadow-a-start-refused-because-the-program-is-being-written.md`.
-- Explains a start that fails for good,
-  instead of one bare line:
-  the command that was run,
-  the program it tried,
-  the stage,
-  the cause in plain words (a process limit,
-  missing permission,
-  a missing program or interpreter,
-  a program whose file another program is writing,
-  a file the kernel will not start as a program,
-  a program that is this tool's own shadow or leads to one,
-  or the system's own words),
-  what to do,
-  the exit status (126) and why the command reports it,
-  and what had completed (nothing of the command ran,
-  and the post-run cleanup does not run).
-  Each cause is one arm chosen by what happened,
-  so a refused shadow is never read as a program fault,
-  and the arm that names the program says what it turned out to be rather than "the first `mpm` on PATH that is not this shadow".
-  An error no arm classifies keeps the system's own words and names no step that cannot show the error:
-  it does not send the reader to run the program by hand,
-  which cannot reproduce a refusal of this start,
-  and for `E2BIG`,
-  `ENAMETOOLONG` and `ELOOP` it says that running the same command again cannot succeed
-  and names what to change instead,
-  while the words about a damaged file and the words about a limit stay what to act on.
-  The file the kernel will not start has an arm of its own for the same reason.
-  Every error that can still reach the last arm,
-  with what a shell repeats and which step shows nothing for it,
-  is listed in `doc/troubleshooting/mpm-shadow-a-start-that-does-not-happen-says-what-is-known.md`.
-- Shows that it is a shadow in the two places a person looks,
-  after mpm's own output and only after a successful run:
-  a top-level `mpm --version` prints mpm's version text,
-  then one line on standard output,
-  `mpm-shadow <version>, shadowing mpm at <path of the real mpm>`;
-  a top-level `mpm --help` (or `-h`) prints mpm's help,
-  then a blank line and a short section naming the shadow,
-  its version,
-  the real mpm's path,
-  and the prune it runs after every run.
-  This is how `hub` does it:
-  `hub --version` runs `git version` and then prints `hub version <X>`
-  (<https://github.com/mislav/hub/blob/master/commands/version.go>),
-  and `hub help` appends the commands hub adds to git's help.
-- Detects only top-level options,
-  the way mpm's parser reads them:
-  the words before the subcommand,
-  in order,
-  skipping the values of the options that take one
-  (`--verbosity`,
-  `--config`,
-  `-t`,
-  `-j`
-  and the others read from `mpm --help` of mpm 8.2.0;
-  a bare `--color` skips the next word only when that word is `auto`,
-  `always` or `never`,
-  the words mpm accepts as a color value,
-  so `mpm --color auto --version` is read as a version request).
-  The first eager option wins,
-  as in mpm.
-  `mpm install --help`,
-  `mpm help install`,
-  `mpm --help-format json`,
-  `--man`,
-  `--tree`,
-  `--params`,
-  and a failing run print exactly what mpm printed,
-  with mpm's exit status.
-  mpm has no `-V`.
-  A new top-level mpm option that takes a value must be added to `VALUE_OPTIONS` in `src/shadow_notice.rs`.
-
-A cached version that a project's `Cargo.lock` still pins is deleted too when it is not the kept one;
-cargo downloads it again on the next online build,
-but an offline build of that project fails until then.
-
-The artifact is deliberately not named `mpm`,
-so a `target/*/mpm` or a tool `bin/mpm` never shadows mpm by accident.
-The toolchain plan links it as `mpm` into a gitignored directory that comes first on `PATH`.
-
-### A candidate whose identity cannot be read
-
-The identity check answers with a shadow's identity,
-or with nothing,
-and "nothing" covers two different files:
-one that carries no identity text,
-and one the check could not open.
-The second is no verdict on the file at all (issue 6767).
-`shadow_behind` opens the candidate to read the section that carries the identity
-(`src/shadow_identity/launcher_chain.rs`),
-a file of mode `0100` can be run and cannot be read,
-so that open fails and the check answers what it answers for a real tool.
-Its own TSDoc names that answer "cannot tell",
-and says the arrival marker is the backstop for what this check cannot see.
-
-The lookup skips a candidate only when the check names a shadow,
-so a candidate that came back "cannot tell" is not skipped:
-being the first of that name on `PATH`,
-it is chosen as the real `mpm` and started
-(`src/real_binary.rs`,
-`lookup_in_path`).
-The start reaches the same answer for the same reason:
-the file is opened `O_PATH`,
-a read of an `O_PATH` descriptor fails,
-and a program that cannot be read is started by the path it was found under
-(`src/shadow_identity/vetted_program.rs`).
-That program is an `mpm` again,
-and it inherits the start marker the instance above it wrote,
-so it stops itself before doing anything:
-one line on standard error,
-exit status `2`,
-and the real `mpm` behind it never runs.
-The line says,
-in a sentence of its own,
-that the program's own file cannot be read by the account that ran it,
-that a search meeting a file it cannot read cannot see what that file is,
-and that this is one way to reach the stop,
-and it never says a search chose the copy,
-because a wrapper script that narrows `PATH` and starts `mpm` by name reaches the same stop with no search having
-chosen anything (issue 6766).
-The stop is the backstop,
-never a verdict the lookup reached.
-
-Measured 2026-12-01T10:34:34-05:00 against the binary built from this branch,
-in a folder of the round's own with a `HOME` and a `PATH` of its own:
-`PATH` = a link named `mpm` to that binary,
-then a copy of it at mode `0100` named `mpm`,
-then a stand-in for the real `mpm`.
-`mpm --version` ended at status `2` with nothing on standard output,
-printed one line on standard error carrying the copy's own path and the sentence above,
-and the stand-in never ran.
-The same `PATH` with the copy at mode `0755` ran the stand-in and ended `0`.
-This crate has one route:
-it always starts the program it found as a child and waits for it.
-The sentence is held by `tests/never_start_another_shadow/a_copy_that_cannot_read_its_own_file.rs`,
-on the route a lookup reaches and on the route a wrapper script reaches,
-with the copy readable and with it unreadable.
-
-A person has three ways out of that stop:
-
-- Remove that program,
-  or the `PATH` entry that holds it,
-  from whatever put it there.
-  The line names the file that stopped by the path the kernel started it from,
-  and lists every program called `mpm` on the `PATH` the stopped shadow was given,
-  so the entry to remove is on the line.
-- Make that file readable,
-  with `chmod u+r` and the path the line gives,
-  which makes the lookup see that it is a shadow and skip it.
-- Put the real `mpm` before that entry on `PATH`,
-  which is what the line says.
-
-The pick here is the coordinating session's,
-with the owner's veto open:
-the decision record of 2026-12-01 says what a lookup chooses does not change in any of the four shadow tools
-(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-the section "A lookup candidate whose identity cannot be read"),
-and the one way the owner may still choose instead,
-passing such a candidate over only when a readable real tool stands later,
-is in `doc/handover/questions-for-the-owner.md`.
 
 ## When a stream refuses a write
 
@@ -5619,21 +5086,21 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
   `bin --json`,
   `list`,
   `outdated`,
-  and a `prune --toolchain --dry-run`,
+  and a `store prune --dry-run`,
   which deletes nothing and so has only its list to give.
   A verb that changed something keeps the status its work gave it:
   `install`,
   `update`,
   `prune`,
-  `prune --toolchain` without `--dry-run`,
-  and `verify-archive`,
+  `store prune` without `--dry-run`,
+  and `store status`,
   whose answer is its exit status and whose line is a courtesy beside it.
 - A report that did not arrive whole is named on standard error.
   One line gives the report's name,
   how many of its bytes the stream took,
   and what the stream answered,
   for example
-  `mpm-shadow: the report on standard output did not reach it whole (0 of 76 bytes): the stream answered No space left on device (os error 28); what it had to say is lost`.
+  `chromapm: the report on standard output did not reach it whole (0 of 76 bytes): the stream answered No space left on device (os error 28); what it had to say is lost`.
   A notice's own loss is dropped without a word,
   because the only channel left for it is the one that refused it.
 - A stream another process left non-blocking that answers "not now" is waited out for up to 1 s.
@@ -5667,15 +5134,11 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
   `say_lines`),
   so the parts of a refusal stand apart where a person reads them:
   the cause,
-  the `mpm` commands the lookup read,
-  the ways past a count,
-  and the exit status.
-  The launcher mode's refusal is three of those parts,
-  each written through `notices::say` once:
-  the cause,
   the remedy where its arm knows one,
-  and the exit status,
-  whose words both modes take from `src/start_failure.rs` (`exit_status_sentence`).
+  and the exit status.
+  A launcher's refusal is those three parts,
+  each written through `notices::say` once,
+  and the exit status's words come from `src/start_failure.rs` (`exit_status_sentence`).
   A line break inside one of those lines is a character of a path or of the system's own words,
   and is still shown as `\n` rather than ending the line,
   which is the rule for a path in a sentence
@@ -5706,7 +5169,7 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
   (`library/std/src/sys/pal/unix/mod.rs` in the Rust standard library:
   `sanitize_standard_fds`,
   which opens `/dev/null` with `O_RDWR`),
-  so `mpm-shadow bin >&-` writes its report into `/dev/null` and ends exactly as it would for a reader that read
+  so `chromapm bin >&-` writes its report into `/dev/null` and ends exactly as it would for a reader that read
   the report.
   A caller that closes the stream it wanted the answer on therefore gets no answer,
   no word on standard error,
@@ -5756,19 +5219,12 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
   `outdated` never answers `3`,
   because it writes nothing.
 - `126`:
-  (shadow mode) the real `mpm` was found but could not be started,
-  the shadow refused to start it because the program was or led to a shadow,
-  or the shadow refused to start it because too many shadows were nested;
-  (launcher) the program its record names was found and the kernel did not start it.
+  the program a launcher's record names was found and the kernel did not start it,
+  or the launcher refused to start it because the records led back to the launcher or to a chain of more than eight.
 - `127`:
-  (shadow mode) no real `mpm` on `PATH`,
-  or `PATH` is not set at all.
-  The line says which of the two states it is:
-  a list that was read and holds no real `mpm`,
-  or a variable that is not there,
-  in which case the shadow keeps no default path of its own.
-- Anything else in shadow mode:
-  mpm's own exit code.
+  no program exists at the path a launcher's record names,
+  and none exists under the `current` link above it.
+  The line says which of the two it read.
 
 ## What a release note must hold
 
@@ -5828,19 +5284,15 @@ Every folder this crate keeps something in is computed from the process environm
 and in a test process those variables name the person's own folders,
 so no test of this crate may let it resolve one (issue 6873).
 A test hands its own folders in instead,
-and a test that reaches such a resolution without doing so fails with a sentence naming both calls:
+and a test that reaches such a resolution without doing so fails with a sentence naming the call:
 
 - the environment map:
   `EnvMap::from_pairs` gives the scope the folders the test names,
   and `EnvMap::from_process` refuses a test that never stated the process environment is its subject
   (`src/test_scratch/stated_process_environment.rs`).
-- a start's folder:
-  `use_root_for_test(Some(RootChoice::Use(folder)))` names the folder a start's name is made in,
-  and `Some(RootChoice::Unavailable)` asks for a machine that gives none
-  (`src/shadow_identity/start_name_directory.rs`).
 
 One sharing of the same kind is not a folder but this account's process table:
-a case that drives `prune --toolchain` names the process-table answer the pass judges by,
+a case that drives `store prune` names the process-table answer the pass judges by,
 through `read_the_table_as` in `src/toolchain/prune_cargo/what_the_running_processes_hold/`,
 because the pass keeps every copy a process that hides its record may have opened,
 so an answer nobody named leaves the verdict to whichever processes the account happens to be running,
@@ -5867,9 +5319,9 @@ The controls that run the built binary read a table of their own rather than an 
 the prune runs as another program,
 so `read_the_table_as` cannot reach it,
 and the fixture each of those controls runs in makes an empty folder and hands it to the child as
-`MPM_SHADOW_TEST_PROCESS_TABLE`
+`CHROMAPM_TEST_PROCESS_TABLE`
 (`src/toolchain/the_process_table_this_run_reads.rs`).
-Every control of the seven test files that drive `prune --toolchain` reads such a folder,
+Every control of the seven test files that drive `store prune` reads such a folder,
 so no verdict among them rests on whichever processes this account happens to be running.
 A named table that exists and holds nothing names no process and keeps nothing,
 which is the answer those controls mean,
