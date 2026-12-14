@@ -126,12 +126,13 @@ The [Codex integration plan](../planning/codex-stop-reminder.md) records the sep
 ### Verification after the change, 2026-12-14T06:42:41-05:00
 
 Codex tested the rebuilt `ccsr` in disposable Claude Code and Codex sessions.
-Claude finished “I ran the test. It passed.” with one request when there was no key or task list.
+The reply was “I ran the test.
+It passed.”
+Claude finished in one request when there was no key or task list.
 The source tests verify that a fresh human prompt resets the progress check.
 The bundle tests pair a failed gateway request with pending and completed task records.
 
-A separate executable probe inserted a tool result three times the read window
-between a block and its retry.
+The executable probe put a result three times the read window between a block and its retry.
 The new reader recovered the limit and remembered the wording reminder on both hosts.
 Changing the limit to two permitted another forced pass after a tool call.
 Changing the hedge to a question triggered an independent reminder.

@@ -146,12 +146,17 @@ A limit of two allowed another block after tool use.
 A repeated hedge released while a different question still blocked.
 
 Source Oxlint passed.
-The hook package's `lint:oxlint` task caught [a TypeScript analyzer crash][ts-panic] twice
-at `dirty/syncmap.go:128`.
+Hook package lint caught [a TypeScript analyzer crash][ts-panic] twice at `dirty/syncmap.go:128`.
 A separate run with `GOMAXPROCS=1 OXLINT_THREADS=1` checked all seven files and had no findings.
 The semantic bridge reported `project-not-found` only for the unchanged `task.ts`.
 The serial run does not establish a fix for the analyzer.
 
+Codex rendered all changed documents with Pandoc and checked local links and headings.
+It exercised both rendered setup commands and the installed Codex command with disposable homes.
+The installed command honored `MONOCHROMATIC_STOP_AUTO_CONTINUE=off` and kept wording reminders.
+The Markdown task continued past an unrelated [Rust lint driver build failure][dylint].
+
+[dylint]: ../troubleshooting/dylint-linting-call-to-declare-lint-misses-the-trailing-comma.md
 [ts-panic]: ../troubleshooting/typescript-7-config-registry-nil-panic.md
 
 [history]: ../troubleshooting/stop-reminder-decisions-with-incomplete-turn-history.md
