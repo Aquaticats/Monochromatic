@@ -38,6 +38,21 @@ use super::{
     reading_of_rust_toolchain,
 };
 /// What:
+/// `use crate::constants::{TOOLCHAIN_ENVIRONMENT_NAMES, TOOLCHAIN_LOCK_NAMES};` imports the two names the lock is read under and the
+/// two names the generated environment record is read under.
+/// Why:
+/// Every directory the pass reads has the same files,
+/// and both generations of each name are pins while the tool is renamed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TOOLCHAIN_ENVIRONMENT_NAMES, TOOLCHAIN_LOCK_NAMES } from '../constants.ts'
+/// ```
+use crate::constants::{
+    TOOLCHAIN_ENVIRONMENT_NAMES,
+    TOOLCHAIN_LOCK_NAMES,
+};
+/// What:
 /// `use crate::lean_build_trees::{NotRead, directories_read};` imports the listing of a folder's subfolders that answers a folder it
 /// could not list,
 /// and that answer.
@@ -184,6 +199,9 @@ pub(crate) use self::workspace_members::pins_in_member_directories;
 /// Why:
 /// A checkout that has not re-run the install still uses the older nightly its environment file names,
 /// and a pin file that is there and cannot be read may name any nightly.
+/// The lock and the environment record are read under both of their names,
+/// the current one first,
+/// so a checkout an older install wrote keeps its pin and a checkout that holds both keeps every pin either one names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -217,37 +235,59 @@ pub(super) fn pins_in(
         );
         return;
     }
-    let lock: PathBuf = checkout.join("toolchain.lock.json");
-    match pin_file_text(&lock) {
-        PinText::Absent => {}
-        PinText::NotRead(why) => pins.not_read(&lock, &why),
-        PinText::Text(text) => match serde_json::from_str::<serde_json::Value>(&text) {
-            Ok(value) => {
-                if let Some(version) = value
-                    .pointer("/tools/rust/version")
-                    .and_then(serde_json::Value::as_str)
-                {
-                    pins.add_from(version, &lock);
+    // What: `for name in TOOLCHAIN_LOCK_NAMES` reads the lock under the name the tool writes today and under the name an older
+    // install left.
+    // Why: a checkout that holds both keeps every nightly either file names, and a checkout an older install wrote keeps the one its
+    // own file names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of TOOLCHAIN_LOCK_NAMES) { const lock = join(checkout, name); ... }
+    // ```
+    for name in TOOLCHAIN_LOCK_NAMES {
+        let lock: PathBuf = checkout.join(name);
+        match pin_file_text(&lock) {
+            PinText::Absent => {}
+            PinText::NotRead(why) => pins.not_read(&lock, &why),
+            PinText::Text(text) => match serde_json::from_str::<serde_json::Value>(&text) {
+                Ok(value) => {
+                    if let Some(version) = value
+                        .pointer("/tools/rust/version")
+                        .and_then(serde_json::Value::as_str)
+                    {
+                        pins.add_from(version, &lock);
+                    }
                 }
-            }
-            Err(error) => pins.not_read(&lock, &error.to_string()),
-        },
+                Err(error) => pins.not_read(&lock, &error.to_string()),
+            },
+        }
     }
-    let environment_file: PathBuf = checkout.join(".cache").join("toolchain.env.json");
-    match pin_file_text(&environment_file) {
-        PinText::Absent => {}
-        PinText::NotRead(why) => pins.not_read(&environment_file, &why),
-        PinText::Text(text) => match serde_json::from_str::<serde_json::Value>(&text) {
-            Ok(value) => {
-                if let Some(name) = value
-                    .get(TOOLCHAIN_VARIABLE)
-                    .and_then(serde_json::Value::as_str)
-                {
-                    pins.add_from(name, &environment_file);
+    // What: `for name in TOOLCHAIN_ENVIRONMENT_NAMES` reads the generated environment record under both of its names, in the same
+    // order and for the same reason as the lock.
+    // Why: a checkout installed before the rename names its toolchain in `toolchain.env.json`, and one installed after it in
+    // `chromapm.env.json`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of TOOLCHAIN_ENVIRONMENT_NAMES) { const record = join(checkout, '.cache', name); ... }
+    // ```
+    for name in TOOLCHAIN_ENVIRONMENT_NAMES {
+        let environment_file: PathBuf = checkout.join(".cache").join(name);
+        match pin_file_text(&environment_file) {
+            PinText::Absent => {}
+            PinText::NotRead(why) => pins.not_read(&environment_file, &why),
+            PinText::Text(text) => match serde_json::from_str::<serde_json::Value>(&text) {
+                Ok(value) => {
+                    if let Some(named) = value
+                        .get(TOOLCHAIN_VARIABLE)
+                        .and_then(serde_json::Value::as_str)
+                    {
+                        pins.add_from(named, &environment_file);
+                    }
                 }
-            }
-            Err(error) => pins.not_read(&environment_file, &error.to_string()),
-        },
+                Err(error) => pins.not_read(&environment_file, &error.to_string()),
+            },
+        }
     }
     pins_in_directory(checkout, pins);
 }
@@ -280,7 +320,7 @@ pub(crate) fn fallback_settings_path() -> PathBuf {
 /// The build that wrote a keyed folder ran in the workspace its ledger names,
 /// so rustup read that folder and its ancestors when it did,
 /// and a workspace that no `git worktree add` registered is known only this way:
-/// its own `toolchain.lock.json` and `.cache/toolchain.env.json` are the pins of an unregistered clone,
+/// its own toolchain lock and its own `.cache` environment record are the pins of an unregistered clone,
 /// and a past release read only the two `rust-toolchain` names here,
 /// retired the clone's nightly and removed its tree
 /// (High 2 of the second-pass read of `0.1.5-alpha.24`).

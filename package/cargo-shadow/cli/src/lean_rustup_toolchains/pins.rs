@@ -1,8 +1,10 @@
 //! What:
 //! What pins a toolchain:
 //! the `rust-toolchain` and `rust-toolchain.toml` files of every registered checkout,
-//! its `toolchain.lock.json`,
-//! its `.cache/toolchain.env.json`,
+//! its toolchain lock,
+//! which is read under `chromapm.lock.json` and under `toolchain.lock.json`,
+//! the name an install older than the tool's rename left,
+//! its `.cache` environment record under both of those names,
 //! and rustup's own settings.
 //! Why:
 //! A toolchain that any of them pins is in use,
@@ -109,12 +111,12 @@ use toml_edit::DocumentMut;
 /// the longest one this repository tracks is under 1 KiB.
 const TOOLCHAIN_FILE_BYTES: usize = 64 * 1024;
 
-/// The most bytes of `toolchain.lock.json`,
-/// `.cache/toolchain.env.json` and rustup's `settings.toml` that are read,
+/// The most bytes of a toolchain lock,
+/// a `.cache` environment record and rustup's `settings.toml` that are read,
 /// which are the three pin files other tools write rather than a person.
 /// Why:
 /// One bound of 64 KiB served every pin file,
-/// and this repository's own `toolchain.lock.json` is 65,049 bytes at `2026-11-29`,
+/// and this repository's own lock is 65,049 bytes at `2026-11-29`,
 /// so the first tool entry added to it would have kept every dated nightly for good
 /// (Medium 2 of the alpha.23 read).
 /// The value is sized from what the file has to hold,

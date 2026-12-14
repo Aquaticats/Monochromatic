@@ -60,8 +60,46 @@ pub const LOCKFILE_NAME: &str = "Cargo.lock";
 /// so the catalog root itself is spelled `.` and never as nothing and never with a leading `/`.
 pub const CATALOG_ROOT_CRATE_DIR: &str = ".";
 
-/// The file that pins the toolchains the repository builds with.
-pub const TOOLCHAIN_LOCK_NAME: &str = "toolchain.lock.json";
+/// What:
+/// `pub const TOOLCHAIN_LOCK_NAMES: [&str; 2] = ["chromapm.lock.json", "toolchain.lock.json"]` is the names the file that pins the
+/// toolchains the repository builds with is read under.
+/// `[&str; 2]` is a fixed-length array of two borrowed text slices (siblings:
+/// `&[&str]`,
+/// a borrowed view of a list of unknown length,
+/// and `Vec<&str>`,
+/// the owned growable list); the count is known here and no name is added at run time,
+/// so the fixed array is the whole list.
+/// Why:
+/// The lock is `chromapm.lock.json` since the tool that writes it was renamed,
+/// and a checkout or a global folder an older install wrote still holds `toolchain.lock.json`;
+/// both names are read while the rename is carried out,
+/// in this order,
+/// so an ordinary operation takes the current file when a folder holds both,
+/// and a folder that holds only the older name is still read rather than losing its pin.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TOOLCHAIN_LOCK_NAMES = ['chromapm.lock.json', 'toolchain.lock.json'] as const;
+/// ```
+pub const TOOLCHAIN_LOCK_NAMES: [&str; 2] = ["chromapm.lock.json", "toolchain.lock.json"];
+
+/// What:
+/// `pub const TOOLCHAIN_ENVIRONMENT_NAMES: [&str; 2] = ["chromapm.env.json", "toolchain.env.json"]` is the names the generated
+/// environment record is read under,
+/// inside a checkout's `.cache` folder.
+/// `[&str; 2]` is a fixed-length array of two borrowed text slices for the reason the lock names are one.
+/// Why:
+/// The record is written under the renamed name from the same release the lock is,
+/// and a checkout installed before it still holds `toolchain.env.json`,
+/// so both are read and every toolchain either one names is kept,
+/// in this order,
+/// so a record naming the same toolchain twice is read from the current file first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TOOLCHAIN_ENVIRONMENT_NAMES = ['chromapm.env.json', 'toolchain.env.json'] as const;
+/// ```
+pub const TOOLCHAIN_ENVIRONMENT_NAMES: [&str; 2] = ["chromapm.env.json", "toolchain.env.json"];
 
 /// Directory names the walks never enter.
 pub const SKIPPED_DIRECTORIES: [&str; 3] = [".git", "node_modules", "target"];

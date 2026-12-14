@@ -115,6 +115,24 @@ rustup uses `rust-toolchain` alone when both are there,
 so reading both keeps a toolchain rustup would not select.
 That errs toward keeping.
 
+The two pin files this repository's own tooling writes have two names each while the tool is renamed:
+the owner approved `chromapm` as the name of that tool on 2026-12-14
+(`doc/handover/cli-git-rust-implementation.md`,
+section "Move away from Meta Package Manager"),
+and an install older than the rename left files named after `toolchain`.
+The toolchain lock is `chromapm.lock.json`,
+and `toolchain.lock.json` is the older name;
+the environment record is `.cache/chromapm.env.json`,
+and `.cache/toolchain.env.json` is the older name.
+The reader and the toolchain choice read both,
+the current name first,
+so a checkout that holds both keeps every nightly either file names,
+and the ordinary operation answers from the current file.
+A file that is there and cannot be read is refused rather than passed over,
+whichever name it sits at,
+and the line names the file and its path,
+because falling through to the other name would answer from a state the pass could not see.
+
 ## Which directories the pass reads a pin from, and which it cannot
 
 `pinned_by` builds one pin set for both mechanisms that use it,
@@ -125,11 +143,13 @@ and it reads the pin files of five kinds of directory:
 - every folder above every registered checkout,
   which is the part of rustup's walk a build at the checkout root makes (`pins_in_ancestors_of`);
 - the workspace every keyed folder of the base records,
-  read with the same four pin files a registered checkout has
+  read with the same four kinds of pin file a registered checkout has
   (`src/lean_rustup_toolchains/pins/pin_sources.rs`,
   `pins_in`):
-  its `toolchain.lock.json`,
-  its `.cache/toolchain.env.json`,
+  its toolchain lock,
+  which is read under `chromapm.lock.json` and under `toolchain.lock.json`,
+  its `.cache` environment record,
+  which is read under `chromapm.env.json` and under `toolchain.env.json`,
   and the two `rust-toolchain` names.
   The ledger names the workspace root the build's start directory resolved to
   (`find_cargo_root`,
@@ -148,7 +168,7 @@ and it reads the pin files of five kinds of directory:
   read with the same four pin files (`pins_in_folders_above`).
   This repository has no `Cargo.toml` at its root and every Rust package is its own workspace,
   so the ledger of a build in a copy names `<copy>/package/<category>/<name>`
-  while the copy's `toolchain.lock.json` and `.cache/toolchain.env.json` sit at `<copy>`:
+  while the copy's toolchain lock and `.cache` environment record sit at `<copy>`:
   this repository's tooling sets `RUSTUP_TOOLCHAIN` from that lock,
   which is the toolchain the build took,
   and a pass that read only the two `rust-toolchain` names above the workspace retired the copy's nightly and removed
@@ -171,8 +191,9 @@ and it reads the pin files of five kinds of directory:
   which is where rustup reads the pin for that build,
   and a pin placed there was retired before
   (Medium 1 of the second-pass read of `0.1.5-alpha.24`).
-  Each of those directories is read with the same four pin files a registered checkout has,
-  so a member's own `toolchain.lock.json` and `.cache/toolchain.env.json` are pins too
+  Each of those directories is read with the same four kinds of pin file a registered checkout has,
+  so a member's own toolchain lock (under either of its names) and its `.cache` environment record (under either of its
+  names) are pins too
   (Medium 1 of the same read's alpha.25 successor).
   The members of a registered checkout are read as well,
   not only those of a workspace a ledger names.

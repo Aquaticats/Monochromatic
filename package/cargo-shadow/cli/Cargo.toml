@@ -53,7 +53,8 @@ clap = { workspace = true, features = ["derive"] }
 # Reads Cargo.lock, Cargo.toml and rust-catalog.toml.
 toml_edit = { workspace = true }
 
-# Reads cargo metadata, toolchain.lock.json and the crates.io responses.
+# Reads cargo metadata, the toolchain lock (`chromapm.lock.json`, or `toolchain.lock.json` from an older install) and the
+# crates.io responses.
 serde_json = { workspace = true }
 
 # Reads the crates.io sparse index and web API for release age and publisher history.
