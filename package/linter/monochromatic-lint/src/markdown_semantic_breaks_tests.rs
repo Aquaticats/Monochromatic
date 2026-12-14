@@ -685,7 +685,10 @@ fn escaped_footnote_labels_keep_their_margin_on_old_and_new_lines() {
 /// An indented document opener is prose even when it resembles a metadata fence.
 #[test]
 fn initial_toml_delimiter_cannot_move_to_the_margin() {
-    for text in [" +++\nkey = 1\n+++\n", "\u{feff}  +++\r\nkey = 1\r\n+++\r\n"] {
+    for text in [
+        " +++\nkey = 1\n+++\n",
+        "\u{feff}  +++\r\nkey = 1\r\n+++\r\n",
+    ] {
         assert_eq!(fixed(text), text);
     }
     assert_eq!(fixed(" +++ text\n"), "+++ text\n");
@@ -701,7 +704,8 @@ fn initial_toml_delimiter_cannot_move_to_the_margin() {
 /// function alignMdx(source: string): string;
 /// ```
 fn align_mdx(source: &str) -> String {
-    let context: MarkdownSource = MarkdownSource::new(String::from("prose.mdx"), String::from(source), true).expect("MDX");
+    let context: MarkdownSource =
+        MarkdownSource::new(String::from("prose.mdx"), String::from(source), true).expect("MDX");
     let mut fixes: Vec<Fix> = Vec::new();
     for finding in semantic_line_breaks(&context, Severity::Error) {
         fixes.push(finding.fix.expect("whitespace fix"));
@@ -729,7 +733,10 @@ fn mdx_module_keywords_do_not_turn_prose_into_code() {
         let source: String = format!("  {word} text.\n");
         assert_eq!(align_mdx(&source), source.trim_start());
     }
-    assert_eq!(align_mdx("export const count = 1\n\n  Text.\n"), "export const count = 1\n\nText.\n");
+    assert_eq!(
+        align_mdx("export const count = 1\n\n  Text.\n"),
+        "export const count = 1\n\nText.\n"
+    );
 }
 
 /// An existing fragment join owns its following indentation.
