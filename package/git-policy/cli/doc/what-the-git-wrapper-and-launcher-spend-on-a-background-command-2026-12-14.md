@@ -152,3 +152,34 @@ The release builds and the measurement builds differ in version and build enviro
   Its duplicate measured 8.876 ms and the new repository launcher took 9.640 ms.
 
 Both commands produced identical output across all the programs in each comparison.
+
+## The ZFS release at 2026-12-14T02:14:26+00:00
+
+The x86-64 GNU executable in [Git alpha.101](https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.101)
+weighed 35,574,800 bytes.
+That adds 296,512 bytes over alpha.100.
+This release includes [timing and concurrent worktree scans](where-a-zfs-worktree-add-spends-its-time-2026-12-14.md).
+The compiler profile stayed unchanged.
+
+Codex repeated the background test with the three shipped executables,
+a second label for alpha.101 and both launchers.
+All invocations had `GIT_OPTIONAL_LOCKS=0`.
+Each command produced the same output across programs with no error output.
+The ratios divide alpha.101 time by control time within each interleaved group.
+
+- In 24 groups of `status --short --untracked-files=no`,
+  the median ratio to alpha.99 was 0.199 with a range of 0.159 to 0.467.
+  Alpha.101 finished first in every pair against alpha.99.
+  Against the identical alpha.101 executable the ratio was 0.911 with a range of 0.345 to 2.706.
+  Against alpha.100 it was 1.019 with a range of 0.408 to 2.668.
+  The status measurements cannot distinguish the two newest releases.
+- In 60 groups of `rev-parse --is-inside-work-tree`,
+  the median ratio to alpha.99 was 0.902 with a range of 0.806 to 1.051.
+  Alpha.101 finished before alpha.99 in 58 pairs.
+  Against the identical executable it measured 1.001 with a range of 0.848 to 1.231.
+
+For context,
+median status times were 151.797 ms for alpha.99,
+28.014 ms for alpha.100 and 28.290 ms for alpha.101.
+The duplicate alpha.101 measured 37.288 ms.
+The repository and global launchers took 29.819 and 29.349 ms.
