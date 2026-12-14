@@ -1023,6 +1023,33 @@ fn the_sweep_leaves_a_name_that_is_a_link_alone() {
     let linked: PathBuf = roots.join("start-7777-0");
     std::os::unix::fs::symlink(&leads_to, &linked)
         .expect("make the link named like a start folder");
+    // What: `seconds` is `long_ago` as the whole seconds since 1970, and `Command::new("/usr/bin/touch")` is the system
+    //       program that sets a name's time, with `--no-dereference` so it sets the link's own rather than the folder's.
+    // Why: the sweep reads a name's own time before it opens anything, and a link made now is younger than the age the
+    //      sweep acts on, so a link left young would never be opened and this control would hold nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seconds = Math.floor(longAgo / 1000)
+    // const aged = run('/usr/bin/touch', '--date', `@${seconds}`, '--no-dereference', linked).ok
+    // ```
+    let seconds: u64 = long_ago
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("a clock reading after 1970")
+        .as_secs();
+    let aged_link: bool = Command::new("/usr/bin/touch")
+        .arg("--date")
+        .arg(format!("@{seconds}"))
+        .arg("--no-dereference")
+        .arg(&linked)
+        .status()
+        .expect("start the program that sets a time")
+        .success();
+    assert!(
+        aged_link,
+        "the link named like a start folder was not aged: {}",
+        linked.display()
+    );
     // What: the positive control: a real folder a replaced start left behind, holding the link it would hold,
     // and as old as the sweep's threshold is past.
     // Why: a sweep that removed nothing at all would otherwise pass this test.

@@ -647,6 +647,79 @@ fn make_start_folder(root: &Path) -> Option<PathBuf> {
 }
 
 /// What:
+/// `fn age_of_name(path: &Path) -> Option<Duration>` is how long ago the name's own record was last written,
+/// read without opening the name.
+/// Why:
+/// The sweep acts only on a folder older than `ABANDONED_AFTER`,
+/// so an answer read from the name itself tells it what it needs to know before any folder is opened,
+/// and a name it will leave alone costs one reading of that name and nothing else.
+/// The record read is the name's own rather than the record of what it leads to,
+/// so a link is judged by when the link was made and a folder by when the folder was last written inside.
+/// Gotcha:
+/// A reading that cannot be taken, and one that is in the future, is no answer at all rather than a young age;
+/// the caller decides what that means, and the sweep leaves such a name alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ageOfName(path: string): number | undefined { try { const named = lstatSync(path); return ageOfReading(named.mtimeMs) } catch { return undefined } }
+/// ```
+fn age_of_name(path: &Path) -> Option<Duration> {
+    // What: `symlink_metadata` answers for the name itself, so the link that stands where a folder belongs has its own
+    //       reading and is not followed.
+    // Why: following it would judge a moment by the age of a folder this module never made.
+    let named: fs::Metadata = match fs::symlink_metadata(path) {
+        Ok(found) => found,
+        Err(_) => {
+            return None;
+        }
+    };
+    // What: `named.modified()` is when the record of this name was last written, and nothing when the system does not
+    //       keep that time.
+    // Why: it is the one reading an unopened name can give.
+    let modified: SystemTime = match named.modified() {
+        Ok(found) => found,
+        Err(_) => {
+            return None;
+        }
+    };
+    // What: `age_of_reading(modified)` turns that clock reading into how long ago it was, or into `None` when it is in
+    //       the future.
+    // Why: both readings the sweep takes are compared with one threshold, so both are turned into an age the same way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return ageOfReading(modified);
+    // ```
+    return age_of_reading(modified);
+}
+
+/// What:
+/// `fn age_of_reading(modified: SystemTime) -> Option<Duration>` is how long ago a clock reading was.
+/// Why:
+/// The sweep takes two readings of one folder, the name's own and the opened folder's,
+/// and one rule for turning a reading into an age is what keeps the two comparisons with `ABANDONED_AFTER` the same.
+/// Gotcha:
+/// `SystemTime::now().duration_since(modified)` is the system's subtraction of two clock readings, and it answers an
+/// error, not a wrapped age, when `modified` is after the clock: a folder's time can stand in the future after a
+/// wall-clock correction, and the sweep must not read that as an age past the threshold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ageOfReading(modified: number): number | undefined { const age = Date.now() - modified; return age < 0 ? undefined : age }
+/// ```
+fn age_of_reading(modified: SystemTime) -> Option<Duration> {
+    // What: `.ok()` turns the answer into `Some(age)` for a reading in the past and `None` for one in the future, and the
+    //       call without `;` is this function's tail expression, so it is what the caller gets.
+    // Why: the caller treats no answer as a name to leave alone, which is what a reading in the future means.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return age < 0 ? undefined : age;
+    // ```
+    return SystemTime::now().duration_since(modified).ok();
+}
+
+/// What:
 /// `fn sweep_abandoned(root: &Path, account: u32)` removes up to `ABANDONED_REMOVED_PER_START` folders of the account
 /// numbered `account` that starts never returned to remove.
 /// Why:
@@ -661,10 +734,13 @@ fn make_start_folder(root: &Path) -> Option<PathBuf> {
 /// and nothing inside the folder it leads to is removed.
 /// A name that is not a folder is never opened,
 /// so a named pipe named like a start folder cannot make the sweep wait.
+/// The age of a name is read before it is opened,
+/// so a folder this start will not remove costs one reading of its name and is left unopened,
+/// and the reading is taken again from the folder that was opened before anything inside it is removed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sweepAbandoned(root: string, account: number): void { let removed = 0; for (const entry of readdirSync(root)) { if (removed >= LIMIT) break; if (!entry.startsWith(PREFIX)) continue; if (age(join(root, entry)) < ABANDONED_AFTER) continue; const folder = openFolderOf(join(root, entry), account); if (folder === undefined) continue; clearFolder(folder); removed++ } }
+/// function sweepAbandoned(root: string, account: number): void { let removed = 0; for (const entry of readdirSync(root)) { if (removed >= LIMIT) break; if (!entry.startsWith(PREFIX)) continue; const path = join(root, entry); const namedAge = ageOfName(path); if (namedAge === undefined || namedAge < ABANDONED_AFTER) continue; const folder = openFolderOf(path, account); if (folder === undefined) continue; if (!oldEnough(folder.metadata())) continue; clearFolder(path); removed++ } }
 /// ```
 fn sweep_abandoned(
     root: &Path,
@@ -685,11 +761,35 @@ fn sweep_abandoned(
         if !name.as_bytes().starts_with(START_FOLDER_PREFIX.as_bytes()) {
             continue;
         }
+        // What: `path` is the entry the loop is about, built once so the reading below and the removal after it name the
+        //       same entry.
+        // Why: the sweep reads a name, then opens it, then removes it, and all three have to be of one entry.
+        let path: PathBuf = entry.path();
+        // What: `named_age` is how long ago the entry's own record was written, read without opening anything.
+        // Why: a folder younger than `ABANDONED_AFTER` belongs to a start that is running right now, so this start will
+        //      not remove it, and opening it would cost this start four more calls for nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const namedAge = ageOfName(path);
+        // ```
+        let named_age: Option<Duration> = age_of_name(&path);
+        // What: `too_young` is whether that age is short of the threshold, which a missing age and a reading in the
+        //       future also count as.
+        // Why: a folder whose clock reading is unreadable, or in the future, may belong to a start that is running right
+        //      now, so it is left alone.
+        let too_young: bool = match named_age {
+            Some(age) => age < ABANDONED_AFTER,
+            None => true,
+        };
+        if too_young {
+            continue;
+        }
         // What: the folder itself, open, or nothing when it is not a folder this account owns.
         // Why: the record this check answers from is the one of the folder that was opened, so another account's
         // folder is left whole, and a name that is not a folder is never opened, so a named pipe there cannot make
         // this sweep wait for a writer.
-        let folder: fs::File = match open_start_folder(&entry.path(), account) {
+        let folder: fs::File = match open_start_folder(&path, account) {
             Some(found) => found,
             None => {
                 continue;
@@ -701,9 +801,11 @@ fn sweep_abandoned(
                 continue;
             }
         };
-        let age: Duration = match metadata.modified().ok().and_then(|modified| {
-            return SystemTime::now().duration_since(modified).ok();
-        }) {
+        // What: `age` is how long ago the folder that was opened was last written inside, and the `and_then(age_of_reading)`
+        //       turns that reading into an age or into nothing.
+        // Why: the name's own reading was taken before the open, so a folder put under this name in between is judged by
+        //      its own age here, and a young folder is never cleared on an old name's reading.
+        let age: Duration = match metadata.modified().ok().and_then(age_of_reading) {
             Some(found) => found,
             None => {
                 // What: a folder whose clock reading is unreadable, or in the future, is left alone; it may
@@ -714,7 +816,7 @@ fn sweep_abandoned(
         if age < ABANDONED_AFTER {
             continue;
         }
-        clear_folder(&entry.path());
+        clear_folder(&path);
         removed += 1;
     }
 }
@@ -747,8 +849,11 @@ fn sweep_abandoned(
 /// What the first record cannot cover is a folder replaced by a named pipe between the two reads:
 /// that open waits,
 /// and the comparison after it is never reached.
+/// The sweep calls this only for a name whose own record is readable and older than `ABANDONED_AFTER`,
+/// which is exactly the set of folders it is about to clear,
+/// so the window is narrower than the age of a folder that a start is still using.
 /// The three flags that would close that window are `O_NONBLOCK` and `O_DIRECTORY` and `O_NOFOLLOW`,
-/// and they belong to a crate four of these shadows do not share,
+/// and they belong to a crate three of these shadows do not share,
 /// so this file carries the check that needs none.
 ///
 /// In TS you'd write (pseudocode):
