@@ -67,3 +67,31 @@ A declined route must leave the record to the route that handles the command.
 - Relinking,
   deferred removal and Cargo preparation can finish after Git returns.
   Check the completion records separately before removing the worktree.
+
+## The installed release at 2026-12-14T02:17:41+00:00
+
+The released alpha.101 client,
+commit service and root handler matched the same verified x86-64 GNU executable.
+One detached add of `8235ce9f56` produced exactly one record with exit code zero.
+It counted 28 copied worktrees and chose groups of up to four.
+There were 29 registrations before the test.
+
+The foreground total was 27,319.116 ms.
+Setting aside omitted entries accounted for 20,743.486 ms,
+about 76% of that total.
+Git spent 3,016.629 ms in `checkout-index`.
+The snapshot took 325.809 ms,
+the clone 9.620 ms,
+the mount 107.870 ms and verification 448.098 ms.
+The sum of steps and unassigned time came within 0.011 ms of the total.
+
+The completed job records appeared in order for deferred removal,
+relinking and Cargo preparation.
+The last record changed about 74 seconds after the command returned.
+All three recorded zero retries.
+These are observations of one run on the workstation.
+For a user waiting for the checkout to be ready,
+the completion of those jobs can matter as well as the foreground time.
+
+See [the matching mount and removal checks](../../../../doc/runbook/zfs-checkout-migration-and-boot-setup.md#git-alpha101-on-the-workstation-at-2026-12-14t0220030000) for the LFS verification,
+preserved snapshots and recovery record.

@@ -17,7 +17,7 @@ and unfinished work nobody is on to a GitHub issue.
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` held the run logs from
 2026-11-09 on until they were sorted the same way and the file was deleted (`f0f870e305`).
 
-## Start here for the wrapper and shadows at 2026-12-14T01:27:54+00:00
+## Start here for the wrapper and shadows at 2026-12-14T02:20:03+00:00
 
 Codex verified Git and all four shadows with source reviews from Pi on DeepSeek.
 This handover is open for owner review.
@@ -47,16 +47,18 @@ The Git service answered.
 The [guest switch and rollback][kept-tree] remain the recovery reference.
 For rollback [withdraw the verified drop-in first][cancel-stop] while the mount is active.
 
-### Installed Git release and the pending timing change
+### Installed Git release and parallel worktree checks
 
-The [published client and handler][deployed-git] are at `0.6.1-alpha.100`.
-The x86-64 client in both scopes,
-the running service and the root handler matched the attested download.
-The saved handler beside it is alpha.99.
-Use the checks in `~/.local/state/monochromatic-dev/git-client-0.6.1-alpha.100-20261214T0034Z/` before any reversal.
-Preserve the cutover record separately.
+The [published client and handler][deployed-git] are at `0.6.1-alpha.101`.
+The client in both scopes,
+the running commit service and the root handler matched the attested x86-64 GNU download.
+The saved sibling for this release holds alpha.100.
+Use the checks in `~/.local/state/monochromatic-dev/git-client-0.6.1-alpha.101-20261214T0201Z/` before any reversal.
+Its `evidence/` folder holds the timing records,
+receipts and release checks with a checksum manifest.
+Keep the original cutover record separately.
 
-`957b310c0a` pins Git and mpm.
+`28dd8abb01` pins Git after `957b310c0a` updated Git and mpm.
 Only the checkout has an mpm-shadow pin.
 The global shadow command uses that store.
 The owner's separate `rumdl` update from 0.4.1 to 0.4.2 remains uncommitted.
@@ -67,18 +69,18 @@ The last restoration matched the saved executable and registry byte for byte.
 
 Use [background status](../../package/git-policy/cli/README.md#checking-status-in-the-background) for callers that poll.
 Keep optional locks enabled in interactive shells.
-See the [published measurements][startup-cost] for the status speedup and why the compiler profile stayed unchanged.
+See the [published measurements][startup-cost] for the status results and the unchanged compiler profile.
 
-The installed release predates `6d5010f318`.
-It omits ZFS adds from the worktree timing log.
-The post-release candidate wrote one timing line on a real clone.
-Read the [timed add][deployed-git] before optimizing the file and index preparation.
-The measured clone and the released one both came out cleanly on the first removal without force.
-The pool is healthy,
-the parent has no children and the root records for five completed trials remain by design.
+The released client records managed ZFS adds and checks copied worktrees in bounded groups.
+The [live measurement][zfs-add-cost] separates the directory checks from the background jobs.
+The worktree came out on the first attempt without force.
+The pool was online.
+The parent had no children and the root records for eight completed trials remained by design.
+No request or staging claim was outstanding.
 
-[deployed-git]: ../runbook/zfs-checkout-migration-and-boot-setup.md#published-git-and-zfs-timing-at-2026-12-14t0127540000
-[startup-cost]: ../../package/git-policy/cli/doc/what-the-git-wrapper-and-launcher-spend-on-a-background-command-2026-12-14.md#the-published-executables-at-2026-12-14t0048520000
+[deployed-git]: ../runbook/zfs-checkout-migration-and-boot-setup.md#git-alpha101-on-the-workstation-at-2026-12-14t0220030000
+[startup-cost]: ../../package/git-policy/cli/doc/what-the-git-wrapper-and-launcher-spend-on-a-background-command-2026-12-14.md#the-zfs-release-at-2026-12-14t0214260000
+[zfs-add-cost]: ../../package/git-policy/cli/doc/where-a-zfs-worktree-add-spends-its-time-2026-12-14.md#the-installed-release-at-2026-12-14t0217410000
 
 ### Remaining workstation checks
 
@@ -92,7 +94,7 @@ the parent has no children and the root records for five completed trials remain
   A mounted checkout hides the immutable directory underneath.
   A missing slot after a successful removal can have a valid root record.
   Keep the record and use a fresh name for the next clone.
-- The earlier `0.6.1-alpha.98` client refused two clean Git LFS images during removal.
+- The `0.6.1-alpha.98` client refused two clean Git LFS images during removal.
   The change in `ae3f65f693` passed on the second clone with the very same index and mount.
   It keeps the refusal when the original index cannot separate the timestamps or a field differs.
   Check `git -C <worktree-path> status` before retrying an inconclusive removal.
@@ -127,7 +129,8 @@ the parent has no children and the root records for five completed trials remain
   Other work stays marked for an eligible event after expiry.
   No timer wakes an idle machine for this.
 - [Sanoid](../runbook/zfs-sanoid-coverage-and-the-space-guard.md#workstation-coverage-on-2026-12-13)
-  took two hourly snapshots of each new dataset.
+  covered both new datasets.
+  Five snapshots of the checkout remained after the alpha.101 trial.
   The [Kopia policy][checkout-policy] still excludes this checkout.
   The [permanent snapshot reads][snapshot-read] concern the older home snapshots.
   No off-machine backup of current changes is confirmed.
@@ -144,8 +147,8 @@ the parent has no children and the root records for five completed trials remain
   mpm `0.2.7-alpha.49`,
   pnpm `0.1.3-alpha.10` and search `0.2.3-alpha.12`.
   All four installed shadows reported the expected versions after the checkout switch.
-  The earlier release rows in `8e4bf6f9cc` cover Cargo and the previous Git version.
-  The [Git and mpm lock update][deployed-git] and [published launcher checks][launcher-verified] cover both new releases.
+  The [published launcher checks][launcher-verified] cover mpm in both scopes.
+  The repository launchers and global Git launcher still matched mpm alpha.49 after the alpha.101 trial.
   Keep the [archive checks][shadow-archives] on both Linux architectures and both C libraries.
   The independent local `rumdl` change remains outside the commit.
 - Cargo includes the [grouped base reads][grouped-reader],
@@ -156,19 +159,23 @@ the parent has no children and the root records for five completed trials remain
   The [performance decision][judgment] allows an unused private directory after a killed install.
 - No release is running.
   Keep planned changes together under [the release timing rule](../../AGENTS.md#when-to-release).
-  The next planned release can include the ZFS timing change.
-  Check the five registry jobs at `c64f0ff529` when these tools next publish an archive-only version.
-  The relevant job should emit its notice and skip checkout and Rust setup.
-  Its binary builds and attestations must still run.
+  The [Git registry job](https://github.com/Aquaticats/Monochromatic/actions/runs/49195699900) emitted its notice and skipped twelve steps.
+  Both archive jobs and attestations succeeded.
+  Check the equivalent registry step the next time each shadow has a release to make.
 - The [OVH worker][compute] was retired.
-  The provider reported no pools or nodes and Kubernetes showed no persistent claims.
-  A follow-up connection to the Kubernetes API timed out.
-  The cached host build passed 398 focused checks plus both Btrfs tests under the [fixture policy][filter-test].
-  Use a fresh run folder under `/mnt/encrypted/temp/agent/cli-git-btrfs-fixtures` for the latter.
-  A smudge filter that never started used to count as a pass.
-  The stronger test now checks both start and completion markers.
-  The [Dylint failure][dylint-blocker] is separate from the passing Clippy check.
+  The provider reported no pools or nodes.
+  [OpenSnitch denied kubectl at a new path][kubectl-allow].
+  The exact allowance restored access to the free control plane.
+  Kubernetes confirmed zero workers and zero persistent volume claims.
+- On the cached workstation build,
+  441 selected tests passed and a separate Btrfs run passed 29.
+  Both Clippy configurations and Rust formatting passed.
+  For a fresh Btrfs fixture use a new folder under `/mnt/encrypted/temp/agent/cli-git-btrfs-fixtures`.
+  The [filter test][filter-test] checks that smudge ran and the caller met its deadline.
+  A filter that never started used to count as a pass.
+  The [Dylint failure][dylint-blocker] remains separate.
 
+[kubectl-allow]: ../troubleshooting/opensnitch-asks-again-for-kubectl-at-a-new-path.md
 [filter-test]: ../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md#the-btrfs-filter-deadline-control-at-2026-12-14t0116450000
 [launcher-verified]: ../../package/mpm-shadow/cli/doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md#published-launcher-verification-at-2026-12-14t0048520000
 

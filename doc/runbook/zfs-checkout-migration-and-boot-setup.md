@@ -210,6 +210,56 @@ The owner still chooses the first reboot.
 
 [git-100]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.100
 
+### Git alpha.101 on the workstation at 2026-12-14T02:20:03+00:00
+
+Codex verified the GNU x86-64 and ARM64 archives of [Git alpha.101][git-101].
+The checksums,
+GitHub asset digests and attestations from `cargo-publish.yml` matched source `e835fcd927` on `main`.
+The repository pin is `28dd8abb01`.
+The repository and global commands resolve to the same installed Git executable.
+Its SHA-256 is `26e51b1cdb0c90d08ebb39cd900c7d35359d7f776a6ad519df5c138aa793ac66`.
+The running commit service and the root event handler matched it.
+
+The daemon stayed in enforce mode with the same PID during the atomic exchange.
+The 15 packaged event files and their link targets matched the saved inventory.
+The root-owned sibling `.provider-before-0.6.1-alpha.101` now holds the verified alpha.100 handler.
+Its SHA-256 is `cc5738550f9c4ea5aab9427ceb72d1e0c294ef6796d5c8df0183566d8f439bf5`.
+Use the exact commands and reversal checks in `~/.local/state/monochromatic-dev/git-client-0.6.1-alpha.101-20261214T0201Z/replace-the-verified-event-handler-with-alpha-101.record`.
+Verify the files,
+mounts,
+boot and idle state again before a reversal.
+The sibling for alpha.100 still holds alpha.99.
+
+The [live add][workstation-cost] created `.claude/worktrees/zfs-milestone-proof-20261214` at `8235ce9f56`.
+The mount receipt matched the private dataset and the current boot.
+Both `GIT_OPTIONAL_LOCKS=0` and `--no-optional-locks` returned clean status including untracked files.
+The index bytes and timestamps stayed unchanged.
+The 291 images written within the index's second matched the SHA-256 and size in each Git LFS pointer.
+Those checks covered 45,629,167 bytes.
+
+All three background jobs finished without retries.
+The package links resolved to the expected targets and Oxlint ran from the worktree.
+With no open file holders,
+ordinary `git worktree remove` returned zero on the first attempt in 0.920 seconds.
+The unmount receipt matched the boot and dataset.
+The test dataset,
+its private origin and its staging files were gone.
+The 29 existing registrations and all five snapshots of the checkout remained.
+The test had installed the committed `rumdl` version.
+A named frozen install restored the working version and its registry byte for byte.
+
+The pool was online.
+The clone parent had no children.
+The doctor reported 31 passes,
+eight retained slot identities and one mount obscuring the underlying directory.
+The only unknown was backup coverage.
+The backup destination was absent.
+No request or staging claim remained.
+The owner still chooses when to reboot.
+
+[git-101]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.101
+[workstation-cost]: ../../package/git-policy/cli/doc/where-a-zfs-worktree-add-spends-its-time-2026-12-14.md#the-installed-release-at-2026-12-14t0217410000
+
 ## What this page changes
 
 - Two sibling datasets under the home dataset:

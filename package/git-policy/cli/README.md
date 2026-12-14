@@ -12338,7 +12338,13 @@ A quiet add still records its time.
 For a slow clone,
 read the [file preparation steps](SPEC.md#timing-logs) alongside `zfsFill`.
 Each duration excludes the time already charged to a nested step.
-The published `0.6.1-alpha.100` predates the ZFS timing change.
+Git `0.6.1-alpha.101` is the first published version with these ZFS timings.
+For a slow `zfsLeaveOuts` step,
+compare `notes.copiedWorktrees` with `notes.copyScanWorkers`.
+The first counts the copies of registered worktrees in the snapshot.
+The second limits how many the wrapper can inspect together.
+The wrapper moves them in order.
+The [workstation measurements](doc/where-a-zfs-worktree-add-spends-its-time-2026-12-14.md) show how to separate that wait from the jobs that continue after Git returns.
 
 ```sh
 # sh: the newest add of this repository, one line
