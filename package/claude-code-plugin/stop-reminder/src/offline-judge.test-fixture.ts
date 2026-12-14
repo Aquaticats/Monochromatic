@@ -58,30 +58,31 @@ const EVIDENCE = {
  ```
  */
 function votesFor(votes: ReadonlySet<string>,): readonly object[] {
-  return Object.entries(EVIDENCE,).map(function answer([name, labels,],) {
+  return Object.entries(EVIDENCE,)
+    .map(function answer([name, labels,],) {
     /**
      None of the fixture's labels are shared between questions.
      */
-    const choice = labels.find(function chosen(label,) {
-      return votes.has(label,);
-    },);
-    if (choice === undefined)
-      return {
-        type: 'refusal',
-        name,
-      };
-    return {
-      type: 'choice',
-      name,
-      choice,
-      probabilities: labels.map(function score(value,) {
+      const choice = labels.find(function chosen(label,) {
+        return votes.has(label,);
+      },);
+      if (choice === undefined)
         return {
-          value,
-          probability: Number(value === choice,),
+          type: 'refusal',
+          name,
         };
-      },),
-    };
-  },);
+      return {
+        type: 'choice',
+        name,
+        choice,
+        probabilities: labels.map(function score(value,) {
+          return {
+            value,
+            probability: Number(value === choice,),
+          };
+        },),
+      };
+    },);
 }
 
 // This process runs only the bundle. Reject unexpected destinations before returning a synthetic verdict.
@@ -148,7 +149,10 @@ globalThis.fetch = async function answer(
         type: 'refusal',
         name: 'ownership',
       },
-      ...votesFor(new Set(env.STOP_FIXTURE_VOTES?.split(',',),),),
+      ...votesFor(
+        new Set(env.STOP_FIXTURE_VOTES
+          ?.split(',',),),
+      ),
     ],
   },);
 };
