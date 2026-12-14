@@ -14,7 +14,9 @@ It also checks whether a reply leaves work undone when automatic continuation is
 The separate cost observer in `~/.codex/hooks.json` runs asynchronously and cannot block completion.
 Keep its declaration and the existing shell limits intact.
 
-The built `ccsr` blocked “This probably works.” and allowed “I ran the test. It passed.”
+The built `ccsr` blocked “This probably works.”
+and allowed “I ran the test.
+It passed.”
 with automatic continuation off.
 On a retry it allowed the same hedge with Claude's feedback record,
 but blocked it again with a null transcript and reported Node's `ERR_INVALID_ARG_TYPE` on stderr.
@@ -25,7 +27,8 @@ Direct registration would miss the evidence its loop guards read.
 ## Dependencies under consideration
 
 Reuse the existing Node.js bundle and TypeScript policy with a synchronous Codex command hook.
-The existing build and tests use `mise`, Rolldown and the repository test harness.
+The existing build and tests use `mise`,
+Rolldown and the repository test harness.
 No new library or service is needed for local wording checks.
 For example,
 they flag “probably” but can let “I’ll run the tests next” through.
@@ -41,27 +44,36 @@ No provider call was made in the probe.
 
 The Codex source for `rust-v0.177.4` supplies a turn ID and a flag for a prior block,
 with nullable transcript and reply and no list of background tasks
-(`codex-rs/hooks/src/events/stop.rs`, `StopCommandInput` construction).
+(`codex-rs/hooks/src/events/stop.rs`,
+`StopCommandInput` construction).
 The permission string reflects approvals,
 so it cannot identify plan mode
-(`codex-rs/core/src/hook_runtime.rs`, `hook_permission_mode`).
+(`codex-rs/core/src/hook_runtime.rs`,
+`hook_permission_mode`).
 
 ## One stop policy for both hosts, 2026-12-14T05:35:37-05:00
 
 The owner asked why the same architecture could not serve both hosts and settle the Luna question.
 It can.
 Withdraw the separate Codex choice of whether to use Luna.
-Use the same `ccsr` command, switches, wording checks, Luna client, thresholds, fallback and verdict logging.
+Use the same `ccsr` command,
+switches,
+wording checks,
+Luna client,
+thresholds,
+fallback and verdict logging.
 The host supplies evidence about the turn and the name of its question tool.
 The policy decides once from that evidence.
 Keep the current Claude behavior and avoid a second set of rules.
 
 Codex and a read-only Pi investigation identified the Claude-specific feedback and tool records.
 Codex then exercised the installed `codex 0.177.4` app server in disposable homes,
-using a loopback Responses fixture, the existing bundle and Luna disabled.
+using a loopback Responses fixture,
+the existing bundle and Luna disabled.
 The fixture trusted only its own test command through `hooks/list` and `config/value/write`.
 It first submitted a closed report and then a separate turn with the same hedge twice followed by the closed report.
-The ordinary, plan and ephemeral runs each completed the first turn,
+The ordinary,
+plan and ephemeral runs each completed the first turn,
 blocked both copies of the hedge in the next turn and allowed the closing report.
 That reproduces the missed duplicate even with the native Codex history.
 
@@ -75,7 +87,8 @@ That reproduces the missed duplicate even with the native Codex history.
 - The `task_started` event gives `collaboration_mode_kind` for the turn.
   The plan and default fixtures both sent `permission_mode` of `bypassPermissions`.
 - The ephemeral session sent a null transcript.
-  If a retry lacks reliable history, allow it to finish instead of treating it as a fresh stop.
+  If a retry lacks reliable history,
+  allow it to finish instead of treating it as a fresh stop.
   A bounded read that has yet to reach the turn start is still in progress.
 
 ## Installation and waits chosen in the interview, 2026-12-14T05:39:01-05:00
@@ -83,19 +96,24 @@ That reproduces the missed duplicate even with the native Codex history.
 The owner chose all local Codex projects.
 Append one synchronous `Stop` to `~/.codex/hooks.json` pointing at the same checkout's built `ccsr`,
 enable automatic continuation for that command and trust only the added declaration.
-Leave existing hook declarations, ordering and trust entries in place.
+Leave existing hook declarations,
+ordering and trust entries in place.
 Use the same key lookup in the session's directory.
 This extends the gateway check and local verdict logging to unrelated projects.
 
 The owner chose to let a reported wait end when the hook cannot tell whether anything will wake Codex.
-This avoids pushing on real waits, at the risk that a finished job goes unchecked.
+This avoids pushing on real waits,
+at the risk that a finished job goes unchecked.
 Luna's `waits_on_background_work` label releases when the job state is unknown.
 The existing local wording checks remain independent.
 
 In a disposable project without a key the built command reported `LunaKeyMissingError`,
-logged the fallback and blocked “I ran the test. It passed.”
+logged the fallback and blocked “I ran the test.
+It passed.”
 The owner also requested the existing fallback fix for both hosts.
-With no key, no task list and a completed reply, do not force a pass.
+With no key,
+no task list and a completed reply,
+do not force a pass.
 The state fallback cannot tell whether a reply is complete from absent task evidence alone.
 Require positive evidence of unfinished tasks to force work in that situation.
 Local wording reminders remain independent.
@@ -110,9 +128,11 @@ The unmodified hook replied to a subsequent question with Claude's tool name in 
 
 Use the available question tool in Codex and allow a plain question if the host offers none.
 Avoid repeating a question already on screen or just closed unanswered.
-Count real tool calls since the last forced continuation, ignoring their output as evidence of new work.
+Count real tool calls since the last forced continuation,
+ignoring their output as evidence of new work.
 Use only the current turn for retries and bound the size of each read.
-Do not send tool output, question replies or hidden reasoning to Luna.
+Do not send tool output,
+question replies or hidden reasoning to Luna.
 The integrated design still needs review and owner confirmation.
 
 ## Retry problems reproduced in the existing bundle, 2026-12-14T05:40:43-05:00
@@ -139,20 +159,28 @@ No count of affected production sessions is available.
 The owner chose to read back to the turn boundary in bounded chunks on both hosts.
 Recover earlier reminders and the count even when a tool result displaced them.
 Release a retry if the history is unavailable.
-On a fresh human request, reset progress even after a previous forced pass made no tool call.
+On a fresh human request,
+reset progress even after a previous forced pass made no tool call.
 The no-progress release still applies within the same turn.
 
 One shared reader can walk newer records first and stop at the boundary,
 keeping the existing window for separate session-level task replay.
 Each host supplies the facts about its own records.
-Keep the same decision function, the same numeric cutoffs and the same opt-in settings.
-With no key and no visible task list, no independent wording trigger means no forced pass.
+Keep the same decision function,
+the same numeric cutoffs and the same opt-in settings.
+With no key and no visible task list,
+no independent wording trigger means no forced pass.
 That includes announcements a local state check cannot classify.
 Known pending work can still force a pass.
 Preserve the explicit state-only opt-in and the existing warning on an unavailable Luna check.
 
 Checks proposed for the existing bundle and the installed host include a fresh turn,
-a duplicate reminder, a different reminder during a retry, a long tool result,
-missing transcripts, a new human request after an idle continuation, plan mode, pending questions,
+a duplicate reminder,
+a different reminder during a retry,
+a long tool result,
+missing transcripts,
+a new human request after an idle continuation,
+plan mode,
+pending questions,
 unknown waits and a missing key with and without pending tasks.
 Verify that only the new synchronous registration is added and that a separate working directory loads it.

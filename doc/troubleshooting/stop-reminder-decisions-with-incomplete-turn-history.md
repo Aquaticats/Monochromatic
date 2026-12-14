@@ -6,13 +6,18 @@ Codex reproduced these separate problems with the built stop reminder on 2026-12
 This record is unapproved.
 The cases use synthetic Claude input and do not establish how often these stops occur in live sessions.
 
-- With automatic continuation on, no key and no task list,
-  “I ran the test. It passed.” received `decision: "block"` and
+- With automatic continuation on,
+  no key and no task list,
+  “I ran the test.
+  It passed.”
+  received `decision: "block"` and
   `LunaKeyMissingError: STOP_REMINDER_LLMGATEWAY_API_KEY is not provided by mise env`.
-- With the forced continuation limit set to one, the next stop passed after a short tool result.
+- With the forced continuation limit set to one,
+  the next stop passed after a short tool result.
   It blocked again after a tool result as long as the transcript window.
   A separate probe with automatic continuation off repeated a “probably” reminder after the same displacement.
-- On a new user request, “I’ll run the tests next” passed unchecked when a previous forced pass had made no tool call.
+- On a new user request,
+  “I’ll run the tests next” passed unchecked when a previous forced pass had made no tool call.
   The same request alone received a block with Luna disabled.
 
 ## Root cause
@@ -32,7 +37,8 @@ const stateBased = continuationOpen && (!waiting)
 ```
 
 In `package/claude-code-plugin/source/src/handler/stop-reminder/continuation-depth.ts:80` and
-`continuation-depth.ts:471`, the start of the read moved past earlier blocks in the same turn.
+`continuation-depth.ts:471`,
+the start of the read moved past earlier blocks in the same turn.
 The count at `continuation-depth.ts:355` included just the records it could see.
 The claim that a truncated read would overcount failed the long-result control.
 The same tail fed the reminder lookup.
@@ -108,7 +114,11 @@ stop([human,block,human,tool], false, next)
 ```
 
 The historical output was `block` with the missing-key notice,
-then `block`, `allow`, `block`, `allow`, `block`.
+then `block`,
+`allow`,
+`block`,
+`allow`,
+`block`.
 The short result confirms the limit works when the previous block is visible.
 The tool call following fresh user input makes the lost check return.
 The [Codex integration plan](../planning/codex-stop-reminder.md) records the separate host probes.
@@ -117,7 +127,8 @@ The [Codex integration plan](../planning/codex-stop-reminder.md) records the sep
 
 Clearing `MONOCHROMATIC_STOP_AUTO_CONTINUE` allowed the clean reply in a disposable run.
 That also drops the unfinished-work check.
-It leaves independent wording reminders active, including the duplicate after a long result.
+It leaves independent wording reminders active,
+including the duplicate after a long result.
 
 ## What does not work
 
@@ -129,8 +140,14 @@ Turning off Luna alone still selects the state fallback.
 Nothing to add upstream.
 All cases reproduce by invoking this repository's bundle with no host running.
 The local handler owns the fix and supports these inputs.
-No external change, contribution policy decision, maintainer commitment or upstream prototype is needed.
-The repository issue title searches for `stop reminder`, `stop hook`, `ccsr` and `Luna`
-found related work on credential lookup and calibration, which have different scopes.
+No external change,
+contribution policy decision,
+maintainer commitment or upstream prototype is needed.
+The repository issue title searches for `stop reminder`,
+`stop hook`,
+`ccsr` and `Luna`
+found related work on credential lookup and calibration,
+which have different scopes.
 The [Codex scope note](../../.out-of-scope/codex-harness.md) permits local integration work.
-No issue, comment or external workflow was submitted.
+No issue,
+comment or external workflow was submitted.
