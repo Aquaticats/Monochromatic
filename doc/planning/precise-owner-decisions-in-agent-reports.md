@@ -1,10 +1,12 @@
-# Report what the owner said about each revision
+# Report the owner's words about the revision
 
-## Proposed replacement for SGO, 2026-12-14T08:06:42-05:00
+## Wording applied, 2026-12-14T08:09:17-05:00
 
-Codex checked [the current rule](../../AGENTS.md#who-declares-completion) and its history.
-The owner requested one rule and more precise wording.
-This proposal cites no owner acceptance or rejection of this revision.
+The owner responded to the [single-rule draft](../../AGENTS.md#who-declares-completion)
+with “Apply this one rule (Recommended).
+Retain the owner’s words and identify the revision,
+with examples kept out of AGENTS.md.”
+Codex applied the selected text in commit `dc707e7e82`.
 
 ```text
 # AGENTS.md
@@ -17,37 +19,36 @@ For each revision,
  or say this report cites none.
 ```
 
-Use the existing tag and heading.
-The normalized rule has 196 characters and 33 words including the tag.
-It names the evidence for acceptance,
-rejection or a request for edits.
-Agents report the owner's words without assigning those outcomes themselves.
+Codex compared the source,
+`CLAUDE.md` and the applicable Antigravity copy.
+The rule appeared once in each with the selected wording.
+`mise run check:files` reported zero drift.
+The generated files also picked up the existing library selection rule from `3706f92320`,
+which was absent before regeneration.
+No requested edit to the selected rule remains.
 
-## How it reads in a report
+## How to report the evidence
 
-Suppose an agent ran a check and received a request to revise a draft.
+The request to run a comparison authorizes the work.
+It does not record acceptance of the report.
+Likewise,
+the owner can accept a design and request a correction to the account of that design.
+[The layout decision record](../decision/cli-git-zfs-runtime-layout-checker.md) distinguishes those subjects.
 
-“Codex checked the proposed wording against the rule length limit.
-The owner said ‘No,
-must be one rule.’
-Codex replaced the three-rule draft with a single rule.
-This report cites no owner acceptance,
-rejection or requested edits for the single-rule draft.”
+Quote the response about the specific revision.
+For the three-rule draft the owner said “No,
+must be one rule.”
+If a document cites no response about its own text,
+say so without inferring review,
+rejection or permission.
+For example,
+this record cites no owner acceptance,
+rejection or requested edits for the text of this record.
 
-Avoid calling a report “unapproved”.
-Such a label could imply that the owner rejected it,
-that nobody authorized the work,
-or that a review is pending.
-State only what this report cites for the named revision.
-Permission to run a comparison does not approve the report.
-Acceptance of a design does not approve a later account of it.
-[The layout decision record](../decision/cli-git-zfs-runtime-layout-checker.md) makes that distinction.
-
-## Scope of the change
+## Why the wording changed
 
 Commit `0d4e8b05a8` introduced the rule after a maintainer acted on an agent's declaration of completion.
 Commit `9f73f42083` preserved attribution within one rule covering docs and reports.
-The first draft here left the scope of “No owner decision recorded” unspecified.
-The owner declined to split the rule.
-Keep the examples in the proposal and replace only `SGO` if adopted.
-The [file-enforcer configuration](../../file-enforcer.config.jsonc) identifies the generated copies.
+The owner later said “"Unapproved" is vague and could imply misleading meanings.”
+The first replacement draft left the scope of “No owner decision recorded” unspecified.
+The owner requested more precision and then kept the revision in one rule.

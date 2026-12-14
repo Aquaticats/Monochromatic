@@ -1,5 +1,31 @@
 # AGENTS.md machine-contract proposals from the 2026-10-31 measurement
 
+## Current counting rule, 2026-12-14T08:11:04-05:00
+
+For the character limit the owner said
+“Update the 200 char rule to say TAG: and whitespace is exempt and 200 is inclusive.”
+For the word limit the owner added “Make 50 words inclusive too.”
+These instructions supersede proposal 1's earlier counting convention.
+
+Codex updated [the source](../../AGENTS.md) and ran `mise run sync:files`.
+Count the rule body after the three-character tag and its colon.
+Allow up to 50 words and 200 non-whitespace characters.
+Both limits include equality.
+The character exclusion applies only to the leading tag.
+A tag quoted inside the body counts.
+
+Codex checked all 303 root rule blocks against the tag count and the limits.
+The largest word count was 37 and the largest character count was 193.
+A boundary example with 50 words and 200 characters passed.
+A 51-word example and a 201-character example each failed independently.
+A mixed-whitespace control passed.
+`mise run check:files` reported no drift after generation.
+
+Commit `7386e5181b` closed issue #1821.
+Commit `7cf8dfebc0` included 50 words at the boundary.
+The separate checker proposed in issue #566 remains outside this wording change.
+This note cites the instructions for the rule edits and no owner response to the note itself.
+
 ## Why
 
 The 2026-10-31 machine-parsability audit
