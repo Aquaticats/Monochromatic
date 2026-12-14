@@ -175,35 +175,17 @@ chmod +x "${work}/rustup-init"
 rm --recursive --force "${work}"
 ```
 
-The plan's `rust` entry runs `rustup toolchain install`,
-and every `cargo-binstall` tool runs `cargo binstall`,
-a cargo subcommand,
-so `mpm-shadow install` needs rustup before its first run;
-`mpm-shadow` does not provision rustup itself.
-rustup installs no toolchain at this step:
-the locked nightly arrives with the `rust` entry,
-and that entry's `RUSTUP_TOOLCHAIN` selects it for the `cargo` and `rustc` proxies.
-The toolchain commands are the Rust program `mpm-shadow`
-(see [Provision the toolchain](#clone-and-bootstrap) for the one prebuilt archive a fresh machine needs).
-Mise runs tasks only;
-every tool this repository runs (Node,
-pnpm,
-dprint,
-Rust nightly,
-Java,
-Bun for explicit Bun islands,
-and the rest) is provisioned from `toolchain.lock.json` by the repository
-toolchain,
-recorded in [`doc/decision/mpm-toolchain-adoption.md`](doc/decision/mpm-toolchain-adoption.md).
-The `bin`-sourced tools resolve their releases through the GitHub API,
-so `mpm-shadow install` reads `GITHUB_TOKEN` from the environment or the machine's
-`gh` login;
-an unauthenticated machine can exhaust the API quota mid-install.
+The initial install needs rustup and `cargo binstall`.
+The `rust` entry installs the locked nightly and selects it for `cargo` and `rustc`.
+Mise runs the tasks.
+[chromapm](package/chromapm/cli/README.md) provisions the tools in `chromapm.lock.json`,
+including Node, pnpm, Java and Bun.
+A GitHub login lets the installer use the authenticated API quota while resolving release assets.
 
 ### Clone and bootstrap
 
 ```sh
-git clone https://github.com/Aquaticat/Monochromatic.git
+git clone https://github.com/Aquaticats/Monochromatic.git
 cd Monochromatic
 ```
 
@@ -220,82 +202,40 @@ under `package/`.
 See [mise trust docs](https://mise.jdx.dev/cli/trust.html)
 for details on what this enables and why it is required.
 
-A fresh machine has neither `mpm-shadow` nor `file-enforcer`.
-Fetch the `mpm-shadow` archive that `toolchain.lock.json` records for your platform into a throwaway directory,
-check it against the SHA-256 recorded beside it,
-run its `install` from the repository root,
-and remove the throwaway copy
-(the same steps are in `src/repo-tools-setup.ts` of `package/monorepo-task/core-exec`,
-which `.github/actions/repo-tools-setup/action.yml` runs for CI):
+On a fresh Linux machine, fetch the archive named by `chromapm.lock.json`.
+Choose `linux-x64` or `linux-arm64` for glibc.
+On musl, choose `linux-x64-musl` or `linux-arm64-musl`.
+Run the following from the repository root with the matching platform selected.
 
 ```sh
-# Run from the repository root; platform is linux-x64 or linux-arm64.
-platform=linux-x64
-work="$(mktemp --directory)"
-url="$(jq --raw-output --arg platform "${platform}" '.tools["mpm-shadow"].artifacts[$platform].url' toolchain.lock.json)"
-sum="$(jq --raw-output --arg platform "${platform}" '.tools["mpm-shadow"].artifacts[$platform].sha256' toolchain.lock.json)"
-curl --fail --silent --show-error --location --output "${work}/mpm-shadow.tar.gz" "${url}"
-echo "${sum}  ${work}/mpm-shadow.tar.gz" | sha256sum --check
-tar --extract --gzip --file "${work}/mpm-shadow.tar.gz" --wildcards --strip-components=1 \
-  --directory "${work}" '*/mpm-shadow'
-"${work}/mpm-shadow" install
-rm --recursive --force "${work}"
+(
+  set -eu
+  platform=linux-x64
+  work="$(mktemp --directory)"
+  trap 'rm -rf -- "$work"' EXIT
+  url="$(jq -er --arg p "$platform" '.tools.chromapm.artifacts[$p].url' chromapm.lock.json)"
+  sum="$(jq -er --arg p "$platform" '.tools.chromapm.artifacts[$p].sha256' chromapm.lock.json)"
+  curl --fail --silent --show-error --location --output "$work/chromapm.tar.gz" "$url"
+  printf '%s  %s\n' "$sum" "$work/chromapm.tar.gz" | sha256sum --check
+  tar --extract --gzip --file "$work/chromapm.tar.gz" --wildcards --strip-components=1 \
+    --directory "$work" '*/chromapm'
+  "$work/chromapm" install --frozen-lockfile
+)
 ```
 
-That `install` converges every tool to the versions `toolchain.lock.json` records,
-Node and `file-enforcer` among them,
-and installs the managed `mpm-shadow` into the toolchain root
-(`<data home>/monochromatic-dev/toolchain/mpm-shadow/<version>/`) and links it into `.cache/toolchain-bin`.
-The first run is by this binary and not by a task,
-because the `toolchain:*` tasks need Node 24 or newer
-(the entry uses `import.meta.main` and `Error.isError`),
-and this install is what provides it (the Node that the lock names is newer than that).
-The downloaded copy is not kept:
-nothing scans or updates a copy left in `~/.local/bin`,
-so one placed there would become an older repository copy after the next lock bump,
-and no older copy of this repository's tools stays when a newer one is present.
-
-From then on,
-and in any existing checkout,
-use the task:
+The initial install provides Node, `file-enforcer` and the managed `chromapm` executable.
+Its checkout link lives in `.cache/toolchain-bin`.
+The root tasks can now run the Node bootstrap.
+In an existing checkout, run the following command to install the locked versions.
 
 ```sh
-mise run toolchain:install
+mise run chromapm:install -- --frozen-lockfile
 ```
 
-Every `toolchain:*` task runs an `mpm-shadow` at least at the version that `toolchain.lock.json` names,
-and never the one on `PATH`:
-it runs the newest installed copy
-(`.cache/toolchain-bin/mpm-shadow`,
-or a finished version folder under the `mpm-shadow` folder of either toolchain root,
-`toolchain` or `toolchain-global`:
-the newest copy wins wherever it is)
-whose version is at or above the lock's,
-and says `locked at X in <lock file>, Y runs; upgrade that lock with: mise run toolchain:update mpm-shadow` when that copy is newer,
-naming the lock file it compared,
-because every worktree has a lock of its own.
-Only when there is none does the task download the lock's archive,
-check its SHA-256 against the lock,
-and install it into the toolchain root as `mpm-shadow install` would.
-A copy older than the lock never runs;
-on a platform for which the lock has no archive row,
-the `mpm-shadow` on `PATH` is used only when it is at or above the lock's version.
-So a checkout whose `mpm-shadow` is older than the lock needs no extra step
-(an old copy would stop on `tools.mpm-shadow.options.tagPrefix is not a known field`,
-see `doc/troubleshooting/mpm-shadow-0-2-0-rejects-the-tagprefix-plan-field-in-an-existing-checkout.md`).
+The task selects the newest complete local installation at or above the locked version.
+If it needs a download, it verifies the archive against the lock before installing it.
+`bootstrap` and `prepare:android` also run the install task.
 
-The `bootstrap` and `prepare:android` tasks are aliases of `toolchain:install`,
-and `mpm-shadow install` runs the same work without the task wrapper.
-The install stages its own bootstrap tools first:
-`bin` as a standalone release binary
-(SHA-256 checked against the release `checksums.txt` values),
-then `uv`,
-then [mpm][mpm-home] as the PyPI wheel `meta-package-manager` 8.2.0
-(SHA-256 checked against PyPI's published digest,
-installed with `uv tool install`).
-Then it installs the remaining tools
-and rebuilds the gitignored `.cache/toolchain-bin` directory that
-`.config/mise/conf.d/20-env.toml` puts first on `PATH`.
 Then install dependencies and build all packages:
 
 ```sh
@@ -304,63 +244,26 @@ mise run prepareAndBuild
 
 ### Tool inventory and drift
 
-Every `toolchain:*` task has a `toolchain:*:global` twin that acts on the
-machine-global plan and lock
-(`${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/toolchain.plan.jsonc`
-and its `toolchain.lock.json`)
-instead of this checkout's:
-`toolchain:install:global`,
-`toolchain:list:global`,
-`toolchain:update:global`
-and `toolchain:outdated:global`.
-They pass extra arguments after `--` to `mpm-shadow`,
-so `mise run toolchain:install:global -- cargo:fastmod` adds that tool to the
-machine's plan and installs it
-(`mpm-shadow install --global cargo:fastmod`);
-the command,
-its argument and the entry shapes are in
-[`package/mpm-shadow/cli/README.md`](package/mpm-shadow/cli/README.md),
-section "Adding a tool with install".
+The project plan is `chromapm.plan.jsonc`.
+Edit it to change an explicit pin or install route.
+Use `chromapm update` to regenerate `chromapm.lock.json` and review its diff.
+The global plan and lock have the same filenames under
+`${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/`.
 
-- `mise run toolchain:update` re-resolves the floating requests and the
-  channel stamps to their current upstream versions and rewrites
-  `toolchain.lock.json` as a reviewable diff
-  (`mpm-shadow update`);
-  `mise run toolchain:outdated` reports what it would move without writing;
-  explicit pins never move without a plan edit.
-- `mise run toolchain:list` prints observed versus locked versions and exits
-  non-zero on drift
-  (`mpm-shadow list` runs the same check),
-  and `mise run toolchain:lock:check` is the offline gate that fails when
-  `toolchain.plan.jsonc` and `toolchain.lock.json` disagree.
-- `mpm installed` lists what every package manager on the machine holds,
-  `mpm outdated` lists available upgrades,
-  and `mpm sbom` exports the inventory as SPDX or CycloneDX.
-- `mpm-shadow bin --json` prints the
-  exposure directory,
-  PATH directories,
-  and one absolute path per linked binary as JSON
-  (`exposureDir`,
-  `pathDirs`,
-  `bins`),
-  which is what IDE integrations read.
+| Goal | Command |
+| --- | --- |
+| Compare installed tools with the project lock | `mise run chromapm:list` |
+| Preview upstream changes | `mise run chromapm:outdated` |
+| Update just the Git wrapper | `mise run chromapm:update -- cargo:monochromatic-git-policy-cli` |
+| Check the plan and lock offline | `mise run chromapm:lock:check` |
+| Install tools for this account | `mise run chromapm:install:global` |
+| Add a global tool | `chromapm add --global cargo:fastmod` |
+| Find the executable paths used by the IDE | `chromapm bin --json` |
 
-Declarations carry no `@version` pin syntax and keep floating requests;
-`toolchain.lock.json` fixes what the sync installs
-(the semantics `mise install` had against `mise.lock`),
-so the explicit pins still install exactly.
-The install installs the locked versions the way `pnpm install` honors
-`pnpm-lock.yaml`;
-re-resolving versions is a separate update action,
-the `pnpm update` analogue.
-
-Version bumps change the plan in `toolchain.plan.jsonc` and the lock
-`mpm-shadow` writes from it (`toolchain.lock.json`),
-never a hand-edited lock.
-Upgrades of a single machine package name their tool
-(`mpm upgrade <package>`);
-a bare `mpm upgrade --all` moves every manager's packages and rewrites the
-toolchain state all sessions' builds share.
+`install`, `list`, `update` and `outdated` each have a `:global` task.
+Use `--global` or `-g` with the executable for the same scope.
+[The command reference](package/chromapm/cli/README.md) describes the archive checks,
+installation routes and cleanup previews.
 
 ## Essential commands
 
@@ -466,18 +369,18 @@ package-deprecated/         Deprecated packages retained for reference
   (`shell = "node --input-type=module-typescript -e"`)
   for cross-platform task logic
 - **Toolchain manager**:
-  [mpm][mpm-home] (Meta Package Manager) for the tool manifest,
+  [chromapm](package/chromapm/cli/README.md) for the tool manifest,
   machine inventory,
   outdated detection,
   upgrade coordination,
   release-age cooldown,
   and SBOM export,
-  plus the toolchain plan (`toolchain.plan.jsonc`) and the confirmed per-family install
+  plus the toolchain plan (`chromapm.plan.jsonc`) and the confirmed per-family install
   routes (`bin`,
   `cargo-binstall`,
   `rustup`,
   `android-sdk`),
-  with versions fixed in `toolchain.lock.json`
+  with versions fixed in `chromapm.lock.json`
 - **Runtime**:
   [Node.js](https://nodejs.org/) for TypeScript task and CLI execution.
   Bun stays installed only for explicit Bun islands,
@@ -528,5 +431,4 @@ some tools (e.g. Zellij) have no native Windows support.
 with root package metadata also declaring
 [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt) for shareable documentation and content.
 
-[mpm-home]: https://mpm.run/
 [mise-home]: https://mise.jdx.dev/

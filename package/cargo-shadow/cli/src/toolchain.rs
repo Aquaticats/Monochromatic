@@ -1,5 +1,5 @@
 //! What:
-//! The rustup toolchain the repository pins in `toolchain.lock.json`,
+//! The rustup toolchain the repository pins in `chromapm.lock.json`,
 //! and the choice between it and an inherited
 //! `RUSTUP_TOOLCHAIN`.
 //! Why:

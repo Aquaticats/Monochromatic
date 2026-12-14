@@ -106,8 +106,8 @@ await describe({
             'without any switch',
             'OUTSIDE the WireGuard tunnel',
             'Update entry points',
-            'mpm-shadow install, update and outdated',
-            'the TypeScript mpm-shadow launcher',
+            'chromapm add, install, update and outdated',
+            'the TypeScript chromapm launcher',
             'Update hosts, for every program including browsers',
             'Why:',
             'must not use this tool',
@@ -205,9 +205,8 @@ await describe({
         for (
           const phrase of [
             'what can imitate it',
-            'the executable\'s file name (mise, mpm-shadow, mpm, node)',
+            'the executable\'s file name (mise, chromapm, node)',
             'the tail of a toolchain script path',
-            'any executable named mpm',
             'inside a home directory the user can write',
             'Any program the user can run from such a path, or under such a name, leaves outside the tunnel too',
             'another pid namespace',
@@ -229,8 +228,7 @@ await describe({
         const notice = updatePolicyNotice({ hosts: UPDATE_HOSTS, providerHosts: PROVIDER_HOSTS, },);
         for (
           const phrase of [
-            'the executable\'s file name (mise, mpm-shadow, mpm, node)',
-            'any executable named mpm',
+            'the executable\'s file name (mise, chromapm, node)',
             'another pid namespace',
             'shared CDN address',
             'without any switch',

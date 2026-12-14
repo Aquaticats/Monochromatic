@@ -28,7 +28,7 @@ export const FIXTURE_REPOSITORY = '/repo';
 /**
  Absolute path of the pretend machine-global lock.
  */
-export const FIXTURE_GLOBAL_LOCK = '/config/toolchain.lock.json';
+export const FIXTURE_GLOBAL_LOCK = '/config/chromapm.lock.json';
 
 /**
  Milliseconds the pretend clock moves for each second a scripted check reports.

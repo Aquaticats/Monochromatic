@@ -427,7 +427,7 @@ never typed in the recipe.
 `build-gate-image.ts` is the repository file that assembles the build context
 the Containerfile reads
 (the two lock-row archives,
-checked against `toolchain.lock.json`'s sha256,
+checked against `chromapm.lock.json`'s sha256,
 and the crate with its fuzz sidecar under `deps/`);
 it prints the tag it built:
 

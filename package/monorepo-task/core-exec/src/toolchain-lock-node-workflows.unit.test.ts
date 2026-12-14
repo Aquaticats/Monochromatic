@@ -1,7 +1,7 @@
 /**
  Checks that no workflow overrides the Node or pnpm version the repository locks.
 
- `.github/actions/task-cli-setup` installs the versions listed in `toolchain.lock.json` whenever its `node-version` and
+ `.github/actions/task-cli-setup` installs the versions listed in `chromapm.lock.json` whenever its `node-version` and
  `pnpm-version` inputs are empty, which is the documented way to read the lock. A workflow that passes a value runs a
  runtime no developer, no release job and no other workflow uses, and the value drifts away from the lock silently: the
  pinned Node of this repository has moved on while a workflow kept a hand-written version.
@@ -95,7 +95,7 @@ await describe({
       },
     },),
     it({
-      name: 'take both versions from toolchain.lock.json when a job passes neither, so emptying an input cannot leave a guess in place',
+      name: 'take both versions from chromapm.lock.json when a job passes neither, so emptying an input cannot leave a guess in place',
       fn: async function defaultsReadTheLock() {
         for (const { lockRow } of overridableInputs) expect(setupAction,).toContain(lockRow,);
       },

@@ -143,24 +143,24 @@ async function serveRelease(
 }
 
 /**
- The lock rows of the three tools for both runner platforms; `mpm-shadow` points at the given archive.
+ The lock rows of the three tools for both runner platforms; `chromapm` points at the given archive.
 
- @param mpmShadowSha256 - SHA-256 recorded for the `mpm-shadow` archive
+ @param chromapmSha256 - SHA-256 recorded for the `chromapm` archive
 
- @returns A lock as `toolchain.lock.json` holds it
+ @returns A lock as `chromapm.lock.json` holds it
 
  @example
  ```ts
  await fixture.writeLock(lockWith('0'.repeat(64,),),);
  ```
  */
-function lockWith(mpmShadowSha256: string,): unknown {
+function lockWith(chromapmSha256: string,): unknown {
   return {
     tools: {
-      'mpm-shadow': {
+      'chromapm': {
         artifacts: {
-          'linux-x64': { url: 'https://example.invalid/mpm-shadow-x64.tar.gz', sha256: mpmShadowSha256, },
-          'linux-arm64': { url: 'https://example.invalid/mpm-shadow-arm64.tar.gz', sha256: mpmShadowSha256, },
+          'linux-x64': { url: 'https://example.invalid/chromapm-x64.tar.gz', sha256: chromapmSha256, },
+          'linux-arm64': { url: 'https://example.invalid/chromapm-arm64.tar.gz', sha256: chromapmSha256, },
         },
       },
       [`cargo:${FILE_ENFORCER_CRATE}`]: { version: CRATE_VERSION, },
@@ -292,19 +292,19 @@ await describe({
       fn: async function installsAll() {
         await using fixture = await createStepFixture();
         /**
-         The archive of `mpm-shadow`, whose SHA-256 the lock records.
+         The archive of `chromapm`, whose SHA-256 the lock records.
          */
-        const mpm = await fixture.makeArchive({
-          name: 'mpm-shadow-arm64.tar.gz',
-          top: 'mpm-shadow-0.0.1',
-          members: { 'mpm-shadow': releaseProgramSource(), },
+        const chromapm = await fixture.makeArchive({
+          name: 'chromapm-arm64.tar.gz',
+          top: 'chromapm-0.0.1',
+          members: { 'chromapm': releaseProgramSource(), },
         },);
-        await fixture.writeLock(lockWith(mpm.sha256,),);
+        await fixture.writeLock(lockWith(chromapm.sha256,),);
         await fixture.answerCurl([
           {
-            urlIncludes: 'https://example.invalid/mpm-shadow-arm64.tar.gz',
+            urlIncludes: 'https://example.invalid/chromapm-arm64.tar.gz',
             status: 200,
-            bodyFile: mpm.path,
+            bodyFile: chromapm.path,
           },
           ...await serveRelease({
             fixture,
@@ -321,7 +321,7 @@ await describe({
         ],);
         const run = await runSetup({
           fixture,
-          tools: 'mpm-shadow file-enforcer cargo-shadow',
+          tools: 'chromapm file-enforcer cargo-shadow',
           platform: 'Linux-ARM64',
         },);
         expect(run.status,).toBe(0,);
@@ -329,11 +329,11 @@ await describe({
           .filter(function isVersion(line: string,) {
             return line.endsWith('1.2.3-fake',);
           },),).toEqual([
-            'mpm-shadow 1.2.3-fake',
+            'chromapm 1.2.3-fake',
             'file-enforcer 1.2.3-fake',
             'cargo-shadow 1.2.3-fake',
           ],);
-        expect(run.stdout,).toContain(`/mpm-shadow.tar.gz: OK\n`,);
+        expect(run.stdout,).toContain(`/chromapm.tar.gz: OK\n`,);
         expect(run.githubPath,).toBe(`${join(fixture.runnerTemp, 'repo-tools-bin',)}\n`,);
       },
     },),
@@ -407,21 +407,21 @@ await describe({
         const run = await runSetup({ fixture, tools: 'file-enforcer bogus', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: mpm-shadow, file-enforcer, cargo-shadow, git-policy-cli.\n`,
+          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, file-enforcer, cargo-shadow, git-policy-cli.\n`,
         );
         expect(run.stdout,).toContain('file-enforcer 1.2.3-fake\n',);
         expect(run.githubPath,).toBe('',);
       },
     },),
     it({
-      name: 'reports a lock without the mpm-shadow archive row of this platform',
+      name: 'reports a lock without the chromapm archive row of this platform',
       fn: async function missingArchiveRow() {
         await using fixture = await createStepFixture();
-        await fixture.writeLock({ tools: { 'mpm-shadow': { artifacts: {}, }, }, },);
-        const run = await runSetup({ fixture, tools: 'mpm-shadow', platform: 'Linux-X64', },);
+        await fixture.writeLock({ tools: { 'chromapm': { artifacts: {}, }, }, },);
+        const run = await runSetup({ fixture, tools: 'chromapm', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no mpm-shadow archive row for linux-x64; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: chromapm.lock.json has no chromapm archive row for linux-x64; run 'chromapm update'\n`,
         );
       },
     },),
@@ -433,29 +433,29 @@ await describe({
         const run = await runSetup({ fixture, tools: 'cargo-shadow', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no cargo:${CARGO_SHADOW_CRATE} row; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: chromapm.lock.json has no cargo:${CARGO_SHADOW_CRATE} row; run 'chromapm update'\n`,
         );
       },
     },),
     it({
-      name: 'fails the SHA-256 check of an mpm-shadow archive that differs from the lock',
-      fn: async function mpmShadowMismatch() {
+      name: 'fails the SHA-256 check of a chromapm archive that differs from the lock',
+      fn: async function chromapmMismatch() {
         await using fixture = await createStepFixture();
         /**
          An archive other than the one the lock describes.
          */
-        const mpm = await fixture.makeArchive({
-          name: 'mpm-shadow-x64.tar.gz',
-          top: 'mpm-shadow-0.0.1',
-          members: { 'mpm-shadow': releaseProgramSource(), },
+        const chromapm = await fixture.makeArchive({
+          name: 'chromapm-x64.tar.gz',
+          top: 'chromapm-0.0.1',
+          members: { 'chromapm': releaseProgramSource(), },
         },);
         await fixture.writeLock(
           lockWith('1'.repeat(64,),),
         );
-        await fixture.answerCurl([{ urlIncludes: 'mpm-shadow-x64.tar.gz', status: 200, bodyFile: mpm.path, },],);
-        const run = await runSetup({ fixture, tools: 'mpm-shadow', platform: 'Linux-X64', },);
+        await fixture.answerCurl([{ urlIncludes: 'chromapm-x64.tar.gz', status: 200, bodyFile: chromapm.path, },],);
+        const run = await runSetup({ fixture, tools: 'chromapm', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
-        expect(run.stdout,).toContain('mpm-shadow.tar.gz: FAILED\n',);
+        expect(run.stdout,).toContain('chromapm.tar.gz: FAILED\n',);
         expect(run.githubPath,).toBe('',);
       },
     },),
@@ -526,7 +526,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'file-enforcer', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          '::error::repo-tools-setup: the archive of file-enforcer holds no file named file-enforcer, so nothing was installed. Either the archive could not be read (tar says why above) or the release lays its files out differently from what this action expects; open the release named in toolchain.lock.json and check the file names in it.\n',
+          '::error::repo-tools-setup: the archive of file-enforcer holds no file named file-enforcer, so nothing was installed. Either the archive could not be read (tar says why above) or the release lays its files out differently from what this action expects; open the release named in chromapm.lock.json and check the file names in it.\n',
         );
       },
     },),
@@ -557,12 +557,12 @@ await describe({
       name: 'ends with status 5 when the lock is not JSON, as jq did',
       fn: async function lockNotJson() {
         await using fixture = await createStepFixture();
-        await writeFile(join(fixture.checkout, 'toolchain.lock.json',), '{ not json',);
+        await writeFile(join(fixture.checkout, 'chromapm.lock.json',), '{ not json',);
         const run = await runSetup({ fixture, tools: 'file-enforcer', platform: 'Linux-X64', },);
         expect(run.status,).toBe(5,);
         expect(run.githubPath,).toBe('',);
-        expect(run.stderr,).toContain('::error::toolchain.lock.json is not valid JSON (',);
-        expect(run.stderr,).toContain(`Restore the file from git, or regenerate it with 'mpm-shadow update'`,);
+        expect(run.stderr,).toContain('::error::chromapm.lock.json is not valid JSON (',);
+        expect(run.stderr,).toContain(`Restore the file from git, or regenerate it with 'chromapm update'`,);
       },
     },),
     it({
@@ -571,7 +571,7 @@ await describe({
         await using fixture = await createStepFixture();
         const run = await runSetup({ fixture, tools: 'file-enforcer', platform: 'Linux-X64', },);
         expect(run.status,).toBe(2,);
-        expect(run.stderr,).toContain(`::error::toolchain.lock.json could not be opened from ${fixture.checkout} (`,);
+        expect(run.stderr,).toContain(`::error::chromapm.lock.json could not be opened from ${fixture.checkout} (`,);
         expect(run.stderr,).toContain('Run the step from the repository root after the checkout step',);
       },
     },),
@@ -647,7 +647,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'git-policy-cli', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no cargo:monochromatic-git-policy-cli archive row for linux-x64; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: chromapm.lock.json has no cargo:monochromatic-git-policy-cli archive row for linux-x64; run 'chromapm update'\n`,
         );
       },
     },),

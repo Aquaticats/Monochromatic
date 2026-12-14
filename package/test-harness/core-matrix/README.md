@@ -340,7 +340,7 @@ so a host whose loader wrongly reports v4 would build and run the v4 image and f
 [cachyos-repo-script]: https://mirror.cachyos.org/cachyos-repo.tar.xz
 [cachyos-wiki-repos]: https://wiki.cachyos.org/features/optimized_repos/
 
-## Container builds that follow `toolchain.lock.json`
+## Container builds that follow `chromapm.lock.json`
 
 Containerfiles in this repository declare the tools they install themselves as build arguments with no default,
 and their callers read the values from the lock through three commands that run from any directory below the lock.

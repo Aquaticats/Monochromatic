@@ -40,7 +40,7 @@ jobs:
       uses: ./.github/actions/task-cli-setup
       with:
         # The evidence is read by the Node this repository locks, as every other workflow reads it, so a Node upgrade
-        # reaches this probe with the toolchain it belongs to (toolchain.lock.json `.tools.node.version`).
+        # reaches this probe with the toolchain it belongs to (chromapm.lock.json `.tools.node.version`).
         install-dependencies: 'false'
 
     - name: Resolve preferred identity

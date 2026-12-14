@@ -237,7 +237,7 @@ export function writeUtf8({
 
  @example
  ```ts
- logLine('running: mise run toolchain:update',);
+ logLine('running: mise run chromapm:update',);
  ```
  */
 export function logLine(line: string,): void {

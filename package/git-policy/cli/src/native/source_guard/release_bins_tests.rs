@@ -60,7 +60,7 @@ fn the_crate_declares_only_the_executables_the_release_archive_holds() {
     assert_eq!(
         declared,
         RELEASED_BINS.iter().map(|name| { return (*name).to_string(); }).collect::<Vec<String>>(),
-        "every [[bin]] must be in the release archive, or cargo-binstall refuses the archive; make a second program a mode of monochromatic-git-policy-cli, or package it in .github/workflows/cargo-publish.yml and add it here, in releasable-crates.json and in toolchain.lock.json"
+        "every [[bin]] must be in the release archive, or cargo-binstall refuses the archive; make a second program a mode of monochromatic-git-policy-cli, or package it in .github/workflows/cargo-publish.yml and add it here, in releasable-crates.json and in chromapm.lock.json"
     );
 }
 

@@ -192,7 +192,7 @@ fn stop_old_timer() -> Result<String, String> {
 /// ```
 pub fn install_service(repository: &Path, binary: &Path, unit_directory: &Path, enable: bool) -> Result<Vec<String>, String> {
     if !binary.is_file() {
-        return Err(format!("{} does not exist; run `mise run toolchain:install` first so the installed cargo-shadow is linked there", binary.display()));
+        return Err(format!("{} does not exist; run `mise run chromapm:install` first so the installed cargo-shadow is linked there", binary.display()));
     }
     if let Err(error) = fs::create_dir_all(unit_directory) {
         return Err(format!("{}: {error}", unit_directory.display()));

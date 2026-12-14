@@ -164,8 +164,8 @@ pub fn find_in_path_with_image(name: &str, path_variable: &str, skip: &[PathBuf]
     return None;
 }
 
-/// The suffix of the record that the toolchain writes beside a launcher (`mpm-shadow`,
-/// `package/mpm-shadow/cli/README.md`,
+/// The suffix of the record that the toolchain writes beside a launcher (`chromapm`,
+/// `package/chromapm/cli/README.md`,
 /// section "The launcher").
 pub const LAUNCH_RECORD_SUFFIX: &str = ".launch";
 
@@ -312,7 +312,7 @@ pub fn vet(program: &Path) -> Result<Vetted, String> {
         return Err(format!("{} names this program itself at the moment of the start, so it was not started", program.display()));
     }
     // Any other shadow, of any version, or a launcher that leads to one (`shadow_identity.rs`): judged on the open file when no launcher
-    // record stands beside it, and by where the record leads when one does (a launcher is a copy of mpm-shadow, which carries the identity).
+    // record stands beside it, and by where the record leads when one does (a launcher is a copy of chromapm, which carries the identity).
     if let Some(identity) = crate::shadow_identity::identity_of_open_file_unless_launcher(&file, program) {
         return Err(format!("{} is {identity}, a shadow, so it was not started", program.display()));
     }
