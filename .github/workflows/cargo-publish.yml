@@ -936,8 +936,8 @@ jobs:
         fi
 
   # monochromatic-search-shadow: the rg, grep and find shadow
-  # (doc/planning/agent-search-io-throttle.md). The toolchain installs it with `cargo binstall`
-  # through mpm. 0.1.0 was published by hand on 2026-10-29 to bootstrap Trusted Publishing
+  # (doc/planning/agent-search-io-throttle.md). Chromapm installs the pinned Linux archive.
+  # 0.1.0 was published by hand on 2026-10-29 to bootstrap Trusted Publishing
   # (doc/runbook/publish-crate-first-time.md) and carries no release archives, so binstall
   # compiles it from the registry source (about 9 s measured). From the version that adds
   # [package.metadata.binstall] to the crate's Cargo.toml on, the jobs below also build the
@@ -1281,14 +1281,9 @@ jobs:
           --notes "monochromatic-search-shadow v${VERSION}. ${crates_io_note}. Linux only (x86_64 and aarch64, gnu and static musl). Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
           --target "$SHA"
 
-  # monochromatic-mpm-shadow: the mpm shadow that deletes stale cached copies of the repository's own crates
-  # (doc/decision/mpm-toolchain-adoption.md, section on pruning the repository's own crates). The toolchain
-  # installs it with `cargo binstall` through mpm and links it as `mpm`. 0.1.0 is published by hand to
-  # bootstrap Trusted Publishing (doc/runbook/publish-crate-first-time.md); a dispatch with dry-run off then
-  # authenticates, skips the existing upload, builds the four Linux archives (gnu and static
-  # musl on both architectures; the crate is Unix only: it reads exit signals through the Unix
-  # process extension) and creates one immutable release per version, shaped like the
-  # search-shadow release.
+  # Chromapm installs and launches tools from a project or account lockfile.
+  # Keep the published crate and tag series stable across the executable rename.
+  # Each release includes the program and its licenses for all four Linux targets.
 
   ms-publish-crate:
     needs: detect
@@ -1624,8 +1619,8 @@ jobs:
         ls -la assets/
         gh release create "$tag" assets/* \
           --repo "$REPO" \
-          --title "mpm-shadow v${VERSION}" \
-          --notes "monochromatic-mpm-shadow v${VERSION}. ${crates_io_note}. Linux only (x86_64 and aarch64, gnu and static musl). Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
+          --title "chromapm v${VERSION}" \
+          --notes "chromapm v${VERSION}, from the monochromatic-mpm-shadow crate. ${crates_io_note}. Linux only (x86_64 and aarch64, gnu and static musl). Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
           --target "$SHA"
 
   # monochromatic-pnpm-shadow: the pnpm shadow that warns about dependency versions that are not catalog: or workspace:*
@@ -1634,7 +1629,7 @@ jobs:
   # (doc/runbook/publish-crate-first-time.md); a dispatch with dry-run off then authenticates, skips the existing
   # upload, builds the four Linux archives (gnu and static musl on both architectures; the crate
   # is Unix only: it reads exit signals and replaces itself with pnpm through the Unix process
-  # extension) and creates one immutable release per version, shaped like the mpm-shadow release.
+  # extension) and creates one immutable release per version, shaped like the chromapm release.
 
   ps-publish-crate:
     needs: detect
@@ -3175,7 +3170,7 @@ jobs:
   # (doc/runbook/publish-crate-first-time.md); a dispatch with dry-run off then authenticates, skips the existing
   # upload, builds the four Linux archives (gnu and static musl on both architectures; the crate
   # is Unix only: it reads exit signals and replaces itself with cargo through the Unix process
-  # extension) and creates one immutable release per version, shaped like the mpm-shadow release.
+  # extension) and creates one immutable release per version, shaped like the chromapm release.
 
   cgs-publish-crate:
     needs: detect

@@ -34,7 +34,7 @@
     "crateDir": "package/mpm-shadow/cli",
     "scope": "mpm-shadow/cli",
     "pinFiles": [],
-    "checkBins": ["mpm-shadow"],
+    "checkBins": ["chromapm"],
     "lockDirs": []
   },
   "monochromatic-jsonc-edit": {
