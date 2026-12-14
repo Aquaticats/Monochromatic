@@ -181,14 +181,21 @@ async function ensureCommit(commit: string): Promise<void> {
    A depth-limited fetch writes shallow boundaries shared by all worktrees.
    Keep that optimization for shallow CI checkouts only.
    */
-  const history = await spawnProgram({
+  const {
+    status,
+    stdout,
+    stderr: historyError,
+  } = await spawnProgram({
     program: gitProgram,
-    args: ['rev-parse', '--is-shallow-repository'],
+    args: [
+      'rev-parse',
+      '--is-shallow-repository',
+    ],
     cwd: root,
     capture: true,
   });
-  if (history.status !== 0)
-    throw new CrateReleaseError(`Could not check the local repository history: ${history.stderr.trim()}`);
+  if (status !== 0)
+    throw new CrateReleaseError(`Could not check the local repository history: ${historyError.trim()}`);
   /**
    How the fetch of that one commit ended.
    */
@@ -198,7 +205,7 @@ async function ensureCommit(commit: string): Promise<void> {
       'fetch',
       '--no-tags',
       '--no-write-fetch-head',
-      ...(history.stdout.trim() === 'true' ? ['--depth=1'] : []),
+      ...(stdout.trim() === 'true' ? ['--depth=1'] : []),
       originRemote,
       commit,
     ],
