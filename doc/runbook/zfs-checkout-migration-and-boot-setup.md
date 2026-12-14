@@ -928,14 +928,14 @@ The `git` launcher on `PATH` can be the tool manager's dispatcher.
 
 ```bash
 # doc/runbook/zfs-checkout-migration-and-boot-setup.md
-mise run toolchain:install -- --frozen-lockfile
+mise run chromapm:install -- --frozen-lockfile
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
 tool="$data/monochromatic-dev/toolchain/cargo-monochromatic-git-policy-cli"
 bin="$tool/current/monochromatic-git-policy-cli"
 "$bin" monochromatic-git-policy-cli zfs-root --version
 ```
 
-Check the version against `cargo:monochromatic-git-policy-cli` in `toolchain.lock.json`.
+Check the version against `cargo:monochromatic-git-policy-cli` in `chromapm.lock.json`.
 Stop on a failed install,
 missing file or version difference.
 Keep the source and destination in the same shell.

@@ -657,7 +657,7 @@ writes one journal line naming the missing plan and what makes one,
 and the run goes on to the dependency group.
 A plan is written into that folder by hand,
 or seeded from the tools an older install left
-(`doc/planning/mpm-global-toolchain-migration.md`,
+(`doc/planning/chromapm-account-history.md`,
 "Global plan"),
 because `mpm-shadow` only adds tools to a plan that already exists.
 The absence is not a failure:

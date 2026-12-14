@@ -678,7 +678,7 @@ What was checked:
   checked).
 - The record does not decide it,
   and says so twice:
-  `doc/troubleshooting/mpm-shadow-a-start-refused-because-the-program-is-being-written.md:875` to :877,
+  `doc/troubleshooting/chromapm-a-start-refused-because-the-program-is-being-written.md:875` to :877,
   "Neither is chosen here:
   the pick recorded with issue 6585 is before the owner again,
   and this record only says what the measurements now support."
@@ -743,7 +743,7 @@ with one thread writing a program and another forking,
 a probe was refused in 5 and 10 of 20 starts in two runs
 and 8 and 12 of 20 in two earlier ones,
 and in none of 20 in either run without the forking thread
-(`doc/troubleshooting/mpm-shadow-a-start-refused-because-the-program-is-being-written.md`,
+(`doc/troubleshooting/chromapm-a-start-refused-because-the-program-is-being-written.md`,
 checked).
 `go install` held a published path open for 3.5 ms across file systems and a prober starting that path
 was refused seven times inside it,

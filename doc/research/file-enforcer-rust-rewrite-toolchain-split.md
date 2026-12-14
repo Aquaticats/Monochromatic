@@ -74,7 +74,7 @@ builder API.
   `mpm` in `.cache/mpm-shadow-bin`,
   Linux only).
 
-### The boundary in `doc/decision/mpm-toolchain-adoption.md`
+### The boundary in `doc/decision/chromapm-adoption.md`
 
 - mpm owns (`:92-112`):
   `mpm.packages.toml` restore manifest "generated from the typed tool plan",
@@ -203,7 +203,7 @@ the docs' "sync converges to the lock" is true only because the lock is rendered
   command twice.
   Only consumer of `mpm.managers.toml` outside docs:
   the documented `mpm --config mpm.managers.toml --cargo-binstall-monochromatic-mpm-shadow install`
-  (`doc/decision/mpm-toolchain-adoption.md:349`);
+  (`doc/decision/chromapm-adoption.md:349`);
   `rg` finds no repo code that passes `--config`.
 - Fact:
   `mpm.packages.toml` has one code consumer,
@@ -298,9 +298,9 @@ the docs' "sync converges to the lock" is true only because the lock is rendered
   `status.parse.ts` 196 (`uv tool list`,
   `pnpm list --global` parsers).
 - Inference:
-  this reimplements machine inventory that the decision gives to `mpm installed` (`mpm-toolchain-adoption.md:96`).
+  this reimplements machine inventory that the decision gives to `mpm installed` (`chromapm-adoption.md:96`).
   mpm's `bin` manager inventories absolute paths
-  and not locked versions (`doc/planning/mpm-toolchain-migration.md` shape notes),
+  and not locked versions (`doc/planning/previous-tool-manager-toolchain-migration.md` shape notes),
   so it may not cover `bin-sourced`;
   unverified here.
 
@@ -504,7 +504,7 @@ the docs' "sync converges to the lock" is true only because the lock is rendered
   Parser `toolchain/parse.rs:30-90` requires `exposureDir` (relative),
   `pathDirs` array,
   `bins` object.
-  Contract text is pinned in `doc/planning/mpm-toolchain-migration.md`.
+  Contract text is pinned in `doc/planning/previous-tool-manager-toolchain-migration.md`.
 - Consumers of the directory itself:
   `file-enforcer.config.ts:725-741` generates the `mise.toml` `_.path` list `.cache/search-shadow-bin`,
   `.cache/mpm-shadow-bin`,
@@ -626,7 +626,7 @@ the docs' "sync converges to the lock" is true only because the lock is rendered
   Rejected by premise.
 - Ranking:
   B > A > C.
-  B keeps comments and the pnpm-style intent/resolution split the maintainer endorsed (`mpm-toolchain-adoption.md:185-188`),
+  B keeps comments and the pnpm-style intent/resolution split the maintainer endorsed (`chromapm-adoption.md:185-188`),
   and it wins despite the render-and-compare and
   the two-writer hazard because rationale comments (e.g. pin reasons in `plan.tools.data.ts`) have no other home in strict JSON.
   A is simpler (one file) but loses comments or forces a `note` field.
@@ -709,7 +709,7 @@ owner -> reason.
   should shadow mode also intercept `mpm restore` to apply locked versions (mpm drops versions for cargo,
   npm,
   pipx,
-  `mpm-toolchain-adoption.md:389-399`)?
+  `chromapm-adoption.md:389-399`)?
   Q:
   do the 10 routes shrink (drop `rustup-components` step-route,
   `cargo-git`,
@@ -835,19 +835,19 @@ owner -> reason.
 - Mise stays ambient:
   `mise run` is how users launch it today.
   Dropping the Node requirement is a gain of the Rust sync;
-  mise still needs installing first until the tasks move (`mpm-toolchain-adoption.md:190-199`).
+  mise still needs installing first until the tasks move (`chromapm-adoption.md:190-199`).
 - Q:
   acceptable that a fresh machine without a published `mpm-shadow` build for its platform has no path except `cargo install monochromatic-mpm-shadow`?
 
 ## Consequences to record if the split is accepted (inference)
 
-- Amend `doc/decision/mpm-toolchain-adoption.md`:
+- Amend `doc/decision/chromapm-adoption.md`:
   `:203-205` (file-enforcer owns the typed policy),
   `:289-292` (the shadow as "single owner of the rule" for pruning only),
   and the shadow's README and
   `Cargo.toml:18` description,
   which today say it only runs mpm and prunes.
-- Amend `doc/planning/mpm-toolchain-migration.md` (pins the `bin-paths` command consumers run) and `doc/planning/file-enforcer-rust-rewrite.md:133-143` (open toolchain question).
+- Amend `doc/planning/previous-tool-manager-toolchain-migration.md` (pins the `bin-paths` command consumers run) and `doc/planning/file-enforcer-rust-rewrite.md:133-143` (open toolchain question).
 - Format:
   lines in this report exceed 120 characters (MD1);
   reflow before pasting into `doc/`.

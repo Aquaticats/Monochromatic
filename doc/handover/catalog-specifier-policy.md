@@ -522,7 +522,7 @@ reads each
   pnpm and the task CLI on `PATH` (`.github/actions/task-cli-setup/action.yml`) and nothing about a
   shadow directory.
   The mpm shadow reaches callers because the toolchain plan links it into a gitignored directory first on `PATH`
-  (`doc/decision/mpm-toolchain-adoption.md`);
+  (`doc/decision/chromapm-adoption.md`);
   a pnpm shadow would need the same link,
   and CI would need a built Rust binary
   for each runner OS (the workflows include Windows steps).

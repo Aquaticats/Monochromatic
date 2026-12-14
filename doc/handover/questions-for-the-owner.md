@@ -2987,7 +2987,7 @@ for every tool,
 the crates this repository publishes included,
 and took out the rule `main` has for those crates.
 Two older records speak of the repository's own tools and the round quoted neither:
-`doc/decision/mpm-toolchain-adoption.md`,
+`doc/decision/chromapm-adoption.md`,
 "Pruning the repository's own crates (2026-10-29)",
 says "stale versions are deleted immediately after a new version is provisioned",
 and `doc/decision/file-enforcer-rust-rewrite.md` holds the owner's words
@@ -5954,7 +5954,7 @@ and its round runs.
   and finished hidden copies of versions no lock names,
   are swept by `prune --toolchain` where their owner is provably ended,
   under the recorded "mpm-shadow cleans up after itself"
-  (`doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md`).
+  (`doc/decision/chromapm-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md`).
   A publish that fails or is raced after a claim no longer costs the finished copy.
 - The same pass found the repair publishes a hidden copy without the lock's SHA-256 behind it;
   the marker is made to carry what was verified,

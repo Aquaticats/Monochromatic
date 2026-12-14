@@ -113,7 +113,7 @@ and fails loudly on:
     A push to `main` that changes either manifest starts the workflow.
     The detect job compares the old and new version and starts the build only if the version changed.
     The dry run must build the tree the push releases:
-    when `main` has moved a lock file or `toolchain.lock.json` since the branch's dry run
+    when `main` has moved a lock file or `chromapm.lock.json` since the branch's dry run
     (the daily update moves both),
     merge `main` into the branch and dispatch the dry run again.
     For 0.1.15 the daily update of 2026-12-04 landed on `main` after the commit that dry run 47437313512 built,
@@ -128,7 +128,7 @@ and fails loudly on:
 
     ```bash
     git merge-tree --write-tree origin/main <branch>
-    git diff --stat <dry-run commit> <tree> -- toolchain.lock.json toolchain.plan.jsonc .github .config \
+    git diff --stat <dry-run commit> <tree> -- chromapm.lock.json chromapm.plan.jsonc .github .config \
       package/music-player package/nested-wayland-session package/monorepo-task package/container-limit \
       mise.toml .cargo LICENSE LICENSES rust-catalog.toml pnpm-workspace.yaml
     git diff --name-only --diff-filter=AR <dry-run commit> <tree> | rg '[<>:"|?*]'
@@ -194,7 +194,7 @@ unless the branch changed something every platform's build reads
 (`pnpm-lock.yaml`,
 `pnpm-workspace.yaml`,
 the root `package.json`,
-`toolchain.lock.json`,
+`chromapm.lock.json`,
 `rust-catalog.toml`,
 a `.cargo` setting,
 this workflow,
@@ -314,7 +314,7 @@ the Android job writes the APK's file with `task-run //package/music-player/andr
 (`task-run` is the task CLI `.github/actions/task-cli-setup` exposes in place of `mise run`).
 Both run locally the same way through `mise run`,
 with network for `cargo fetch` and the repository's toolchain
-(`mise run toolchain:install` installs `cargo:cargo-about` from `toolchain.lock.json`).
+(`mise run chromapm:install` installs `cargo:cargo-about` from `chromapm.lock.json`).
 
 When one of them fails,
 nothing is released.
@@ -505,8 +505,8 @@ When to update it:
 when a release run needs a newer mise (a `mise.toml` change that an older mise rejects),
 or at the latest when you next touch the workflow after a few months.
 (`mise.lock` named the tool pins here until 2026-10-26;
-the pin record moved to `toolchain.lock.json`
-with `doc/decision/mpm-toolchain-adoption.md`.)
+the pin record moved to `chromapm.lock.json`
+with `doc/decision/chromapm-adoption.md`.)
 
 How to update it:
 

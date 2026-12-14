@@ -34,7 +34,7 @@ The ten are the entries from "Rule 1" to "Rule 10" below
 and each one's state is its `**State:**` line.
 
 The list judged is the one under "mpm-shadow and cargo-shadow:"
-in `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+in `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
 lines 18 to 52.
 Two bullets of it name `cargo-shadow` (lines 53 to 59) and are left out,
 as the task says.
@@ -69,9 +69,9 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
 ## Rule 1: a process that hides what it runs keeps the version it may hold
 
 - Record,
-  `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:18` and `:19`:
+  `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:18` and `:19`:
   ```text
-  # doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:18
+  # doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:18
   - Processes that hide what they run:
     **"Age rule,
     gap accepted (Recommended)"**.
@@ -115,9 +115,9 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
 ## Rule 2: the removal's three limits
 
 - Record,
-  `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:21` to `:24`:
+  `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:21` to `:24`:
   ```text
-  # doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:21
+  # doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:21
   - The removal's three limits (24 GiB,
     one hour,
     two seconds):
@@ -160,9 +160,9 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
 ## Rule 3: the newest two version names plus every pin
 
 - Record,
-  `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:25` to `:29`:
+  `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:25` to `:29`:
   ```text
-  # doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:25
+  # doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:25
   - llama.cpp builds:
     **"Limits:
     Only keep the newest 2 of any tool."**,
@@ -235,9 +235,9 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
 ## Rule 4: a damaged row in a lock file
 
 - Record,
-  `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:30` to `:32`:
+  `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:30` to `:32`:
   ```text
-  # doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:30
+  # doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:30
   - A damaged row in a lock file:
     **"Whole file,
     and name it (Recommended)"**.
@@ -305,9 +305,9 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
 ## Rule 5: a control group around a launched program
 
 - Record,
-  `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:33` to `:39`:
+  `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:33` to `:39`:
   ```text
-  # doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:33
+  # doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:33
   - A control group around a launched program:
     first **"I said to not hard depend on systemd,
     and graceful enhancement and graceful degration."**,
@@ -346,9 +346,9 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
 ## Rule 6: a `current` link that names an unfinished version
 
 - Record,
-  `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:42` to `:43`:
+  `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:42` to `:43`:
   ```text
-  # doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:42
+  # doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:42
   - A `current` link that names an unfinished version:
     **"Launcher refuses with words (Recommended)"**.
   ```
@@ -392,9 +392,9 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
 ## Rule 7: lock files read again before each deletion
 
 - Record,
-  `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:44` to `:45`:
+  `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:44` to `:45`:
   ```text
-  # doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:44
+  # doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:44
   - Lock files read again before each deletion:
     **"Read again before each deletion (Recommended)"**.
   ```
@@ -446,9 +446,9 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
 ## Rule 8: an install that meets a removal of its archives
 
 - Record,
-  `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:46` to `:48`:
+  `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:46` to `:48`:
   ```text
-  # doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:46
+  # doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:46
   - An install that meets a removal of its archives:
     **"Wait up to ten seconds,
     then refuse (Recommended)"**.
@@ -487,9 +487,9 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
 ## Rule 9: flat downloads
 
 - Record,
-  `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:49` to `:50`:
+  `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:49` to `:50`:
   ```text
-  # doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:49
+  # doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:49
   - Flat downloads:
     **"Delete flat downloads (Recommended)"**.
   ```
@@ -520,9 +520,9 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
 ## Rule 10: a good copy held aside while an install never finishes
 
 - Record,
-  `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:51` to `:52`:
+  `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:51` to `:52`:
   ```text
-  # doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:51
+  # doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:51
   - A good copy held aside while an install never finishes:
     **"Put it back when the install is proven dead (Recommended)"**.
   ```
@@ -556,9 +556,9 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
 ## The eleventh decided bullet, noted apart: ten seconds on the launcher lock
 
 - Record,
-  `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:70` to `:73`:
+  `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:70` to `:73`:
   ```text
-  # doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:70
+  # doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:70
   - mpm-shadow,
     an install that finds another command holding the lock of the launchers and links it is about to change:
     **"Ten seconds,

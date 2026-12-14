@@ -175,7 +175,7 @@ Both musl binaries have no interpreter and no needed shared library.
 The published installer passed the same Alpine check.
 In an isolated HTTPS fixture the GNU and musl executables reached crates.io,
 npm and PyPI concurrently.
-The [host lookup checks](../troubleshooting/mpm-shadow-runs-out-of-threads-while-resolving-a-host.md)
+The [host lookup checks](../troubleshooting/chromapm-runs-out-of-threads-while-resolving-a-host.md)
 cover operation without a spare thread.
 These checks establish overlap and the resulting lock order.
 They do not estimate public service response times.

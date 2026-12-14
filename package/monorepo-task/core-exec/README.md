@@ -30,9 +30,7 @@ even when they finished in a different order.
 ### Measurements at 2026-12-13T13:33:33+00:00
 
 Codex checked the old task at `f14d60ab5f` and the task merged in `34cabe73ab`.
-Both ran against the same disposable copy of the Cargo,
-mpm,
-pnpm and search shadow sources and path dependencies.
+Both ran against the same disposable copy of the four tool packages and their path dependencies.
 Both used the same warm Cargo home with the network disabled.
 A separate system call trace confirmed that both tasks passed the target and lock flags to Cargo
 and used the same package cache lock.

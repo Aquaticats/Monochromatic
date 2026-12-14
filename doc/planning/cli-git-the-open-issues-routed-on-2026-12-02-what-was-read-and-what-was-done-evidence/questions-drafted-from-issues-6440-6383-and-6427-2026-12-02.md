@@ -84,7 +84,7 @@ both of which the folder step rests on:
   > and make our mpm-shadow auto cleanup old toolchains by size + last modified time."
 
   > Source:
-  > `doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:17-23`
+  > `doc/decision/chromapm-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:17-23`
 
   and the session's own restatement in the same record,
   which is what assigns `cargo-shadow` the build folders:
@@ -97,7 +97,7 @@ both of which the folder step rests on:
   > cargo-shadow the build folders of old toolchains.
 
   > Source:
-  > `doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:31-36`
+  > `doc/decision/chromapm-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md:31-36`
 
 - 2026-11-15,
   the four values that the folder step ships,
@@ -111,7 +111,7 @@ both of which the folder step rests on:
   > **"Approve as proposed (Recommended)"**.
 
   > Source:
-  > `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:53-57`
+  > `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:53-57`
 
 The branch that builds those answers,
 newer than both and never merged:

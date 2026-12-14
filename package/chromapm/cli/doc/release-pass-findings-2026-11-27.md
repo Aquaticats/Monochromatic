@@ -15,8 +15,8 @@ and nothing here was re-measured for this record.
 
 The alpha.12 pass and the alpha.13 pass each ended with no High finding.
 The alpha.13 pass's three faults were fixed by the round merged on 2026-11-27,
-and `doc/troubleshooting/mpm-shadow-a-start-refused-because-the-program-is-being-written.md`
-and `doc/troubleshooting/mpm-shadow-a-start-that-does-not-happen-says-what-is-known.md`
+and `doc/troubleshooting/chromapm-a-start-refused-because-the-program-is-being-written.md`
+and `doc/troubleshooting/chromapm-a-start-that-does-not-happen-says-what-is-known.md`
 hold what the fixed words say.
 
 ## Alpha.12: no change of behaviour over alpha.11

@@ -3542,7 +3542,7 @@ Asked:
 since `0.2.7-alpha.13` a start refused with "Text file busy" is explained and not tried again;
 the one measured window is a forked child holding a copied write handle for about 1 to 3 ms,
 seen in probes and tests and never in real use;
-`doc/troubleshooting/mpm-shadow-a-start-refused-because-the-program-is-being-written.md` ranks a retry higher and leaves the choice to the owner.
+`doc/troubleshooting/chromapm-a-start-refused-because-the-program-is-being-written.md` ranks a retry higher and leaves the choice to the owner.
 The options were "Retry,
 then explain (Recommended)" and "Explain only,
 as today".
@@ -8203,7 +8203,7 @@ and it ends nothing the equality leaves alone except a run creeping under that r
 ### The cleanup pass of `mpm-shadow` ships no typed size bound, age floor or work limit
 
 The owner approved three limits as proposed on 2026-11-15
-(`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+(`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
 "The removal's three limits (24 GiB,
 one hour,
 two seconds)"),

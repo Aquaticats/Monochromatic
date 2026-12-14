@@ -95,7 +95,7 @@ The cleanup removed the new toolchain store and checkout launchers,
 the pnpm and uv tools added by the runs,
 and the Rust components and Android targets added to the existing nightly.
 Both the removed managed pnpm and the CachyOS `pacman` package reported version `12.21.0`.
-The [distro package manager decision](../decision/mpm-toolchain-adoption.md#distro-package-manager-preference-2026-11-17t163103-0500)
+The [distro package manager decision](../decision/chromapm-adoption.md#distro-package-manager-preference-2026-11-17t163103-0500)
 records the intended preference and the open handling of version mismatches and unavailable packages.
 
 ## Symptom

@@ -690,7 +690,7 @@ Rewritten below.
   `alpha` found the release-permission record above and others about other packages' releases,
   `cargo-shadow` found five records,
   and the closest,
-  `doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md`,
+  `doc/decision/chromapm-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md`,
   is about cleanup after those tools,
   not about what an alpha must show.
   `suite` and `nextest` found nothing about a release gate.

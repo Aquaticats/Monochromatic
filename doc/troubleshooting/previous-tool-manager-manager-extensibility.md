@@ -8,7 +8,7 @@
 >  (moved 2026-10-26),
 >  so the `[mpm.managers.<id>]` blocks in this record are the historical path
 >  (`package/file-enforcer/core/src/toolchain/mpm-manifest.ts`,
->  `doc/planning/mpm-toolchain-migration.md`,
+>  `doc/planning/previous-tool-manager-toolchain-migration.md`,
 >  section `Implementation record (toolchain-core, 2026-10-26)`).
 
 Note 2026-11-09T16:38:44-05:00:

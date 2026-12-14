@@ -2465,7 +2465,7 @@ so its own unit is the spared half.
 
 The launcher's own record can name a release folder an upgrade removed,
 which is a failure the launcher already has
-(`doc/troubleshooting/mpm-shadow-launcher-names-a-deleted-release-folder-after-a-newer-install.md`),
+(`doc/troubleshooting/chromapm-launcher-names-a-deleted-release-folder-after-a-newer-install.md`),
 and the command then answers a refusal.
 
 #### What it gives up
@@ -2480,7 +2480,7 @@ and the command then answers a refusal.
   and the hazard would be back.
 - The launcher's own failure modes:
   a record that names a release folder an upgrade removed is a failure the launcher already has
-  (`doc/troubleshooting/mpm-shadow-launcher-names-a-deleted-release-folder-after-a-newer-install.md`).
+  (`doc/troubleshooting/chromapm-launcher-names-a-deleted-release-folder-after-a-newer-install.md`).
 
 #### Which recorded owner decision it needs changed or excepted
 

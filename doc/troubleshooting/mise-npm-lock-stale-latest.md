@@ -3,11 +3,11 @@
 a deprecated bad build) after the npm dist-tag rolls back
 
 > Toolchain status:
->  `doc/decision/mpm-toolchain-adoption.md` (2026-10-26) moved tool provisioning off
+>  `doc/decision/chromapm-adoption.md` (2026-10-26) moved tool provisioning off
 >  Mise `[tools]` and `mise.lock`,
 >  so this record is historical for the Mise-era toolchain it investigated.
 >  Live provisioning runs `mise run toolchain:install` against `toolchain.lock.json`
->  (`doc/troubleshooting/mpm-toolchain-migration.md`).
+>  (`doc/troubleshooting/previous-tool-manager-toolchain-migration.md`).
 
 mise 2026.6.9,
  npm backend,
@@ -207,7 +207,7 @@ Current pin source:
  `package/file-enforcer/core/src/toolchain/`,
  which regenerates `toolchain.lock.json`;
  rerun `mise run toolchain:install` to converge
- (`doc/troubleshooting/mpm-toolchain-migration.md`).
+ (`doc/troubleshooting/previous-tool-manager-toolchain-migration.md`).
 
 `package/file-enforcer/core/src/toolchain` is not in the working tree;
 the newest commit touching

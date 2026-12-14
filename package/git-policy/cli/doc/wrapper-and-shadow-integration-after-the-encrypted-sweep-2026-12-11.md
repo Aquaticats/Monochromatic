@@ -851,7 +851,7 @@ Codex confirmed both parents and compared the local ref with `git ls-remote`.
 - Cargo through `0.1.5-alpha.43` gave the same `metadata --offline --format-version 1` result as direct Cargo.
   A real `cargo check --offline` succeeded and left the fixture lock unchanged.
 - A clean install of `mpm` found a difference between the installed package and the exposed commands.
-  The [uv directory check](../../../../doc/troubleshooting/mpm-shadow-cannot-find-the-tools-uv-installed.md)
+  The [uv directory check](../../../../doc/troubleshooting/chromapm-cannot-find-the-tools-uv-installed.md)
   records the failing release,
   the working override and the corrected install.
 

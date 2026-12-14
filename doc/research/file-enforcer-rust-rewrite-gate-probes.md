@@ -289,7 +289,7 @@ uv tools `pycowsay==0.0.0.1` (latest 0.0.0.2),
 `cowsay==6.1` (latest 6.1).
 `rimraf` is not installed.
 The clone `mpm-8.2.0-20261029` at tag v8.2.0 has commit 99eb596b...;
-`doc/decision/mpm-toolchain-adoption.md` cites v8.2.0 as f095931a... (F:
+`doc/decision/chromapm-adoption.md` cites v8.2.0 as f095931a... (F:
 the two differ;
 I:
 tag moved or doc cites a pre-tag commit;

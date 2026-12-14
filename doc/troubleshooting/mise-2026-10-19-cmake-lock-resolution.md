@@ -1,11 +1,11 @@
 # mise 2026.10.19 fails lock resolution here: a stale vfox cmake backend and lock platforms that ignore a tool's `os`
 
 > Toolchain status:
->  `doc/decision/mpm-toolchain-adoption.md` (2026-10-26) moved tool provisioning off
+>  `doc/decision/chromapm-adoption.md` (2026-10-26) moved tool provisioning off
 >  Mise `[tools]` and `mise.lock`,
 >  so this record is historical for the Mise-era toolchain it investigated.
 >  Live provisioning runs `mise run toolchain:install` against `toolchain.lock.json`
->  (`doc/troubleshooting/mpm-toolchain-migration.md`).
+>  (`doc/troubleshooting/previous-tool-manager-toolchain-migration.md`).
 
 Note 2026-11-09T16:56:27-05:00:
 `doc/handover/mise-lock-2026-10-20-followup.md` left the tree on 2026-10-28 in `9903b2e748`.
@@ -639,7 +639,7 @@ Do not file from this document.
   the lockfile.
 - The repository no longer runs `mise lock` at all:
   commit `a5cdc3158d` removed `[tools]` and the lockfile settings for
-  `doc/decision/mpm-toolchain-adoption.md`,
+  `doc/decision/chromapm-adoption.md`,
   and commit `4cb480344f` deleted `mise.lock`;
   mise now only runs tasks.
   The stopgap decision is superseded and

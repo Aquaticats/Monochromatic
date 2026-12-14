@@ -706,7 +706,7 @@ The estimate excludes tax and awaits the bill.
 The 942.406 second interval at CAD 0.68164 per hour adds about CAD 0.1784.
 The running estimate is CAD 12.8595 before tax.
 
-[worker-mpm-burst]: ../troubleshooting/mpm-shadow-successful-installs-stop-the-cleanup-watcher.md
+[worker-mpm-burst]: ../troubleshooting/chromapm-successful-installs-stop-the-cleanup-watcher.md
 
 ## Checking shadow identities and Git's backup report at 2026-12-13T08:45:07+00:00
 

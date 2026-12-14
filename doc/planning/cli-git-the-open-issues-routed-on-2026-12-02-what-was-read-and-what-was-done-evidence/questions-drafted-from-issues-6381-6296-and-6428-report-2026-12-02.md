@@ -69,7 +69,7 @@ Six subjects.
 - 6381,
   decision 2:
   **a record already answers it**.
-  `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:33-41`
+  `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:33-41`
   ("Where available,
   with a named exception list") selects "built where a group can be had",
   and the exception list names environments,
@@ -77,7 +77,7 @@ Six subjects.
 - 6381,
   decision 3:
   **a record already answers it**.
-  `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:42-43`
+  `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md:42-43`
   ("Launcher refuses with words") selects the launcher's refusal over the pass taking the link away.
 - 6381,
   decision 4:

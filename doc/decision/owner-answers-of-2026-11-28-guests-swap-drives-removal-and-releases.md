@@ -1910,7 +1910,7 @@ and both were put to the owner before anything was installed.
   `global_scope`),
   and nothing on this installation puts that folder on `PATH`.
   The old installation did it with a global Mise configuration of four settings,
-  as `doc/planning/mpm-global-toolchain-migration.md` describes;
+  as `doc/planning/chromapm-account-history.md` describes;
   this account has no such file.
 - The question did not say that the wrapper's row in the plan makes the link `~/.local/bin/git`.
   That folder stands ahead of `/usr/bin` on this account's `PATH`,

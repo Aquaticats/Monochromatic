@@ -158,8 +158,7 @@
         "age-plugin-tagpq"
       ]
     },
-    // Floating nightly channel, resolved to the dated toolchain string; the pin
-    // rides in the MPM rustup package id because that adapter keeps only the id.
+    // Resolve the floating nightly channel to a dated rustup toolchain in chromapm.lock.json.
     // The bins are the programs the installed toolchain holds; `rustup` itself is the
     // manager, which the bootstrap installs before the first `chromapm` run, so the
     // row does not declare it (issue 6626).
@@ -475,8 +474,7 @@
         "slint-viewer"
       ]
     },
-    // conda-forge artifact fetched directly: no MPM conda restore here, because
-    // the per-tool OS filter is unexpressible and conda itself is not provisioned.
+    // Fetch the conda-forge archive directly on Linux. The plan does not install conda.
     "conda:bubblewrap": {
       "request": "conda:bubblewrap@latest",
       "route": "archive",

@@ -34,7 +34,7 @@ still read for version pins,
 but mise itself is never executed in CI.
 Moved on 2026-10-26:
  the pinned-tool source of truth is now `toolchain.lock.json`
- (`doc/decision/mpm-toolchain-adoption.md`) and `mise.lock` is retired.
+ (`doc/decision/chromapm-adoption.md`) and `mise.lock` is retired.
 
 ## Scope
 
@@ -52,7 +52,7 @@ Moved on 2026-10-26:
   the Android SDK components and the conformance tool.
   Moved on 2026-10-26:
   the record CI reads is `toolchain.lock.json`
-  (`doc/decision/mpm-toolchain-adoption.md`).
+  (`doc/decision/chromapm-adoption.md`).
 
 ## Replacement
 

@@ -211,7 +211,7 @@ The job must fail before any preparation step repairs that output.
 > npm and PyPI tools:
 > `mpm outdated --output-format json`.
 
-`doc/decision/mpm-toolchain-adoption.md` requires:
+`doc/decision/chromapm-adoption.md` requires:
 
 > `toolchain:update` follows the registry's `latest` dist-tag,
 > so a publisher rollback can move a tool down in the update diff

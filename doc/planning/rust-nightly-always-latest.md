@@ -495,7 +495,7 @@ make the plan row float without a lock row for Rust.
 - Pros:
   always newest by construction.
 - Cons:
-  breaks the lock's role as the one record of what was built (`doc/decision/mpm-toolchain-adoption.md`
+  breaks the lock's role as the one record of what was built (`doc/decision/chromapm-adoption.md`
   makes `mpm-shadow update` the only writer);
   two machines on different days build with different compilers;
   an owner decision,

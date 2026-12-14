@@ -13,11 +13,11 @@ This record keeps the names of its time.
 
 Status:
  implementation plan for the machine-global slice of
- [`doc/decision/mpm-toolchain-adoption.md`](../decision/mpm-toolchain-adoption.md),
+ [`doc/decision/chromapm-adoption.md`](../decision/chromapm-adoption.md),
  requested by the maintainer 2026-10-28
  (`Migrate my global toolchain management off mise to mpm.run too`).
  Read that decision and
- [`doc/planning/mpm-toolchain-migration.md`](mpm-toolchain-migration.md)
+ [`doc/planning/previous-tool-manager-toolchain-migration.md`](previous-tool-manager-toolchain-migration.md)
  first;
  this file carries only what the global scope adds or changes.
 

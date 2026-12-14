@@ -5,11 +5,11 @@
 > Use `~/temp/agent` for current work.
 
 > Toolchain status:
->  `doc/decision/mpm-toolchain-adoption.md` (2026-10-26) moved tool provisioning off
+>  `doc/decision/chromapm-adoption.md` (2026-10-26) moved tool provisioning off
 >  Mise `[tools]` and `mise.lock`,
 >  so this record is historical for the Mise-era toolchain it investigated.
 >  Live provisioning runs `mise run toolchain:install` against `toolchain.lock.json`
->  (`doc/troubleshooting/mpm-toolchain-migration.md`).
+>  (`doc/troubleshooting/previous-tool-manager-toolchain-migration.md`).
 
 > `mise.no-env.toml` note:
 >  the file was deleted on 2026-10-31 in `7bbe5719d5`

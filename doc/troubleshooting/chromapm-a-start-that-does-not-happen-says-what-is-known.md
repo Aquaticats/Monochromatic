@@ -372,7 +372,7 @@ a mode-644 file and a link to no file names all three with their own repairs.
 Nothing else changed:
 `start_retry` counted `WouldBlock` alone when this was written,
 so whether a refused start is repeated was unchanged then
-(`doc/troubleshooting/mpm-shadow-a-start-refused-because-the-program-is-being-written.md`,
+(`doc/troubleshooting/chromapm-a-start-refused-because-the-program-is-being-written.md`,
 "What the evidence says about repeating a refused start").
 Since the owner's choice of 2026-11-30 a start the kernel refuses as busy is tried again,
 inside a budget of its own,
