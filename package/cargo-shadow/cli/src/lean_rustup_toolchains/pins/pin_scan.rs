@@ -132,9 +132,7 @@ impl PinScan {
         if self.blocked.len() > ROW_LIMIT {
             let more: usize = self.blocked.len() - ROW_LIMIT;
             let entries: &str = if more == 1 { "entry" } else { "entries" };
-            lines.push(format!(
-                "  {more} more folder {entries} omitted"
-            ));
+            lines.push(format!("  {more} more folder {entries} omitted"));
         }
         return (self.result, lines);
     }
@@ -155,7 +153,9 @@ fn cause(why: WhyNotConfirmed) -> &'static str {
         WhyNotConfirmed::ARegisterNamesIt => "declared mount",
         WhyNotConfirmed::APassSawItMounted => "remembered mount",
         WhyNotConfirmed::AFileSystemLeftSinceThePassStarted => "mount lost during this pass at",
-        WhyNotConfirmed::AnAutomountPointNothingIsMountedOver => "automount without a mounted filesystem at",
+        WhyNotConfirmed::AnAutomountPointNothingIsMountedOver => {
+            "automount without a mounted filesystem at"
+        }
         WhyNotConfirmed::TheFolderHoldsNothing => "empty folder",
         WhyNotConfirmed::ALinkLeadsNowhere => "unresolved link at",
         WhyNotConfirmed::TheFolderIsNotThere => "unconfirmed folder",
