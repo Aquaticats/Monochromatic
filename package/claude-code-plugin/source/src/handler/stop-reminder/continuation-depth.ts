@@ -105,9 +105,12 @@ function isFeedback(record: TranscriptRecord,): boolean {
   /**
    Hook feedback is a string. A tool result may quote that string but has its own envelope.
    */
-  const content = record.message?.content;
-  return (record.type === 'user') && (record.isSidechain !== true) && (record.toolUseResult === undefined)
-    && (typeof content === 'string') && content.startsWith(FEEDBACK_PREFIX,);
+  const content = record.message
+    ?.content;
+  return (record.type === 'user') && (record.isSidechain !== true)
+    && (record.toolUseResult === undefined)
+    && ((typeof content) === 'string')
+    && content.startsWith(FEEDBACK_PREFIX,);
 }
 
 /**
@@ -135,7 +138,8 @@ function isForcedContinuationRecord(record: TranscriptRecord,): boolean {
     .message
     ?.content;
 
-  return isFeedback(record,) && (typeof content === 'string') && content.includes(CONTINUATION_MARKER,);
+  return isFeedback(record,) && ((typeof content) === 'string')
+    && content.includes(CONTINUATION_MARKER,);
 }
 
 /**
@@ -213,7 +217,8 @@ function parseRecord(line: string,): TranscriptRecord | typeof UNPARSABLE {
      Syntactically valid JSON may still be a scalar or null, which cannot be a transcript record.
      */
     const record = parseTranscriptRecord(line,);
-    return ((typeof record) === 'object') && (record !== null) && (!Array.isArray(record,)) ? record : UNPARSABLE;
+    return ((typeof record) === 'object') && (record !== null)
+      && (!Array.isArray(record,)) ? record : UNPARSABLE;
   }
   catch (error: unknown) {
     // A truncated final line is normal while a session is live, so this is not a
