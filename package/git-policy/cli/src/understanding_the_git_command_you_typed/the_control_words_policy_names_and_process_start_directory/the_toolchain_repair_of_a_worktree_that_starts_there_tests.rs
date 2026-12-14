@@ -1671,3 +1671,38 @@ fn both_layouts_recognize_same_worktree_records_during_an_upgrade() {
     }
     remove(&root);
 }
+
+/// A different generation cannot read the selected plan and must never receive this repair.
+#[test]
+fn a_missing_matching_program_never_starts_the_other_layouts_installer() {
+    for (case, lock_name, other) in [
+        ("only-previous-reader", CHROMAPM_LOCK_FILE, EARLIER_PROGRAM),
+        ("only-current-reader", EARLIER_LOCK_FILE, CHROMAPM_PROGRAM),
+    ] {
+        let (root, destination, bin, environment) = scene(case);
+        lock(&destination, lock_name, &["foreign"]);
+        record(
+            &destination,
+            "foreign",
+            &root.join("sibling").join(lock_name),
+        );
+        fake_install(
+            &root,
+            &bin,
+            &destination,
+            other,
+            lock_name,
+            "unrelated",
+            "foreign",
+            0,
+        );
+        let finding = repair_toolchain(&destination, &environment, &the_program())
+            .expect("missing installer");
+        assert!(
+            !root.join("record").exists(),
+            "started {other} for {lock_name}"
+        );
+        assert!(!matches!(finding.outcome, Outcome::Repaired { .. }));
+        remove(&root);
+    }
+}

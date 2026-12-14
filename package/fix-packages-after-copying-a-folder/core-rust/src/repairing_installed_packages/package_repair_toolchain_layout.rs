@@ -156,34 +156,6 @@ pub(super) fn expected_program_of(destination: &Path) -> &'static str {
 }
 
 /// What:
-///  The programs to try,
-///  in the order to try them:
-///  the one the worktree's own layout needs,
-///  then the other.
-/// Why:
-///  The first one is the program that reads the lock the worktree holds,
-///  and picking the other first would hand a new lock to a program that cannot read it;
-///  the second is still tried,
-///  because a worktree renamed before its program was installed is repaired by whichever program is there.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const programsOf = (destination: string) => holdsTheNewestLock(destination) ? ['chromapm', 'mpm-shadow'] : ['mpm-shadow', 'chromapm'];
-/// ```
-pub(super) fn programs_of(destination: &Path) -> Vec<&'static str> {
-    if holds_the_newest_lock(destination) {
-        // What: `vec![a, b]` builds a two-entry growable list holding the borrowed names.
-        // Why: the caller walks the programs it may start, and the count is the layout's answer.
-        // In TS: `return ['chromapm', 'mpm-shadow']`
-        return vec![CHROMAPM_PROGRAM, EARLIER_PROGRAM];
-    }
-    // What: the tail expression answers the older layout's program first, then this release's.
-    // Why: the worktree's lock is read by the first program, and the second is only a fallback.
-    // In TS: `return ['mpm-shadow', 'chromapm'];`
-    return vec![EARLIER_PROGRAM, CHROMAPM_PROGRAM];
-}
-
-/// What:
 ///  Where a worktree keeps its own link to `program`,
 ///  as a path relative to the worktree.
 /// Why:

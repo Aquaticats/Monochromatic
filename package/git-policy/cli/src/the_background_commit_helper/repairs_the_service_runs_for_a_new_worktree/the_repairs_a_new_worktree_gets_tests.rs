@@ -717,6 +717,12 @@ pub(crate) fn with_a_recording_stale_launcher(scene: &Scene) {
     .expect("record");
     let record: PathBuf = launchers.join("mpm.launch");
     let own: PathBuf = scene.destination.join("toolchain.lock.json");
+    // This fixture runs the previous installer, whose lock must own the launcher it repairs.
+    std::fs::write(
+        &own,
+        br#"{"schemaVersion":1,"tools":{"mpm":{"bins":["mpm"]}}}"#,
+    )
+    .expect("write the previous layout's lock");
     executable(
         scene.bin.join("mpm-shadow").as_path(),
         format!(

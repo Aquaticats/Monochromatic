@@ -34,7 +34,6 @@ use super::names_and_bounds::ROOT_VARIABLE;
 use super::layout::{
     expected_program_of,
     own_link_of,
-    programs_of,
 };
 /// Import the refusal a place of the blocking pool gives.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;
@@ -339,54 +338,25 @@ fn prepare_install_on_a_caller_thread(
     });
 }
 
-/// What:
-///  The program that installs `destination`'s toolchain,
-///  with its own name,
-///  or nothing when neither program is on the search path or linked in the worktree.
-/// Why:
-///   The worktree's own layout decides which program is tried first,
-///  because only that program reads the lock the worktree holds;
-///  the other is the fallback for a worktree renamed before its program was installed.
-///  Each program is looked for on the search path before the worktree's own link,
-///  as the repair has always resolved one program.
+/// Find the executable that reads this exact plan and lock pair.
+/// Look on PATH and then at the worktree's link, with no cross-generation fallback.
+/// If it is missing, return the usual diagnostic for a missing installer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theInstallProgram(destination, environment): [string, string] | undefined {
-///   for (const program of programsOf(destination)) {
-///     const found = findProgram(program, environment.path(), environment.startDirectory);
-///     if (found !== undefined) return [found, program];
-///     const ownLink = join(destination, ownLinkOf(program));
-///     if (isFile(ownLink)) return [ownLink, program];
-///   }
-///   return undefined;
-/// }
+/// const program = expectedProgramOf(destination);
+/// return findProgram(program) ?? localLinkIfPresent(destination, program);
 /// ```
 fn the_install_program(
     destination: &Path,
     environment: &RepairEnvironment,
 ) -> Option<(PathBuf, &'static str)> {
-    for program in programs_of(destination) {
-        if let Some(found) = find_program(program, environment.path(), &environment.start_directory)
-        {
-            // What: `Some((found, program))` is the present variant of `Option` wrapping a pair: the program's path
-            //  and its own name.
-            // Why:  the report names the program that ran, and the path alone would name whichever file it is.
-            // In TS: `return [found, program]`
-            return Some((found, program));
-        }
-        let own_link: PathBuf = destination.join(own_link_of(program));
-        if own_link.is_file() {
-            // What: the worktree's own link answers for this program, so it is the program that runs.
-            // Why:  an add that recorded no search path leaves the worktree's own link as the only one.
-            // In TS: `return [own_link, program]`
-            return Some((own_link, program));
-        }
+    let program = expected_program_of(destination);
+    if let Some(found) = find_program(program, environment.path(), &environment.start_directory) {
+        return Some((found, program));
     }
-    // What: the tail expression answers "no program" when both layouts' programs were looked for and neither was found.
-    // Why:  a missing program is a verdict the caller words, never a failure to start.
-    // In TS: `return undefined;`
-    return None;
+    let own_link = destination.join(own_link_of(program));
+    return own_link.is_file().then_some((own_link, program));
 }
 
 /// What:
