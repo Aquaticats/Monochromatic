@@ -1,5 +1,5 @@
 /**
- Tests for reading the build arguments of a locked tool from `toolchain.lock.json`.
+ Tests for reading the build arguments of a locked tool from `chromapm.lock.json`.
  Lock files are written into disposable directories, so no test reads the repository's own lock.
 
  @module

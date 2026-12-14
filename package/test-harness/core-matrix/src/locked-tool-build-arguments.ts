@@ -1,5 +1,5 @@
 /**
- Build arguments that hand a tool of `toolchain.lock.json` to a container build, for tools a Containerfile installs itself.
+ Build arguments that hand a tool of `chromapm.lock.json` to a container build, for tools a Containerfile installs itself.
 
  Rationale: the Containerfiles of `package/terminal/app` and `package/music-player/desktop-app` once carried a hand-kept
  Zig version and checksums, and the Containerfiles of `package/ide/app` a hand-kept `cargo-about` version, so the images
@@ -16,7 +16,7 @@ import {
 /**
  Name of the lock file that records the tools.
  */
-export const LOCK_FILE_NAME = 'toolchain.lock.json';
+export const LOCK_FILE_NAME = 'chromapm.lock.json';
 
 /**
  Tools whose lock row a Containerfile can consume.
@@ -84,7 +84,7 @@ export class LockedToolBuildArgumentsError extends Error {
 /**
  Parses the lock's text.
 
- @param lockText - contents of `toolchain.lock.json`
+ @param lockText - contents of `chromapm.lock.json`
 
  @returns the parsed document, whose shape is not yet checked
 
@@ -159,7 +159,7 @@ function nonEmptyStringOf({
 /**
  Finds the row of one tool in the lock's text.
 
- @param lockText - contents of `toolchain.lock.json`
+ @param lockText - contents of `chromapm.lock.json`
 
  @param tool - tool whose row is read
 
@@ -188,7 +188,7 @@ function rowOfTool({
 
  The `cargo-about` row has no archive (its route installs from crates.io), so it yields only `CARGO_ABOUT_VERSION`.
 
- @param lockText - contents of `toolchain.lock.json`
+ @param lockText - contents of `chromapm.lock.json`
 
  @returns lines of the form `NAME=value`, ready for `podman build --build-arg`
 
@@ -247,7 +247,7 @@ function zigLockPlatformOf(hostArchitecture: string,): string {
  Reads the Zig build arguments out of the lock's text: `ZIG_ARCHIVE_URL` and `ZIG_ARCHIVE_SHA256`, the archive of the
  host's platform, which the Containerfile downloads and checks.
 
- @param lockText - contents of `toolchain.lock.json`
+ @param lockText - contents of `chromapm.lock.json`
 
  @param hostArchitecture - Node `process.arch` of the host the build runs on
 
@@ -313,7 +313,7 @@ export function zigBuildArgumentsFromText({
 /**
  Reads the build arguments of one tool out of the lock's text.
 
- @param lockText - contents of `toolchain.lock.json`
+ @param lockText - contents of `chromapm.lock.json`
 
  @param tool - tool whose row is read
 
@@ -354,7 +354,7 @@ export function lockedToolBuildArgumentsFromText({
 /**
  Reads the lock in one directory.
 
- @param directory - directory that may hold `toolchain.lock.json`
+ @param directory - directory that may hold `chromapm.lock.json`
 
  @returns the lock's text, or the empty string when the directory has no lock
  */

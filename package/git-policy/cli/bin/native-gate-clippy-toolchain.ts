@@ -68,7 +68,7 @@ const clippyComponentPrograms = [
  */
 export type ClippyToolchain = {
   /**
-   The dated toolchain name `toolchain.lock.json` records, such as `nightly-2026-11-16`.
+   The dated toolchain name `chromapm.lock.json` records, such as `nightly-2026-11-16`.
    */
   readonly toolchain: string;
   /**
@@ -263,11 +263,11 @@ export async function rustupToolchainSysroot({
     environment,
   },);
   if (answer.kind === 'couldNotAsk')
-    throw new NativeVerificationError(`The gate's Clippy step asks the repository's locked Rust toolchain for its sysroot with \`rustup which --toolchain ${toolchain} rustc\`, which could not run: ${answer.reason}. Install rustup and the lock's tools with \`mise run toolchain:install\`, then run the gate again.`,);
+    throw new NativeVerificationError(`The gate's Clippy step asks the repository's locked Rust toolchain for its sysroot with \`rustup which --toolchain ${toolchain} rustc\`, which could not run: ${answer.reason}. Install rustup and the lock's tools with \`mise run chromapm:install\`, then run the gate again.`,);
   if (answer.status !== 0)
-    throw new NativeVerificationError(`The gate's Clippy step needs the repository's locked Rust toolchain ${toolchain}, and rustup could not name a \`rustc\` for it (\`rustup which --toolchain ${toolchain} rustc\` exited ${String(answer.status)}): ${answer.stderr}. Install the toolchain with \`mise run toolchain:install\`, which installs every tool and component toolchain.lock.json records, then run the gate again.`,);
+    throw new NativeVerificationError(`The gate's Clippy step needs the repository's locked Rust toolchain ${toolchain}, and rustup could not name a \`rustc\` for it (\`rustup which --toolchain ${toolchain} rustc\` exited ${String(answer.status)}): ${answer.stderr}. Install the toolchain with \`mise run chromapm:install\`, which installs every tool and component chromapm.lock.json records, then run the gate again.`,);
   if (answer.rustc === '')
-    throw new NativeVerificationError(`The gate's Clippy step needs the sysroot of the repository's locked Rust toolchain ${toolchain}, and \`rustup which --toolchain ${toolchain} rustc\` printed no path. Install the toolchain with \`mise run toolchain:install\`, then run the gate again.`,);
+    throw new NativeVerificationError(`The gate's Clippy step needs the sysroot of the repository's locked Rust toolchain ${toolchain}, and \`rustup which --toolchain ${toolchain} rustc\` printed no path. Install the toolchain with \`mise run chromapm:install\`, then run the gate again.`,);
   // The sysroot is the directory above `bin`, which holds the `rustc` rustup printed.
   return dirname(dirname(answer.rustc,),);
 }
@@ -275,7 +275,7 @@ export async function rustupToolchainSysroot({
 /**
  The toolchain the repository's nearest lock records.
 
- @param startDirectory - directory the search for `toolchain.lock.json` starts in, usually the package being gated
+ @param startDirectory - directory the search for `chromapm.lock.json` starts in, usually the package being gated
 
  @returns the dated toolchain name
 
@@ -288,14 +288,14 @@ async function lockedToolchain({ startDirectory }: { readonly startDirectory: st
   catch (error) {
     if (!(error instanceof LockedRustToolchainError))
       throw error;
-    throw new NativeVerificationError(`The gate's Clippy step takes the Rust toolchain from the repository's toolchain.lock.json rather than from the environment it was started in, and no lock was usable: ${error.message}. Run the gate from inside the repository that holds the lock.`,);
+    throw new NativeVerificationError(`The gate's Clippy step takes the Rust toolchain from the repository's chromapm.lock.json rather than from the environment it was started in, and no lock was usable: ${error.message}. Run the gate from inside the repository that holds the lock.`,);
   }
 }
 
 /**
  The repository's locked Rust toolchain, its sysroot, and the refusal when that sysroot holds no Clippy.
 
- @param startDirectory - directory the search for `toolchain.lock.json` starts in, usually the package being gated
+ @param startDirectory - directory the search for `chromapm.lock.json` starts in, usually the package being gated
 
  @param environment - environment `rustup` runs in, which decides where rustup keeps its toolchains
 
@@ -344,8 +344,8 @@ export async function gateClippyToolchain({
      What a person does about it, which names the Clippy component only when that component is what is missing.
      */
     const remedy = clippyMissing
-      ? `Install the Clippy component with \`rustup component add clippy --toolchain ${toolchain}\`, or every tool and component toolchain.lock.json records with \`mise run toolchain:install\`, then run the gate again.`
-      : `Install the toolchain with \`mise run toolchain:install\`, which installs every tool and component toolchain.lock.json records, then run the gate again.`;
+      ? `Install the Clippy component with \`rustup component add clippy --toolchain ${toolchain}\`, or every tool and component chromapm.lock.json records with \`mise run chromapm:install\`, then run the gate again.`
+      : `Install the toolchain with \`mise run chromapm:install\`, which installs every tool and component chromapm.lock.json records, then run the gate again.`;
     throw new NativeVerificationError(
       `The gate's Clippy step mounts the repository's locked Rust toolchain ${toolchain} at ${sysroot}, but that sysroot's bin directory holds no runnable ${missing.join(', ')}${clippyMissing ? ': the toolchain\'s Clippy component is not installed' : ''}. ${remedy}`,
     );

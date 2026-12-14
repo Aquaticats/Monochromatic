@@ -9,7 +9,7 @@
 # Pins:  none. Asked where a test image should take the tools it needs from, the owner answered on 2026-11-04 with
 #        "Pacman for everything it has" (`doc/planning/git-policy-cli-cachyos-test-containers.md`), the exception
 #        `package/git-policy/cli/native-test-base.Containerfile` records for the Git wrapper's gate; this image takes its
-#        compiler from the same place rather than from `toolchain.lock.json`'s archive. So the Rust compiler is pacman's
+#        compiler from the same place rather than from `chromapm.lock.json`'s archive. So the Rust compiler is pacman's
 #        current `rust`, its standard-library source is pacman's `rust-src`, and the runner is the pinned musl
 #        `cargo-nextest` the gate's own snapshot helper copies, because the semantic rule reads
 #        `<sysroot>/lib/rustlib/src/rust/library/core/src/lib.rs` (`src/rust_toolchain.rs`).

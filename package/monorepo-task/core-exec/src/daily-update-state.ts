@@ -6,7 +6,7 @@
  The reads come from the programs that own each answer, and are never typed as numbers or guessed: the timer's state and
  its scheduling come from the account's service manager (`systemctl --user show`), the service's last run comes from the
  same manager, the unit's random delay is converted by systemd itself (`systemd-analyze timespan`), and the lock's last
- move comes from the repository's history, because the lock file holds no timestamp of its own (`toolchain.lock.json`
+ move comes from the repository's history, because the lock file holds no timestamp of its own (`chromapm.lock.json`
  names only `schemaVersion` and `generatedFrom`).
 
  The history read has one limit, stated where it is taken: a daily run that moves nothing commits nothing, so a lock older
@@ -34,7 +34,7 @@ export const SERVICE_UNIT = 'toolchain-daily-update.service';
 /**
  Name of the toolchain lock, relative to the checkout the timer updates.
  */
-export const TOOLCHAIN_LOCK_FILE = 'toolchain.lock.json';
+export const TOOLCHAIN_LOCK_FILE = 'chromapm.lock.json';
 
 /**
  Subject the daily update commits the repository toolchain lock under (`daily-update-plan.ts`); the only record of when
@@ -45,7 +45,7 @@ export const TOOLCHAIN_UPDATE_SUBJECT = 'chore(toolchain): daily update of the r
 /**
  The repository task that writes the units and enables the timer, run from the main checkout.
  */
-export const INSTALL_COMMAND = 'mise run toolchain:timer:install';
+export const INSTALL_COMMAND = 'mise run chromapm:timer:install';
 
 /**
  Longest any one read may take. A session start waits for this, and nothing may wait forever.

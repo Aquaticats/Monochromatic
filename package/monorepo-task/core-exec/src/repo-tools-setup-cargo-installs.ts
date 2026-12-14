@@ -1,10 +1,10 @@
 /**
- The cargo-install route of `.github/actions/repo-tools-setup`: a locked tool whose own row in `toolchain.lock.json`
+ The cargo-install route of `.github/actions/repo-tools-setup`: a locked tool whose own row in `chromapm.lock.json`
  names no archive is installed through the release archive of the locked `cargo-binstall`, at the version the lock
  records.
 
  `cargo nextest` is such a tool: its row's route is `cargo-binstall`, so the lock holds its version and no archive
- (`toolchain.lock.json`, `.tools."cargo:cargo-nextest"`). The installer's own row does name an archive, with a URL and a
+ (`chromapm.lock.json`, `.tools."cargo:cargo-nextest"`). The installer's own row does name an archive, with a URL and a
  SHA-256, and that archive is what this module downloads and checks; it then runs the installer with the locked version,
  so no version is typed anywhere but the lock. `.github/workflows/music-player-release.yml` is the other place in this
  repository that installs a crate this way, and it reads the same two rows.
@@ -75,11 +75,11 @@ const BINSTALL_FLAGS = [
 //region Reading the lock
 
 /**
- Reads one field of a tool's row in `toolchain.lock.json`.
+ Reads one field of a tool's row in `chromapm.lock.json`.
 
  @param row - Lock row id, as the lock spells it
 
- @param lock - Parsed `toolchain.lock.json`
+ @param lock - Parsed `chromapm.lock.json`
 
  @param keys - Field names to follow inside the row
 
@@ -114,7 +114,7 @@ function rowText(
 /**
  Reads the version the lock records for a crate this route installs, and ends the step when it records none.
 
- @param lock - Parsed `toolchain.lock.json`
+ @param lock - Parsed `chromapm.lock.json`
 
  @param crate - Crate name, whose row is `cargo:<crate>`
 
@@ -146,7 +146,7 @@ function lockedVersion(
   },);
   if (version === '') {
     sayOnStandardError(
-      `::error::repo-tools-setup: toolchain.lock.json has no cargo:${crate} version; run 'mpm-shadow update'`,
+      `::error::repo-tools-setup: chromapm.lock.json has no cargo:${crate} version; run 'chromapm update'`,
     );
     throw new StepExitError(1,);
   }
@@ -157,7 +157,7 @@ function lockedVersion(
  Reads the program an installed crate leaves in the cabinet, the first of the row's `bins`, and ends the step when the
  lock records none.
 
- @param lock - Parsed `toolchain.lock.json`
+ @param lock - Parsed `chromapm.lock.json`
 
  @param crate - Crate name, whose row is `cargo:<crate>`
 
@@ -196,7 +196,7 @@ function lockedProgram(
   const program = Array.isArray(bins,) && ((typeof bins[0]) === 'string') ? bins[0] : '';
   if (program === '') {
     sayOnStandardError(
-      `::error::repo-tools-setup: toolchain.lock.json has no cargo:${crate} bins; run 'mpm-shadow update'`,
+      `::error::repo-tools-setup: chromapm.lock.json has no cargo:${crate} bins; run 'chromapm update'`,
     );
     throw new StepExitError(1,);
   }
@@ -302,7 +302,7 @@ async function unpackRootProgram(
 /**
  Installs one locked tool through the locked installer, and proves the installed program runs.
 
- @param lock - Parsed `toolchain.lock.json`
+ @param lock - Parsed `chromapm.lock.json`
 
  @param crate - Crate to install, the value of one of {@link CARGO_INSTALL_TOOLS}
 

@@ -131,7 +131,7 @@ and it exits 1 saying:
 - what that program answered,
 - and the fix:
   the wrapper is the `git` link in `.cache/monochromatic-git-policy-cli-bin` under the checkout,
-  which `mise run toolchain:install` makes,
+  which `mise run chromapm:install` makes,
   and that folder has to come before the system one on the session's `PATH`.
 
 What the preflight asks has not changed:
@@ -1312,10 +1312,10 @@ That copy keeps the checkout's own links,
 which name the folder they were made in:
 pnpm's links climb out of the tree by a fixed number of levels,
 Cargo's build state records the paths it was built at,
-and the toolchain launchers name the source's `toolchain.lock.json`.
+and the toolchain launchers name the source's `chromapm.lock.json`.
 So the wrapper's add repairs those links in the new worktree:
 where a commit service answers,
-it hands `pnpm install --offline --frozen-lockfile` and `mpm-shadow install --frozen-lockfile` over
+it hands `pnpm install --offline --frozen-lockfile` and `chromapm install --frozen-lockfile` over
 in a record the service runs after the add returns,
 and where none answers it runs them itself.
 pnpm's relink runs where `pnpm-lock.yaml` and `node_modules` are both there;

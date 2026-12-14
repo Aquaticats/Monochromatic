@@ -68,7 +68,7 @@ use std::path::{
 fn the_queued_state(fixture: &Fixture) {
     // The launcher arm's record and stand-in are no part of this pair, so the adds here run the two tools it is about.
     fixture.forget(
-        &["toolchain.lock.json"],
+        &["chromapm.lock.json"],
         "the toolchain lock goes, so these adds are about the two tools this pair measured",
     );
     fixture.remove_ignored(&[".cache"]);

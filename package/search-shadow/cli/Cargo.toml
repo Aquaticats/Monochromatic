@@ -54,7 +54,7 @@ clap = { workspace = true }
 # The only `unsafe` in the crate is the single call in src/priority.rs.
 libc = { workspace = true }
 
-# Reads the `real` field of a launcher record (`<launcher>.launch`, a JSON object written by mpm-shadow), so a launcher is judged by the
+# Reads the `real` field of a launcher record (`<launcher>.launch`, a JSON object written by chromapm), so a launcher is judged by the
 # program it leads to (src/shadow_identity.rs).
 serde_json = { workspace = true }
 

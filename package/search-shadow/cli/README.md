@@ -117,7 +117,7 @@ so the rule has three parts that do not depend on either:
 
 - Identity.
   Every shadow program (`cargo-shadow`,
-  `mpm-shadow`,
+  `chromapm`,
   `pnpm-shadow` and this one) carries the same text in an ELF section of its own,
   `.monochromatic_shadow_identity`:
   `MONOCHROMATIC-SHADOW-IDENTITY/1 <crate> <version>`.
@@ -125,11 +125,11 @@ so the rule has three parts that do not depend on either:
   of any version and under any name,
   without starting it.
   A candidate with a launcher record beside it (`<launcher>.launch`,
-  written by `mpm-shadow`)
+  written by `chromapm`)
   is judged by the program the record names,
   through further launchers (at most eight,
   a longer chain counts as a shadow);
-  a launcher is a copy of `mpm-shadow`,
+  a launcher is a copy of `chromapm`,
   which carries the text,
   so its own bytes never decide.
   A candidate that cannot be read,
@@ -166,14 +166,14 @@ so the rule has three parts that do not depend on either:
 The same text,
 the same check and the same marker are in the other three shadows
 (`package/cargo-shadow/cli`,
-`package/mpm-shadow/cli`,
+`package/chromapm/cli`,
 `package/pnpm-shadow/cli`),
 as byte-identical copies of `src/shadow_identity.rs` and its parts under `src/shadow_identity/`:
 the four crates share no dependency,
 and `tests/shadow_identity_copies.rs`, itself one of the copies,
 fails when they differ:
 a change to the copy in `cargo-shadow`,
-`mpm-shadow` or `pnpm-shadow` fails all four suites,
+`chromapm` or `pnpm-shadow` fails all four suites,
 and a change to `search-shadow`'s own copy alone fails only its own.
 
 ## Version and help
@@ -274,9 +274,9 @@ and the run names it on standard error,
 so pointing `link` at a directory you also use for other things (`~/.local/bin`) cannot destroy a file there.
 Run it again after installing or removing a tool.
 
-In this repository it is installed by `mpm-shadow` from the toolchain plan
-(entry `cargo:monochromatic-search-shadow` in `toolchain.plan.jsonc`):
-`mise run toolchain:install` runs `cargo binstall` for the locked version,
+In this repository it is installed by `chromapm` from the toolchain plan
+(entry `cargo:monochromatic-search-shadow` in `chromapm.plan.jsonc`):
+`mise run chromapm:install` runs `cargo binstall` for the locked version,
 and `.config/mise/conf.d/20-env.toml` puts `.cache/search-shadow-bin` first on PATH,
 ahead of `.cache/toolchain-bin`,
 which holds the locked ripgrep.

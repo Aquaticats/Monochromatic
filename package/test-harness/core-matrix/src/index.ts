@@ -112,7 +112,7 @@ export {
 export type { CachyosImageCliResult, } from './cachyos-image-cli.ts';
 
 /**
- The Rust toolchain `toolchain.lock.json` records, for container builds that install Rust themselves.
+ The Rust toolchain `chromapm.lock.json` records, for container builds that install Rust themselves.
  */
 export {
   LockedRustToolchainError,

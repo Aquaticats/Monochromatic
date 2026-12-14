@@ -39,9 +39,9 @@ const ALLOWED_PATHS = [
   '/var/home/tester/.local/share/monochromatic-dev/toolchain/node/26.13.0/bin/node',
   '/home/tester/.local/share/monochromatic-dev/toolchain/bin/pnpm',
   '/var/home/tester/.local/share/monochromatic-dev/toolchain-global/uv/0.13.6/uv',
-  '/home/tester/.local/share/monochromatic-dev/toolchain-global/launchers/mpm-shadow',
+  '/home/tester/.local/share/monochromatic-dev/toolchain-global/launchers/chromapm',
   '/var/home/tester/Monochromatic/.cache/toolchain-bin/node',
-  '/home/tester/Monochromatic/.cache/toolchain-launchers/mpm-shadow',
+  '/home/tester/Monochromatic/.cache/toolchain-launchers/chromapm',
   '/var/home/tester/Monochromatic/.claude/worktrees/agent-a1b2c3/.cache/toolchain-launchers/cargo-binstall',
   '/var/home/tester/.cargo/bin/rustup',
   '/home/tester/.cargo/bin/cargo',
@@ -309,8 +309,8 @@ await describe({
         const worktree = join(scratch.path, 'repo', '.claude', 'worktrees', 'agent-1',);
         await mkdir(join(scratch.path, 'repo', 'package', 'wg',), { recursive: true, },);
         await mkdir(join(worktree, 'package', 'wg',), { recursive: true, },);
-        await writeFile(join(scratch.path, 'repo', 'toolchain.lock.json',), '{}',);
-        await writeFile(join(worktree, 'toolchain.lock.json',), '{}',);
+        await writeFile(join(scratch.path, 'repo', 'chromapm.lock.json',), '{}',);
+        await writeFile(join(worktree, 'chromapm.lock.json',), '{}',);
         expect(await findRepositoryRoot({ start: join(scratch.path, 'repo', 'package', 'wg',), },),).toBe(
           join(scratch.path, 'repo',),
         );

@@ -1,5 +1,5 @@
 /**
- The Rust toolchain that `toolchain.lock.json` records, for container builds that install Rust themselves.
+ The Rust toolchain that `chromapm.lock.json` records, for container builds that install Rust themselves.
 
  Rationale: the Containerfiles of `package/terminal/app`, `package/nested-wayland-session/cli`,
  `package/music-player/desktop-app` and `package/forbidden-strings/core` once carried a hand-kept copy of the lock's
@@ -20,7 +20,7 @@ export const RUST_TOOLCHAIN_BUILD_ARGUMENT_NAME = 'RUST_TOOLCHAIN';
 /**
  Name of the lock file that records the toolchain.
  */
-export const TOOLCHAIN_LOCK_FILE_NAME = 'toolchain.lock.json';
+export const TOOLCHAIN_LOCK_FILE_NAME = 'chromapm.lock.json';
 
 /**
  Thrown when no lock file is found above a directory or the lock carries no Rust toolchain.
@@ -40,7 +40,7 @@ export class LockedRustToolchainError extends Error {
 /**
  Parses the lock's text.
 
- @param lockText - contents of `toolchain.lock.json`
+ @param lockText - contents of `chromapm.lock.json`
 
  @returns the parsed document, whose shape is not yet checked
 
@@ -80,7 +80,7 @@ function childOf({
 /**
  Reads the Rust toolchain name out of the lock's text.
 
- @param lockText - contents of `toolchain.lock.json`
+ @param lockText - contents of `chromapm.lock.json`
 
  @returns the dated toolchain name, for example `nightly-2026-11-07`
 
@@ -115,7 +115,7 @@ export function lockedRustToolchainFromText(lockText: string,): string {
 /**
  Reads the lock in one directory.
 
- @param directory - directory that may hold `toolchain.lock.json`
+ @param directory - directory that may hold `chromapm.lock.json`
 
  @returns the lock's text, or the empty string when the directory has no lock
  */

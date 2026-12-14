@@ -332,7 +332,7 @@ export function clockNow(): number {
 
  @example
  ```ts
- const lock = await fileAtCommit({ repository: '/r', commit: 'abc', path: 'toolchain.lock.json', },);
+ const lock = await fileAtCommit({ repository: '/r', commit: 'abc', path: 'chromapm.lock.json', },);
  ```
  */
 export async function fileAtCommit({

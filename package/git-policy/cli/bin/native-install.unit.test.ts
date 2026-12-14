@@ -102,7 +102,7 @@ const journalSinceToleranceMilliseconds = 60_000;
 /**
  The versions that are no release this wrapper ever has, each of which an install refuses before its first step.
 
- Every one of them would otherwise be handed to `mise run toolchain:update` as a release name.
+ Every one of them would otherwise be handed to `mise run chromapm:update` as a release name.
  */
 const notReleaseVersions = [
   'latest',
@@ -277,7 +277,7 @@ await describe({
         const output = [
           'resolving cargo:monochromatic-git-policy-cli',
           'moved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.10',
-          'wrote toolchain.lock.json',
+          'wrote chromapm.lock.json',
           ...Array.from(
             { length: 60, },
             function noisy(_unused, index) {
@@ -293,7 +293,7 @@ await describe({
           ],
         }),).toEqual([
           'moved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.10',
-          'wrote toolchain.lock.json',
+          'wrote chromapm.lock.json',
         ],);
         /**
          A step whose every line is a summary, which the report cuts to one screenful.
@@ -354,8 +354,8 @@ await describe({
         expect(steps.map(function words(step) {
           return stepNameOf({ step, });
         }),).toEqual([
-          'mise run toolchain:update -- cargo:monochromatic-git-policy-cli',
-          'mise run toolchain:install',
+          'mise run chromapm:update -- cargo:monochromatic-git-policy-cli',
+          'mise run chromapm:install',
           `git commit --message=chore(toolchain): monochromatic-git-policy-cli ${releaseVersion} -- ${lockFileName}`,
         ],);
         expect(steps.every(function checkout(step) {
@@ -557,7 +557,7 @@ await describe({
         });
         expect(printed.status,).toBe(1,);
         expect(printed.stderr,).toContain(`does not name ${releaseVersion}`,);
-        expect(printed.stderr,).toContain('mise run toolchain:install',);
+        expect(printed.stderr,).toContain('mise run chromapm:install',);
         expect(await commitSubjects({ repository: fixture.repository, }),).toEqual(['first',],);
       },
     }),
@@ -644,7 +644,7 @@ await describe({
           args: [releaseVersion,],
         });
         expect(printed.status,).toBe(1,);
-        expect(printed.stderr,).toContain('the step mise run toolchain:update -- cargo:monochromatic-git-policy-cli did not succeed',);
+        expect(printed.stderr,).toContain('the step mise run chromapm:update -- cargo:monochromatic-git-policy-cli did not succeed',);
         expect(printed.stderr,).toContain('mise run failed with status 1',);
         expect(printed.stderr,).toContain('the registry refused the resolution',);
         expect(printed.stdout,).not.toContain('git version',);
@@ -666,8 +666,8 @@ await describe({
         });
         expect(printed.status,).toBe(0,);
         expect(printed.stdout,).toContain('would, in',);
-        expect(printed.stdout,).toContain('mise run toolchain:update',);
-        expect(printed.stdout,).toContain('mise run toolchain:install',);
+        expect(printed.stdout,).toContain('mise run chromapm:update',);
+        expect(printed.stdout,).toContain('mise run chromapm:install',);
         expect(printed.stdout,).toContain('git commit',);
         expect(await recordedCalls({
           directory: fixture.directory,
