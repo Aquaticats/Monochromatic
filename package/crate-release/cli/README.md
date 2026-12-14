@@ -119,6 +119,11 @@ The job itself must succeed because the archive jobs depend on it.
 The binary builds still check out the source and install Rust.
 Their checksums and attestations follow the same rules for every label.
 
+The [Git alpha.101 run](https://github.com/Aquaticats/Monochromatic/actions/runs/49195699900) took five seconds in `gpc-publish-crate` and skipped twelve steps.
+The [alpha.100 run](https://github.com/Aquaticats/Monochromatic/actions/runs/49186014279) spent 48 seconds in that job.
+The times give context for two separate jobs.
+The workflow still builds and verifies both Git archives.
+
 An alpha release leaves part of that out,
 in both workflows,
 because it is never published to crates.io
