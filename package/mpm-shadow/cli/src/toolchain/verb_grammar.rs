@@ -181,7 +181,7 @@ fn list_command() -> Command {
 fn status_command() -> Command {
     return Command::new("status")
         .about("Check a downloaded archive's SHA-256 against the lock's row for a tool on a platform (the bootstrap check)")
-        .arg(Arg::new("tool").required(true).help("The tool id in the lock, for example cargo:monochromatic-chromapm"))
+        .arg(Arg::new("tool").required(true).help("The tool id in the lock, for example chromapm"))
         .arg(Arg::new("file").required(true).help("The downloaded file"))
         .arg(
             Arg::new("platform")

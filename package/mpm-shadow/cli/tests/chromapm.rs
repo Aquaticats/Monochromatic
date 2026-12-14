@@ -174,3 +174,16 @@ fn a_global_previous_pair_gets_an_upgrade_message_and_no_writes() {
     );
     assert!(!config.join("chromapm.lock.json").exists());
 }
+
+/// The example is the id of the bootstrap entry in the project lock.
+#[test]
+fn store_status_help_names_the_native_tool_id() {
+    let answer = Command::new(env!("CARGO_BIN_EXE_chromapm"))
+        .env_clear()
+        .args(["store", "status", "--help"])
+        .output()
+        .expect("print the usage");
+    assert!(answer.status.success());
+    let help = String::from_utf8_lossy(&answer.stdout);
+    assert!(help.contains("for example chromapm"), "{help}");
+}
