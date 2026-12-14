@@ -1,6 +1,6 @@
 # Shared stop hook and Markdown rules
 
-## Current state at 2026-12-14T09:12:30-05:00
+## Current state at 2026-12-14T09:15:38-05:00
 
 The owner asked “Also,
 write a handover now and update it as you go.”
@@ -72,10 +72,11 @@ The last change in `1bdd16101f` protects footnote and table syntax on new wraps 
 The package run passed 1,380 tests with three skipped.
 After the additional regression test,
 all 267 focused Markdown tests passed.
-The separate real-tree run checked 12,675 tracked inputs without writing them.
-It preserved tokens,
-paragraph placement,
-block structure and quoted blocks.
+The separate real-tree run checked 12,675 tracked inputs on standard input.
+Of these,
+1,405 changed in memory under the test configuration.
+The comparison preserved 24,795,911 tokens,
+paragraph placement and block structure in 4,441 Markdown and MDX files and 19,685 quoted blocks.
 Rust type checks,
 Clippy and rustfmt passed.
 Codex compared the CLI output in CommonMark and GFM and confirmed the updated command reproduced `AGENTS.md`.
@@ -84,11 +85,19 @@ Codex compared the CLI output in CommonMark and GFM and confirmed the updated co
 
 The root formatter uses the release in `toolchain.lock.json` (`0.5.2-alpha.31`).
 The new source has not been published as a release.
+Codex passed all 4,441 tracked Markdown and MDX paths explicitly to the package's read-only command
+with the repository configuration.
+The new rule reported 18,438 indented paragraphs across 1,338 files at error severity.
+None of the 14 documents in this change had such a finding.
+These counts measure explicitly named files.
+Normal directory traversal can omit files.
+The rest of the tree was left alone as requested.
 To exercise it without changing other files,
 use `mise run --raw --quiet //package/linter/monochromatic-lint:run -- --fix --stdin`
 with `--stdin-filename` and an absolute filename.
 
 The root lint task returned `core/processing-failure` for `rust/avoidable-closure`.
+The compiler reported `unexpected end of macro invocation` at `dylint_linting-6.6.0/src/lib.rs:322:69`.
 The [Dylint registration failure][dylint] persists with `dylint_linting` 6.6.0.
 The project decision is to keep the locked compiler and wait for the upstream fix.
 Recheck the closure rule when that fix ships.
