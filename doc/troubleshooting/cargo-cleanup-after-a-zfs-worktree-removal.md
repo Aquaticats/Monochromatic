@@ -165,6 +165,33 @@ The service resumed.
 The four dry runs and the original history are in `shadows-preserve-links-1214/mount-coverage/` under
 `~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/`.
 
+### Reading both holds in one pass
+
+The source following Cargo shadow `0.1.5-alpha.52` reports up to eight folder and cause pairs.
+The installed `alpha.52` reports the first detailed failure and a total.
+The [package guide][pin-summary] shows the additional rows.
+
+Codex ran the release and the candidate on private copies of the mount record.
+The original history alone reproduced 177 checks at the removed clone.
+An additional simulated missing mount in the private copy produced 120 more.
+The candidate printed both counts.
+The release printed only the first cause.
+Both counted 297 checks and retained all eight compilers.
+The second mount in that comparison differs from the original empty directory,
+which had accounted for 192 checks.
+
+The regression test also covers the original combination of a remembered mount and an empty folder.
+
+```bash
+cd package/cargo-shadow/cli
+cargo nextest run --release --locked --offline --test lean one_pass_names_both_folders_that_block_pin_checks
+```
+
+The test keeps the registration evidence and the compiler.
+The extra report grants no permission to forget mount history.
+
+[pin-summary]: ../../package/cargo-shadow/cli/README.md
+
 ### Upstream filing decision
 
 There is nothing to file upstream.

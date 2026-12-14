@@ -838,6 +838,149 @@ fn record_mount_points(
     std::fs::write(the_mount_record(world), text).expect("the record of a mount point");
 }
 
+/// Two absent workspaces can hide each other behind the first pin error.
+/// Each ledger for the same folder counts toward the hold while the report names that folder once.
+#[test]
+fn one_pass_names_both_folders_that_block_pin_checks() {
+    let world: World = make_mount_world();
+    let installed: PathBuf = add_installed_nightly(&world);
+    let remembered: PathBuf = world.root().join("removed clone: north");
+    let empty: PathBuf = world.root().join("old scratch: south");
+    std::fs::create_dir(&empty).expect("empty scratch directory");
+    record_mount_points(&world, &[&remembered]);
+    for workspace in [
+        remembered.join("first"),
+        remembered.join("second"),
+        empty.join("third"),
+    ] {
+        add_keyed_tree(&world, &workspace);
+    }
+
+    let output: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "toolchains"],
+    );
+    let printed: String = everything(&output);
+    assert_eq!(output.status.code(), Some(0), "{printed}");
+    assert!(printed.contains("would retire 0"), "{printed}");
+    assert!(printed.contains("retirement frozen by"), "{printed}");
+    let rows: Vec<&str> = printed
+        .lines()
+        .filter(|line| return line.contains(" blocked by "))
+        .collect();
+    assert_eq!(rows.len(), 2, "{printed}");
+    for (folder, cause) in [(&remembered, "remembered mount"), (&empty, "empty folder")] {
+        assert!(
+            rows.iter()
+                .any(|line| return line.contains(&format!("blocked by {cause} {folder:?}"))),
+            "{printed}"
+        );
+    }
+    let blocked: usize = rows
+        .iter()
+        .map(|line| {
+            return line
+                .split_whitespace()
+                .next()
+                .expect("a count")
+                .parse::<usize>()
+                .expect("pin checks");
+        })
+        .sum();
+    assert!(blocked >= 3, "{printed}");
+    assert!(
+        printed.contains(&format!("retirement frozen by {blocked} ")),
+        "{printed}"
+    );
+    assert!(installed.is_dir());
+    assert!(recorded_mount_points(&world).contains(&remembered.display().to_string()));
+    assert!(
+        std::fs::read_dir(empty)
+            .expect("empty directory")
+            .next()
+            .is_none()
+    );
+    assert!(!started(&world).contains("toolchain uninstall"));
+}
+
+/// One more registered worktree than the row limit must leave exactly one entry out.
+/// Each remembered mount blocks the whole checkout before its individual pin files are read.
+#[test]
+fn nine_blocked_folders_print_eight_rows_and_the_omitted_count() {
+    let world: World = make_world();
+    add_installed_nightly(&world);
+
+    // What: give each remembered mount its own registered checkout in this fixture.
+    // Why: an empty directory by itself is not a checkout and would never reach the pin reader.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of names) writeFile(join(git, 'worktrees', name, 'gitdir'), join(root, name, '.git'))
+    // ```
+    let mut blocked: Vec<PathBuf> = Vec::new();
+    for index in 1..=9 {
+        let name: String = format!("blocked-{index}");
+        let folder: PathBuf = world.root().join(&name);
+        let entry: PathBuf = world.repository.join(".git/worktrees").join(&name);
+        std::fs::create_dir_all(&entry).expect("a worktree registration");
+        std::fs::create_dir(&folder).expect("a bare mount point");
+        std::fs::write(entry.join("gitdir"), format!("{}/.git\n", folder.display()))
+            .expect("the path Git registers");
+        blocked.push(folder);
+    }
+    let points: Vec<&Path> = blocked.iter().map(PathBuf::as_path).collect();
+    record_mount_points(&world, &points);
+    let output: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "toolchains"],
+    );
+    let printed: String = everything(&output);
+    assert_eq!(output.status.code(), Some(0), "{printed}");
+    assert!(printed.contains("lean run: 10 checkouts"), "{printed}");
+    assert!(printed.contains("retirement frozen by 9 "), "{printed}");
+    let rows: Vec<&str> = printed
+        .lines()
+        .filter(|line| {
+            return line.contains("blocked by remembered mount") || line.contains("more folder");
+        })
+        .collect();
+    assert_eq!(rows.len(), 9, "{printed}");
+    for (line, folder) in rows.iter().zip(&blocked).take(8) {
+        assert_eq!(
+            *line,
+            format!("  1 pin check blocked by remembered mount {folder:?}"),
+            "{printed}"
+        );
+    }
+    assert_eq!(rows[8], "  1 more folder entry omitted", "{printed}");
+}
+
+/// The toolchain and tree passes use the same pin observations.
+/// Unrelated mechanisms do not need that report.
+#[test]
+fn report_a_shared_pin_hold_once_and_only_for_mechanisms_that_check_pins() {
+    let world: World = make_mount_world();
+    let lost: PathBuf = world.root().join("missing");
+    record_mount_points(&world, &[&lost]);
+    add_keyed_tree(&world, &lost.join("crate"));
+    for (only, expected) in [("trees", 1), ("toolchains,trees", 1), ("records", 0)] {
+        let output: Output = run(
+            &world,
+            &world.repository,
+            &["lean", "run", "--dry-run", "--only", only],
+        );
+        let printed: String = everything(&output);
+        assert_eq!(output.status.code(), Some(0), "{printed}");
+        let count: usize = printed
+            .lines()
+            .filter(|line| return line.contains(&format!("blocked by remembered mount {lost:?}")))
+            .count();
+        assert_eq!(count, expected, "{only} {printed}");
+    }
+}
+
 /// The line count of the record,
 /// and the folders it names.
 fn recorded_mount_points(world: &World) -> Vec<String> {

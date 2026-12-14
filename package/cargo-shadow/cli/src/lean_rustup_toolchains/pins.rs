@@ -166,6 +166,19 @@ fn pin_file_bytes(path: &Path) -> usize {
 /// import * as pinSources from './pins/pin_sources.ts'
 /// ```
 mod pin_sources;
+
+/// What:
+/// Keep the folder counts local to this pass.
+/// Why:
+/// Callers of `pinned_by` can keep using the public pin set without a reporting field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PinScan } from './pins/pin_scan.ts'
+/// ```
+mod pin_scan;
+/// Share the scanner with the pin readers and their private tests.
+pub(super) use self::pin_scan::PinScan;
 /// Imports the three walks the pin set is built with,
 /// and the reading of rustup's own settings files.
 use self::pin_sources::{
@@ -257,7 +270,7 @@ pub(super) enum PinText {
 }
 
 /// What:
-/// `fn pin_file_text(path: &Path) -> PinText` reads a pin file,
+/// `fn pin_file_text(path: &Path, scan: &mut PinScan) -> PinText` reads a pin file,
 /// and tells a file that is not there from one that is there and denies the way.
 /// Why:
 /// A pin file that cannot be read is not a pin file that pins nothing:
@@ -275,7 +288,10 @@ pub(super) enum PinText {
 /// ```ts
 /// const pinFileText = (path: string): PinText => { try { return { text: readSmallText(path, pinFileBytes(path)) }; } catch (error) { return error.code === 'ENOENT' ? { absent: true } : { notRead: String(error) }; } };
 /// ```
-pub(super) fn pin_file_text(path: &Path) -> PinText {
+pub(super) fn pin_file_text(
+    path: &Path,
+    scan: &mut PinScan,
+) -> PinText {
     return match read_small_text(path, pin_file_bytes(path)) {
         Ok(text) => PinText::Text(text),
         // What: `absence_of(path)` asks whether a file that is not there may be inside a folder that is not confirmed gone.
@@ -292,7 +308,7 @@ pub(super) fn pin_file_text(path: &Path) -> PinText {
         Err(error) if error.kind() == io::ErrorKind::NotFound => match absence_of(path) {
             not_confirmed @ Absence::MaybeNotMounted {
                 ..
-            } => PinText::NotRead(not_confirmed.why_not_confirmed().unwrap_or_default()),
+            } => PinText::NotRead(scan.explain(&not_confirmed)),
             Absence::Present | Absence::Gone => PinText::Absent,
         },
         Err(error) => PinText::NotRead(error.to_string()),
@@ -614,7 +630,27 @@ pub fn pinned_by(
     base: Option<&Path>,
     fallback_settings: &Path,
 ) -> Pins {
-    let mut pins: Pins = Pins::from_names(&HashSet::new());
+    return pins_and_blocked_folders(checkouts, settings, base, fallback_settings).0;
+}
+
+/// What:
+/// Read the pins and the folders that made a group of checks inconclusive.
+/// Why:
+/// The command can name every blocker in the same pass without rereading the filesystem.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pins = new PinScan()
+/// readAllPinSources(pins)
+/// return pins.finish()
+/// ```
+pub(crate) fn pins_and_blocked_folders(
+    checkouts: &[PathBuf],
+    settings: &Path,
+    base: Option<&Path>,
+    fallback_settings: &Path,
+) -> (Pins, Vec<String>) {
+    let mut pins: PinScan = PinScan::new();
     for checkout in checkouts {
         pins_in(checkout, &mut pins);
         // What: `pins_in_member_directories(checkout, &mut pins)` reads the pin files of every member directory of a registered
@@ -651,9 +687,9 @@ pub fn pinned_by(
     for checkout in checkouts {
         pins_in_ancestors_of(checkout, &mut pins);
     }
-    match pin_file_text(settings) {
+    match pin_file_text(settings, &mut pins) {
         PinText::Absent => {}
-        PinText::NotRead(why) => pins.not_read(settings, &why),
+        PinText::NotRead(why) => pins.result.not_read(settings, &why),
         PinText::Text(text) => pins_of_settings(&text, &mut pins, settings),
     }
     // What: `fallback_settings` is the settings file rustup reads when the user's has no default toolchain.
@@ -665,10 +701,10 @@ pub fn pinned_by(
     // ```ts
     // const read = pinFileText(fallbackSettings); if ('text' in read) pinsOfSettings(read.text, pins, fallbackSettings); else if ('notRead' in read) pins.notRead(fallbackSettings, read.notRead);
     // ```
-    match pin_file_text(fallback_settings) {
+    match pin_file_text(fallback_settings, &mut pins) {
         PinText::Absent => {}
-        PinText::NotRead(why) => pins.not_read(fallback_settings, &why),
+        PinText::NotRead(why) => pins.result.not_read(fallback_settings, &why),
         PinText::Text(text) => pins_of_settings(&text, &mut pins, fallback_settings),
     }
-    return pins;
+    return pins.finish();
 }

@@ -25,7 +25,7 @@
 //! ```
 
 /// What:
-/// `use super::super::Pins;` imports the pin set a member directory's files are added to.
+/// `use super::super::PinScan;` imports the pin set a member directory's files are added to.
 /// Why:
 /// The reading here only finds the directories,
 /// and the pin files in them are read by the caller,
@@ -33,9 +33,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Pins } from '../pins.ts'
+/// import { PinScan } from '../pins.ts'
 /// ```
-use super::super::Pins;
+use super::super::PinScan;
 /// What:
 /// `use super::pins_in;` imports the reading of the four pin files of one directory.
 /// Why:
@@ -309,7 +309,7 @@ fn member_patterns(
 }
 
 /// What:
-/// `pub(crate) fn pins_in_member_directories(root: &Path, pins: &mut Pins)` reads the pin files of every member directory of a workspace.
+/// `pub(crate) fn pins_in_member_directories(root: &Path, pins: &mut PinScan)` reads the pin files of every member directory of a workspace.
 /// Why:
 /// rustup reads a pin file in the directory a build runs in,
 /// and a build of a member runs in the member's directory.
@@ -325,18 +325,18 @@ fn member_patterns(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const pinsInMemberDirectories = (root: string, pins: Pins): void => { const answer = memberDirectories(root); if ('notRead' in answer) pins.notRead(answer.notRead.file, answer.notRead.why); else if ('directories' in answer) for (const directory of answer.directories) pinsIn(directory, pins); };
+/// export const pinsInMemberDirectories = (root: string, pins: PinScan): void => { const answer = memberDirectories(root); if ('notRead' in answer) pins.notRead(answer.notRead.file, answer.notRead.why); else if ('directories' in answer) for (const directory of answer.directories) pinsIn(directory, pins); };
 /// ```
 pub(crate) fn pins_in_member_directories(
     root: &Path,
-    pins: &mut Pins,
+    pins: &mut PinScan,
 ) {
     match member_directories(root) {
         MemberAnswer::Absent => {}
         MemberAnswer::NotRead {
             file,
             why,
-        } => pins.not_read(&file, &why),
+        } => pins.result.not_read(&file, &why),
         MemberAnswer::Directories(directories) => {
             for directory in directories {
                 pins_in(&directory, pins);
