@@ -33,6 +33,7 @@ import {
   detectionFailedAnnotation,
   detectionOutputFields,
   failureExitCode,
+  gitCatFileExistsOption,
   gitProgram,
   originRemote,
   registryFileName,
@@ -168,7 +169,7 @@ async function ensureCommit(commit: string): Promise<void> {
     program: gitProgram,
     args: [
       'cat-file',
-      '--error-unmatch',
+      gitCatFileExistsOption,
       `${commit}^{commit}`,
     ],
     cwd: root,
@@ -177,6 +178,18 @@ async function ensureCommit(commit: string): Promise<void> {
   if (present.status === 0)
     return;
   /**
+   A depth-limited fetch writes shallow boundaries shared by all worktrees.
+   Keep that optimization for shallow CI checkouts only.
+   */
+  const history = await spawnProgram({
+    program: gitProgram,
+    args: ['rev-parse', '--is-shallow-repository'],
+    cwd: root,
+    capture: true,
+  });
+  if (history.status !== 0)
+    throw new CrateReleaseError(`Could not check the local repository history: ${history.stderr.trim()}`);
+  /**
    How the fetch of that one commit ended.
    */
   const fetched = await spawnProgram({
@@ -184,7 +197,8 @@ async function ensureCommit(commit: string): Promise<void> {
     args: [
       'fetch',
       '--no-tags',
-      '--depth=1',
+      '--no-write-fetch-head',
+      ...(history.stdout.trim() === 'true' ? ['--depth=1'] : []),
       originRemote,
       commit,
     ],
