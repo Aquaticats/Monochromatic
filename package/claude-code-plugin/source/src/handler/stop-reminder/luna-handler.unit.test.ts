@@ -16,6 +16,7 @@ import { join, } from 'node:path';
 import {
   CONTINUATION_MARKER,
   FEEDBACK_PREFIX,
+  TAIL_BYTES,
 } from './continuation-depth.ts';
 import { createStopRemindersHandler, } from './index.ts';
 import { questionLead, } from './reminder-lead.ts';
@@ -622,6 +623,22 @@ await describe({
             expect(record?.outcome,).toBe('skipped',);
             expect(record?.action,).toBe('release',);
             expect(record?.detail,).toBe('a task notification is queued',);
+          },
+        },),
+        it({
+          name: 'keeps pending notifications across read boundaries and still observes a later result',
+          fn: async () => {
+            const displacement = JSON.stringify({ type: 'snapshot', text: 'a'.repeat(TAIL_BYTES,), },);
+            const counts = await Promise.all([
+              [...OPEN, ENQUEUE, displacement,],
+              [...OPEN, ENQUEUE, TOOL_RESULT, displacement,],
+              [...OPEN, ENQUEUE, REMOVE, displacement,],
+            ].map(async function askedFor(lines,) {
+              const h = await harness({ lines, reply: verdictReply('announces_own_next_step',), },);
+              await h.run({ background_tasks: [], },);
+              return h.requests.length;
+            },),);
+            expect(counts,).toStrictEqual([0, 1, 1,],);
           },
         },),
         it({
