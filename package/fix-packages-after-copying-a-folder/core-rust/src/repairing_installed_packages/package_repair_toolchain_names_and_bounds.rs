@@ -2,9 +2,11 @@
 //!  The words and size bounds the toolchain repair reads,
 //!  starts and prints with:
 //!  the launcher directory and the record beside each launcher,
-//!  the lock file's name and the key that names it in a record,
-//!  the program an install runs and the variable that names its root,
-//!  the worktree's own link to that program,
+//!  the two lock file names and the two program names,
+//!  the key that names a lock in a record,
+//!  the directory a worktree keeps its own link to the program in,
+//!  the variable that names the worktree's root,
+//!  both prefixes an install's summary line starts with,
 //!  the tag every line of this module's diagnostic log carries,
 //!  the two byte bounds a lock and a record are read at,
 //!  and the slots a control stands a concurrent writer or a kill in.
@@ -12,10 +14,16 @@
 //!  `package_repair_toolchain.rs` would otherwise pass the file-size limit,
 //!  and every other file of this module reads these names,
 //!  so they live in the one file the rest may use without any file using it back.
+//!  A checkout keeps one of two layouts,
+//!  and neither name is the worktree's own by itself:
+//!  which one a worktree holds,
+//!  and so which program installs from it,
+//!  is asked of the worktree in `package_repair_toolchain_layout.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export const LOCK_FILE = 'toolchain.lock.json';
+//! export const CHROMAPM_LOCK_FILE = 'chromapm.lock.json';
+//! export const EARLIER_LOCK_FILE = 'toolchain.lock.json';
 //! ```
 
 /// The bytes of one file of the launcher directory this repair reads,
@@ -36,7 +44,8 @@
 ///  which is what a lock or a record this release cannot read already gets.
 const READING_BYTES_AT_MOST: u64 = 1 << 20;
 
-/// The bytes of a `toolchain.lock.json` this repair reads,
+/// The bytes of a toolchain lock (`chromapm.lock.json`, or `toolchain.lock.json` in a checkout older than the rename)
+/// this repair reads,
 ///  past which the lock is no lock it can read.
 ///  Measured on this repository on 2026-11-13:
 ///  its lock is 63,625 bytes,
@@ -80,7 +89,7 @@ thread_local! {
     pub static WHEN_THE_RECORD_IS_OPENED: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
 }
 
-/// Where mpm-shadow keeps the launchers and their records,
+/// Where the toolchain program keeps the launchers and their records,
 /// relative to a worktree.
 pub(super) const LAUNCHERS: &str = ".cache/toolchain-launchers";
 
@@ -88,19 +97,40 @@ pub(super) const LAUNCHERS: &str = ".cache/toolchain-launchers";
 /// named after it.
 pub(super) const RECORD_EXTENSION: &str = "launch";
 
-/// The lock file a launcher record names,
+/// The toolchain lock a checkout of this release holds,
 /// relative to a worktree.
-pub const LOCK_FILE: &str = "toolchain.lock.json";
+pub const CHROMAPM_LOCK_FILE: &str = "chromapm.lock.json";
+
+/// The toolchain lock a checkout older than the rename holds,
+/// relative to a worktree.
+pub const EARLIER_LOCK_FILE: &str = "toolchain.lock.json";
+
+/// Both lock names,
+/// this release's first,
+/// which is the order a worktree is asked about them in and the order they are named in.
+pub(super) const LOCK_FILES: &[&str] = &[CHROMAPM_LOCK_FILE, EARLIER_LOCK_FILE];
 
 /// The key of a launcher record that names the lock file.
 pub(super) const LOCK_KEY: &str = "lockFile";
 
-/// The program that owns the toolchain,
-/// and where a worktree keeps a link to it.
-pub(super) const PROGRAM: &str = "mpm-shadow";
+/// The program this release installs a toolchain with,
+/// whose own links and launchers it writes.
+pub const CHROMAPM_PROGRAM: &str = "chromapm";
 
-/// Where the worktree's own link to the program sits when the search path does not provide one.
-pub(super) const OWN_LINK: &str = ".cache/toolchain-bin/mpm-shadow";
+/// The program a checkout older than the rename installs a toolchain with.
+pub const EARLIER_PROGRAM: &str = "mpm-shadow";
+
+/// Where a worktree keeps its own link to each program,
+/// relative to the worktree,
+/// which is where a search path does not provide one.
+pub(super) const TOOLCHAIN_BIN: &str = ".cache/toolchain-bin";
+
+/// Both prefixes an install's summary line starts with,
+/// this release's first:
+/// `chromapm install: 3 installed, 62 unchanged, 0 failed`,
+/// and the one a program older than the rename prints,
+/// `toolchain install: 3 installed, 62 unchanged, 0 failed`.
+pub(super) const SUMMARY_PREFIXES: &[&str] = &["chromapm install: ", "toolchain install: "];
 
 /// The variable that names the worktree whose toolchain a command acts on.
 pub(super) const ROOT_VARIABLE: &str = "MONOCHROMATIC_WORKTREE_ROOT";

@@ -45,7 +45,7 @@ pub enum Tool {
     Pnpm,
     /// Cargo build state was cloned and the worktree's own crates were cleaned.
     Cargo,
-    /// mpm-shadow rebuilt the worktree's toolchain links and launchers.
+    /// The worktree's toolchain program rebuilt the worktree's toolchain links and launchers.
     Toolchain,
 }
 
@@ -200,7 +200,9 @@ pub fn ceiling_reason(
     let doing: &str = match tool {
         Tool::Pnpm => "pnpm, relinking node_modules",
         Tool::Cargo => "cargo, cloning and cleaning build state",
-        Tool::Toolchain => "mpm-shadow, rebuilding the toolchain links",
+        Tool::Toolchain => {
+            "the toolchain install (chromapm, or mpm-shadow in a checkout older than the rename), rebuilding the links and launchers"
+        }
     };
     return format!(
         "{doing}, ran for {} seconds, the longest the wrapper lets one repair tool run, and was stopped with its whole process group; if the repository is very large, run it by hand",

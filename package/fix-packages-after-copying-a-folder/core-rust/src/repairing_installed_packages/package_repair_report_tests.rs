@@ -189,10 +189,12 @@ fn a_mix_says_the_success_is_partial() {
 fn a_tool_stopped_at_its_ceiling_is_named_with_what_it_did_and_the_command_to_run() {
     let ceiling: std::time::Duration =
         crate::repairing_installed_packages::package_repair_request::REPAIR_TOOL_CEILING;
-    for (tool, name) in [
-        (Tool::Pnpm, "pnpm"),
-        (Tool::Cargo, "cargo"),
-        (Tool::Toolchain, "mpm-shadow"),
+    // The toolchain arm names both programs a checkout of either layout installs with, because which one ran is the
+    //  layout's answer and this sentence is written before the worktree is read.
+    for (tool, names) in [
+        (Tool::Pnpm, ["pnpm", "pnpm"]),
+        (Tool::Cargo, ["cargo", "cargo"]),
+        (Tool::Toolchain, ["chromapm", "mpm-shadow"]),
     ] {
         let run: ToolRun = ToolRun {
             end: ToolEnd::CeilingReached(ceiling),
@@ -208,17 +210,19 @@ fn a_tool_stopped_at_its_ceiling_is_named_with_what_it_did_and_the_command_to_ru
         else {
             panic!("{finding:?}")
         };
-        assert!(
-            reason.contains(name)
-                && reason.contains(ceiling.as_secs().to_string().as_str())
-                && reason.contains("whole process group"),
-            "{reason}"
-        );
-        assert_eq!(run_instead, "the command to run");
         let line: String = render(destination().as_path(), &[finding], true);
-        assert!(
-            line.contains(name) && line.contains("run the command to run"),
-            "{line}"
-        );
+        for name in names {
+            assert!(
+                reason.contains(name)
+                    && reason.contains(ceiling.as_secs().to_string().as_str())
+                    && reason.contains("whole process group"),
+                "{reason}"
+            );
+            assert!(
+                line.contains(name) && line.contains("run the command to run"),
+                "{line}"
+            );
+        }
+        assert_eq!(run_instead, "the command to run");
     }
 }

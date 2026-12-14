@@ -23,9 +23,8 @@ use super::launcher_records::{
     CopyOfAnEarlierLayout,
     declared_launcher_names,
 };
-/// Import the log tag.
-use super::names_and_bounds::TAG;
-
+/// Import which lock name this worktree's layout holds.
+use super::layout::the_lock_file_of;
 /// Import the two slots a control stands a concurrent writer and a kill in,
 /// which only a control build has:
 /// the two words stand for a build of this crate as a library,
@@ -36,10 +35,10 @@ use super::names_and_bounds::{
     KILLED_AFTER_THE_RECORD_IS_ASIDE,
     WHEN_THE_REMOVAL_BEGINS,
 };
-/// Import the launcher directory and the lock's name.
+/// Import the launcher directory and the log tag.
 use super::names_and_bounds::{
     LAUNCHERS,
-    LOCK_FILE,
+    TAG,
 };
 /// Import the object comparisons the removal proves its bytes with.
 use super::object_identity::{
@@ -94,7 +93,7 @@ pub(super) const SERVICE_LOG_ROUTE: &str = "service-log";
 ///  it is no install's work,
 ///  so the relink neither fails nor waits on it.
 ///  The classification reads the lock and the directory once,
-///  and a person's `toolchain:update` and install can write a correct record and launcher for a name the lock
+///  and a person's update of the worktree's lock and its install can write a correct record and launcher for a name the lock
 ///  declares after that read,
 ///  so each record is taken aside only when it is the object this pass judged,
 ///  read again under that name,
@@ -115,7 +114,7 @@ pub(super) fn remove_what_no_install_rewrites(
     copies: &[CopyOfAnEarlierLayout],
     the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) {
-    // A control's own concurrent `toolchain:update` and install, run once as the removal begins: the window a
+    // A control's own concurrent lock update and install, run once as the removal begins: the window a
     //  classification cannot see lies between its read and the removal, and a control has to stand in it to show what
     //  the pass does when something is written there. Taken out, so it runs once; only a control build has it.
     #[cfg(any(test, feature = "test-only-switches"))]
@@ -161,7 +160,7 @@ pub(super) fn remove_what_no_install_rewrites(
                     "{}: removed {}, whose launcher name {} declares nowhere",
                     destination.display(),
                     copy.record.display(),
-                    LOCK_FILE
+                    the_lock_file_of(destination)
                 )
                 .as_str(),
             ),

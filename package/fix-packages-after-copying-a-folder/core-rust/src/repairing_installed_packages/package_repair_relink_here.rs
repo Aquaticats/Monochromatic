@@ -5,7 +5,7 @@
 //!  and the lines the add answers for them.
 //! Why:
 //!  Both tools rewrite link layouts in place,
-//!  and a traced add spent 49.6 s in pnpm's relink and 11.8 s in mpm-shadow's install,
+//!  and a traced add spent 49.6 s in pnpm's relink and 11.8 s in the toolchain install,
 //!  so the work is the commit service's whenever a service takes the record.
 //!  A worktree that needs neither leaves no record,
 //!  one whose tool is missing gets the line that names the command,
@@ -108,11 +108,11 @@ use crate::repairing_installed_packages::package_repair_the_programs_own_part::{
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { ToolchainNeed, repairToolchainAwaiting } from './package_repair_toolchain/install';
-/// import { MANUAL_COMMAND as TOOLCHAIN_MANUAL_COMMAND } from './the_commands_a_repair_prints';
+/// import { manualCommand as toolchainManualCommand } from './the_commands_a_repair_prints';
 /// ```
 use crate::repairing_installed_packages::package_repair_toolchain::install::ToolchainNeed;
 use crate::repairing_installed_packages::package_repair_toolchain::install::repair_toolchain_awaiting;
-use crate::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND as TOOLCHAIN_MANUAL_COMMAND;
+use crate::repairing_installed_packages::the_commands_a_repair_prints::manual_command as toolchain_manual_command;
 /// What:
 ///  `Arc` is a value two threads share and the last of them frees,
 ///  whose siblings are `Rc`,
@@ -158,7 +158,7 @@ use std::time::Instant;
 pub enum RelinkTool {
     /// pnpm relinks the copied `node_modules` for the new depth.
     Pnpm,
-    /// mpm-shadow rebuilds the toolchain links and launchers for the new checkout.
+    /// The toolchain program rebuilds the toolchain links and launchers for the new checkout.
     Toolchain,
 }
 
@@ -216,7 +216,7 @@ impl RelinkTool {
 pub(super) struct LinksHandedOver {
     /// pnpm's findings.
     pub(super) pnpm: Vec<Finding>,
-    /// mpm-shadow's findings.
+    /// The toolchain program's findings.
     pub(super) toolchain: Vec<Finding>,
 }
 
@@ -274,7 +274,7 @@ async fn relink_here(
 /// or do it here when no service can be told.
 /// Why:
 ///   Both tools rewrite link layouts in place,
-/// and a traced add spent 49.6 s in pnpm's relink and 11.8 s in mpm-shadow's install
+/// and a traced add spent 49.6 s in pnpm's relink and 11.8 s in the toolchain install
 /// (`doc/planning/cli-git-worktree-add-package-repair.md`),
 /// so they are the service's work exactly as the Cargo build-state clone is.
 /// A worktree that needs neither leaves no record,
@@ -321,7 +321,7 @@ pub(super) async fn hand_the_links_over(
                 reason: format!(
                     "the launcher records of the worktree could not be read ({refusal})"
                 ),
-                run_instead: String::from(TOOLCHAIN_MANUAL_COMMAND),
+                run_instead: String::from(toolchain_manual_command(request.destination)),
             },
         }),
     }
