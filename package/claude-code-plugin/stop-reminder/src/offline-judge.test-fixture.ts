@@ -50,32 +50,39 @@ globalThis.fetch = async function answer(
     || (payload.model !== 'typesafe/jev')
     || (!('questions' in payload))
     || (!Array.isArray(payload.questions,))
-    || (payload.questions.map(function questionName(question: unknown,) {
-      if (((typeof question) !== 'object') || (question === null) || (!('name' in question))
-        || ((typeof question.name) !== 'string'))
-        throw new TypeError('Expected a named decision question',);
-      return question.name;
-    },).join(',',) !== 'situation,ownership')
+    || (payload.questions
+      .map(function questionName(question: unknown,) {
+        if (((typeof question) !== 'object') || (question === null)
+          || (!('name' in question))
+          || ((typeof question.name) !== 'string'))
+          throw new TypeError('Expected a named decision question',);
+        return question.name;
+      },)
+      .join(',',)
+      !== 'situation,ownership')
     || body.includes('offline-only',))
     throw new TypeError('Unexpected gateway request',);
   if (choice === 'offline')
     throw new TypeError('test provider offline',);
   return Response.json({
     model: 'typesafe/jev-1.14.0',
-    answers: [{
-      type: 'choice',
-      name: 'situation',
-      choice,
-      confidence: 1,
-      probabilities: LABELS.map(function score(value,) {
-        return {
-          value,
-          probability: Number(value === choice,),
-        };
-      },),
-    }, {
-      type: 'refusal',
-      name: 'ownership',
-    },],
+    answers: [
+      {
+        type: 'choice',
+        name: 'situation',
+        choice,
+        confidence: 1,
+        probabilities: LABELS.map(function score(value,) {
+          return {
+            value,
+            probability: Number(value === choice,),
+          };
+        },),
+      },
+      {
+        type: 'refusal',
+        name: 'ownership',
+      },
+    ],
   },);
 };
