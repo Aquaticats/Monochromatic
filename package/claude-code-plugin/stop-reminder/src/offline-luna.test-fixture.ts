@@ -7,7 +7,9 @@
 
 import { env, } from 'node:process';
 
-/** Labels accepted by the deployed decision client. */
+/**
+ Labels accepted by the deployed decision client.
+ */
 const LABELS = [
   'announces_own_next_step',
   'leaves_open_work',
@@ -18,10 +20,20 @@ const LABELS = [
 ] as const;
 
 // This process runs only the bundle. Reject unexpected destinations before returning a synthetic verdict.
-globalThis.fetch = async function answer(input, init,): Promise<Response> {
-  /** The same request object a network transport would receive. */
-  const request = new Request(input, init,);
-  /** A test label cannot be confused with a credential from the host. */
+globalThis.fetch = async function answer(
+  input,
+  init,
+): Promise<Response> {
+  /**
+   The same request object a network transport would receive.
+   */
+  const request = new Request(
+    input,
+    init,
+  );
+  /**
+   A test label cannot be confused with a credential from the host.
+   */
   const choice = env.STOP_FIXTURE_VERDICT;
   if ((request.url !== 'https://api.llmgateway.io/v1/decisions')
     || (await request.text()).includes('offline-only',))
@@ -36,7 +48,10 @@ globalThis.fetch = async function answer(input, init,): Promise<Response> {
       choice,
       confidence: 1,
       probabilities: LABELS.map(function score(value,) {
-        return { value, probability: Number(value === choice,), };
+        return {
+          value,
+          probability: Number(value === choice,),
+        };
       },),
     },],
   },);
