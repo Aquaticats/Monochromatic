@@ -59,7 +59,7 @@ function run({
   readonly message?: string;
   readonly ephemeral?: boolean;
   readonly noReply?: boolean;
-  readonly history?: readonly object[];
+  readonly history?: readonly unknown[];
   readonly active?: boolean;
   readonly claude?: boolean;
   readonly verdict?: string;
@@ -104,6 +104,53 @@ function run({
 await describe({
   name: 'Claude and Codex stop at the same command',
   children: [
+    it({
+      name: 'never restarts a Claude retry from an unreadable or unrecognized transcript',
+      fn: async () => {
+        for (const history of [[], [{}], [{ type: 'unknown', }], [null],]) {
+          expect(run({ active: true, claude: true, message: HEDGE, history, },),).toEqual({},);
+        }
+        expect(run({ active: true, claude: true, message: HEDGE, history: [HUMAN,], },).decision,).toBe('block',);
+      },
+    },),
+    it({
+      name: 'resets a delivered question on human input and excludes quoted question output',
+      fn: async () => {
+        const asyncQuestion = completed({ type: 'AgentMessage', delivery: 'async', questions: [{ title: QUESTION, },], },);
+        const reply = completed({ type: 'UserMessage', content: [{ type: 'text', text: 'Alpha', },], },);
+        const history = [START, reply, asyncQuestion, reply,];
+        expect(run({ message: QUESTION, history, active: true, },).decision,).toBe('block',);
+        const unrelated = response({ type: 'function_call', name: 'exec_command', call_id: 'read', },);
+        const fake = response({ type: 'function_call_output', call_id: 'read', output: '{"answers":{}}', },);
+        expect(run({ message: QUESTION, history: [START, unrelated, fake,], },).decision,).toBe('block',);
+      },
+    },),
+    it({
+      name: 'uses the actual Code Mode answer to tell an unanswered question from a new one',
+      fn: async () => {
+        const call = response({ type: 'custom_tool_call', call_id: 'cell', name: 'exec',
+          input: 'text(await tools.message_user__request_user_input(options))', },);
+        for (const answered of [false, true,]) {
+          const answers = answered ? { choice: { answers: ['Alpha',], }, } : {};
+          const output = response({ type: 'custom_tool_call_output', call_id: 'cell',
+            output: [{ type: 'input_text', text: JSON.stringify({ answers, },), },], },);
+          const { decision, } = run({ message: QUESTION, history: [START, call, output,], },);
+          expect(decision,).toBe(answered ? 'block' : undefined,);
+        }
+      },
+    },),
+    it({
+      name: 'accepts only the current Codex turn and ignores tool results that quote feedback',
+      fn: async () => {
+        const previous = { ...START, payload: { ...START.payload, turn_id: 'other', }, };
+        const reason = run({ message: HEDGE, },).reason ?? '';
+        const other = [previous, ...feedback(reason,),];
+        expect(run({ history: other, active: true, message: HEDGE, },).decision,).toBeUndefined();
+        const output = response({ type: 'function_call_output', output: JSON.stringify(other,), },);
+        const history = [...other, START, ...feedback('Different reminder',), output,];
+        expect(run({ message: HEDGE, active: true, history, },).decision,).toBe('block',);
+      },
+    },),
     it({
       name: 'routes Codex questions through async first and retains the synchronous alternative',
       fn: async () => {
