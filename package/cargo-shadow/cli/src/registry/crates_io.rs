@@ -181,6 +181,7 @@ use std::time::{
 /// ```ts
 /// // crates_io_offline.ts: the refusal text for a lookup an offline command may not make
 /// ```
+#[path = "crates_io_offline.rs"]
 mod crates_io_offline;
 /// What:
 /// `use self::crates_io_offline::offline_refusal;` imports the one refusal text.

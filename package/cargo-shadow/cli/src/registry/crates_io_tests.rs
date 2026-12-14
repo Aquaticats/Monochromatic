@@ -289,7 +289,8 @@ fn an_online_registry_still_asks_the_network() {
         }),
         1,
     );
-    let names: BTreeSet<String> = ["dep".to_string()].into_iter().collect();
+    // The preceding history lookup cached dep. Only a new name needs a dump.
+    let names: BTreeSet<String> = ["uncached".to_string()].into_iter().collect();
     dump_registry
         .prefetch(&names)
         .expect_err("this control's dump answers no archive");

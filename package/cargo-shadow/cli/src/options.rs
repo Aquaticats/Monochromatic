@@ -359,7 +359,7 @@ fn is_offline_word(word: &str) -> bool {
 /// const offlineFromEnvironment = (value?: string) => value?.trim() === 'true';
 /// ```
 pub fn offline_from_environment(value: Option<&str>) -> bool {
-    return value.is_some_and(|text| text.trim() == "true");
+    return value.is_some_and(|text| return text.trim() == "true");
 }
 
 /// What:
