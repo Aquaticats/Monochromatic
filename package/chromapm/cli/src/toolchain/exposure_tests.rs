@@ -407,3 +407,25 @@ fn an_unreadable_lock_stops_the_farm_from_removing_its_first_candidate() {
     assert!(outcome.report.links_removed.is_empty());
     assert!(outcome.error.is_some(), "report why the sweep stopped");
 }
+
+/// The row still installs uvx. Its package name does not expose a command called uv.
+#[test]
+fn a_tool_id_alone_does_not_keep_a_dropped_command_in_the_farm() {
+    let mut rig = Rig::new();
+    let mut tool = rig.tool("uv");
+    tool.declaration.bins = vec!["uvx".to_string()];
+    rig.lock.tools = vec![tool];
+    fs::write(&rig.scope.lock_file, super::lock::render_lock(&rig.lock))
+        .expect("publish the lock that dropped the command");
+    fs::create_dir_all(&rig.scope.exposure_dir).expect("make the farm");
+    let path = rig.scope.exposure_dir.join("uv");
+    symlink("old-uv", &path).expect("leave a link under the old name");
+
+    let result = rebuild_exposure(&rig.context(), &[]);
+    assert!(
+        !path.is_symlink(),
+        "the package id must not keep a stale link"
+    );
+    assert_eq!(result.report.links_removed.len(), 1);
+    assert!(result.error.is_none());
+}
