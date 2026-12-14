@@ -1,7 +1,7 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/claude-code-plugin-stop-reminder",
-  "description": "Claude Code Stop hook that reminds Claude to investigate before guessing, and that refuses a stop whenever pushing could plausibly help, so a turn cannot end on an announced-but-unperformed next action.",
+  "description": "Shared Claude Code and Codex Stop hook for evidence checks, questions and bounded continuation of unfinished work.",
   "type": "module",
   "bin": {
     "ccsr": "./bundle/node/index.mjs"
