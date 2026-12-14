@@ -163,3 +163,8 @@ fn cause(why: WhyNotConfirmed) -> &'static str {
         WhyNotConfirmed::TheRecordCouldNotBeRead => "unreadable mount record for",
     };
 }
+
+/// The display limit, the cause descriptions and a failure unrelated to a mount.
+#[cfg(test)]
+#[path = "pin_scan_tests.rs"]
+mod pin_scan_tests;
