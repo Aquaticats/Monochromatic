@@ -32,7 +32,8 @@ import { downloadBytes, } from './mpm-shadow-lock-fetch.ts';
 import {
   LEGACY_LOCK_FILE_NAME,
   LOCK_FILE_NAME,
-  layoutsPresentIn,
+  layoutOf,
+  NO_LAYOUT,
   type ToolchainLayout,
 } from './mpm-shadow-lock-layout.ts';
 import { resolveLockedChromapm, } from './mpm-shadow-lock-logic.ts';
@@ -82,8 +83,8 @@ async function findRoot(directory: string,): Promise<TreeRoot> {
   /**
    The layout this folder holds, if any: the primary one when it holds both locks.
    */
-  const [layout,] = await layoutsPresentIn(directory,);
-  if (layout !== undefined)
+  const layout = await layoutOf(directory,);
+  if (layout !== NO_LAYOUT)
     return {
       root: directory,
       layout,

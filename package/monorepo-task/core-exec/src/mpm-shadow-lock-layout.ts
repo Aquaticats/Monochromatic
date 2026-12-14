@@ -200,53 +200,45 @@ export const LEGACY_LAYOUT: ToolchainLayout = {
 };
 
 /**
- Both eras' names, the primary one first.
+ What {@link layoutOf} answers for a folder that holds neither era's lock file.
 
  @example
  ```ts
- const found = LAYOUTS.find(function hasLock(layout,) { return existsSync(join(root, layout.lockFileName,)); },);
+ if (layout === NO_LAYOUT) throw new Error('no tree here',);
  ```
  */
-export const LAYOUTS: readonly ToolchainLayout[] = [
-  PRIMARY_LAYOUT,
-  LEGACY_LAYOUT,
-];
+export const NO_LAYOUT: unique symbol = Symbol('toolchain/no-lock-file-of-either-era-in-this-folder',);
 
 /**
- The layouts a folder holds, the primary one first: every era whose lock file is there, so a folder holding both is one the
- primary era owns and one the era before the rename still describes, and an empty list means neither lock is there.
+ The layout of the era whose lock file a folder holds, the primary one when it holds both, and {@link NO_LAYOUT} when it
+ holds neither.
 
- The plan file is not looked at: it is named from the layout the lock chose, and a folder that has the lock but not the plan
- yet is still that era's folder. A caller takes the first layout, so a folder holding both locks is read as the primary
- era's alone, and nothing of the other era's names is looked at in it.
+ The pair is read from the lock alone: a folder that has the lock but not the plan yet is still that era's folder. A folder
+ holding both locks is a `chromapm` tree, so nothing of the era before the rename is looked at in it.
 
  @param directory - Folder to look in
 
- @returns The layouts whose locks are there, primary first; empty when neither lock is
+ @returns The primary layout, else the layout of the era before the rename, else {@link NO_LAYOUT}
 
  @throws when a check fails for a reason other than the file being absent (a permission problem, for example)
 
  @example
  ```ts
- const [layout,] = await layoutsPresentIn('/repo',); // PRIMARY_LAYOUT
+ const layout = await layoutOf('/repo',); // PRIMARY_LAYOUT
  ```
  */
-export async function layoutsPresentIn(directory: string,): Promise<readonly ToolchainLayout[]> {
-  /**
-   Whether each era's lock is there, in the order the layouts are listed.
-   */
-  const present: readonly boolean[] = await Promise.all(LAYOUTS.map(function checkLock(layout,) {
-    return pathExists(join(
-      directory,
-      layout.lockFileName,
-    ),);
-  },),);
-  return LAYOUTS.filter(function heldAt(
-    _layout,
-    index,
-  ) {
-    return present[index] === true;
-  },);
+export async function layoutOf(directory: string,): Promise<ToolchainLayout | typeof NO_LAYOUT> {
+  if (await pathExists(join(
+    directory,
+    PRIMARY_LAYOUT.lockFileName,
+  ),))
+    return PRIMARY_LAYOUT;
+  if (await pathExists(join(
+    directory,
+    LEGACY_LAYOUT.lockFileName,
+  ),))
+    return LEGACY_LAYOUT;
+  return NO_LAYOUT;
 }
 
 //endregion The pair: the plan and the lock a folder holds

@@ -25,14 +25,14 @@ export {
 export { installLockedArchive, } from './mpm-shadow-lock-install.ts';
 export {
   CURRENT_LINK_NAME,
-  LAYOUTS,
   LEGACY_LAYOUT,
   LEGACY_LOCK_FILE_NAME,
   LEGACY_PLAN_FILE_NAME,
   LEGACY_PROGRAM_NAME,
   LEGACY_TOOLCHAIN_BIN_LINK,
-  layoutsPresentIn,
+  layoutOf,
   LOCK_FILE_NAME,
+  NO_LAYOUT,
   PLAN_FILE_NAME,
   PRIMARY_LAYOUT,
   PROGRAM_NAME,

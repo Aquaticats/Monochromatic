@@ -32,16 +32,16 @@ import {
   findProgramUnder,
   hostLockPlatformId,
   isFinishedVersion,
-  LAYOUTS,
+  layoutOf,
   LEGACY_LAYOUT,
   LEGACY_LOCK_FILE_NAME,
   LEGACY_PLAN_FILE_NAME,
   LEGACY_PROGRAM_NAME,
   LEGACY_TOOLCHAIN_BIN_LINK,
-  layoutsPresentIn,
   LOCK_FILE_NAME,
   lockFilePath,
   lockPlatformId,
+  NO_LAYOUT,
   olderLockNote,
   parseVersionOutput,
   PLAN_FILE_NAME,
@@ -796,19 +796,15 @@ await describe({
     //region The names: each era, and which pair a folder holds
 
     describe({
-      name: layoutsPresentIn.name,
+      name: layoutOf.name,
       children: [
         it({
-          name: 'reads a folder holding chromapm.lock.json as a primary tree, whose plan is chromapm.plan.jsonc',
+          name: 'reads a folder holding chromapm.lock.json as a primary tree',
           fn: async () => {
             using directory = makeDirectory();
             writeFileSync(join(directory.path, LOCK_FILE_NAME,), '{}',);
 
-            const [layout,] = await layoutsPresentIn(directory.path,);
-            expect(layout,).toBe(PRIMARY_LAYOUT,);
-            expect(layout?.planFileName,).toBe(PLAN_FILE_NAME,);
-            expect(layout?.toolDirectoryName,).toBe(PRIMARY_LAYOUT.toolDirectoryName,);
-            expect(layout?.programLink,).toBe(TOOLCHAIN_BIN_LINK,);
+            expect(await layoutOf(directory.path,),).toBe(PRIMARY_LAYOUT,);
           },
         },),
         it({
@@ -817,38 +813,38 @@ await describe({
             using directory = makeDirectory();
             writeFileSync(join(directory.path, LEGACY_LOCK_FILE_NAME,), '{}',);
 
-            const [layout,] = await layoutsPresentIn(directory.path,);
-            expect(layout,).toBe(LEGACY_LAYOUT,);
-            expect(layout?.planFileName,).toBe(LEGACY_PLAN_FILE_NAME,);
-            expect(layout?.toolDirectoryName,).toBe(LEGACY_LAYOUT.toolDirectoryName,);
-            expect(layout?.programLink,).toBe(LEGACY_TOOLCHAIN_BIN_LINK,);
+            expect(await layoutOf(directory.path,),).toBe(LEGACY_LAYOUT,);
           },
         },),
         it({
-          name: 'lists both eras when a folder holds both locks, the primary one first, which a caller takes',
+          name: 'reads a folder holding both locks as a primary tree, and never as the era before the rename',
           fn: async () => {
             using directory = makeDirectory();
             writeFileSync(join(directory.path, LEGACY_LOCK_FILE_NAME,), '{}',);
             writeFileSync(join(directory.path, LOCK_FILE_NAME,), '{}',);
 
-            expect(await layoutsPresentIn(directory.path,),).toEqual([PRIMARY_LAYOUT, LEGACY_LAYOUT,],);
-            expect(LAYOUTS,).toEqual([PRIMARY_LAYOUT, LEGACY_LAYOUT,],);
+            expect(await layoutOf(directory.path,),).toBe(PRIMARY_LAYOUT,);
           },
         },),
         it({
           name: 'answers no layout for a folder holding neither lock',
           fn: async () => {
             using directory = makeDirectory();
-            expect(await layoutsPresentIn(directory.path,),).toEqual([],);
+            expect(await layoutOf(directory.path,),).toBe(NO_LAYOUT,);
           },
         },),
       ],
     },),
     it({
-      name: 'names each era\'s program, lock id, store folder and completion marker, and nothing of the other era',
+      name: 'names each era\'s program, plan, lock id, store folder and completion marker, and nothing of the other era',
       fn: async () => {
         expect(PROGRAM_NAME,).toBe('chromapm',);
         expect(LEGACY_PROGRAM_NAME,).toBe('mpm-shadow',);
+        // Each era's pair and store, so a folder holding one lock names only that era's files.
+        expect(PRIMARY_LAYOUT.planFileName,).toBe(PLAN_FILE_NAME,);
+        expect(PRIMARY_LAYOUT.programLink,).toBe(TOOLCHAIN_BIN_LINK,);
+        expect(LEGACY_LAYOUT.planFileName,).toBe(LEGACY_PLAN_FILE_NAME,);
+        expect(LEGACY_LAYOUT.programLink,).toBe(LEGACY_TOOLCHAIN_BIN_LINK,);
         // Only the era's own id: a chromapm lock holding the old spelling is a lock this tree does not read.
         expect(PRIMARY_LAYOUT.toolIds,).toEqual([PROGRAM_NAME,],);
         expect(LEGACY_LAYOUT.toolIds,).toEqual([
