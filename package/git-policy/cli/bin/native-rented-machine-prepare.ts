@@ -138,9 +138,9 @@ export const RENTED_GIT_TARBALL_SHA256 = 'f0b0bf89264b9bd2e1c640363e7529643989da
 /**
  The release of the rustup install program the guest recipe downloads and checks, and where it comes from.
 
- Copied from the recipe's own `RUSTUP_VERSION` (`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`), and
- `native-rented-machine.unit.test.ts` holds the three constants below equal to that file's text: one release is
- downloaded by both, and a move of it is one commit's work in both places.
+ The guest pins live in
+ `package/zfs/request-to-openzfs-kernel-device/e2e/fixture.rust-tools-for-guest-builds.ts`.
+ `native-rented-machine.unit.test.ts` checks the release, URL and digest against that file.
  */
 export const RUSTUP_INIT_RELEASE = '1.29.3';
 

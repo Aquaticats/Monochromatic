@@ -567,10 +567,9 @@ function listingOf({ rows }: { readonly rows: readonly string[]; }): string {
 }
 
 /**
- The ZFS guest recipe this package borrows a machine's creation and removal from, whose own rustup release this
- preparation copies.
+ The part of the ZFS guest recipe that builds the Rust installer commands and owns the pins.
  */
-const zfsGuestRecipePath = join(
+const zfsGuestRustToolsPath = join(
   import.meta.dirname,
   '..',
   '..',
@@ -578,7 +577,7 @@ const zfsGuestRecipePath = join(
   'zfs',
   'request-to-openzfs-kernel-device',
   'e2e',
-  'run-fixture.ts',
+  'fixture.rust-tools-for-guest-builds.ts',
 );
 
 /**
@@ -1152,7 +1151,7 @@ await describe({
              The recipe's own text.
              */
             const recipe = await readFile(
-              zfsGuestRecipePath,
+              zfsGuestRustToolsPath,
               'utf8',
             );
             expect(recipe,).toContain(`const RUSTUP_VERSION = '${RUSTUP_INIT_RELEASE}';`,);
