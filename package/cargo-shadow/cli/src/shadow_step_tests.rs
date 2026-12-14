@@ -5,7 +5,10 @@
 
 use std::ffi::OsString;
 
-use crate::shadow_step::with_locked;
+use crate::shadow_step::{
+    with_locked,
+    wrapper_offline,
+};
 
 fn arguments(words: &[&str]) -> Vec<OsString> {
     return words.iter().map(OsString::from).collect();
@@ -41,6 +44,31 @@ fn a_locked_after_the_double_dash_belongs_to_the_program_and_does_not_count() {
         with_locked(&arguments(&["run", "--", "--locked"])),
         arguments(&["run", "--locked", "--", "--locked"])
     );
+}
+
+#[test]
+fn the_users_own_offline_option_is_kept_when_locked_is_added() {
+    assert_eq!(
+        with_locked(&arguments(&["check", "--offline"])),
+        arguments(&["check", "--offline", "--locked"])
+    );
+}
+
+#[test]
+fn an_explicit_offline_request_keeps_the_wrappers_own_cargo_calls_offline_in_ci() {
+    assert!(
+        wrapper_offline(false, false),
+        "a local run keeps its checks offline"
+    );
+    assert!(
+        !wrapper_offline(false, true),
+        "a CI run may fetch the index it lacks"
+    );
+    assert!(
+        wrapper_offline(true, true),
+        "a CI run whose own command asked offline must not fetch either"
+    );
+    assert!(wrapper_offline(true, false));
 }
 
 /// The owner's rule of 2026-11-03:

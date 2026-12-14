@@ -204,7 +204,8 @@ pub const VERIFY_ARGS: [&str; 5] = ["metadata", "--locked", "--offline", "--form
 /// so an offline check cannot read it;
 /// a developer machine has one,
 /// and the
-/// offline form keeps the check from touching the network at all.
+/// offline form keeps the check from touching the network at all,
+/// and a command that asked cargo to stay offline keeps it even in CI.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

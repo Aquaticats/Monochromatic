@@ -191,7 +191,18 @@ The install step:
   The frozen step leaves the lockfiles as it found them.
   That is `pnpm install --frozen-lockfile`.
   In CI the check also drops `--offline`,
-  because a fresh runner has no cached registry index.
+  because a fresh runner has no cached registry index,
+  unless your own command asked cargo to stay offline (`--offline`, `--frozen`, or `CARGO_NET_OFFLINE=true`).
+- A command that asked cargo to stay offline (any of those three, read before any `--`)
+  keeps the wrapper's own cargo calls offline in CI too,
+  and its policy lookups read only the local history cache under `.cache/cargo-shadow/crates-io/`.
+  A crate whose history the cache does not list is a registry lookup failure,
+  which the operational-failure rule below warns about and answers with `--locked`;
+  it is never fetched,
+  and a partial cache is never read as a pass.
+  The publish-time list, the yanked list and the owner list are not cached,
+  so an offline command cannot check the release age and knows of no yanked release or listed owner
+  (see `doc/an-explicitly-offline-command-keeps-the-wrapper-off-the-network.md`).
 - For an explicit `cargo-shadow install --frozen-lockfile` over multiple workspaces,
   the cold roots can [reuse Cargo's compiler version check][frozen-compiler].
   Each still gets a separate locked check.
@@ -2341,7 +2352,8 @@ in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`
   every decision is taken from an entry's own age against one of those windows.
 - The step needs the network only for the policy checks of newly locked versions and for a frozen install's verification of a lockfile it has not seen;
   the lock check and the update run offline (the check drops `--offline` in CI,
-  where no registry index is cached).
+  where no registry index is cached,
+  unless your own command asked for offline).
 - Before a run asks for a scope of its own,
   and once in the life of the process,
   it stops the empty `cargo-shadow-*.scope` units of this account

@@ -291,7 +291,8 @@ pub struct InstallRequest<'a> {
     pub frozen: bool,
     /// Keep every cargo call offline;
     /// false in CI,
-    /// where no registry index is cached yet.
+    /// where no registry index is cached yet,
+    /// unless the user's own command or `CARGO_NET_OFFLINE` asked cargo to stay offline.
     pub offline: bool,
     /// Report what would be updated,
     /// then restore every lockfile.

@@ -169,6 +169,29 @@ use std::time::{
     Duration,
     Instant,
 };
+
+/// What:
+/// `mod crates_io_offline;` declares the answer a command that asked cargo to stay offline gets when its registry
+/// lookup has no local copy.
+/// Why:
+/// The refusal names what is missing and the command to run once, and keeping it beside this file's constants would push
+/// the module over its code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // crates_io_offline.ts: the refusal text for a lookup an offline command may not make
+/// ```
+mod crates_io_offline;
+/// What:
+/// `use self::crates_io_offline::offline_refusal;` imports the one refusal text.
+/// Why:
+/// Every lookup that has no cached answer while the command is offline returns it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { offlineRefusal } from './crates_io_offline';
+/// ```
+use self::crates_io_offline::offline_refusal;
 /// The sparse index host.
 const SPARSE_INDEX_URL: &str = "https://index.crates.io";
 
@@ -345,6 +368,17 @@ pub struct CratesIo {
     /// lastRequestAt?: number
     /// ```
     last_request: Cell<Option<Instant>>,
+    /// What:
+    /// Field `network_forbidden: bool` says whether this registry may make a request at all (`bool`: true or false).
+    /// Why:
+    /// A command line that asked cargo to stay offline must not make the wrapper's own crates.io lookups reach the
+    /// network, so every lookup answers from the cache or refuses.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// networkForbidden: boolean
+    /// ```
+    network_forbidden: bool,
 }
 
 /// What:
@@ -386,6 +420,16 @@ impl CratesIo {
         return self;
     }
 
+    /// Sets whether this registry may make a request at all;
+    /// a command line that asked cargo to stay offline builds it with `true`.
+    pub fn with_network_forbidden(
+        mut self,
+        forbidden: bool,
+    ) -> CratesIo {
+        self.network_forbidden = forbidden;
+        return self;
+    }
+
     /// Builds the registry for a repository root;
     /// `min_interval` and `backoff` are parameters so tests do not wait.
     pub fn new(
@@ -405,6 +449,7 @@ impl CratesIo {
             // `None`: the present or the absent value of an `Option`.
             // Constructor `Cell::new(`: an empty owned collection or a boxed value.
             last_request: Cell::new(None),
+            network_forbidden: false,
         };
     }
 
@@ -521,6 +566,12 @@ impl Registry for CratesIo {
         &self,
         names: &BTreeSet<String>,
     ) -> Result<(), RegistryError> {
+        // What:     an explicitly offline command reads no dump at all.
+        // Why:      the dump is a download from static.crates.io, and every uncached crate will be refused by its own
+        //           lookup with a message that names it (the old code opened the dump after the break-even).
+        if self.network_forbidden {
+            return Ok(());
+        }
         // `match`: picks the arm whose pattern fits the value.
         // Borrow `&dyn`: lends the value without copying or giving it away.
         // Typed binding: `dump: &dyn DumpSource`.
@@ -599,6 +650,16 @@ impl Registry for CratesIo {
         &self,
         name: &str,
     ) -> Result<BTreeMap<String, String>, RegistryError> {
+        // What:     this tool keeps no copy of cargo's sparse index, so an offline command has no publish times to read.
+        // Why:      refusing here reports the missing data as an operational failure, which the recorded no-network rule
+        //           warns about; guessing a time would either pass a young release or refuse an old one.
+        if self.network_forbidden {
+            return Err(offline_refusal(
+                name,
+                "has no cached publish-time list to read, because this tool keeps no copy of cargo's sparse index",
+                "run the command once without the offline request to check the release age, or add the crate to minimumReleaseAgeExclude in rust-catalog.toml",
+            ));
+        }
         // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
         // Borrow `&self.fetcher.get`: lends the value without copying or giving it away.
         // Macro `format!`: builds or prints text (or a list) from a template.
@@ -622,6 +683,12 @@ impl Registry for CratesIo {
         &self,
         name: &str,
     ) -> Result<BTreeSet<String>, RegistryError> {
+        // What:     no yanked flag is cached beside a history, so an offline command knows of no yanked version.
+        // Why:      the set is read only to skip a set-aside candidate, and cargo itself refuses a yanked release, so an
+        //           empty set changes no lockfile that could otherwise be written; fetching would break the offline request.
+        if self.network_forbidden {
+            return Ok(BTreeSet::new());
+        }
         // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
         // Borrow `&self.fetcher.get`: lends the value without copying or giving it away.
         // Macro `format!`: builds or prints text (or a list) from a template.
@@ -646,6 +713,12 @@ impl Registry for CratesIo {
         &self,
         name: &str,
     ) -> Result<BTreeSet<String>, RegistryError> {
+        // What:     the owner list is not cached, and an offline command answers that no account is a known listed owner.
+        // Why:      an owner can only raise a release's trust level, so the ownerless evaluation is the fail-closed one and
+        //           a refusal found in the cached history is never cleared by a guess; fetching would break the offline request.
+        if self.network_forbidden {
+            return Ok(BTreeSet::new());
+        }
         // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
         // Borrow `&self.spaced_api_get`: lends the value without copying or giving it away.
         // Macro `format!`: builds or prints text (or a list) from a template.
@@ -696,6 +769,19 @@ impl Registry for CratesIo {
             // `Ok(...)`: builds the success or the failure variant of a `Result`.
             return Ok(cached);
         }
+        // What:     the cache is missing a version the lockfile holds, and an offline command may not fetch the rest.
+        // Why:      answering the partial cache would let the trust rule pass a version it never saw; refusing names the
+        //           crate and the versions so a run once with network access can fill the cache.
+        if self.network_forbidden {
+            return Err(offline_refusal(
+                name,
+                &format!(
+                    "has no cached crates.io version history that lists every version the lockfile holds ({})",
+                    versions.join(", ")
+                ),
+                "run the same command once without the offline request so cargo-shadow caches the history, then run it offline again",
+            ));
+        }
         // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
         // Borrow `&self.spaced_api_get`: lends the value without copying or giving it away.
         // Typed binding: `fresh: Vec<VersionRecord>`.
@@ -720,3 +806,18 @@ impl Registry for CratesIo {
         return Ok(fresh);
     }
 }
+
+/// What:
+/// `#[cfg(test)] mod crates_io_tests;` declares the controls of the offline answers;
+/// the attribute compiles it only for test builds.
+/// Why:
+/// They pin that an offline command reads the cache and makes no request, and that a missing cache entry is refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // crates_io.test.ts, run by the test runner only
+/// ```
+/// `#[path]` keeps the file beside this one and named for what it holds.
+#[cfg(test)]
+#[path = "crates_io_tests.rs"]
+mod crates_io_tests;
