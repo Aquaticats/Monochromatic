@@ -79,6 +79,9 @@ mod launcher_chain;
 /// The path one start is given,
 /// whose last segment is the tool's own name.
 pub(crate) mod start_name_directory;
+/// The root folder a start's own folder is made in,
+/// and the check that makes it this account's own.
+pub(crate) mod start_name_root_folder;
 /// The program chosen as the real tool,
 /// opened and checked before it starts.
 mod vetted_program;

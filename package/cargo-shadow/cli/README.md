@@ -122,7 +122,7 @@ The lanes,
 the kernels and the cost are measured in `package/search-shadow/cli/doc/start-names/` and explained in
 `doc/troubleshooting/a-process-is-named-after-the-last-segment-of-the-path-its-start-was-given.md`;
 the code is `src/shadow_identity/start_name_directory.rs`,
-one of the eight files this crate carries byte for byte with the other two shadows.
+one of the nine files this crate carries byte for byte with the other two shadows.
 
 ## What the shadow does before cargo
 

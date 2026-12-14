@@ -342,6 +342,10 @@ const THE_SOURCES: &[(&str, &str)] = &[
         include_str!("../src/shadow_identity/start_name_directory.rs"),
     ),
     (
+        "src/shadow_identity/start_name_root_folder.rs",
+        include_str!("../src/shadow_identity/start_name_root_folder.rs"),
+    ),
+    (
         "src/shadow_identity/vetted_program.rs",
         include_str!("../src/shadow_identity/vetted_program.rs"),
     ),
