@@ -1,6 +1,6 @@
 # Shared stop hook and Markdown rules
 
-## Current state at 2026-12-14T11:24:28-05:00
+## Current state at 2026-12-14T11:51:30-05:00
 
 The owner asked “Also,
 write a handover now and update it as you go.”
@@ -95,7 +95,14 @@ All four Linux jobs succeeded.
 Codex verified the x86-64 GNU and musl archive attestations against that commit,
 matched each download to its signed hash and ran both programs on the 17 review fixtures.
 Their output matched the corrected local build exactly.
-The Windows and macOS jobs are still outstanding.
+Both Windows builds and the Apple Silicon build passed.
+Codex verified the seven available archive signatures and executable architectures.
+The Windows x64 binary passed the Markdown and MDX examples under Wine.
+The [Intel Mac job failed to acquire a runner](../troubleshooting/github-actions-macos-linter-runner-capacity.md)
+on two attempts.
+Codex selected the native Intel runner for that target only.
+The [new publication run](https://github.com/Aquaticats/Monochromatic/actions/runs/49339621039)
+uses `484aa670eb` with the same linter tree and all eight jobs assigned.
 Verify all eight published archives,
 update the `cargo:monochromatic-lint` row in `chromapm.lock.json` and exercise the installed command after publication.
 One conservative behavior remains.

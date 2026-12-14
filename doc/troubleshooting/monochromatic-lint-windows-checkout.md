@@ -43,7 +43,7 @@ Codex used the Windows setup from `.github/workflows/music-player-release.yml:39
 Commit `60faf645e5` added the following step before the linter's checkout.
 
 ```yaml
-# .github/workflows/cargo-publish.yml:2112-2114
+# .github/workflows/cargo-publish.yml at 60faf645e5, lines 2112 to 2114
 - name: Let Git write long paths (Windows)
   if: runner.os == 'Windows'
   run: git config --global core.longpaths true
