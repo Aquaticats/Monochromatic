@@ -3,10 +3,21 @@
 //! RFC 3339 text such as `2026-10-29T12:34:56.123456+00:00` to
 //! milliseconds since 1970 and back.
 //! Why:
-//! The release-age and trust rules compare publish times with "now" and with each other;
-//! the catalog has no date
-//! library,
-//! and the two shapes crates.io uses are small enough to read directly.
+//! The release-age and trust rules compare publish times with "now" and with each other.
+//! The calendar is the published `jiff` crate the rust catalog names,
+//! never hand-written civil-date arithmetic:
+//! a catalog crate that removes owned code is the one to use.
+//! The shapes accepted are the ones crates.io writes and the ones this crate read before:
+//! `T`, `t` or a space between the date and the time,
+//! an upper- or lower-case `z`,
+//! or a `+HH:MM` / `-HH:MM` offset,
+//! with a fraction of any length whose milliseconds are kept and the rest dropped.
+//! The drop is a floor: a moment before 1970 keeps the earlier millisecond,
+//! and so does a moment with more precision than a millisecond.
+//! A date or time the calendar does not have,
+//! text without an offset,
+//! and a seconds field of 60 (a leap second) are `None`,
+//! which callers treat as a missing time.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,218 +26,135 @@
 //! export const formatIso = (ms: number) => new Date(ms).toISOString();
 //! ```
 
-/// Milliseconds in one minute.
+/// What:
+/// `pub const MS_PER_MINUTE: i64` is the number of milliseconds in one minute.
+/// `i64` like every moment in this module (the siblings `u32` and `i32` cannot hold a count of milliseconds since 1970,
+/// and `u64` cannot compare with a moment before it).
+/// Why:
+/// Callers turn a release age counted in minutes into milliseconds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const MS_PER_MINUTE = 60_000;
+/// ```
 pub const MS_PER_MINUTE: i64 = 60_000;
 
-/// Milliseconds in one second.
-const MS_PER_SECOND: i64 = 1_000;
-
-/// Seconds in one day.
-const SECONDS_PER_DAY: i64 = 86_400;
-
-/// Days from 0000-03-01 to 1970-01-01 in the proleptic Gregorian calendar (the origin of the civil-date arithmetic).
-const DAYS_TO_UNIX_EPOCH: i64 = 719_468;
-
-/// Days in one 400-year Gregorian cycle.
-const DAYS_PER_CYCLE: i64 = 146_097;
+/// What:
+/// `const NANOS_PER_MILLISECOND: i32` is the number of nanoseconds in one millisecond, in the signed width a `jiff`
+/// timestamp states its fraction in (the siblings `u32` and `i64` would need a cast at the division below).
+/// Why:
+/// The parser drops the part of a fraction below a millisecond, and this is the divisor that does it.
+const NANOS_PER_MILLISECOND: i32 = 1_000_000;
 
 /// What:
-/// `fn days_from_civil(year: i64, month: i64, day: i64) -> i64` counts the days from 1970-01-01 to a calendar date.
+/// `const ISO_MILLIS_FORMAT: &str` is the `jiff` pattern for the stamp a message prints:
+/// year, month, day, `T`, hour, minute, second, exactly three fractional digits and `Z`,
+/// which is JavaScript's `toISOString` shape (`&str` because the pattern is never changed; `String` would own a copy
+/// of the same fixed text).
 /// Why:
-/// Howard Hinnant's well-known `days_from_civil` arithmetic:
-/// no table of month lengths,
-/// exact for every Gregorian date.
+/// The message naming when a young release matures must read the same whatever moment it names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const daysFromCivil = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d) / 86_400_000;
+/// const ISO_MILLIS_FORMAT = 'yyyy-MM-ddTHH:mm:ss.SSSZ';
 /// ```
-fn days_from_civil(
-    year: i64,
-    month: i64,
-    day: i64,
-) -> i64 {
-    let shifted_year: i64 = if month <= 2 { year - 1 } else { year };
-    let era: i64 = shifted_year.div_euclid(400);
-    let year_of_era: i64 = shifted_year - era * 400;
-    let month_from_march: i64 = (month + 9) % 12;
-    let day_of_year: i64 = (153 * month_from_march + 2) / 5 + day - 1;
-    let day_of_era: i64 = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
-    return era * DAYS_PER_CYCLE + day_of_era - DAYS_TO_UNIX_EPOCH;
-}
+const ISO_MILLIS_FORMAT: &str = "%Y-%m-%dT%H:%M:%S.%3fZ";
 
 /// What:
-/// `fn civil_from_days(days: i64) -> (i64, i64, i64)` is the inverse of `days_from_civil`:
-/// a day count to (year,
-/// month,
-/// day).
+/// `const CUTOFF_FORMAT: &str` is the `jiff` pattern cargo's `--publish-time` takes:
+/// the same stamp without the fraction.
 /// Why:
-/// Formatting a cutoff time needs the calendar date back.
+/// `cargo -Zunstable-options generate-lockfile --publish-time` takes exactly that shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const civilFromDays = (days: number) => { const d = new Date(days * 86_400_000); return [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()]; };
+/// const CUTOFF_FORMAT = 'yyyy-MM-ddTHH:mm:ssZ';
 /// ```
-fn civil_from_days(days: i64) -> (i64, i64, i64) {
-    let shifted: i64 = days + DAYS_TO_UNIX_EPOCH;
-    let era: i64 = shifted.div_euclid(DAYS_PER_CYCLE);
-    let day_of_era: i64 = shifted - era * DAYS_PER_CYCLE;
-    let year_of_era: i64 =
-        (day_of_era - day_of_era / 1460 + day_of_era / 36524 - day_of_era / 146_096) / 365;
-    let day_of_year: i64 = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-    let month_from_march: i64 = (5 * day_of_year + 2) / 153;
-    let day: i64 = day_of_year - (153 * month_from_march + 2) / 5 + 1;
-    let month: i64 = if month_from_march < 10 {
-        month_from_march + 3
-    } else {
-        month_from_march - 9
-    };
-    let year: i64 = year_of_era + era * 400 + if month <= 2 { 1 } else { 0 };
-    return (year, month, day);
-}
-
-/// A reader over the timestamp text that moves forward as it takes pieces.
-struct Cursor<'a> {
-    /// What:
-    /// Field `remaining` is the part of the timestamp text not yet read (`&'a str` is a borrowed slice that must live as long as the text it points into).
-    /// Why:
-    /// Each reading step consumes a piece from the front without copying the text.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// remaining: string
-    /// ```
-    remaining: &'a str,
-}
+const CUTOFF_FORMAT: &str = "%Y-%m-%dT%H:%M:%SZ";
 
 /// What:
-/// `impl<'a> Cursor<'a> { ... }` attaches the reading steps to the cursor (`'a` ties the cursor to the text it reads).
+/// `fn instant_of_millis(milliseconds: i64) -> jiff::Timestamp` is the instant a count of milliseconds from 1970
+/// names, and a count outside the calendar the crate can name is clamped to its nearer end.
 /// Why:
-/// The timestamp parser is a straight line of named steps instead of repeated slicing.
+/// Both writers take a moment as a number and need the crate's instant to print it.
+/// A count can be past the calendar (a cutoff derived from a nonsense release age), and a clamped end is still a date
+/// the reader sees, where refusing would leave the message without one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Cursor { digits(n) {} expect(c) {} accept(c) {} }
+/// const instantOfMillis = (ms: number) => new Date(ms); // TS cannot leave the calendar's range at all
 /// ```
-impl<'a> Cursor<'a> {
-    /// Takes exactly `length` ASCII digits and returns their number.
-    fn digits(
-        &mut self,
-        length: usize,
-    ) -> Option<i64> {
-        if self.remaining.len() < length || !self.remaining.is_char_boundary(length) {
-            return None;
-        }
-        let (head, tail) = self.remaining.split_at(length);
-        if head.bytes().take_while(u8::is_ascii_digit).count() != head.len() {
-            return None;
-        }
-        let value: i64 = head.parse().ok()?;
-        self.remaining = tail;
-        return Some(value);
-    }
-
-    /// Takes one expected character.
-    fn expect(
-        &mut self,
-        expected: char,
-    ) -> Option<()> {
-        self.remaining = self.remaining.strip_prefix(expected)?;
-        return Some(());
-    }
-
-    /// Takes one expected character if it is next;
-    /// says whether it was.
-    fn accept(
-        &mut self,
-        expected: char,
-    ) -> bool {
-        return self.expect(expected).is_some();
-    }
+fn instant_of_millis(milliseconds: i64) -> jiff::Timestamp {
+    // What: `jiff::Timestamp::from_millisecond(...)` builds the instant for that count, and `.unwrap_or(...)` takes
+    //       the instant when the count is inside the calendar or the fallback beside it when it is not
+    //       (`Ok(value)` / `Err(reason)` are the two variants of `Result`, and `.unwrap_or` drops the reason).
+    // Why: Keeping formatting total for every `i64` means no caller has to check a moment before printing it.
+    // Gotcha: the clamp moves an unprintable moment to year -9999 or 9999, which is not the moment the caller asked
+    //         for; no real release age leaves the calendar, so the move only shows a nonsense input as a date.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const instant = ms < 0 ? new Date(Math.max(ms, -8640000000000000)) : new Date(Math.min(ms, 8640000000000000));
+    // ```
+    let instant: jiff::Timestamp =
+        jiff::Timestamp::from_millisecond(milliseconds).unwrap_or(if milliseconds < 0 {
+            jiff::Timestamp::MIN
+        } else {
+            jiff::Timestamp::MAX
+        });
+    return instant;
 }
 
 /// What:
-/// `pub fn parse_rfc3339_millis(text: &str) -> Option<i64>` reads `YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM|-HH:MM)`.
+/// `pub fn parse_rfc3339_millis(text: &str) -> Option<i64>` reads a timestamp as milliseconds since 1970,
+/// and `None` says the text is not one (`&str` borrows the text; the returned count is a plain number).
 /// Why:
-/// Both crates.io shapes (`2026-10-29T12:00:00Z` from the sparse index and `2026-10-29T12:00:00.123456+00:00` from the API)
-/// are covered;
+/// Both crates.io shapes (`2026-10-29T12:00:00Z` from the sparse index and `2026-10-29T12:00:00.123456+00:00` from
+/// the API) are covered,
 /// anything else is `None`,
-/// which callers treat as a missing time.
+/// and a caller treats that as a missing time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function parseRfc3339Millis(text: string): number | undefined { const ms = Date.parse(text); return Number.isNaN(ms) ? undefined : ms; }
+/// export function parseRfc3339Millis(text: string): number | undefined {
+///   const ms = Date.parse(text);
+///   return Number.isNaN(ms) ? undefined : ms;
+/// }
 /// ```
 pub fn parse_rfc3339_millis(text: &str) -> Option<i64> {
-    let mut cursor: Cursor = Cursor {
-        remaining: text,
-    };
-    let year: i64 = cursor.digits(4)?;
-    cursor.expect('-')?;
-    let month: i64 = cursor.digits(2)?;
-    cursor.expect('-')?;
-    let day: i64 = cursor.digits(2)?;
-    if !cursor.accept('T') {
-        cursor.expect(' ')?;
-    }
-    let hour: i64 = cursor.digits(2)?;
-    cursor.expect(':')?;
-    let minute: i64 = cursor.digits(2)?;
-    cursor.expect(':')?;
-    let second: i64 = cursor.digits(2)?;
-    let mut millis: i64 = 0;
-    if cursor.accept('.') {
-        let digit_count: usize = cursor
-            .remaining
-            .bytes()
-            .take_while(u8::is_ascii_digit)
-            .count();
-        if digit_count == 0 {
-            return None;
-        }
-        let (digits, tail) = cursor.remaining.split_at(digit_count);
-        let mut padded: String = digits.chars().take(3).collect();
-        while padded.len() < 3 {
-            padded.push('0');
-        }
-        millis = padded.parse().ok()?;
-        cursor.remaining = tail;
-    }
-    let mut offset_minutes: i64 = 0;
-    if !cursor.accept('Z') && !cursor.accept('z') {
-        let sign: i64 = if cursor.accept('+') {
-            1
-        } else if cursor.accept('-') {
-            -1
-        } else {
-            return None;
-        };
-        let offset_hour: i64 = cursor.digits(2)?;
-        cursor.expect(':')?;
-        let offset_minute: i64 = cursor.digits(2)?;
-        offset_minutes = sign * (offset_hour * 60 + offset_minute);
-    }
-    if !cursor.remaining.is_empty() {
-        return None;
-    }
-    if !(1..=12).contains(&month)
-        || !(1..=31).contains(&day)
-        || hour > 23
-        || minute > 59
-        || second > 60
-    {
-        return None;
-    }
-    let days: i64 = days_from_civil(year, month, day);
-    let seconds: i64 =
-        days * SECONDS_PER_DAY + hour * 3600 + minute * 60 + second - offset_minutes * 60;
-    return Some(seconds * MS_PER_SECOND + millis);
+    // What: `text.parse::<jiff::Timestamp>()` reads the text as an instant, and `.ok()` turns its `Result` into an
+    //       `Option`, so text the crate refuses becomes `None`; the `?` returns that absence to the caller.
+    // Why: The published parser already knows every accepted shape and every date the calendar lacks, so this module
+    //      checks none of them by hand.
+    // Gotcha: the crate refuses a seconds field of 60, where the hand-written reader took it as the next minute's
+    //         start; the calendar has no leap second, and crates.io publishes none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const instant = new Date(text);
+    // if (Number.isNaN(instant.getTime())) return undefined;
+    // ```
+    let instant: jiff::Timestamp = text.parse().ok()?;
+    // What: `instant.as_second()` is the whole second of the instant, and `instant.subsec_nanosecond()` the rest with
+    //       the same sign; dividing that rest by a millisecond with `div_euclid` rounds toward negative infinity.
+    // Why: The crate's own `as_millisecond` truncates a sub-millisecond rest toward zero, which would move a moment
+    //      before 1970 forward by one millisecond; a floor keeps the earlier millisecond on both sides of the epoch.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seconds = Math.trunc(instant.getTime() / 1000);
+    // const nanos = instant.getTime() % 1000 * 1_000_000;
+    // return seconds * 1000 + Math.floor(nanos / 1_000_000);
+    // ```
+    let seconds: i64 = instant.as_second();
+    let nanoseconds: i32 = instant.subsec_nanosecond();
+    return Some(seconds * 1_000 + i64::from(nanoseconds.div_euclid(NANOS_PER_MILLISECOND)));
 }
 
 /// What:
-/// `pub fn format_iso_millis(millis: i64) -> String` writes UTC time as `YYYY-MM-DDTHH:MM:SS.mmmZ`,
-/// like JavaScript's
-/// `toISOString`.
+/// `pub fn format_iso_millis(millis: i64) -> String` writes a moment as `YYYY-MM-DDTHH:MM:SS.mmmZ`,
+/// in UTC,
+/// like JavaScript's `toISOString` (`String` because the caller keeps and prints the text).
 /// Why:
 /// Messages name the moment a young release matures.
 ///
@@ -235,23 +163,22 @@ pub fn parse_rfc3339_millis(text: &str) -> Option<i64> {
 /// export const formatIsoMillis = (ms: number) => new Date(ms).toISOString();
 /// ```
 pub fn format_iso_millis(millis: i64) -> String {
-    let total_seconds: i64 = millis.div_euclid(MS_PER_SECOND);
-    let fraction: i64 = millis.rem_euclid(MS_PER_SECOND);
-    let days: i64 = total_seconds.div_euclid(SECONDS_PER_DAY);
-    let seconds_of_day: i64 = total_seconds.rem_euclid(SECONDS_PER_DAY);
-    let (year, month, day) = civil_from_days(days);
-    return format!(
-        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}.{fraction:03}Z",
-        seconds_of_day / 3600,
-        (seconds_of_day % 3600) / 60,
-        seconds_of_day % 60
-    );
+    // What: `.strftime(ISO_MILLIS_FORMAT)` lays the instant out by the pattern and `.to_string()` turns that view into
+    //       the owned text the caller keeps.
+    // Why: One pattern constant keeps every printed message in the same shape.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return instantOfMillis(ms).toISOString();
+    // ```
+    return instant_of_millis(millis)
+        .strftime(ISO_MILLIS_FORMAT)
+        .to_string();
 }
 
 /// What:
 /// `pub fn publish_time_cutoff(now_millis: i64, minutes: u64) -> String` is cargo's `--publish-time` value:
-/// now minus the
-/// release age,
+/// now minus the release age,
 /// written `YYYY-MM-DDTHH:MM:SSZ`.
 /// Why:
 /// `cargo -Zunstable-options generate-lockfile --publish-time` takes exactly that shape.
@@ -264,9 +191,25 @@ pub fn publish_time_cutoff(
     now_millis: i64,
     minutes: u64,
 ) -> String {
+    // What: `now_millis - (minutes as i64) * MS_PER_MINUTE` is the moment one release age before now, with the age's
+    //       `u64` cast to a signed count because the result can stand before 1970.
+    // Why: The cutoff is the moment a release must be older than, so it is the age taken off the current time once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cutoff = now - minutes * MS_PER_MINUTE;
+    // ```
     let cutoff: i64 = now_millis - (minutes as i64) * MS_PER_MINUTE;
-    let text: String = format_iso_millis(cutoff);
-    return format!("{}Z", &text[..19]);
+    // What: the cutoff instant laid out by the pattern cargo takes, as the owned text the caller passes on.
+    // Why: The command needs seconds, with no fraction and no offset of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return instantOfMillis(cutoff).toISOString().slice(0, 19) + 'Z';
+    // ```
+    return instant_of_millis(cutoff)
+        .strftime(CUTOFF_FORMAT)
+        .to_string();
 }
 
 /// What:
