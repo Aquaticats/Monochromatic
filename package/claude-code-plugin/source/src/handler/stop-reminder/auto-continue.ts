@@ -6,12 +6,10 @@
  stop while work remained?", and it answers it without consulting the response
  text at all.
  
- The distinction matters because every text-conditioned rule can be satisfied
- by changing the text. A rule keyed on the phrase `Next:` is satisfied by
- deleting that sentence, which converts an informative stop into a silent one.
- This detector cannot be satisfied that way because it reads nothing.
- 
- Termination is shared. Claude Code caps consecutive blocks through
+ The explicit state-only mode ignores wording when deciding whether to push.
+ A failed Luna call is a distinct case and requires evidence of pending work.
+
+  Termination is shared. Claude Code caps consecutive blocks through
  `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`, but only reliably when the agent is idle:
  runs producing no tool calls were overridden after nine blocks, while a run
  working on every continuation reached thirty-one unchecked. This repository

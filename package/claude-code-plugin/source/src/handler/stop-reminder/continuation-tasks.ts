@@ -9,11 +9,11 @@
  and `TaskUpdate` calls carry `taskId` and `status`, so the latest status per
  id reconstructs the list without a sidecar.
  
- An absent task list is deliberately not treated as finished. Most sessions
- never create a task, and releasing on an empty list would disable forced
- continuation for all of them.
- 
- @module
+ A missing list is distinct from a finished one. When a judgment fails, only
+ affirmative pending work can force a pass. The intentional state-only opt-in
+ still allows continuation without a list.
+
+  @module
  */
 
 import type { TranscriptRecord, } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
@@ -43,9 +43,8 @@ const INITIAL_STATUS = 'pending' as const;
 /**
  Outcome of reading task state from a transcript.
  
- `no-task-list` is distinct from `all-finished` because an absent list must not
- release, while a list whose every entry is done must.
- */
+ The deliberate state-only mode can distinguish missing evidence from a finished checklist.
+  */
 type TaskListState = 'no-task-list' | 'all-finished' | 'work-remains';
 
 /**

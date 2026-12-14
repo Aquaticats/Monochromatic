@@ -146,7 +146,7 @@ function isRunningTask(task: BackgroundTask,): boolean {
  continuation.
  
  Scans newest first and stops at the first forced-continuation record, so only
- the turn that block produced is examined. A transcript with no forced
+ the turn that block produced is examined. A human request starts a fresh check. A transcript with no forced
  continuation in range answers `true`, because nothing has been pushed yet and
  the first block should not be suppressed.
  
@@ -168,14 +168,10 @@ function isRunningTask(task: BackgroundTask,): boolean {
  mechanism exists to avoid. A session that tracks tasks does not have the gap
  at all, since `continuation-tasks.ts` sees the finished list directly.
  
- On a truncated tail this errs toward blocking, unlike the task-list release
- which errs toward releasing and therefore refuses to read a truncated tail at
- all. If the block itself fell outside the window, the scan finds no block and
- answers `true`, so the hook keeps pushing rather than releasing on an absence
- it cannot verify. That direction is bounded by the depth guard, which is why
- this reader needs no truncation flag.
- 
- @param transcriptLines - transcript JSONL lines, oldest first
+ The host reader continues past its usual window to recover the last block.
+ An unreadable retry is released by the handler before this result can cause a block.
+
+  @param transcriptLines - transcript JSONL lines, oldest first
  
  @returns whether work followed the last forced continuation
  

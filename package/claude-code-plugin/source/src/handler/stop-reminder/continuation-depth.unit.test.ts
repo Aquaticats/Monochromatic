@@ -331,14 +331,15 @@ await describe({
             const rows = [HUMAN_LINE, '漢字', '🗂', BLOCK_LINE,];
             const content = rows.join('\n',);
             const path = await writeTranscriptFixture({ name: 'utf8.jsonl', content, },);
-            for (const chunkBytes of [Buffer.byteLength('x',), Buffer.byteLength('漢',), Buffer.byteLength(BLOCK_LINE,),]) {
+            const widths = [Buffer.byteLength('x',), Buffer.byteLength('漢',), Buffer.byteLength(BLOCK_LINE,),];
+            await Promise.all(widths.map(async function checkWidth(chunkBytes,) {
               const newestFirst: string[] = [];
               for await (const batch of transcriptBatches({ path, chunkBytes, },)) {
                 for (const line of batch.newestFirst)
                   newestFirst.push(line,);
               }
               expect(newestFirst,).toEqual(rows.toReversed(),);
-            }
+            },),);
           },
         },),
         it({
