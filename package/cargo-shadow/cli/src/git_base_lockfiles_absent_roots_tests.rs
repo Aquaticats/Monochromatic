@@ -2,7 +2,7 @@
 //! What:
 //! Every root of the group below was added after the base commit,
 //! so each of them is an absence,
-//! and one batch's one Git process has to prove them all.
+//! and the whole group costs the batch's one process and one question about every path it could not settle.
 //! Why:
 //! A read that proves one absence with a `git show` and a `git ls-tree` of its own costs two child
 //! starts per crate root,
@@ -139,17 +139,16 @@ fn read_the_group() {
     );
 }
 
-/// A group of crate roots the base commit does not hold costs one Git process,
+/// A group of crate roots the base commit does not hold costs one question beyond the batch,
 /// and no read per root:
-/// the absences are proved inside the batch,
-/// by the same run that carries every lockfile the base does hold.
+/// every absence is settled by one `git ls-tree` over the paths the batch answered `missing` for.
 /// Why:
 /// This is the control of the cost:
-/// before the batch proved a group absence itself,
+/// before that one question carried a whole group,
 /// eight absent roots cost one batch plus eight `git show` and eight `git ls-tree` calls,
 /// which is what the counts below would show.
 #[test]
-fn a_group_of_roots_the_base_does_not_hold_costs_one_git_process() {
+fn a_group_of_roots_the_base_does_not_hold_costs_one_extra_git_process() {
     if is_the_child() {
         read_the_group();
         return;
