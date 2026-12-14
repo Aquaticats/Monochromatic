@@ -72,7 +72,7 @@ so concurrency is safe without additional coordination.
   `'node'` is installed from the artifact row the repository's lock records for the host's platform,
   checked against that row's SHA-256,
   so the version comes from the lock at run time.
-  The lock is read under `chromapm.lock.json` first and `toolchain.lock.json` second.
+  The lock is read from `chromapm.lock.json`.
 
 - **`exclude`**:
    array of partial match objects to exclude from the cartesian product.
@@ -138,8 +138,7 @@ and installs the release the mounted repository's lock records for the host's pl
 `jq` reads that platform's `linux-<arch>` artifact row out of the lock,
 the archive is fetched and its SHA-256 checked against the same row,
 and it is extracted under `$HOME/node`.
-The lock is read under `chromapm.lock.json` first and `toolchain.lock.json` second,
-so a checkout that an install older than the rename wrote still boots;
+The lock is `chromapm.lock.json`.
 this package hardcodes no Node version.
 
 Test files execute as
@@ -159,7 +158,7 @@ The runner installs only Node;
 package-specific tests install tools such as `sops` and `age` themselves,
 from the release each one's row of the mounted lock records,
 checking the archive against that row's SHA-256.
-A checkout that holds neither lock file name fails the install at the `jq` read
+A checkout without `chromapm.lock.json` fails the install at the `jq` read
 rather than fetching a version it resolved ad hoc.
 
 ### `host:`: direct execution
@@ -347,14 +346,8 @@ so a host whose loader wrongly reports v4 would build and run the v4 image and f
 Containerfiles in this repository declare the tools they install themselves as build arguments with no default,
 and their callers read the values from the lock through three commands that run from any directory below the lock.
 
-The lock is read under two names,
-the current one first and the one an install older than the rename left second:
-`chromapm.lock.json` and `toolchain.lock.json`.
-A directory that holds both is answered by `chromapm.lock.json`,
-because the current file is the state the renamed tool wrote,
-and a named file that is there and cannot be read is refused rather than passed over for the other name.
-Both names live in `LOCK_FILE_NAMES`,
-and a refusal names the file it opened.
+These commands read `chromapm.lock.json` from the nearest enclosing project.
+A malformed or unreadable lock stops the build.
 
 - `locked-rust-toolchain --build-argument` prints `RUST_TOOLCHAIN=<name>`.
 - `locked-tool-build-arguments zig` prints `ZIG_ARCHIVE_URL=<url>` and `ZIG_ARCHIVE_SHA256=<hash>` for the host's architecture;
@@ -431,7 +424,7 @@ which is why every container run of a JavaScript tool against the checkout takes
 - **node**:
    in glibc containers,
    installed from the artifact row the mounted repository's lock records for the host's platform
-   (`chromapm.lock.json`, or the `toolchain.lock.json` an install older than the rename left),
+   (`chromapm.lock.json`),
    with the archive checked against that row's SHA-256;
    on host,
    must be on PATH.

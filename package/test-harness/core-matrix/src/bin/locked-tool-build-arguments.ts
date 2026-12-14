@@ -4,8 +4,7 @@
 
  Usage: `locked-tool-build-arguments <zig|cargo-about>` prints one `NAME=value` line per build argument:
  `ZIG_ARCHIVE_URL` and `ZIG_ARCHIVE_SHA256` (the archive of the host's platform) for `zig`, `CARGO_ABOUT_VERSION` for `cargo-about`.
- The lock is the nearest one above the working directory, read under `chromapm.lock.json` or the `toolchain.lock.json` an
- install older than the rename left; a missing lock, an unknown tool, a host architecture without a Zig archive,
+ The lock is the nearest one above the working directory; a missing lock, an unknown tool, a host architecture without a Zig archive,
  or a row without the needed value exits 1 and says so on stderr.
  */
 

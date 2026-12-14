@@ -5,7 +5,6 @@
  and a command pattern for executing test files.
  */
 
-import { LOCK_FILE_NAMES, } from './reading-the-lock-file.ts';
 import type { Runtime, } from './types.ts';
 
 //region Runtime install scripts
@@ -13,21 +12,17 @@ import type { Runtime, } from './types.ts';
 /**
  Shell command installing the Node release `chromapm.lock.json` pins.
 
- Follows the pattern `.github/actions/repo-tools-setup/action.yml` uses: `jq` reads
- the current platform's `linux-<arch>` artifact row from the lock the mounted
- checkout holds at `/workspace`, the archive is fetched and its SHA-256 checked
- against the lock before extraction into `$HOME/node`.
- The lock is read under every name of `LOCK_FILE_NAMES`:
- `chromapm.lock.json`, the name the renamed tool writes, and
- `toolchain.lock.json`, the name an install older than the rename left.
+ Follows the pattern `.github/actions/repo-tools-setup/action.yml` uses for the
+ `mpm-shadow` row: `jq` reads the current platform's `linux-<arch>` artifact
+ row from the mounted `/workspace/chromapm.lock.json`, the archive is fetched
+ and its SHA-256 checked against the lock before extraction into `$HOME/node`.
  Nothing here resolves a version ad hoc: the lock is the only version source.
  */
 const NODE_LOCKED_INSTALL = [
   'cd /workspace',
-  `if [ -f ${LOCK_FILE_NAMES[0]} ]; then lock_file=${LOCK_FILE_NAMES[0]}; else lock_file=${LOCK_FILE_NAMES[1]}; fi`,
   'node_platform=$(case "$(uname -m)" in aarch64) echo linux-arm64;; *) echo linux-x64;; esac)',
-  'node_url="$(jq --raw-output --arg p "$node_platform" \'.tools.node.artifacts[$p].url\' "$lock_file")"',
-  'node_sum="$(jq --raw-output --arg p "$node_platform" \'.tools.node.artifacts[$p].sha256\' "$lock_file")"',
+  'node_url="$(jq --raw-output --arg p "$node_platform" \'.tools.node.artifacts[$p].url\' chromapm.lock.json)"',
+  'node_sum="$(jq --raw-output --arg p "$node_platform" \'.tools.node.artifacts[$p].sha256\' chromapm.lock.json)"',
   'curl --fail --silent --show-error --location --output /tmp/node.tar.gz "$node_url"',
   'echo "$node_sum  /tmp/node.tar.gz" | sha256sum --check',
   'mkdir -p "$HOME/node"',

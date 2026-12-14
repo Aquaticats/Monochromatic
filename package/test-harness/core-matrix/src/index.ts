@@ -113,17 +113,6 @@ export {
 export type { CachyosImageCliResult, } from './cachyos-image-cli.ts';
 
 /**
- The file names a `chromapm` lock is read under, the current name first and the one an install older than the rename
- left second, with the read that tries them in that order.
- */
-export {
-  LOCK_FILE_NAMES,
-  NO_LOCK_IN_DIRECTORY,
-  readLockIn,
-} from './reading-the-lock-file.ts';
-export type { LockInDirectory, } from './reading-the-lock-file.ts';
-
-/**
  The Rust toolchain `chromapm.lock.json` records, for container builds that install Rust themselves.
  */
 export {
@@ -162,3 +151,8 @@ export type {
   ContainerImageOptions,
   ImageLabelQuery,
 } from './container-image-rebuild-on-changed-inputs.ts';
+export {
+  LOCK_FILE_NAME,
+  NO_LOCK_IN_DIRECTORY,
+  readLockIn,
+} from './reading-the-lock-file.ts';

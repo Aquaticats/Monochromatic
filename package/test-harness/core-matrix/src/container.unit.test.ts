@@ -12,7 +12,6 @@ import {
 
 import {
   buildContainerCommand,
-  LOCK_FILE_NAMES,
   parseOs,
   resolveImage,
 } from '../dist/final/node/index.mjs';
@@ -396,7 +395,7 @@ await describe({
         },),
 
         it({
-          name: 'node root install installs jq and libatomic, then reads the locked Node from the current lock file name',
+          name: 'node root install installs jq and libatomic, then reads the locked Node from chromapm.lock.json',
           fn: async () => {
             const cmd = buildContainerCommand({
               combination: {
@@ -409,11 +408,11 @@ await describe({
             },);
 
             expect(cmd,).toContain('apt-get install -y libatomic1 jq',);
-            expect(cmd,).toContain(LOCK_FILE_NAMES[0],);
+            expect(cmd,).toContain('chromapm.lock.json',);
             expect(cmd,).toContain('sha256sum --check',);
             expect(cmd.indexOf('cd /workspace',),)
-              .toBeLessThan(cmd.indexOf(LOCK_FILE_NAMES[0],),);
-            expect(cmd.indexOf(LOCK_FILE_NAMES[0],),)
+              .toBeLessThan(cmd.indexOf('chromapm.lock.json',),);
+            expect(cmd.indexOf('chromapm.lock.json',),)
               .toBeLessThan(cmd.indexOf('tar --extract',),);
           },
         },),
@@ -454,9 +453,9 @@ await describe({
             expect(cmd,).toContain('sudo -u testuser',);
             expect(cmd,).toContain('apt-get install -y libatomic1 jq',);
             expect(cmd,).toContain('cd /workspace',);
-            expect(cmd,).toContain(LOCK_FILE_NAMES[0],);
+            expect(cmd,).toContain('chromapm.lock.json',);
             expect(cmd.indexOf('cd /workspace',),)
-              .toBeLessThan(cmd.indexOf(LOCK_FILE_NAMES[0],),);
+              .toBeLessThan(cmd.indexOf('chromapm.lock.json',),);
           },
         },),
 
