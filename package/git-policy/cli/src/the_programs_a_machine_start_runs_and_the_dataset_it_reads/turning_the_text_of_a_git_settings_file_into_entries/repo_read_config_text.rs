@@ -100,12 +100,12 @@ fn is_name_byte(byte: u8) -> bool {
 /// `[section "sub"]` or `[section.sub]` header after its `[` and give the key prefix.
 ///  A newline or any byte outside the grammar returns `None`.
 fn read_header(cursor: &mut Cursor<'_>) -> Option<String> {
-    let mut section: String = String::new();
+    let mut section: Vec<u8> = Vec::new();
     while let Some(byte) = cursor.peek() {
         if !(byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'.') {
             break;
         }
-        section.push(byte.to_ascii_lowercase() as char);
+        section.push(byte.to_ascii_lowercase());
         cursor.advance();
     }
     if section.is_empty() {
@@ -120,7 +120,9 @@ fn read_header(cursor: &mut Cursor<'_>) -> Option<String> {
             return None;
         }
         cursor.advance();
-        let mut subsection: Vec<u8> = Vec::new();
+        // Keep the subsection in the same buffer. A quoted subsection
+        // preserves case even though the section name is lower case.
+        section.push(b'.');
         loop {
             let byte: u8 = cursor.peek()?;
             cursor.advance();
@@ -133,27 +135,26 @@ fn read_header(cursor: &mut Cursor<'_>) -> Option<String> {
                         return None;
                     }
                     cursor.advance();
-                    subsection.push(escaped);
+                    section.push(escaped);
                 }
-                other => subsection.push(other),
+                other => section.push(other),
             }
         }
         if cursor.peek() != Some(b']') {
             return None;
         }
         cursor.advance();
-        if subsection.contains(&0) {
+        if section.contains(&0) {
             return None;
         }
-        let text: String = String::from_utf8(subsection).ok()?;
-        return Some(format!("{section}.{text}"));
+        return String::from_utf8(section).ok();
     }
     if cursor.peek() != Some(b']') {
         return None;
     }
     cursor.advance();
     // The old `[section.sub]` spelling lower-cases the subsection too, which `section` already is.
-    return Some(section);
+    return String::from_utf8(section).ok();
 }
 
 /// Read the value after `=`:
@@ -164,7 +165,20 @@ fn read_header(cursor: &mut Cursor<'_>) -> Option<String> {
 ///  comment that ends the value.
 /// A bad escape or an open quote returns `None`.
 fn read_value(cursor: &mut Cursor<'_>) -> Option<Vec<u8>> {
-    let mut value: Vec<u8> = Vec::new();
+    // Most values are one unquoted word. Copy its bytes in one pass.
+    // Leave the first delimiter to the same parser that checks quotes,
+    // escapes, comments and the end of the line for every other value.
+    while matches!(cursor.peek(), Some(b' ' | b'\t')) {
+        cursor.advance();
+    }
+    let start: usize = cursor.at;
+    while let Some(byte) = cursor.peek() {
+        if byte.is_ascii_whitespace() || matches!(byte, 0 | b'"' | b'\\' | b'#' | b';') {
+            break;
+        }
+        cursor.advance();
+    }
+    let mut value: Vec<u8> = cursor.bytes[start..cursor.at].to_vec();
     let mut spaces: usize = 0;
     let mut quoted: bool = false;
     while let Some(byte) = cursor.peek() {
@@ -248,18 +262,24 @@ pub fn parse_config_text(text: &[u8]) -> Option<Vec<ConfigEntry>> {
             prefix = Some(read_header(&mut cursor)?);
         } else if byte.is_ascii_alphabetic() {
             let section: &str = prefix.as_deref()?;
-            let mut name: String = String::new();
+            let start: usize = cursor.at;
             while let Some(next) = cursor.peek() {
                 if !is_name_byte(next) {
                     break;
                 }
-                name.push(next.to_ascii_lowercase() as char);
                 cursor.advance();
             }
+            // The name is ASCII. Allocate the complete key once and lower
+            // only its last part so a quoted subsection keeps its case.
+            let name: &str = std::str::from_utf8(&body[start..cursor.at]).ok()?;
+            let mut key: String = String::with_capacity(section.len() + 1 + name.len());
+            key.push_str(section);
+            key.push('.');
+            key.push_str(name);
+            key[section.len() + 1..].make_ascii_lowercase();
             while matches!(cursor.peek(), Some(b' ' | b'\t' | b'\r')) {
                 cursor.advance();
             }
-            let key: String = format!("{section}.{name}");
             match cursor.peek() {
                 Some(b'=') => {
                     cursor.advance();

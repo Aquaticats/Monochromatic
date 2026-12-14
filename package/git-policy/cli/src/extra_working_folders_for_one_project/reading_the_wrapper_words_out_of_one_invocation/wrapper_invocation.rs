@@ -91,6 +91,8 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
 /// // string, but byte-preserving.
 /// ```
 use std::ffi::OsString;
+/// The same boolean spellings the wrapper accepts when reading Git settings.
+use crate::running_the_real_git_program::reading_one_git_setting_the_way_git_reads_it::config_snapshot_value_conversions::canonical_bool;
 
 /// What:
 ///  How the tokens after the subcommand were read.
@@ -715,6 +717,28 @@ const SUBCOMMANDS_THAT_TAKE_NO_LOCK: [&[u8]; 9] = [
 ];
 
 /// What:
+///  Whether Git received a single false value for its optional locks switch.
+/// Why:
+///  An editor can request a read-only status through the environment.
+///  An absent or malformed value cannot prove that the command skips the lock.
+///  A duplicate could resolve differently when forwarded through a child process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const disabled = values.length === 1 && canonicalBool(values[0]) === false;
+/// ```
+fn optional_locks_are_disabled(environment: &[(OsString, OsString)]) -> bool {
+    let mut settings = environment
+        .iter()
+        .filter(|(name, _)| return name == "GIT_OPTIONAL_LOCKS");
+    let Some((_, value)) = settings.next() else {
+        return false;
+    };
+    return settings.next().is_none()
+        && canonical_bool(Some(value.as_encoded_bytes())) == Some(false);
+}
+
+/// What:
 ///  Whether one invocation's whole answer touches no lock of the repository it runs in,
 ///  so the pass over the repository's lock files changes nothing it could say.
 ///  `arguments` is the borrowed list this function neither owns nor changes,
@@ -736,19 +760,22 @@ const SUBCOMMANDS_THAT_TAKE_NO_LOCK: [&[u8]; 9] = [
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theAnswerTakesNoLock(args: string[]): boolean {
+/// function theAnswerTakesNoLock(args: string[], environment: Environment): boolean {
 ///   if (asksForTheNamespaceHelp(args)) return true;
 ///   const clean = stripGlobalControls(args);
 ///   const layout = globalLayout(clean);
 ///   if (layout.outcome === 'query') return true;
 ///   if (layout.outcome !== 'command') return false;
 ///   if (clean[layout.prefixLen] === 'status') {
-///     return optionTokens(clean.slice(0, layout.prefixLen)).includes('--no-optional-locks');
+///     return optionTokens(clean.slice(0, layout.prefixLen)).includes('--no-optional-locks') || optionalLocksAreDisabled(environment);
 ///   }
 ///   return SUBCOMMANDS_THAT_TAKE_NO_LOCK.includes(clean[layout.prefixLen]);
 /// }
 /// ```
-pub(crate) fn the_answer_takes_no_lock(arguments: &[OsString]) -> bool {
+pub(crate) fn the_answer_takes_no_lock(
+    arguments: &[OsString],
+    environment: &[(OsString, OsString)],
+) -> bool {
     // A control record for the wrapper-only tokens `strip_global_controls` removes, which this answer has nothing else to
     //  say about.
     let mut controls: Controls = no_controls();
@@ -784,7 +811,8 @@ pub(crate) fn the_answer_takes_no_lock(arguments: &[OsString]) -> bool {
     if bytes == b"status" {
         return option_tokens(&clean[..layout.prefix_len])
             .into_iter()
-            .any(|option| return option.as_encoded_bytes() == b"--no-optional-locks");
+            .any(|option| return option.as_encoded_bytes() == b"--no-optional-locks")
+            || optional_locks_are_disabled(environment);
     }
     // Whether the subcommand is one of the words that take no lock; `contains` compares the borrowed bytes of each.
     return SUBCOMMANDS_THAT_TAKE_NO_LOCK.contains(&bytes);

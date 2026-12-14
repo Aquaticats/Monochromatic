@@ -18255,10 +18255,13 @@ it reads the words the way Git's own global options leave them,
 asks the namespace's grammar whether they are its help question,
 and compares the subcommand against the words that take no lock,
 so no spelling of a command that writes or meets a lock is skipped.
-For `status` the pass is skipped only with an explicit global `--no-optional-locks` option.
+For `status` the pass is skipped with a global `--no-optional-locks` option
+or a single `GIT_OPTIONAL_LOCKS` value the wrapper recognizes as false under Git's boolean rules.
+An absent,
+unrecognized or repeated setting leaves the decision to the option.
 The wrapper reads the option names separately from their values.
-In `git -C --no-optional-locks -C .. status` the first directory is named like the option,
-so the pass runs.
+With no environment setting,
+`git -C --no-optional-locks -C .. status` still runs the pass because the first directory is named like the option.
 A path after `status --` cannot disable it either.
 Ordinary `status` can refresh the index on disk and keeps the pass.
 A mandatory index write such as `git --no-optional-locks add` keeps it too.

@@ -184,10 +184,11 @@ getrandom = { workspace = true }
 # The standards-review shadow run's one HTTPS call, in-process instead of `node` and `fetch`
 # (doc/planning/cli-git-standards-review-port.md, "HTTP client choice"), on the process's tokio runtime (owner, 2026-11-07: "Adopt tokio,
 # do not adopt ureq, use the `hyper` set of https libs."): `hyper` with `hyper-util`'s legacy client and `hyper-rustls`, `ring` for TLS and the embedded Mozilla roots, so nothing is
-# read from the system. `rustls` builds the client configuration and reads the trusted authority.
+# read from the system. The client builds its own `rustls` configuration with `webpki-roots` directly.
+# The connector takes that configuration through `with_tls_config`.
 hyper = { workspace = true, default-features = false, features = ["client", "http1"] }
 hyper-util = { workspace = true, default-features = false, features = ["client", "client-legacy", "http1", "tokio"] }
-hyper-rustls = { workspace = true, default-features = false, features = ["http1", "ring", "webpki-tokio", "tls12"] }
+hyper-rustls = { workspace = true, default-features = false, features = ["http1", "ring", "tls12"] }
 http-body-util = { workspace = true }
 bytes = { workspace = true }
 tower-service = { workspace = true }
@@ -212,7 +213,7 @@ similar = { workspace = true, default-features = false }
 # standard library and awaited through a pidfd (`rt`, `net` for `AsyncFd`), so tokio's own `process` and `signal` features
 # stay off: its process type can report a failed start after the child has started, and its signal handling cannot read
 # who sent a signal (the plan, "What tokio cannot do as the code needs").
-tokio = { workspace = true, features = ["rt", "rt-multi-thread", "net", "time", "fs", "io-util", "sync", "macros"] }
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "net", "time", "io-util", "sync", "macros"] }
 
 # The one output a lifted library's lines reach: a library names no file of this program, so it says its lines through
 # `tracing`, and this program installs the output that builds and masks them (`waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/debug_and_warning_lines_on_standard_error.rs`; the owner's

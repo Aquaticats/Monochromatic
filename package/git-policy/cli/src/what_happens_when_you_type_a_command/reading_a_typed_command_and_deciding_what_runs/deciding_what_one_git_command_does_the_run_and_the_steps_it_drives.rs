@@ -214,9 +214,9 @@ pub(crate) fn run_an_invocation(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (!theAnswerTakesNoLock(arguments)) meetTheLocksOfTheWorkingDirectory(environment, start);
+        // if (!theAnswerTakesNoLock(arguments, environment)) meetTheLocksOfTheWorkingDirectory(environment, start);
         // ```
-        if !the_answer_takes_no_lock(arguments) {
+        if !the_answer_takes_no_lock(arguments, environment) {
             meet_the_locks_of_the_working_directory(environment, start);
         }
     }

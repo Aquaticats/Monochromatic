@@ -125,7 +125,9 @@ pub(crate) fn worktree_entries(
 /// ```ts
 /// const kept = lastBare(files) === true ? undefined : files.map((entries) => entries.filter((e) => e.key !== 'core.bare'));
 /// ```
-pub(crate) fn without_false_bare(files: [&[ConfigEntry]; 2]) -> Option<[Vec<ConfigEntry>; 2]> {
+pub(crate) fn without_false_bare(
+    files: [&[ConfigEntry]; 2]
+) -> Option<[impl Iterator<Item = &ConfigEntry>; 2]> {
     let mut last: Option<bool> = None;
     for entries in files {
         for entry in entries {
@@ -137,18 +139,11 @@ pub(crate) fn without_false_bare(files: [&[ConfigEntry]; 2]) -> Option<[Vec<Conf
     if last == Some(true) {
         return None;
     }
-    let [common, per_worktree] = files;
-    return Some([without_bare(common), without_bare(per_worktree)]);
-}
-
-/// The entries without `core.bare`,
-/// in their order.
-fn without_bare(entries: &[ConfigEntry]) -> Vec<ConfigEntry> {
-    let mut kept: Vec<ConfigEntry> = Vec::new();
-    for entry in entries {
-        if entry.key != "core.bare" {
-            kept.push(entry.clone());
-        }
-    }
-    return kept;
+    // Borrow the entries for discovery. The typed checks still need the original
+    // slices, including every core.bare and the original include order.
+    return Some(files.map(|entries| {
+        return entries
+            .iter()
+            .filter(|entry| return entry.key != "core.bare");
+    }));
 }

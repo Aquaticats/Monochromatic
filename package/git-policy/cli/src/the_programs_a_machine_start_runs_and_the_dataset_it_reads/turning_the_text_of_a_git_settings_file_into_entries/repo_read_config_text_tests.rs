@@ -44,6 +44,12 @@ const CORPUS: &[&str] = &[
     "[a]\nk = v\n[]\n",
     "[a b]\nk = v\n",
     "[a]\nk = é\n",
+    "[BrAncH \"Mixed.É/123\"]\n\tMeRGe = refs/heads/Mixed.É/123\n\tREMOTE = origin",
+    "[branch.Upper]\n\tMERGE = refs/heads/first\n\tMERGE = refs/heads/last # end\n",
+    "[a]\nb = left\" # middle \"right;c = ignored\nd = word#comment\n",
+    "[a]\nb = prefix\\nvalue\nc = word\\\nmore\nd = word\\\r\nend\n",
+    "[a]\nb = prefix\\q\n",
+    "[a]\nb = prefix\"unfinished\n",
     "[a]\nk = v\n\n\n[b]\nk = w",
 ];
 

@@ -729,7 +729,7 @@ fn takes_every_answer_that_touches_no_lock() {
     // ```
     for words in taken {
         assert!(
-            the_answer_takes_no_lock(os_arguments(*words).as_slice()),
+            the_answer_takes_no_lock(os_arguments(*words).as_slice(), &[]),
             "{:?} takes no lock of the repository, so its answer needs no pass over them",
             words
         );
@@ -814,9 +814,53 @@ fn keeps_the_pass_for_every_answer_that_may_take_a_lock() {
     // ```
     for words in kept {
         assert!(
-            !the_answer_takes_no_lock(os_arguments(*words).as_slice()),
+            !the_answer_takes_no_lock(os_arguments(*words).as_slice(), &[]),
             "{:?} may take a lock or meet one, so its answer keeps the pass",
             words
         );
     }
+}
+
+/// What:
+///  Only status can use the environment to skip this pass.
+/// Why:
+///  A background query can suppress the index refresh with a Git boolean.
+///  Ambiguous or invalid settings must keep the pass for a possible writer.
+#[test]
+fn optional_locks_from_the_environment_only_exempt_read_only_status() {
+    let key = OsString::from("GIT_OPTIONAL_LOCKS");
+    let status = os_arguments(&["-C", "repo", "status", "--short"]);
+    for value in ["0", "00", "0x0", "false", "NO", "oFf", ""] {
+        let environment = [(key.clone(), OsString::from(value))];
+        assert!(the_answer_takes_no_lock(&status, &environment), "{value:?}");
+        for words in [
+            &["add", "file"][..],
+            &["commit"],
+            &["update-index", "--refresh"],
+        ] {
+            assert!(!the_answer_takes_no_lock(
+                &os_arguments(words),
+                &environment
+            ));
+        }
+    }
+    for value in ["1", "true", "YES", "on", "?", "0 ", "officer"] {
+        let environment = [(key.clone(), OsString::from(value))];
+        assert!(
+            !the_answer_takes_no_lock(&status, &environment),
+            "{value:?}"
+        );
+        let explicit = os_arguments(&["--no-optional-locks", "status"]);
+        assert!(the_answer_takes_no_lock(&explicit, &environment));
+    }
+    let other = [(
+        OsString::from("GIT_OPTIONAL_LOCKS_EXTRA"),
+        OsString::from("0"),
+    )];
+    assert!(!the_answer_takes_no_lock(&status, &other));
+    let duplicate = [
+        (key.clone(), OsString::from("0")),
+        (key, OsString::from("1")),
+    ];
+    assert!(!the_answer_takes_no_lock(&status, &duplicate));
 }

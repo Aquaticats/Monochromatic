@@ -235,9 +235,10 @@ fn asks_to_write(call: &str) -> bool {
 /// What:
 ///  Resolve the pathname in a traced `openat` or `openat2` call against its starting directory.
 /// Why:
-///  An absolute name stands alone. A relative name uses the path printed with the first descriptor.
-///  Only the part before the quoted argument can name that directory. A successful call can also
-///  print a descriptor for the opened file after the result.
+///  An absolute name stands alone.
+///  A relative name uses the path printed with the first descriptor.
+///  Only the part before the quoted argument can name that directory.
+///  A successful call can also print a descriptor for the opened file after the result.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -508,18 +509,22 @@ fn traced(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const counts = tracedCounts(fixture, repo, ['rev-parse', 'HEAD']); // Counts
+/// const counts = tracedCounts(fixture, repo, ['rev-parse', 'HEAD'], undefined); // Counts
 /// ```
 fn traced_counts(
     fixture: &Fixture,
     repo: &Path,
     arguments: &[&str],
+    optional_locks: Option<&str>,
 ) -> Counts {
     // One trace file in the fixture's own root, named after nothing that a second arm would write over.
     let trace: PathBuf = fixture.root.join("trace.txt");
     // The wrapper's own bounded command in the repository, which is the start every arm measures.
     let mut inner: Command = wrapped(fixture);
     inner.current_dir(repo).args(arguments);
+    if let Some(value) = optional_locks {
+        inner.env("GIT_OPTIONAL_LOCKS", value);
+    }
     // The tracing command, built once so the bounded wait below can take it as its own.
     let mut outer: Command = traced(&inner, trace.as_path());
     // The run itself, waited for under this file's own ceiling rather than for as long as it likes.
@@ -556,7 +561,7 @@ fn traced_counts(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// it('lists none of them', () => { for (const args of commands) expect(tracedCounts(fixture, repo, args)).toEqual(zeros); });
+/// it('lists none of them', () => { for (const args of commands) expect(tracedCounts(fixture, repo, args, undefined)).toEqual(zeros); });
 /// ```
 #[test]
 fn a_start_that_takes_no_lock_reads_no_record_and_lists_no_rerere_entry() {
@@ -585,7 +590,7 @@ fn a_start_that_takes_no_lock_reads_no_record_and_lists_no_rerere_entry() {
     ];
     for arguments in commands {
         // What the one start read, counted in calls, which is the whole claim of this control.
-        let counts: Counts = traced_counts(&fixture, repo.as_path(), *arguments);
+        let counts: Counts = traced_counts(&fixture, repo.as_path(), *arguments, None);
         // The figures that came back off zero, each naming what it counted.
         let differing: Vec<String> = figures_that_must_be_zero(&counts);
         assert!(
@@ -599,6 +604,24 @@ fn a_start_that_takes_no_lock_reads_no_record_and_lists_no_rerere_entry() {
             folder_of(repo.join(".git").as_path()).display()
         );
     }
+    // The same Git command must skip the record directory only when the environment
+    // actually disables optional locks. Neither run changes this process's environment.
+    let status: &[&str] = &["status", "--short"];
+    let disabled = traced_counts(&fixture, &repo, status, Some("0"));
+    let extra = figures_that_must_be_zero(&disabled);
+    assert!(
+        extra.is_empty(),
+        "read-only status did extra work: {extra:?}"
+    );
+    let enabled = traced_counts(&fixture, &repo, status, Some("1"));
+    assert!(
+        enabled.locks_created > 0,
+        "the ordinary status must actually take a lock"
+    );
+    assert!(
+        enabled.record_folder_listings > 0,
+        "ordinary status still meets locks"
+    );
     // The fixture goes, and its records with it.
     remove_settled(&fixture);
 }

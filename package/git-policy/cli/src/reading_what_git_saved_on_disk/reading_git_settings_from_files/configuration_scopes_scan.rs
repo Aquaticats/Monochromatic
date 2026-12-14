@@ -153,8 +153,8 @@ pub fn file_avoids_keys(
 }
 
 /// The same proof for entries already parsed from `path` (so the repository's own file is read once).
-pub fn entries_avoid_keys(
-    entries: &[ConfigEntry],
+pub fn entries_avoid_keys<'a>(
+    entries: impl IntoIterator<Item = &'a ConfigEntry>,
     path: &Path,
     home: Option<&Path>,
     depth: usize,

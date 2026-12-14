@@ -138,7 +138,7 @@ if it locks,
 that word's removal from the
 list.
 Keep the command traces alongside the source checks.
-The conditional lock request in `cmd_status` requires a separate check of the global options.
+The conditional lock request in `cmd_status` requires a separate check of the global options and environment.
 
 ## Explicit read-only status at 2026-12-12T18:13:22+00:00
 
@@ -169,10 +169,10 @@ of either directory for `--version`,
 These are counts of calls and files,
 not a timing comparison.
 
-The exception requires `status` and a global flag in the parsed option names.
+The check at `4730b9e06f` required `status` and a global flag in the parsed option names.
 A directory argument,
-configuration value or path after `--` with that spelling keeps the pass.
-So does the environment variable alone.
+configuration value or path after `--` with that spelling kept the pass.
+At that revision the environment variable alone also kept the pass.
 The command `git --no-optional-locks add` still needs its mandatory lock.
 
 ### Published check at 2026-12-12T18:30:21+00:00
@@ -186,6 +186,32 @@ So did `git -C --no-optional-locks -C .. status` with a directory named for the 
 The version and revision commands opened none.
 No case opened a planted rerere entry.
 These observations concern the test fixture and measure file access only.
+
+## Background status with an environment setting at 2026-12-14T00:25:38+00:00
+
+Codex checked the change against `8351f39fe2`.
+These checks are unapproved.
+
+Editors and prompts can set `GIT_OPTIONAL_LOCKS=0` on a single child.
+Git checks the same setting for its global option.
+The wrapper now uses its existing Git boolean reader for the exact environment name.
+It skips the pass for `status` with one recognized false value.
+If the value is missing,
+repeated or unrecognized,
+only an explicit global option can exempt `status`.
+The command and its environment still reach Git.
+
+The binary controls vary the environment of the child alone.
+With a tracked file needing a refresh and a planted holder record,
+the zero setting produced no holder directory listing,
+record open or index lock creation.
+The one setting exercised the pass and took the lock.
+The argument controls also keep `add`,
+`commit` and `update-index --refresh` on the path that checks locks.
+The next command that needs the pass can still repair an abandoned lock.
+
+For a polling example and the tradeoff for an interactive shell,
+see [Checking status in the background](../README.md#checking-status-in-the-background).
 
 ## What the pass costs, from a trace
 
@@ -267,7 +293,7 @@ because a form of theirs writes,
 or because Git's library takes the lock for them:
 
 - Ordinary `status` can take the index lock after refreshing the index in memory.
-  The explicit global `--no-optional-locks` case has its own check.
+  The global `--no-optional-locks` option and the `GIT_OPTIONAL_LOCKS` setting have their own checks.
 - `diff` can take the index lock through `refresh_index_quietly` in `builtin/diff.c`.
 - `symbolic-ref`:
   `git symbolic-ref HEAD` reads and `git symbolic-ref HEAD refs/heads/x` writes.

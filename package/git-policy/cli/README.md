@@ -2369,6 +2369,28 @@ with "No switch,
 A person who wants a command to skip the wrapper's policies runs `/usr/bin/git` itself,
 which is the same way out that the paragraph above describes.
 
+## Checking status in the background
+
+For a shell prompt,
+editor or file watcher that polls Git,
+disable optional locks for that one command.
+
+```sh
+git --no-optional-locks status --short
+```
+
+If the caller can set only the child process environment,
+set `GIT_OPTIONAL_LOCKS=0` for that child.
+Both forms let Git report the working tree without taking the optional index lock.
+The wrapper can then skip looking for abandoned locks.
+
+Leave the variable unset in your interactive shell.
+An ordinary `git status` can save refreshed file information in the index.
+That saves later commands from checking the same files again.
+Commands such as `git add` still take the locks they need with either setting.
+
+See [Which forwarded commands take no lock](doc/which-forwarded-commands-take-no-lock.md) for the checks.
+
 ## Commands
 
 The wrapper adds one namespace to Git.

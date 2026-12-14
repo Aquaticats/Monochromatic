@@ -202,13 +202,13 @@ fn finish(
     let [discoverable, worktree_discoverable] =
         without_false_bare([entries.as_slice(), per_worktree.as_slice()])?;
     let local_ok: bool = entries_avoid_keys(
-        discoverable.as_slice(),
+        discoverable,
         common_dir.join("config").as_path(),
         scope.home.as_deref(),
         0,
         &discovery_key,
     )? && entries_avoid_keys(
-        worktree_discoverable.as_slice(),
+        worktree_discoverable,
         worktree_path.as_path(),
         scope.home.as_deref(),
         0,
