@@ -1,0 +1,120 @@
+//! Read-only inspection of disposable copies and the ordered moves that follow it.
+
+use super::{Aside, set_aside_copies};
+use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::make_trash;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::entry_name;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+/// A copied checkout with a real held root and an empty trash.
+fn checkout(path: &Path) -> Aside {
+    let root = open_root(path).expect("hold the snapshot");
+    let trash = make_trash(&root).expect("make its trash");
+    return Aside {
+        stage: path.to_path_buf(),
+        root,
+        trash: Some(trash),
+        entries: Vec::new(),
+        count: 0,
+    };
+}
+
+/// What:
+/// The order of inputs decides the manifest even when the copies differ in size.
+/// Why:
+/// A worker cannot move a worktree or delete a private stage.
+/// The caller must still remove the stage before handing the copy to the service.
+#[test]
+fn nested_copies_keep_order_and_only_the_caller_removes_a_stage() {
+    for workers in [1, 2, 3] {
+        let root = fixture("nested-copies-in-order");
+        let mut aside = checkout(&root);
+        let copies = [PathBuf::from("z"), PathBuf::from("a"), PathBuf::from("m")];
+        let stage = PathBuf::from("deep").join(format!("{STAGE_PREFIX}other"));
+        for (number, relative) in copies.iter().enumerate() {
+            let dir = root.join(relative);
+            fs::create_dir_all(dir.join("deep")).expect("copy");
+            fs::write(dir.join(".git"), b"pointer").expect("pointer");
+            fs::write(dir.join("keep"), number.to_string()).expect("ordinary file");
+        }
+        let inside = root.join(&copies[0]).join(&stage);
+        fs::create_dir(&inside).expect("private stage");
+        fs::write(inside.join("data"), b"private").expect("private file");
+        let external = root.join("outside");
+        fs::create_dir_all(external.join(&stage)).expect("an unrelated directory");
+        std::os::unix::fs::symlink(&external, root.join(&copies[1]).join("link")).expect("link");
+        assert!(aside.inspect_copy(&copies[0]).expect("inspect").is_none());
+        assert!(inside.join("data").is_file(), "inspection must only read");
+        assert!(
+            root.join("z/.git").is_file(),
+            "the pointer belongs to the caller"
+        );
+        set_aside_copies(&mut aside, &copies, workers).expect("move the copies");
+        assert_eq!(aside.count, copies.len());
+        let manifest = aside
+            .trash
+            .expect("trash")
+            .finish(aside.entries)
+            .expect("manifest");
+        let moved = root.join(TRASH_PARENT).join(manifest.name);
+        for (number, relative) in copies.iter().enumerate() {
+            let dir = moved.join(entry_name(number));
+            assert_eq!(
+                fs::read_to_string(dir.join("keep")).expect("file"),
+                number.to_string()
+            );
+            assert!(!dir.join(".git").exists());
+            assert!(!dir.join(&stage).exists());
+            assert!(!root.join(relative).exists());
+        }
+        assert!(external.join(stage).is_dir(), "the link was never followed");
+        remove(&root);
+    }
+}
+
+/// A renamed replacement must retain its pointer and all its contents.
+#[test]
+fn a_new_directory_at_the_checked_name_never_inherits_the_check() {
+    let root = fixture("nested-copy-replacement");
+    let mut aside = checkout(&root);
+    let relative = Path::new("copy");
+    let copy = root.join(relative);
+    fs::create_dir(&copy).expect("old directory");
+    let checked = aside
+        .inspect_copy(relative)
+        .expect("listed")
+        .expect("no stage");
+    fs::rename(&copy, root.join("old")).expect("move the checked directory");
+    fs::create_dir(&copy).expect("replacement");
+    fs::write(copy.join(".git"), b"new pointer").expect("replacement pointer");
+    let error = aside
+        .put_copy(relative, Some(checked))
+        .expect_err("not the same directory");
+    assert!(error.contains("changed after"), "{error}");
+    assert_eq!(
+        fs::read(copy.join(".git")).expect("pointer stays"),
+        b"new pointer"
+    );
+    assert_eq!(aside.count, 0);
+    remove(&root);
+}
+
+/// A failure at the first name leaves later names and their pointers alone.
+#[test]
+fn a_failed_inspection_leaves_the_next_worktree_where_it_stands() {
+    let root = fixture("nested-copy-stop");
+    let mut aside = checkout(&root);
+    let copies = [PathBuf::from("absent"), PathBuf::from("present")];
+    fs::create_dir(root.join("present")).expect("later copy");
+    fs::write(root.join("present/.git"), b"pointer").expect("later pointer");
+    let error = set_aside_copies(&mut aside, &copies, 2).expect_err("a missing copy fails");
+    assert!(error.contains("absent"), "{error}");
+    assert!(root.join("present/.git").is_file());
+    assert!(aside.entries.is_empty());
+    remove(&root);
+}

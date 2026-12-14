@@ -29,7 +29,9 @@
 //! const { namesTheContainer, removeContainersBeneath, inheritedTrashEntries } = setAsideEntries;
 //! ```
 
-use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
+    ObjectId, identity_at, identity_of,
+};
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::open_directory_beneath;
@@ -48,10 +50,40 @@ use std::ffi::{
 };
 use std::fs::File;
 use std::os::unix::ffi::OsStrExt as _;
+use std::os::unix::fs::MetadataExt as _;
 use std::path::{
     Path,
     PathBuf,
 };
+
+/// What:
+/// A copied worktree held open across the wait for its neighbours.
+/// Why:
+/// A reader that found no private stage must never authorize moving a replacement.
+/// A change to the directory itself also calls for a new sweep before the move.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CheckedCopy = { folder: OpenDirectory; changed: [number, number] };
+/// ```
+pub(super) struct CheckedCopy {
+    directory: File,
+    changed: (i64, i64),
+}
+
+/// The change time of the held directory itself.
+fn changed(directory: &File) -> std::io::Result<(i64, i64)> {
+    let found = directory.metadata()?;
+    return Ok((found.ctime(), found.ctime_nsec()));
+}
+
+/// Readers only report that a private stage exists.
+/// Only the caller removes one.
+#[derive(Clone, Copy)]
+enum Sweep {
+    Inspect,
+    Remove,
+}
 
 /// Where left-out directories go:
 /// into one trash directory when there is one,
@@ -117,29 +149,92 @@ impl Aside {
         &mut self,
         relative: &Path,
     ) -> Result<(), String> {
-        // A container is removed here and never renamed into the trash: the pattern is None for it either way.
-        let direct_container: bool = names_the_container(relative);
-        if !direct_container {
-            // A directory set aside whole can hold one, because a container stands beside the destination of one add and a
-            //  nested worktree is another such place; the sweep removes those before the rename, so a kill before the
-            //  emptying cannot leave another command's credentials in the trash.
-            let (holder, name): (File, OsString) = self.holder(relative)?;
-            remove_containers_beneath(&holder, name.as_os_str(), &self.stage.join(relative))?;
+        if !names_the_container(relative) {
+            let (holder, name) = self.holder(relative)?;
+            let shown = self.stage.join(relative);
+            let directory = path_failure(
+                open_directory_at(&holder, &name),
+                &shown,
+                "is not a plain directory",
+            )?;
+            sweep_containers(&directory, &shown, Sweep::Remove)?;
         }
-        let (parent, name): (File, OsString) = self.holder(relative)?;
-        let shown: PathBuf = self.stage.join(relative);
-        let into_trash: Option<&Trash> = match direct_container {
-            true => None,
-            false => self.trash.as_ref(),
+        return self.move_or_remove(relative);
+    }
+
+    /// Inspect a copied worktree without changing it or anything below it.
+    /// A private stage requires the ordinary ordered sweep.
+    pub(super) fn inspect_copy(
+        &self,
+        relative: &Path,
+    ) -> Result<Option<CheckedCopy>, String> {
+        if names_the_container(relative) {
+            return Ok(None);
+        }
+        let (holder, name) = self.holder(relative)?;
+        let shown = self.stage.join(relative);
+        let directory = path_failure(
+            open_directory_at(&holder, &name),
+            &shown,
+            "is not a plain directory",
+        )?;
+        let stamp = path_failure(changed(&directory), &shown, "cannot be examined")?;
+        if sweep_containers(&directory, &shown, Sweep::Inspect)? {
+            return Ok(None);
+        }
+        return Ok(Some(CheckedCopy {
+            directory,
+            changed: stamp,
+        }));
+    }
+
+    /// The calling thread handles each copied pointer and its trash entry in input order.
+    pub(super) fn put_copy(
+        &mut self,
+        relative: &Path,
+        checked: Option<CheckedCopy>,
+    ) -> Result<(), String> {
+        let shown = self.stage.join(relative);
+        let cleared = match checked {
+            Some(copy) => {
+                let (holder, name) = self.holder(relative)?;
+                let original =
+                    path_failure(identity_of(&copy.directory), &shown, "cannot be examined")?;
+                let current =
+                    path_failure(identity_at(&holder, &name), &shown, "cannot be examined")?;
+                if current != original {
+                    return Err(format!(
+                        "{} changed after its directory scan. Nothing there was set aside. Check the folder before retrying the add.",
+                        shown.display()
+                    ));
+                }
+                path_failure(changed(&copy.directory), &shown, "cannot be examined")?
+                    == copy.changed
+            }
+            None => false,
         };
-        match into_trash {
-            Some(trash) => {
+        unlink_pointer(&shown)?;
+        if cleared {
+            return self.move_or_remove(relative);
+        }
+        return self.put(relative);
+    }
+
+    /// Only the calling thread assigns a manifest entry number.
+    fn move_or_remove(
+        &mut self,
+        relative: &Path,
+    ) -> Result<(), String> {
+        let shown = self.stage.join(relative);
+        let (parent, name) = self.holder(relative)?;
+        match (names_the_container(relative), self.trash.as_ref()) {
+            (false, Some(trash)) => {
                 let to: String = entry_name(self.entries.len());
                 let moved: ObjectId =
                     trash.set_aside(&parent, name.as_os_str(), to.as_str(), shown.as_path())?;
                 self.entries.push(moved);
             }
-            None => {
+            _ => {
                 path_failure(
                     remove_tree_beneath(
                         shown.parent().unwrap_or(self.stage.as_path()),
@@ -157,45 +252,51 @@ impl Aside {
     }
 }
 
+/// Unlink the `.git` file of a copied directory,
+/// when it is a file;
+/// a `.git` directory is a repository of its own and stays.
+pub(super) fn unlink_pointer(directory: &Path) -> Result<(), String> {
+    let pointer: PathBuf = directory.join(".git");
+    match std::fs::symlink_metadata(&pointer) {
+        Ok(metadata) if metadata.is_file() => {
+            return path_failure(
+                std::fs::remove_file(&pointer),
+                pointer.as_path(),
+                "cannot be unlinked",
+            );
+        }
+        Ok(_) => return Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => {
+            return Err(format!(
+                "{} cannot be examined ({error})",
+                pointer.display()
+            ));
+        }
+    }
+}
+
 /// What:
-///  Remove every stage container that lies anywhere below the directory `name` of `holder`,
-/// and say which one could
-///  not be removed when one cannot.
+/// Find the first stage in a read-only inspection or remove every stage during an ordered sweep.
+/// Return true only when a stage still needs removal.
 /// Why:
-///   The leave-out moves a nested worktree or another checkout as one directory,
-/// and a container inside it is
-///  not a name this walk ever hands to the setting-aside step:
-/// the sweep is what finds it,
-/// so no trash and
-///  no new worktree ever holds another command's credentials.
-/// The walk goes through held handles,
-/// opens nothing
-///  through a link,
-/// and looks inside every directory it meets,
-/// `.git` included,
-/// because the directory it was
-///  handed is itself another checkout and a container can stand beside that marker.
-/// A directory nobody could look inside is never
-///  taken for one with nothing to sweep:
-/// it is a reason for the caller to keep what holds it where it is.
+/// Another worktree can hold a private stage anywhere,
+/// including under a copied Git directory.
+/// Never move it into an installed checkout's trash.
+/// A failed listing or lookup is an error even when the folder itself can be renamed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function removeContainersBeneath(holder, name, shown) { for (const entry of readdir(holder, name)) { if (entry.name.startsWith(STAGE_PREFIX)) await removeTreeBeneath(...); else if (entry.isDirectory()) recurse; } }
+/// if (inspection && isStage(entry)) return true;
 /// ```
-pub(super) fn remove_containers_beneath(
-    holder: &File,
-    name: &OsStr,
+fn sweep_containers(
+    directory: &File,
     shown: &Path,
-) -> Result<(), String> {
-    let directory: File = path_failure(
-        open_directory_at(holder, name),
-        shown,
-        "is not a plain directory",
-    )?;
+    sweep: Sweep,
+) -> Result<bool, String> {
     let mut children: Vec<(OsString, Option<bool>)> = Vec::new();
     for listed in path_failure(
-        std::fs::read_dir(crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path(&directory)),
+        std::fs::read_dir(crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path(directory)),
         shown,
         "cannot be listed",
     )? {
@@ -203,10 +304,13 @@ pub(super) fn remove_containers_beneath(
         children.push((entry.file_name(), listed_directory_of(&entry)));
     }
     for (child, listed_directory) in children {
-        let path: PathBuf = shown.join(&child);
         if names_the_container(Path::new(child.as_os_str())) {
+            if matches!(sweep, Sweep::Inspect) {
+                return Ok(true);
+            }
+            let path = shown.join(&child);
             path_failure(
-                remove_tree_beneath(shown, &directory, child.as_os_str(), None),
+                remove_tree_beneath(shown, directory, child.as_os_str(), None),
                 path.as_path(),
                 "cannot be removed",
             )?;
@@ -216,14 +320,22 @@ pub(super) fn remove_containers_beneath(
         //  lookup of its own.
         let is_directory: bool = match listed_directory {
             Some(found) => found,
-            None => is_directory_entry_at(&directory, child.as_os_str(), path.as_path())?,
+            None => is_directory_entry_at(directory, child.as_os_str(), &shown.join(&child))?,
         };
         if !is_directory {
             continue;
         }
-        remove_containers_beneath(&directory, child.as_os_str(), path.as_path())?;
+        let path = shown.join(&child);
+        let nested = path_failure(
+            open_directory_at(directory, &child),
+            &path,
+            "is not a plain directory",
+        )?;
+        if sweep_containers(&nested, &path, sweep)? {
+            return Ok(true);
+        }
     }
-    return Ok(());
+    return Ok(false);
 }
 
 /// What:

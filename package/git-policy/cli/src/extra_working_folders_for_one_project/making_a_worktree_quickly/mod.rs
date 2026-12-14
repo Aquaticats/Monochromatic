@@ -256,6 +256,8 @@
 //! - `worktree_snapshot_placeholders.rs`:
 //!   the empty folders a snapshot holds where its source holds a nested subvolume it did not carry,
 //!   found below the folders that hold worktrees and removed as empty directories.
+//! - `worktree_trash_copied_worktrees.rs`:
+//!   bounded read-only checks before moving the copies in order.
 //! - `worktree_trash.rs`:
 //!   setting aside what a snapshot of the main checkout leaves out,
 //!   and having the commit service empty it.

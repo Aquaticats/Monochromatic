@@ -63,9 +63,14 @@ use std::path::{
 #[path = "../the_trash_a_worktree_removal_sets_aside/worktree_trash_set_aside_entries.rs"]
 mod set_aside_entries;
 
+/// The parallel inspection of whole worktrees.
+#[path = "worktree_trash_copied_worktrees.rs"]
+mod copied_worktrees;
+
 use set_aside_entries::{
     Aside,
     inherited_trash_entries,
+    unlink_pointer,
 };
 
 /// Tag used for diagnostics from this module.
@@ -291,10 +296,7 @@ pub fn prune_snapshot(
         aside.put(inherited.as_path())?;
         taken_over += 1;
     }
-    for relative in &nested_copies {
-        unlink_pointer(stage.join(relative).as_path())?;
-        aside.put(relative.as_path())?;
-    }
+    copied_worktrees::set_aside_nested(&mut aside, &nested_copies)?;
     let mut pending: Vec<(PathBuf, Vec<u8>)> = vec![(stage.to_path_buf(), Vec::new())];
     while let Some((directory, relative)) = pending.pop() {
         let mut children: Vec<(OsString, bool)> = Vec::new();
@@ -375,30 +377,6 @@ pub fn prune_snapshot(
         trash: manifest,
         taken_over,
     });
-}
-
-/// Unlink the `.git` file of a copied directory,
-/// when it is a file;
-/// a `.git` directory is a repository of its own and stays.
-fn unlink_pointer(directory: &Path) -> Result<(), String> {
-    let pointer: PathBuf = directory.join(".git");
-    match std::fs::symlink_metadata(&pointer) {
-        Ok(metadata) if metadata.is_file() => {
-            return path_failure(
-                std::fs::remove_file(&pointer),
-                pointer.as_path(),
-                "cannot be unlinked",
-            );
-        }
-        Ok(_) => return Ok(()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(error) => {
-            return Err(format!(
-                "{} cannot be examined ({error})",
-                pointer.display()
-            ));
-        }
-    }
 }
 
 /// Trash controls stay out of the release executable.

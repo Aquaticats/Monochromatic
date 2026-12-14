@@ -2215,6 +2215,23 @@ A directory the sweep cannot look inside is never taken for one with nothing to
  sweep:
 the leave-out refuses and names it,
 so nothing is set aside on a guess.
+
+When a snapshot holds several ordinary registered worktrees and the add has a trash directory,
+the wrapper inspects the copies in groups.
+The copy worker limit and the host CPU and memory budget bound each group.
+The readers hold directory handles and only inspect names and metadata.
+The caller waits for the group and handles each result in registration order.
+A failed inspection stops the moves at that entry.
+For a clear copy,
+the caller checks the directory identity against the open handle before unlinking the copied Git pointer.
+A replacement is refused.
+If the directory's change time moved,
+or the reader saw a private stage,
+the caller sweeps it in order before moving it.
+The same rule against changing a checkout during an add still applies.
+The directory identity cannot prove that no file deeper in the same tree changed after inspection.
+Single copies and foreground deletion keep the sequential sweep.
+
 Everything else the leave-out sets aside,
 the caches,
 the other checkouts and the run records,
