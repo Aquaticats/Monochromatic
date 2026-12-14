@@ -31,6 +31,15 @@ const parseWireEvent = makeHookInputParser<WireEvent>();
 
 /**
  Missing replies and transcript paths become empty strings, never a path named null.
+
+ @param raw - Stop hook stdin
+
+ @returns event with usable strings at nullable fields
+
+ @example
+ ```ts
+ const event = stopRemindersParser(raw);
+ ```
  */
 export function stopRemindersParser(raw: string,): StopEvent {
   /**

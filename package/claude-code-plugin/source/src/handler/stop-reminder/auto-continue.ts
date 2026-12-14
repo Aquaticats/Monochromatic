@@ -115,6 +115,8 @@ function autoContinueActive(): boolean {
  work and waits to be restarted by hand, which is the cost this whole
  mechanism exists to remove.
  
+ @param host - selects the available question route
+
  @returns reminder lines, joined by callers into one block reason
  
  @example

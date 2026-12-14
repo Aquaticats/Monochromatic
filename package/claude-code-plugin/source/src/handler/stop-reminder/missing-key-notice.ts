@@ -45,6 +45,10 @@ const execute = promisifyExecFile(execFile,);
 
 /**
  Only a successful send leaves a nonempty receipt. An interrupted process may leave an empty reservation.
+
+ @param path - private file for this host and session
+
+ @returns whether this invocation owns the delivery attempt
  */
 async function claimReceipt(path: string,): Promise<boolean> {
   try {
@@ -87,6 +91,19 @@ async function claimReceipt(path: string,): Promise<boolean> {
 
 /**
  Report missing configuration without placing a reply, a working directory or the session ID on the desktop.
+
+ @param host - host named in the notification
+
+ @param sessionId - session to notify only once
+
+ @param logPath - locates the receipt directory
+
+ @param env - environment of the desktop client
+
+ @example
+ ```ts
+ await notifyMissingKey({ host, sessionId, logPath, env });
+ ```
  */
 export async function notifyMissingKey({
   host,

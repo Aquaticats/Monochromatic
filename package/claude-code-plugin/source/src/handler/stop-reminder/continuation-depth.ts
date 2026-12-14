@@ -169,6 +169,15 @@ function isHumanTurnRecord(record: TranscriptRecord,): boolean {
 
 /**
  Pre-filter for all turn scans, including human commands queued during an active turn.
+
+ @param line - raw transcript row to check before parsing
+
+ @returns whether the record needs a human-input check
+
+ @example
+ ```ts
+ mentionsTurnBoundary('{"origin":{"kind":"human"}}');
+ ```
  */
 export function mentionsTurnBoundary(line: string,): boolean {
   return line.includes('"human"',) || line.includes('"turnPromptId"',);

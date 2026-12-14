@@ -38,6 +38,14 @@ type Window = {
 
 /**
  A short read makes the history unreliable, even if some reminders are visible.
+
+ @param file - open snapshot
+
+ @param end - exclusive byte offset of the next unread region
+
+ @param length - size of this bounded read
+
+ @returns bytes and their offset
  */
 async function readWindow({
   file,
@@ -75,6 +83,14 @@ async function readWindow({
 
 /**
  Slices are requested lazily, so a turn boundary also ends I/O.
+
+ @param file - open snapshot
+
+ @param size - initial file length
+
+ @param chunkBytes - maximum bytes per read
+
+ @returns newest window first, stopping at the consumer's boundary
  */
 async function* readBackwards({
   file,

@@ -18,6 +18,15 @@ export type Fields = Readonly<Record<string, unknown>>;
 
 /**
  Guard arrays and scalar JSON before looking for named properties.
+
+ @param value - parsed row or nested field
+
+ @returns whether named fields can be inspected
+
+ @example
+ ```ts
+ if (isFields(value)) console.log(value.type);
+ ```
  */
 export function isFields(value: unknown,): value is Fields {
   return ((typeof value) === 'object') && (value !== null)
@@ -26,6 +35,15 @@ export function isFields(value: unknown,): value is Fields {
 
 /**
  Optional nested JSON appears in both function arguments and their returned text.
+
+ @param text - candidate object from the transcript
+
+ @returns fields or an empty record for unrelated or incomplete text
+
+ @example
+ ```ts
+ fieldsOf('{"accepted":true}');
+ ```
  */
 export function fieldsOf(text: string,): Fields {
   if (!text.trimStart()
@@ -47,6 +65,10 @@ export function fieldsOf(text: string,): Fields {
 
 /**
  Only an explicit plan accepted by the host supplies task evidence.
+
+ @param argumentsText - arguments of the confirmed update
+
+ @returns whether any step still needs work
  */
 function checklist(argumentsText: unknown,): TaskListState {
   if ((typeof argumentsText) !== 'string')
@@ -78,6 +100,10 @@ type Result = Question | 'plan-updated';
 
 /**
  Recognize the tool result format, without retaining typed answers.
+
+ @param text - raw direct-tool output
+
+ @returns evidence for a matching call ID
  */
 function resultOf(text: unknown,): Result {
   if (text === 'Plan updated')
@@ -108,6 +134,10 @@ function resultOf(text: unknown,): Result {
 
 /**
  A Code Mode cell can return several text blocks. Only its final question result matters.
+
+ @param output - text blocks emitted by the script
+
+ @returns latest answer status, ignoring unrelated output
  */
 function codeResult(output: unknown,): Result {
   if (!Array.isArray(output,))
@@ -127,6 +157,10 @@ function codeResult(output: unknown,): Result {
 
 /**
  A recognized call must own the question evidence being consumed.
+
+ @param call - tool invocation linked to the candidate answer
+
+ @returns whether this invocation could have asked the user
  */
 function isQuestionCall(call: Fields,): boolean {
   if (call.type === 'custom_tool_call') {
@@ -142,6 +176,15 @@ function isQuestionCall(call: Fields,): boolean {
 
 /**
  Paired results are discarded immediately, including results from unrelated tools.
+
+ @returns observer and current question and checklist state
+
+ @example
+ ```ts
+ const tools = collectToolEvidence();
+ tools.observe(item);
+ const state = tools.facts();
+ ```
  */
 export function collectToolEvidence(): {
   readonly observeQuestion: () => void;
@@ -175,6 +218,8 @@ export function collectToolEvidence(): {
 
   /**
    Match a result to a call ID, excluding payloads that only quote a tool name.
+
+   @param item - response item from the current turn
    */
   function observe(item: Fields,): void {
     /**
@@ -215,6 +260,8 @@ export function collectToolEvidence(): {
 
   /**
    Confirmed evidence for the shared stop policy.
+
+   @returns question state and last accepted checklist
    */
   function facts(): {
     readonly tasks: TaskListState;

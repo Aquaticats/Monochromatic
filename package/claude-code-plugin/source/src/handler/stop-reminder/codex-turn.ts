@@ -43,6 +43,10 @@ const PROMPT_END = '</hook_prompt>';
 
 /**
  Decode only the text of the host-generated element, never nested markup or arbitrary XML.
+
+ @param part - single fragment in a user-role response item
+
+ @returns host feedback or empty text for unrelated content
  */
 function legacyReason(part: unknown,): string {
   if ((!isFields(part,)) || (part.type !== 'input_text')
@@ -91,6 +95,10 @@ function legacyReason(part: unknown,): string {
 
 /**
  Only a host call, never its output or reasoning, counts as doing work.
+
+ @param type - response item kind
+
+ @returns whether the assistant invoked a tool
  */
 function isToolCall(type: unknown,): boolean {
   return (type === 'function_call') || (type === 'custom_tool_call')
@@ -106,6 +114,8 @@ function isToolCall(type: unknown,): boolean {
 
 /**
  One newest-first scan. Keep only stop feedback and the evidence needed by the decision.
+
+ @returns observer for one turn and its decision inputs
  */
 function collectTurn(): {
   readonly observe: (input: {
@@ -140,6 +150,8 @@ function collectTurn(): {
 
   /**
    Observe a structured host item. A user role alone is insufficient to identify new input.
+
+   @param item - completed item in the current turn
    */
   function observeItem(item: Fields,): void {
     if (item.type === 'UserMessage') {
@@ -223,6 +235,10 @@ function collectTurn(): {
 
   /**
    Only a matching task_started row allows a decision based on this turn.
+
+   @param mode - collaboration mode from the start of this turn
+
+   @returns effective mode, prior feedback, and progress in this turn
    */
   function facts(mode: unknown,): TurnFacts {
     /**
@@ -265,6 +281,11 @@ function collectTurn(): {
  @param turnId - exact ID carried on the Stop payload
  
  @returns evidence from this prompt or an explicit unknown state
+
+ @example
+ ```ts
+ const turn = await readCodexTurn({ path, turnId });
+ ```
  */
 export async function readCodexTurn({
   path,

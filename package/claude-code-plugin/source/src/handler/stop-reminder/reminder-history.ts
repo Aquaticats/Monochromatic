@@ -86,7 +86,9 @@ function alreadyRaised(
     readonly previousReminders?: readonly string[];
   },
 ): boolean {
-  if (previousReminders.some(function containsLead(text,) { return text.includes(lead,); },))
+  if (previousReminders.some(function containsLead(text,) {
+    return text.includes(lead,);
+  },))
     return true;
   for (let index = transcriptLines.length - 1; index >= 0; index--) {
     /**

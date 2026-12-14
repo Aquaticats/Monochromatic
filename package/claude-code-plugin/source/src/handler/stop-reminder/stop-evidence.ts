@@ -41,6 +41,11 @@ type StopEvidence = TurnFacts & {
  @param needsHistory - whether the decision needs more than the current reply
 
  @returns state for the same decision on both hosts
+
+ @example
+ ```ts
+ const facts = await readStopEvidence({ event, needsHistory: true });
+ ```
  */
 export async function readStopEvidence({
   event,
