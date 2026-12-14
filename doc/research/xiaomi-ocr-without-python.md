@@ -1,5 +1,9 @@
 # Xiaomi-OCR-0 on the CPU without Python we write
 
+On 2026-12-14 the installer moved to `package/chromapm/cli`.
+This partial worktree omits the installer sources.
+The paths here refer to a complete checkout.
+
 Research for issue 2576,
 answering the owner's question of 2026-11-01:
 "What is going on?
@@ -247,12 +251,12 @@ llama-cpu-cli --model Xiaomi-OCR-0.Q4_K_M.gguf --mmproj Xiaomi-OCR-0.mmproj-bf16
 - Today's `mpm-uvx` cannot express any of that.
   `install_mpm_uvx` runs `uv tool install --force <package>==<version>` and nothing else
   (`install_managers.rs` lines 105 to 106,
-  [file][mpm-uvx]).
+  file (`package/chromapm/cli/src/toolchain/install_managers.rs`)).
   A package name may contain only letters,
   digits and `.-_@/`,
   so `transformers[serving]` is refused
   (`update_registry.rs` lines 33 to 35,
-  [file][mpm-name]).
+  file (`package/chromapm/cli/src/toolchain/update_registry.rs`)).
   The plan has no field for `--with`,
   `--python` or `--torch-backend`.
   Inference:
@@ -320,11 +324,11 @@ at the cost of running Xiaomi's Python from a clone.
   `.tar.bz2`,
   `.tar` and `.zip`
   (`install_support.rs` line 44,
-  [file][mpm-suffixes]);
+  file (`package/chromapm/cli/src/toolchain/install_support.rs`));
   any other name is copied as one bare file (`install_archive.rs` lines 146 and 161 to 171,
-  [file][mpm-bare]).
+  file (`package/chromapm/cli/src/toolchain/install_archive.rs`)).
   mpm-shadow already runs `tar --zstd` for `.conda` payloads (`install_support.rs` line 217,
-  [file][mpm-zstd]),
+  file (`package/chromapm/cli/src/toolchain/install_support.rs`)),
   so the gap is small but real.
 - It needs a running daemon,
   which mpm does not manage.
@@ -413,11 +417,11 @@ since each fails on its own deciding fact.
   under a bin name that does not collide.
   The global plan already declares `llama-cli` and the other `llama-*` names for the ROCm build,
   and `bin_paths_output` refuses a name declared twice (`bin_paths.rs` lines 85 to 92,
-  [file][mpm-dup]).
+  file (`package/chromapm/cli/src/toolchain/bin_paths.rs`)).
   `binAliases` maps an exposed name to a real executable (`exposure.rs` lines 104 to 122,
-  [file][mpm-alias]),
+  file (`package/chromapm/cli/src/toolchain/exposure.rs`)),
   the same shape as the `pnpm` entry in the test fixtures (`fixtures.rs` lines 44 to 45,
-  [file][mpm-fixture]).
+  file (`package/chromapm/cli/src/toolchain/fixtures.rs`)).
   Inference,
   untested:
 
@@ -444,7 +448,7 @@ since each fails on its own deciding fact.
   Whether `-hf repo:BF16` matches `Xiaomi-OCR-0.BF16.gguf` was not checked.
 - The issue's rule that an alias is not a managed install applies to a `xiaomi-ocr` verb.
   mpm links binaries as they are (`exposure.rs`,
-  [file][mpm-alias]) and the repository bans shell wrapper scripts,
+  file (`package/chromapm/cli/src/toolchain/exposure.rs`)) and the repository bans shell wrapper scripts,
   so a fixed-flag verb needs an owner decision:
   a documented command line,
   or a wrapper we would write.
@@ -526,8 +530,6 @@ section "llama.cpp CPU run with a community GGUF"):
 [pypi-tf]: https://pypi.org/pypi/transformers/5.22.1/json
 [uv-torch-default]: https://docs.astral.sh/uv/guides/integration/pytorch/#:~:text=GPU%2Daccelerated%20wheels%20on%20Linux
 [uv-torch-backend]: https://docs.astral.sh/uv/guides/integration/pytorch/#:~:text=only%20available%20in%20the%20uv%20pip%20interface
-[mpm-uvx]: ../../package/mpm-shadow/cli/src/toolchain/install_managers.rs
-[mpm-name]: ../../package/mpm-shadow/cli/src/toolchain/update_registry.rs
 [xm-mcp-env]: https://github.com/xiaomi-research/Xiaomi-OCR-0/blob/b1a9bb4c07060c453785e9151715ccda6b96f0b1/skills/xiaomi-ocr/mcp_ocr_server.py#L26-L36
 [xm-e2e]: https://github.com/xiaomi-research/Xiaomi-OCR-0/blob/b1a9bb4c07060c453785e9151715ccda6b96f0b1/evaluation_pipeline/e2e_img2md.py#L424-L447
 [xm-requirements]: https://github.com/xiaomi-research/Xiaomi-OCR-0/blob/b1a9bb4c07060c453785e9151715ccda6b96f0b1/requirements.txt
@@ -536,15 +538,9 @@ section "llama.cpp CPU run with a community GGUF"):
 [ollama-vision]: https://docs.ollama.com/capabilities/vision#:~:text=ollama%20run%20gemma4
 [xm-ollama-version]: https://raw.githubusercontent.com/xiaomi-research/Xiaomi-OCR-0/b1a9bb4c07060c453785e9151715ccda6b96f0b1/OLLAMA.md#:~:text=Install%20a%20Qwen3.5%2Dcompatible%20Ollama
 [ollama-release]: https://api.github.com/repos/ollama/ollama/releases/latest
-[mpm-suffixes]: ../../package/mpm-shadow/cli/src/toolchain/install_support.rs
-[mpm-bare]: ../../package/mpm-shadow/cli/src/toolchain/install_archive.rs
-[mpm-zstd]: ../../package/mpm-shadow/cli/src/toolchain/install_support.rs
 [vllm-cpu]: https://docs.vllm.ai/en/latest/getting_started/installation/cpu/#:~:text=Pre%2Dbuilt%20vLLM%20wheels%20for%20x86%20with%20AVX512%2FAVX2%20are%20available%20since%20version%200.17.0
 [xm-readme-vllm]: https://raw.githubusercontent.com/xiaomi-research/Xiaomi-OCR-0/b1a9bb4c07060c453785e9151715ccda6b96f0b1/README.md#:~:text=vLLM%20GPU%20installation%20guide
 [lms-cli]: https://lmstudio.ai/docs/cli#:~:text=ships%20with%20LM%20Studio
 [opt-intel-list]: https://github.com/huggingface/optimum-intel/blob/0100bb36ea09fe8613008ee74cb796dc5e1c379d/optimum/exporters/openvino/utils.py#L623-L638
 [opt-intel-cmds]: https://github.com/huggingface/optimum-intel/tree/0100bb36ea09fe8613008ee74cb796dc5e1c379d/optimum/commands
 [opt-onnx-list]: https://github.com/huggingface/optimum-onnx/blob/46533fb66570021f52a39d77112b703762fdaada/docs/source/onnx/overview.mdx#L107-L109
-[mpm-dup]: ../../package/mpm-shadow/cli/src/toolchain/bin_paths.rs
-[mpm-alias]: ../../package/mpm-shadow/cli/src/toolchain/exposure.rs
-[mpm-fixture]: ../../package/mpm-shadow/cli/src/toolchain/fixtures.rs

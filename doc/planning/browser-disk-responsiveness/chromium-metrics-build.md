@@ -1,5 +1,9 @@
 # Building and testing the Chromium metrics patch
 
+On 2026-12-14 the installer moved to `package/chromapm/cli`.
+This partial worktree omits the installer sources.
+The paths here refer to a complete checkout.
+
 ## Build-input research at 2026-11-03T13:31:17+00:00
 
 The user requested a patch they can attach to the Chromium issue.
@@ -338,8 +342,8 @@ The rule contains no separate instruction to request permission.
 
 If the main task applies the rule literally to these vendor downloads too,
 the existing owner is `mpm-shadow`.
-[Its documented origins](../../../package/mpm-shadow/cli/README.md)
-and [resolver dispatch](../../../package/mpm-shadow/cli/src/toolchain/update_resolve.rs)
+Its documented origins (see `package/chromapm/cli/README.md`)
+and resolver dispatch (see `package/chromapm/cli/src/toolchain/update_resolve.rs`)
 currently lack a direct URL,
 GCS,
 or CIPD resolver.
