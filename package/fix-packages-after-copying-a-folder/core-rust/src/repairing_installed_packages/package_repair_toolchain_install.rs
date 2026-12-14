@@ -1,7 +1,7 @@
 //! What:
 //!  The toolchain repair itself:
 //!  what a worktree's launcher records ask of it,
-//!  the `install --frozen-lockfile` of the program the worktree's own layout has,
+//!  the `install --frozen-lockfile` of the toolchain program,
 //!  the count of records that still name another lock after it,
 //!  and the two faces that wait for it,
 //!  one for a caller on its own thread and one for a caller on the runtime.
@@ -19,21 +19,22 @@
 
 /// Import the removal of the copies no install rewrites.
 use super::copy_removal::remove_what_no_install_rewrites;
-/// Import the one reading of the launcher directory both faces decide from.
+/// Import the one reading of the launcher directory both faces decide from,
+/// and the installed program a worktree's launcher record names.
 use super::launcher_records::{
     Launchers,
+    installed_program_of,
     launchers_of,
 };
-/// Import the log tag.
-use super::names_and_bounds::TAG;
-/// Import the summary prefixes both layouts of the program print.
-use super::names_and_bounds::SUMMARY_PREFIXES;
-/// Import the variable the program is started with.
-use super::names_and_bounds::ROOT_VARIABLE;
-/// Import the programs to try, where the worktree keeps its own link, and the one its layout needs.
-use super::layout::{
-    expected_program_of,
-    own_link_of,
+/// Import the program's own name, the variable it is started with,
+/// the summary prefix it prints an install's counts after, the log tag,
+/// and where a worktree keeps its own link to it.
+use super::names_and_bounds::{
+    CHROMAPM_PROGRAM,
+    ROOT_VARIABLE,
+    SUMMARY_PREFIX,
+    TAG,
+    the_worktrees_link_to_the_program,
 };
 /// Import the refusal a place of the blocking pool gives.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;
@@ -69,8 +70,8 @@ use crate::repairing_installed_packages::package_repair_request::RepairEnvironme
 /// which a notice about a record a killed pass kept aside is asked of,
 /// and the shared pointer it travels as.
 use crate::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
-/// Import the command a person runs, in the layout the worktree holds.
-use crate::repairing_installed_packages::the_commands_a_repair_prints::manual_command;
+/// Import the command a person runs to finish the repair by hand.
+use crate::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND;
 /// Import the owned argument a command is started with.
 use std::ffi::OsString;
 /// Import native paths.
@@ -114,13 +115,11 @@ fn install_command(
 
 /// What:
 ///  The part of the program's last summary line that says what was installed,
-///  such as `3 installed, 62 unchanged, 0 failed`,
-///  from either prefix a program of either layout prints.
+///  such as `3 installed, 62 unchanged, 0 failed`.
 /// Why:
 ///   The person is told what an add installed,
 /// in the program's own words,
-/// and a checkout older than the rename runs a program that starts its line with `toolchain install: `
-/// while this release's program starts it with `chromapm install: `.
+/// and the line the program prints starts with `chromapm install: `.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -129,16 +128,13 @@ fn install_command(
 fn install_summary(stdout: &[u8]) -> Option<String> {
     let text: String = String::from_utf8_lossy(stdout).into_owned();
     for line in text.lines().rev() {
-        // What: `iter()` borrows each entry of the slice, and `copied()` turns the borrowed `&&str` into the `&str`
-        //  it points at, because `strip_prefix` takes a borrowed string and not a borrow of a borrow.
-        // Why:  both prefixes are tried, so a program of either layout is understood by one reader.
-        // In TS: `for (const prefix of SUMMARY_PREFIXES)`
-        for prefix in SUMMARY_PREFIXES.iter().copied() {
-            if let Some(rest) = line.strip_prefix(prefix)
-                && rest.contains("installed")
-            {
-                return Some(rest.to_owned());
-            }
+        if let Some(rest) = line.strip_prefix(SUMMARY_PREFIX)
+            && rest.contains("installed")
+        {
+            // What: `to_owned()` copies the borrowed rest of the line into a `String`, whose sibling `&str` borrows it.
+            // Why:  the caller keeps the counts past the bytes the program printed.
+            // In TS: `return rest;`
+            return Some(rest.to_owned());
         }
     }
     return None;
@@ -155,15 +151,11 @@ fn install_summary(stdout: &[u8]) -> Option<String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Install = { program: string; programName: string; command: ToolCommand; destination: string; limits: ToolLimits };
+/// type Install = { program: string; command: ToolCommand; destination: string; limits: ToolLimits };
 /// ```
 pub(super) struct Install {
-    /// The program the search path or the worktree's own link resolved.
+    /// The program the search path, the worktree's own link, or the launcher record resolved.
     pub(super) program: PathBuf,
-    /// That program's own name,
-    /// which the success line and the missing-program line say:
-    /// a worktree of either layout has its own program, and the line must name the one this repair needed.
-    pub(super) program_name: &'static str,
     /// What it is started with and where.
     pub(super) command: ToolCommand,
     /// The worktree whose launchers the install rewrites.
@@ -189,7 +181,7 @@ pub(super) enum ToolchainRepair {
     /// Every launcher record names this worktree,
     /// so no tool runs and nothing is reported.
     NothingToDo,
-    /// The worktree needs the install and the environment provides neither layout's program;
+    /// The worktree needs the install and nothing provides the program;
     /// the finding names the command to run.
     NoProgram(Finding),
     /// The install to start.
@@ -322,41 +314,64 @@ fn prepare_install_on_a_caller_thread(
         );
         return ToolchainRepair::NothingToDo;
     }
-    let Some((program, program_name)) = the_install_program(destination, environment) else {
+    let Some(program) = the_install_program(destination, environment) else {
         return ToolchainRepair::NoProgram(missing_tool(
             Tool::Toolchain,
-            expected_program_of(destination),
-            manual_command(destination),
+            CHROMAPM_PROGRAM,
+            MANUAL_COMMAND,
         ));
     };
     return ToolchainRepair::Install(Install {
         program,
-        program_name,
         command: install_command(destination, &["install", "--frozen-lockfile"], environment),
         destination: PathBuf::from(destination),
         limits: environment.limits(),
     });
 }
 
-/// Find the executable that reads this exact plan and lock pair.
-/// Look on PATH and then at the worktree's link, with no cross-generation fallback.
-/// If it is missing, return the usual diagnostic for a missing installer.
+/// What:
+///  The executable that reads this exact lock,
+///  from the search path,
+///  the worktree's own link,
+///  or the installed program the worktree's launcher record names.
+/// Why:
+///   The add or the service runs one program, and a worktree offers it in three places:
+///  the person's search path,
+///  the link this checkout exposes,
+///  and the launcher the copy carried,
+///  whose record names the machine-wide install.
+///   That last one is what keeps a worktree repair running when its own link was never made:
+///  the install beside the record is the same program,
+///  and no other program reads this lock.
+///  Nothing here falls back to a program of another name:
+///  the lock is this program's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const program = expectedProgramOf(destination);
-/// return findProgram(program) ?? localLinkIfPresent(destination, program);
+/// return findProgram('chromapm') ?? localLinkIfPresent(destination) ?? installedProgramOf(destination);
 /// ```
 fn the_install_program(
     destination: &Path,
     environment: &RepairEnvironment,
-) -> Option<(PathBuf, &'static str)> {
-    let program = expected_program_of(destination);
-    if let Some(found) = find_program(program, environment.path(), &environment.start_directory) {
-        return Some((found, program));
+) -> Option<PathBuf> {
+    if let Some(found) = find_program(
+        CHROMAPM_PROGRAM,
+        environment.path(),
+        &environment.start_directory,
+    ) {
+        return Some(found);
     }
-    let own_link = destination.join(own_link_of(program));
-    return own_link.is_file().then_some((own_link, program));
+    // What: the link this checkout exposes under its `.cache/toolchain-bin` directory, joined onto the worktree.
+    // Why:  a search path that holds no program leaves the link `mise` puts first in the person's path.
+    // In TS: `const ownLink = join(destination, '.cache/toolchain-bin', 'chromapm');`
+    let own_link: PathBuf = destination.join(the_worktrees_link_to_the_program());
+    if own_link.is_file() {
+        return Some(own_link);
+    }
+    // What: the program the worktree's own launcher record names, which is there when that file is.
+    // Why:  a worktree whose link was not made still carries the launcher an earlier install wrote.
+    // In TS: `return installedProgramOf(destination);`
+    return installed_program_of(destination);
 }
 
 /// What:
@@ -464,18 +479,10 @@ pub(super) fn install_finding(
         .as_str(),
     );
     let detail: String = match install_summary(run.stdout.as_slice()) {
-        Some(summary) => format!(
-            "{} rebuilt the toolchain links ({summary})",
-            work.program_name
-        ),
-        None => format!("{} rebuilt the toolchain links", work.program_name),
+        Some(summary) => format!("{CHROMAPM_PROGRAM} rebuilt the toolchain links ({summary})"),
+        None => format!("{CHROMAPM_PROGRAM} rebuilt the toolchain links"),
     };
-    let finding: Finding = finding_from(
-        Tool::Toolchain,
-        run,
-        detail.as_str(),
-        manual_command(work.destination.as_path()),
-    );
+    let finding: Finding = finding_from(Tool::Toolchain, run, detail.as_str(), MANUAL_COMMAND);
     if !matches!(finding.outcome, Outcome::Repaired { .. }) {
         return Some(finding);
     }
@@ -494,7 +501,7 @@ pub(super) fn install_finding(
             tool: Tool::Toolchain,
             outcome: Outcome::Failed {
                 reason: said,
-                run_instead: String::from(manual_command(work.destination.as_path())),
+                run_instead: String::from(MANUAL_COMMAND),
             },
         }),
     };
@@ -583,7 +590,7 @@ pub async fn repair_toolchain_awaiting(
                 reason: format!(
                     "the launcher records of the worktree could not be read ({refusal})"
                 ),
-                run_instead: String::from(manual_command(destination)),
+                run_instead: String::from(MANUAL_COMMAND),
             },
         }),
     };

@@ -440,7 +440,7 @@ fn a_record_a_dead_pass_left_aside(
     );
     std::fs::write(
         launchers.join(aside.as_str()),
-        format!("{{\"{LOCK_KEY}\":\"/tools/mpm\"}}"),
+        format!("{{\"{LOCK_KEY}\":\"/tools/own\"}}"),
     )
     .expect("the aside");
     if !has_a_git_directory {
@@ -458,7 +458,7 @@ fn a_record_a_dead_pass_left_aside(
 }
 
 /// The name of the launcher record both sites are about.
-const THE_RECORD: &str = "mpm.launch";
+const THE_RECORD: &str = "own.launch";
 
 /// A record that no install rewrites,
 ///  kept aside by a dead pass in a worktree with no Git directory,

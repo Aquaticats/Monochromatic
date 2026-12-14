@@ -73,7 +73,7 @@ pub const TOOL_QUIET_WINDOW: Duration = Duration::from_secs(600);
 /// `cargo metadata`,
 /// `cargo clean`,
 /// and the toolchain program's `install`,
-/// `chromapm` in a checkout of this release and `mpm-shadow` in one older than the rename)
+/// `chromapm`)
 ///  runs,
 /// whatever it shows,
 /// before the wrapper ends it with its whole process group.

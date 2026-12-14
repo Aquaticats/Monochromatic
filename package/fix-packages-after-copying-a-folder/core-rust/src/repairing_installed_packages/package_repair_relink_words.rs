@@ -57,17 +57,16 @@ use crate::repairing_installed_packages::package_repair_relink_here::RelinkTool;
 /// ```
 use crate::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 /// What:
-///  The repository's own task that rebuilds a worktree's toolchain links,
-///  named in the task namespace that worktree's layout has.
+///  The repository's own task that rebuilds a worktree's toolchain links.
 /// Why:
 ///  The toolchain repair names it once,
 ///  and the notice offers the same command the repair would.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { manualCommand } from './the_commands_a_repair_prints';
+/// import { MANUAL_COMMAND } from './the_commands_a_repair_prints';
 /// ```
-use crate::repairing_installed_packages::the_commands_a_repair_prints::manual_command as toolchain_manual_command;
+use crate::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND;
 /// What:
 ///  `Path` is a borrowed filesystem path,
 ///  whose owned sibling is `PathBuf`.
@@ -86,8 +85,7 @@ pub const NOTICE_DIRECTORY: &str = "monochromatic-git-policy-cli/relink-notices"
 
 /// What:
 ///  The commands that finish the relinking of `worktree` by hand,
-///  one per tool the record asked for,
-///  each in the task namespace the worktree's own layout has.
+///  one per tool the record asked for.
 /// Why:
 ///   The two tools are run in the worktree and each rewrites its own links,
 ///   so a person who runs one and not the other is left with half the work;
@@ -96,7 +94,7 @@ pub const NOTICE_DIRECTORY: &str = "monochromatic-git-policy-cli/relink-notices"
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const commands = (worktree, tools) => tools.map((tool) => tool === 'pnpm' ? manualCommand(worktree) : 'cd -- ' + worktree + ' && ' + toolchainManualCommand(worktree));
+/// const commands = (worktree, tools) => tools.map((tool) => tool === 'pnpm' ? manualCommand(worktree) : 'cd -- ' + worktree + ' && ' + MANUAL_COMMAND);
 /// ```
 fn commands_for(
     worktree: &Path,
@@ -109,7 +107,7 @@ fn commands_for(
             RelinkTool::Toolchain => format!(
                 "cd -- {} && {}",
                 shell_quote(worktree.as_os_str().as_encoded_bytes()),
-                toolchain_manual_command(worktree)
+                MANUAL_COMMAND
             ),
         });
     }

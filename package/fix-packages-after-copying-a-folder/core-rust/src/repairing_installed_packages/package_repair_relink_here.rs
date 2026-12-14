@@ -112,7 +112,7 @@ use crate::repairing_installed_packages::package_repair_the_programs_own_part::{
 /// ```
 use crate::repairing_installed_packages::package_repair_toolchain::install::ToolchainNeed;
 use crate::repairing_installed_packages::package_repair_toolchain::install::repair_toolchain_awaiting;
-use crate::repairing_installed_packages::the_commands_a_repair_prints::manual_command as toolchain_manual_command;
+use crate::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND;
 /// What:
 ///  `Arc` is a value two threads share and the last of them frees,
 ///  whose siblings are `Rc`,
@@ -321,7 +321,7 @@ pub(super) async fn hand_the_links_over(
                 reason: format!(
                     "the launcher records of the worktree could not be read ({refusal})"
                 ),
-                run_instead: String::from(toolchain_manual_command(request.destination)),
+                run_instead: String::from(MANUAL_COMMAND),
             },
         }),
     }
