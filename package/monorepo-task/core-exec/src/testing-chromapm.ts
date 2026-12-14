@@ -1,5 +1,5 @@
 /**
- Built testing seam for the toolchain bootstrap: the names both eras use, the lock reader, the copy resolution and the
+ Built testing seam for the toolchain bootstrap: the names each era uses, the lock reader, the copy resolution and the
  installer.
 
  This sub-entry exists only so this package's tests exercise bundled code. Every re-exported declaration is internal and
@@ -24,33 +24,20 @@ export {
 } from './mpm-shadow-lock-folder.ts';
 export { installLockedArchive, } from './mpm-shadow-lock-install.ts';
 export {
-  CARGO_TOOL_ID,
-  COMPLETE_MARKER,
-  COMPLETE_MARKERS,
   CURRENT_LINK_NAME,
-  EXPOSURE_LINKS,
-  LAYOUTS,
-  LEGACY_COMPLETE_MARKER,
   LEGACY_LAYOUT,
   LEGACY_LOCK_FILE_NAME,
   LEGACY_PLAN_FILE_NAME,
   LEGACY_PROGRAM_NAME,
   LEGACY_TOOLCHAIN_BIN_LINK,
-  LEGACY_TOOL_DIRECTORY_NAME,
-  LEGACY_TOOL_ID,
-  layoutsPresentIn,
+  layoutOf,
   LOCK_FILE_NAME,
+  NO_LAYOUT,
   PLAN_FILE_NAME,
   PRIMARY_LAYOUT,
   PROGRAM_NAME,
-  PROGRAM_NAMES,
   TOOLCHAIN_BIN_LINK,
   type ToolchainLayout,
-  TOOL_DIRECTORY_NAME,
-  TOOL_DIRECTORY_NAMES,
-  TOOL_ID,
-  TOOL_IDS,
-  UPGRADE_COMMAND,
   upgradeCommandOf,
 } from './mpm-shadow-lock-layout.ts';
 export {

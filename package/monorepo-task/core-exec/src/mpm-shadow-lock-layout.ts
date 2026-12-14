@@ -1,14 +1,10 @@
 /**
- The names the repository's own toolchain tool goes by, and the plan-and-lock pair a folder holds.
+ The names one era of this repository's toolchain tool uses, and which era a folder holds.
 
- The tool was called `mpm-shadow` and is called `chromapm` since the owner's answer of 2026-12-14
- (`doc/handover/cli-git-rust-implementation.md`). Every name both spellings use lives here, so a tree, an install and an
- archive written before the rename keep working: the primary name is used whenever it is present, and the old one is read
- as a fallback.
-
- A plan and a lock are chosen as a unit. The lock is what shows a folder's layout, because the entry reads only the lock
- (`mpm-shadow-lock-logic.ts`), and the plan name is then taken from that same layout: a folder holding only
- `chromapm.lock.json` is a `chromapm` folder, and its plan is `chromapm.plan.jsonc` whether or not that file is there yet.
+ The tool is called `chromapm` since the owner's answer of 2026-12-14 and was called `mpm-shadow` before the rename. A tree
+ announces its era with the lock file it holds: `chromapm.lock.json` names a `chromapm` tree, `toolchain.lock.json` one of the
+ era before the rename. Everything else follows from that layout, so a tree of either era runs only its own program, from its
+ own store, with its own `PATH` name and its own completion marker, and never the other era's.
 
  Imports only `node:` modules, like the rest of the bootstrap, so that it runs from source on a checkout that has no
  `node_modules` yet.
@@ -36,7 +32,7 @@ import { join, } from 'node:path';
 export const PROGRAM_NAME = 'chromapm';
 
 /**
- The program's name before the rename, which the archives and the installs of that era carry.
+ The program's name before the rename, which the archives, installs and trees of that era carry.
 
  @example
  ```ts
@@ -44,20 +40,6 @@ export const PROGRAM_NAME = 'chromapm';
  ```
  */
 export const LEGACY_PROGRAM_NAME = 'mpm-shadow';
-
-/**
- Every name the program answers to, the primary one first: a folder, an archive and a `PATH` are searched in this order,
- and a version banner beginning with any of them is that program's own.
-
- @example
- ```ts
- const found = await findProgramUnder({ directory, depth, },);
- ```
- */
-export const PROGRAM_NAMES: readonly string[] = [
-  PROGRAM_NAME,
-  LEGACY_PROGRAM_NAME,
-];
 
 //endregion The program: the name a person runs and an archive member carries
 
@@ -98,7 +80,7 @@ export const PLAN_FILE_NAME = 'chromapm.plan.jsonc';
 
  @example
  ```ts
- const legacy = join(root, LEGACY_PLAN_FILE_NAME,);
+ const plan = join(root, LEGACY_PLAN_FILE_NAME,);
  ```
  */
 export const LEGACY_PLAN_FILE_NAME = 'toolchain.plan.jsonc';
@@ -124,7 +106,7 @@ export const TOOLCHAIN_BIN_LINK = '.cache/toolchain-bin/chromapm';
 export const LEGACY_TOOLCHAIN_BIN_LINK = '.cache/toolchain-bin/mpm-shadow';
 
 /**
- One era's names: the program, the plan and the lock that belong together, and the store folder its installs go in.
+ One era's names: everything a tree of that era reads, writes and runs.
 
  @example
  ```ts
@@ -152,10 +134,26 @@ export type ToolchainLayout = {
    The exposure link this era's installer maintains in a worktree, relative to the repository root
    */
   readonly programLink: string;
+  /**
+   The ids a lock of this era can hold this tool's row under, which is also how its upgrade command is spelled
+   */
+  readonly toolIds: readonly string[];
+  /**
+   Marker names that make a version folder of this era a finished install
+   */
+  readonly readMarkers: readonly string[];
+  /**
+   The marker this era's installer writes last, when a version folder is finished
+   */
+  readonly writeMarker: string;
 };
 
 /**
  The names written since the rename: `chromapm.plan.jsonc` and `chromapm.lock.json`, installs below `<root>/chromapm/`.
+
+ The lock is the only file a run reads, so a `chromapm.lock.json` alone is a tree of this era. Only the row id `chromapm`
+ belongs to it. Its install reads `.chromapm-installed`, which its own installer writes, and `.mpm-shadow-installed`, since a
+ version folder the installer of the era before the rename finished is still a finished install.
 
  @example
  ```ts
@@ -168,10 +166,19 @@ export const PRIMARY_LAYOUT: ToolchainLayout = {
   lockFileName: LOCK_FILE_NAME,
   toolDirectoryName: PROGRAM_NAME,
   programLink: TOOLCHAIN_BIN_LINK,
+  toolIds: [PROGRAM_NAME,],
+  readMarkers: [
+    '.chromapm-installed',
+    '.mpm-shadow-installed',
+  ],
+  writeMarker: '.chromapm-installed',
 };
 
 /**
  The names written before the rename: `toolchain.plan.jsonc` and `toolchain.lock.json`, installs below `<root>/mpm-shadow/`.
+
+ A lock of that era recorded the tool's row under `mpm-shadow`, and some under the crates.io request spelling
+ `cargo:monochromatic-mpm-shadow`; both are read, and its installer writes and reads only `.mpm-shadow-installed`.
 
  @example
  ```ts
@@ -184,190 +191,59 @@ export const LEGACY_LAYOUT: ToolchainLayout = {
   lockFileName: LEGACY_LOCK_FILE_NAME,
   toolDirectoryName: LEGACY_PROGRAM_NAME,
   programLink: LEGACY_TOOLCHAIN_BIN_LINK,
+  toolIds: [
+    LEGACY_PROGRAM_NAME,
+    'cargo:monochromatic-mpm-shadow',
+  ],
+  readMarkers: ['.mpm-shadow-installed',],
+  writeMarker: '.mpm-shadow-installed',
 };
 
 /**
- Both eras' names, the primary one first.
+ What {@link layoutOf} answers for a folder that holds neither era's lock file.
 
  @example
  ```ts
- const found = LAYOUTS.find(function hasLock(layout,) { return existsSync(join(root, layout.lockFileName,)); },);
+ if (layout === NO_LAYOUT) throw new Error('no tree here',);
  ```
  */
-export const LAYOUTS: readonly ToolchainLayout[] = [
-  PRIMARY_LAYOUT,
-  LEGACY_LAYOUT,
-];
+export const NO_LAYOUT: unique symbol = Symbol('toolchain/no-lock-file-of-either-era-in-this-folder',);
 
 /**
- Both exposure links, relative to the repository root, the primary one first: either names a copy this repository installed.
+ The layout of the era whose lock file a folder holds, the primary one when it holds both, and {@link NO_LAYOUT} when it
+ holds neither.
 
- @example
- ```ts
- const links = EXPOSURE_LINKS.map(function at(rootPath,) { return join(rootPath, relativeLink,); },);
- ```
- */
-export const EXPOSURE_LINKS: readonly string[] = LAYOUTS.map(function linkOf(layout,) {
-  return layout.programLink;
-},);
-
-/**
- The layouts a folder holds, the primary one first: every era whose lock file is there, so a folder holding both is one the
- primary era owns and one the era before the rename still describes, and an empty list means neither lock is there.
-
- The plan file is not looked at: it is named from the layout the lock chose, and a folder that has the lock but not the
- plan yet is still that era's folder.
+ The pair is read from the lock alone: a folder that has the lock but not the plan yet is still that era's folder. A folder
+ holding both locks is a `chromapm` tree, so nothing of the era before the rename is looked at in it.
 
  @param directory - Folder to look in
 
- @returns The layouts whose locks are there, primary first; empty when neither lock is
+ @returns The primary layout, else the layout of the era before the rename, else {@link NO_LAYOUT}
 
  @throws when a check fails for a reason other than the file being absent (a permission problem, for example)
 
  @example
  ```ts
- const [layout,] = await layoutsPresentIn('/repo',); // PRIMARY_LAYOUT
+ const layout = await layoutOf('/repo',); // PRIMARY_LAYOUT
  ```
  */
-export async function layoutsPresentIn(directory: string,): Promise<readonly ToolchainLayout[]> {
-  /**
-   Whether each era's lock is there, in the order the layouts are listed.
-   */
-  const present: readonly boolean[] = await Promise.all(LAYOUTS.map(function checkLock(layout,) {
-    return pathExists(join(
-      directory,
-      layout.lockFileName,
-    ),);
-  },),);
-  return LAYOUTS.filter(function heldAt(
-    _layout,
-    index,
-  ) {
-    return present[index] === true;
-  },);
+export async function layoutOf(directory: string,): Promise<ToolchainLayout | typeof NO_LAYOUT> {
+  if (await pathExists(join(
+    directory,
+    PRIMARY_LAYOUT.lockFileName,
+  ),))
+    return PRIMARY_LAYOUT;
+  if (await pathExists(join(
+    directory,
+    LEGACY_LAYOUT.lockFileName,
+  ),))
+    return LEGACY_LAYOUT;
+  return NO_LAYOUT;
 }
 
 //endregion The pair: the plan and the lock a folder holds
 
-//region The lock's tool row: which ids name this tool
-
-/**
- The lock's id for this tool since the rename.
-
- @example
- ```ts
- const row = lock.tools[TOOL_ID];
- ```
- */
-export const TOOL_ID: string = PROGRAM_NAME;
-
-/**
- The lock's id for this tool before the rename.
-
- @example
- ```ts
- const row = lock.tools[LEGACY_TOOL_ID];
- ```
- */
-export const LEGACY_TOOL_ID: string = LEGACY_PROGRAM_NAME;
-
-/**
- The lock's other id for this tool before the rename: the crates.io request spelling some locks recorded it under.
-
- @example
- ```ts
- const row = lock.tools[CARGO_TOOL_ID];
- ```
- */
-export const CARGO_TOOL_ID = 'cargo:monochromatic-mpm-shadow';
-
-/**
- Every id a lock can hold this tool's row under, the primary one first.
-
- @example
- ```ts
- const row = TOOL_IDS.map(function idOf(toolId,) { return lock.tools[toolId]; },);
- ```
- */
-export const TOOL_IDS: readonly string[] = [
-  TOOL_ID,
-  LEGACY_TOOL_ID,
-  CARGO_TOOL_ID,
-];
-
-//endregion The lock's tool row: which ids name this tool
-
 //region The store: the version folders and what marks one finished
-
-/**
- Name of the folder, below a toolchain root, that holds this tool's installs since the rename.
-
- @example
- ```ts
- const toolDirectory = join(toolchainRoot, TOOL_DIRECTORY_NAME,);
- ```
- */
-export const TOOL_DIRECTORY_NAME: string = PROGRAM_NAME;
-
-/**
- Name of the folder, below a toolchain root, that holds the installs of the era before the rename.
-
- @example
- ```ts
- const old = join(toolchainRoot, LEGACY_TOOL_DIRECTORY_NAME,);
- ```
- */
-export const LEGACY_TOOL_DIRECTORY_NAME: string = LEGACY_PROGRAM_NAME;
-
-/**
- Both store folder names, the primary one first: a copy can sit in either, and the newest one runs wherever it is.
-
- @example
- ```ts
- const folders = TOOL_DIRECTORY_NAMES.map(function underRoot(name,) { return join(toolchainRoot, name,); },);
- ```
- */
-export const TOOL_DIRECTORY_NAMES: readonly string[] = [
-  TOOL_DIRECTORY_NAME,
-  LEGACY_TOOL_DIRECTORY_NAME,
-];
-
-/**
- File whose presence shows that an install of a version finished, since the rename; an installer writes it last, and its
- content is the program's name, the version and a line break.
-
- @example
- ```ts
- await writeFile(join(staging, COMPLETE_MARKER,), `${PROGRAM_NAME} ${version}\n`,);
- ```
- */
-export const COMPLETE_MARKER = '.chromapm-installed';
-
-/**
- Name of the same marker before the rename.
-
- @example
- ```ts
- const legacy = join(versionFolder, LEGACY_COMPLETE_MARKER,);
- ```
- */
-export const LEGACY_COMPLETE_MARKER = '.mpm-shadow-installed';
-
-/**
- Both marker names: an install of either era counts as finished when either is a regular file.
-
- An install writes both, so that an installer which kept the old constant still reads the folder as finished; the legacy
- name goes away once no install written before the rename remains.
-
- @example
- ```ts
- const marked = COMPLETE_MARKERS.some(function isThere(name,) { return existsSync(join(folder, name,)); },);
- ```
- */
-export const COMPLETE_MARKERS: readonly string[] = [
-  COMPLETE_MARKER,
-  LEGACY_COMPLETE_MARKER,
-];
 
 /**
  Name of the link, inside a store folder, that names the newest finished version.
@@ -395,16 +271,6 @@ export const CURRENT_LINK_NAME = 'current';
 export function upgradeCommandOf(toolId: string,): string {
   return `mise run toolchain:update ${toolId}`;
 }
-
-/**
- The command that moves a lock holding the primary id to the newest release.
-
- @example
- ```ts
- log(`upgrade that lock with: ${UPGRADE_COMMAND}`,);
- ```
- */
-export const UPGRADE_COMMAND: string = upgradeCommandOf(TOOL_ID,);
 
 //endregion The store: the version folders and what marks one finished
 

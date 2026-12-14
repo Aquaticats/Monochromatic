@@ -25,47 +25,36 @@ import { createServer, } from 'node:http';
 import { join, } from 'node:path';
 
 import {
-  CARGO_TOOL_ID,
   checkVersionName,
   ChromapmLockError,
-  COMPLETE_MARKER,
-  COMPLETE_MARKERS,
   compareVersions,
   CURRENT_LINK_NAME,
-  EXPOSURE_LINKS,
   findProgramUnder,
   hostLockPlatformId,
   isFinishedVersion,
-  LAYOUTS,
-  LEGACY_COMPLETE_MARKER,
+  layoutOf,
   LEGACY_LAYOUT,
   LEGACY_LOCK_FILE_NAME,
   LEGACY_PLAN_FILE_NAME,
   LEGACY_PROGRAM_NAME,
   LEGACY_TOOLCHAIN_BIN_LINK,
-  LEGACY_TOOL_DIRECTORY_NAME,
-  LEGACY_TOOL_ID,
-  layoutsPresentIn,
   LOCK_FILE_NAME,
   lockFilePath,
   lockPlatformId,
+  NO_LAYOUT,
   olderLockNote,
   parseVersionOutput,
   PLAN_FILE_NAME,
   PRIMARY_LAYOUT,
   PROGRAM_NAME,
-  PROGRAM_NAMES,
   publishStaged,
   readLockedChromapm,
   sha256Hex,
   STALE_LEFTOVER_AGE_MS,
   TOOLCHAIN_BIN_LINK,
   type ToolchainLayout,
-  TOOL_DIRECTORY_NAME,
-  TOOL_ID,
   toolchainRootOf,
   toolchainRootsOf,
-  UPGRADE_COMMAND,
   upgradeCommandOf,
   versionOf,
 } from '../dist/final/node/testing-chromapm.mjs';
@@ -349,7 +338,7 @@ function makeDirectory(): Directory {
     'dist',
     'temp',
     'test',
-    `mpm-shadow-${Date.now()}-${Math.random().toString(36,).slice(2, 8,)}`,
+    `toolchain-bootstrap-${Date.now()}-${Math.random().toString(36,).slice(2, 8,)}`,
   );
   mkdirSync(path, { recursive: true, },);
   return {
@@ -601,15 +590,15 @@ function makeRepository(
     layout,
     toolId,
     toolDirectory: join(repositoryRoot, layout.toolDirectoryName,),
-    chromapmToolDirectory: join(repositoryRoot, TOOL_DIRECTORY_NAME,),
-    legacyToolDirectory: join(repositoryRoot, LEGACY_TOOL_DIRECTORY_NAME,),
+    chromapmToolDirectory: join(repositoryRoot, PRIMARY_LAYOUT.toolDirectoryName,),
+    legacyToolDirectory: join(repositoryRoot, LEGACY_LAYOUT.toolDirectoryName,),
     globalToolDirectory: join(globalRoot, layout.toolDirectoryName,),
   };
 }
 
 /**
- Puts a version folder of the tool into a store: the stand-in program inside a top folder, and a completion marker when the
- install counts as finished.
+ Puts a version folder of the tool into a store: the stand-in program inside a top folder, and the era's completion marker
+ when the install counts as finished.
 
  @param toolDirectory - A store folder of a toolchain root
 
@@ -617,15 +606,13 @@ function makeRepository(
 
  @param prints - Version the program inside reports
 
- @param finished - Whether a completion marker is written
+ @param finished - Whether the era's completion marker is written
 
- @param programName - The program's name in this store
-
- @param marker - Which marker name counts as finished there
+ @param layout - The era whose program name and marker the folder is written with
 
  @example
  ```ts
- installFolder({ toolDirectory, name: '0.2.3', prints: '0.2.3', finished: true, programName: PROGRAM_NAME, },);
+ installFolder({ toolDirectory, name: '0.2.3', prints: '0.2.3', finished: true, layout: PRIMARY_LAYOUT, },);
  ```
  */
 function installFolder(
@@ -634,15 +621,13 @@ function installFolder(
     name,
     prints,
     finished,
-    programName,
-    marker = COMPLETE_MARKER,
+    layout,
   }: {
     readonly toolDirectory: string;
     readonly name: string;
     readonly prints: string;
     readonly finished: boolean;
-    readonly programName: string;
-    readonly marker?: string;
+    readonly layout: ToolchainLayout;
   },
 ): void {
   writeExecutable({
@@ -650,10 +635,10 @@ function installFolder(
       toolDirectory,
       name,
       'pkg',
-      programName,
+      layout.programName,
     ),
     content: lockedStub({
-      programName,
+      programName: layout.programName,
       version: prints,
     },),
   },);
@@ -662,9 +647,9 @@ function installFolder(
       join(
         toolDirectory,
         name,
-        marker,
+        layout.writeMarker,
       ),
-      `${programName} ${name}\n`,
+      `${layout.programName} ${name}\n`,
     );
 }
 
@@ -808,22 +793,18 @@ async function fetchingWorld(
 await describe({
   name: '',
   children: [
-    //region The names: both eras, and which pair a folder holds
+    //region The names: each era, and which pair a folder holds
 
     describe({
-      name: layoutsPresentIn.name,
+      name: layoutOf.name,
       children: [
         it({
-          name: 'reads a folder holding chromapm.lock.json as a primary tree, whose plan is chromapm.plan.jsonc',
+          name: 'reads a folder holding chromapm.lock.json as a primary tree',
           fn: async () => {
             using directory = makeDirectory();
             writeFileSync(join(directory.path, LOCK_FILE_NAME,), '{}',);
 
-            const [layout,] = await layoutsPresentIn(directory.path,);
-            expect(layout,).toBe(PRIMARY_LAYOUT,);
-            expect(layout?.planFileName,).toBe(PLAN_FILE_NAME,);
-            expect(layout?.toolDirectoryName,).toBe(TOOL_DIRECTORY_NAME,);
-            expect(layout?.programLink,).toBe(TOOLCHAIN_BIN_LINK,);
+            expect(await layoutOf(directory.path,),).toBe(PRIMARY_LAYOUT,);
           },
         },),
         it({
@@ -832,47 +813,56 @@ await describe({
             using directory = makeDirectory();
             writeFileSync(join(directory.path, LEGACY_LOCK_FILE_NAME,), '{}',);
 
-            const [layout,] = await layoutsPresentIn(directory.path,);
-            expect(layout,).toBe(LEGACY_LAYOUT,);
-            expect(layout?.planFileName,).toBe(LEGACY_PLAN_FILE_NAME,);
-            expect(layout?.toolDirectoryName,).toBe(LEGACY_TOOL_DIRECTORY_NAME,);
-            expect(layout?.programLink,).toBe(LEGACY_TOOLCHAIN_BIN_LINK,);
+            expect(await layoutOf(directory.path,),).toBe(LEGACY_LAYOUT,);
           },
         },),
         it({
-          name: 'lists the primary era first when a folder holds both locks, because the primary name is the one used when present',
+          name: 'reads a folder holding both locks as a primary tree, and never as the era before the rename',
           fn: async () => {
             using directory = makeDirectory();
             writeFileSync(join(directory.path, LEGACY_LOCK_FILE_NAME,), '{}',);
             writeFileSync(join(directory.path, LOCK_FILE_NAME,), '{}',);
 
-            expect(await layoutsPresentIn(directory.path,),).toEqual([PRIMARY_LAYOUT, LEGACY_LAYOUT,],);
+            expect(await layoutOf(directory.path,),).toBe(PRIMARY_LAYOUT,);
           },
         },),
         it({
-          name: 'lists no layout for a folder holding neither lock, and offers the primary one first everywhere',
+          name: 'answers no layout for a folder holding neither lock',
           fn: async () => {
             using directory = makeDirectory();
-            expect(await layoutsPresentIn(directory.path,),).toEqual([],);
-            expect(LAYOUTS,).toEqual([PRIMARY_LAYOUT, LEGACY_LAYOUT,],);
-            expect(EXPOSURE_LINKS,).toEqual([TOOLCHAIN_BIN_LINK, LEGACY_TOOLCHAIN_BIN_LINK,],);
+            expect(await layoutOf(directory.path,),).toBe(NO_LAYOUT,);
           },
         },),
       ],
     },),
     it({
-      name: 'names the program and the ids both eras use, the primary one first everywhere',
+      name: 'names each era\'s program, plan, lock id, store folder and completion marker, and nothing of the other era',
       fn: async () => {
         expect(PROGRAM_NAME,).toBe('chromapm',);
         expect(LEGACY_PROGRAM_NAME,).toBe('mpm-shadow',);
-        expect(PROGRAM_NAMES,).toEqual(['chromapm', 'mpm-shadow',],);
-        expect(UPGRADE_COMMAND,).toBe('mise run toolchain:update chromapm',);
-        expect(upgradeCommandOf(LEGACY_TOOL_ID,),).toBe('mise run toolchain:update mpm-shadow',);
-        expect(upgradeCommandOf(CARGO_TOOL_ID,),).toBe(`mise run toolchain:update ${CARGO_TOOL_ID}`,);
+        // Each era's pair and store, so a folder holding one lock names only that era's files.
+        expect(PRIMARY_LAYOUT.planFileName,).toBe(PLAN_FILE_NAME,);
+        expect(PRIMARY_LAYOUT.programLink,).toBe(TOOLCHAIN_BIN_LINK,);
+        expect(LEGACY_LAYOUT.planFileName,).toBe(LEGACY_PLAN_FILE_NAME,);
+        expect(LEGACY_LAYOUT.programLink,).toBe(LEGACY_TOOLCHAIN_BIN_LINK,);
+        // Only the era's own id: a chromapm lock holding the old spelling is a lock this tree does not read.
+        expect(PRIMARY_LAYOUT.toolIds,).toEqual([PROGRAM_NAME,],);
+        expect(LEGACY_LAYOUT.toolIds,).toEqual([
+          LEGACY_PROGRAM_NAME,
+          'cargo:monochromatic-mpm-shadow',
+        ],);
+        // A chromapm install writes its own marker and reads the one the installer before the rename finished.
+        expect(PRIMARY_LAYOUT.writeMarker,).toBe('.chromapm-installed',);
+        expect(PRIMARY_LAYOUT.readMarkers,).toEqual(['.chromapm-installed', '.mpm-shadow-installed',],);
+        // The old era writes and reads only its own.
+        expect(LEGACY_LAYOUT.writeMarker,).toBe('.mpm-shadow-installed',);
+        expect(LEGACY_LAYOUT.readMarkers,).toEqual(['.mpm-shadow-installed',],);
+        expect(upgradeCommandOf(PROGRAM_NAME,),).toBe('mise run toolchain:update chromapm',);
+        expect(upgradeCommandOf(LEGACY_PROGRAM_NAME,),).toBe('mise run toolchain:update mpm-shadow',);
       },
     },),
 
-    //endregion The names: both eras, and which pair a folder holds
+    //endregion The names: each era, and which pair a folder holds
 
     //region The program in a folder
 
@@ -880,7 +870,7 @@ await describe({
       name: findProgramUnder.name,
       children: [
         it({
-          name: 'finds the program under either name, and prefers the primary one at the same level',
+          name: 'finds the tree\'s own program, and answers nothing for the other era\'s name',
           fn: async () => {
             using directory = makeDirectory();
             writeExecutable({
@@ -896,10 +886,8 @@ await describe({
             expect(await findProgramUnder({
               directory: directory.path,
               depth: 3,
-            },),).toBe(join(
-              directory.path,
-              LEGACY_PROGRAM_NAME,
-            ),);
+              programName: PROGRAM_NAME,
+            },),).toBe('',);
 
             writeExecutable({
               path: join(
@@ -914,6 +902,7 @@ await describe({
             expect(await findProgramUnder({
               directory: directory.path,
               depth: 3,
+              programName: PROGRAM_NAME,
             },),).toBe(join(
               directory.path,
               PROGRAM_NAME,
@@ -921,32 +910,34 @@ await describe({
           },
         },),
         it({
-          name: 'looks into the folders below, and answers an empty path when neither name is there',
+          name: 'looks into the folders below, and answers an empty path when the name is not there',
           fn: async () => {
             using directory = makeDirectory();
             expect(await findProgramUnder({
               directory: directory.path,
               depth: 3,
+              programName: PROGRAM_NAME,
             },),).toBe('',);
 
             writeExecutable({
               path: join(
                 directory.path,
                 'top',
-                LEGACY_PROGRAM_NAME,
+                PROGRAM_NAME,
               ),
               content: lockedStub({
-                programName: LEGACY_PROGRAM_NAME,
+                programName: PROGRAM_NAME,
                 version: LOCKED_VERSION,
               },),
             },);
             expect(await findProgramUnder({
               directory: directory.path,
               depth: 3,
+              programName: PROGRAM_NAME,
             },),).toBe(join(
               directory.path,
               'top',
-              LEGACY_PROGRAM_NAME,
+              PROGRAM_NAME,
             ),);
           },
         },),
@@ -956,13 +947,17 @@ await describe({
       name: isFinishedVersion.name,
       children: [
         it({
-          name: 'counts either era\'s marker as finished, and needs the program beside it',
+          name: 'counts each marker its era reads as finished, and needs the program beside it',
           fn: async () => {
             using directory = makeDirectory();
+            // A chromapm install reads its own marker and the one the installer before the rename finished.
             /**
-             The folder whose only marker is one era's, for each marker name.
+             A finished folder of this era for each marker, named after the marker so two cases never collide.
              */
-            const folders = COMPLETE_MARKERS.map(function folderOf(marker,) {
+            const marked = PRIMARY_LAYOUT.readMarkers.map(function folderOf(marker,) {
+              /**
+               The folder for this marker.
+               */
               const folder = join(
                 directory.path,
                 marker.slice(1,),
@@ -977,24 +972,58 @@ await describe({
               writeFileSync(join(folder, marker,), `${PROGRAM_NAME} ${LOCKED_VERSION}\n`,);
               return folder;
             },);
-            expect(
-              await Promise.all(folders.map(function asked(folder,) {
-                return isFinishedVersion(folder,);
-              },),),
-            ).toEqual(COMPLETE_MARKERS.map(function counted() {
+            /**
+             What each folder answered.
+             */
+            const answers = await Promise.all(marked.map(function asked(folder,) {
+              return isFinishedVersion({
+                versionDirectory: folder,
+                layout: PRIMARY_LAYOUT,
+              },);
+            },),);
+            expect(answers,).toEqual(PRIMARY_LAYOUT.readMarkers.map(function counted() {
               return true;
             },),);
 
             /**
-             A folder with the primary marker but no program.
+             The old era's store: only its own marker counts, so a folder a chromapm installer finished is not one.
+             */
+            const oldEra = join(
+              directory.path,
+              'old-era',
+            );
+            writeExecutable({
+              path: join(oldEra, LEGACY_PROGRAM_NAME,),
+              content: lockedStub({
+                programName: LEGACY_PROGRAM_NAME,
+                version: LOCKED_VERSION,
+              },),
+            },);
+            writeFileSync(join(oldEra, '.chromapm-installed',), `chromapm ${LOCKED_VERSION}\n`,);
+            expect(await isFinishedVersion({
+              versionDirectory: oldEra,
+              layout: LEGACY_LAYOUT,
+            },),).toBe(false,);
+            writeFileSync(join(oldEra, LEGACY_LAYOUT.writeMarker,), `${LEGACY_PROGRAM_NAME} ${LOCKED_VERSION}\n`,);
+            expect(await isFinishedVersion({
+              versionDirectory: oldEra,
+              layout: LEGACY_LAYOUT,
+            },),).toBe(true,);
+
+            /**
+             A folder with the marker but no program.
              */
             const bare = join(directory.path, 'bare',);
             mkdirSync(bare, { recursive: true, },);
-            writeFileSync(join(bare, COMPLETE_MARKER,), 'chromapm 0.2.2\n',);
-            expect(await isFinishedVersion(bare,),).toBe(false,);
-            expect(
-              await isFinishedVersion(join(directory.path, 'absent',),),
-            ).toBe(false,);
+            writeFileSync(join(bare, PRIMARY_LAYOUT.writeMarker,), 'chromapm 0.2.2\n',);
+            expect(await isFinishedVersion({
+              versionDirectory: bare,
+              layout: PRIMARY_LAYOUT,
+            },),).toBe(false,);
+            expect(await isFinishedVersion({
+              versionDirectory: join(directory.path, 'absent',),
+              layout: PRIMARY_LAYOUT,
+            },),).toBe(false,);
           },
         },),
       ],
@@ -1055,15 +1084,41 @@ await describe({
       name: parseVersionOutput.name,
       children: [
         it({
-          name: 'reads the version from the first line of either banner, and refuses any other program',
+          name: 'reads the version from the first line of the tree\'s own banner, and refuses any other program',
           fn: async () => {
-            expect(parseVersionOutput(`chromapm ${LOCKED_VERSION}\n`,),).toBe(LOCKED_VERSION,);
-            expect(parseVersionOutput(`mpm-shadow ${LOCKED_VERSION}\n`,),).toBe(LOCKED_VERSION,);
-            expect(parseVersionOutput(`chromapm ${LOCKED_VERSION}\nextra line\n`,),).toBe(LOCKED_VERSION,);
-            expect(parseVersionOutput('mpm 8.2.0',),).toBe('',);
-            expect(parseVersionOutput('chromapm',),).toBe('',);
-            expect(parseVersionOutput(`chromapm ${LOCKED_VERSION} beta`,),).toBe('',);
-            expect(parseVersionOutput('',),).toBe('',);
+            /**
+             What this tree's program prints for the locked version.
+             */
+            const own = {
+              output: `${PROGRAM_NAME} ${LOCKED_VERSION}\n`,
+              programName: PROGRAM_NAME,
+            };
+            expect(parseVersionOutput(own,),).toBe(LOCKED_VERSION,);
+            expect(parseVersionOutput({
+              output: `${PROGRAM_NAME} ${LOCKED_VERSION}\nextra line\n`,
+              programName: PROGRAM_NAME,
+            },),).toBe(LOCKED_VERSION,);
+            // The other era's banner is not this tree's program, whatever version it prints.
+            expect(parseVersionOutput({
+              output: `${LEGACY_PROGRAM_NAME} ${LOCKED_VERSION}\n`,
+              programName: PROGRAM_NAME,
+            },),).toBe('',);
+            expect(parseVersionOutput({
+              output: 'mpm 8.2.0',
+              programName: PROGRAM_NAME,
+            },),).toBe('',);
+            expect(parseVersionOutput({
+              output: PROGRAM_NAME,
+              programName: PROGRAM_NAME,
+            },),).toBe('',);
+            expect(parseVersionOutput({
+              output: `${PROGRAM_NAME} ${LOCKED_VERSION} beta`,
+              programName: PROGRAM_NAME,
+            },),).toBe('',);
+            expect(parseVersionOutput({
+              output: '',
+              programName: PROGRAM_NAME,
+            },),).toBe('',);
           },
         },),
       ],
@@ -1088,6 +1143,7 @@ await describe({
                 }, },
               },),
               lockFileName: LOCK_FILE_NAME,
+              toolIds: PRIMARY_LAYOUT.toolIds,
               platformId: 'linux-x64',
             },);
             expect(locked,).toEqual({
@@ -1106,7 +1162,7 @@ await describe({
         it({
           name: 'reads the rows a lock written before the rename holds, under the old name or the crates.io spelling',
           fn: async () => {
-            for (const toolId of [LEGACY_TOOL_ID, CARGO_TOOL_ID,]) {
+            for (const toolId of LEGACY_LAYOUT.toolIds) {
               /**
                A lock holding this id.
                */
@@ -1116,6 +1172,7 @@ await describe({
                   artifacts: {},
                 }, }, },),
                 lockFileName: LEGACY_LOCK_FILE_NAME,
+                toolIds: LEGACY_LAYOUT.toolIds,
                 platformId: 'linux-x64',
               },);
               expect(locked.toolId,).toBe(toolId,);
@@ -1124,21 +1181,29 @@ await describe({
           },
         },),
         it({
-          name: 'prefers the primary row when a lock holds both, since the primary name is the one used when present',
+          name: 'reads no row the other era wrote: a chromapm lock holding only the old spelling names nothing',
           fn: async () => {
             /**
-             A lock mid-cutover, with a row under each spelling.
+             A lock of the era before the rename, read by a tree that holds the new one.
              */
-            const locked = readLockedChromapm({
-              lockText: JSON.stringify({ tools: {
-                'mpm-shadow': { version: '0.2.1', artifacts: {}, },
-                chromapm: { version: '0.3.0', artifacts: {}, },
-              }, },),
-              lockFileName: LOCK_FILE_NAME,
-              platformId: 'linux-x64',
-            },);
-            expect(locked.toolId,).toBe(TOOL_ID,);
-            expect(locked.version,).toBe('0.3.0',);
+            let caught: unknown;
+            try {
+              readLockedChromapm({
+                lockText: JSON.stringify({ tools: { [LEGACY_PROGRAM_NAME]: {
+                  version: '0.2.1',
+                  artifacts: {},
+                }, }, },),
+                lockFileName: LOCK_FILE_NAME,
+                toolIds: PRIMARY_LAYOUT.toolIds,
+                platformId: 'linux-x64',
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(ChromapmLockError,);
+            expect((caught as Error).message,).toContain(`has no row for this tool under "${PROGRAM_NAME}"`,);
+            expect((caught as Error).message,).not.toContain(LEGACY_PROGRAM_NAME,);
           },
         },),
         it({
@@ -1163,6 +1228,7 @@ await describe({
                   artifacts,
                 }, }, },),
                 lockFileName: LOCK_FILE_NAME,
+                toolIds: PRIMARY_LAYOUT.toolIds,
                 platformId,
               },);
               expect(locked.archive,).toEqual({
@@ -1187,6 +1253,7 @@ await describe({
                 artifacts: {},
               }, }, },),
               lockFileName: LOCK_FILE_NAME,
+              toolIds: PRIMARY_LAYOUT.toolIds,
               platformId: 'macos-arm64',
             },);
             expect(locked,).toEqual({
@@ -1212,6 +1279,7 @@ await describe({
                 readLockedChromapm({
                   lockText,
                   lockFileName: LOCK_FILE_NAME,
+                  toolIds: PRIMARY_LAYOUT.toolIds,
                   platformId: 'linux-x64',
                 },);
                 return 'no error';
@@ -1226,9 +1294,9 @@ await describe({
             expect(caught[0],).toContain(`${LOCK_FILE_NAME} is not valid JSON`,);
             expect(caught[2],).toContain('no "tools" object',);
             expect(caught[3],).toContain('has no row for this tool',);
-            expect(caught[3],).toContain('"chromapm"',);
-            expect(caught[3],).toContain('"mpm-shadow"',);
-            expect(caught[3],).toContain(`"${CARGO_TOOL_ID}"`,);
+            expect(caught[3],).toContain(`"${PROGRAM_NAME}"`,);
+            // Only the tree's own id is named: a chromapm tree never looks for the old spelling.
+            expect(caught[3],).not.toContain(LEGACY_PROGRAM_NAME,);
             expect(caught[4],).toContain('has no version',);
           },
         },),
@@ -1240,6 +1308,7 @@ await describe({
               readLockedChromapm({
                 lockText: '{}',
                 lockFileName: LEGACY_LOCK_FILE_NAME,
+                toolIds: LEGACY_LAYOUT.toolIds,
                 platformId: 'linux-x64',
               },);
             }
@@ -1431,6 +1500,7 @@ await describe({
             },);
             const answer = await versionOf({
               binary: hanging,
+              programName: PROGRAM_NAME,
               timeoutMs: 300,
             },);
             expect(answer.usable,).toBe(false,);
@@ -1442,6 +1512,7 @@ await describe({
           fn: async () => {
             const answer = await versionOf({
               binary: '/nonexistent/chromapm',
+              programName: PROGRAM_NAME,
               timeoutMs: 1_000,
             },);
             expect(answer.usable,).toBe(false,);
@@ -1486,7 +1557,7 @@ await describe({
               name: `.${LOCKED_VERSION}.staging.1`,
               prints: LOCKED_VERSION,
               finished: true,
-              programName: PROGRAM_NAME,
+              layout: PRIMARY_LAYOUT,
             },);
 
             // The other task's rename wins: its good folder is at the name when this task's rename fails with ENOTEMPTY.
@@ -1495,13 +1566,14 @@ await describe({
               final,
               version: LOCKED_VERSION,
               aside,
+              layout: PRIMARY_LAYOUT,
               move: async function otherTaskWins() {
                 installFolder({
                   toolDirectory,
                   name: LOCKED_VERSION,
                   prints: LOCKED_VERSION,
                   finished: true,
-                  programName: PROGRAM_NAME,
+                  layout: PRIMARY_LAYOUT,
                 },);
                 throw Object.assign(
                   new Error('ENOTEMPTY: directory not empty',),
@@ -1513,7 +1585,7 @@ await describe({
             expect(
               existsSync(join(
                 final,
-                COMPLETE_MARKER,
+                PRIMARY_LAYOUT.writeMarker,
               ),),
             ).toBe(true,);
             expect(existsSync(staging,),).toBe(false,);
@@ -1548,7 +1620,7 @@ await describe({
               name: `.${LOCKED_VERSION}.staging.1`,
               prints: LOCKED_VERSION,
               finished: true,
-              programName: PROGRAM_NAME,
+              layout: PRIMARY_LAYOUT,
             },);
             // An unfinished copy sits at the name, so it is moved aside before the rename that fails.
             installFolder({
@@ -1556,7 +1628,7 @@ await describe({
               name: LOCKED_VERSION,
               prints: STALE_VERSION,
               finished: false,
-              programName: PROGRAM_NAME,
+              layout: PRIMARY_LAYOUT,
             },);
             writeFileSync(join(final, 'sentinel',), 'kept',);
 
@@ -1565,6 +1637,7 @@ await describe({
               final,
               version: LOCKED_VERSION,
               aside,
+              layout: PRIMARY_LAYOUT,
               move: async function failsOnTheSecondMove(from: string, to: string,) {
                 if (from === staging)
                   throw new Error('EXDEV: cross-device link not permitted',);
@@ -1607,14 +1680,14 @@ await describe({
               name: `.${LOCKED_VERSION}.staging.1`,
               prints: LOCKED_VERSION,
               finished: true,
-              programName: PROGRAM_NAME,
+              layout: PRIMARY_LAYOUT,
             },);
             installFolder({
               toolDirectory,
               name: LOCKED_VERSION,
               prints: STALE_VERSION,
               finished: false,
-              programName: PROGRAM_NAME,
+              layout: PRIMARY_LAYOUT,
             },);
 
             const outcome = publishStaged({
@@ -1622,6 +1695,7 @@ await describe({
               final,
               version: LOCKED_VERSION,
               aside,
+              layout: PRIMARY_LAYOUT,
               move: async function onlyTheFirstMoveWorks(from: string, to: string,) {
                 if (from !== final)
                   throw new Error('EXDEV: cross-device link not permitted',);
@@ -1633,7 +1707,7 @@ await describe({
             await expect(outcome,).rejects.toThrow(`the copy that was there is at ${aside} and could not be put back`,);
             expect(existsSync(join(
               aside,
-              COMPLETE_MARKER,
+              PRIMARY_LAYOUT.writeMarker,
             ),) || existsSync(join(aside, 'pkg',),),).toBe(true,);
           },
         },),
@@ -1680,10 +1754,10 @@ await describe({
             expect(run.stderr,).toContain(`names ${PROGRAM_NAME} ${LOCKED_VERSION} and no installed copy is at that version or above`,);
             expect(run.stderr,).toContain(`is ${PROGRAM_NAME} ${STALE_VERSION}, older than the lock's ${LOCKED_VERSION}, and never runs`,);
             expect(run.stderr,).toContain(`fetched and verified ${PROGRAM_NAME} ${LOCKED_VERSION} (SHA-256 ${sha256Hex(bytes,)})`,);
-            // The install lands in the era's store, under the member the archive carries.
+            // The install lands in the era's own store, under the member the archive carries.
             expect(toolDirectory,).toBe(join(
               toolchainRootOf({ XDG_DATA_HOME: dataHome, },),
-              TOOL_DIRECTORY_NAME,
+              PRIMARY_LAYOUT.toolDirectoryName,
             ),);
             expect(
               readlinkSync(join(
@@ -1695,16 +1769,24 @@ await describe({
               `monochromatic-mpm-shadow-${LOCKED_VERSION}-test`,
               PROGRAM_NAME,
             ),);
-            // Both markers are written, so an installer that kept the other era's constant reads the folder as finished.
-            for (const marker of COMPLETE_MARKERS)
-              expect(readFileSync(
-                join(
-                  toolDirectory,
-                  LOCKED_VERSION,
-                  marker,
-                ),
-                'utf8',
-              ),).toBe(`${PROGRAM_NAME} ${LOCKED_VERSION}\n`,);
+            // One marker, the era's own: this install writes nothing the other era would read as finished.
+            expect(readFileSync(
+              join(
+                toolDirectory,
+                LOCKED_VERSION,
+                PRIMARY_LAYOUT.writeMarker,
+              ),
+              'utf8',
+            ),).toBe(`${PROGRAM_NAME} ${LOCKED_VERSION}\n`,);
+            /**
+             Where a marker of the era before the rename would be.
+             */
+            const legacyMarker = join(
+              toolDirectory,
+              LOCKED_VERSION,
+              LEGACY_LAYOUT.writeMarker,
+            );
+            expect(existsSync(legacyMarker,),).toBe(false,);
             expect(
               existsSync(join(
                 toolDirectory,
@@ -1724,58 +1806,6 @@ await describe({
             expect(served.requests.length,).toBe(1,);
             expect(layout.programName,).toBe(PROGRAM_NAME,);
             expect(toolId,).toBe(PROGRAM_NAME,);
-          },
-        },),
-        it({
-          name: 'runs an archive written before the rename, whose member and banner are mpm-shadow, from a chromapm tree',
-          fn: async () => {
-            using directory = makeDirectory();
-            /**
-             An archive of the era before the rename, served to a primary tree.
-             */
-            const bytes = buildArchive({
-              directory: directory.path,
-              version: LOCKED_VERSION,
-              programName: LEGACY_PROGRAM_NAME,
-            },);
-            await using served = await serve(bytes,);
-            const {
-              root,
-              pathDirectory,
-              dataHome,
-              toolDirectory,
-            } = makeRepository({
-              directory: directory.path,
-              options: {
-                url: served.url,
-                sha256: sha256Hex(bytes,),
-                row: true,
-                staleLink: false,
-              },
-            },);
-
-            const run = await runEntry({
-              root,
-              pathDirectory,
-              dataHome,
-              args: ['install',],
-              environment: {},
-            },);
-
-            expect(run.exitCode,).toBe(0,);
-            expect(run.stdout.trim(),).toBe(`locked ${LOCKED_VERSION} ran: install`,);
-            // The stable entry takes the era's name, and points at the member the archive carries.
-            expect(
-              readlinkSync(join(
-                toolDirectory,
-                CURRENT_LINK_NAME,
-                PROGRAM_NAME,
-              ),),
-            ).toBe(join(
-              `monochromatic-mpm-shadow-${LOCKED_VERSION}-test`,
-              LEGACY_PROGRAM_NAME,
-            ),);
-            expect(served.requests.length,).toBe(1,);
           },
         },),
         it({
@@ -1900,41 +1930,6 @@ await describe({
           },
         },),
         it({
-          name: 'uses the exposure link the tree had before the rename, so a worktree made before the cutover keeps running',
-          fn: async () => {
-            using directory = makeDirectory();
-            await using world = await fetchingWorld({
-              directory: directory.path,
-              staleLink: false,
-            },);
-            const {
-              root,
-              pathDirectory,
-              dataHome,
-              served,
-            } = world;
-            writeExecutable({
-              path: join(root, LEGACY_TOOLCHAIN_BIN_LINK,),
-              content: lockedStub({
-                programName: PROGRAM_NAME,
-                version: LOCKED_VERSION,
-              },),
-            },);
-
-            const run = await runEntry({
-              root,
-              pathDirectory,
-              dataHome,
-              args: ['list',],
-              environment: {},
-            },);
-
-            expect(run.exitCode,).toBe(0,);
-            expect(run.stdout.trim(),).toBe(`locked ${LOCKED_VERSION} ran: list`,);
-            expect(served.requests.length,).toBe(0,);
-          },
-        },),
-        it({
           name: 'runs a newer exposure link than the lock, with the note that names the upgrade command, and downloads nothing',
           fn: async () => {
             using directory = makeDirectory();
@@ -2043,21 +2038,21 @@ await describe({
               name: NEWER_VERSION,
               prints: NEWER_VERSION,
               finished: true,
-              programName: layout.programName,
+              layout,
             },);
             installFolder({
               toolDirectory,
               name: '0.10.0',
               prints: '0.10.0',
               finished: true,
-              programName: layout.programName,
+              layout,
             },);
             installFolder({
               toolDirectory,
               name: '0.9.0',
               prints: '0.9.0',
               finished: true,
-              programName: layout.programName,
+              layout,
             },);
 
             const run = await runEntry({
@@ -2075,51 +2070,6 @@ await describe({
               layout,
               toolId,
               usedVersion: '0.10.0',
-            },),);
-            expect(served.requests.length,).toBe(0,);
-          },
-        },),
-        it({
-          name: 'runs the newest copy wherever it sits: a folder installed before the rename serves a chromapm tree',
-          fn: async () => {
-            using directory = makeDirectory();
-            await using world = await fetchingWorld({
-              directory: directory.path,
-              staleLink: true,
-            },);
-            const {
-              root,
-              pathDirectory,
-              dataHome,
-              legacyToolDirectory,
-              layout,
-              toolId,
-              served,
-            } = world;
-            installFolder({
-              toolDirectory: legacyToolDirectory,
-              name: NEWER_VERSION,
-              prints: NEWER_VERSION,
-              finished: true,
-              programName: LEGACY_PROGRAM_NAME,
-              marker: LEGACY_COMPLETE_MARKER,
-            },);
-
-            const run = await runEntry({
-              root,
-              pathDirectory,
-              dataHome,
-              args: ['list',],
-              environment: {},
-            },);
-
-            expect(run.exitCode,).toBe(0,);
-            expect(run.stdout.trim(),).toBe(`locked ${NEWER_VERSION} ran: list`,);
-            expect(run.stderr,).toContain(noteNaming({
-              root,
-              layout,
-              toolId,
-              usedVersion: NEWER_VERSION,
             },),);
             expect(served.requests.length,).toBe(0,);
           },
@@ -2146,7 +2096,7 @@ await describe({
               name: NEWER_VERSION,
               prints: NEWER_VERSION,
               finished: true,
-              programName: layout.programName,
+              layout,
             },);
 
             const run = await runEntry({
@@ -2190,14 +2140,14 @@ await describe({
               name: NEWER_VERSION,
               prints: NEWER_VERSION,
               finished: true,
-              programName: layout.programName,
+              layout,
             },);
             installFolder({
               toolDirectory: globalToolDirectory,
               name: '0.3.0',
               prints: '0.3.0',
               finished: true,
-              programName: layout.programName,
+              layout,
             },);
 
             const run = await runEntry({
@@ -2233,7 +2183,7 @@ await describe({
               name: '0.2.1',
               prints: '0.2.1',
               finished: true,
-              programName: layout.programName,
+              layout,
             },);
 
             const run = await runEntry({
@@ -2383,38 +2333,6 @@ await describe({
           },
         },),
         it({
-          name: 'falls back to the mpm-shadow on PATH, so a machine that has not installed the new name yet still runs',
-          fn: async () => {
-            using directory = makeDirectory();
-            const {
-              root,
-              pathDirectory,
-              dataHome,
-            } = makeRepository({
-              directory: directory.path,
-              options: {
-                url: 'http://127.0.0.1:1/none',
-                sha256: 'unused',
-                row: false,
-                staleLink: false,
-                pathNames: [LEGACY_PROGRAM_NAME,],
-              },
-            },);
-
-            const run = await runEntry({
-              root,
-              pathDirectory,
-              dataHome,
-              args: ['list',],
-              environment: { PATH_STUB_VERSION: LOCKED_VERSION, },
-            },);
-
-            expect(run.exitCode,).toBe(99,);
-            expect(run.stdout.trim(),).toBe('ran from PATH: list',);
-            expect(run.stderr,).toContain(`so ${LEGACY_PROGRAM_NAME} on PATH (${LOCKED_VERSION}) is used`,);
-          },
-        },),
-        it({
           name: 'runs a newer copy on PATH on such a platform with the upgrade note',
           fn: async () => {
             using directory = makeDirectory();
@@ -2449,6 +2367,134 @@ await describe({
               toolId,
               usedVersion: '0.2.9',
             },),);
+          },
+        },),
+        it({
+          name: 'runs a version folder of its own store that only the marker of the era before the rename finished',
+          fn: async () => {
+            using directory = makeDirectory();
+            await using world = await fetchingWorld({
+              directory: directory.path,
+              staleLink: false,
+            },);
+            const {
+              root,
+              pathDirectory,
+              dataHome,
+              toolDirectory,
+              layout,
+              served,
+            } = world;
+            installFolder({
+              toolDirectory,
+              name: NEWER_VERSION,
+              prints: NEWER_VERSION,
+              finished: false,
+              layout,
+            },);
+            writeFileSync(
+              join(
+                toolDirectory,
+                NEWER_VERSION,
+                LEGACY_LAYOUT.writeMarker,
+              ),
+              `${PROGRAM_NAME} ${NEWER_VERSION}\n`,
+            );
+
+            const run = await runEntry({
+              root,
+              pathDirectory,
+              dataHome,
+              args: ['list',],
+              environment: {},
+            },);
+
+            expect(run.exitCode,).toBe(0,);
+            expect(run.stdout.trim(),).toBe(`locked ${NEWER_VERSION} ran: list`,);
+            expect(served.requests.length,).toBe(0,);
+          },
+        },),
+        it({
+          name: 'runs only its own program: a newer mpm-shadow in the other era\'s store and on PATH is passed over, and its own archive is fetched',
+          fn: async () => {
+            using directory = makeDirectory();
+            await using world = await fetchingWorld({
+              directory: directory.path,
+              staleLink: false,
+            },);
+            const {
+              root,
+              pathDirectory,
+              dataHome,
+              legacyToolDirectory,
+              served,
+            } = world;
+            // The other era's program, newer than the lock, finished in its own store and first on PATH.
+            installFolder({
+              toolDirectory: legacyToolDirectory,
+              name: NEWER_VERSION,
+              prints: NEWER_VERSION,
+              finished: true,
+              layout: LEGACY_LAYOUT,
+            },);
+            writeExecutable({
+              path: join(
+                pathDirectory,
+                LEGACY_PROGRAM_NAME,
+              ),
+              content: pathStub(LEGACY_PROGRAM_NAME,),
+            },);
+
+            const run = await runEntry({
+              root,
+              pathDirectory,
+              dataHome,
+              args: ['list',],
+              environment: { PATH_STUB_VERSION: '9.0.0', },
+            },);
+
+            // Its own archive for the locked version, not the newer copy of the other era (which would exit 99 from PATH).
+            expect(run.exitCode,).toBe(0,);
+            expect(run.stdout.trim(),).toBe(`locked ${LOCKED_VERSION} ran: list`,);
+            expect(served.requests.length,).toBe(1,);
+            // Nothing the other era installed was removed, and no note claims a newer copy ran.
+            expect(readdirSync(legacyToolDirectory,)
+              .toSorted(),).toEqual([NEWER_VERSION,],);
+            expect(run.stderr,).not.toContain('ran from PATH',);
+          },
+        },),
+        it({
+          name: 'refuses when only the other era\'s program is on PATH and the lock has no archive row, running nothing',
+          fn: async () => {
+            using directory = makeDirectory();
+            const {
+              root,
+              pathDirectory,
+              dataHome,
+            } = makeRepository({
+              directory: directory.path,
+              options: {
+                url: 'http://127.0.0.1:1/none',
+                sha256: 'unused',
+                row: false,
+                staleLink: false,
+                pathNames: [LEGACY_PROGRAM_NAME,],
+              },
+            },);
+
+            const run = await runEntry({
+              root,
+              pathDirectory,
+              dataHome,
+              args: ['list',],
+              environment: { PATH_STUB_VERSION: '9.0.0', },
+            },);
+
+            // The newer copy of the other era is on the same PATH, and is still not this tree's program.
+            expect(run.exitCode,).toBe(1,);
+            expect(run.stdout,).toBe('',);
+            expect(run.stderr,).toContain(`no ${PROGRAM_NAME} on PATH can run it`,);
+            expect(run.stderr,).not.toContain('ran from PATH',);
           },
         },),
       ],
@@ -2493,18 +2539,28 @@ await describe({
             expect(run.stdout.trim(),).toBe(`locked ${LOCKED_VERSION} ran: install`,);
             expect(toolDirectory,).toBe(join(
               toolchainRootOf({ XDG_DATA_HOME: dataHome, },),
-              LEGACY_TOOL_DIRECTORY_NAME,
+              LEGACY_LAYOUT.toolDirectoryName,
             ),);
             expect(run.stderr,).toContain(`names ${LEGACY_PROGRAM_NAME} ${LOCKED_VERSION} and no installed copy is at that version or above`,);
             expect(run.stderr,).toContain(`fetched and verified ${LEGACY_PROGRAM_NAME} ${LOCKED_VERSION} (SHA-256 ${sha256Hex(bytes,)})`,);
+            // One marker, the old era's own: this install writes nothing a chromapm tree would read as finished.
             expect(readFileSync(
               join(
                 toolDirectory,
                 LOCKED_VERSION,
-                LEGACY_COMPLETE_MARKER,
+                LEGACY_LAYOUT.writeMarker,
               ),
               'utf8',
             ),).toBe(`${LEGACY_PROGRAM_NAME} ${LOCKED_VERSION}\n`,);
+            /**
+             Where a marker of the era since the rename would be.
+             */
+            const chromapmMarker = join(
+              toolDirectory,
+              LOCKED_VERSION,
+              PRIMARY_LAYOUT.writeMarker,
+            );
+            expect(existsSync(chromapmMarker,),).toBe(false,);
             expect(
               readlinkSync(join(
                 toolDirectory,
@@ -2519,18 +2575,22 @@ await describe({
               .toSorted(),).toEqual([LOCKED_VERSION, CURRENT_LINK_NAME,],);
             expect(served.requests.length,).toBe(1,);
             expect(layout.programName,).toBe(LEGACY_PROGRAM_NAME,);
-            expect(toolId,).toBe(LEGACY_TOOL_ID,);
+            expect(toolId,).toBe(LEGACY_PROGRAM_NAME,);
           },
         },),
         it({
           name: 'reads a lock whose row keeps the crates.io spelling of the old name',
           fn: async () => {
             using directory = makeDirectory();
+            /**
+             The crates.io request spelling, the old era's second row id, which some of its locks recorded.
+             */
+            const cargoToolId = LEGACY_LAYOUT.toolIds[1] ?? '';
             await using world = await fetchingWorld({
               directory: directory.path,
               staleLink: false,
               layout: LEGACY_LAYOUT,
-              toolId: CARGO_TOOL_ID,
+              toolId: cargoToolId,
             },);
             const {
               root,
@@ -2550,43 +2610,6 @@ await describe({
             expect(run.exitCode,).toBe(0,);
             expect(run.stdout.trim(),).toBe(`locked ${LOCKED_VERSION} ran: list`,);
             expect(served.requests.length,).toBe(1,);
-          },
-        },),
-        it({
-          name: 'runs the newest copy of either era\'s store, so a chromapm install serves an old tree',
-          fn: async () => {
-            using directory = makeDirectory();
-            await using world = await fetchingWorld({
-              directory: directory.path,
-              staleLink: true,
-              layout: LEGACY_LAYOUT,
-            },);
-            const {
-              root,
-              pathDirectory,
-              dataHome,
-              chromapmToolDirectory,
-              served,
-            } = world;
-            installFolder({
-              toolDirectory: chromapmToolDirectory,
-              name: NEWER_VERSION,
-              prints: NEWER_VERSION,
-              finished: true,
-              programName: PROGRAM_NAME,
-            },);
-
-            const run = await runEntry({
-              root,
-              pathDirectory,
-              dataHome,
-              args: ['list',],
-              environment: {},
-            },);
-
-            expect(run.exitCode,).toBe(0,);
-            expect(run.stdout.trim(),).toBe(`locked ${NEWER_VERSION} ran: list`,);
-            expect(served.requests.length,).toBe(0,);
           },
         },),
         it({
@@ -2630,6 +2653,101 @@ await describe({
             expect(run.stderr,).toContain(`${LEGACY_LOCK_FILE_NAME} records`,);
             expect(run.stderr,).toContain(`run \`${LEGACY_PROGRAM_NAME} update ${LEGACY_PROGRAM_NAME}\``,);
             expect(existsSync(toolDirectory,),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'runs only its own program: a newer chromapm in the other era\'s store and on PATH is passed over, and its own archive is fetched',
+          fn: async () => {
+            using directory = makeDirectory();
+            await using world = await fetchingWorld({
+              directory: directory.path,
+              staleLink: false,
+              layout: LEGACY_LAYOUT,
+            },);
+            const {
+              root,
+              pathDirectory,
+              dataHome,
+              toolDirectory,
+              chromapmToolDirectory,
+              layout,
+              served,
+            } = world;
+            installFolder({
+              toolDirectory: chromapmToolDirectory,
+              name: NEWER_VERSION,
+              prints: NEWER_VERSION,
+              finished: true,
+              layout: PRIMARY_LAYOUT,
+            },);
+            // The other era's program, newer than the lock, is also first on PATH.
+            writeExecutable({
+              path: join(
+                pathDirectory,
+                PROGRAM_NAME,
+              ),
+              content: pathStub(PROGRAM_NAME,),
+            },);
+
+            const run = await runEntry({
+              root,
+              pathDirectory,
+              dataHome,
+              args: ['list',],
+              environment: { PATH_STUB_VERSION: '9.0.0', },
+            },);
+
+            // Its own archive for the locked version, not the newer copy of the other era (which would exit 99 from PATH).
+            expect(run.exitCode,).toBe(0,);
+            expect(run.stdout.trim(),).toBe(`locked ${LOCKED_VERSION} ran: list`,);
+            expect(served.requests.length,).toBe(1,);
+            expect(run.stderr,).not.toContain('ran from PATH',);
+            // Its own store takes the install, with its own marker, and the other era's store keeps what it had.
+            /**
+             Where the tree's own marker is.
+             */
+            const ownMarker = join(
+              toolDirectory,
+              LOCKED_VERSION,
+              layout.writeMarker,
+            );
+            expect(existsSync(ownMarker,),).toBe(true,);
+            expect(readdirSync(chromapmToolDirectory,)
+              .toSorted(),).toEqual([NEWER_VERSION,],);
+          },
+        },),
+        it({
+          name: 'refuses when only chromapm is on PATH and the lock has no archive row for this platform, running nothing',
+          fn: async () => {
+            using directory = makeDirectory();
+            const {
+              root,
+              pathDirectory,
+              dataHome,
+            } = makeRepository({
+              directory: directory.path,
+              options: {
+                url: 'http://127.0.0.1:1/none',
+                sha256: 'unused',
+                row: false,
+                staleLink: false,
+                layout: LEGACY_LAYOUT,
+                pathNames: [PROGRAM_NAME,],
+              },
+            },);
+
+            const run = await runEntry({
+              root,
+              pathDirectory,
+              dataHome,
+              args: ['list',],
+              environment: { PATH_STUB_VERSION: '9.0.0', },
+            },);
+
+            expect(run.exitCode,).toBe(1,);
+            expect(run.stdout,).toBe('',);
+            expect(run.stderr,).toContain(`no ${LEGACY_PROGRAM_NAME} on PATH can run it`,);
+            expect(run.stderr,).not.toContain('ran from PATH',);
           },
         },),
       ],
@@ -2684,6 +2802,51 @@ await describe({
             // A reported failure is one line, not a stack trace.
             expect(run.stderr,).not.toContain('\n    at ',);
             expect(existsSync(toolDirectory,),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'refuses when the lock\'s own archive cannot be fetched, even with the other era\'s newer program installed and on PATH',
+          fn: async () => {
+            using directory = makeDirectory();
+            const {
+              root,
+              pathDirectory,
+              dataHome,
+              legacyToolDirectory,
+            } = makeRepository({
+              directory: directory.path,
+              options: {
+                url: 'http://127.0.0.1:1/none',
+                sha256: 'unused',
+                row: true,
+                staleLink: false,
+                pathNames: [PROGRAM_NAME, LEGACY_PROGRAM_NAME,],
+              },
+            },);
+            installFolder({
+              toolDirectory: legacyToolDirectory,
+              name: NEWER_VERSION,
+              prints: NEWER_VERSION,
+              finished: true,
+              layout: LEGACY_LAYOUT,
+            },);
+
+            const run = await runEntry({
+              root,
+              pathDirectory,
+              dataHome,
+              args: ['list',],
+              environment: { PATH_STUB_VERSION: '9.0.0', },
+            },);
+
+            // A refused download is the failure, not a reason to run the other era's newer copy (which would exit 99).
+            expect(run.exitCode,).toBe(1,);
+            expect(run.stdout,).toBe('',);
+            expect(run.stderr,).toContain('downloading http://127.0.0.1:1/none failed',);
+            expect(run.stderr,).not.toContain('ran from PATH',);
+            // Nothing the other era installed was removed or run.
+            expect(readdirSync(legacyToolDirectory,)
+              .toSorted(),).toEqual([NEWER_VERSION,],);
           },
         },),
         it({
@@ -2792,7 +2955,7 @@ await describe({
               name: LOCKED_VERSION,
               prints: STALE_VERSION,
               finished: true,
-              programName: layout.programName,
+              layout,
             },);
 
             const run = await runEntry({
@@ -2837,7 +3000,7 @@ await describe({
               name: LOCKED_VERSION,
               prints: STALE_VERSION,
               finished: false,
-              programName: layout.programName,
+              layout,
             },);
 
             const run = await runEntry({
@@ -2854,7 +3017,7 @@ await describe({
               existsSync(join(
                 toolDirectory,
                 LOCKED_VERSION,
-                COMPLETE_MARKER,
+                PRIMARY_LAYOUT.writeMarker,
               ),),
             ).toBe(true,);
             expect(
@@ -2993,12 +3156,12 @@ await describe({
 
             expect(run.exitCode,).toBe(1,);
             expect(run.stdout,).toBe('',);
-            expect(run.stderr,).toContain(`${PROGRAM_NAME} on PATH is ${STALE_VERSION}, older than the lock's ${LOCKED_VERSION}, which never runs`,);
+            expect(run.stderr,).toContain(`no ${PROGRAM_NAME} on PATH can run it: it is ${STALE_VERSION}, older than the lock's ${LOCKED_VERSION}, which never runs`,);
             expect(run.stderr,).not.toContain('\n    at ',);
           },
         },),
         it({
-          name: 'refuses when neither name the program has can run through PATH, and names both',
+          name: 'refuses when no copy of its own program is on PATH, and names that program alone',
           fn: async () => {
             using directory = makeDirectory();
             const {
@@ -3025,10 +3188,10 @@ await describe({
             },);
 
             expect(run.exitCode,).toBe(1,);
-            expect(run.stderr,).toContain(`no ${PROGRAM_NAME} or ${LEGACY_PROGRAM_NAME} on PATH can run it`,);
+            expect(run.stderr,).toContain(`no ${PROGRAM_NAME} on PATH can run it`,);
             expect(run.stderr,).toContain('ENOENT',);
-            // The remedy names the command that installs a copy, which is `setup` since the rename.
-            expect(run.stderr,).toContain(`run \`${PROGRAM_NAME} setup\``,);
+            // The remedy is one a machine without the program can follow, and it names the tree's own program only.
+            expect(run.stderr,).toContain(`install ${PROGRAM_NAME} ${LOCKED_VERSION} or newer and put it on PATH`,);
           },
         },),
         it({

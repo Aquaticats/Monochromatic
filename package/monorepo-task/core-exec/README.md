@@ -279,30 +279,53 @@ task-playwright-image
 
 ### task-mpm-shadow
 
-Runs `chromapm` at least at the version `chromapm.lock.json` names;
+Runs the tree's own toolchain program at least at the version the tree's lock names;
 it is what the root `toolchain:*` tasks run.
 The command finds the repository root (the folder with the lock,
-searched upward from the current directory),
-and runs the newest installed copy of this repository's tool whose `--version` is at or above the lock's version,
-looking at `.cache/toolchain-bin/chromapm` and at every finished version folder of
-`<data home>/monochromatic-dev/toolchain/chromapm/` and `<data home>/monochromatic-dev/toolchain-global/chromapm/`
-(a folder with the `.chromapm-installed` marker and the program;
-this repository's tools are one set across both roots,
-and the newest copy wins wherever it is),
-and saying `locked at X in <lock file>, Y runs; upgrade that lock with: mise run toolchain:update chromapm` on standard
+searched upward from the current directory)
+and the era that lock belongs to,
+then runs the newest installed copy of that era's program whose `--version` is at or above the lock's version,
+saying `locked at X in <lock file>, Y runs; upgrade that lock with: mise run toolchain:update chromapm` on standard
 error when that copy is newer,
 `<lock file>` being the lock it compared,
 so a reader in a repository of worktrees can tell which worktree is behind.
 A copy older than the lock never runs.
-Only when no copy is at or above the lock's version does it download the lock's archive for the platform,
+
+The lock the folder holds picks the era,
+and everything else follows it (`src/mpm-shadow-lock-layout.ts`):
+a folder holding `chromapm.lock.json` is a `chromapm` tree,
+a folder holding only `toolchain.lock.json` is a tree of the era before the rename,
+and a folder holding both is read as a `chromapm` tree.
+There is no fallback between the two.
+A tree reads and runs one program and never the other era's,
+however new the other one is:
+
+- `chromapm`: the plan `chromapm.plan.jsonc`, the program `chromapm`,
+  the store `<toolchain root>/chromapm/`, the exposure link `.cache/toolchain-bin/chromapm`,
+  the lock row id `chromapm`, and the marker `.chromapm-installed`.
+- `mpm-shadow`: `toolchain.plan.jsonc`, `mpm-shadow`,
+  `<toolchain root>/mpm-shadow/`, `.cache/toolchain-bin/mpm-shadow`,
+  the row ids `mpm-shadow` and `cargo:monochromatic-mpm-shadow`,
+  and the marker `.mpm-shadow-installed`.
+
+A `chromapm` install writes `.chromapm-installed` and reads that marker or the `.mpm-shadow-installed` a finished install
+of the era before the rename left, so a version folder the old installer finished keeps counting.
+An `mpm-shadow` install writes and reads `.mpm-shadow-installed` only.
+
+Installed copies are looked for under the tree's exposure link and in the finished version folders of the tree's own store
+folder,
+in both toolchain roots (`<data home>/monochromatic-dev/toolchain` and `.../toolchain-global`),
+where the newest copy wins.
+Only when no copy of that program is at or above the lock's version does the command download the lock's archive for the
+platform,
 check the SHA-256 recorded beside it,
 unpack it into a hidden staging folder,
-require a program that prints the locked version,
-create a relative `chromapm` link at the version's root if the archive nests its program,
-write the marker last,
+require a program of that era's name that prints the locked version,
+create a relative entry at the version's root if the archive nests its program,
+write the era's marker last,
 rename the folder to `<version>`,
 point `current` at the newest finished version and remove the older version folders,
-which is how `chromapm setup` lays out an archive-route tool that this repository publishes
+which is how the program's own installer lays out an archive-route tool that this repository publishes
 (a folder at the version's name that is not finished,
 or whose program prints another version,
 is replaced,
@@ -310,28 +333,20 @@ and one that another task finished meanwhile is used;
 staging folders and downloads that a killed task left are removed once their process is gone and they are ten minutes old:
 a process id unknown here can belong to a live task in another process id namespace that shares the data home,
 so the age is checked as well).
-It then runs that copy with the arguments given and exits with its status;
-the `chromapm` on `PATH` is never run,
-except on a platform for which the lock has no archive row and no installed copy,
+It then runs that copy with the arguments given and exits with its status.
+
+The program on `PATH` is never run,
+except on a platform for which the lock has no archive row and no installed copy of that program is at the lock's version,
 where it is asked for its version first and runs only when that is at or above the lock's
 (a note on standard error says so,
-and an older one is refused in one line).
+and an older one is refused in one line that names the version to install).
+A platform the lock has no row for keeps that refusal for the tree's own program:
+the other era's copy, installed or on `PATH`, is never run in its place.
+
 Versions are ordered by numeric core,
 then a release above its pre-release,
 then pre-releases by SemVer 2.0.0 precedence
 (`rc.2` below `rc.10`).
-
-A tree written before the rename names the same tool `mpm-shadow`:
-it holds `toolchain.plan.jsonc` and `toolchain.lock.json`,
-its installs sit below `<toolchain root>/mpm-shadow/` with the `.mpm-shadow-installed` marker,
-and its exposure link is `.cache/toolchain-bin/mpm-shadow`.
-The lock the folder holds decides which pair it is, the plan beside it belongs to the same era,
-and both eras' names are read (`src/mpm-shadow-lock-layout.ts`),
-so a worktree made before the cutover keeps running,
-an archive whose member and banner are `mpm-shadow` is still installed by a tree of either era,
-and a lock may record the tool's row under `chromapm`, `mpm-shadow` or `cargo:monochromatic-mpm-shadow`,
-the primary id first.
-Every note and refusal quotes the lock file it read and the id whose upgrade command it names.
 
 A failure the command reports itself (an unreadable lock,
 a failed download or checksum,

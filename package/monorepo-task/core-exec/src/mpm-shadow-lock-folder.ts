@@ -3,8 +3,8 @@
  program is, and removing what a killed task left. The layout is the one the program's installer keeps for an archive-route
  tool that this repository publishes (`archive_staging.rs`, `published_archive.rs`, `layout.rs`).
 
- Every name both eras use comes from `mpm-shadow-lock-layout.ts`, so a folder written before the rename to `chromapm` is
- found by the same search as one written since.
+ The program's name and the completion markers come from the tree's own layout, so a store folder is read the way the
+ installer of its era wrote it.
 
  Imports only `node:` modules, so it runs from source on a checkout without `node_modules`.
 
@@ -18,11 +18,10 @@ import {
 import { join, } from 'node:path';
 
 import {
-  COMPLETE_MARKERS,
   CURRENT_LINK_NAME,
   isNotFound,
-  PROGRAM_NAMES,
   statsAt,
+  type ToolchainLayout,
 } from './mpm-shadow-lock-layout.ts';
 import { compareVersions, } from './mpm-shadow-lock-read.ts';
 
@@ -34,60 +33,59 @@ import { compareVersions, } from './mpm-shadow-lock-read.ts';
 export const SEARCH_DEPTH = 3;
 
 /**
- The program inside a folder: a regular file named either of the program's names in the folder itself or up to three folders
- below, the same search the program's installer makes (`layout.rs`, `find_bin_under`). The primary name is looked for first at
- every level, so a folder written since the rename wins over one written before it.
+ The program inside a folder: a regular file of the tree's program name in the folder itself or up to three folders below,
+ the same search the program's installer makes (`layout.rs`, `find_bin_under`).
 
  @param directory - Folder to search
 
  @param depth - How many more levels to go down
 
+ @param programName - The name the tree's program answers to
+
  @returns Path of the file, or an empty string when there is none
 
  @example
  ```ts
- const program = await findProgramUnder({ directory: versionFolder, depth: 3, },);
+ const program = await findProgramUnder({ directory: versionFolder, depth: 3, programName: layout.programName, },);
  ```
  */
 export async function findProgramUnder(
   {
     directory,
     depth,
+    programName,
   }: {
     readonly directory: string;
     readonly depth: number;
+    readonly programName: string;
   },
 ): Promise<string> {
   /**
-   The path each of the program's names would have straight in this folder, empty where it is not a regular file.
+   The path this name would have straight in this folder.
    */
-  const direct: readonly string[] = await Promise.all(PROGRAM_NAMES.map(async function named(name,) {
-    /**
-     The path this name would have.
-     */
-    const path = join(
-      directory,
-      name,
-    );
-    /**
-     What is there, following a link to the program an install nests.
-     */
-    const found = await statsAt({
-      path,
-      followLinks: true,
-    },);
-    return (found.found
-      && found.stats
-        .isFile()) ? path : '';
-  },),);
+  const direct = join(
+    directory,
+    programName,
+  );
   /**
-   The first name that is a regular file here.
+   What is there, following a link to the program an install nests.
    */
-  const file = direct.find(function isThere(path,) {
-    return path !== '';
+  const found = await statsAt({
+    path: direct,
+    followLinks: true,
   },);
-  if (file !== undefined)
-    return file;
+  /**
+   Whether the path is a regular file, following a link to the program an install nests.
+   */
+  if (found.found) {
+    /**
+     Whether what is there is a regular file.
+     */
+    const isFile = found.stats
+      .isFile();
+    if (isFile)
+      return direct;
+  }
   if (depth === 0)
     return '';
   /**
@@ -110,38 +108,54 @@ export async function findProgramUnder(
   /**
    What each subfolder holds.
    */
-  const found = await Promise.all(folders.map(function search(name,) {
+  const below = await Promise.all(folders.map(function search(name,) {
     return findProgramUnder({
       directory: join(
         directory,
         name,
       ),
       depth: depth - 1,
+      programName,
     },);
   },),);
-  return found.find(function hasProgram(path,) {
+  return below.find(function hasProgram(path,) {
     return path !== '';
   },) ?? '';
 }
 
 /**
- Whether a version folder holds a finished install: a completion marker as a regular file (a link of that name does not
- count) and the program (`published_archive.rs`, `is_finished`). Either era's marker counts.
+ Whether a version folder holds a finished install: one of the era's completion markers as a regular file (a link of that
+ name does not count) and the program (`published_archive.rs`, `is_finished`). A `chromapm` install also reads the marker of
+ the era before the rename, so a folder its installer finished keeps counting.
 
  @param versionDirectory - A version folder of a store
+
+ @param layout - The tree's layout, which names the markers and the program
 
  @returns True when the install finished
 
  @example
  ```ts
- await isFinishedVersion(join(toolDirectory, '0.3.0',),); // true
+ await isFinishedVersion({ versionDirectory: join(toolDirectory, '0.3.0',), layout: PRIMARY_LAYOUT, },); // true
  ```
  */
-export async function isFinishedVersion(versionDirectory: string,): Promise<boolean> {
+export async function isFinishedVersion(
+  {
+    versionDirectory,
+    layout,
+  }: {
+    readonly versionDirectory: string;
+    readonly layout: ToolchainLayout;
+  },
+): Promise<boolean> {
   /**
-   Which of the marker names are regular files there, an era's link of that name not counting.
+   The marker names the era reads.
    */
-  const marks: readonly boolean[] = await Promise.all(COMPLETE_MARKERS.map(async function checkMarker(name,) {
+  const names = layout.readMarkers;
+  /**
+   Which of them are regular files there, a link of that name not counting.
+   */
+  const marks: readonly boolean[] = await Promise.all(names.map(async function checkMarker(name,) {
     /**
      What is at that name.
      */
@@ -152,17 +166,15 @@ export async function isFinishedVersion(versionDirectory: string,): Promise<bool
       ),
       followLinks: false,
     },);
-    return found.found
-      && found.stats
-        .isFile();
+    if (!found.found)
+      return false;
+    return found.stats
+      .isFile();
   },),);
-  /**
-   Whether any of them was there.
-   */
-  const marked = marks.includes(true,);
-  return marked && (await findProgramUnder({
+  return marks.includes(true,) && (await findProgramUnder({
     directory: versionDirectory,
     depth: SEARCH_DEPTH,
+    programName: layout.programName,
   },) !== '');
 }
 
