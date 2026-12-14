@@ -1,14 +1,9 @@
 /**
- The sidecar crates beside this package, and the check that each locks every package this package locks, at the same
- version.
-
- A sidecar such as `package/git-policy/cli.fuzz` links this package through a path dependency, so its own `Cargo.lock`
- resolves this package's whole dependency graph. Adding, removing or moving a dependency here therefore makes that
- lock stale, and nothing in this package's checks read it: the sidecar broke unnoticed until the repository-wide lint
- reached it.
-
- Every resolution is read through `cargo metadata --locked --offline`, so cargo's own refusal of a lock its manifest
- refuses and a comparison of the two package lists both find a sidecar lock that lagged behind.
+ Compare each sidecar's lock with the packages its subject uses as a path dependency.
+ Cargo activates the subject's test features when producing its own metadata.
+ Those features can add packages even through a normal dependency.
+ Ask Cargo for its normal and build graph across all targets before comparing that graph
+ with the sidecar's locked metadata.
  */
 import {
   readdir,
@@ -341,9 +336,34 @@ export function refusalLine({ stderr, }: {
 }
 
 /**
+ Read Cargo's flat package labels, including a repeated package or one with a local path.
+ The first two fields of {p} are the package name and the version prefixed with v.
+
+ @param tree - output of cargo tree with no indentation and no color
+
+ @returns the same ordered package pairs as a metadata document
+
+ @throws NativeVerificationError if Cargo supplies a label without a name and version
+ */
+function dependencyPackages(tree: string,): readonly LockedPackage[] {
+  /**
+   Use the same ordering and duplicate handling as the full lock reader.
+   */
+  const packages = tree.trimEnd().split('\n').map(function packageLabel(line) {
+    const [name, version,] = line.trimEnd().split(' ', 2,);
+    if (!name || !version?.startsWith('v') || version.length < 2)
+      throw new NativeVerificationError(`cargo tree printed an invalid package label: ${JSON.stringify(line,)}`);
+    return { name, version: version.slice(1,), };
+  });
+  return lockedPackages({ document: { packages, }, });
+}
+
+/**
  One directory's resolution, read through cargo so its lock is the lock its manifest allows.
 
  @param directory - directory holding a `Cargo.toml`
+
+ @param asDependency - ask for the packages the wrapper requires when another crate links it
 
  @returns the packages the directory resolves,
    and cargo's refusal when it refused the lock instead
@@ -353,8 +373,9 @@ export function refusalLine({ stderr, }: {
  const resolution = await readResolution({ directory: '/repo/package/git-policy/cli.fuzz' });
  ```
  */
-export async function readResolution({ directory, }: {
+export async function readResolution({ directory, asDependency = false, }: {
   readonly directory: string;
+  readonly asDependency?: boolean;
 },): Promise<Resolution> {
   /**
    What cargo answered, which is a refusal when it would not read the lock.
@@ -362,11 +383,11 @@ export async function readResolution({ directory, }: {
   const outcome = await runCommand({
     command: 'cargo',
     args: [
-      'metadata',
+      ...(asDependency
+        ? ['tree', '--edges', 'normal,build', '--target', 'all', '--prefix', 'none', '--format', '{p}', '--color', 'never',]
+        : ['metadata', '--format-version', '1',]),
       '--locked',
       '--offline',
-      '--format-version',
-      '1',
       '--manifest-path',
       join(
         directory,
@@ -383,7 +404,7 @@ export async function readResolution({ directory, }: {
       refusal: refusalLine({ stderr: outcome.stderr, }),
     };
   return {
-    packages: lockedPackages({ document: JSON.parse(outcome.stdout), }),
+    packages: asDependency ? dependencyPackages(outcome.stdout,) : lockedPackages({ document: JSON.parse(outcome.stdout), }),
     refusal: '',
   };
 }
@@ -414,7 +435,7 @@ export async function sidecarLockProblems({ packageDirectory, }: {
   /**
    This package's own resolution, which every sidecar's is compared with.
    */
-  const subject = await readResolution({ directory: resolve(packageDirectory), });
+  const subject = await readResolution({ directory: resolve(packageDirectory), asDependency: true, });
   if (subject.refusal !== '')
     throw new NativeVerificationError(`cargo refused this package's own lock, so no sidecar can be compared with it: ${subject.refusal}`);
   /**
