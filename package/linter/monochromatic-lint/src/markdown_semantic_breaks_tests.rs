@@ -71,7 +71,8 @@ fn fix_loop(source: &str) -> FixedSource {
     return fix_source(source, &mut checker).expect("fix");
 }
 
-/// Require one-pass convergence for the selected breaks, joins and indentation corrections.
+/// Require one-pass convergence for the selected breaks,
+/// joins and indentation corrections.
 fn fixed(source: &str) -> String {
     let mut fixes: Vec<Fix> = Vec::<Fix>::new();
     for diagnostic in check(source) {
@@ -641,7 +642,8 @@ fn aligning_prose_cannot_introduce_footnotes_or_table_delimiters() {
     }
 }
 
-/// An existing fragment join owns its following indentation. The two edits together settle in one pass.
+/// An existing fragment join owns its following indentation.
+/// The two edits together settle in one pass.
 #[test]
 fn aligned_paragraphs_keep_join_targets_and_soft_wrapped_emphasis() {
     assert_eq!(

@@ -1,8 +1,10 @@
 //! What:
 //! Remove layout spaces and tabs at the starts of ordinary Markdown lines.
 //! Why:
-//! A list or quote has a content column of its own. A code sample or an embedded
-//! comment can depend on its exact whitespace. Only root paragraphs are candidates.
+//! A list or quote has a content column of its own.
+//! A code sample or an embedded
+//! comment can depend on its exact whitespace.
+//! Only root paragraphs are candidates.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -25,7 +27,8 @@ use satteri_ast::mdast::MdastNodeType;
 /// What:
 /// A borrowed document and a parser node ID identify a paragraph.
 /// Why:
-/// The parser owns IDs as unsigned 32-bit numbers. A signed or 64-bit number
+/// The parser owns IDs as unsigned 32-bit numbers.
+/// A signed or 64-bit number
 /// or a platform-sized index would need conversion before reading the parent.
 ///
 /// In TS you'd write (pseudocode):
@@ -75,7 +78,8 @@ fn starts_extension(body: &str) -> bool {
 
 /// What:
 /// Walk the paragraph's lines alongside its protected spans and planned joins.
-/// The returned Vec owns a variable number of edits. The slice borrows the caller's join plan.
+/// The returned Vec owns a variable number of edits.
+/// The slice borrows the caller's join plan.
 /// Why:
 /// A line inside a code span or link can contain literal spacing.
 /// Walking all lists forward keeps work linear even with many wrapped lines.

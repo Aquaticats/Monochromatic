@@ -51,7 +51,8 @@ rejection or requested edits for the resulting source revision.
 ## Superseded whitespace count, 2026-12-14T08:11:04-05:00
 
 For the character limit the owner said
-“Update the 200 char rule to say TAG: and whitespace is exempt and 200 is inclusive.”
+“Update the 200 char rule to say TAG:
+and whitespace is exempt and 200 is inclusive.”
 For the word limit the owner added “Make 50 words inclusive too.”
 At that point these instructions superseded proposal 1's counting convention.
 
