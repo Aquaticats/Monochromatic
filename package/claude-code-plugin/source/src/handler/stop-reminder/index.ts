@@ -353,6 +353,7 @@ function createStopRemindersHandler(
           action: action.kind,
           situation: verdict.situation,
           probabilities: verdict.probabilities,
+          ownership: verdict.ownership,
         },
       },);
       return stopRemindersDecision({

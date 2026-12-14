@@ -311,6 +311,49 @@ function largestBlockingLabel(
 }
 
 /**
+ Refine an existing work block. The wording question has no authority to block a release,
+ override a question to the user or redirect a background wait.
+
+ @param action - decision reached using only the situation and host state
+
+ @param label - primary or split label that supplied the original feedback
+
+ @param host - preserves the applicable question tool
+
+ @param ownership - wording preference if the second answer was available
+
+ @returns original decision with a more specific work reminder when supported
+
+ @example
+ ```ts
+ withWorkWording({ action, label, host, ownership: verdict.ownership });
+ ```
+ */
+function withWorkWording({
+  action,
+  label,
+  host,
+  ownership,
+}: {
+  readonly action: SituationAction;
+  readonly label: Situation;
+  readonly host: StopHost;
+  readonly ownership: SituationVerdict['ownership'];
+},): SituationAction {
+  if ((action.kind !== 'block') || (ownership === undefined)
+    || (ownership.probability < ACT_PROBABILITY)
+    || (ownership.choice === label))
+    return action;
+  if ((label !== 'announces_own_next_step') && (label !== 'leaves_open_work'))
+    return action;
+  return {
+    kind: action.kind,
+    why: `${action.why} (work reminder ${ownership.choice})`,
+    reason: blockReason({ label: ownership.choice, host, },),
+  };
+}
+
+/**
  Chooses the action for one verdict.
 
  A verdict whose top label is under the cutoff releases, unless the always-blocking labels together reach
@@ -368,24 +411,34 @@ function situationAction(
         probabilities: verdict.probabilities,
         labels,
       },);
-      return {
+      return withWorkWording({
+        label: largest,
+        host,
+        ownership: verdict.ownership,
+        action: {
         kind: 'block',
         why: `blocking labels together ${blockingMass.toFixed(2,)} with none at ${String(ACT_PROBABILITY,)}; largest ${largest}`,
         reason: blockReason({
           label: largest,
           host,
         },),
-      };
+        },
+      },);
     }
     return {
       kind: 'release',
       why: `probability ${String(verdict.probability,)} for ${verdict.situation} is below ${String(ACT_PROBABILITY,)}`,
     };
   }
-  return ACTIONS[verdict.situation]({
+  return withWorkWording({
+    label: verdict.situation,
     host,
-    backgroundTasks,
-    questionAlreadyAsked,
+    ownership: verdict.ownership,
+    action: ACTIONS[verdict.situation]({
+      host,
+      backgroundTasks,
+      questionAlreadyAsked,
+    },),
   },);
 }
 

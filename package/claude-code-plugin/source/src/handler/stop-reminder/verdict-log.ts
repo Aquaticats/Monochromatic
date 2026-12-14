@@ -10,6 +10,7 @@
  @module
  */
 
+import type { SituationVerdict, } from './situation-judge.ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import {
   appendFile,
@@ -59,6 +60,10 @@ type VerdictRecord = {
   readonly detail: string;
   readonly action?: 'block' | 'release';
   readonly situation?: string;
+  /**
+   Hypothetical choice of work wording, applied only to a work block.
+   */
+  readonly ownership?: SituationVerdict['ownership'];
   readonly probabilities?: Readonly<Record<string, number>>;
   readonly backgroundTasks: readonly {
     readonly type: string;
