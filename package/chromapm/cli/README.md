@@ -39,7 +39,9 @@ and every prune takes `--lockfile <file>` for a lock a checkout `git` does not l
 Keep `chromapm.plan.jsonc` and `chromapm.lock.json` together.
 Account-wide files live in `$XDG_CONFIG_HOME/monochromatic-dev/toolchain`,
 or `~/.config/monochromatic-dev/toolchain` when the variable is unset.
-The plan, lock and installation records use the same manager names, `pnpm` and `uv`.
+The plan,
+lock and installation records use the same manager names,
+`pnpm` and `uv`.
 The repository bootstraps the single `chromapm` binary from a verified archive tagged `monochromatic-chromapm-v<version>`.
 Each store keeps its own install marker and service.
 

@@ -3,16 +3,20 @@
 ## Current decision, 2026-12-14
 
 Use `chromapm` for both project and account tools.
-The owner selected this name, requested pnpm-style commands and extended the upgrade to every worktree.
-The active files are `chromapm.plan.jsonc`, `chromapm.lock.json` and `chromapm.env.json`.
-Use `chromapm add` for a new request, `chromapm update <id>` for a selected refresh
+The owner selected this name,
+requested pnpm-style commands and extended the upgrade to every worktree.
+The active files are `chromapm.plan.jsonc`,
+`chromapm.lock.json` and `chromapm.env.json`.
+Use `chromapm add` for a new request,
+`chromapm update <id>` for a selected refresh
 and `chromapm install --frozen-lockfile` to apply the recorded versions.
 The project and account use their own plan and lock.
 Invoke the account operation with `--global`.
 
 The executable uses the tools declared by the plan directly.
 It has no package-manager passthrough or command alias for the retired program.
-The package, prebuilt artifacts and release tags use the name `monochromatic-chromapm`.
+The package,
+prebuilt artifacts and release tags use the name `monochromatic-chromapm`.
 See the [installation guide](../../README.md#clone-and-bootstrap) and
 [command reference](../../package/chromapm/cli/README.md).
 
