@@ -22,8 +22,8 @@ use std::{
 };
 
 use crate::constants::{
-    TOOLCHAIN_ENVIRONMENT_NAMES,
-    TOOLCHAIN_LOCK_NAMES,
+    TOOLCHAIN_ENVIRONMENT_NAME,
+    TOOLCHAIN_LOCK_NAME,
 };
 use crate::lean_build_trees::{
     Tree,
@@ -52,7 +52,7 @@ use crate::test_scratch::scratch;
 /// The grace period of these tests.
 const GRACE: i64 = 5 * DAY;
 
-/// The nightly a checkout's `toolchain.lock.json` names.
+/// The nightly a checkout's `chromapm.lock.json` names.
 const LOCKED: &str = "nightly-2026-11-71";
 
 /// The nightly an environment record names.
@@ -481,7 +481,7 @@ fn a_nightly_a_checkouts_lock_pins_is_kept() {
     let checkout: PathBuf = root.path().join("checkout");
     fs::create_dir_all(&checkout).expect("checkout");
     fs::write(
-        checkout.join("toolchain.lock.json"),
+        checkout.join("chromapm.lock.json"),
         "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-01\"}}}",
     )
     .expect("lock");
@@ -507,7 +507,7 @@ fn a_nightly_only_a_checkouts_environment_file_names_is_kept_and_so_are_rustups_
     let checkout: PathBuf = root.path().join("checkout");
     fs::create_dir_all(checkout.join(".cache")).expect("cache");
     fs::write(
-        checkout.join(".cache").join("toolchain.env.json"),
+        checkout.join(".cache").join("chromapm.env.json"),
         "{\"RUSTUP_TOOLCHAIN\":\"nightly-2026-10-31\"}",
     )
     .expect("environment file");
@@ -1120,7 +1120,7 @@ fn an_override_whose_directory_name_holds_an_equals_sign_pins_its_nightly() {
 
 /// Medium 2 of the alpha.23 read:
 /// every pin file was read under one bound of 64 KiB,
-/// and this repository's own `toolchain.lock.json` is 65,049 bytes at the release,
+/// and this repository's own `chromapm.lock.json` is 65,049 bytes at the release,
 /// so the first tool entry added to it would put every dated nightly in the kept set for good and say so in one line a pass.
 /// The bound is now sized from the four kinds of pin file the pass reads:
 /// a lock is 65,049 bytes for 67 tools and grows with the tools,
@@ -1150,7 +1150,7 @@ fn a_lock_between_the_old_bound_and_the_new_one_is_read_and_one_past_the_new_one
     };
     let checkout: PathBuf = root.path().join("checkout");
     fs::create_dir_all(&checkout).expect("the checkout");
-    let lock: PathBuf = checkout.join("toolchain.lock.json");
+    let lock: PathBuf = checkout.join("chromapm.lock.json");
     let settings: PathBuf = root.path().join("no-settings.toml");
     // What: 65,049 bytes is the size this repository's own lock had at the release commit, 65,537 is the smallest lock the old
     // bound refused, and 1,048,576 is the bound the record kind has now.
@@ -1233,19 +1233,19 @@ fn a_workspace_a_ledger_names_pins_through_its_lock_and_its_environment_record()
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     // What: two workspaces no `git worktree add` registered, each known to the pass only through the ledger of its keyed folder:
-    // the first pins its nightly in `toolchain.lock.json`, the second in `.cache/toolchain.env.json`.
+    // the first pins its nightly in `chromapm.lock.json`, the second in `.cache/chromapm.env.json`.
     // Why: those two are the pins of an unregistered clone of this repository, and the pass read only the two `rust-toolchain` names
     // for a workspace a ledger names, so the clone's nightly was retired and its tree removed while the line said the workspace
     // exists (High 2 of the second-pass read of `0.1.5-alpha.24`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const locked = join(root, 'clone-lock'); writeFileSync(join(locked, 'toolchain.lock.json'), JSON.stringify({ tools: { rust: { version: LOCKED } } }));
+    // const locked = join(root, 'clone-lock'); writeFileSync(join(locked, 'chromapm.lock.json'), JSON.stringify({ tools: { rust: { version: LOCKED } } }));
     // ```
     let locked: PathBuf = root.path().join("clone-lock");
     fs::create_dir_all(&locked).expect("the clone");
     fs::write(
-        locked.join("toolchain.lock.json"),
+        locked.join("chromapm.lock.json"),
         format!("{{\"tools\":{{\"rust\":{{\"version\":\"{LOCKED}\"}}}}}}"),
     )
     .expect("the lock");
@@ -1258,7 +1258,7 @@ fn a_workspace_a_ledger_names_pins_through_its_lock_and_its_environment_record()
     let recorded: PathBuf = root.path().join("clone-env");
     fs::create_dir_all(recorded.join(".cache")).expect("the clone");
     fs::write(
-        recorded.join(".cache").join("toolchain.env.json"),
+        recorded.join(".cache").join("chromapm.env.json"),
         format!("{{\"RUSTUP_TOOLCHAIN\":\"{FROM_ENVIRONMENT}\"}}"),
     )
     .expect("the environment record");
@@ -1278,11 +1278,11 @@ fn a_workspace_a_ledger_names_pins_through_its_lock_and_its_environment_record()
     assert!(pins.names.contains(FROM_ENVIRONMENT), "{:?}", pins.names);
     assert_eq!(
         pins.named_by(LOCKED),
-        vec![locked.join("toolchain.lock.json")]
+        vec![locked.join("chromapm.lock.json")]
     );
     assert_eq!(
         pins.named_by(FROM_ENVIRONMENT),
-        vec![recorded.join(".cache").join("toolchain.env.json")]
+        vec![recorded.join(".cache").join("chromapm.env.json")]
     );
     // The control: the same shape with a `rust-toolchain.toml`, which the release read too.
     let named: PathBuf = root.path().join("clone-toml");
@@ -1485,14 +1485,14 @@ const ELSEWHERE_THAN_THE_TREE: &str = "nightly-2026-11-78";
 /// a copy of this repository that no `git worktree add` registered is built through this Cargo home,
 /// and this repository has no `Cargo.toml` at its root,
 /// so the ledger of a build inside a copy names `<copy>/package/<category>/<name>`
-/// while the copy's `toolchain.lock.json` and `.cache/toolchain.env.json` sit at `<copy>`,
+/// while the copy's `chromapm.lock.json` and `.cache/chromapm.env.json` sit at `<copy>`,
 /// which is a folder above the ledger's workspace.
 /// The pass read the four pin files at that workspace and only the two `rust-toolchain` names above it,
 /// so the copy's nightly looked unpinned,
 /// the toolchains pass asked for it to be uninstalled,
 /// and the trees pass removed its trees on a line that said the workspace exists.
 /// This repository's tooling sets `RUSTUP_TOOLCHAIN` from the lock
-/// (`tools.rust.env` in `toolchain.lock.json`,
+/// (`tools.rust.env` in `chromapm.lock.json`,
 /// `src/lean_keyed_folder.rs` where the shim reads it),
 /// so the pin a copy's build actually took is the lock's.
 /// The controls are the four shapes the read built:
@@ -1507,7 +1507,7 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let settings: PathBuf = root.path().join("no-settings.toml");
-    // What: `copy` is this repository's layout: a root with a `.git` and a `toolchain.lock.json`, and a package folder two levels
+    // What: `copy` is this repository's layout: a root with a `.git` and a `chromapm.lock.json`, and a package folder two levels
     // below it whose ledger is the only record of the build.
     // Why: the shape is the finding, and the `.git` is what bounds the walk in the fix.
     //
@@ -1524,7 +1524,7 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
     fs::write(package.join("Cargo.toml"), "").expect("the package's manifest");
     fs::create_dir_all(copy.join(".git")).expect("the copy's .git");
     fs::write(
-        copy.join("toolchain.lock.json"),
+        copy.join("chromapm.lock.json"),
         format!("{{\"tools\":{{\"rust\":{{\"version\":\"{LOCKED_ABOVE_THE_LEDGER}\"}}}}}}"),
     )
     .expect("the copy's lock");
@@ -1549,7 +1549,7 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
     );
     assert_eq!(
         pins.named_by(LOCKED_ABOVE_THE_LEDGER),
-        vec![copy.join("toolchain.lock.json")],
+        vec![copy.join("chromapm.lock.json")],
         "the line names the lock above the ledger's workspace"
     );
     assert!(
@@ -1564,12 +1564,12 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
         .is_empty(),
         "a nightly the copy's own lock names is not retired"
     );
-    // What: the second copy pins its nightly in `.cache/toolchain.env.json` above its ledger's workspace.
+    // What: the second copy pins its nightly in `.cache/chromapm.env.json` above its ledger's workspace.
     // Why: the environment record is the other pin such a copy has, and the read has to reach it the same way.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const recorded = join(root, 'copy-env'); mkdirSync(join(recorded, 'package', 'cat', 'name'), { recursive: true }); mkdirSync(join(recorded, '.cache')); writeFileSync(join(recorded, '.cache', 'toolchain.env.json'), JSON.stringify({ RUSTUP_TOOLCHAIN: RECORDED }));
+    // const recorded = join(root, 'copy-env'); mkdirSync(join(recorded, 'package', 'cat', 'name'), { recursive: true }); mkdirSync(join(recorded, '.cache')); writeFileSync(join(recorded, '.cache', 'chromapm.env.json'), JSON.stringify({ RUSTUP_TOOLCHAIN: RECORDED }));
     // ```
     let recorded: PathBuf = root.path().join("copy-env");
     let recorded_package: PathBuf = recorded.join("package").join("cat").join("name");
@@ -1578,7 +1578,7 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
     fs::create_dir_all(recorded.join(".git")).expect("the second copy's .git");
     fs::create_dir_all(recorded.join(".cache")).expect("the second copy's cache folder");
     fs::write(
-        recorded.join(".cache").join("toolchain.env.json"),
+        recorded.join(".cache").join("chromapm.env.json"),
         format!("{{\"RUSTUP_TOOLCHAIN\":\"{RECORDED_ABOVE_THE_LEDGER}\"}}"),
     )
     .expect("the second copy's environment record");
@@ -1596,7 +1596,7 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
     );
     assert_eq!(
         second.named_by(RECORDED_ABOVE_THE_LEDGER),
-        vec![recorded.join(".cache").join("toolchain.env.json")],
+        vec![recorded.join(".cache").join("chromapm.env.json")],
         "the line names the record above the ledger's workspace"
     );
     assert!(
@@ -1617,10 +1617,10 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // writeFileSync(join(root, 'toolchain.lock.json'), JSON.stringify({ tools: { rust: { version: ABOVE_THE_COPY } } })); assert(!pins.names.has(ABOVE_THE_COPY));
+    // writeFileSync(join(root, 'chromapm.lock.json'), JSON.stringify({ tools: { rust: { version: ABOVE_THE_COPY } } })); assert(!pins.names.has(ABOVE_THE_COPY));
     // ```
     fs::write(
-        root.path().join("toolchain.lock.json"),
+        root.path().join("chromapm.lock.json"),
         format!("{{\"tools\":{{\"rust\":{{\"version\":\"{ABOVE_THE_COPY}\"}}}}}}"),
     )
     .expect("a lock above the copy");
@@ -1634,7 +1634,7 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
     let at_the_root: PathBuf = root.path().join("copy-at-root");
     fs::create_dir_all(at_the_root.join(".git")).expect("the third copy");
     fs::write(
-        at_the_root.join("toolchain.lock.json"),
+        at_the_root.join("chromapm.lock.json"),
         format!("{{\"tools\":{{\"rust\":{{\"version\":\"{LOCKED_ABOVE_THE_LEDGER}\"}}}}}}"),
     )
     .expect("the third copy's lock");
@@ -1668,7 +1668,7 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
     fs::write(checkout_package.join("Cargo.toml"), "").expect("the package's manifest");
     fs::create_dir_all(checkout.join(".git")).expect("the checkout's .git");
     fs::write(
-        checkout.join("toolchain.lock.json"),
+        checkout.join("chromapm.lock.json"),
         format!("{{\"tools\":{{\"rust\":{{\"version\":\"{FROM_ENVIRONMENT}\"}}}}}}"),
     )
     .expect("the checkout's lock");
@@ -1699,7 +1699,7 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
     fs::write(other_package.join("Cargo.toml"), "").expect("the package's manifest");
     fs::create_dir_all(other.join(".git")).expect("the fifth copy's .git");
     fs::write(
-        other.join("toolchain.lock.json"),
+        other.join("chromapm.lock.json"),
         format!("{{\"tools\":{{\"rust\":{{\"version\":\"{ELSEWHERE_THAN_THE_TREE}\"}}}}}}"),
     )
     .expect("the fifth copy's lock");
@@ -1854,7 +1854,7 @@ fn a_members_own_lock_and_environment_record_pin_the_nightly_they_name() {
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     // What: a workspace whose members are `crates/*`, and in one member both records a build in that directory has: a
-    // `toolchain.lock.json` and a `.cache/toolchain.env.json`.
+    // `chromapm.lock.json` and a `.cache/chromapm.env.json`.
     // Why: a registered checkout's root is read for four pin files and a member directory only for the two `rust-toolchain` names, so a
     // nightly a member's own record named was retired and its tree removed (Medium 1 of the second-pass read of `0.1.5-alpha.25`).
     //
@@ -1872,13 +1872,13 @@ fn a_members_own_lock_and_environment_record_pin_the_nightly_they_name() {
     .expect("the manifest");
     fs::write(member.join("Cargo.toml"), "[package]\nname = \"m\"\n")
         .expect("the member's manifest");
-    let lock: PathBuf = member.join("toolchain.lock.json");
+    let lock: PathBuf = member.join("chromapm.lock.json");
     fs::write(
         &lock,
         format!("{{\"tools\":{{\"rust\":{{\"version\":\"{LOCKED}\"}}}}}}"),
     )
     .expect("the member's lock");
-    let record: PathBuf = member.join(".cache").join("toolchain.env.json");
+    let record: PathBuf = member.join(".cache").join("chromapm.env.json");
     fs::write(
         &record,
         format!("{{\"RUSTUP_TOOLCHAIN\":\"{FROM_ENVIRONMENT}\"}}"),
@@ -2020,7 +2020,7 @@ fn a_pin_file_that_is_not_confirmed_gone_is_a_file_that_could_not_be_read() {
     let root = scratch();
     let empty: PathBuf = root.path().join("a-file-system-that-is-away");
     fs::create_dir_all(&empty).expect("an empty folder");
-    let lock: PathBuf = empty.join("toolchain.lock.json");
+    let lock: PathBuf = empty.join("chromapm.lock.json");
     match super::pins::pin_file_text(&lock) {
         super::pins::PinText::NotRead(why) => assert!(
             why.contains(&empty.display().to_string()),
@@ -2129,22 +2129,46 @@ fn a_build_base_that_is_not_confirmed_gone_keeps_every_dated_nightly() {
 
 //endregion
 
-//region The toolchain lock's two names and the environment record's two names during the tool's rename
+//region The toolchain lock's one name and the environment record's one name
 
-/// The nightly a checkout's lock names under the name the tool writes today.
-const LOCKED_BY_THE_CURRENT_NAME: &str = "nightly-2026-11-81";
+/// The nightly a checkout's lock names.
+const LOCKED_BY_THE_LOCK: &str = "nightly-2026-11-81";
 
-/// The nightly the same checkout's lock names under the name an install older than the rename left.
-const LOCKED_BY_THE_OLDER_NAME: &str = "nightly-2026-11-82";
-
-/// The nightly a checkout's environment record names under the name the tool writes today.
-const NAMED_BY_THE_CURRENT_RECORD: &str = "nightly-2026-11-83";
-
-/// The nightly the same checkout's environment record names under the name an install older than the rename left.
-const NAMED_BY_THE_OLDER_RECORD: &str = "nightly-2026-11-84";
+/// The nightly a checkout's environment record names.
+const NAMED_BY_THE_RECORD: &str = "nightly-2026-11-83";
 
 /// The nightly no pin file of a control names, so a control can show it is retired once nothing may keep it.
 const PINNED_BY_NOTHING: &str = "nightly-2026-11-85";
+
+/// What:
+/// `const A_NAME_NOTHING_WRITES: &str = "toolchain.lock.json";` is the lock's name in the layout before this one,
+/// which no install writes now.
+/// `&str` is a borrowed text slice;
+/// a constant lives for the whole program,
+/// so the borrowed form is enough.
+/// Why:
+/// The controls below plant a file under it to prove the pass reads the one name and no second one,
+/// so the name has to be a name nothing writes today and a name an earlier layout really used.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_NAME_NOTHING_WRITES = 'toolchain.lock.json';
+/// ```
+const A_NAME_NOTHING_WRITES: &str = "toolchain.lock.json";
+
+/// What:
+/// `const A_RECORD_NAME_NOTHING_WRITES: &str = "toolchain.env.json";` is the environment record's name in that same earlier
+/// layout,
+/// which no install writes now.
+/// Why:
+/// The record's own control plants one to prove the pass reads the one name,
+/// and the name has to be one nothing writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_RECORD_NAME_NOTHING_WRITES = 'toolchain.env.json';
+/// ```
+const A_RECORD_NAME_NOTHING_WRITES: &str = "toolchain.env.json";
 
 /// What:
 /// `fn lock_text_naming(nightly: &str) -> String` is the text of a toolchain lock that pins one nightly.
@@ -2163,7 +2187,8 @@ fn lock_text_naming(nightly: &str) -> String {
 /// What:
 /// `fn record_text_naming(nightly: &str) -> String` is the text of a generated environment record that names one nightly.
 /// Why:
-/// The record is read as JSON with one key, and both of its names hold the same shape.
+/// The record is read as JSON with one key,
+/// so one function writes the shape every control here needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2174,33 +2199,29 @@ fn record_text_naming(nightly: &str) -> String {
 }
 
 /// What:
-/// `a_nightly_a_checkouts_current_lock_pins_is_kept` is the control for the lock's current name.
+/// `a_nightly_a_checkouts_environment_record_names_is_kept` is the control for the environment record.
 /// Why:
-/// The lock is `chromapm.lock.json` since the tool that writes it was renamed,
-/// and a pass that read only the older name retired the nightly a re-installed checkout pins and removed its trees.
+/// The generated record is `.cache/chromapm.env.json`,
+/// and a checkout the install wrote it for names the one toolchain it builds with there and nowhere else,
+/// so a pass that did not read it retired that toolchain and removed the trees built under it.
 #[test]
-fn a_nightly_a_checkouts_current_lock_pins_is_kept() {
+fn a_nightly_a_checkouts_environment_record_names_is_kept() {
     // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
     let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
-    let [current, _]: [&str; 2] = TOOLCHAIN_LOCK_NAMES;
-    let kept: PathBuf = toolchain(root.path(), LOCKED_BY_THE_CURRENT_NAME, 30 * DAY);
+    let kept: PathBuf = toolchain(root.path(), NAMED_BY_THE_RECORD, 30 * DAY);
     let checkout: PathBuf = root.path().join("checkout");
-    fs::create_dir_all(&checkout).expect("checkout");
-    let lock: PathBuf = checkout.join(current);
-    fs::write(&lock, lock_text_naming(LOCKED_BY_THE_CURRENT_NAME)).expect("lock");
+    fs::create_dir_all(checkout.join(".cache")).expect("cache");
+    let record: PathBuf = checkout.join(".cache").join(TOOLCHAIN_ENVIRONMENT_NAME);
+    fs::write(&record, record_text_naming(NAMED_BY_THE_RECORD)).expect("the record");
     let pins: Pins = pinned_by(
         std::slice::from_ref(&checkout),
         &root.path().join("no-settings.toml"),
         None,
         &no_fallback(root.path()),
     );
-    assert!(
-        pins.names.contains(LOCKED_BY_THE_CURRENT_NAME),
-        "{:?}",
-        pins.names
-    );
-    assert_eq!(pins.named_by(LOCKED_BY_THE_CURRENT_NAME), vec![lock]);
+    assert!(pins.names.contains(NAMED_BY_THE_RECORD), "{:?}", pins.names);
+    assert_eq!(pins.named_by(NAMED_BY_THE_RECORD), vec![record]);
     let names: Vec<&str> = pins.names.iter().map(String::as_str).collect();
     let (verdicts, asked) = retire(root.path(), &names);
     assert!(asked.is_empty(), "{verdicts:?}");
@@ -2208,25 +2229,20 @@ fn a_nightly_a_checkouts_current_lock_pins_is_kept() {
 }
 
 /// What:
-/// `a_checkout_that_holds_both_lock_names_keeps_every_nightly_either_one_names` is the control for a checkout in the middle of
-/// the rename.
+/// `a_record_under_a_name_nothing_writes_keeps_no_nightly` is the control that the record has one name.
 /// Why:
-/// An install that has written the current lock may leave the older one beside it,
-/// and a tree built under the toolchain the older file names still needs that toolchain;
-/// reading one name alone retired it.
+/// A leftover record of an earlier layout is not a pin,
+/// and the `.cache` folder holds records of other tools beside this one,
+/// so reading a second name would keep a toolchain on the strength of a file no install of this tool made.
 #[test]
-fn a_checkout_that_holds_both_lock_names_keeps_every_nightly_either_one_names() {
+fn a_record_under_a_name_nothing_writes_keeps_no_nightly() {
     // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
     let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
-    let [current, older]: [&str; 2] = TOOLCHAIN_LOCK_NAMES;
     let checkout: PathBuf = root.path().join("checkout");
-    fs::create_dir_all(&checkout).expect("checkout");
-    let current_lock: PathBuf = checkout.join(current);
-    let older_lock: PathBuf = checkout.join(older);
-    fs::write(&current_lock, lock_text_naming(LOCKED_BY_THE_CURRENT_NAME))
-        .expect("the current lock");
-    fs::write(&older_lock, lock_text_naming(LOCKED_BY_THE_OLDER_NAME)).expect("the older lock");
+    fs::create_dir_all(checkout.join(".cache")).expect("cache");
+    let leftover: PathBuf = checkout.join(".cache").join(A_RECORD_NAME_NOTHING_WRITES);
+    fs::write(&leftover, record_text_naming(NAMED_BY_THE_RECORD)).expect("the leftover record");
     let pins: Pins = pinned_by(
         std::slice::from_ref(&checkout),
         &root.path().join("no-settings.toml"),
@@ -2234,102 +2250,66 @@ fn a_checkout_that_holds_both_lock_names_keeps_every_nightly_either_one_names() 
         &no_fallback(root.path()),
     );
     assert!(
-        pins.names.contains(LOCKED_BY_THE_CURRENT_NAME),
-        "{:?}",
+        !pins.names.contains(NAMED_BY_THE_RECORD),
+        "a file of another name names no toolchain: {:?}",
         pins.names
     );
     assert!(
-        pins.names.contains(LOCKED_BY_THE_OLDER_NAME),
-        "{:?}",
-        pins.names
+        !pins
+            .files_not_read
+            .iter()
+            .any(|line| line.contains(&leftover.display().to_string())),
+        "a name nothing writes is not read at all, so no line names it: {:?}",
+        pins.files_not_read
     );
-    assert_eq!(
-        pins.named_by(LOCKED_BY_THE_CURRENT_NAME),
-        vec![current_lock.clone()]
-    );
-    assert_eq!(
-        pins.named_by(LOCKED_BY_THE_OLDER_NAME),
-        vec![older_lock.clone()]
-    );
-    // The control: the same two names holding locks that pin nothing name neither nightly, so the keep above is about what the
-    // files say and not about a file being there.
-    fs::write(&current_lock, "{\"tools\":{}}").expect("the current lock pinning nothing");
-    fs::write(&older_lock, "{\"tools\":{}}").expect("the older lock pinning nothing");
-    let control: Pins = pinned_by(
-        std::slice::from_ref(&checkout),
-        &root.path().join("no-settings.toml"),
-        None,
-        &no_fallback(root.path()),
-    );
-    assert!(
-        !control.names.contains(LOCKED_BY_THE_CURRENT_NAME),
-        "{:?}",
-        control.names
-    );
-    assert!(
-        !control.names.contains(LOCKED_BY_THE_OLDER_NAME),
-        "{:?}",
-        control.names
-    );
-}
-
-/// What:
-/// `a_nightly_a_checkouts_current_environment_record_names_is_kept` is the control for the record's current name.
-/// Why:
-/// The generated record is `.cache/chromapm.env.json` once the rename reaches the installer,
-/// and a checkout installed after it names the one toolchain it builds with there and nowhere else.
-#[test]
-fn a_nightly_a_checkouts_current_environment_record_names_is_kept() {
-    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
-    let _own_state = crate::test_scratch::stated_state_directory::own();
-    let root = scratch();
-    let [current, _]: [&str; 2] = TOOLCHAIN_ENVIRONMENT_NAMES;
-    let kept: PathBuf = toolchain(root.path(), NAMED_BY_THE_CURRENT_RECORD, 30 * DAY);
-    let checkout: PathBuf = root.path().join("checkout");
-    fs::create_dir_all(checkout.join(".cache")).expect("cache");
-    let record: PathBuf = checkout.join(".cache").join(current);
-    fs::write(&record, record_text_naming(NAMED_BY_THE_CURRENT_RECORD)).expect("the record");
-    let pins: Pins = pinned_by(
-        std::slice::from_ref(&checkout),
-        &root.path().join("no-settings.toml"),
-        None,
-        &no_fallback(root.path()),
-    );
-    assert!(
-        pins.names.contains(NAMED_BY_THE_CURRENT_RECORD),
-        "{:?}",
-        pins.names
-    );
-    assert_eq!(pins.named_by(NAMED_BY_THE_CURRENT_RECORD), vec![record]);
-    let names: Vec<&str> = pins.names.iter().map(String::as_str).collect();
-    let (verdicts, asked) = retire(root.path(), &names);
-    assert!(asked.is_empty(), "{verdicts:?}");
-    assert!(kept.exists());
-}
-
-/// What:
-/// `a_checkout_that_holds_both_environment_record_names_keeps_every_nightly_either_one_names` is the control for a checkout in the
-/// middle of the rename.
-/// Why:
-/// The record an install wrote before the rename is left beside the one it writes after it,
-/// and a tree built under the older record's toolchain still needs that toolchain.
-#[test]
-fn a_checkout_that_holds_both_environment_record_names_keeps_every_nightly_either_one_names() {
-    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
-    let _own_state = crate::test_scratch::stated_state_directory::own();
-    let root = scratch();
-    let [current, older]: [&str; 2] = TOOLCHAIN_ENVIRONMENT_NAMES;
-    let checkout: PathBuf = root.path().join("checkout");
-    fs::create_dir_all(checkout.join(".cache")).expect("cache");
-    let current_record: PathBuf = checkout.join(".cache").join(current);
-    let older_record: PathBuf = checkout.join(".cache").join(older);
+    // The control: the record's own name pins the nightly, and the same text under the other name does not, so the absence
+    // above is about the name and not about the text or the folder.
     fs::write(
-        &current_record,
-        record_text_naming(NAMED_BY_THE_CURRENT_RECORD),
+        checkout.join(".cache").join(TOOLCHAIN_ENVIRONMENT_NAME),
+        record_text_naming(NAMED_BY_THE_RECORD),
     )
-    .expect("the current record");
-    fs::write(&older_record, record_text_naming(NAMED_BY_THE_OLDER_RECORD))
-        .expect("the older record");
+    .expect("the record under the name the installer writes");
+    let named: Pins = pinned_by(
+        std::slice::from_ref(&checkout),
+        &root.path().join("no-settings.toml"),
+        None,
+        &no_fallback(root.path()),
+    );
+    assert!(
+        named.names.contains(NAMED_BY_THE_RECORD),
+        "{:?}",
+        named.names
+    );
+    let toolchains: PathBuf = root.path().join("installed");
+    fs::create_dir_all(&toolchains).expect("toolchains");
+    let retired: PathBuf = toolchain(&toolchains, NAMED_BY_THE_RECORD, 30 * DAY);
+    let (verdicts, asked) = retire_with(&toolchains, &pins);
+    assert!(
+        matches!(verdicts[0].1, ToolchainVerdict::Retired { .. }),
+        "{verdicts:?}"
+    );
+    assert_eq!(asked, vec![format!("{NAMED_BY_THE_RECORD}-{TRIPLE}")]);
+    assert!(!retired.exists());
+}
+
+/// What:
+/// `a_lock_under_a_name_nothing_writes_keeps_no_nightly` is the control that the lock has one name.
+/// Why:
+/// The nightly is installed and the leftover file names it,
+/// so a pass that read a second name would keep it and say the file pinned it:
+/// the retirement below can only answer the way it does because the name is not read.
+#[test]
+fn a_lock_under_a_name_nothing_writes_keeps_no_nightly() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    let root = scratch();
+    let checkout: PathBuf = root.path().join("checkout");
+    fs::create_dir_all(&checkout).expect("checkout");
+    fs::write(
+        checkout.join(A_NAME_NOTHING_WRITES),
+        lock_text_naming(LOCKED_BY_THE_LOCK),
+    )
+    .expect("the leftover lock");
     let pins: Pins = pinned_by(
         std::slice::from_ref(&checkout),
         &root.path().join("no-settings.toml"),
@@ -2337,140 +2317,158 @@ fn a_checkout_that_holds_both_environment_record_names_keeps_every_nightly_eithe
         &no_fallback(root.path()),
     );
     assert!(
-        pins.names.contains(NAMED_BY_THE_CURRENT_RECORD),
-        "{:?}",
+        !pins.names.contains(LOCKED_BY_THE_LOCK),
+        "a file of another name pins no toolchain: {:?}",
         pins.names
     );
     assert!(
-        pins.names.contains(NAMED_BY_THE_OLDER_RECORD),
+        !pins
+            .files_not_read
+            .iter()
+            .any(|line| line.contains(&leftover.display().to_string())),
+        "a name nothing writes is not read at all, so no line names it: {:?}",
+        pins.files_not_read
+    );
+    // The control: the lock's own name keeps the nightly the same text names, so the absence above is about the name.
+    fs::write(
+        checkout.join(TOOLCHAIN_LOCK_NAME),
+        lock_text_naming(LOCKED_BY_THE_LOCK),
+    )
+    .expect("the lock under the name the installer writes");
+    let named: Pins = pinned_by(
+        std::slice::from_ref(&checkout),
+        &root.path().join("no-settings.toml"),
+        None,
+        &no_fallback(root.path()),
+    );
+    assert!(
+        named.names.contains(LOCKED_BY_THE_LOCK),
         "{:?}",
-        pins.names
+        named.names
     );
-    assert_eq!(
-        pins.named_by(NAMED_BY_THE_CURRENT_RECORD),
-        vec![current_record]
+    let toolchains: PathBuf = root.path().join("installed");
+    fs::create_dir_all(&toolchains).expect("toolchains");
+    let retired: PathBuf = toolchain(&toolchains, LOCKED_BY_THE_LOCK, 30 * DAY);
+    let (verdicts, asked) = retire_with(&toolchains, &pins);
+    assert!(
+        matches!(verdicts[0].1, ToolchainVerdict::Retired { .. }),
+        "{verdicts:?}"
     );
-    assert_eq!(pins.named_by(NAMED_BY_THE_OLDER_RECORD), vec![older_record]);
+    assert_eq!(asked, vec![format!("{LOCKED_BY_THE_LOCK}-{TRIPLE}")]);
+    assert!(!retired.exists());
 }
 
 /// What:
-/// `a_lock_this_pass_cannot_read_keeps_every_dated_nightly_under_either_name` is the control that neither generation's refusal
-/// was lost in the rename.
+/// `a_lock_this_pass_cannot_read_keeps_every_dated_nightly` is the control that a lock nothing could read keeps what it may name.
 /// Why:
 /// A lock that is there and denies the read may name any dated nightly,
 /// and the installed toolchain a control keeps here is one no file names,
 /// so the keep can only be the unreadable lock's.
 #[test]
-fn a_lock_this_pass_cannot_read_keeps_every_dated_nightly_under_either_name() {
+fn a_lock_this_pass_cannot_read_keeps_every_dated_nightly() {
     // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
     let _own_state = crate::test_scratch::stated_state_directory::own();
-    for name in TOOLCHAIN_LOCK_NAMES {
-        let root = scratch();
-        let checkout: PathBuf = root.path().join("checkout");
-        fs::create_dir_all(&checkout).expect("checkout");
-        let lock: PathBuf = checkout.join(name);
-        fs::write(&lock, lock_text_naming(LOCKED_BY_THE_OLDER_NAME)).expect("the lock");
-        // What: `from_mode(0o000)` is a permission set with no bit for anybody, so a read of the file fails with `EACCES`.
-        // Why: a real failing read is the state a person meets, and no failpoint stands in for it here.
-        fs::set_permissions(&lock, fs::Permissions::from_mode(0o000)).expect("deny the read");
-        let pins: Pins = pinned_by(
-            std::slice::from_ref(&checkout),
-            &root.path().join("no-settings.toml"),
-            None,
-            &no_fallback(root.path()),
-        );
-        fs::set_permissions(&lock, fs::Permissions::from_mode(0o600))
-            .expect("allow the read again");
-        let why: String = pins
-            .unread_reason()
-            .expect("a lock nothing could read keeps every dated nightly");
-        assert!(
-            why.contains(&lock.display().to_string()),
-            "{name}: the line names the file: {why}"
-        );
-        let toolchains: PathBuf = root.path().join("installed");
-        fs::create_dir_all(&toolchains).expect("toolchains");
-        let kept: PathBuf = toolchain(&toolchains, PINNED_BY_NOTHING, 30 * DAY);
-        let (verdicts, asked) = retire_with(&toolchains, &pins);
-        assert!(
-            matches!(&verdicts[0].1, ToolchainVerdict::Keep(reason) if reason.contains(name)),
-            "{name}: the toolchain is kept and the reason names the lock: {verdicts:?}"
-        );
-        assert!(asked.is_empty(), "{name}: {asked:?}");
-        assert!(kept.exists(), "{name}: nothing removed it");
-    }
-    // The control: the same nightly with a readable lock that names another one is retired,
-    // so the keep above is about the unreadable file and not about the shape of the fixture.
     let root = scratch();
     let checkout: PathBuf = root.path().join("checkout");
     fs::create_dir_all(&checkout).expect("checkout");
-    let [_, older]: [&str; 2] = TOOLCHAIN_LOCK_NAMES;
-    fs::write(
-        checkout.join(older),
-        lock_text_naming(LOCKED_BY_THE_OLDER_NAME),
-    )
-    .expect("the lock");
-    let read: Pins = pinned_by(
+    let lock: PathBuf = checkout.join(TOOLCHAIN_LOCK_NAME);
+    fs::write(&lock, lock_text_naming(LOCKED_BY_THE_LOCK)).expect("the lock");
+    // What: `from_mode(0o000)` is a permission set with no bit for anybody, so a read of the file fails with `EACCES`.
+    // Why: a real failing read is the state a person meets, and no failpoint stands in for it here.
+    fs::set_permissions(&lock, fs::Permissions::from_mode(0o000)).expect("deny the read");
+    let pins: Pins = pinned_by(
         std::slice::from_ref(&checkout),
         &root.path().join("no-settings.toml"),
         None,
         &no_fallback(root.path()),
     );
+    fs::set_permissions(&lock, fs::Permissions::from_mode(0o600)).expect("allow the read again");
+    let why: String = pins
+        .unread_reason()
+        .expect("a lock nothing could read keeps every dated nightly");
+    assert!(
+        why.contains(&lock.display().to_string()),
+        "the line names the file: {why}"
+    );
     let toolchains: PathBuf = root.path().join("installed");
     fs::create_dir_all(&toolchains).expect("toolchains");
-    let retired: PathBuf = toolchain(&toolchains, PINNED_BY_NOTHING, 30 * DAY);
-    let (verdicts, asked) = retire_with(&toolchains, &read);
+    let kept: PathBuf = toolchain(&toolchains, PINNED_BY_NOTHING, 30 * DAY);
+    let (verdicts, asked) = retire_with(&toolchains, &pins);
     assert!(
-        matches!(verdicts[0].1, ToolchainVerdict::Retired { .. }),
-        "{verdicts:?}"
+        matches!(&verdicts[0].1, ToolchainVerdict::Keep(reason) if reason.contains(TOOLCHAIN_LOCK_NAME)),
+        "the toolchain is kept and the reason names the lock: {verdicts:?}"
     );
-    assert_eq!(asked, vec![format!("{PINNED_BY_NOTHING}-{TRIPLE}")]);
+    assert!(asked.is_empty(), "{asked:?}");
+    assert!(kept.exists(), "nothing removed it");
+    // The control: the same nightly with a readable lock that names another one is retired,
+    // so the keep above is about the unreadable file and not about the shape of the fixture.
+    let control_root = scratch();
+    let control_checkout: PathBuf = control_root.path().join("checkout");
+    fs::create_dir_all(&control_checkout).expect("checkout");
+    fs::write(
+        control_checkout.join(TOOLCHAIN_LOCK_NAME),
+        lock_text_naming(LOCKED_BY_THE_LOCK),
+    )
+    .expect("the lock");
+    let read: Pins = pinned_by(
+        std::slice::from_ref(&control_checkout),
+        &control_root.path().join("no-settings.toml"),
+        None,
+        &no_fallback(control_root.path()),
+    );
+    let control_toolchains: PathBuf = control_root.path().join("installed");
+    fs::create_dir_all(&control_toolchains).expect("toolchains");
+    let retired: PathBuf = toolchain(&control_toolchains, PINNED_BY_NOTHING, 30 * DAY);
+    let (control_verdicts, control_asked) = retire_with(&control_toolchains, &read);
+    assert!(
+        matches!(control_verdicts[0].1, ToolchainVerdict::Retired { .. }),
+        "{control_verdicts:?}"
+    );
+    assert_eq!(control_asked, vec![format!("{PINNED_BY_NOTHING}-{TRIPLE}")]);
     assert!(!retired.exists());
 }
 
 /// What:
-/// `an_environment_record_this_pass_cannot_read_keeps_every_dated_nightly_under_either_name` is the control that neither
-/// generation's record stopped keeping a nightly when it could not be read.
+/// `an_environment_record_this_pass_cannot_read_keeps_every_dated_nightly` is the control that an unreadable record keeps what it may
+/// name.
 /// Why:
 /// A record whose write stopped inside its value is the state a half-written record leaves,
 /// and it is there and unreadable rather than absent:
 /// the record may name any dated nightly, so every one is kept and the line names the file.
 #[test]
-fn an_environment_record_this_pass_cannot_read_keeps_every_dated_nightly_under_either_name() {
+fn an_environment_record_this_pass_cannot_read_keeps_every_dated_nightly() {
     // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
     let _own_state = crate::test_scratch::stated_state_directory::own();
-    for name in TOOLCHAIN_ENVIRONMENT_NAMES {
-        let root = scratch();
-        let checkout: PathBuf = root.path().join("checkout");
-        fs::create_dir_all(checkout.join(".cache")).expect("cache");
-        let record: PathBuf = checkout.join(".cache").join(name);
-        // What: the text stops inside the record's only value, so it is not the JSON a record is read as.
-        // Why: a cut record is a state a write leaves, and it is unreadable in a way no permission can produce.
-        fs::write(&record, "{\"RUSTUP_TOOLCHAIN\":").expect("a record cut inside its value");
-        let pins: Pins = pinned_by(
-            std::slice::from_ref(&checkout),
-            &root.path().join("no-settings.toml"),
-            None,
-            &no_fallback(root.path()),
-        );
-        let why: String = pins
-            .unread_reason()
-            .expect("a record nothing could read keeps every dated nightly");
-        assert!(
-            why.contains(&record.display().to_string()),
-            "{name}: the line names the file: {why}"
-        );
-        let toolchains: PathBuf = root.path().join("installed");
-        fs::create_dir_all(&toolchains).expect("toolchains");
-        let kept: PathBuf = toolchain(&toolchains, PINNED_BY_NOTHING, 30 * DAY);
-        let (verdicts, asked) = retire_with(&toolchains, &pins);
-        assert!(
-            matches!(&verdicts[0].1, ToolchainVerdict::Keep(reason) if reason.contains(name)),
-            "{name}: the toolchain is kept and the reason names the record: {verdicts:?}"
-        );
-        assert!(asked.is_empty(), "{name}: {asked:?}");
-        assert!(kept.exists(), "{name}: nothing removed it");
-    }
+    let root = scratch();
+    let checkout: PathBuf = root.path().join("checkout");
+    fs::create_dir_all(checkout.join(".cache")).expect("cache");
+    let record: PathBuf = checkout.join(".cache").join(TOOLCHAIN_ENVIRONMENT_NAME);
+    // What: the text stops inside the record's only value, so it is not the JSON a record is read as.
+    // Why: a cut record is a state a write leaves, and it is unreadable in a way no permission can produce.
+    fs::write(&record, "{\"RUSTUP_TOOLCHAIN\":").expect("a record cut inside its value");
+    let pins: Pins = pinned_by(
+        std::slice::from_ref(&checkout),
+        &root.path().join("no-settings.toml"),
+        None,
+        &no_fallback(root.path()),
+    );
+    let why: String = pins
+        .unread_reason()
+        .expect("a record nothing could read keeps every dated nightly");
+    assert!(
+        why.contains(&record.display().to_string()),
+        "the line names the file: {why}"
+    );
+    let toolchains: PathBuf = root.path().join("installed");
+    fs::create_dir_all(&toolchains).expect("toolchains");
+    let kept: PathBuf = toolchain(&toolchains, PINNED_BY_NOTHING, 30 * DAY);
+    let (verdicts, asked) = retire_with(&toolchains, &pins);
+    assert!(
+        matches!(&verdicts[0].1, ToolchainVerdict::Keep(reason) if reason.contains(TOOLCHAIN_ENVIRONMENT_NAME)),
+        "the toolchain is kept and the reason names the record: {verdicts:?}"
+    );
+    assert!(asked.is_empty(), "{asked:?}");
+    assert!(kept.exists(), "nothing removed it");
 }
 
 //endregion

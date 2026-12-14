@@ -1,8 +1,6 @@
 //! What:
 //! The rustup toolchain the repository pins in its toolchain lock
-//! (`chromapm.lock.json`,
-//! or `toolchain.lock.json`,
-//! the name an install older than the tool's rename left),
+//! (`chromapm.lock.json`),
 //! and the choice between it and an inherited
 //! `RUSTUP_TOOLCHAIN`.
 //! Why:
@@ -71,16 +69,16 @@ use std::path::{
 /// ```
 use crate::adapt::text_of;
 /// What:
-/// `use crate::constants::TOOLCHAIN_LOCK_NAMES;` imports the names the toolchain lock is read under.
+/// `use crate::constants::TOOLCHAIN_LOCK_NAME;` imports the name the toolchain lock is read under.
 /// Why:
-/// `TOOLCHAIN_LOCK_NAMES` is used by `pinned_toolchain`,
-/// which reads them in the order the constant lists them.
+/// `TOOLCHAIN_LOCK_NAME` is used by `pinned_toolchain`,
+/// which reads that one file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TOOLCHAIN_LOCK_NAMES } from 'crate/constants';
+/// import { TOOLCHAIN_LOCK_NAME } from 'crate/constants';
 /// ```
-use crate::constants::TOOLCHAIN_LOCK_NAMES;
+use crate::constants::TOOLCHAIN_LOCK_NAME;
 
 /// What:
 /// `pub fn rust_toolchain_from_lock(text: &str) -> Result<String, String>` reads `.tools.rust.version`.
@@ -104,18 +102,17 @@ pub fn rust_toolchain_from_lock(text: &str) -> Result<String, String> {
 /// What:
 /// `pub fn pinned_toolchain(root: &Path) -> Result<(String, Option<&'static str>), String>` is the toolchain the lock in `root`
 /// pins,
-/// with the name of the file that named it,
-/// or the empty string and no file name when the folder holds the lock under neither name.
+/// with the name of the file that named it when that file is there,
+/// or the empty string and no file name when the folder holds no lock.
 /// Why:
-/// The lock has two names while the tool is renamed
-/// (`TOOLCHAIN_LOCK_NAMES`),
-/// and an ordinary operation takes the current name first:
-/// a folder that holds both is answered by `chromapm.lock.json`,
-/// and a folder that holds only the name an older install left is still read,
-/// so a checkout nobody has re-installed keeps the toolchain it builds with.
+/// The lock has one name (`TOOLCHAIN_LOCK_NAME`),
+/// so the read is one file's:
+/// a folder that holds no `chromapm.lock.json` pins nothing,
+/// and a file of any other name is not the lock and is never read.
 /// A lock that is there and cannot be read is refused rather than passed over,
 /// with its path and the reason in the message,
-/// because reading the other name instead would answer from a state this run could not see.
+/// because answering "no pin" from a file this run could not see would let the lean pass retire the toolchain the file
+/// names.
 /// The file name comes back beside the toolchain so the warning that overrides the environment names the file it read.
 ///
 /// In TS you'd write (pseudocode):
@@ -123,47 +120,39 @@ pub fn rust_toolchain_from_lock(text: &str) -> Result<String, String> {
 /// export function pinnedToolchain(root: string): { toolchain: string; file?: string }  // throws
 /// ```
 pub fn pinned_toolchain(root: &Path) -> Result<(String, Option<&'static str>), String> {
-    // What: `for name in TOOLCHAIN_LOCK_NAMES` walks the current name and then the name an older install left.
-    // Why: the order is the constant's, so the current file is the one an ordinary operation reads.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const name of TOOLCHAIN_LOCK_NAMES) { ... }
-    // ```
-    for name in TOOLCHAIN_LOCK_NAMES {
-        // What: `root.join(name)` is the lock's own path inside the folder.
-        let path: PathBuf = root.join(name);
-        let text: String = match fs::read_to_string(&path) {
-            Ok(found) => found,
-            // What: the `NotFound` arm goes on to the next name, and every other failure is this run's refusal.
-            // Why: only the operating system's own `NotFound` is a file that is not there.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // catch (error) { if (error.code === 'ENOENT') continue; throw new Error(`${path} is not readable: ${error}`); }
-            // ```
-            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
-            Err(error) => {
-                return Err(format!(
-                    "the toolchain lock {} is not readable: {error}",
-                    path.display()
-                ));
-            }
-        };
-        let toolchain: String = match rust_toolchain_from_lock(&text) {
-            Ok(found) => found,
-            Err(why) => {
-                // What: a file whose text is not the JSON the lock is read as is a refusal of the same kind.
-                // Why: a lock this run cannot read may pin a toolchain, so the file's path is in the message a person reads.
-                return Err(format!(
-                    "the toolchain lock {} is not readable as JSON: {why}",
-                    path.display()
-                ));
-            }
-        };
-        return Ok((toolchain, Some(name)));
-    }
-    return Ok((String::new(), None));
+    // What: `root.join(TOOLCHAIN_LOCK_NAME)` is the lock's own path inside the folder.
+    let path: PathBuf = root.join(TOOLCHAIN_LOCK_NAME);
+    let text: String = match fs::read_to_string(&path) {
+        Ok(found) => found,
+        // What: the `NotFound` arm answers that this folder pins nothing, and every other failure is this run's refusal.
+        // Why: only the operating system's own `NotFound` is a file that is not there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // catch (error) { if (error.code === 'ENOENT') return { toolchain: '' }; throw new Error(`${path} is not readable: ${error}`); }
+        // ```
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            return Ok((String::new(), None));
+        }
+        Err(error) => {
+            return Err(format!(
+                "the toolchain lock {} is not readable: {error}",
+                path.display()
+            ));
+        }
+    };
+    let toolchain: String = match rust_toolchain_from_lock(&text) {
+        Ok(found) => found,
+        Err(why) => {
+            // What: a file whose text is not the JSON the lock is read as is a refusal of the same kind.
+            // Why: a lock this run cannot read may pin a toolchain, so the file's path is in the message a person reads.
+            return Err(format!(
+                "the toolchain lock {} is not readable as JSON: {why}",
+                path.display()
+            ));
+        }
+    };
+    return Ok((toolchain, Some(TOOLCHAIN_LOCK_NAME)));
 }
 
 /// What:
@@ -185,7 +174,7 @@ pub fn cargo_toolchain(
     explicit: &str,
 ) -> Result<(String, Option<String>), String> {
     // What: `pinned_toolchain` answers the toolchain and the name of the lock file that pinned it.
-    // Why: the warning below names the file a person can open, and either of the lock's two names may be the one read.
+    // Why: the warning below names the file a person can open.
     let (pinned, lock): (String, Option<&'static str>) = pinned_toolchain(root)?;
     if !pinned.is_empty() {
         if !explicit.is_empty() && explicit != pinned {

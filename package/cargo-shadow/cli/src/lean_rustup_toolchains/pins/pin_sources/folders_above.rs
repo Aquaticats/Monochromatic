@@ -8,8 +8,7 @@
 //! found,
 //! which for a build in `package/<category>/<name>` is the copy's own root and not the folder a keyed folder's ledger names
 //! (High 1 of the second-pass read of `0.1.5-alpha.25`),
-//! and which is `chromapm.lock.json` where the tool has written it and `toolchain.lock.json` where an install older than the rename
-//! did.
+//! and which is `chromapm.lock.json`, the one name the tool writes it under.
 //! It sits in a file of its own because `src/lean_rustup_toolchains/pins/pin_sources.rs` has no code line left (`rust/max-lines`,
 //! 300).
 //!

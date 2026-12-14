@@ -2,9 +2,9 @@
 //! What pins a toolchain:
 //! the `rust-toolchain` and `rust-toolchain.toml` files of every registered checkout,
 //! its toolchain lock,
-//! which is read under `chromapm.lock.json` and under `toolchain.lock.json`,
-//! the name an install older than the tool's rename left,
-//! its `.cache` environment record under both of those names,
+//! in `chromapm.lock.json`,
+//! its `.cache` environment record,
+//! in `.cache/chromapm.env.json`,
 //! and rustup's own settings.
 //! Why:
 //! A toolchain that any of them pins is in use,

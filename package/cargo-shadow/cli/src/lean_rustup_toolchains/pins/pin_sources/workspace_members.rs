@@ -315,9 +315,9 @@ fn member_patterns(
 /// and a build of a member runs in the member's directory.
 /// Each member directory gets the same four kinds of pin file a registered checkout's root gets:
 /// its toolchain lock,
-/// under `chromapm.lock.json` and under `toolchain.lock.json`,
+/// in `chromapm.lock.json`,
 /// its `.cache` environment record,
-/// under both of those names,
+/// in `.cache/chromapm.env.json`,
 /// and the two `rust-toolchain` names.
 /// The release read the two names there and not the two records,
 /// so a pin a member's own lock or environment record names was retired
