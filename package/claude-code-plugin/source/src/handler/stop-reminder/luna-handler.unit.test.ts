@@ -755,7 +755,7 @@ await describe({
           fn: async () => {
             const h = await harness({ lines: OPEN, reply: verdictReply('work_closed',), },);
 
-            expect((await h.run({ last_assistant_message: '   ', },)).decision,).toBe('block',);
+            expect((await h.run({ last_assistant_message: '   ', },)).decision,).toBeUndefined();
             expect(h.requests,).toHaveLength(0,);
           },
         },),
@@ -765,10 +765,23 @@ await describe({
       name: 'falls back to the state-based rules and says so',
       children: [
         it({
-          name: 'blocks and warns when the gateway is unreachable',
+          name: 'warns without forcing untracked work when the gateway is unreachable',
           fn: async () => {
             const h = await harness({ lines: OPEN, },);
 
+            const output = await h.run();
+
+            expect(output.decision,).toBeUndefined();
+            expect(output.systemMessage,).toContain('Luna check was unavailable',);
+            const [record,] = await records(h.logPath,);
+            expect(record?.action,).toBe('release',);
+          },
+        },),
+        it({
+          name: 'still forces a pass for a pending task when the gateway is unreachable',
+          fn: async () => {
+            const pending = JSON.stringify({ type: 'user', toolUseResult: { task: { id: 'lint', }, }, },);
+            const h = await harness({ lines: [...OPEN, pending,], },);
             const output = await h.run();
 
             expect(output.decision,).toBe('block',);
@@ -802,22 +815,26 @@ await describe({
 
             const output = await h.run();
 
-            expect(output.decision,).toBe('block',);
+            expect(output.decision,).toBeUndefined();
             expect(output.systemMessage,).toContain('unavailable',);
           },
         },),
         it({
-          name: 'warns when no credential can be read',
+          name: 'records missing credentials without an inline warning or a blind retry',
           fn: async () => {
             const h = await harness({
               lines: OPEN,
               reply: verdictReply('work_closed',),
               readKey: async () => { throw new LunaKeyMissingError('STOP_REMINDER_LLMGATEWAY_API_KEY is unavailable',); },
+              env: { PATH: SCRATCH, HOME: SCRATCH, },
             },);
 
             const output = await h.run();
 
-            expect(output.systemMessage,).toContain('STOP_REMINDER_LLMGATEWAY_API_KEY',);
+            expect(output.systemMessage,).toBeUndefined();
+            expect(output.decision,).toBeUndefined();
+            const [record,] = await records(h.logPath,);
+            expect(String(record?.detail,),).toContain('STOP_REMINDER_LLMGATEWAY_API_KEY',);
             expect(h.requests,).toHaveLength(0,);
           },
         },),

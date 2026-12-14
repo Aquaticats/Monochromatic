@@ -312,13 +312,14 @@ function unavailableLunaOutput(): { readonly decision?: string; readonly systemM
       permission_mode: 'default',
       hook_event_name: 'Stop',
       stop_hook_active: true,
-      last_assistant_message: 'Next: run the tests.',
+      last_assistant_message: 'I ran the test. It passed.',
       background_tasks: [],
     },),
     encoding: 'utf8',
     env: {
-      ...Object.fromEntries(Object.entries(process.env,)
-        .filter(([key,],) => (key !== 'STOP_REMINDER_LLMGATEWAY_API_KEY') && (key !== 'MONOCHROMATIC_STOP_LUNA'),),),
+      HOME: SCRATCH,
+      PATH: SCRATCH,
+      DBUS_SESSION_BUS_ADDRESS: `unix:path=${join(SCRATCH, 'no-bus',)}`,
       MONOCHROMATIC_STOP_AUTO_CONTINUE: 'on',
       MONOCHROMATIC_STOP_VERDICT_LOG: join(SCRATCH, 'verdicts.jsonl',),
     },
@@ -329,12 +330,12 @@ await describe({
   name: 'stop-reminder release conditions, against the built bundle',
   children: [
     it({
-      name: 'falls back to the state-based block and warns when the Luna check is unavailable',
+      name: 'lets a completed reply pass quietly without a key or task list',
       fn: async () => {
         const output = unavailableLunaOutput();
 
-        expect(output.decision,).toBe('block',);
-        expect(output.systemMessage,).toContain('Luna check was unavailable',);
+        expect(output.decision,).toBeUndefined();
+        expect(output.systemMessage,).toBeUndefined();
       },
       timeout: 30_000,
     },),
