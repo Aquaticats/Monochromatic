@@ -11,6 +11,12 @@
     "file": "service_host_of_a_worktree",
     "why": "What a command knows about a worktree's service is the address, the instance record, the journal folder and the unit name that folder names."
   },
+  "native/service/service_protocol_decode_a_zfs_retry.rs": {
+    "crate": "cli",
+    "folder": "reading_the_line_a_client_sent_as_a_message",
+    "file": "service_protocol_decode_a_zfs_retry",
+    "why": "The commit service reads the retry claim from the message sent by its client."
+  },
   "native/service/service_release_order.rs": {
     "crate": "cli",
     "folder": "which_release_is_newer_and_whether_a_writer_holds_a_file_open",
@@ -52,5 +58,11 @@
     "folder": "talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left",
     "file": "service_warm_request_control_window",
     "why": "The one instant a control may hold the warm request at, and the two files it leaves and waits for there, are read by the client's request to a running service that the folder holds, and by no file of the commit service."
+  },
+  "native/service/service_zfs_retry_request.rs": {
+    "crate": "cli",
+    "folder": "talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left",
+    "file": "service_zfs_retry_request",
+    "why": "The client offers a retry to the running commit service without waiting for a reply."
   }
 }

@@ -17,6 +17,12 @@
     "file": "lock_metadata_arm",
     "why": "It is a test-only module: the arm a control moves one term of the abandoned lock's proof with, beside the proof it changes."
   },
+  "native/lock/next_holder_records_for_cleanup.rs": {
+    "crate": "cli",
+    "folder": "clearing_the_locks_left_by_processes_that_have_ended",
+    "file": "next_holder_records_for_cleanup",
+    "why": "Lock cleanup reads a bounded group of holder records to find locks that an exited process left behind."
+  },
   "native/lock/proc_fd_holder_scan.rs": {
     "crate": "starting-and-watching-programs",
     "folder": "which_programs_are_running_and_since_when",

@@ -83,11 +83,23 @@
     "file": "the_machines_pool_answers",
     "why": "Every question a gather asks the kernel and the pool, behind the one seam a control scripts, so it joins the folder that reads this machine's facts for the ZFS route's report."
   },
+  "native/machine_route_facts/the_managed_worktrees_read.rs": {
+    "crate": "cli",
+    "folder": "printing_the_zfs_route_section_from_one_gather_of_facts",
+    "file": "the_managed_worktrees_read",
+    "why": "The route report reads the checkout's registrations and clone bindings together to identify the worktrees it can describe."
+  },
   "native/machine_route_facts/the_mount_table_read.rs": {
     "crate": "cli",
     "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
     "file": "the_mount_table_read",
     "why": "The caller's own mount table, read once into the rows the checkout's mount checks walk, so it joins the folder that reads this machine's facts for the ZFS route's report."
+  },
+  "native/machine_route_facts/the_names_in_the_clone_record_folder.rs": {
+    "crate": "cli",
+    "folder": "printing_the_zfs_route_section_from_one_gather_of_facts",
+    "file": "the_names_in_the_clone_record_folder",
+    "why": "The route report lists clone record names to include direct children whose mount or registration is missing."
   },
   "native/machine_route_facts/the_readiness_record_read.rs": {
     "crate": "cli",
@@ -113,11 +125,29 @@
     "file": "the_sanoid_coverage_read",
     "why": "The doctor reads the installed Sanoid configuration, store paths and datasets here to check the ZFS route's snapshot coverage."
   },
+  "native/machine_route_facts/the_saved_backup_job.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_saved_backup_job",
+    "why": "The doctor reads the saved Kopia job and its mount check to report the workstation's backup configuration."
+  },
+  "native/machine_route_facts/the_staging_claims_read.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_staging_claims_read",
+    "why": "The doctor gathers the repository's staging claims for comparison with the account's staging records."
+  },
   "native/machine_route_facts/the_staging_folders_read.rs": {
     "crate": "cli",
     "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
     "file": "the_staging_folders_read",
     "why": "The staging folders a removal leaves under the account's cache, with each one's owner, mode and name, which the doctor report of the ZFS route checks, so it joins the folder that reads those facts."
+  },
+  "native/machine_route_facts/the_staging_records_read.rs": {
+    "crate": "cli",
+    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+    "file": "the_staging_records_read",
+    "why": "The doctor reads the account's staging records to identify missing or unmatched claims."
   },
   "native/machine_route_facts/the_store_and_the_identities.rs": {
     "crate": "cli",
