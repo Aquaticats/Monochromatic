@@ -277,121 +277,38 @@ changes the tag.
 task-playwright-image
 ```
 
-### task-mpm-shadow
+### task-chromapm
 
-Runs the tree's own toolchain program at least at the version the tree's lock names;
-it is what the root `toolchain:*` tasks run.
-The command finds the repository root (the folder with the lock,
-searched upward from the current directory)
-and the era that lock belongs to,
-then runs the newest installed copy of that era's program whose `--version` is at or above the lock's version,
-saying `locked at X in <lock file>, Y runs; upgrade that lock with: mise run toolchain:update chromapm` on standard
-error when that copy is newer,
-`<lock file>` being the lock it compared,
-so a reader in a repository of worktrees can tell which worktree is behind.
-A copy older than the lock never runs.
+The root `chromapm:*` tasks use the Node entry in `src/chromapm.ts`.
+It walks up to the nearest `chromapm.lock.json` and reads the `chromapm` row.
+The entry and its helpers use Node built-ins so they work before the workspace dependencies are installed.
 
-The lock the folder holds picks the era,
-and everything else follows it (`src/mpm-shadow-lock-layout.ts`):
-a folder holding `chromapm.lock.json` is a `chromapm` tree,
-a folder holding only `toolchain.lock.json` is a tree of the era before the rename,
-and a folder holding both is read as a `chromapm` tree.
-There is no fallback between the two.
-A tree reads and runs one program and never the other era's,
-however new the other one is:
+The bootstrap checks `.cache/toolchain-bin/chromapm` and the complete version folders
+below the project and account install roots.
+A completed version has a regular `.chromapm-installed` marker.
+The newest version at or above the lock wins.
+When a newer version runs, the diagnostic names the lock and the command that updates it.
 
-- `chromapm`:
-  the plan `chromapm.plan.jsonc`,
-  the program `chromapm`,
-  the store `<toolchain root>/chromapm/`,
-  the exposure link `.cache/toolchain-bin/chromapm`,
-  the lock row id `chromapm`,
-  and the marker `.chromapm-installed`.
-- `mpm-shadow`:
-  `toolchain.plan.jsonc`,
-  `mpm-shadow`,
-  `<toolchain root>/mpm-shadow/`,
-  `.cache/toolchain-bin/mpm-shadow`,
-  the row ids `mpm-shadow` and `cargo:monochromatic-mpm-shadow`,
-  and the marker `.mpm-shadow-installed`.
+If no installed copy qualifies, the task fetches the locked archive for this platform,
+checks the SHA-256 and publishes a complete installation.
+A platform without an archive row can use a sufficiently recent executable from PATH.
+A failed checksum stops the command before it starts the downloaded program.
 
-A `chromapm` install writes `.chromapm-installed` and reads that marker or the `.mpm-shadow-installed` a finished install
-of the era before the rename left,
-so a version folder the old installer finished keeps counting.
-An `mpm-shadow` install writes and reads `.mpm-shadow-installed` only.
-
-Installed copies are looked for under the tree's exposure link and in the finished version folders of the tree's own store
-folder,
-in both toolchain roots (`<data home>/monochromatic-dev/toolchain` and `.../toolchain-global`),
-where the newest copy wins.
-Only when no copy of that program is at or above the lock's version does the command download the lock's archive for the
-platform,
-check the SHA-256 recorded beside it,
-unpack it into a hidden staging folder,
-require a program of that era's name that prints the locked version,
-create a relative entry at the version's root if the archive nests its program,
-write the era's marker last,
-rename the folder to `<version>`,
-point `current` at the newest finished version and remove the older version folders,
-which is how the program's own installer lays out an archive-route tool that this repository publishes
-(a folder at the version's name that is not finished,
-or whose program prints another version,
-is replaced,
-and one that another task finished meanwhile is used;
-staging folders and downloads that a killed task left are removed once their process is gone and they are ten minutes old:
-a process id unknown here can belong to a live task in another process id namespace that shares the data home,
-so the age is checked as well).
-It then runs that copy with the arguments given and exits with its status.
-
-The program on `PATH` is never run,
-except on a platform for which the lock has no archive row and no installed copy of that program is at the lock's version,
-where it is asked for its version first and runs only when that is at or above the lock's
-(a note on standard error says so,
-and an older one is refused in one line that names the version to install).
-A platform the lock has no row for keeps that refusal for the tree's own program:
-the other era's copy,
-installed or on `PATH`,
-is never run in its place.
-
-Versions are ordered by numeric core,
-then a release above its pre-release,
-then pre-releases by SemVer 2.0.0 precedence
-(`rc.2` below `rc.10`).
-
-A failure the command reports itself (an unreadable lock,
-a failed download or checksum,
-a copy that does not run) prints one line and exits 1,
-and asking a copy for its version gives up after 10 seconds.
-The command needs Node 24 or newer
-(`import.meta.main` and `Error.isError`;
-type stripping must be on by default,
-which it is from Node 22.18 and 24.3);
-`fetch` in Node ignores `HTTP_PROXY` and `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set
-(measured with Node 26.13.0),
-so a machine behind a proxy sets that variable for the task.
-Notes go to standard error so that standard output stays the program's (`bin --json` is read by other programs).
-The modules behind it import only `node:` modules,
-so the command runs from source on a checkout without `node_modules`;
-`.github/actions/repo-tools-setup/action.yml` does the same for CI by running `src/repo-tools-setup.ts` from source.
+The task passes the arguments and exit status through.
+Its own diagnostics go to standard error, so consumers of `bin --json` can read standard output directly.
 
 ```sh
-# Repository root
-task-mpm-shadow install --lockfile-only --frozen-lockfile
+task-chromapm install --lockfile-only --frozen-lockfile --offline
 ```
 
-A global toolchain without a declared `chromapm` can point to this store's `current/chromapm`.
-If the global link was made with an older installer and names a release folder after `current`,
-refresh that scope once with `mise run toolchain:install -- --global --frozen-lockfile`.
-The [upgrade check][global-bootstrap] shows how to distinguish this failure from a missing download.
-
-[global-bootstrap]: ../../../doc/troubleshooting/mpm-shadow-global-command-breaks-when-the-bootstrap-archive-changes.md
+See [the package manager reference](../../chromapm/cli/README.md) for command and layout details.
 
 ### task-daily-update
 
 The daily update of the toolchain locks and the dependency locks,
 and the report of what it breaks.
-`mise run toolchain:update:daily` runs it once;
-the systemd user timer installed by `mise run toolchain:timer:install` runs it every day.
+`mise run chromapm:update:daily` runs it once;
+the systemd user timer installed by `mise run chromapm:timer:install` runs it every day.
 The order of its steps,
 the failure rules,
 the measured caps and the check bounds are in
@@ -408,7 +325,7 @@ the notification names the group,
 the groups after it run,
 and the exit status is the failed-group status.
 
-The repository toolchain group writes two files from rows of `toolchain.lock.json` in the commit that lands the lock,
+The repository toolchain group writes two files from rows of `chromapm.lock.json` in the commit that lands the lock,
 because neither of them can read the lock where it is used:
 the Dylint library's `rust-toolchain.toml` (`src/rust-toolchain-file.ts`)
 and `playwright.Dockerfile`'s bun pin (`src/playwright-dockerfile-bun-pin.ts`).
@@ -473,15 +390,15 @@ over a scripted pnpm that answers the way pnpm 12 does;
 the record of the conflict itself is `doc/troubleshooting/the-daily-updates-dependency-group-fails-whole-on-one-peer-conflict-luma-gl-10-against-deck-gl-9-4.md`.
 
 The toolchain group answers a lookup that failed for one tool while the rest of the plan moves:
-a plain `mpm-shadow update` keeps the row the lock already holds for each tool it cannot look up,
+a plain `chromapm update` keeps the row the lock already holds for each tool it cannot look up,
 moves every other tool,
 writes the lock and ends `3`
-(`package/mpm-shadow/cli/README.md`,
+(`package/chromapm/cli/README.md`,
 "A tool whose lookup fails is held",
 and "Exit codes").
 The step reads that status and the `held` lines and nothing else,
 so the night's report is read from the command's standard output,
-which is where `mpm-shadow` writes it (`notices::report` in `package/mpm-shadow/cli/src/notices.rs`),
+which is where `chromapm` writes it (`notices::report` in `package/chromapm/cli/src/notices.rs`),
 and never from its two streams together:
 `mise` writes what it says about the task around it on standard error,
 the echo of the command it runs and its sentence that the task failed,
@@ -503,7 +420,7 @@ the tracker keeps the first night,
 no file of the run does,
 and a tool held in both the repository's lock and the machine-global one has one issue.
 A held tool the lock has no row for leaves the plan ahead of the lock,
-and `mpm-shadow install` refuses exactly that and names `mpm-shadow update <id>` for it;
+and `chromapm install` refuses exactly that and names `chromapm update <id>` for it;
 the refusal is the hold's echo,
 so the update says so and the lock still lands,
 and every tool that moved is installed on the next night whose lookup of the held tool succeeds.
@@ -525,10 +442,10 @@ A status `1` still lands nothing from the group and tells the owner as before,
 and a status the update does not know is a failure.
 
 The controls are `src/daily-update-toolchain-hold.unit.test.ts`,
-which feeds the group a stand-in command the lines a real `mpm-shadow` built from `main` printed
+which feeds the group captured output adapted to the current names
 (`src/daily-update-toolchain-hold-fixture.ts`),
 and `src/daily-update-update-report.unit.test.ts`,
-whose status control reads `package/mpm-shadow/cli/src/constants.rs` and its README and fails when either disagrees with
+whose status control reads `package/chromapm/cli/src/constants.rs` and its README and fails when either disagrees with
 the number the TypeScript side carries.
 
 After the groups commit,
@@ -644,7 +561,7 @@ it needs the recorder binary of `package/nested-wayland-session/cli`
 
 ```sh
 # Repository root
-mise run toolchain:update:daily
+mise run chromapm:update:daily
 mise run //package/monorepo-task/core-exec:test:unit -- package/monorepo-task/core-exec/src/daily-update-whole-path.expensive.unit.test.ts
 ```
 
@@ -652,14 +569,14 @@ mise run //package/monorepo-task/core-exec:test:unit -- package/monorepo-task/co
 
 The daily update's own state as a sentence a session or a person meets,
 because a timer left off or a toolchain lock nobody moved is otherwise silent.
-`mise run toolchain:update:daily:status` prints it,
+`mise run chromapm:update:daily:status` prints it,
 and the Claude Code `SessionStart` hook
 (`package/claude-code-plugin/session-start-housekeeping`) runs the same entry from source,
 so a session starting in this repository reads it without asking.
 
 It is silent when both of its states hold:
 the service manager reports the timer enabled and active,
-and a daily update commit moved `toolchain.lock.json`
+and a daily update commit moved `chromapm.lock.json`
 inside the period the timer's own `OnCalendar` and `RandomizedDelaySec` allow.
 Otherwise it says which state is broken,
 how old the lock is,
@@ -934,7 +851,7 @@ Defaults to `--build` when no arguments are provided.
 No flags and no arguments;
 it reads `playwright.Dockerfile` in the current directory and needs `podman` on `PATH`.
 
-### task-mpm-shadow
+### task-chromapm
 
 No flags of its own;
 every argument is passed to `chromapm`.
@@ -1221,7 +1138,7 @@ One thing the step still needs from the job,
 recorded here because it is a red
 the check cannot mend by itself:
 the linter's closure rule `rust/avoidable-closure` runs `cargo dylint`,
-which needs the compiler `toolchain.lock.json` names in `RUSTUP_TOOLCHAIN`,
+which needs the compiler `chromapm.lock.json` names in `RUSTUP_TOOLCHAIN`,
 plus the `rust-src` component.
 `advisory-core.yml` gave both,
 through `./.github/actions/rust-toolchain-setup` with `components: rust-src`,
@@ -1245,7 +1162,7 @@ because no job installs it,
 and there the linter skips the rule with a warning,
 "rust/avoidable-closure skipped … because cargo-dylint is not installed",
 and ends with status 0 when nothing else is wrong
-(measured 2026-12-06 on `package/mpm-shadow/cli/src/toolchain/error.rs` with `cargo-dylint` absent:
+(measured 2026-12-06 on `package/chromapm/cli/src/toolchain/error.rs` with `cargo-dylint` absent:
 `EXIT=0`).
 Status 3 is the linter's `DRIVER_GAP_STATUS`,
 a rule left out because its Dylint driver is missing where `cargo-dylint` exists
@@ -1272,7 +1189,7 @@ decides.
 The linter's own status no longer decides the step.
 
 - `core/processing-failure` whose message starts `rust/avoidable-closure could not check this package:`,
-  while `dylint_linting` 6.4.0 does not compile on the nightly `toolchain.lock.json` pins.
+  while `dylint_linting` 6.4.0 does not compile on the nightly `chromapm.lock.json` pins.
   Record:
   `package/linter/monochromatic-lint-closure/README.md`
   and `package/linter/monochromatic-lint/doc/dylint-on-this-machine-2026-11-29/README.md`.

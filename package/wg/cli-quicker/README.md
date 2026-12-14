@@ -293,7 +293,7 @@ each matching `process.path`:
 
 - `000-allow-monochromatic-toolchain-install-roots` covers everything below `monochromatic-dev/toolchain/` and
   `monochromatic-dev/toolchain-global/` in the XDG data home,
-  where `mpm-shadow` and the TypeScript sync install every tool version.
+  where `chromapm` and the TypeScript sync install every tool version.
 - `000-allow-monochromatic-toolchain-exposure-links` covers files directly in `.cache/toolchain-bin/` and
   `.cache/toolchain-launchers/` of the checkout and of each `.claude/worktrees/<id>`.
 - `000-allow-monochromatic-toolchain-rust-tools` covers `cargo`,
@@ -318,7 +318,7 @@ Run the command as the user:
 a direct `sudo wg-quicker opensnitch-rules ...` carries no caller context and leaves root's `HOME`,
 so the command refuses unless all three homes are passed.
 Read the patterns that `apply` prints and confirm they name your home.
-Without `--repository-root` the checkout is the nearest ancestor of the running bundle holding `toolchain.lock.json`,
+Without `--repository-root` the checkout is the nearest ancestor of the running bundle holding `chromapm.lock.json`,
 with a trailing `/.claude/worktrees/<id>` dropped.
 
 ### Why these rules win over an auto-saved reject
@@ -1063,7 +1063,7 @@ and then bring the tunnel up with the build that has the fixes.
 ## Update traffic policy
 
 The wg packages alone decide that update traffic leaves outside the tunnel.
-The toolchain (`package/file-enforcer` and `package/mpm-shadow`) knows nothing about the tunnel and never places itself.
+The toolchain (`package/file-enforcer` and `package/chromapm`) knows nothing about the tunnel and never places itself.
 The same packages keep the API hosts of Pi's model providers outside the tunnel,
 and every Pi process with them,
 for the owner's reason in this section:
@@ -1071,9 +1071,6 @@ the agents' work is this machine's own,
 and the tunnel's exit is not its path.
 The user's words,
 verbatim:
-
-> mpm-shadow should never determine itself goes through clearnet.
-> Our wg set of pkgs should determine that!
 
 > Anyone using our wg set of tools should be warned on start and the behavior shouldn't have a toggle.
 > It should always enforce our policies,
@@ -1156,18 +1153,14 @@ and a test fails if one appears in either wg package.
    `wg-quicker-exempt`'s root watcher moves a process that is an update entry point into the exempt slice,
    so it and its later children inherit the socket mark.
    The entry points are `mise run` of a toolchain task that fetches,
-   `mpm-shadow install`,
-   `update` and `outdated` with or without `-g`,
-   the `mpm` shadow,
-   and `node` running the TypeScript `mpm-shadow` launcher (`package/monorepo-task/core-exec/src/mpm-shadow.ts` or its built entry),
-   which downloads the locked `mpm-shadow` archive when no installed copy is new enough.
+   `chromapm install`, `add`, `update` and `outdated`, including their short forms,
+   and `node` running the TypeScript `chromapm` launcher (`package/monorepo-task/core-exec/src/chromapm.ts` or its built entry),
+   which downloads the locked `chromapm` archive when no installed copy is new enough.
    A process is recognized by the file name of its resolved executable (`mise`,
-   `mpm-shadow`,
-   `mpm`,
+   `chromapm`,
    `node`)
    together with its command-line words.
-   The first command-line word alone never matches,
-   because `exec -a mpm /usr/bin/curl` sets it freely.
+   The resolved program and the relevant arguments must agree.
    Pi is an entry point of its own:
    `node` whose first command-line word is `pi`,
    which is the single word Pi leaves after it rewrites its process title,
@@ -1191,9 +1184,9 @@ and a test fails if one appears in either wg package.
 3. The update hosts:
    Traffic to the hosts in `src/update-hosts.data.ts` bypasses the tunnel for every program,
    browsers included.
-   The list holds every host named by `toolchain.plan.jsonc`,
-   `toolchain.lock.json`,
-   the Rust resolvers and installers under `package/mpm-shadow/cli/src/toolchain` and `package/file-enforcer/core-rust/src`,
+   The list holds every host named by `chromapm.plan.jsonc`,
+   `chromapm.lock.json`,
+   the Rust resolvers and installers under `package/chromapm/cli/src/toolchain` and `package/file-enforcer/core-rust/src`,
    and the redirect hosts the plan never names:
    `objects.githubusercontent.com`,
    `release-assets.githubusercontent.com`,
@@ -1402,7 +1395,6 @@ It states what a reader could otherwise miss:
 - what can imitate a match:
   the executable's file name together with its command-line words,
   the tail of a toolchain script path,
-  any executable named `mpm`,
   and any executable under the install roots,
   which are inside a home directory the user can write
   (a link is never followed,
@@ -1681,7 +1673,7 @@ a kill of the watcher's whole cgroup no longer takes the sentinel with it.
   and accepted the shared addresses.
 - A process in a Flatpak or `bwrap` sandbox cannot get itself moved by imitating a name:
   the watcher sees it from the host with its real executable and a different pid namespace,
-  so `exec -a mpm sleep 8` inside `bwrap --unshare-pid` showed the executable `/usr/bin/sleep`,
+  the original test used a different command-line name for `/usr/bin/sleep`,
   was visible to the host watcher,
   and was adopted into a throwaway slice by a matcher that trusted the first command-line word;
   the matcher now trusts the executable's file name and skips another pid namespace with a report.

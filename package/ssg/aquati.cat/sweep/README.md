@@ -86,7 +86,7 @@ never a silent hole in the numbers.
 
 ## What it needs, and what it does not prove
 
-- `agent-browser` (0.45.0 in `toolchain.lock.json`,
+- `agent-browser` (0.45.0 in `chromapm.lock.json`,
   driving Chrome 158 headless on this machine) and `caddy` (2.11.9 from the toolchain lock) must be on `PATH`;
   the sweep installs neither.
   Both are lock rows,
