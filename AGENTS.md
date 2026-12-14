@@ -17,8 +17,9 @@ TAG:
  or the title.
 
 RLM:
- Each tagged rule stays under 50 words and 200 characters after whitespace normalization;
- split longer guidance into fresh tagged rules.
+ Keep each rule under 50 words and at most 200 characters (inclusive).
+Exclude the leading tag and colon (`TAG:`) and all whitespace from the character count.
+Split longer rules under fresh tags.
 
 SLF:
  Each tagged rule makes sense alone:
