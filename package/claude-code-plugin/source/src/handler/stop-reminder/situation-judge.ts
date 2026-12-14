@@ -400,6 +400,9 @@ function readEvidence(answers: readonly unknown[],): SituationEvidence {
   /** Each named slot can be written once. */
   const evidence: { -readonly [Key in keyof SituationEvidence]: SituationEvidence[Key] } = {};
   for (const [index, question,] of EVIDENCE_QUESTIONS.entries()) {
+    /**
+     Decode even the answers that cannot affect this particular decision.
+     */
     const result = readChoice({
       answer: answers[index],
       name: question.name,
@@ -451,7 +454,10 @@ function parseSituationResponse(raw: string,): SituationVerdict {
     !== ANSWER_COUNT))
     throw new JudgeResponseError(`Expected ${String(ANSWER_COUNT,)} ordered Jev answers`,);
   /** Decode the named slots in exactly the order they were sent. */
-  const [situationAnswer, wordingAnswer, ...supporting] = parsed.answers;
+  const [situationAnswer, wordingAnswer, ...supporting]: readonly unknown[] = parsed.answers;
+  /**
+   The primary answer is mandatory even when both evidence pairs agree.
+   */
   const primary = readChoice({
     answer: situationAnswer,
     name: QUESTION_NAME,

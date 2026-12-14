@@ -90,13 +90,27 @@ export const EVIDENCE_QUESTIONS = [
   },
 ] as const;
 
-/** The Gateway echoes the question name and selected label with its probability. */
+/**
+ The Gateway echoes the question name and selected label with its probability.
+ */
 type EvidenceQuestion = (typeof EVIDENCE_QUESTIONS)[number];
 
-/** Preserve the answer for the verdict log. An absent field means the Gateway declined that question. */
-export type SituationEvidence = Readonly<Partial<Record<EvidenceQuestion['name'], {
+/**
+ A choice from the validated vocabulary of its own question with the Gateway's selected probability.
+ */
+type EvidenceVote = {
   readonly choice: EvidenceQuestion['choices'][number]['value'];
   readonly probability: number;
-}>>>;
+};
+
+/**
+ An explicit refusal leaves just its own slot absent. Other valid answers are still useful.
+ */
+export type SituationEvidence = {
+  readonly pending_duty?: EvidenceVote;
+  readonly job_state?: EvidenceVote;
+  readonly status_source?: EvidenceVote;
+  readonly surrounding_report?: EvidenceVote;
+};
 
 //endregion Evidence questions

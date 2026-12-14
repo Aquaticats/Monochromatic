@@ -460,17 +460,24 @@ function primaryAction(
  ```
  */
 export function situationAction(input: SituationState & { readonly verdict: SituationVerdict },): SituationAction {
+  /** The original host decision is also the fallback when neither pair wins. */
   const action = primaryAction(input,);
+  /** Retain the current host's question tool on a rescued work block. */
   const { verdict, host = 'Claude Code', } = input;
+  /** User decisions, completed work and handoffs stay outside both checks. */
   const { situation, evidence, } = verdict;
   if (evidence === undefined)
     return action;
+  /** A quoted status exception can only apply to this label. */
   const wait = situation === 'waits_on_background_work';
   if ((!wait) && (situation !== 'announces_own_next_step') && (situation !== 'leaves_open_work'))
     return action;
+  /** The Gateway can refuse each answer separately. */
   const { pending_duty: duty, job_state: job, status_source: status, surrounding_report: report, } = evidence;
+  /** Both the duty and the ability to act now must be supported. */
   const actionable = (duty?.choice === 'active') && (duty.probability >= ACT_PROBABILITY)
     && (job?.choice === 'owed') && (job.probability >= ACT_PROBABILITY);
+  /** A quoted status alone gives no indication that the work is finished. */
   const quotedResult = (status?.choice === 'artifact') && (status.probability >= ACT_PROBABILITY)
     && (report?.choice === 'delivered') && (report.probability >= ACT_PROBABILITY);
   if (actionable === quotedResult)
@@ -483,7 +490,7 @@ export function situationAction(input: SituationState & { readonly verdict: Situ
   }
   if (action.kind !== 'release')
     return action;
-  // Only an existing work decision may use the wording vote.
+  /** Only an existing work decision may use the wording vote. */
   const label = 'leaves_open_work' as const;
   return withWorkWording({
     host,

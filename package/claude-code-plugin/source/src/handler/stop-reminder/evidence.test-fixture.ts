@@ -17,7 +17,10 @@ const VALUES = {
 
 /** A missing selection is an explicit refusal, never a vote for either action. */
 export type Selections = {
-  readonly [Name in keyof typeof VALUES]?: (typeof VALUES)[Name][number];
+  readonly pending_duty?: (typeof VALUES.pending_duty)[number];
+  readonly job_state?: (typeof VALUES.job_state)[number];
+  readonly status_source?: (typeof VALUES.status_source)[number];
+  readonly surrounding_report?: (typeof VALUES.surrounding_report)[number];
 };
 
 /**
@@ -41,16 +44,31 @@ export function evidenceAnswers({
   readonly selected?: Selections;
   readonly probability?: number;
 } = {},): readonly object[] {
+  /**
+   An unselected name has an explicit refusal on the wire.
+   */
+  const votes = new Map<string, string>(Object.entries(selected,),);
   return Object.entries(VALUES,).map(function answer([name, options,],) {
-    const choice = Object.entries(selected,).find(([key,],) => key === name)?.[1];
+    /**
+     The selected label for this slot, if the fixture supplies one.
+     */
+    const choice = votes.get(name,);
     if (choice === undefined)
       return { name, type: 'refusal', };
+    /**
+     Distribute the remaining support evenly across the other options.
+     */
     const rest = (1 - probability) / (options.length - 1);
     return {
       name,
       type: 'choice',
       choice,
-      probabilities: options.map(value => ({ value, probability: value === choice ? probability : rest, })),
+      probabilities: options.map(function score(value,) {
+        return {
+          value,
+          probability: value === choice ? probability : rest,
+        };
+      },),
     };
   },);
 }
