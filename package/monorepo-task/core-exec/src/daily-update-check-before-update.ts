@@ -44,7 +44,7 @@ type ExternalFile = {
 
  @example
  ```ts
- const texts = await readExternal({ effects, paths: ['/config/toolchain.lock.json',], },);
+ const texts = await readExternal({ effects, paths: ['/config/chromapm.lock.json',], },);
  ```
  */
 export async function readExternal({

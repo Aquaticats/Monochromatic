@@ -70,7 +70,7 @@ await describe({
               'LintBinaryMissingError',
             );
             expect((thrown as Error).message,).toContain('purr-lint-nobody-installed',);
-            expect((thrown as Error).message,).toContain('mise run toolchain:install',);
+            expect((thrown as Error).message,).toContain('mise run chromapm:install',);
             expect((thrown as Error).message,).toContain(
               `cargo binstall ${LINT_BINARY_NAME}@${PINNED_LINT_BINARY_VERSION}`,
             );
@@ -102,7 +102,7 @@ await describe({
             expect(thrown,).toBeInstanceOf(LintBinaryVersionError,);
             expect((thrown as Error).message,).toContain('9.9.9',);
             expect((thrown as Error).message,).toContain(PINNED_LINT_BINARY_VERSION,);
-            expect((thrown as Error).message,).toContain('mise run toolchain:install',);
+            expect((thrown as Error).message,).toContain('mise run chromapm:install',);
             expect(await startsOf({ log, },),).toEqual([['--version',],],);
           },
         },),
@@ -266,10 +266,10 @@ await describe({
         },),
 
         it({
-          name: 'HOLDS THE PINNED VERSION TO THE ONE toolchain.lock.json RECORDS for the cargo tool, since '
+          name: 'HOLDS THE PINNED VERSION TO THE ONE chromapm.lock.json RECORDS for the cargo tool, since '
             + 'the constant and the lock are two writings of one fact; the tool plan asks for the latest '
             + 'release of a tool this repository publishes, so the lock names the version installed. '
-            + 'The lock was mise.lock until the toolchain moved to MPM on 2026-10-28',
+            + 'The repository records tool versions in chromapm.lock.json',
           fn: async () => {
             /**
              The repository's tool lock, four directory levels above this one, parsed.
@@ -282,7 +282,7 @@ await describe({
                   '..',
                   '..',
                   '..',
-                  'toolchain.lock.json',
+                  'chromapm.lock.json',
                 ),
                 'utf8',
               ),

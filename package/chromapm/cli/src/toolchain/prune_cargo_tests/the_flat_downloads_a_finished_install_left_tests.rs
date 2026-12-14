@@ -141,9 +141,9 @@ const THE_ANDROID_ARCHIVES_FLAT_NAME: &str =
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_WHEELS_FLAT_NAME = 'meta_package_manager-8.3.1-py3-none-any.whl';
+/// const THE_WHEELS_FLAT_NAME = 'sample_formatter-8.3.1-py3-none-any.whl';
 /// ```
-const THE_WHEELS_FLAT_NAME: &str = "meta_package_manager-8.3.1-py3-none-any.whl";
+const THE_WHEELS_FLAT_NAME: &str = "sample_formatter-8.3.1-py3-none-any.whl";
 
 /// What:
 /// The text every control writes into a download it stages.

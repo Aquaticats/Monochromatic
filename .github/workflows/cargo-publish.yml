@@ -152,7 +152,7 @@ jobs:
         # (no `before`) as a bump.
         fetch-depth: 2
 
-    # The program is TypeScript, so it needs the Node toolchain.lock.json pins rather than whatever the image
+    # The program is TypeScript, so it needs the Node chromapm.lock.json pins rather than whatever the image
     # carries, and it imports workspace packages, so the frozen install brings those. Nothing is compiled.
     - name: Set up the pinned Node and the workspace packages the program imports
       uses: ./.github/actions/task-cli-setup
@@ -202,7 +202,7 @@ jobs:
       with:
         fetch-depth: 1
 
-    - name: Install the Rust toolchain toolchain.lock.json names
+    - name: Install the Rust toolchain chromapm.lock.json names
       uses: ./.github/actions/rust-toolchain-setup
 
     # Key shape, restore-keys rule, and size budget: doc/decision/ci-caching.md
@@ -504,7 +504,7 @@ jobs:
           libwayland-dev libxkbcommon-dev libdrm-dev libegl-dev \
           clang libclang-dev
 
-    - name: Install the Rust toolchain toolchain.lock.json names
+    - name: Install the Rust toolchain chromapm.lock.json names
       uses: ./.github/actions/rust-toolchain-setup
 
     # Key shape, restore-keys rule, and size budget: doc/decision/ci-caching.md
@@ -832,7 +832,7 @@ jobs:
       with:
         fetch-depth: 1
 
-    - name: Install the Rust toolchain toolchain.lock.json names
+    - name: Install the Rust toolchain chromapm.lock.json names
       uses: ./.github/actions/rust-toolchain-setup
 
     # Not cached: the cold build takes 6 s; a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
@@ -890,7 +890,7 @@ jobs:
       with:
         fetch-depth: 1
 
-    - name: Install the Rust toolchain toolchain.lock.json names
+    - name: Install the Rust toolchain chromapm.lock.json names
       uses: ./.github/actions/rust-toolchain-setup
 
     # Not cached: the cold build takes under 1 s; a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
@@ -965,7 +965,7 @@ jobs:
       with:
         fetch-depth: 1
 
-    - name: Install the Rust toolchain toolchain.lock.json names
+    - name: Install the Rust toolchain chromapm.lock.json names
       if: ${{ needs.detect.outputs.monochromatic_search_shadow_goes_to_crates_io == 'true' }}
       uses: ./.github/actions/rust-toolchain-setup
 
@@ -1305,7 +1305,7 @@ jobs:
       with:
         fetch-depth: 1
 
-    - name: Install the Rust toolchain toolchain.lock.json names
+    - name: Install the Rust toolchain chromapm.lock.json names
       if: ${{ needs.detect.outputs.monochromatic_chromapm_goes_to_crates_io == 'true' }}
       uses: ./.github/actions/rust-toolchain-setup
 
@@ -1651,7 +1651,7 @@ jobs:
       with:
         fetch-depth: 1
 
-    - name: Install the Rust toolchain toolchain.lock.json names
+    - name: Install the Rust toolchain chromapm.lock.json names
       if: ${{ needs.detect.outputs.monochromatic_pnpm_shadow_goes_to_crates_io == 'true' }}
       uses: ./.github/actions/rust-toolchain-setup
 
@@ -1995,7 +1995,7 @@ jobs:
       with:
         fetch-depth: 1
 
-    - name: Install the Rust toolchain toolchain.lock.json names
+    - name: Install the Rust toolchain chromapm.lock.json names
       uses: ./.github/actions/rust-toolchain-setup
 
     # Key shape, restore-keys rule, and size budget: doc/decision/ci-caching.md
@@ -2254,7 +2254,7 @@ jobs:
   #   cargo-binstall refuses an archive that lacks any `[[bin]]` of the crate (a second `cli-git-service` bin
   #   added on 2026-11-01 turned the catalog-specifiers workflow red).
   #   `package/git-policy/cli/bin/native-release-bins.unit.test.ts` fails when this job, Cargo.toml,
-  #   releasable-crates.json and toolchain.lock.json list different executables.
+  #   releasable-crates.json and chromapm.lock.json list different executables.
   # - The crate links forbidden-strings by path in the repository and by version on crates.io once packaged, so the
   #   publish job waits until the required forbidden-strings release is in the crates.io index, which lets one push
   #   carry both version bumps.
@@ -2263,7 +2263,7 @@ jobs:
   #   creates no immutable release for a crate that is not on crates.io.
   # First publication (0.1.0) is by hand to bootstrap Trusted Publishing
   # (doc/runbook/publish-crate-first-time.md); a later run authenticates, skips the existing upload, and builds the
-  # release. Unlike the matrices above, this one installs the Rust toolchain toolchain.lock.json names, because this
+  # release. Unlike the matrices above, this one installs the Rust toolchain chromapm.lock.json names, because this
   # archive is the wrapper a release ships and the container gate compiles the wrapper with that same toolchain
   # (owner decision of 2026-11-15: "Everything nightly.").
 
@@ -2287,7 +2287,7 @@ jobs:
       with:
         fetch-depth: 1
 
-    - name: Install the Rust toolchain toolchain.lock.json names
+    - name: Install the Rust toolchain chromapm.lock.json names
       if: ${{ needs.detect.outputs.monochromatic_git_policy_cli_goes_to_crates_io == 'true' }}
       uses: ./.github/actions/rust-toolchain-setup
 
@@ -2419,7 +2419,7 @@ jobs:
       with:
         fetch-depth: 1
 
-    - name: Install the Rust toolchain toolchain.lock.json names
+    - name: Install the Rust toolchain chromapm.lock.json names
       uses: ./.github/actions/rust-toolchain-setup
 
     - name: Add rust target
@@ -2446,7 +2446,7 @@ jobs:
     #
     # The checks are `package/git-policy/cli/bin/native-release-smoke.ts`, tested beside it one route at a time: it
     # imports `node:`'s modules and its own sources only, so this job still installs nothing, and the Node it runs on is
-    # the one toolchain.lock.json pins rather than whatever the image carries, because the program is TypeScript. The
+    # the one chromapm.lock.json pins rather than whatever the image carries, because the program is TypeScript. The
     # shell body it replaces needed three pipes, which is one more than this file's `shell/no-pipe` ratchet allows
     # (issue 6706, `.github/workflows/monochromatic-lint.config.jsonc`).
     - name: Set up the pinned Node for the smoke step
@@ -2581,7 +2581,7 @@ jobs:
         # Nothing after the checkout pushes or fetches; cargo reads the tree only.
         persist-credentials: false
 
-    - name: Install the Rust toolchain toolchain.lock.json names
+    - name: Install the Rust toolchain chromapm.lock.json names
       uses: ./.github/actions/rust-toolchain-setup
 
     # Not cached: the crate has no dependencies, so the cold build takes about a second; a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
@@ -2645,7 +2645,7 @@ jobs:
         # Nothing after the checkout pushes or fetches; cargo reads the tree only.
         persist-credentials: false
 
-    - name: Install the Rust toolchain toolchain.lock.json names
+    - name: Install the Rust toolchain chromapm.lock.json names
       uses: ./.github/actions/rust-toolchain-setup
 
     # Not cached: the crate's only dependency is the small monochromatic-jsonc-edit, so the cold build takes seconds (doc/decision/ci-caching.md).
@@ -2704,7 +2704,7 @@ jobs:
         # Nothing after the checkout pushes or fetches; cargo reads the tree only.
         persist-credentials: false
 
-    - name: Install the Rust toolchain toolchain.lock.json names
+    - name: Install the Rust toolchain chromapm.lock.json names
       uses: ./.github/actions/rust-toolchain-setup
 
     # Not cached: the only dependency is toml_edit, so the cold build takes a few seconds; a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
@@ -2764,7 +2764,7 @@ jobs:
         # Nothing after the checkout pushes or fetches; cargo reads the tree only.
         persist-credentials: false
 
-    - name: Install the Rust toolchain toolchain.lock.json names
+    - name: Install the Rust toolchain chromapm.lock.json names
       uses: ./.github/actions/rust-toolchain-setup
 
     # Not cached: the cold build takes about 15 s (the rustls and hyper stack is the only sizeable dependency); a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
@@ -2824,7 +2824,7 @@ jobs:
         # Nothing after the checkout pushes or fetches; cargo reads the tree only.
         persist-credentials: false
 
-    - name: Install the Rust toolchain toolchain.lock.json names
+    - name: Install the Rust toolchain chromapm.lock.json names
       uses: ./.github/actions/rust-toolchain-setup
 
     # Not cached: the cold build takes about 10 s; a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
@@ -2891,7 +2891,7 @@ jobs:
         # Nothing after the checkout pushes or fetches; cargo reads the tree only.
         persist-credentials: false
 
-    - name: Install the Rust toolchain toolchain.lock.json names
+    - name: Install the Rust toolchain chromapm.lock.json names
       uses: ./.github/actions/rust-toolchain-setup
 
     # Not cached: the cold build takes about 15 s; a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
@@ -3192,7 +3192,7 @@ jobs:
       with:
         fetch-depth: 1
 
-    - name: Install the Rust toolchain toolchain.lock.json names
+    - name: Install the Rust toolchain chromapm.lock.json names
       if: ${{ needs.detect.outputs.monochromatic_cargo_shadow_goes_to_crates_io == 'true' }}
       uses: ./.github/actions/rust-toolchain-setup
 
@@ -3529,7 +3529,7 @@ jobs:
       with:
         fetch-depth: 1
 
-    - name: Install the Rust toolchain toolchain.lock.json names
+    - name: Install the Rust toolchain chromapm.lock.json names
       uses: ./.github/actions/rust-toolchain-setup
 
     # Not cached: this crate has one dependency, so a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).

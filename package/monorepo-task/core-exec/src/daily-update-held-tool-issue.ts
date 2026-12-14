@@ -65,7 +65,7 @@ export function heldToolMarker({ id, }: { readonly id: string; },): string {
 
  @example
  ```ts
- const issue = renderHeldToolIssue({ tool, groupName: 'repository toolchain', commandLabel: 'mise run toolchain:update', updateCommit: 'abc123', },);
+ const issue = renderHeldToolIssue({ tool, groupName: 'repository toolchain', commandLabel: 'mise run chromapm:update', updateCommit: 'abc123', },);
  ```
  */
 export function renderHeldToolIssue({
@@ -95,7 +95,7 @@ export function renderHeldToolIssue({
   const body = [
     `The daily toolchain update held the tool \`${tool.id}\` on this night: its lookup failed, so the lock kept the row `
       + 'it already held for it and every other tool went on',
-    '(`package/mpm-shadow/cli/README.md`, section "A tool whose lookup fails is held").',
+    '(`package/chromapm/cli/README.md`, section "A tool whose lookup fails is held").',
     '',
     '## Why it is held',
     '',
@@ -107,7 +107,7 @@ export function renderHeldToolIssue({
     '',
     `- The lock keeps exactly the row it already held for \`${tool.id}\`, its declaration included.`,
     `- A tool the lock has no row for keeps none, and then the plan stays ahead of the lock until a night resolves it, `
-      + `which \`mpm-shadow install\` refuses and names \`mpm-shadow update ${tool.id}\` for.`,
+      + `which \`chromapm install\` refuses and names \`chromapm update ${tool.id}\` for.`,
     `- Nothing is retried on this night and no older version is looked for: the next night tries the same lookup again `
       + 'by itself, because a held row says nothing about what the next night should resolve.',
     '',

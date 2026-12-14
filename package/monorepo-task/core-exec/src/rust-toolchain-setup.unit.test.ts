@@ -31,7 +31,7 @@ import {
 const PROGRAM = join(import.meta.dirname, 'rust-toolchain-setup.ts',);
 
 /**
- Toolchain the lock of these tests records: a dated nightly, the form `mpm-shadow update rust` resolves `rust@nightly` to.
+ Toolchain the lock of these tests records: a dated nightly, the form `chromapm update rust` resolves `rust@nightly` to.
  */
 const LOCKED_TOOLCHAIN = 'nightly-2026-11-30';
 
@@ -57,7 +57,7 @@ if (args[0] === 'run') console.log('rustc 1.99.1-nightly (stand-in commit 2026-1
 `;
 
 /**
- A lock as `toolchain.lock.json` holds it, with the Rust row a test names.
+ A lock as `chromapm.lock.json` holds it, with the Rust row a test names.
 
  @param version - What `tools.rust.version` records, of any JSON type
 
@@ -177,7 +177,7 @@ await describe({
   name: 'rust-toolchain-setup',
   children: [
     it({
-      name: 'installs the dated nightly toolchain.lock.json records, and hands it to the job through GITHUB_ENV',
+      name: 'installs the dated nightly chromapm.lock.json records, and hands it to the job through GITHUB_ENV',
       fn: async () => {
         await using fixture = await createStepFixture();
         await fixture.writeLock(lockWithRustVersion({ version: LOCKED_TOOLCHAIN, },),);
@@ -230,7 +230,7 @@ await describe({
         const run = await runStep(fixture,);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toContain('.tools.rust.version',);
-        expect(run.stderr,).toContain('mise run toolchain:update',);
+        expect(run.stderr,).toContain('mise run chromapm:update',);
         expect(run.githubEnv,).toBe('',);
         expect(run.stdout,).toBe('',);
       },
@@ -316,7 +316,7 @@ await describe({
         const run = await runStep(fixture, 'rust-src',);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toContain('.tools.rust.options.rustComponents',);
-        expect(run.stderr,).toContain('mise run toolchain:update',);
+        expect(run.stderr,).toContain('mise run chromapm:update',);
         expect(await rustupCalls(fixture,),).toEqual([
           [
             'toolchain',

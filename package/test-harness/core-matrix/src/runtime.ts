@@ -13,7 +13,7 @@ import type { Runtime, } from './types.ts';
  Shell command installing the Node release `chromapm.lock.json` pins.
 
  Follows the pattern `.github/actions/repo-tools-setup/action.yml` uses for the
- `mpm-shadow` row: `jq` reads the current platform's `linux-<arch>` artifact
+ `chromapm` row: `jq` reads the current platform's `linux-<arch>` artifact
  row from the mounted `/workspace/chromapm.lock.json`, the archive is fetched
  and its SHA-256 checked against the lock before extraction into `$HOME/node`.
  Nothing here resolves a version ad hoc: the lock is the only version source.

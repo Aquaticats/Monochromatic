@@ -381,7 +381,7 @@ await describe({
                   code: 'rust/avoidable-closure',
                   severity: 'warn',
                   filename: 'package/wg/cli-quicker-exempt/Cargo.toml',
-                  message: 'rust/avoidable-closure skipped package/wg/cli-quicker-exempt: `cargo dylint` is not installed; run `mise run toolchain:install`',
+                  message: 'rust/avoidable-closure skipped package/wg/cli-quicker-exempt: `cargo dylint` is not installed; run `mise run chromapm:install`',
                 },
               ],
             },);

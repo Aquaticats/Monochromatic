@@ -96,7 +96,7 @@ export type StepFixture = {
    */
   readonly answerCurl: (rules: readonly CurlRule[],) => Promise<void>;
   /**
-   Writes `toolchain.lock.json` into the checkout.
+   Writes `chromapm.lock.json` into the checkout.
    */
   readonly writeLock: (lock: unknown,) => Promise<void>;
   /**

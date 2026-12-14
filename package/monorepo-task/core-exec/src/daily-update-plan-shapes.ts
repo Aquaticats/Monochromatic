@@ -82,7 +82,7 @@ export type UpdateCommand = {
   readonly installsDependencies?: boolean;
   /**
    Whether this command can hold a tool whose lookup failed and end with its own held status instead of a failure, so
-   the step lands the lock it wrote and names the tools it held. Only a plain `mpm-shadow update` does this
+   the step lands the lock it wrote and names the tools it held. Only a plain `chromapm update` does this
    (`THE_UPDATE_HELD_TOOLS_EXIT_CODE` in `daily-update-update-report.ts`).
    */
   readonly holdsTools?: boolean;
@@ -218,7 +218,7 @@ export function selects({
 /**
  Builds a mise task command.
 
- @param task - task name, for example `toolchain:update`
+ @param task - task name, for example `chromapm:update`
 
  @param timeoutMs - longest the task may run
 
@@ -226,7 +226,7 @@ export function selects({
 
  @example
  ```ts
- miseTask({ task: 'toolchain:update', timeoutMs: RESOLVE_TIMEOUT_MS, },);
+ miseTask({ task: 'chromapm:update', timeoutMs: RESOLVE_TIMEOUT_MS, },);
  ```
  */
 export function miseTask({

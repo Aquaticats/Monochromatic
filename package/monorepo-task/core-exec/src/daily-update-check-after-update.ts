@@ -197,15 +197,15 @@ export async function toolchainMoves({
   }
   return [
     {
-      source: 'toolchain.lock.json',
+      source: 'chromapm.lock.json',
       moves: toolchainLockMoves({
         before: await checkEffects.fileAt({
           commit: commits.before,
-          path: 'toolchain.lock.json',
+          path: 'chromapm.lock.json',
         },),
         after: await checkEffects.fileAt({
           commit: commits.after,
-          path: 'toolchain.lock.json',
+          path: 'chromapm.lock.json',
         },),
       },),
     },

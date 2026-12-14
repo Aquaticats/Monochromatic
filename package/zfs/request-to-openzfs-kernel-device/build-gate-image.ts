@@ -1,7 +1,7 @@
 // Build the gate image of the ZFS binding package from this checkout alone.
 //
 // What:  assembles the build context `gate.Containerfile` reads: the two
-//        toolchain.lock.json binaries (file-enforcer and monochromatic-lint,
+//        chromapm.lock.json binaries (file-enforcer and monochromatic-lint,
 //        fetched and checked against the lock's sha256), the crate under
 //        deps/subject and its fuzz sidecar under deps/sidecar, and then builds
 //        the image with podman under a tag this script prints.
@@ -103,12 +103,12 @@ interface Artifact {
 
 /** The lock row's linux-x64 artifact, or an error naming the row. */
 function artifactFor(row: string): Artifact {
-  const lock = JSON.parse(readFileSync(join(repoRoot(), 'toolchain.lock.json'), 'utf8')) as {
+  const lock = JSON.parse(readFileSync(join(repoRoot(), 'chromapm.lock.json'), 'utf8')) as {
     readonly tools: Record<string, { readonly artifacts?: Record<string, Artifact> }>;
   };
   const artifact = lock.tools[row]?.artifacts?.[LOCKED_PLATFORM];
   if (!artifact)
-    throw new Error(`toolchain.lock.json has no ${LOCKED_PLATFORM} artifact for ${row}`);
+    throw new Error(`chromapm.lock.json has no ${LOCKED_PLATFORM} artifact for ${row}`);
   return artifact;
 }
 

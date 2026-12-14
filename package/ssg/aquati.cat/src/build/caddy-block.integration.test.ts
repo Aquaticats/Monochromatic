@@ -69,7 +69,7 @@ const BLOCK_CONFIG = resolve(
  */
 const TOOLCHAIN_LOCK = resolve(
   import.meta.dirname,
-  '../../../../../toolchain.lock.json',
+  '../../../../../chromapm.lock.json',
 );
 
 /**
@@ -455,7 +455,7 @@ function redirectListen(
 /**
  Reads the Caddy release a parsed toolchain lock names.
 
- @param lock - parsed `toolchain.lock.json`
+ @param lock - parsed `chromapm.lock.json`
 
  @returns the version string the lock records for Caddy
 

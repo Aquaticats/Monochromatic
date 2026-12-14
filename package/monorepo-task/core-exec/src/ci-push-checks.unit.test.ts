@@ -1211,7 +1211,7 @@ await describe({
             },),).toBe(true,);
             expect(SHARED_INPUT_PATTERNS,).toContain('package/monorepo-task/',);
             expect(SHARED_INPUT_PATTERNS,).toContain('.github/workflows/',);
-            expect(SHARED_INPUT_PATTERNS,).toContain('toolchain.lock.json',);
+            expect(SHARED_INPUT_PATTERNS,).toContain('chromapm.lock.json',);
           },
         },),
         it({

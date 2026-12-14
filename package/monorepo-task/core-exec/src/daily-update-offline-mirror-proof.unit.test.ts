@@ -40,7 +40,7 @@ import {
 /**
  Absolute path of the pretend machine-global lock, which the dependency group never reads.
  */
-const GLOBAL_LOCK = '/config/toolchain.lock.json';
+const GLOBAL_LOCK = '/config/chromapm.lock.json';
 
 /**
  The dependency group of the plan `main` builds.

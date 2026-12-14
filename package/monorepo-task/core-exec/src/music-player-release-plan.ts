@@ -170,7 +170,7 @@ function named(paths: readonly string[],): string {
 
  @example
  ```ts
- const reason = wideningSentence([{ path: 'toolchain.lock.json', reason: 'the pinned toolchain', },],);
+ const reason = wideningSentence([{ path: 'chromapm.lock.json', reason: 'the pinned toolchain', },],);
  ```
  */
 function wideningSentence(widenedBy: readonly Widening[],): string {

@@ -2,7 +2,7 @@
  The words a held tool is said in: which command held it, its id, the reason the command printed, what the lock keeps
  for it, and what the step did instead of failing.
 
- The sentences are written for someone who has never read mpm-shadow's README: they name the command, say that a tool's
+ The sentences are written for someone who has never read chromapm's README: they name the command, say that a tool's
  lookup failed while every other tool went on, say what the lock keeps for the held tool, and say when the next attempt
  is. A night whose lookups all failed is a sentence of its own, because naming two hundred tools would say less than
  naming the one event.
@@ -49,7 +49,7 @@ export function heldToolLine(tool: HeldTool,): string {
 
  @example
  ```ts
- const sentence = heldToolsSentence({ groupName: 'repository toolchain', commandLabel: 'mise run toolchain:update', tools, unread: [], },);
+ const sentence = heldToolsSentence({ groupName: 'repository toolchain', commandLabel: 'mise run chromapm:update', tools, unread: [], },);
  ```
  */
 export function heldToolsSentence({
@@ -101,7 +101,7 @@ export function heldToolsSentence({
 
  @example
  ```ts
- const sentence = noHeldToolNamed({ groupName: 'repository toolchain', commandLabel: 'mise run toolchain:update', unread: [], },);
+ const sentence = noHeldToolNamed({ groupName: 'repository toolchain', commandLabel: 'mise run chromapm:update', unread: [], },);
  ```
  */
 export function noHeldToolNamed({
@@ -119,7 +119,7 @@ export function noHeldToolNamed({
   const lines = [
     `${groupName}: \`${commandLabel}\` ended with the status that means a tool was held and its report named no held `
       + 'tool this update could read, so this night is not counted clean and the tools it held are not known: read the '
-      + "command's own output in the journal and run `mise run toolchain:update` by hand to see them.",
+      + "command's own output in the journal and run `mise run chromapm:update` by hand to see them.",
   ];
   if (unread.length > 0) {
     lines.push(
@@ -145,7 +145,7 @@ export function noHeldToolNamed({
 
  @example
  ```ts
- const sentence = notCleanNight({ groupName: 'repository toolchain', commandLabel: 'mise run toolchain:update', unread, },);
+ const sentence = notCleanNight({ groupName: 'repository toolchain', commandLabel: 'mise run chromapm:update', unread, },);
  ```
  */
 export function notCleanNight({
@@ -177,7 +177,7 @@ export function notCleanNight({
 
  @example
  ```ts
- const sentence = nothingWasLookedUp({ groupName: 'repository toolchain', commandLabel: 'mise run toolchain:update', tools, },);
+ const sentence = nothingWasLookedUp({ groupName: 'repository toolchain', commandLabel: 'mise run chromapm:update', tools, },);
  ```
  */
 export function nothingWasLookedUp({
@@ -209,7 +209,7 @@ export function nothingWasLookedUp({
 
  @example
  ```ts
- const sentence = installEchoOfTheHold({ groupName: 'repository toolchain', commandLabel: 'mise run toolchain:install', tools, },);
+ const sentence = installEchoOfTheHold({ groupName: 'repository toolchain', commandLabel: 'mise run chromapm:install', tools, },);
  ```
  */
 export function installEchoOfTheHold({
@@ -224,7 +224,7 @@ export function installEchoOfTheHold({
   return `${groupName}: \`${commandLabel}\` refused because this run held ${
     tools.length === 1 ? 'a tool' : 'tools'
   } whose plan entry the lock keeps no row for, so it wrote and installed nothing and the lock this night wrote lands `
-    + 'anyway. `mpm-shadow` never holds a tool in `install` (`package/mpm-shadow/cli/README.md`, "Installing a plan that '
+    + 'anyway. `chromapm` never holds a tool in `install` (`package/chromapm/cli/README.md`, "Installing a plan that '
     + 'is ahead of the lock"), so the moved tools are installed on the next night whose lookups of '
     + `${tools.map(function quoted(tool,) {
       return `\`${tool.id}\``;

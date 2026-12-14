@@ -161,8 +161,8 @@ export async function runHoldingTools({
  Runs the command that settles the toolchain, and reads its refusal of a plan this step's hold left ahead of the lock as
  the echo of that hold rather than a second failure.
 
- `mpm-shadow install` never holds a tool: an entry the lock has no row for is resolved by the install itself, so a lookup
- that fails there stops it before anything is written or installed (`package/mpm-shadow/cli/README.md`, "Installing a
+ `chromapm install` never holds a tool: an entry the lock has no row for is resolved by the install itself, so a lookup
+ that fails there stops it before anything is written or installed (`package/chromapm/cli/README.md`, "Installing a
  plan that is ahead of the lock"). That is the same hold showing, and it costs nothing: the lock the update wrote lands,
  and the tools that moved are installed on the next night whose lookup of the held tool succeeds.
 

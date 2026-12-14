@@ -107,7 +107,7 @@ jobs:
     - name: Install Node, pnpm and the workspace dependencies
       uses: ./.github/actions/task-cli-setup
 
-    - name: Install the Rust toolchain toolchain.lock.json names
+    - name: Install the Rust toolchain chromapm.lock.json names
       uses: ./.github/actions/rust-toolchain-setup
 
     - name: Install the system libraries the compositor crate links

@@ -354,7 +354,7 @@ export type LintExemption = {
 /**
  The two families the owner's decision of 2026-12-06T18:54Z exempts, and no others.
 
- The first is `dylint_linting` 6.4.0 not compiling on the nightly `toolchain.lock.json` pins
+ The first is `dylint_linting` 6.4.0 not compiling on the nightly `chromapm.lock.json` pins
  (`package/linter/monochromatic-lint-closure/README.md`), measured on 2026-11-29
  (`package/linter/monochromatic-lint/doc/dylint-on-this-machine-2026-11-29/README.md`). The linter's own sentence for it is
  built at `package/linter/monochromatic-lint/src/closure_step_package.rs:227`, and no other rule's failure carries it.
@@ -378,7 +378,7 @@ export const LINT_EXEMPTIONS: readonly LintExemption[] = [
       'package/linter/monochromatic-lint-closure/README.md',
       'package/linter/monochromatic-lint/doc/dylint-on-this-machine-2026-11-29/README.md',
     ],
-    removeWhen: 'an upstream cargo-dylint release compiles on the nightly toolchain.lock.json names',
+    removeWhen: 'an upstream cargo-dylint release compiles on the nightly chromapm.lock.json names',
   },
   {
     name: 'the git wrapper keeps its folder loops and long files until the crate split',

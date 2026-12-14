@@ -425,7 +425,7 @@ await describe({
       name: 'a shared input the change touched on a branch',
       children: [
         ...([
-          'toolchain.lock.json',
+          'chromapm.lock.json',
           'pnpm-lock.yaml',
           'pnpm-workspace.yaml',
           'package.json',
@@ -506,7 +506,7 @@ await describe({
               platforms: 'all',
               dryRun: false,
               ref: 'refs/heads/main',
-              answers: { changed: ['toolchain.lock.json',], },
+              answers: { changed: ['chromapm.lock.json',], },
             },);
             expect(run.status,).toBe(0,);
             expect(run.stdout,).not.toContain('Every platform is built');
@@ -617,11 +617,11 @@ await describe({
               platforms: 'android',
               dryRun: true,
               ref: 'refs/heads/ci/proof-run',
-              answers: { changed: ['toolchain.lock.json',], },
+              answers: { changed: ['chromapm.lock.json',], },
             },);
             expect(summaryLinesOf(run,)[0],).toBe('### Platforms this run builds (dry run)',);
             expect(run.summary,)
-              .toContain('- every platform, because a shared input changed: toolchain.lock.json');
+              .toContain('- every platform, because a shared input changed: chromapm.lock.json');
           },
         },),
         it({

@@ -1334,13 +1334,13 @@ function actionRunsBefore({
 /**
  Reads the lock, so this suite asks it which tool names are npm packages rather than restating the routes.
 
- @returns the parsed `toolchain.lock.json`
+ @returns the parsed `chromapm.lock.json`
  */
 async function readLock(): Promise<unknown> {
   return JSON.parse(await readFile(
     join(
       REPOSITORY_FOLDER,
-      'toolchain.lock.json',
+      'chromapm.lock.json',
     ),
     'utf8',
   ),) as unknown;
@@ -1787,7 +1787,7 @@ await describe({
               },);
             requireTrue({
               condition: npmToolNames.length > 0,
-              message: 'toolchain.lock.json must record at least one npm: row, which is the route this suite holds the workflow to',
+              message: 'chromapm.lock.json must record at least one npm: row, which is the route this suite holds the workflow to',
             },);
             /**
              Whether any job installs one of them, which is the control over a workflow that installs none.

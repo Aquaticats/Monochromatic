@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 
 /**
- Command-line entry of `mise run toolchain:timer:install`; see `daily-update-timer-install-logic.ts` for the options.
+ Command-line entry of `mise run chromapm:timer:install`; see `daily-update-timer-install-logic.ts` for the options.
 
  @example
  ```bash
- mise run toolchain:timer:install
+ mise run chromapm:timer:install
  ```
  */
 

@@ -17,12 +17,12 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 WORKDIR /baked
 COPY . /baked
 
-# Node and pnpm are the archived artifacts `toolchain.lock.json` pins (repository root: the source of truth for
-# every tool version, doc/decision/mpm-toolchain-adoption.md). `jq` reads the `linux-x64` rows of each; the archive
+# Node and pnpm are the archived artifacts `chromapm.lock.json` pins (repository root: the source of truth for
+# every tool version, doc/decision/chromapm-adoption.md). `jq` reads the `linux-x64` rows of each; the archive
 # is fetched, its SHA-256 verified against the lock, and the binaries linked into /usr/local/bin before the frozen
 # install. Nothing here installs or trusts anything else.
-RUN node_url="$(jq --raw-output '.tools.node.artifacts["linux-x64"].url' toolchain.lock.json)" \
-  && node_sum="$(jq --raw-output '.tools.node.artifacts["linux-x64"].sha256' toolchain.lock.json)" \
+RUN node_url="$(jq --raw-output '.tools.node.artifacts["linux-x64"].url' chromapm.lock.json)" \
+  && node_sum="$(jq --raw-output '.tools.node.artifacts["linux-x64"].sha256' chromapm.lock.json)" \
   && curl --fail --silent --show-error --location --output /tmp/node.tar.gz "$node_url" \
   && echo "$node_sum  /tmp/node.tar.gz" | sha256sum --check \
   && mkdir /opt/node \
@@ -30,8 +30,8 @@ RUN node_url="$(jq --raw-output '.tools.node.artifacts["linux-x64"].url' toolcha
   && ln --symbolic /opt/node/bin/node /usr/local/bin/node \
   && ln --symbolic /opt/node/bin/npm /usr/local/bin/npm \
   && ln --symbolic /opt/node/bin/npx /usr/local/bin/npx \
-  && pnpm_url="$(jq --raw-output '.tools.pnpm.artifacts["linux-x64"].url' toolchain.lock.json)" \
-  && pnpm_sum="$(jq --raw-output '.tools.pnpm.artifacts["linux-x64"].sha256' toolchain.lock.json)" \
+  && pnpm_url="$(jq --raw-output '.tools.pnpm.artifacts["linux-x64"].url' chromapm.lock.json)" \
+  && pnpm_sum="$(jq --raw-output '.tools.pnpm.artifacts["linux-x64"].sha256' chromapm.lock.json)" \
   && curl --fail --silent --show-error --location --output /tmp/pnpm.tar.gz "$pnpm_url" \
   && echo "$pnpm_sum  /tmp/pnpm.tar.gz" | sha256sum --check \
   && mkdir /opt/pnpm \

@@ -64,7 +64,7 @@ export type SharedInput = {
  */
 export const SHARED_INPUTS: readonly SharedInput[] = [
   {
-    path: 'toolchain.lock.json',
+    path: 'chromapm.lock.json',
     match: 'path',
     reason: 'the pinned Rust, Node and pnpm versions every job installs',
   },
@@ -480,7 +480,7 @@ export function platformsTouchedBy(changedPaths: readonly string[],): readonly s
 
  @example
  ```ts
- const shared = sharedInputsTouchedBy(['toolchain.lock.json',],);
+ const shared = sharedInputsTouchedBy(['chromapm.lock.json',],);
  ```
  */
 export function sharedInputsTouchedBy(changedPaths: readonly string[],): readonly SharedInput[] {
@@ -505,7 +505,7 @@ export function sharedInputsTouchedBy(changedPaths: readonly string[],): readonl
 
  @example
  ```ts
- const reaches = coversPath({ input: SHARED_INPUTS[0], path: 'toolchain.lock.json', },);
+ const reaches = coversPath({ input: SHARED_INPUTS[0], path: 'chromapm.lock.json', },);
  ```
  */
 export function coversPath(
@@ -531,7 +531,7 @@ export function coversPath(
 
  @example
  ```ts
- const widenedBy = wideningsOf(['toolchain.lock.json',],);
+ const widenedBy = wideningsOf(['chromapm.lock.json',],);
  ```
  */
 export function wideningsOf(changedPaths: readonly string[],): readonly Widening[] {

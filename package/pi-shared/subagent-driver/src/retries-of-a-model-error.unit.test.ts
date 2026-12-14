@@ -35,7 +35,7 @@ const CLOUDFLARE_520 =
  The refusal for size four runs of 2026-11-29 ended on, word for word from each of their `summary.json` files' `modelError`: the
  first is `pi-runs/git-policy-cli-a-failure-in-the-forced-acts-detached-child-is-printed-by-the-next-command-that-reads-the-slot-1`,
  and the same text stands in `pi-runs/monochromatic-lint-a-run-that-left-the-closure-rule-out-for-a-missing-dylint-driver-ends-with-a-status-of-its-own-1`,
- `pi-runs/mpm-shadow-alpha-28-read-a-lock-behind-a-dangling-link-keeps-its-installs-and-the-printed-remedy-works-where-it-is-printed-1`
+ `pi-runs/chromapm-alpha-28-read-a-lock-behind-a-dangling-link-keeps-its-installs-and-the-printed-remedy-works-where-it-is-printed-1`
  and `pi-runs/zfs-forced-act-the-removals-order-asks-the-act-so-two-forces-end-the-holders-they-name-1`. It names no word of Pi's
  own overflow list (`dist/utils/overflow.js` in `@earendil-works/pi-ai` 1.7.0), so Pi compacts for it and asks no turn again.
  */
