@@ -18,6 +18,29 @@ package's `README.md`;
 this file holds only what the released binaries themselves showed,
 on fixtures with real kills.
 
+## Launcher startup at 2026-12-14T00:30:03+00:00
+
+The planned first release is `0.2.7-alpha.49`.
+Codex checked the candidate with a source review by Pi on DeepSeek.
+The results await owner review.
+
+- `0a259b2428` keeps the shadow identity controls aligned when replaying an archive.
+  The shared source check passed with the sibling crates present.
+- `2151da0eb4` reads a matching version from the lock by borrowing its strings.
+  The complete JSON reader still decides whether a different version warrants a warning.
+  An unpaired surrogate,
+  an overflowing number or deeply nested unrelated data can survive a partial read.
+  The full reader suppressed the warning in each of those cases.
+  The malformed input tests compare the decision against the full reader.
+- The launcher formats a repair only for a rejected chain.
+  A self-reference combined with an older lock used to announce a start and then refuse it.
+  The binary control reproduced that output and passed after the warning moved.
+  All 72 selected launcher checks passed.
+  Release Clippy passed with and without the test features.
+
+The [launcher measurements](../../../git-policy/cli/doc/what-the-git-wrapper-and-launcher-spend-on-a-background-command-2026-12-14.md#what-the-launcher-adds)
+cover the repository and machine locks.
+
 ## The alpha.14 pass: what held as claimed
 
 The pass compared `0.2.7-alpha.14` with `0.2.7-alpha.13`.

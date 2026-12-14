@@ -1027,6 +1027,28 @@ at the recorded hourly rate of CAD 0.68164.
 The cumulative estimate is CAD 16.7891 before tax.
 Only the provider invoice establishes the charge.
 
+## Measuring Git and launcher startup at 2026-12-14T00:30:03+00:00
+
+Codex requested one hourly `c3-64` in BHS5 at 2026-12-13T23:45:22+00:00.
+The worker offered 31,690 millicores and 62,400,952 KiB of allocatable memory.
+One unprivileged pod requested 25 CPUs and 40 GiB without a service account token.
+The default and ThinLTO builds ran in parallel with separate build directories.
+Subsequent comparisons reused the compiler,
+downloaded dependencies and build outputs on the same worker.
+The [measurements](../../package/git-policy/cli/doc/what-the-git-wrapper-and-launcher-spend-on-a-background-command-2026-12-14.md)
+cover the release builds and the workstation comparisons.
+
+The worker's Git 2.47.3 disagreed with six controls for Git 2.56.
+All six passed with Git 2.56.1 in disposable workstation fixtures using the same test executable after digest verification.
+The two native lock controls ran under tracing on the worker.
+
+The pod exited successfully and its namespace disappeared at 2026-12-14T00:28:26+00:00.
+Kubernetes and OVH reported zero worker nodes,
+persistent claims and pools by 2026-12-14T00:30:03.399+00:00.
+Rounding the observation interval up to 2,682 seconds at CAD 1.26584 per hour gives an estimate of CAD 0.9431.
+The cumulative estimate is CAD 17.7322 before tax.
+Only the provider invoice establishes the charge.
+
 ## Proposed agent guidance
 
 Codex proposes tightening the supplied-resource rule in `AGENTS.md` to retain the existing general duty
