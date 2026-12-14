@@ -1,9 +1,13 @@
 name: repository tools setup
 description: >
-  Fetches the prebuilt tools `toolchain.lock.json` names and puts each one on PATH.
-  `mpm-shadow`, `git-policy-cli`, `monochromatic-lint` and `caddy` come from the archive row of the `mpm-shadow` tool, of
-  the `cargo:monochromatic-git-policy-cli` tool, of the `cargo:monochromatic-lint` tool and of the `caddy` tool in
-  `toolchain.lock.json` (a GitHub release, never crates.io) and are checked against the SHA-256 recorded there. `file-enforcer` and `cargo-shadow` come
+  Fetches the prebuilt tools the checkout's toolchain lock names and puts each one on PATH.
+  The lock is `chromapm.lock.json`, or `toolchain.lock.json` in a checkout of the era before the rename, and the step reads
+  whichever of the two that checkout holds. `chromapm`, `git-policy-cli`, `monochromatic-lint` and `caddy` come from the
+  archive row of the `chromapm` tool, of the `cargo:monochromatic-git-policy-cli` tool, of the `cargo:monochromatic-lint`
+  tool and of the `caddy` tool in the lock (a GitHub release, never crates.io) and are checked against the SHA-256 recorded
+  there. The toolchain tool's own name moved with the lock: `chromapm` comes only from a row of that name in
+  `chromapm.lock.json`, whose archive holds the program `chromapm`, and `mpm-shadow` comes only from `toolchain.lock.json`,
+  whose archive holds `mpm-shadow`, so a request for one never installs the other. `file-enforcer` and `cargo-shadow` come
   from the release of the version the lock names for `cargo:monochromatic-file-enforcer-cli` and
   `cargo:monochromatic-cargo-shadow` and are checked against the checksums file of that release. `nextest` has no
   archive in its own row: the step installs it with the locked `cargo-binstall` (installed from that row's archive and
@@ -25,8 +29,11 @@ description: >
 inputs:
   tools:
     description: >
-      Space-separated list of the programs to install: `file-enforcer`, `mpm-shadow`, `cargo-shadow`, `git-policy-cli`,
-      `monochromatic-lint`, `nextest`, `caddy`, `pagefind`, `agent-browser`, or any of them.
+      Space-separated list of the programs to install: `chromapm`, `mpm-shadow`, `file-enforcer`, `cargo-shadow`,
+      `git-policy-cli`, `monochromatic-lint`, `nextest`, `caddy`, `pagefind`, `agent-browser`, or any of them. `chromapm`
+      needs `chromapm.lock.json` and `mpm-shadow` needs `toolchain.lock.json`, because each name installs the program its
+      own era's archive holds; every other name installs from whichever of the two files the checkout has, the newer one
+      when it has both.
     required: false
     default: 'file-enforcer'
 

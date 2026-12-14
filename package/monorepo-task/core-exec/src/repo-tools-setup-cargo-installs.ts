@@ -34,6 +34,7 @@ import {
   sayOnStandardError,
   StepExitError,
 } from './github-actions-step-support.ts';
+import type { LockFile, } from './repo-tools-setup-lock-layout.ts';
 import {
   lockedProgram,
   lockedVersion,
@@ -86,7 +87,7 @@ one thing on the local sync, which does compile crates with no archive, and in C
 silently ignored here. A row that leaves the field out installs with its default features on, which is what every row did
 before the field existed, so a missing field is `false` and not an error.
 
- @param lock - Parsed `toolchain.lock.json`
+ @param lock - Parsed lock
 
  @param crate - Crate name, whose row is `cargo:<crate>`
 
@@ -219,7 +220,7 @@ async function unpackRootProgram(
 /**
  Installs one locked tool through the locked installer, and proves the installed program runs.
 
- @param lock - Parsed `toolchain.lock.json`
+ @param lockFile - The checkout's lock and the era whose file it is, which the messages name
 
  @param crate - Crate to install, the value of one of {@link CARGO_INSTALL_TOOLS}
 
@@ -237,7 +238,7 @@ async function unpackRootProgram(
  @example
  ```ts
  const binFolder = await installCargoInstallTool({
-   lock,
+   lockFile,
    crate: 'cargo-nextest',
    platform,
    cabinet,
@@ -247,13 +248,13 @@ async function unpackRootProgram(
  */
 export async function installCargoInstallTool(
   {
-    lock,
+    lockFile,
     crate,
     platform,
     cabinet,
     work,
   }: {
-    readonly lock: unknown;
+    readonly lockFile: LockFile;
     readonly crate: string;
     readonly platform: PlatformNames;
     readonly cabinet: string;
@@ -266,14 +267,14 @@ export async function installCargoInstallTool(
    The version the lock records for the crate.
    */
   const version = lockedVersion({
-    lock,
+    lockFile,
     row: `cargo:${crate}`,
   },);
   /**
    The program the crate's row names.
    */
   const program = lockedProgram({
-    lock,
+    lockFile,
     row: `cargo:${crate}`,
   },);
   /**
@@ -281,7 +282,7 @@ export async function installCargoInstallTool(
    crate the way the row's crate needs.
    */
   const noDefaultFeatures = cargoNoDefaultFeatures({
-    lock,
+    lock: lockFile.lock,
     crate,
   },);
   /**
@@ -293,7 +294,7 @@ export async function installCargoInstallTool(
   );
   await unpackRootProgram({
     archive: await fetchLockedArchive({
-      lock,
+      lockFile,
       rowId: BINSTALL_ROW,
       tool: BINSTALL_PROGRAM,
       platform,

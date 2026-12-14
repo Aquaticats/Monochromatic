@@ -168,6 +168,26 @@ async function serveRelease(
 }
 
 /**
+ Name of the lock file a checkout of the era since the rename holds.
+ */
+const CURRENT_LOCK = 'chromapm.lock.json';
+
+/**
+ Name of the lock file a checkout of the era before the rename holds.
+ */
+const LEGACY_LOCK = 'toolchain.lock.json';
+
+/**
+ Address the `chromapm` archive is served from in these tests.
+ */
+const CHROMAPM_X64_URL = 'https://example.invalid/chromapm-x64.tar.gz';
+
+/**
+ Address the `mpm-shadow` archive is served from in these tests, as {@link lockWith} records it.
+ */
+const MPM_SHADOW_X64_URL = 'https://example.invalid/mpm-shadow-x64.tar.gz';
+
+/**
  The lock rows of the three tools for both runner platforms; `mpm-shadow` points at the given archive.
 
  @param mpmShadowSha256 - SHA-256 recorded for the `mpm-shadow` archive
@@ -184,7 +204,7 @@ function lockWith(mpmShadowSha256: string,): unknown {
     tools: {
       'mpm-shadow': {
         artifacts: {
-          'linux-x64': { url: 'https://example.invalid/mpm-shadow-x64.tar.gz', sha256: mpmShadowSha256, },
+          'linux-x64': { url: MPM_SHADOW_X64_URL, sha256: mpmShadowSha256, },
           'linux-arm64': { url: 'https://example.invalid/mpm-shadow-arm64.tar.gz', sha256: mpmShadowSha256, },
         },
       },
@@ -192,6 +212,64 @@ function lockWith(mpmShadowSha256: string,): unknown {
       [`cargo:${CARGO_SHADOW_CRATE}`]: { version: CRATE_VERSION, },
     },
   };
+}
+
+/**
+ The lock rows a checkout of the era since the rename holds: the toolchain tool's archive under the row `chromapm`.
+
+ @param chromapmSha256 - SHA-256 recorded for the `chromapm` archive
+
+ @returns A lock as `chromapm.lock.json` holds it
+
+ @example
+ ```ts
+ await writeLockAs({ fixture, fileName: CURRENT_LOCK, lock: chromapmLock('0'.repeat(64,),), },);
+ ```
+ */
+function chromapmLock(chromapmSha256: string,): unknown {
+  return {
+    tools: {
+      chromapm: {
+        artifacts: {
+          'linux-x64': { url: CHROMAPM_X64_URL, sha256: chromapmSha256, },
+        },
+      },
+    },
+  };
+}
+
+/**
+ Writes a lock under one era's file name, which is what decides the era the step reads that checkout as.
+
+ @param fixture - Runner to write in
+
+ @param fileName - Either era's lock file name
+
+ @param lock - Lock to write
+
+ @example
+ ```ts
+ await writeLockAs({ fixture, fileName: CURRENT_LOCK, lock: chromapmLock(sha,), },);
+ ```
+ */
+async function writeLockAs(
+  {
+    fixture,
+    fileName,
+    lock,
+  }: {
+    readonly fixture: StepFixture;
+    readonly fileName: string;
+    readonly lock: unknown;
+  },
+): Promise<void> {
+  await writeFile(
+    join(
+      fixture.checkout,
+      fileName,
+    ),
+    JSON.stringify(lock,),
+  );
 }
 
 /**
@@ -626,7 +704,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'file-enforcer bogus', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: mpm-shadow, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, nextest, caddy, pagefind, agent-browser.\n`,
+          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, mpm-shadow, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, nextest, caddy, pagefind, agent-browser.\n`,
         );
         expect(run.stdout,).toContain('file-enforcer 1.2.3-fake\n',);
         expect(run.githubPath,).toBe('',);
@@ -640,7 +718,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'mpm-shadow', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no mpm-shadow archive row for linux-x64; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: toolchain.lock.json has no mpm-shadow archive row for linux-x64; run 'mise run toolchain:update'\n`,
         );
       },
     },),
@@ -652,7 +730,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'cargo-shadow', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no cargo:${CARGO_SHADOW_CRATE} row; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: toolchain.lock.json has no cargo:${CARGO_SHADOW_CRATE} row; run 'mise run toolchain:update'\n`,
         );
       },
     },),
@@ -678,6 +756,206 @@ await describe({
         expect(run.githubPath,).toBe('',);
       },
     },),
+    //region The toolchain tool, whose two eras spell it and record it differently
+
+    it({
+      name: 'installs chromapm from the row chromapm.lock.json records, whose archive holds the program under its own name',
+      fn: async function installsChromapm() {
+        await using fixture = await createStepFixture();
+        /**
+         The release archive the current lock names: a folder named for the crate and the version, holding `chromapm`.
+         */
+        const archive = await fixture.makeArchive({
+          name: 'chromapm-x64.tar.gz',
+          top: 'monochromatic-mpm-shadow-0.3.0-x86_64-unknown-linux-gnu',
+          members: { chromapm: releaseProgramSource(), },
+        },);
+        await writeLockAs({ fixture, fileName: CURRENT_LOCK, lock: chromapmLock(archive.sha256,), },);
+        await fixture.answerCurl([{ urlIncludes: CHROMAPM_X64_URL, status: 200, bodyFile: archive.path, },],);
+        const run = await runSetup({ fixture, tools: 'chromapm', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain('/chromapm.tar.gz: OK\n',);
+        expect(run.stdout,).toContain('chromapm 1.2.3-fake\n',);
+        expect(run.stderr,).toBe('',);
+        expect(
+          await readdir(join(fixture.runnerTemp, 'repo-tools-bin',),),
+        ).toEqual(['chromapm',],);
+        expect(run.githubPath,).toBe(`${join(fixture.runnerTemp, 'repo-tools-bin',)}\n`,);
+        expectNoSecret(run,);
+      },
+    },),
+    it({
+      name: 'refuses chromapm in a checkout that holds only the older lock, and downloads nothing for it',
+      fn: async function chromapmInOlderCheckout() {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock(
+          lockWith('0'.repeat(64,),),
+        );
+        const run = await runSetup({ fixture, tools: 'chromapm', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toBe(
+          `::error::repo-tools-setup: this checkout has ${LEGACY_LOCK} and no ${CURRENT_LOCK}, and the archive that lock records is mpm-shadow, so a request for 'chromapm' here would install the older program under the newer name. Ask this step for 'mpm-shadow' on this checkout, or run it in one whose ${CURRENT_LOCK} records the chromapm archive.\n`,
+        );
+        expect(await hasRecord({ records: fixture.records, name: 'curl-calls.jsonl', },),).toBe(false,);
+        expect(run.githubPath,).toBe('',);
+      },
+    },),
+    it({
+      name: 'refuses mpm-shadow in a checkout that holds only the newer lock, and downloads nothing for it',
+      fn: async function olderNameInNewerCheckout() {
+        await using fixture = await createStepFixture();
+        await writeLockAs({ fixture, fileName: CURRENT_LOCK, lock: chromapmLock('0'.repeat(64,),), },);
+        const run = await runSetup({ fixture, tools: 'mpm-shadow', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toBe(
+          `::error::repo-tools-setup: this checkout has ${CURRENT_LOCK} and no ${LEGACY_LOCK}, and the archive that lock records is chromapm, so a request for 'mpm-shadow' here would install the newer program under the older name. Ask this step for 'chromapm' on this checkout, or run it in one whose ${LEGACY_LOCK} records the mpm-shadow archive.\n`,
+        );
+        expect(await hasRecord({ records: fixture.records, name: 'curl-calls.jsonl', },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'reads each era\'s own lock when a checkout holds both, so each program comes from its own archive',
+      fn: async function bothLocks() {
+        await using fixture = await createStepFixture();
+        /**
+         The newer era's archive, whose program is `chromapm`.
+         */
+        const current = await fixture.makeArchive({
+          name: 'chromapm-x64.tar.gz',
+          top: 'chromapm-0.3.0-x86_64-unknown-linux-gnu',
+          members: { chromapm: releaseProgramSource(), },
+        },);
+        /**
+         The older era's archive, whose program is `mpm-shadow`.
+         */
+        const legacy = await fixture.makeArchive({
+          name: 'mpm-shadow-x64.tar.gz',
+          top: 'mpm-shadow-0.2.7',
+          members: { 'mpm-shadow': releaseProgramSource(), },
+        },);
+        await writeLockAs({ fixture, fileName: CURRENT_LOCK, lock: chromapmLock(current.sha256,), },);
+        await writeLockAs({ fixture, fileName: LEGACY_LOCK, lock: lockWith(legacy.sha256,), },);
+        await fixture.answerCurl([
+          { urlIncludes: CHROMAPM_X64_URL, status: 200, bodyFile: current.path, },
+          { urlIncludes: MPM_SHADOW_X64_URL, status: 200, bodyFile: legacy.path, },
+        ],);
+        const run = await runSetup({ fixture, tools: 'chromapm mpm-shadow', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout.split('\n',)
+          .filter(function isVersion(line: string,) {
+            return line.endsWith('1.2.3-fake',);
+          },),).toEqual([
+            'chromapm 1.2.3-fake',
+            'mpm-shadow 1.2.3-fake',
+          ],);
+        expect(
+          await readdir(join(fixture.runnerTemp, 'repo-tools-bin',),),
+        ).toEqual(['chromapm', 'mpm-shadow',],);
+      },
+    },),
+    it({
+      name: 'reads the newer lock for a tool of neither era when a checkout holds both',
+      fn: async function newerLockForOtherTools() {
+        await using fixture = await createStepFixture();
+        /**
+         The archive the newer lock names for caddy.
+         */
+        const archive = await fixture.makeArchive({
+          name: 'caddy-x64.tar.gz',
+          top: '',
+          members: { caddy: releaseProgramSource(), },
+        },);
+        await writeLockAs({
+          fixture,
+          fileName: CURRENT_LOCK,
+          lock: { tools: { caddy: { artifacts: { 'linux-x64': { url: 'https://example.invalid/caddy-x64.tar.gz', sha256: archive.sha256, }, }, }, }, },
+        },);
+        // The older file names the same tool under another address, which the step never reads while the newer one is there.
+        await writeLockAs({
+          fixture,
+          fileName: LEGACY_LOCK,
+          lock: { tools: { caddy: { artifacts: { 'linux-x64': { url: 'https://example.invalid/older-caddy-x64.tar.gz', sha256: '1'.repeat(64,), }, }, }, }, },
+        },);
+        await fixture.answerCurl([{ urlIncludes: 'https://example.invalid/caddy-x64.tar.gz', status: 200, bodyFile: archive.path, },],);
+        const run = await runSetup({ fixture, tools: 'caddy', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain('caddy 1.2.3-fake\n',);
+        expect(run.stderr,).toBe('',);
+      },
+    },),
+    it({
+      name: 'fails the SHA-256 check of a chromapm archive that differs from the lock',
+      fn: async function chromapmMismatch() {
+        await using fixture = await createStepFixture();
+        /**
+         An archive other than the one the lock describes.
+         */
+        const archive = await fixture.makeArchive({
+          name: 'chromapm-x64.tar.gz',
+          top: 'chromapm-0.3.0',
+          members: { chromapm: releaseProgramSource(), },
+        },);
+        await writeLockAs({ fixture, fileName: CURRENT_LOCK, lock: chromapmLock('1'.repeat(64,),), },);
+        await fixture.answerCurl([{ urlIncludes: CHROMAPM_X64_URL, status: 200, bodyFile: archive.path, },],);
+        const run = await runSetup({ fixture, tools: 'chromapm', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(1,);
+        expect(run.stdout,).toContain('/chromapm.tar.gz: FAILED\n',);
+        expect(run.githubPath,).toBe('',);
+      },
+    },),
+    it({
+      name: 'refuses an archive that holds only the older program when the lock names it as chromapm',
+      fn: async function olderArchiveAsNewerProgram() {
+        await using fixture = await createStepFixture();
+        /**
+         The archive of the era before the rename, whose SHA-256 the newer lock records for `chromapm`.
+         */
+        const archive = await fixture.makeArchive({
+          name: 'chromapm-x64.tar.gz',
+          top: 'monochromatic-mpm-shadow-0.2.7-x86_64-unknown-linux-gnu',
+          members: { 'mpm-shadow': releaseProgramSource(), },
+        },);
+        await writeLockAs({ fixture, fileName: CURRENT_LOCK, lock: chromapmLock(archive.sha256,), },);
+        await fixture.answerCurl([{ urlIncludes: CHROMAPM_X64_URL, status: 200, bodyFile: archive.path, },],);
+        const run = await runSetup({ fixture, tools: 'chromapm', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toBe(
+          `::error::repo-tools-setup: the archive of chromapm holds no file named chromapm, so nothing was installed. Either the archive could not be read (tar says why above) or the release lays its files out differently from what this action expects; open the release named in ${CURRENT_LOCK} and check the file names in it.\n`,
+        );
+        expect(
+          await readdir(join(fixture.runnerTemp, 'repo-tools-bin',),),
+        ).toEqual([],);
+        expect(run.githubPath,).toBe('',);
+      },
+    },),
+    it({
+      name: 'installs nothing when chromapm.lock.json records no chromapm row, and never falls back to the older row',
+      fn: async function chromapmRowMissing() {
+        await using fixture = await createStepFixture();
+        await writeLockAs({ fixture, fileName: CURRENT_LOCK, lock: lockWith('0'.repeat(64,),), },);
+        const run = await runSetup({ fixture, tools: 'chromapm', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toBe(
+          `::error::repo-tools-setup: ${CURRENT_LOCK} has no chromapm archive row for linux-x64; run 'mise run chromapm:update'\n`,
+        );
+        expect(await hasRecord({ records: fixture.records, name: 'curl-calls.jsonl', },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'ends with status 2 when the checkout holds neither lock file',
+      fn: async function lockMissing() {
+        await using fixture = await createStepFixture();
+        const run = await runSetup({ fixture, tools: 'file-enforcer', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(2,);
+        expect(run.stderr,).toBe(
+          `::error::repo-tools-setup: the checkout at ${fixture.checkout} holds neither ${CURRENT_LOCK} nor ${LEGACY_LOCK}, so no tool has a row to install from. Run the step from the repository root after the checkout step, and restore the lock file with git.\n`,
+        );
+        expect(run.githubPath,).toBe('',);
+      },
+    },),
+
+    //endregion The toolchain tool, whose two eras spell it and record it differently
+
     it({
       name: 'fails when the release checksums file does not list the archive, or lists another SHA-256',
       fn: async function releaseMismatch() {
@@ -785,16 +1063,6 @@ await describe({
       },
     },),
     it({
-      name: 'ends with status 2 when the lock is missing, as jq did',
-      fn: async function lockMissing() {
-        await using fixture = await createStepFixture();
-        const run = await runSetup({ fixture, tools: 'file-enforcer', platform: 'Linux-X64', },);
-        expect(run.status,).toBe(2,);
-        expect(run.stderr,).toContain(`::error::toolchain.lock.json could not be opened from ${fixture.checkout} (`,);
-        expect(run.stderr,).toContain('Run the step from the repository root after the checkout step',);
-      },
-    },),
-    it({
       name: 'ends with status 127 and names the program when curl is not on PATH',
       fn: async function curlMissing() {
         await using fixture = await createStepFixture();
@@ -866,7 +1134,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'git-policy-cli', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no cargo:monochromatic-git-policy-cli archive row for linux-x64; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: toolchain.lock.json has no cargo:monochromatic-git-policy-cli archive row for linux-x64; run 'mise run toolchain:update'\n`,
         );
       },
     },),
@@ -912,7 +1180,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'monochromatic-lint', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no cargo:monochromatic-lint archive row for linux-x64; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: toolchain.lock.json has no cargo:monochromatic-lint archive row for linux-x64; run 'mise run toolchain:update'\n`,
         );
       },
     },),
@@ -970,7 +1238,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'caddy', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no caddy archive row for linux-x64; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: toolchain.lock.json has no caddy archive row for linux-x64; run 'mise run toolchain:update'\n`,
         );
       },
     },),
@@ -1038,7 +1306,7 @@ await describe({
         const run = await runSetup({ fixture, tools: PAGEFIND_PACKAGE, platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no npm:${PAGEFIND_PACKAGE} version; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: toolchain.lock.json has no npm:${PAGEFIND_PACKAGE} version; run 'mise run toolchain:update'\n`,
         );
         expect(await hasRecord({ records: fixture.records, name: 'npm-calls.jsonl', },),).toBe(false,);
         expect(run.githubPath,).toBe('',);
@@ -1053,7 +1321,7 @@ await describe({
         const run = await runSetup({ fixture, tools: PAGEFIND_PACKAGE, platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no npm:${PAGEFIND_PACKAGE} bins; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: toolchain.lock.json has no npm:${PAGEFIND_PACKAGE} bins; run 'mise run toolchain:update'\n`,
         );
         expect(await hasRecord({ records: fixture.records, name: 'npm-calls.jsonl', },),).toBe(false,);
       },
@@ -1234,7 +1502,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'nextest', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no cargo:${NEXTEST_CRATE} version; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: toolchain.lock.json has no cargo:${NEXTEST_CRATE} version; run 'mise run toolchain:update'\n`,
         );
         expect(await hasRecord({ records: fixture.records, name: 'curl-calls.jsonl', },),).toBe(false,);
       },
@@ -1247,7 +1515,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'nextest', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no cargo:${NEXTEST_CRATE} bins; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: toolchain.lock.json has no cargo:${NEXTEST_CRATE} bins; run 'mise run toolchain:update'\n`,
         );
       },
     },),
@@ -1259,7 +1527,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'nextest', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: toolchain.lock.json has no cargo-binstall archive row for linux-x64; run 'mpm-shadow update'\n`,
+          `::error::repo-tools-setup: toolchain.lock.json has no cargo-binstall archive row for linux-x64; run 'mise run toolchain:update'\n`,
         );
       },
     },),

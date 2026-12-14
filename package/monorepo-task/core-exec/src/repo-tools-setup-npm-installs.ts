@@ -21,6 +21,7 @@
 
 import { join, } from 'node:path';
 
+import type { LockFile, } from './repo-tools-setup-lock-layout.ts';
 import {
   lockedProgram,
   lockedVersion,
@@ -115,7 +116,7 @@ async function installPackage({ arguments_ }: { readonly arguments_: readonly st
   // this step first: say which step to move rather than leave the generic missing-program line as the only hint.
   if (status === COMMAND_NOT_FOUND_STATUS) {
     sayOnStandardError(
-      '::error::repo-tools-setup: npm is not on PATH, so no npm-route tool could be installed. Run ./.github/actions/task-cli-setup before this step in the same job: it installs the Node and pnpm versions toolchain.lock.json records, and npm comes with that Node.',
+      '::error::repo-tools-setup: npm is not on PATH, so no npm-route tool could be installed. Run ./.github/actions/task-cli-setup before this step in the same job: it installs the Node and pnpm versions the lock records, and npm comes with that Node.',
     );
   }
   if (status !== 0)
@@ -130,7 +131,7 @@ async function installPackage({ arguments_ }: { readonly arguments_: readonly st
  Installs one locked npm package at the version the lock records, proves the installed program runs, and runs whatever
  else the tool needs.
 
- @param lock - Parsed `toolchain.lock.json`
+ @param lockFile - The checkout's lock and the era whose file it is, which the messages name
 
  @param tool - Name from {@link NPM_INSTALL_TOOLS}, which decides what else the install runs
 
@@ -145,17 +146,17 @@ async function installPackage({ arguments_ }: { readonly arguments_: readonly st
 
  @example
  ```ts
- const binFolder = await installNpmTool({ lock, tool: 'pagefind', npmPackage: 'pagefind', work, },);
+ const binFolder = await installNpmTool({ lockFile, tool: 'pagefind', npmPackage: 'pagefind', work, },);
  ```
  */
 export async function installNpmTool(
   {
-    lock,
+    lockFile,
     tool,
     npmPackage,
     work,
   }: {
-    readonly lock: unknown;
+    readonly lockFile: LockFile;
     readonly tool: string;
     readonly npmPackage: string;
     readonly work: string;
@@ -171,14 +172,14 @@ export async function installNpmTool(
    The version the lock records for the package.
    */
   const version = lockedVersion({
-    lock,
+    lockFile,
     row,
   },);
   /**
    The program the package's row names.
    */
   const program = lockedProgram({
-    lock,
+    lockFile,
     row,
   },);
   /**
