@@ -4,10 +4,8 @@
 //! skipped when the record leads to a shadow,
 //! started when it leads to a real tool.
 //! Why:
-//! The toolchain puts a launcher (a copy of the `chromapm` program,
-//! which carries the identity text) between a link and the tool it starts,
-//! so its own bytes would name every launcher a shadow.
-//! A record that names a shadow is the only sign that the launcher leads to one.
+//! The same launcher program can start a real tool or a shadow.
+//! Only the record distinguishes the two destinations.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

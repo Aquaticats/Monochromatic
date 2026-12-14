@@ -2,10 +2,8 @@
 //! The launcher records that stand beside a toolchain launcher:
 //! a JSON object whose `real` field names the program the launcher starts.
 //! Why:
-//! The toolchain puts a launcher between a link and a tool;
-//! the launcher's own bytes carry the shadow identity,
-//! so it is judged by where its record leads,
-//! not by what it is.
+//! A launcher can start either a shadow or a regular tool.
+//! The program its record names determines which one will run.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

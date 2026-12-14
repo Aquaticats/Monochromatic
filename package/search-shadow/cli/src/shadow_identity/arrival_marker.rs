@@ -45,7 +45,6 @@
 //! Nothing writes a third field today,
 //! which is why nothing misreads now.
 //! The historical tail-cutting readers are outside the current compatibility contract.
-//! and the releases that cut the tail age out of the installed set.
 //! A later field keeps every release that reads by name working when it holds to four things:
 //! it is written as one word of the shape ` name=value`,
 //! after every field that release already wrote,
