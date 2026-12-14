@@ -1569,6 +1569,32 @@ await describe({
       },
     }),
     it({
+      name: 'checks a local commit with cat-file -e and leaves the remote alone',
+      fn: async () => {
+        await using fixture = await createStubFixture();
+        /**
+         A complete repository already has the history it needs for the comparison.
+         */
+        const scenario = {
+          eventName: pushEventName,
+          versions: allCratesAt(plainVersion),
+          atCommitVersions: allCratesAt(beforeVersion),
+          beforePushSha: beforeSha,
+        };
+        await prepareFixture(fixture, scenario);
+        /**
+         The actual executable arguments, including the option Git parses before looking for an object.
+         */
+        const run = await runProgramIn(fixture, scenario);
+        expect(run.calls.find(function probe(call) {
+          return (call.program === 'git') && (call.args[0] === 'cat-file');
+        })?.args).toEqual(['cat-file', '-e', `${beforeSha}^{commit}`]);
+        expect(run.calls.some(function fetch(call) {
+          return (call.program === 'git') && (call.args[0] === 'fetch');
+        })).toBe(false);
+      },
+    }),
+    it({
       name: 'fetches the commit a push started from when the checkout lacks it, then decides every crate against it',
       fn: async () => {
         await using fixture = await createStubFixture();
@@ -1587,6 +1613,11 @@ await describe({
           stdout: '',
           status: 1,
         });
+        await fixture.script({
+          key: 'git.rev-parse',
+          stdout: 'true\n',
+          status: 0,
+        });
         /**
          What the program did, with no commit in the checkout to read.
          */
@@ -1594,7 +1625,8 @@ await describe({
         expect(run.status).toBe(0);
         expect(run.outputs[detectionOutputFields.failed]).toBe('false');
         expect(run.calls.some(function fetched(call) {
-          return (call.program === 'git') && (call.args[0] === 'fetch') && call.args.includes(beforeSha);
+          return (call.program === 'git') && (call.args[0] === 'fetch') && call.args.includes(beforeSha)
+            && call.args.includes('--depth=1');
         })).toBe(true);
       },
     }),
@@ -1626,6 +1658,9 @@ await describe({
          What the program did when the fetch failed.
          */
         const run = await runProgramIn(fixture, scenario);
+        expect(run.calls.some(function changesAncestry(call) {
+          return (call.program === 'git') && (call.args[0] === 'fetch') && call.args.includes('--depth=1');
+        })).toBe(false);
         expect(run.status).toBe(0);
         expect(run.outputs[detectionOutputFields.failed]).toBe('true');
         expect(run.outputs[detectionOutputFields.errors])
