@@ -152,7 +152,7 @@ catalog:
   'nano-spawn': '>=3.0.0'
   'neovim': '>=5.4.0'
   'openai': '>=6.22.0'
-  'opentype.js': '>=2.0.1'
+  'opentype.js': '>=2.0.2'
   'oxlint': '>=1.97.0'
   'oxlint-tsgolint': '>=7.0.2009'
   'p-limit': '>=7.3.3'
