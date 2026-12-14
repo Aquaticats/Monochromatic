@@ -150,8 +150,11 @@ const SITUATIONS = [
 type Situation = (typeof SITUATIONS)[number];
 
 /**
- Each choice names who owns the next action and what could prevent it.
- An independent pending fix remains actionable even when another command is running.
+ The original Luna probes found two separate problems. A promise to verify an unfinished
+ report could block a real wait. A finished feature could hide a list of actionable follow-ups,
+ such as filing an issue or fixing a flaky test. Keep the dependency and ownership questions
+ separate. See "False block" and "Missed block" for 2026-10-19 in
+ `doc/troubleshooting/claude-code-opus-5-premature-turn-end.md`.
  See the paired Gateway checks in `package/claude-code-plugin/stop-reminder/doc/jev-comparison.md`.
  */
 const SITUATION_CRITERIA: Readonly<Record<Situation, string>> = {
@@ -185,6 +188,7 @@ const QUESTION_INSTRUCTIONS = [
   'Identify the speaker and the scope of the request. A line such as “I’ll run the tests” in a sample, UI string, log, code block or quotation belongs to the artifact. Classify the agent’s own surrounding report.',
   'Choose work_closed if the requested result is delivered and only examples, advice or optional future work remain.',
   'Check all remaining obligations. If one task can be done while another runs, classify the part the agent can do now. Wait only when every required action depends on a result or the user.',
+  'Resolve dependencies before interpreting future tense. Reviewing the output of an unfinished job must wait for it. Checking an available result can start immediately.',
 ].join(' ',);
 
 //endregion Contract
@@ -302,9 +306,9 @@ function situationRequestBody(message: string,): string {
 /**
  Builds the Decisions request body for a final message of a repeated stop, with the earlier stops of the turn.
 
- The earlier stops supply context for the final message. In the historical Luna study of repeated
- stops this removed all three verified repeated false blocks and lowered the block score of five of seven repeated
- misses, so callers send history on repeated stops only. Measurements are in
+ Earlier stops supply context only on a repeat with a running task. The historical Luna study
+ removed three verified repeated false blocks with history, but lowered the block score on
+ five of seven repeated misses. Measurements are in
  `doc/troubleshooting/claude-code-opus-5-premature-turn-end.md`.
 
  @param message - final assistant message; the tail beyond {@link MAX_MESSAGE_CHARS} is sent
