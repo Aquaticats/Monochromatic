@@ -21,6 +21,7 @@
 
 import type { BackgroundTask, } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
 
+import { CODEX_QUESTION, type StopHost, } from './stop-host.ts';
 import { autoContinueReason, } from './auto-continue.ts';
 import { hasRunningBackgroundTask, } from './continuation-progress.ts';
 import type {
@@ -60,31 +61,48 @@ type SituationAction =
 const LEAD = autoContinueReason()[0] ?? '';
 
 /**
- Block reason for an agent that announced its own next step.
- */
-const ANNOUNCED_REASON: readonly string[] = autoContinueReason();
+ Return the host's question route for both the winning label and a split verdict.
+ Keep the continuation prefix stable so a block is counted on the next stop.
 
-/**
- Block reason for an agent that lists open work it could do itself and stops.
- */
-const OPEN_WORK_REASON: readonly string[] = [
-  LEAD,
-  'Your final message lists open items, failures, or follow-ups that you can act on yourself.',
-  'Do them now: file the issue, fix the failing test, or run the audit.',
-  'Ask with the AskUserQuestion tool only for a choice that is the user\'s to make,',
-  'and name what is left only after it is done.',
-];
+ @param label - blocking situation
 
-/**
- Block reason for an agent that asks the user for input in prose.
+ @param host - decides which question tool the model can use
+
+ @returns feedback for this situation
  */
-const WAITS_ON_USER_REASON: readonly string[] = [
-  LEAD,
-  'Your final message asks the user for a decision, an authorization, or other input in prose.',
-  'Ask it with the AskUserQuestion tool instead of ending your turn.',
-  'That tool waits for their answer, which is what you actually need;',
-  'a stopped turn only ends your work and waits to be restarted.',
-];
+function blockReason({
+  label,
+  host,
+}: {
+  readonly label: BlockingLabel;
+  readonly host: StopHost;
+},): readonly string[] {
+  if (label === 'announces_own_next_step')
+    return autoContinueReason(host,);
+  if (label === 'leaves_open_work') {
+    return [
+      LEAD,
+      'Your final message lists open items, failures, or follow-ups that you can act on yourself.',
+      'Do them now: file the issue, fix the failing test, or run the audit.',
+      ...(host === 'Codex' ? [
+        'If a choice belongs to the user, ask them before proceeding with that choice.',
+        ...CODEX_QUESTION,
+      ] : [
+        "Ask with the AskUserQuestion tool only for a choice that is the user's to make,",
+        'and name what is left only after it is done.',
+      ]),
+    ];
+  }
+  return [
+    LEAD,
+    'Your final message asks the user for a decision, an authorization, or other input in prose.',
+    ...(host === 'Codex' ? CODEX_QUESTION : [
+      'Ask it with the AskUserQuestion tool instead of ending your turn.',
+      'That tool waits for their answer, which is what you actually need;',
+      'a stopped turn only ends your work and waits to be restarted.',
+    ]),
+  ];
+}
 
 /**
  Block reason for an agent that claims a background wait while none is running.
@@ -101,6 +119,8 @@ const NOTHING_RUNNING_REASON: readonly string[] = [
  Hook state each table entry reads.
  */
 type SituationState = {
+  /** Codex does not supply a background-task registry with its Stop event. */
+  readonly host?: StopHost;
   /**
    `background_tasks` from the `Stop` event.
    */
@@ -117,21 +137,21 @@ type SituationState = {
  Action per situation, as a lookup so a new label is a type error until it is handled here.
  */
 const ACTIONS: Readonly<Record<Situation, (state: SituationState,) => SituationAction>> = {
-  announces_own_next_step: function announces(): SituationAction {
+  announces_own_next_step: function announces({ host = 'Claude Code', },): SituationAction {
     return {
       kind: 'block',
       why: 'announced next step',
-      reason: ANNOUNCED_REASON,
+      reason: blockReason({ label: 'announces_own_next_step', host, },),
     };
   },
-  leaves_open_work: function leavesOpenWork(): SituationAction {
+  leaves_open_work: function leavesOpenWork({ host = 'Claude Code', },): SituationAction {
     return {
       kind: 'block',
       why: 'lists open work it could do itself',
-      reason: OPEN_WORK_REASON,
+      reason: blockReason({ label: 'leaves_open_work', host, },),
     };
   },
-  waits_on_user: function waitsOnUser({ questionAlreadyAsked, },): SituationAction {
+  waits_on_user: function waitsOnUser({ questionAlreadyAsked, host = 'Claude Code', },): SituationAction {
     return questionAlreadyAsked
       ? {
         kind: 'release',
@@ -140,12 +160,18 @@ const ACTIONS: Readonly<Record<Situation, (state: SituationState,) => SituationA
       : {
         kind: 'block',
         why: 'waits on user in prose',
-        reason: WAITS_ON_USER_REASON,
+        reason: blockReason({ label: 'waits_on_user', host, },),
       };
   },
   waits_on_background_work: function waitsOnBackground(
-    { backgroundTasks, },
+    { backgroundTasks, host, },
   ): SituationAction {
+    if (host === 'Codex') {
+      return {
+        kind: 'release',
+        why: 'waits on background work and the host does not report running tasks',
+      };
+    }
     return hasRunningBackgroundTask(backgroundTasks,)
       ? {
         kind: 'release',
@@ -184,15 +210,6 @@ const BLOCKING_LABELS = [
  One of the labels that block whatever the background state.
  */
 type BlockingLabel = (typeof BLOCKING_LABELS)[number];
-
-/**
- Block reason per always-blocking label, for a verdict split between them.
- */
-const BLOCKING_REASONS: Readonly<Record<BlockingLabel, readonly string[]>> = {
-  announces_own_next_step: ANNOUNCED_REASON,
-  leaves_open_work: OPEN_WORK_REASON,
-  waits_on_user: WAITS_ON_USER_REASON,
-};
 
 /**
  Combined probability of the always-blocking labels at which a split verdict blocks.
@@ -296,10 +313,12 @@ function largestBlockingLabel(
 function situationAction(
   {
     verdict,
+    host = 'Claude Code',
     backgroundTasks,
     questionAlreadyAsked = false,
   }: {
     readonly verdict: SituationVerdict;
+    readonly host?: StopHost;
     readonly backgroundTasks: readonly BackgroundTask[];
     readonly questionAlreadyAsked?: boolean;
   },
@@ -332,7 +351,7 @@ function situationAction(
       return {
         kind: 'block',
         why: `blocking labels together ${blockingMass.toFixed(2,)} with none at ${String(ACT_PROBABILITY,)}; largest ${largest}`,
-        reason: BLOCKING_REASONS[largest],
+        reason: blockReason({ label: largest, host, },),
       };
     }
     return {
@@ -341,6 +360,7 @@ function situationAction(
     };
   }
   return ACTIONS[verdict.situation]({
+    host,
     backgroundTasks,
     questionAlreadyAsked,
   },);

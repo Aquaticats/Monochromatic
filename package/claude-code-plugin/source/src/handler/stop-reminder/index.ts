@@ -281,6 +281,10 @@ function createStopRemindersHandler(
      Record skeleton shared by the verdict and fallback entries.
      */
     const base = {
+      host: event.turn_id === undefined ? 'Claude Code' : 'Codex',
+      backgroundState: event.turn_id !== undefined
+        ? 'unknown' as const
+        : (waiting ? 'running' as const : 'idle' as const),
       sessionId: event.session_id,
       backgroundTasks: (event.background_tasks ?? []).map(function summarize(task,) {
         return {
@@ -364,6 +368,7 @@ function createStopRemindersHandler(
        Action the table assigns this verdict given the hook state.
        */
       const action = situationAction({
+        host: event.turn_id === undefined ? 'Claude Code' : 'Codex',
         verdict,
         backgroundTasks: event.background_tasks ?? [],
         questionAlreadyAsked,
@@ -393,7 +398,7 @@ function createStopRemindersHandler(
       l.warn(`Luna unavailable, using state-based continuation: ${String(error,)}`,);
       const missingKey = error instanceof LunaKeyMissingError;
       if (missingKey)
-        await notifyMissingKey({ host: 'Claude Code', sessionId: event.session_id, logPath: path, env, },);
+        await notifyMissingKey({ host: base.host, sessionId: event.session_id, logPath: path, env, },);
       await appendVerdict({
         path,
         record: {

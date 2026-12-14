@@ -42,6 +42,10 @@ const logger = tagged({ tag: 'stop-reminder-verdict-log', },);
  One verdict record.
  */
 type VerdictRecord = {
+  /** Partition observations by the host that provided the evidence. */
+  readonly host: string;
+  /** Codex omits the registry. An empty Claude list is a known absence of running work. */
+  readonly backgroundState: 'unknown' | 'running' | 'idle';
   readonly sessionId: string;
   readonly outcome: 'luna' | 'fallback' | 'skipped';
   readonly detail: string;
