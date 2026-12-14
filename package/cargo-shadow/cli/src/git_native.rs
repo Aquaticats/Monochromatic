@@ -313,9 +313,11 @@ pub fn native_base_counting(
 /// What:
 /// Prove an exact commit ID using the same repository and object checks as a resolved ref.
 /// Why:
-/// CI already supplies a full previous commit. Looking up branches would choose a different base,
+/// CI already supplies a full previous commit.
+/// Looking up branches would choose a different base,
 /// and the spelling alone cannot prove an object is present or is a commit.
-/// Git still handles revision expressions, tags and unsupported layouts.
+/// Git still handles revision expressions,
+/// tags and unsupported layouts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -408,7 +408,8 @@ fn an_unreadable_lock_stops_the_farm_from_removing_its_first_candidate() {
     assert!(outcome.error.is_some(), "report why the sweep stopped");
 }
 
-/// The row still installs uvx. Its package name does not expose a command called uv.
+/// The row still installs uvx.
+/// Its package name does not expose a command called uv.
 #[test]
 fn a_tool_id_alone_does_not_keep_a_dropped_command_in_the_farm() {
     let mut rig = Rig::new();

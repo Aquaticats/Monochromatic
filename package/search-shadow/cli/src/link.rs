@@ -355,6 +355,15 @@ pub fn link_shadows(
     executable: &Path,
     path_variable: impl AsRef<OsStr>,
 ) -> io::Result<LinkReport> {
+    // Linux can still run an unlinked executable. Its former path cannot be
+    // the target of a working symlink, even when the command itself can run.
+    // Check before creating the directory or changing any of its entries.
+    if !executable.try_exists()? {
+        return Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            "the selected search-shadow executable is gone. Run link again with the installed current/search-shadow",
+        ));
+    }
     // What:     `fs::create_dir_all(directory)?;` makes the directory and any missing parents. The trailing `?` means "if this
     // returned an error, stop and return that error to my caller; otherwise continue".
     // Why:      The links need somewhere to live.

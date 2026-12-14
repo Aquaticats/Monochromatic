@@ -303,16 +303,18 @@ so an `extensions.*` variable in any other file is still Git's to judge,
 and so are `core.bare` and `core.worktree` read from the working tree's own file.
 A `config.worktree` that cannot be read or parsed is Git's to judge as well,
 and the reader says which file it was.
-When the reader declines,
+When the reader declines the default base,
 it says so on standard error with the file it read and the setting that made it decline,
 so a run that starts Git can be explained from its own log.
 When `CARGO_SHADOW_TRUST_BASE` names a full SHA-1 commit,
 the same reader checks its loose or packed contents.
-A warm lookup in a supported repository starts no Git process.
+[A warm lookup in a supported repository](./doc/an-explicit-commit-id-and-the-cost-of-verifying-it-2026-12-14.md)
+needs no Git process to verify that ID.
 For a revision expression,
 abbreviated ID,
 tag or unconfirmed object,
 `git rev-parse --verify` checks that exact revision.
+This explicit lookup preserves the existing quiet fallback.
 If verification fails,
 the shadow reports the failure without choosing another base.
 

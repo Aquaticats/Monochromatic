@@ -72,6 +72,11 @@ use super::super::worktrees::{
 };
 /// Imports the managers a name belongs to.
 use super::the_record::Manager;
+/// A retained install reports either the lock naming its package or the row that needs it.
+use super::the_sentences::{
+    the_lock_declares_the_row_sentence,
+    the_lock_names_it_sentence,
+};
 /// Imports uv's own name rule,
 /// so a lock and the record agree about which tool a name is.
 use super::the_uv_name::the_uv_name;
@@ -134,6 +139,22 @@ pub struct NamedInstalls {
 
 /// The methods of `NamedInstalls`.
 impl NamedInstalls {
+    /// A different checkout can still need the installation or its original row.
+    /// Both the first plan and the last check must honor those same claims.
+    pub(super) fn why_kept(
+        &self,
+        entry: &super::the_record::Entry,
+        own: bool,
+    ) -> Option<String> {
+        if let Some(lock) = self.naming(entry) {
+            return Some(the_lock_names_it_sentence(entry, lock));
+        }
+        if !own && self.declares_the_row(&entry.id).is_some() {
+            return Some(the_lock_declares_the_row_sentence(entry));
+        }
+        return None;
+    }
+
     /// What:
     /// The lock that still declares the row `id`,
     /// or `None` when no known lock declares it.

@@ -1242,6 +1242,10 @@ the older copy first checks both versions' install links,
 the replacement's execute permission and its embedded package name.
 A different program or a private copy beside the releases cannot redirect the link this way.
 
+If the older version has already disappeared and its running copy cannot find a usable target,
+`link` exits 1 and leaves the directory alone.
+Run `current/search-shadow link` from the tool's installation folder with the original destination path.
+
 The toolchain keeps `current` beside the version folders and points it at the newest one,
 and each version folder holds a `search-shadow` link of its own,
 so `current/search-shadow` names this program whichever version `current` names.
