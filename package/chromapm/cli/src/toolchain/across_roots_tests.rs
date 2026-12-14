@@ -1344,20 +1344,7 @@ fn a_release_archive_tools_older_copy_in_the_other_root_goes_with_its_downloads_
 
 //endregion
 
-/// What:
-///  A tool id that a shell would split or read specially is printed inside both hints as one single-quoted word,
-///  a plain id stays bare,
-///  and neither hint names a mise task.
-/// Why:
-///  The hint is a command the person pastes into a shell,
-///  so it must name exactly the tool whatever its id holds,
-///  and mise is being retired,
-
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// expect(olderLockMessageFor('global', "odd id;'x", '0.4.4', '0.4.5')).toContain("`chromapm update -g 'odd id;'\\''x'`");
-/// ```
+/// The remedy quotes the tool id as one shell argument for the installed package manager.
 #[test]
 fn the_hint_names_the_tool_as_one_shell_word_and_names_no_mise_task() {
     // What: each pair is an id and the one word a shell reads back as it.

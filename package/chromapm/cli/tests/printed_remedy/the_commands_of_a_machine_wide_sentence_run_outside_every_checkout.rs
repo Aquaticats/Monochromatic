@@ -49,20 +49,7 @@ use crate::text;
 /// which no toolchain on any machine is installed as.
 const A_CHANNEL_NOBODY_HAS: &str = "the-channel-this-control-invented";
 
-/// What:
-/// Every command a printed sentence names,
-/// in the order the sentence prints them.
-/// Why:
-/// The defect was in the command and not in the words around it,
-/// so a control has to read the command out of the text and run that,
-/// and a sentence that names two commands is held for both.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function commandsPrintedIn(sentence: string): string[] {
-
-/// }
-/// ```
+/// Extract the commands a reader can run from a machine-wide diagnostic.
 fn commands_printed_in(sentence: &str) -> Vec<String> {
     let mut commands: Vec<String> = Vec::new();
     let mut rest: &str = sentence;

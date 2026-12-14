@@ -55,15 +55,7 @@ const PLAN: &str = r#"{
 /// without the bin the plan adds.
 const LOCK: &str = r#"{"schemaVersion":1,"tools":{"cargo:monochromatic-demo-tool":{"request":"cargo:monochromatic-demo-tool@0.0.1","version":"0.0.1","route":"cargo-binstall","bins":["tool"],"env":{},"options":{},"artifacts":{}}}}"#;
 
-/// What:
-/// a newer installed copy of the fixture's tool,
-/// and the two programs a shell in that home finds:
-
-/// and this build of the shadow under `chromapm`.
-/// Why:
-/// The warning is raised by the state of the global lock,
-/// and the printed command must be run against that state,
-/// with the same names a machine-wide `PATH` offers.
+/// Account configuration and installed programs for the global lock scenario.
 struct Home {
     directory: tempfile::TempDir,
 }

@@ -1,43 +1,6 @@
-//! What:
-//! The control for the machine-wide arm of `old_copies::precondition_reason`:
-//! a machine-wide `install` in a disposable home,
-//! outside every checkout,
-//! reads a cargo record that puts the old copy above the managed one,
-//! and must keep the copy,
-//! leave the link where it is,
-//! and name the sentence's own steps:
-//! the machine's own `update` with the copy's version,
-//! the machine's own install,
-//! and the checkout's install that removes the copy.
-//! Why:
-//! That arm is the one place a machine-wide run's sentence must name another scope's command,
-//! because a machine-wide install searches no checkout and so never removes the copy itself.
-//! It named "this tree's lock" and the checkout's `` `chromapm update <tool id>` `` before this,
+//! Verify that a run outside a checkout reads the account lock and preserves its selected copy.
 
-//! which refuses `update -g` as its own verb
-//! (`README.md`,
-
-//! Measured on 2026-12-01 by the run this file belongs to:
-//! the sentence printed is the one `expected_sentence` holds,
-//! and the copy and its link are where they were.
-//! The sentence names commands only since the round of 2026-12-01 that gave `update` a version,
-//! so it names neither the machine's plan file nor an edit a person makes by hand.
-//!
-//! In TS you'd write (pseudocode):
-//! ```ts
-//! // old_copies/a_machine_wide_run_names_the_machines_lock_and_keeps_the_copy.test.ts
-//! test('a machine-wide run names the machine lock', () => {
-//!   const fixture = Fixture.new();
-//!   fixture.writeTheMachinesPlanAndLock();
-//!   fixture.writeCargoRecord(NEWER);
-//!   makeLink(fixture.localGit(), fixture.oldCopy());
-//!   const installed = fixture.runGlobal(['install', '--global', '--frozen-lockfile']);
-//!   expect(installed.status.code()).toBe(0);
-//!   expect(text(installed.stdout)).toContain(expectedSentence());
-//!   expect(fs.readlinkSync(fixture.localGit())).toBe(fixture.oldCopy());
-//! });
-//! ```
-
+/// Create the account and inspect its installed files.
 use std::fs;
 
 use crate::{

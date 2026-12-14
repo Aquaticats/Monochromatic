@@ -90,10 +90,7 @@ fn a_verb_with_no_arguments_ends_at_its_scope_word() {
 
 #[test]
 fn a_checkouts_own_command_names_the_program_only_a_checkout_has() {
-    // What: `the_command_in_a_checkout` for a verb with no arguments and for one with arguments.
-
-    //  and a machine-wide install never puts that name on `PATH`,
-    //  so the two scopes cannot share one spelling (M-2 of the second-pass read of `0.2.7-alpha.31`).
+    // A checkout omits the flag that selects machine-wide tools.
     //
     // In TS you'd write (pseudocode):
     // ```ts

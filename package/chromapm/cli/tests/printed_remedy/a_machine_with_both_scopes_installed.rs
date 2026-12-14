@@ -91,8 +91,7 @@ pub(super) const A_TABLE_THAT_NAMES_NO_PROCESS: &str = "a-table-that-names-no-pr
 /// a crate of this repository so the older-lock warning applies to it.
 const DEMO_CRATE: &str = "monochromatic-demo-tool";
 
-/// The id the repository plan gives `chromapm`,
-
+/// The tool id exposed in both scopes.
 const SHADOW_ID: &str = "chromapm";
 
 /// What:
@@ -289,23 +288,7 @@ impl Machine {
         .expect("write the machine-global record");
     }
 
-    /// What:
-    /// Copies this crate's built `chromapm` into the machine-global launcher directory under `name`,
-    /// writes the record beside it that names `real` as the program to run,
-    /// and answers the path of the launcher.
-    /// Why:
-    /// A launcher is a program with a `.launch` record beside it,
-    /// and a record that names its own launcher is the state a machine-global launcher is refused in:
-    /// the control has to reach that refusal through the real binary,
-    /// and not through a unit call.
-    /// The copy is made by a child process,
-    /// because a file this process made would be open for writing here
-    /// and a child of another thread could inherit that descriptor (issue 6527).
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-
-    /// ```
+    /// Create a launcher and its record so the test can exercise an actual launch.
     pub(super) fn place_a_launcher(
         &self,
         name: &str,
@@ -523,9 +506,7 @@ impl Machine {
         self.write_global_plan_text(&plan);
     }
 
-    /// The repository worktree's plan and lock:
-    /// the row the real plan carries for `chromapm`,
-
+    /// Write the checked-out project configuration and lock.
     fn write_repo_plan_and_lock(&self) {
         let plan: String = format!(
             "{{\n  \"schemaVersion\": 1,\n  \"tools\": {{\n    \"{SHADOW_ID}\": {{\n      \"request\": \"github:Aquaticats/Monochromatic@latest\",\n      \"route\": \"archive\",\n      \"bins\": [\"chromapm\"],\n      \"os\": [\"linux\"],\n      \"options\": {{\n        \"tagPrefix\": \"monochromatic-chromapm-v\"\n      }}\n    }}\n  }}\n}}\n"
@@ -602,8 +583,7 @@ impl Machine {
         return self.run(&program, &["install", "--global"], Place::Global);
     }
 
-    /// Runs the worktree's install,
-
+    /// Install the tools for this checkout.
     pub(super) fn install_repo(&self) -> Output {
         let program: PathBuf = self
             .global_root()

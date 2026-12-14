@@ -2220,25 +2220,7 @@ fn a_line_this_crate_says_carries_no_character_a_reader_cannot_see() {
     );
 }
 
-/// What:
-/// A notice this crate builds as several lines reaches the stream as several lines,
-/// with each of its lines ended once and nothing of the text before the writer.
-/// Why:
-/// A refusal is the only account a person gets of what stopped their command,
-/// and its parts (the cause,
-
-/// the ways past a count,
-/// the exit status) are meant to be read apart.
-/// The writer escaped the whole text,
-/// so a refusal arrived as one paragraph with the two characters `\` and `n` where its parts were
-/// meant to break (issue 6882).
-/// This control reads what a person reads,
-/// because it goes through the writer rather than around it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// expect(theBytesOfSayLinesOn(['chromapm: a first line', '  cause: a second line'])).toBe('chromapm: a first line\n  cause: a second line\n');
-/// ```
+/// A multi-line notice keeps each line when the terminal receives it.
 #[test]
 fn a_notice_of_several_lines_reaches_the_stream_as_several_lines() {
     // What: the stream this control reads back, which is the sentence every notice leaves by.

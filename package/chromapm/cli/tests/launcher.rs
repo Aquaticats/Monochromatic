@@ -205,21 +205,7 @@ fn run(
     return command.output().expect("run");
 }
 
-/// What:
-/// The part a launcher prints after the remedy,
-/// in the words the shadow mode prints for the same event,
-
-/// with the tool's name in front of it as the launcher puts it in front of every part.
-/// Why:
-/// The words are one sentence both modes print,
-/// so a control that typed them out would pin a second copy of the text and let the two drift.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theStatusPart(program: string): string {
-///   return `chromapm: ${exitStatusSentence(program)}`;
-/// }
-/// ```
+/// Describe the attempted program and its exit status.
 fn the_status_part(program: &Path) -> String {
     let sentence: String = exit_status_sentence(program);
     return format!("chromapm: {sentence}");
@@ -441,21 +427,7 @@ fn a_launcher_tries_a_busy_start_again_until_its_budget_runs_out_and_says_what_i
     );
 }
 
-/// What:
-/// A launcher whose program is found and cannot be started prints the exit status sentence,
-/// and that sentence names the program the launcher could not start,
-
-/// Why:
-/// The launcher starts whatever program its record names,
-
-/// and only the shadow mode,
-
-/// has that program to name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const refused = runLauncher(); expect(refused.status).toBe(126); expect(refused.stderr).toContain(`not an exit status of ${program}'s own`)
-/// ```
+/// The exit-status diagnostic must name the file the kernel refused to start.
 #[test]
 fn a_launcher_whose_program_is_found_and_cannot_be_started_names_that_program_in_the_exit_status_sentence()
  {

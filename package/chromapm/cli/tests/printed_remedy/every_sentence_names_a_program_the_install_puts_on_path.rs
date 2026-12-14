@@ -1,27 +1,6 @@
-//! What:
-//! The test that checks which program each printed sentence names:
-//! every sentence the two scopes print goes through `command_naming`,
-//! the command it prints must start with the program that scope's install put on `PATH`,
-//! and a shell in the fixture must find that program.
-//! Why:
-//! Measured on 2026-11-11 in a home laid out like this machine's:
-//! the machine-global plan declares no `chromapm` entry,
-//! so every sentence naming `chromapm` failed with
-//! `/bin/sh: line 1: chromapm: command not found`,
-//! exit status 127,
+//! A reader can run each printed command using only the programs exposed in the named scope.
 
-//! A sentence may print other backticked words before its command,
-//! so the program is what identifies the command.
-//!
-//! In TS you'd write (pseudocode):
-//! ```ts
-//! // printed_remedy/every_sentence_names_a_program_the_install_puts_on_path.test.ts
-//! for (const sentence of sentences) {
-//!   const command = commandNaming(sentence, shadowProgram);
-//!   expect(shell(`command -v ${shadowProgram}`).status).toBe(0);
-//! }
-//! ```
-
+/// Paths installed by the fixture.
 use std::path::PathBuf;
 
 use chromapm::toolchain::cargo_installs::older_lock_message_for;

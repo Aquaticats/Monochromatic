@@ -1,52 +1,7 @@
-//! What:
-//! End-to-end tests of the commands `chromapm` prints for a person to run,
-//! in five parts,
-//! each in a file of its own beside this one:
-//! the sentence in the older-lock warning names a program and the verb that moves one row of the lock,
-//! and that command,
-//! run exactly as printed in a disposable home laid out the way this machine's is,
-//! must reach chromapm and move that home's machine-global lock
-//! (`the_warning_for_a_moved_global_lock_reaches_the_shadow`),
+//! Execute the commands in user-facing messages with the same tool layout as an installation.
+//! Test both project and account scope and check that the printed command repairs the reported state.
 
-//! (`every_sentence_names_a_program_the_install_puts_on_path`),
-//! the global sentence's own command must run as printed and clear the warning
-//! (`the_global_remedy_runs_as_printed_and_clears_the_warning`),
-//! every sentence that names a command must carry the scope word of the run that printed it
-//! (`every_sentence_names_the_scope_of_the_run_that_prints_it`),
-//! and the three machine-wide sentences a disposable home can build must run as printed
-//! (`the_global_sentences_run_as_printed_where_they_are_pasted`).
-//! The machine the latter parts build is in `a_machine_with_both_scopes_installed`.
-//! This file holds what every part shares:
-//! the fixture's tool id and its two versions,
-//! and the two readers of printed text.
-//! Why:
-//! Measured on 2026-11-08:
-
-//! which answers `update -g` with `Error: No such option '-g'.`,
-
-//! Measured on 2026-11-11 in a home laid out like this machine's:
-//! the machine-global plan declares no `chromapm` entry,
-//! so every sentence naming `chromapm` (`update -g <tool id>`,
-//! `install -g`,
-//! `--help`) failed with
-//! `/bin/sh: line 1: chromapm: command not found`,
-//! exit status 127.
-//! So the program the sentence names decides whether the printed command can work at all.
-//! Nothing here reads or writes the real `~/.config`,
-//! `~/.local` or `~/.cargo`.
-//!
-//! In TS you'd write (pseudocode):
-//! ```ts
-//! // printed_remedy.test.ts
-//! import { text, printedCommand } from './printed_remedy/shared.ts';
-//! await import('./printed_remedy/the_warning_for_a_moved_global_lock_reaches_the_shadow.ts');
-//! await import('./printed_remedy/every_sentence_names_a_program_the_install_puts_on_path.ts');
-//! await import('./printed_remedy/the_global_remedy_runs_as_printed_and_clears_the_warning.ts');
-//! await import('./printed_remedy/every_sentence_names_the_scope_of_the_run_that_prints_it.ts');
-//! await import('./printed_remedy/the_global_sentences_run_as_printed_where_they_are_pasted.ts');
-//! ```
-
-/// The tests that run the older-lock warning's own command in a disposable home.
+/// A changed lock must give a runnable remedy outside a checkout.
 #[path = "printed_remedy/the_warning_for_a_moved_global_lock_reaches_the_shadow.rs"]
 mod the_warning_for_a_moved_global_lock_reaches_the_shadow;
 

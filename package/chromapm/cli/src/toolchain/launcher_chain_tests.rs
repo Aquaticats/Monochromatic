@@ -163,15 +163,7 @@ fn a_missing_program_or_an_unreadable_record_ends_the_walk_with_no_problem() {
     assert_eq!(chain_problem(&own, &broken, REPAIR), None);
 }
 
-/// What:
-/// The control that each refusal names the repair command its caller gave,
-/// in both scopes a launcher can be made in.
-/// Why:
-/// A machine-global launcher's record is written by the machine-global install,
-/// and no checkout owns it:
-
-/// which refuses `-g`,
-/// or to a checkout they do not have (M-2 of the second-pass read of `0.2.7-alpha.31`).
+/// A launcher must preserve the repair command supplied for the selected scope.
 #[test]
 fn the_refusal_names_the_repair_command_its_caller_gave_in_both_scopes() {
     let folder = scratch();

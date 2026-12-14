@@ -679,14 +679,7 @@ fn a_cargo_uninstall_that_failed_names_the_runs_own_install() {
     );
 }
 
-/// What:
-/// The control that a launcher's repair sentence names the install of the launcher's own scope,
-/// which is the command a launcher's chain refusal now prints.
-/// Why:
-/// A machine-global launcher's record is written by the machine-global install,
-
-/// which refuses `-g`,
-/// or to a checkout they do not have (M-2 of the second-pass read of `0.2.7-alpha.31`).
+/// A failed launch must point to the installation that owns that launcher.
 #[test]
 fn a_launchers_repair_names_the_install_of_its_own_scope() {
     let repo_lock: PathBuf = PathBuf::from("/a/tree/chromapm.lock.json");

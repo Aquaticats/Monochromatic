@@ -1,25 +1,6 @@
-//! What:
-//! The test that runs the machine-global sentence's command as printed:
-//! a fresh shell starts it with only the scope's own directories on `PATH`,
-//! the command must exit 0,
-//! and the lock it wrote must name the version that runs,
-//! with the request that asks for it,
-//! after which the demo tool runs with no older-lock warning.
-//! Why:
-//! The sentence is the whole remedy a person is given,
-//! so it has to be runnable exactly as printed in a shell that has never seen the worktree:
-//! a sentence naming a program that shell cannot find leaves the lock where it was.
-//! Measured on 2026-11-08:
+//! Run the suggested account command and confirm that the warning disappears.
 
-//!
-//! In TS you'd write (pseudocode):
-//! ```ts
-//! // printed_remedy/the_global_remedy_runs_as_printed_and_clears_the_warning.test.ts
-//! const remedy = printedCommand(warning);
-//! expect(shell(remedy, Place.Global).status).toBe(0);
-//! expect(parseLock(globalLock()).version).toBe(INSTALLED);
-//! ```
-
+/// Inspect the fixture before and after the repair.
 use std::fs;
 use std::path::PathBuf;
 

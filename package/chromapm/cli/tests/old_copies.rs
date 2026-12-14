@@ -272,32 +272,12 @@ impl Fixture {
         return elsewhere;
     }
 
-    /// What:
-    /// The directory that holds the programs a pasted command starts,
-    /// ahead of the system's own on the `PATH` a sentence's shell is given.
-    /// Why:
-    /// A sentence names a program and not a path,
-    /// so a control that runs it as printed needs that program on a `PATH`,
-
+    /// Directory on PATH when the test runs the printed command.
     fn programs(&self) -> PathBuf {
         return self.directory.path().join("programs");
     }
 
-    /// What:
-    /// Lays out the programs a printed command starts:
-    /// `chromapm`,
-
-    /// and the stand-in `cargo` a version's install reaches.
-    /// Why:
-    /// Two links to one file cost nothing and stand for the two names the plan's postinstall link
-    /// and a machine-wide install put on `PATH`;
-    /// the stand-in is the only `cargo` here,
-    /// because a run in this home has no network.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// fixture.layOutThePrograms();
-    /// ```
+    /// Give the command a local chromapm executable and a stand-in for Cargo.
     fn lay_out_the_programs(&self) {
         let programs: PathBuf = self.programs();
         fs::create_dir_all(&programs).expect("make the programs directory");

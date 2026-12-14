@@ -1,30 +1,6 @@
-//! What:
-//! The check that no shipped source file of this crate reads the environment as text.
-//! Why:
-//! `PATH` is operating-system text,
-//! and one entry whose bytes are not valid UTF-8 used to make the whole value read as the empty text,
+//! Environment values can contain non-Unicode paths. Check all shipped sources for lossy reads.
 
-//! (issue 6803).
-//! The readers that take the bytes are `std::env::var_os`,
-//! `std::env::vars_os` and `EnvMap::path_variable`;
-//! the three that refuse or panic on such a value are `env::var("PATH")`,
-//! `env::vars()` and `EnvMap::get("PATH")`,
-//! and a later round that writes one of them would undo the mend without any test noticing.
-//! This file is that noticing.
-//! It reads the folder rather than a list of file names,
-//! so a part added to a subfolder is scanned instead of skipped,
-//! and a walk that reached no file fails instead of passing.
-//!
-//! In TS you'd write (pseudocode):
-//! ```ts
-//! const findings: string[] = []
-//! for (const file of everyShippedSource()) {
-//!   for (const line of readFileSync(file).split('\n')) for (const pattern of FORBIDDEN) if (line.includes(pattern)) findings.push(...)
-//! }
-//! expect(findings).toEqual([])
-//! ```
-
-/// Imports the file-system module that reads a folder's entries and a file's text.
+/// Read the package sources for the check.
 use std::fs;
 /// Imports the borrowed and owned path types;
 /// `Path` is the borrowed view and `PathBuf` the owned one.
