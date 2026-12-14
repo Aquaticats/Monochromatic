@@ -127,7 +127,7 @@ use crate::shadow_identity::shadow_behind;
 /// ```ts
 /// function mayTheCallerExecute(path: string): boolean { return accessSync(path, fs.constants.X_OK) === 0; }
 /// ```
-fn may_the_caller_execute(path: &Path) -> bool {
+pub(crate) fn may_the_caller_execute(path: &Path) -> bool {
     // What:     `path.as_os_str().as_bytes()` reads the path's exact bytes, and `CString::new(...)` copies them into
     // an owned buffer with a NUL byte appended. It answers `Result`: `Ok(buffer)` on success and `Err` when the
     // bytes already hold a NUL, which no file name can.
