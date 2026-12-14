@@ -818,6 +818,37 @@ await describe({
           },
         },),
         it({
+          name: 'identifies the allowed model to check after a Gateway refusal without echoing its body',
+          fn: async () => {
+            const reply = new Response('Private rule identifier', { status: 403, },);
+            const h = await harness({ lines: OPEN, reply, },);
+            const output = await h.run();
+
+            expect(output.decision,).toBeUndefined();
+            expect(output.systemMessage,).toContain('HTTP 403',);
+            expect(output.systemMessage,).toContain(SERVED_MODEL,);
+            expect(output.systemMessage,).not.toContain('Private rule identifier',);
+            expect(h.requests,).toHaveLength(1,);
+          },
+        },),
+        it({
+          name: 'reports an unexpected serving model without accepting a block or retrying the call',
+          fn: async () => {
+            const response = gatewayBody({ situation: 'announces_own_next_step', probability: 1, },);
+            const reply = new Response(response.replace(SERVED_MODEL, 'typesafe/other',),);
+            const h = await harness({ lines: OPEN, reply, },);
+            const output = await h.run();
+
+            expect(output.decision,).toBeUndefined();
+            expect(output.systemMessage,).toContain(SERVED_MODEL,);
+            expect(h.requests,).toHaveLength(1,);
+            const [record,] = await records(h.logPath,);
+
+            expect(record?.outcome,).toBe('fallback',);
+            expect(record?.model,).toBeUndefined();
+          },
+        },),
+        it({
           name: 'warns on a non-200 status',
           fn: async () => {
             const h = await harness({ lines: OPEN, reply: new Response('busy', { status: 503, },), },);
