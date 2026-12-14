@@ -118,7 +118,9 @@ fn an_answer_of_another_shape_fails_instead_of_guessing() {
 }
 
 /// The standard error of node for an entry point that throws,
-///  captured from a disposable run.
+///  captured from a disposable run of the earlier era's
+///  `package/file-enforcer/core/src/toolchain/bin-paths.ts` (the capture's first line is that file's path).
+///  It names the lock of that era; the message parser does not depend on which lock name the reader says.
 const UNREADABLE: &str =
     "file:///work/project/package/file-enforcer/core/src/toolchain/bin-paths.ts:12
   throw new Error('toolchain.lock.json is unreadable');

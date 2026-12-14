@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Real toolchain worktrees against the production setup: servers found through the `mpm-shadow bin --json` lookup and started
-// confined, a lookup that fails and falls back to PATH with the notice, a folder without the toolchain that keeps the
-// PATH lookup and its message, a worktree whose toolchain is not installed, a hung lookup program that is stopped, and
+// Real toolchain worktrees against the production setup: servers found through the tree's own `bin --json` lookup and
+// started confined, a lookup that fails and falls back to PATH with the notice, a folder without the toolchain that keeps
+// the PATH lookup and its message, a worktree whose toolchain is not installed, a hung lookup program that is stopped, and
 // project trees compared before and after every run. Everything runs on disposable worktrees below the private agent
-// scratch root. The tools are the ones this worktree's `mise run toolchain:install` provisioned (read with the same
-// `mpm-shadow bin --json` lookup the IDE uses); nothing is installed, trusted, or written into a project, and no server
-// touches this repository.
+// scratch root. The tools are the ones this worktree's install task provisioned (read with the same lookup the IDE uses:
+// `chromapm bin --json` in a tree made after the rename, `mpm-shadow bin --json` in one made before it); nothing is
+// installed, trusted, or written into a project, and no server touches this repository.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -34,13 +34,21 @@ const offsetOf = ({ text, needle, within = 0 }: { text: string; needle: string; 
   return [...text.slice(0, index)].length + within;
 };
 
-// The worktree's own `mpm-shadow` link and the pinned answer of the repository: where its provisioned tools are. This
-// file lives at package/ide/app/bin, so the repository root is four directories up. The lookup is run by the link path
-// itself, as the IDE does, because the launcher behind the link learns the tree from the path it was started under.
+// The tree's own era: a worktree made after the rename to `chromapm` holds `chromapm.plan.jsonc` and
+// `chromapm.lock.json` and links `chromapm`, one made before it holds `toolchain.plan.jsonc` and `toolchain.lock.json`
+// and links `mpm-shadow`. Each fixture is built with the pair this checkout itself holds, so the check inspects the
+// layout this machine is installed in and never mixes the two.
+// This file lives at package/ide/app/bin, so the repository root is four directories up.
 const repoRoot = resolve(dirname(import.meta.filename), '../../../..');
-const programGiven = join(repoRoot, '.cache/toolchain-bin/mpm-shadow');
-if (!existsSync(programGiven)) throw new Error('This check needs the installed mpm-shadow link at ' + programGiven + '; run `mise run toolchain:install` first');
-const planText = readFileSync(join(repoRoot, 'toolchain.plan.jsonc'), 'utf8');
+const era = existsSync(join(repoRoot, 'chromapm.plan.jsonc'))
+  ? { plan: 'chromapm.plan.jsonc', lock: 'chromapm.lock.json', program: 'chromapm', command: 'chromapm bin --json', install: 'chromapm:install' }
+  : { plan: 'toolchain.plan.jsonc', lock: 'toolchain.lock.json', program: 'mpm-shadow', command: 'mpm-shadow bin --json', install: 'toolchain:install' };
+// The worktree's own program link and the pinned answer of the repository: where its provisioned tools are. The lookup is
+// run by the link path itself, as the IDE does, because the launcher behind the link learns the tree from the path it was
+// started under.
+const programGiven = join(repoRoot, '.cache/toolchain-bin', era.program);
+if (!existsSync(programGiven)) throw new Error('This check needs the installed ' + era.program + ' link at ' + programGiven + '; run `mise run ' + era.install + '` first');
+const planText = readFileSync(join(repoRoot, era.plan), 'utf8');
 const answerOf = (program: string): { exposureDir: string; pathDirs: string[]; bins: Record<string, string> } => {
   const run = spawnSync(program, ['bin', '--json'], { encoding: 'utf8', cwd: repoRoot });
   if (run.status !== 0) throw new Error('the bin lookup failed: ' + (run.stderr || run.stdout));
@@ -49,7 +57,7 @@ const answerOf = (program: string): { exposureDir: string; pathDirs: string[]; b
 const provisioned = answerOf(programGiven).bins;
 const wanted = ['node', 'taplo', 'marksman', 'bash-language-server'];
 for (const name of wanted) {
-  if (!provisioned[name]) throw new Error('the provisioned toolchain has no ' + name + '; run `mise run toolchain:install` first; this check never installs anything');
+  if (!provisioned[name]) throw new Error('the provisioned toolchain has no ' + name + '; run `mise run ' + era.install + '` first; this check never installs anything');
 }
 
 // What the desktop launcher has: the PATH line of the systemd user session, read for that line only.
@@ -75,13 +83,13 @@ const script = [
 const notes = ['# Notes', '', 'See [[other]] and [the other note](other.md).', ''].join('\n');
 const dataToml = ['[package]', 'name = "example"', 'version = "0.1.0"', ''].join('\n');
 
-// A disposable toolchain worktree: the plan, the `mpm-shadow` link (or a fixture program in its place), and the tool
-// links of one exposure directory, plus the sample files the servers need.
+// A disposable toolchain worktree: the plan, the link of the tree's own era (or a fixture program in its place), and the
+// tool links of one exposure directory, plus the sample files the servers need.
 const worktree = ({ root, tools = wanted, program }: { root: string; tools?: string[]; program?: { text: string } | null }): void => {
-  write({ root, relative: 'toolchain.plan.jsonc', text: planText });
+  write({ root, relative: era.plan, text: planText });
   mkdirSync(join(root, '.cache/toolchain-bin'), { recursive: true });
   for (const name of tools) symlinkSync(provisioned[name], join(root, '.cache/toolchain-bin', name));
-  const link = join(root, '.cache/toolchain-bin/mpm-shadow');
+  const link = join(root, '.cache/toolchain-bin', era.program);
   if (program === undefined) symlinkSync(programGiven, link);
   else if (program !== null) {
     // A fixture program replaces the real one: it fails or hangs the way a damaged toolchain would.
@@ -99,10 +107,10 @@ const withToolchain = join(base, 'toolchain-project');
 worktree({ root: withToolchain });
 // A worktree whose lookup program is damaged: it fails and the notice quotes the lookup.
 const broken = join(base, 'broken-project');
-worktree({ root: broken, program: { text: '#!/bin/sh\necho "mpm-shadow: toolchain.lock.json is unreadable" >&2\nexit 1\n' } });
+worktree({ root: broken, program: { text: '#!/bin/sh\necho "' + era.program + ': ' + era.lock + ' is unreadable" >&2\nexit 1\n' } });
 const hung = join(base, 'hung-project');
 worktree({ root: hung, program: { text: '#!/bin/sh\nexec sleep 600\n' } });
-// A worktree that has the plan and no mpm-shadow link: nothing is installed yet.
+// A worktree that has the plan and no program link: nothing is installed yet.
 const uninstalled = join(base, 'uninstalled-project');
 worktree({ root: uninstalled, program: null });
 write({ root: outside, relative: 'a.lua', text: 'local value = 1\nprint(value)\n' });
@@ -300,11 +308,11 @@ for (const item of cases) {
   }
   if (item.name === 'broken-project') {
     checks.push(['the notice quotes the lookup', notice.includes('the toolchain lookup said:')]);
-    checks.push(['the notice names the lookup the user runs', notice.includes('mpm-shadow bin --json')]);
+    checks.push(['the notice names the lookup the user runs', notice.includes(era.command)]);
     checks.push(['the server falls back to PATH and its shim is not started', /bash-language-server is not available: the program 'bash-language-server' for bash-language-server was not found on PATH/.test(notice)]);
   }
   if (item.name === 'uninstalled-project') {
-    checks.push(['the notice says the toolchain is not installed and names the install task', notice.includes('mise run toolchain:install')]);
+    checks.push(['the notice says the toolchain is not installed and names the install task', notice.includes('mise run ' + era.install)]);
     checks.push(['the server falls back to PATH', /bash-language-server is not available/.test(notice)]);
   }
   if (item.name === 'folder-without-toolchain') {
