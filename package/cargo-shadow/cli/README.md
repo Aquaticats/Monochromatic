@@ -41,7 +41,7 @@ Started under any other name it is the catalog CLI:
 `--version`.
 
 The binary is named `cargo-shadow` (the owner kept the name,
-matching `pnpm-shadow` and `chromapm`),
+matching the pnpm and search shadows),
 so cargo itself also runs it as the subcommand `cargo shadow <command>` (cargo runs any `cargo-<name>` executable on PATH).
 The shadow drops the leading `shadow` word,
 so `cargo shadow install` and `cargo-shadow install` mean the same.
@@ -582,7 +582,6 @@ directly or through further launchers,
 before it is run:
 the shadow does not start itself a second time.
 A shadow of any other version (or of another crate:
-`chromapm`,
 `pnpm-shadow`,
 `search-shadow`) is skipped the same way,
 by what the file is and not by its path:
@@ -593,7 +592,6 @@ whatever the path or the version of the candidate
 "We should never invoke ourselves recursively.
 That's bad design.").
 Every shadow program (`cargo-shadow`,
-`chromapm`,
 `pnpm-shadow` and `search-shadow`) carries the same identity text in the ELF section `.monochromatic_shadow_identity`
 (`src/shadow_identity.rs`,
 a byte-identical copy in each crate;
