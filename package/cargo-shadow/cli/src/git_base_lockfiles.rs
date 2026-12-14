@@ -179,7 +179,9 @@ impl ReadBaseLockfiles for GitLockfiles {
         let mut missing: Vec<usize> = Vec::new();
         for (position, reply) in replies.iter().enumerate() {
             match reply {
-                Reply::Blob(bytes) => answers.push(lockfile_text(bytes)),
+                // `*bytes` reads through the borrow this loop takes of each reply, so the reader is handed the
+                // lockfile's bytes and not a borrow of a borrow.
+                Reply::Blob(bytes) => answers.push(lockfile_text(*bytes)),
                 Reply::Missing => {
                     // `LockBaseRead::Unreadable`: the answer a root keeps when the batch proved nothing about it.
                     answers.push(LockBaseRead::Unreadable);
