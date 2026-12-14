@@ -78,14 +78,38 @@ That reproduces the missed duplicate even with the native Codex history.
   If a retry lacks reliable history, allow it to finish instead of treating it as a fresh stop.
   Keep the existing depth and progress checks where history proves them.
 
-## Scope and unknown waits under consideration
+## Installation and waits chosen in the interview, 2026-12-14T05:39:01-05:00
 
-The local Claude registration enables automatic continuation in Monochromatic.
-The user-level Codex hooks also run elsewhere.
-Prefer this checkout and its worktrees so replies from other projects stay out of this check.
-An installation for every project would cover more work and extend the same logging and gateway use to those replies.
+The owner chose all local Codex projects.
+Append one synchronous `Stop` to `~/.codex/hooks.json` pointing at the same checkout's built `ccsr`,
+enable automatic continuation for that command and trust only the added declaration.
+Leave existing hook declarations, ordering and trust entries in place.
+Use the same key lookup in the session's directory.
+This extends the gateway check and local verdict logging to unrelated projects.
 
-Codex has no `background_tasks` field on `Stop`.
-For a reported wait, asking the agent to collect the result keeps the turn alive but can interrupt a real wait.
-Letting it finish avoids that interruption but can leave a job with nobody collecting its result.
-Never report that no job is running on the strength of an omitted field.
+The owner chose to let a reported wait end when the hook cannot tell whether anything will wake Codex.
+This avoids pushing on real waits, at the risk that a finished job goes unchecked.
+Luna's `waits_on_background_work` label releases when the job state is unknown.
+The existing local wording checks remain independent.
+
+In a disposable project without a key the built command reported `LunaKeyMissingError`,
+logged the fallback and blocked “I ran the test. It passed.”
+The state fallback cannot distinguish this from a real wait if the host also omits task state.
+The proposed shared rule is to force a state-only continuation only with evidence that no task is running.
+Codex supplies no task list, so in this case local wording reminders still run but unfinished work can be missed.
+Claude keeps its current reading of its own task state.
+
+## Host evidence for questions and progress
+
+The app server called the disposable client's `item/tool/requestUserInput` for both a direct
+`message_user.request_user_input` and a Code Mode `exec` calling `tools.message_user__request_user_input`.
+The direct result carried the answer in `function_call_output`.
+An empty answer map returned through Code Mode appeared as text inside `custom_tool_call_output`.
+The unmodified hook replied to a subsequent question with Claude's tool name in both cases.
+
+Use the available question tool in Codex and allow a plain question if the host offers none.
+Avoid repeating a question already on screen or just closed unanswered.
+Count real tool calls since the last forced continuation, ignoring their output as evidence of new work.
+Use only the current turn for retries and keep the transcript read bounded.
+Do not send tool output, question replies or hidden reasoning to Luna.
+The integrated design still needs review and owner confirmation.
