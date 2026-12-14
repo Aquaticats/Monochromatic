@@ -211,7 +211,7 @@ fn a_relink_record_names_the_tools_it_asked_for() {
     assert!(
         notice_for_given_up(&both, 3)
             .expect("the notice")
-            .contains(command)
+            .contains(MANUAL_COMMAND)
     );
     remove(root.as_path());
 }
