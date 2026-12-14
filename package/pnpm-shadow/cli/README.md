@@ -251,7 +251,7 @@ The lanes,
 the kernels and the cost are measured in `package/search-shadow/cli/doc/start-names/` and explained in
 `doc/troubleshooting/a-process-is-named-after-the-last-segment-of-the-path-its-start-was-given.md`;
 the code is `src/shadow_identity/start_name_directory.rs`,
-one of the nine files this crate carries byte for byte with the other three shadows.
+one of the eight files this crate carries byte for byte with the other two shadows.
 
 ## How it hands over
 
@@ -728,7 +728,6 @@ whatever the path or the version of the candidate
 "We should never invoke ourselves recursively.
 That's bad design.").
 Every shadow program (`cargo-shadow`,
-`mpm-shadow`,
 `pnpm-shadow` and `search-shadow`) carries the same identity text in the ELF section `.monochromatic_shadow_identity`
 (`src/shadow_identity.rs` and its parts under `src/shadow_identity/`,
 byte-identical copies in each crate,
@@ -738,7 +737,7 @@ and the same folder in each other crate,
 so a part added to one crate alone,
 a part renamed there,
 and a part whose bytes differ each fail,
-and a change to any crate's copy fails all four suites).
+and a change to any crate's copy fails all three suites).
 The lookup skips a candidate that carries it,
 or a launcher whose record leads to one,
 without starting it,

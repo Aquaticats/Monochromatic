@@ -1217,7 +1217,7 @@ fn the_sweep_leaves_a_name_that_is_a_named_pipe_alone() {
     let pipe: PathBuf = roots.join("start-444-0");
     // What: `Command::new("/usr/bin/mkfifo")` runs the system program that makes a named pipe.
     // Why: this crate has no call that makes one, because neither the C library nor `rustix` is a dependency of all
-    // four shadow crates that carry this file.
+    // three shadow crates that carry this file.
     let made: bool = Command::new("/usr/bin/mkfifo")
         .arg(&pipe)
         .status()
@@ -2649,7 +2649,7 @@ fn resolved_against(
 /// So this control reads the same file the compiler reads and holds every include of it inside `src`.
 /// Why `src` rather than the `include` list itself:
 /// the list holds five kinds of path,
-/// and `src` is the one place every one of the four shadow crates' copies carries,
+/// and `src` is the one place every one of the three shadow crates' copies carries,
 /// so the rule is readable here without a test parsing a `Cargo.toml`.
 /// What it cannot see:
 /// an argument built by a call rather than written as one quoted path,
@@ -2678,7 +2678,7 @@ fn every_include_in_this_file_names_a_file_inside_the_src_folder_the_crate_ships
     // ```
     let this_file: &str = include_str!("shadow_identity_tests.rs");
     // What: `env!("CARGO_MANIFEST_DIR")` is the folder of the crate being built, read while the program compiles; it
-    // is `package/<crate>/cli` in every one of the four crates.
+    // is `package/<crate>/cli` in every one of the three crates.
     // Why: This file's own folder is `src` in that crate, which is the folder every argument below is resolved from.
     //
     // In TS you'd write (pseudocode):
