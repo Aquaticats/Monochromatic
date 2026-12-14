@@ -1,6 +1,6 @@
 # Shared stop hook and Markdown rules
 
-## Current state at 2026-12-14T12:16:39-05:00
+## Current state at 2026-12-14T12:17:27-05:00
 
 The owner asked “Also,
 write a handover now and update it as you go.”
@@ -120,9 +120,8 @@ None of the 14 documents checked in that survey had such a finding.
 These counts measure explicitly named files.
 Normal directory traversal can omit files.
 The rest of the tree was left alone as requested.
-To exercise it without changing other files,
-use `mise run --raw --quiet format:monochromatic-lint -- --stdin`
-with `--stdin-filename` and an absolute filename.
+To inspect a formatted copy of the shared rules without editing them,
+run `mise run --raw --quiet format:monochromatic-lint -- --stdin --stdin-filename "$PWD/AGENTS.md" < AGENTS.md`.
 
 The root lint task returned `core/processing-failure` for `rust/avoidable-closure`.
 The compiler reported `unexpected end of macro invocation` at `dylint_linting-6.6.0/src/lib.rs:322:69`.
