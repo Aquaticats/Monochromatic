@@ -1,5 +1,22 @@
 # Compute and release choices for the wrapper and shadows
 
+## Local resources first from 2026-12-14T13:28:28+00:00
+
+The owner changed the default because the OVH credits are nearly exhausted.
+Use local resources whenever they can do the work.
+External resources may handle work that cannot run locally or just the portion beyond local capacity.
+This applies to resources of any kind.
+
+For external compute,
+use `beam` with spot capacity only.
+If spot capacity is unavailable,
+continue whatever work fits locally.
+Do not start OVH resources or use on-demand capacity.
+The earlier provider and sizing instructions below are historical.
+
+Keep the prebuilt release and cache policy.
+Batch publication at milestones, for critical fixes or when planned work on the component has landed.
+
 ## Instructions received on 2026-12-12T02:37:26+00:00
 
 The owner asked for work that needs no virtual machine to use the existing OVHcloud Kubernetes cluster.
