@@ -143,8 +143,9 @@ TAG:
  or the title.
 
 RLM:
- Keep each rule under 50 words and at most 200 characters (inclusive).
-Exclude the leading tag and colon (`TAG:`) and all whitespace from the character count.
+ Each rule allows up to 50 words and 200 characters,
+ both limits inclusive.
+Exclude the leading tag and colon (`TAG:`) from both counts and all whitespace from the character count.
 Split longer rules under fresh tags.
 
 SLF:
