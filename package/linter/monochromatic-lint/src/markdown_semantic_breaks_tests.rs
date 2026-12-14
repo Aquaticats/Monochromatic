@@ -71,7 +71,7 @@ fn fix_loop(source: &str) -> FixedSource {
     return fix_source(source, &mut checker).expect("fix");
 }
 
-/// Require one-pass convergence while keeping every original byte except the separating spaces the breaks replace.
+/// Require one-pass convergence for the selected breaks, joins and indentation corrections.
 fn fixed(source: &str) -> String {
     let mut fixes: Vec<Fix> = Vec::<Fix>::new();
     for diagnostic in check(source) {
@@ -152,7 +152,7 @@ fn diagnostics_and_line_endings_use_original_source_positions() {
     );
     assert_eq!(
         fixed("Sentence.  `code` follows here.\n"),
-        "Sentence.\n `code` follows here.\n"
+        "Sentence.\n`code` follows here.\n"
     );
 }
 
@@ -607,6 +607,36 @@ fn top_level_prose_protects_structural_and_literal_indentation() {
         // Each input must survive exactly, including the bytes inside code.
         assert_eq!(fixed(source), source, "{source:?}");
     }
+}
+
+/// A left shift keeps syntax that could otherwise introduce new Markdown structure in place.
+#[test]
+fn aligning_prose_cannot_introduce_footnotes_or_table_delimiters() {
+    // A note definition can interrupt a paragraph when moved out of its four-space margin.
+    for text in [
+        "Intro\n    [^sample]: inner\n",
+        "Alpha | Beta\n    --- | ---\nOne | Two\n",
+        "Alpha | Beta\n    :---|---:\nOne | Two\n",
+        "Lead <code>text\n  literal</code> tail.\n",
+        "Lead [the\n  label](path\n  \"title\") end.\n",
+    ] {
+        // No indentation change may turn literal text into a new block or touch a protected span.
+        let result: FixedSource = fix_loop(text);
+        assert!(result.source.contains("\n    [^sample]") || !text.contains("[^sample]"), "{:?}", result.source);
+        if !text.contains("[^sample]") {
+            assert_eq!(result.source, text, "{text:?}");
+        }
+        assert_eq!(placements(&result.source), placements(text), "{text:?}");
+        assert_eq!(result.stop, FixStop::Unchanged);
+    }
+}
+
+/// An existing fragment join owns its following indentation. The two edits together settle in one pass.
+#[test]
+fn aligned_paragraphs_keep_join_targets_and_soft_wrapped_emphasis() {
+    assert_eq!(fixed(" First, the\n   next example.\n"), "First,\nthe next example.\n");
+    assert_eq!(fixed("Lead **whole\n  words** here.\n"), "Lead **whole\nwords** here.\n");
+    assert_eq!(fixed("  This paragraph\r continues\r"), "This paragraph\rcontinues\r");
 }
 
 /// A paragraph that is one tag has no prose to break,
