@@ -3060,3 +3060,28 @@ fn the_service_never_gives_a_bound_slot_to_ordinary_git_even_when_its_managed_lo
     assert!(notices[0].contains("ZFS clone"), "{notices:?}");
     remove(&linked.root);
 }
+
+/// What:
+///  Give the service a clone's long queue key and an ordinary registration at the same path.
+/// Why:
+///  Even a newly written removal identity beside a replacement must never redirect a clone request to Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(service({ ...job, oid: sha256OfEarlierBinding })).toKeep(replacement)
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn the_service_never_spends_a_clone_request_on_an_ordinary_replacement() {
+    let linked = a_repository_with_a_linked_worktree("keep-the-replacement");
+    let mut item = handed_over(&linked, Some(linked.repo_root().as_path()));
+    item.oid = String::from("5c18e4c28e3647cbee5582170a8f2c913b2d105cdef99d5c3cb4f9d08056eb20");
+    let table = an_empty_process_table(&linked.root);
+    let verdict = delete_subvolume_of_with(Some(&git_context()), &item, &table);
+    assert!(
+        matches!(&verdict, Verdict::Skipped(why) if why.contains("creation")),
+        "{verdict:?}"
+    );
+    assert!(linked.worktree.join("tracked.txt").is_file());
+    assert!(linked.common.join("worktrees/topic/gitdir").is_file());
+}
