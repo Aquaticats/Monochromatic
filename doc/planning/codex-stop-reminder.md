@@ -34,8 +34,7 @@ For example,
 they flag “probably” but can let “I’ll run the tests next” through.
 
 The optional Luna check can catch an announced next step and other unfinished work.
-It sends up to the last 16,000 characters of a proposed reply through LLM Gateway to
-`openai/gpt-6-luna-decisions`.
+LLM Gateway takes up to the final 16,000 characters of the reply to `openai/gpt-6-luna-decisions`.
 The existing [client](../../package/claude-code-plugin/source/src/handler/stop-reminder/luna-situation.ts)
 uses one request with a five-second deadline.
 The key comes from the hook environment or the project's `mise` environment.
@@ -64,7 +63,7 @@ thresholds,
 fallback and verdict logging.
 The host supplies evidence about the turn and the name of its question tool.
 The policy decides once from that evidence.
-Keep the current Claude behavior and avoid a second set of rules.
+Keep Claude's existing behavior except for the shared corrections recorded in this interview.
 
 Codex and a read-only Pi investigation identified the Claude-specific feedback and tool records.
 Codex then exercised the installed `codex 0.177.4` app server in disposable homes,

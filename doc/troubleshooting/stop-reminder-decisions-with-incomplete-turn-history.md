@@ -10,8 +10,8 @@ The cases use synthetic Claude input and do not establish how often these stops 
   no key and no task list,
   “I ran the test.
   It passed.”
-  received `decision: "block"` and
-  `LunaKeyMissingError: STOP_REMINDER_LLMGATEWAY_API_KEY is not provided by mise env`.
+  received `decision: "block"`.
+  The hook reported `LunaKeyMissingError: STOP_REMINDER_LLMGATEWAY_API_KEY is not provided by mise env`.
 - With the forced continuation limit set to one,
   the next stop passed after a short tool result.
   It blocked again after a tool result as long as the transcript window.
@@ -145,8 +145,7 @@ contribution policy decision,
 maintainer commitment or upstream prototype is needed.
 The repository issue title searches for `stop reminder`,
 `stop hook`,
-`ccsr` and `Luna`
-found related work on credential lookup and calibration,
+`ccsr` and `Luna` found related work on credential lookup and calibration,
 which have different scopes.
 The [Codex scope note](../../.out-of-scope/codex-harness.md) permits local integration work.
 No issue,
