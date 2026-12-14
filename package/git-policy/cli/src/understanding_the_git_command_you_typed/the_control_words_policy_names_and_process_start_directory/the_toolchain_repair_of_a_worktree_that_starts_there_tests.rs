@@ -1,6 +1,6 @@
 //! The toolchain repair's controls:
 //! which launcher records are stale,
-//! the order and gating of the two mpm-shadow runs,
+//! the order and gating of the install the repair runs,
 //! and the notices a repair leaves for the person.
 //!
 //! They stand beside `StartDirectory`,
@@ -35,7 +35,7 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::install::repair_toolchain;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::install::repair_toolchain_awaiting;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::launcher_records::stale_launch_records;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::the_commands_a_repair_prints::manual_command;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -48,12 +48,10 @@ use std::path::{
 };
 use std::time::Duration;
 
-/// Import both lock file names, both program names, and the record byte bound the controls write at.
+/// Import the lock file's name, the program's name, and the record byte bound the controls write at.
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::names_and_bounds::{
     CHROMAPM_LOCK_FILE,
     CHROMAPM_PROGRAM,
-    EARLIER_LOCK_FILE,
-    EARLIER_PROGRAM,
     LONGEST_RECORD,
 };
 /// Import the one bounded read both readers of the launcher directory take,
@@ -146,12 +144,12 @@ fn finds_the_records_that_name_another_lock() {
     record(
         &destination,
         "own",
-        destination.join("toolchain.lock.json").as_path(),
+        destination.join(CHROMAPM_LOCK_FILE).as_path(),
     );
     record(
         &destination,
         "foreign",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     std::fs::write(destination.join(LAUNCHERS).join("junk.launch"), b"not json").expect("junk");
     std::fs::write(destination.join(LAUNCHERS).join("tool"), b"binary").expect("launcher");
@@ -172,107 +170,57 @@ fn a_worktree_without_launchers_has_nothing_stale() {
 }
 
 /// The summary line a real `chromapm install` prints on standard output.
-///  The counter words are the ones every install of either program prints;
-///  only the prefix moved with the rename.
+///  The counter words are the ones every install prints,
+///  and the prefix is the one this program prints.
 const SUMMARY: &str = "chromapm install: 3 installed, 62 unchanged, 0 failed";
 
-/// The summary line a real `mpm-shadow install` prints, which is the same counter after the prefix of the layout older
-/// than the rename.
-const EARLIER_SUMMARY: &str = "toolchain install: 3 installed, 62 unchanged, 0 failed";
-
 /// What:
-///  A fixture install of `program` that records every start,
-///  prints `summary` on standard output,
+///  A fixture install of the program that records every start,
+///  prints `SUMMARY` on standard output,
 ///  rewrites the record of the launcher named `rewrites` (which is the one an install of a real lock answers for),
 ///  and exits with `install_status`.
 /// Why:
-///  A control of this release's layout needs a `chromapm` and one of the older layout needs an `mpm-shadow`,
-///  and both write the record under the name the worktree's own lock has,
-///  so one body makes either program.
-fn fake_install(
+///  Every control here is installed by this release's program,
+///  which writes the record under the name the worktree's own lock has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeExecutable(bin + '/chromapm', script);
+/// ```
+fn fake_chromapm(
     root: &Path,
     bin: &Path,
     destination: &Path,
-    program: &str,
-    lock_file: &str,
-    summary: &str,
     rewrites: &str,
     install_status: i32,
 ) {
     let script: String = format!(
         // The install's own children read the search path the repair resolved it on, so the fixture rewrites its launcher
         //  record with the shell's own `printf` and reaches no other program.
-        "#!/bin/sh\necho \"{program} $* in $(pwd -P) root=$MONOCHROMATIC_WORKTREE_ROOT\" >> '{record}'\necho '{summary}'\nif [ {install_status} -eq 0 ]; then printf '{{\"lockFile\":\"%s\"}}\n' '{own}' > '{launch}'; fi\nexit {install_status}\n",
+        "#!/bin/sh\necho \"{CHROMAPM_PROGRAM} $* in $(pwd -P) root=$MONOCHROMATIC_WORKTREE_ROOT\" >> '{record}'\necho '{SUMMARY}'\nif [ {install_status} -eq 0 ]; then printf '{{\"lockFile\":\"%s\"}}\n' '{own}' > '{launch}'; fi\nexit {install_status}\n",
         record = root.join("record").display(),
         launch = destination
             .join(LAUNCHERS)
             .join(format!("{rewrites}.launch"))
             .display(),
-        own = destination.join(lock_file).display(),
+        own = destination.join(CHROMAPM_LOCK_FILE).display(),
     );
-    executable(bin.join(program).as_path(), script.as_bytes());
+    executable(bin.join(CHROMAPM_PROGRAM).as_path(), script.as_bytes());
 }
 
 /// What:
-///  A fixture `chromapm` that installs from `lock_file` and prints this release's summary.
-/// Why:
-///  Every control whose worktree holds `chromapm.lock.json` is installed by this program,
-///  so its start is what those controls read.
-fn fake_chromapm(
-    root: &Path,
-    bin: &Path,
-    destination: &Path,
-    lock_file: &str,
-    rewrites: &str,
-    install_status: i32,
-) {
-    fake_install(
-        root,
-        bin,
-        destination,
-        CHROMAPM_PROGRAM,
-        lock_file,
-        SUMMARY,
-        rewrites,
-        install_status,
-    );
-}
-
-/// What:
-///  A fixture `mpm-shadow` that installs from `lock_file` and prints the summary of the layout older than the rename.
-/// Why:
-///  A worktree that keeps `toolchain.lock.json` is installed by this program,
-///  and its own prefix is what proves the repair still reads the line an older program prints.
-fn fake_mpm_shadow(
-    root: &Path,
-    bin: &Path,
-    destination: &Path,
-    lock_file: &str,
-    rewrites: &str,
-    install_status: i32,
-) {
-    fake_install(
-        root,
-        bin,
-        destination,
-        EARLIER_PROGRAM,
-        lock_file,
-        EARLIER_SUMMARY,
-        rewrites,
-        install_status,
-    );
-}
-
-/// What:
-///  Write the worktree's toolchain lock under `lock_file`,
+///  Write the worktree's toolchain lock,
 ///  declaring one tool with these bins,
 ///  which are the launcher names an install of that lock rewrites.
 /// Why:
-///  Which file holds the lock is what says which layout the worktree is in,
-///  and each layout's controls write their own name.
+///  Which names a lock declares is what tells a record an install rewrites from a copy no install answers for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFile(destination + '/chromapm.lock.json', declaring(bins));
+/// ```
 fn lock(
     destination: &Path,
-    lock_file: &str,
     bins: &[&str],
 ) {
     let declared: Vec<String> = bins.iter().map(|bin| format!("\"{bin}\"")).collect();
@@ -280,7 +228,7 @@ fn lock(
         "{{\"schemaVersion\":1,\"tools\":{{\"cargo:own\":{{\"bins\":[{}]}}}}}}",
         declared.join(",")
     );
-    std::fs::write(destination.join(lock_file), text).expect("lock");
+    std::fs::write(destination.join(CHROMAPM_LOCK_FILE), text).expect("lock");
 }
 
 /// Write the launcher a record sits beside,
@@ -309,9 +257,9 @@ fn installs_frozen_once_in_the_worktree_and_reports_the_summary() {
     record(
         &destination,
         "foreign",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
-    fake_chromapm(&root, &bin, &destination, CHROMAPM_LOCK_FILE, "foreign", 0);
+    fake_chromapm(&root, &bin, &destination, "foreign", 0);
     let finding: Finding =
         repair_toolchain(destination.as_path(), &environment, &the_program()).expect("a finding");
     assert_eq!(finding.tool, Tool::Toolchain);
@@ -329,7 +277,7 @@ fn installs_frozen_once_in_the_worktree_and_reports_the_summary() {
     let recorded: String = std::fs::read_to_string(root.join("record")).expect("record");
     let lines: Vec<&str> = recorded.lines().collect();
     assert_eq!(lines.len(), 1, "{recorded}");
-    // The program's own name leads the line, so the control proves which of the two programs ran.
+    // The program's own name leads the line, so the control proves it was that program that ran.
     assert!(
         lines[0].starts_with(format!("{CHROMAPM_PROGRAM} install").as_str())
             && lines[0].contains("--frozen-lockfile"),
@@ -342,101 +290,6 @@ fn installs_frozen_once_in_the_worktree_and_reports_the_summary() {
     remove(&root);
 }
 
-/// What:
-///  A worktree that keeps the lock of the layout older than the rename is installed by `mpm-shadow`,
-///  and the summary an older program prints is read as the one a newer program prints is.
-/// Why:
-///  Both layouts are live at once,
-///  and a worktree whose lock is `toolchain.lock.json` is read by no `chromapm` at all;
-///  handing it to this release's program would leave its launchers naming another checkout.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// lock(destination, EARLIER_LOCK_FILE, ['own']); record('foreign', source); standIn('mpm-shadow');
-/// assert(await repairToolchain(destination)).detail.includes('mpm-shadow') && started('mpm-shadow install --frozen-lockfile');
-/// ```
-#[test]
-fn a_worktree_of_the_older_layout_is_installed_by_the_program_that_reads_its_lock() {
-    let (root, destination, bin, environment) = scene("toolchain-earlier-layout");
-    // The stale record must be a declared launcher for the installer to repair it.
-    lock(&destination, EARLIER_LOCK_FILE, &["foreign"]);
-    record(
-        &destination,
-        "foreign",
-        root.join("source/toolchain.lock.json").as_path(),
-    );
-    fake_mpm_shadow(&root, &bin, &destination, EARLIER_LOCK_FILE, "foreign", 0);
-    let finding: Finding =
-        repair_toolchain(destination.as_path(), &environment, &the_program()).expect("a finding");
-    assert_eq!(finding.tool, Tool::Toolchain);
-    let Outcome::Repaired {
-        detail,
-        ..
-    } = &finding.outcome
-    else {
-        panic!("expected a success: {finding:?}")
-    };
-    assert!(
-        detail.contains(EARLIER_PROGRAM),
-        "the finding names the program that rebuilt the links: {detail}"
-    );
-    assert!(
-        detail.contains("3 installed"),
-        "the summary of an older program is read: {detail}"
-    );
-    let recorded: String = std::fs::read_to_string(root.join("record")).expect("record");
-    let lines: Vec<&str> = recorded.lines().collect();
-    assert_eq!(lines.len(), 1, "{recorded}");
-    assert!(
-        lines[0].starts_with(format!("{EARLIER_PROGRAM} install").as_str())
-            && lines[0].contains("--frozen-lockfile"),
-        "the older layout's own program ran: {recorded}"
-    );
-    remove(&root);
-}
-
-/// What:
-///  A worktree that keeps this release's lock is installed by `chromapm`
-///  even when an `mpm-shadow` sits beside it on the search path,
-///  because only this release's program reads that lock.
-/// Why:
-///  A repair that prefers the other program hands a `chromapm.lock.json` to a program that cannot read it,
-///  and the worktree keeps the launchers of the checkout it was copied from.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// lock(destination, CHROMAPM_LOCK_FILE, ['own']); record('foreign', source); standIn('chromapm'); standIn('mpm-shadow');
-/// assert(started().length === 1 && started()[0].startsWith('chromapm install'));
-/// ```
-#[test]
-fn a_worktree_of_this_layout_is_installed_by_this_releases_program() {
-    let (root, destination, bin, environment) = scene("toolchain-this-layout");
-    // The stale record must be a declared launcher for the installer to repair it.
-    lock(&destination, CHROMAPM_LOCK_FILE, &["foreign"]);
-    record(
-        &destination,
-        "foreign",
-        root.join("source/toolchain.lock.json").as_path(),
-    );
-    fake_chromapm(&root, &bin, &destination, CHROMAPM_LOCK_FILE, "foreign", 0);
-    // The other layout's program is there and must not be the one that runs.
-    fake_mpm_shadow(&root, &bin, &destination, CHROMAPM_LOCK_FILE, "foreign", 1);
-    let finding: Finding =
-        repair_toolchain(destination.as_path(), &environment, &the_program()).expect("a finding");
-    let recorded: String = std::fs::read_to_string(root.join("record")).expect("record");
-    let lines: Vec<&str> = recorded.lines().collect();
-    assert_eq!(lines.len(), 1, "{recorded}");
-    assert!(
-        lines[0].starts_with(format!("{CHROMAPM_PROGRAM} install").as_str()),
-        "this release's program ran, and only it: {recorded}"
-    );
-    assert!(
-        matches!(finding.outcome, Outcome::Repaired { .. }),
-        "the install this release's program ran repaired the worktree: {finding:?}"
-    );
-    remove(&root);
-}
-
 /// A failing install never fails the add:
 /// it is a failure finding with the reason and the person's own command.
 #[test]
@@ -445,9 +298,9 @@ fn a_failing_install_names_its_reason_and_the_command() {
     record(
         &destination,
         "foreign",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
-    fake_chromapm(&root, &bin, &destination, CHROMAPM_LOCK_FILE, "foreign", 1);
+    fake_chromapm(&root, &bin, &destination, "foreign", 1);
     let finding: Finding =
         repair_toolchain(destination.as_path(), &environment, &the_program()).expect("a finding");
     let Outcome::Failed {
@@ -458,10 +311,7 @@ fn a_failing_install_names_its_reason_and_the_command() {
         panic!("expected a failure")
     };
     assert!(reason.contains("exit status"), "{reason}");
-    assert!(
-        run_instead.contains(manual_command(destination.as_path())),
-        "{run_instead}"
-    );
+    assert!(run_instead.contains(MANUAL_COMMAND), "{run_instead}");
     remove(&root);
 }
 
@@ -473,9 +323,9 @@ fn a_record_that_stays_stale_is_a_failure() {
     record(
         &destination,
         "foreign",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
-    executable(bin.join("mpm-shadow").as_path(), b"#!/bin/sh\nexit 0\n");
+    executable(bin.join(CHROMAPM_PROGRAM).as_path(), b"#!/bin/sh\nexit 0\n");
     let finding: Finding =
         repair_toolchain(destination.as_path(), &environment, &the_program()).expect("a finding");
     assert!(
@@ -487,13 +337,13 @@ fn a_record_that_stays_stale_is_a_failure() {
 
 /// No stale record,
 /// no start;
-/// no `mpm-shadow` anywhere,
+/// no `chromapm` anywhere,
 /// a failure that names the command.
 #[test]
 fn applies_only_to_stale_records_and_reports_a_missing_tool() {
     let (root, destination, bin, environment) = scene("toolchain-applies");
     executable(
-        bin.join("mpm-shadow").as_path(),
+        bin.join(CHROMAPM_PROGRAM).as_path(),
         format!(
             "#!/bin/sh\necho started >> '{}'\n",
             root.join("record").display()
@@ -503,16 +353,16 @@ fn applies_only_to_stale_records_and_reports_a_missing_tool() {
     record(
         &destination,
         "own",
-        destination.join("toolchain.lock.json").as_path(),
+        destination.join(CHROMAPM_LOCK_FILE).as_path(),
     );
     assert!(repair_toolchain(destination.as_path(), &environment, &the_program()).is_none());
     assert!(!root.join("record").exists());
     record(
         &destination,
         "foreign",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
-    std::fs::remove_file(bin.join("mpm-shadow")).expect("remove tool");
+    std::fs::remove_file(bin.join(CHROMAPM_PROGRAM)).expect("remove tool");
     let Some(Finding {
         outcome: Outcome::Failed {
             run_instead,
@@ -523,10 +373,7 @@ fn applies_only_to_stale_records_and_reports_a_missing_tool() {
     else {
         panic!("expected a failure")
     };
-    assert!(
-        run_instead.contains(manual_command(destination.as_path())),
-        "{run_instead}"
-    );
+    assert!(run_instead.contains(MANUAL_COMMAND), "{run_instead}");
     remove(&root);
 }
 
@@ -575,7 +422,7 @@ fn the_bounded_read_refuses_a_link_it_may_not_follow_and_reads_the_bound_exactly
     let root: PathBuf = fixture("toolchain-the-bounded-read");
     let held: PathBuf = root.join("held.launch");
     let through_a_link: PathBuf = root.join("linked.launch");
-    let bytes: &[u8] = b"{\"lockFile\":\"/work/toolchain.lock.json\"}";
+    let bytes: &[u8] = b"{\"lockFile\":\"/work/chromapm.lock.json\"}";
     std::fs::write(held.as_path(), bytes).expect("the file a link names");
     std::os::unix::fs::symlink(held.as_path(), through_a_link.as_path()).expect("a link");
     // What: the read that refuses a link, which is how a launcher record is read.
@@ -649,13 +496,13 @@ fn a_record_that_is_a_named_pipe_is_left_alone() {
     record(
         &destination,
         "foreign",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     make_pipe(destination.join(LAUNCHERS).join("stalled.launch").as_path());
-    // What: the command this worktree's own layout has, read before the path is handed to the repair task.
-    // Why:  the assertion below runs after the move, and this worktree holds no lock, so its layout is this release's.
-    // In TS: `const command = manualCommand(destination)`
-    let command: &str = manual_command(destination.as_path());
+    // What: the command a person runs by hand, read before the path is handed to the repair task.
+    // Why:  the assertion below runs after the move.
+    // In TS: `const command = MANUAL_COMMAND`
+    let command: &str = MANUAL_COMMAND;
     // Two workers, so a read that blocks on the pipe leaves a worker to time the answer.
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
@@ -714,7 +561,7 @@ fn a_record_replaced_by_a_named_pipe_as_it_is_read_is_left_alone() {
     record(
         &destination,
         "foreign",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     let launchers: PathBuf = destination.join(LAUNCHERS);
     let record_path: PathBuf = launchers.join("foreign.launch");
@@ -771,7 +618,7 @@ fn a_record_larger_than_the_bound_is_left_alone() {
     // A record that would be stale if it were read: it names another checkout's lock, and JSON allows the padding.
     let named: String = format!(
         "{{\"lockFile\":\"{}\"}}",
-        root.join("source/toolchain.lock.json").display()
+        root.join("source/chromapm.lock.json").display()
     );
     let padding: usize =
         usize::try_from(LONGEST_RECORD).expect("a bound that fits this host") + 1 - named.len();
@@ -822,7 +669,7 @@ fn the_launcher_records_are_read_as_a_job_of_the_pool() {
             record(
                 &destination,
                 "foreign",
-                root.join("source/toolchain.lock.json").as_path(),
+                root.join("source/chromapm.lock.json").as_path(),
             );
             let (_given_back, finished) =
                 monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::hold_the_only_place();
@@ -856,7 +703,7 @@ fn the_launcher_records_are_read_as_a_job_of_the_pool() {
 ///  so the relink removes it and reports the install's own success.
 /// Why:
 ///  An add copies `.cache/toolchain-launchers` from the checkout the worktree was copied from,
-///  and `mpm-shadow install` writes a launcher only for the bins the worktree's own lock declares.
+///  and `chromapm install` writes a launcher only for the bins the worktree's own lock declares.
 ///  A record left by a renamed bin was therefore counted as still stale after every install,
 ///  so every new worktree was reported as not relinked although the install had done everything its lock asked,
 ///  and the service retried an install that could never change that record.
@@ -869,20 +716,20 @@ fn the_launcher_records_are_read_as_a_job_of_the_pool() {
 #[test]
 fn a_record_the_lock_declares_nowhere_is_removed_instead_of_failing_the_relink() {
     let (root, destination, bin, environment) = scene("toolchain-copy-of-an-older-layout");
-    lock(&destination, CHROMAPM_LOCK_FILE, &["own"]);
+    lock(&destination, &["own"]);
     record(
         &destination,
         "own",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     record(
         &destination,
         "renamed",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     launcher(&destination, "renamed");
     // The install rewrites the record of the name the lock declares, which is all a real install does.
-    fake_chromapm(&root, &bin, &destination, CHROMAPM_LOCK_FILE, "own", 0);
+    fake_chromapm(&root, &bin, &destination, "own", 0);
     let finding: Finding =
         repair_toolchain(destination.as_path(), &environment, &the_program()).expect("a finding");
     assert!(
@@ -919,13 +766,13 @@ fn a_record_the_lock_declares_nowhere_is_removed_instead_of_failing_the_relink()
 #[test]
 fn a_worktree_whose_only_stale_records_are_copies_starts_no_install() {
     let (root, destination, bin, environment) = scene("toolchain-only-copies");
-    lock(&destination, CHROMAPM_LOCK_FILE, &["own"]);
+    lock(&destination, &["own"]);
     record(
         &destination,
         "renamed",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
-    fake_chromapm(&root, &bin, &destination, CHROMAPM_LOCK_FILE, "own", 0);
+    fake_chromapm(&root, &bin, &destination, "own", 0);
     assert!(
         repair_toolchain(destination.as_path(), &environment, &the_program()).is_none(),
         "an install was reported for records no install answers for"
@@ -958,18 +805,18 @@ fn a_worktree_whose_only_stale_records_are_copies_starts_no_install() {
 #[test]
 fn a_record_the_lock_declares_is_still_a_failed_relink_when_the_install_leaves_it_stale() {
     let (root, destination, bin, environment) = scene("toolchain-declared-stays");
-    lock(&destination, CHROMAPM_LOCK_FILE, &["own", "declared"]);
+    lock(&destination, &["own", "declared"]);
     record(
         &destination,
         "own",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     record(
         &destination,
         "declared",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
-    fake_chromapm(&root, &bin, &destination, CHROMAPM_LOCK_FILE, "own", 0);
+    fake_chromapm(&root, &bin, &destination, "own", 0);
     let finding: Finding =
         repair_toolchain(destination.as_path(), &environment, &the_program()).expect("a finding");
     let Outcome::Failed {
@@ -983,10 +830,7 @@ fn a_record_the_lock_declares_is_still_a_failed_relink_when_the_install_leaves_i
         reason.contains("1 launcher records still name another lock file"),
         "{reason}"
     );
-    assert!(
-        run_instead.contains(manual_command(destination.as_path())),
-        "{run_instead}"
-    );
+    assert!(run_instead.contains(MANUAL_COMMAND), "{run_instead}");
     assert!(
         destination.join(LAUNCHERS).join("declared.launch").exists(),
         "a record the check counts is never removed"
@@ -1008,19 +852,19 @@ fn a_record_the_lock_declares_is_still_a_failed_relink_when_the_install_leaves_i
 #[test]
 fn the_service_face_removes_the_copies_as_well() {
     let (root, destination, bin, environment) = scene("toolchain-service-copies");
-    lock(&destination, CHROMAPM_LOCK_FILE, &["own"]);
+    lock(&destination, &["own"]);
     record(
         &destination,
         "own",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     record(
         &destination,
         "renamed",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     launcher(&destination, "renamed");
-    fake_chromapm(&root, &bin, &destination, CHROMAPM_LOCK_FILE, "own", 0);
+    fake_chromapm(&root, &bin, &destination, "own", 0);
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(1)
         .enable_all()
@@ -1045,7 +889,7 @@ fn the_service_face_removes_the_copies_as_well() {
 }
 
 /// What:
-///  A `toolchain.lock.json` that is a named pipe with no writer is refused at once,
+///  A `chromapm.lock.json` that is a named pipe with no writer is refused at once,
 ///  so the repair answers instead of holding the add's thread,
 ///  or a job of the service's pool,
 ///  for ever.
@@ -1062,7 +906,7 @@ fn the_service_face_removes_the_copies_as_well() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// record('foreign', source); mkfifo(join(destination, 'toolchain.lock.json'));
+/// record('foreign', source); mkfifo(join(destination, 'chromapm.lock.json'));
 /// const answered = await timeout(PATIENCE, repairToolchainAwaiting(...)); assert(answered.outcome === 'failed');
 /// ```
 #[test]
@@ -1071,13 +915,13 @@ fn a_lock_that_is_a_named_pipe_is_refused_without_waiting() {
     record(
         &destination,
         "foreign",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     make_pipe(destination.join(CHROMAPM_LOCK_FILE).as_path());
-    // What: the command this worktree's own layout has, read before the path is handed to the repair task.
+    // What: the command a person runs by hand, read before the path is handed to the repair task.
     // Why:  the assertion below runs after the move, and a pipe at the lock's name still counts as a lock held.
-    // In TS: `const command = manualCommand(destination)`
-    let command: &str = manual_command(destination.as_path());
+    // In TS: `const command = MANUAL_COMMAND`
+    let command: &str = MANUAL_COMMAND;
     // Two workers, so a read that blocks on the pipe leaves a worker to time the answer.
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
@@ -1097,7 +941,7 @@ fn a_lock_that_is_a_named_pipe_is_refused_without_waiting() {
     remove(&root);
     let Ok(joined) = answered else {
         panic!(
-            "a toolchain.lock.json that is a named pipe with no writer stopped the repair and every wait that shares its task, and nothing ended the wait"
+            "a chromapm.lock.json that is a named pipe with no writer stopped the repair and every wait that shares its task, and nothing ended the wait"
         )
     };
     let Some(Finding {
@@ -1132,13 +976,13 @@ fn the_adds_face_refuses_a_lock_that_is_a_named_pipe_without_waiting() {
     record(
         &destination,
         "foreign",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     make_pipe(destination.join(CHROMAPM_LOCK_FILE).as_path());
     // What: the same command, read before the path is handed to the thread that runs the add's own face.
     // Why:  the assertion below runs after the move.
     // In TS: `const command = manualCommand(destination)`
-    let command: &str = manual_command(destination.as_path());
+    let command: &str = MANUAL_COMMAND;
     let (answered, answer) = std::sync::mpsc::channel::<Option<Finding>>();
     let thread = std::thread::spawn(move || {
         let finding: Option<Finding> =
@@ -1156,7 +1000,7 @@ fn the_adds_face_refuses_a_lock_that_is_a_named_pipe_without_waiting() {
     remove(&root);
     let Ok(answered_with) = within_the_patience else {
         panic!(
-            "the add's own repair waited for a toolchain.lock.json that is a named pipe, and nothing ended it"
+            "the add's own repair waited for a chromapm.lock.json that is a named pipe, and nothing ended it"
         )
     };
     let Some(Finding {
@@ -1196,22 +1040,22 @@ fn the_adds_face_refuses_a_lock_that_is_a_named_pipe_without_waiting() {
 #[test]
 fn a_record_the_installer_wrote_in_the_removals_window_is_left_as_it_wrote_it() {
     let (root, destination, _bin, environment) = scene("toolchain-removal-window");
-    lock(&destination, CHROMAPM_LOCK_FILE, &["own"]);
+    lock(&destination, &["own"]);
     record(
         &destination,
         "own",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     record(
         &destination,
         "renamed",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     launcher(&destination, "renamed");
     record(
         &destination,
         "gone",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     let own_lock: PathBuf = destination.join(CHROMAPM_LOCK_FILE);
     let launchers: PathBuf = destination.join(LAUNCHERS);
@@ -1299,7 +1143,7 @@ fn dead_process_number() -> u32 {
 #[test]
 fn a_record_a_killed_pass_took_aside_is_put_back_by_the_next_pass() {
     let (root, destination, _bin, environment) = scene("toolchain-killed-aside");
-    lock(&destination, CHROMAPM_LOCK_FILE, &["own"]);
+    lock(&destination, &["own"]);
     record(
         &destination,
         "own",
@@ -1308,13 +1152,13 @@ fn a_record_a_killed_pass_took_aside_is_put_back_by_the_next_pass() {
     record(
         &destination,
         "zzz",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     launcher(&destination, "zzz");
     let own_lock: PathBuf = destination.join(CHROMAPM_LOCK_FILE);
     let launchers: PathBuf = destination.join(LAUNCHERS);
     // The install that lands after the classification: the lock declares the name, and a record and launcher for it
-    //  name this worktree, as `mpm-shadow` writes them (the record first).
+    //  name this worktree, as `chromapm` writes them (the record first).
     let installer_lock: PathBuf = own_lock.clone();
     let installer_launchers: PathBuf = launchers.clone();
     monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::names_and_bounds::WHEN_THE_REMOVAL_BEGINS.with(|cell: &std::cell::RefCell<Option<Box<dyn FnOnce()>>>| {
@@ -1393,19 +1237,19 @@ fn a_record_a_killed_pass_took_aside_is_put_back_by_the_next_pass() {
 ///   a link to the worktree,
 ///  a path through a directory and back,
 ///  and a bind mount of the same folder all name the same
-///   `toolchain.lock.json`,
+///   `chromapm.lock.json`,
 ///  and only the file's identity tells that from a real copy of another checkout's lock.
 ///   A pass that compares spellings deletes a record an install wrote for a name the lock declares.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// symlink(destination, alias); record('via-link', alias + '/toolchain.lock.json'); record('via-dots', destination + '/sub/../toolchain.lock.json');
+/// symlink(destination, alias); record('via-link', alias + '/chromapm.lock.json'); record('via-dots', destination + '/sub/../chromapm.lock.json');
 /// repairToolchain(destination); assert(exists('via-link.launch') && exists('via-dots.launch'));
 /// ```
 #[test]
 fn a_record_that_names_this_worktrees_lock_by_another_spelling_is_never_removed() {
     let (root, destination, _bin, environment) = scene("toolchain-spellings");
-    lock(&destination, CHROMAPM_LOCK_FILE, &["own"]);
+    lock(&destination, &["own"]);
     record(
         &destination,
         "own",
@@ -1470,7 +1314,7 @@ fn a_record_a_killed_pass_left_where_its_name_is_taken_is_kept_and_named_for_the
     let (root, destination, _bin, environment) = scene("toolchain-kept-aside");
     std::fs::create_dir_all(destination.join(".git"))
         .expect("a Git directory to leave the words in");
-    lock(&destination, CHROMAPM_LOCK_FILE, &["own"]);
+    lock(&destination, &["own"]);
     record(
         &destination,
         "own",
@@ -1490,7 +1334,7 @@ fn a_record_a_killed_pass_left_where_its_name_is_taken_is_kept_and_named_for_the
     record(
         &destination,
         "zzz",
-        root.join("source/toolchain.lock.json").as_path(),
+        root.join("source/chromapm.lock.json").as_path(),
     );
     let _finding: Option<Finding> =
         repair_toolchain(destination.as_path(), &environment, &the_program());
@@ -1645,73 +1489,22 @@ fn the_program() -> std::sync::Arc<
     return std::sync::Arc::new(AStandInForTheProgramsPart);
 }
 
-/// Both locks can coexist while an account updates its checkout.
-/// A launcher from either generation still belongs to this worktree when the file is reached through an alias.
+/// What:
+///  A `chromapm.lock.json` that cannot be read as one carrying names never authorizes removing a launcher,
+///  and the repair says so.
+/// Why:
+///   A lock left half-written by a merge or written by another program declares no bin list an install can trust,
+///   and a removal that read an empty list would take the launchers an install had just written.
+///   An unreadable lock keeps every record counted, so the worktree is reported instead of silently settled.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFile('chromapm.lock.json', '<<<<<<< conflict\n'); record('foreign', elsewhere); launcher('foreign');
+/// const result = repairToolchain(destination); expect(exists('foreign.launch') && result.outcome === 'failed');
+/// ```
 #[test]
-fn both_layouts_recognize_same_worktree_records_during_an_upgrade() {
-    let (root, destination, _bin, environment) = scene("chromapm-both-layouts");
-    std::fs::create_dir_all(destination.join("sub")).expect("directory");
-    for (name, file) in [
-        ("previous", EARLIER_LOCK_FILE),
-        ("current", CHROMAPM_LOCK_FILE),
-    ] {
-        lock(&destination, file, &["declared"]);
-        record(&destination, name, &destination.join("sub/..").join(file));
-        launcher(&destination, name);
-    }
-    let _finding = repair_toolchain(&destination, &environment, &the_program());
-    for name in ["previous", "current"] {
-        assert!(destination.join(LAUNCHERS).join(name).is_file());
-        assert!(
-            destination
-                .join(LAUNCHERS)
-                .join(format!("{name}.launch"))
-                .is_file()
-        );
-    }
-    remove(&root);
-}
-
-/// A different generation cannot read the selected plan and must never receive this repair.
-#[test]
-fn a_missing_matching_program_never_starts_the_other_layouts_installer() {
-    for (case, lock_name, other) in [
-        ("only-previous-reader", CHROMAPM_LOCK_FILE, EARLIER_PROGRAM),
-        ("only-current-reader", EARLIER_LOCK_FILE, CHROMAPM_PROGRAM),
-    ] {
-        let (root, destination, bin, environment) = scene(case);
-        lock(&destination, lock_name, &["foreign"]);
-        record(
-            &destination,
-            "foreign",
-            &root.join("sibling").join(lock_name),
-        );
-        fake_install(
-            &root,
-            &bin,
-            &destination,
-            other,
-            lock_name,
-            "unrelated",
-            "foreign",
-            0,
-        );
-        let finding = repair_toolchain(&destination, &environment, &the_program())
-            .expect("missing installer");
-        assert!(
-            !root.join("record").exists(),
-            "started {other} for {lock_name}"
-        );
-        assert!(!matches!(finding.outcome, Outcome::Repaired { .. }));
-        remove(&root);
-    }
-}
-
-/// A broken current lock never authorizes deletion using a different lock's binary list.
-#[test]
-fn an_unreadable_primary_lock_cannot_retire_launchers_from_the_previous_layout() {
+fn a_lock_that_cannot_be_read_never_retires_a_launcher() {
     let (root, destination, _bin, environment) = scene("chromapm-conflict");
-    lock(&destination, EARLIER_LOCK_FILE, &["unrelated"]);
     std::fs::write(destination.join(CHROMAPM_LOCK_FILE), "<<<<<<< conflict\n")
         .expect("conflicted lock");
     record(
@@ -1720,8 +1513,9 @@ fn an_unreadable_primary_lock_cannot_retire_launchers_from_the_previous_layout()
         &root.join("elsewhere").join(CHROMAPM_LOCK_FILE),
     );
     launcher(&destination, "foreign");
-    let result = repair_toolchain(&destination, &environment, &the_program());
-    let launchers = destination.join(LAUNCHERS);
+    let result: Option<Finding> =
+        repair_toolchain(destination.as_path(), &environment, &the_program());
+    let launchers: PathBuf = destination.join(LAUNCHERS);
     assert!(
         launchers.join("foreign.launch").is_file(),
         "the launch record was dropped"
@@ -1730,6 +1524,78 @@ fn an_unreadable_primary_lock_cannot_retire_launchers_from_the_previous_layout()
         launchers.join("foreign").is_file(),
         "the launcher was dropped"
     );
-    assert!(result.is_some(), "the unresolved repair must be reported");
+    let Some(Finding {
+        outcome: Outcome::Failed {
+            run_instead,
+            ..
+        },
+        ..
+    }) = result
+    else {
+        panic!("the unresolved repair must be reported: {result:?}")
+    };
+    assert!(run_instead.contains(MANUAL_COMMAND), "{run_instead}");
+    remove(&root);
+}
+
+/// What:
+///  A worktree with no `.cache/toolchain-bin/chromapm` is still repaired by the program its own launcher record names,
+///  which is the machine-wide install under `chromapm/current/chromapm`.
+/// Why:
+///   A worktree carries the launcher an install wrote and the record beside it,
+///   while the link this checkout exposes under `.cache/toolchain-bin` is the one a copy can leave out;
+///   a search path that holds no program then left the repair reporting no installer
+///   although the program the record names was installed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// record('foreign', source); recordRunning('chromapm', ownLock, sharedRoot + '/chromapm/current/chromapm');
+/// const finding = repairToolchain(destination, environmentSearchingOnlyAnEmptyFolder);
+/// expect(started()).toContain('shared-root install') && expect(finding.outcome.kind).toBe('repaired');
+/// ```
+#[test]
+fn a_worktree_without_its_own_link_is_repaired_by_the_program_its_launcher_names() {
+    let (root, destination, _bin, environment) = scene("chromapm-installed-elsewhere");
+    // The lock declares the program's own launcher beside the stale one, as a real lock does.
+    lock(&destination, &[CHROMAPM_PROGRAM, "foreign"]);
+    record(
+        &destination,
+        "foreign",
+        root.join("source/chromapm.lock.json").as_path(),
+    );
+    // The machine-wide install: the program a record names, under the `current` link of its own folder.
+    let shared: PathBuf = root.join("shared/chromapm/current/chromapm");
+    std::fs::create_dir_all(shared.parent().expect("the program's folder"))
+        .expect("the shared root's folder");
+    let script: String = format!(
+        "#!/bin/sh\necho \"shared-root $* in $(pwd -P)\" >> '{record}'\nprintf '{{\"lockFile\":\"%s\"}}\n' '{own}' > '{launch}'\nexit 0\n",
+        record = root.join("record").display(),
+        own = destination.join(CHROMAPM_LOCK_FILE).display(),
+        launch = destination.join(LAUNCHERS).join("foreign.launch").display(),
+    );
+    executable(shared.as_path(), script.as_bytes());
+    // The record beside the worktree's own launcher of the program, which names this one and needs no repair itself.
+    let launchers: PathBuf = destination.join(LAUNCHERS);
+    std::fs::write(
+        launchers.join(format!("{CHROMAPM_PROGRAM}.launch")),
+        format!(
+            "{{\"toolId\":\"{CHROMAPM_PROGRAM}\",\"lockFile\":\"{}\",\"real\":\"{}\",\"scope\":\"repo\"}}",
+            destination.join(CHROMAPM_LOCK_FILE).display(),
+            shared.display()
+        ),
+    )
+    .expect("the program's own record");
+    let finding: Finding =
+        repair_toolchain(destination.as_path(), &environment, &the_program()).expect("a finding");
+    let recorded: String = std::fs::read_to_string(root.join("record"))
+        .unwrap_or_else(|error| panic!("the installed program was not started ({error})"));
+    assert!(
+        recorded.starts_with("shared-root install --frozen-lockfile in "),
+        "the record names another start: {recorded}"
+    );
+    assert!(
+        matches!(finding.outcome, Outcome::Repaired { .. }),
+        "the install the installed program ran repaired the worktree: {finding:?}"
+    );
     remove(&root);
 }

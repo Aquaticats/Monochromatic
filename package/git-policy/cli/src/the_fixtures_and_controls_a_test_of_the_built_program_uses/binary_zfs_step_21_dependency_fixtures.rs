@@ -40,9 +40,9 @@ pub(super) const CARGO: &str = "/root/.cargo/bin/cargo";
 /// so both arms of a round start from the same bytes.
 pub(super) const PRISTINE_MODULES: &str = "/root/step21-node-modules.tar";
 
-/// Where the fixture writes the argument lines of every stand-in `mpm-shadow`
+/// Where the fixture writes the argument lines of every stand-in `chromapm`
 /// start.
-pub(super) const MPM_START_LOG: &str = "/root/step21-mpm-start.log";
+pub(super) const CHROMAPM_START_LOG: &str = "/root/step21-chromapm-start.log";
 
 /// The folder a lock of another checkout hangs under,
 /// which the launcher arm's record names.
@@ -106,16 +106,18 @@ const TOOLCHAIN_LOCK: &str =
 /// The launcher name the toolchain arm's lock declares.
 pub(super) const LAUNCHER: &str = "own";
 
-/// A stand-in `mpm-shadow`,
+/// A stand-in `chromapm`,
 /// which is no real installer:
 /// it records its arguments,
 /// prints the summary line a real install prints,
 /// and writes the record of the name its own lock declares.
 /// It is a stand-in,
-/// and nothing here claims what a real `mpm-shadow` does beyond that summary
+/// and nothing here claims what a real `chromapm` does beyond that summary
 /// line,
-/// which `package_repair_toolchain_tests.rs` copies from a real run.
-const MPM_STAND_IN: &str = "#!/bin/sh\nprintf '%s|%s|%s\\n' \"$*\" \"$(pwd -P)\" \"$MONOCHROMATIC_WORKTREE_ROOT\" >> /root/step21-mpm-start.log\necho 'toolchain install: 1 installed, 2 unchanged, 0 failed'\nprintf '{\"toolId\":\"step21:own\",\"lockFile\":\"%s/toolchain.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}\\n' \"$MONOCHROMATIC_WORKTREE_ROOT\" > \"$MONOCHROMATIC_WORKTREE_ROOT/.cache/toolchain-launchers/own.launch\"\nexit 0\n";
+/// which is the one the program's own report builds
+/// (`package/chromapm/cli/src/toolchain/sync_report_text.rs`,
+/// the format string `chromapm install: {} installed, {} unchanged, {} failed`).
+const CHROMAPM_STAND_IN: &str = "#!/bin/sh\nprintf '%s|%s|%s\\n' \"$*\" \"$(pwd -P)\" \"$MONOCHROMATIC_WORKTREE_ROOT\" >> /root/step21-chromapm-start.log\necho 'chromapm install: 1 installed, 2 unchanged, 0 failed'\nprintf '{\"toolId\":\"step21:own\",\"lockFile\":\"%s/chromapm.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}\\n' \"$MONOCHROMATIC_WORKTREE_ROOT\" > \"$MONOCHROMATIC_WORKTREE_ROOT/.cache/toolchain-launchers/own.launch\"\nexit 0\n";
 
 /// What:
 ///  The one store both arms of a round install from,
@@ -396,7 +398,7 @@ pub(super) fn without_the_sibling(text: &str) -> String {
 ///  The launcher arm's state in the checkout:
 ///  a lock that declares one launcher,
 ///  a record naming another checkout's lock,
-///  and the worktree's own stand-in `mpm-shadow`.
+///  and the worktree's own stand-in `chromapm`.
 /// Why:
 ///  The repair rewrites the links of a worktree whose records name another
 ///  lock,
@@ -405,19 +407,19 @@ pub(super) fn without_the_sibling(text: &str) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// writeLock(); writeRecord(ELSEWHERE); writeStandIn('.cache/toolchain-bin/mpm-shadow');
+/// writeLock(); writeRecord(ELSEWHERE); writeStandIn('.cache/toolchain-bin/chromapm');
 /// ```
 pub(super) fn the_launcher_state(fixture: &Fixture) {
     fixture.commit(
         &[
-            ("toolchain.lock.json", TOOLCHAIN_LOCK),
+            ("chromapm.lock.json", TOOLCHAIN_LOCK),
             ("src/main.txt", "the toolchain\n"),
         ],
         "the toolchain lock",
     );
     std::fs::create_dir_all(ELSEWHERE).expect("the other checkout's folder");
     std::fs::write(
-        Path::new(ELSEWHERE).join("toolchain.lock.json"),
+        Path::new(ELSEWHERE).join("chromapm.lock.json"),
         TOOLCHAIN_LOCK.as_bytes(),
     )
     .expect("the other checkout's lock");
@@ -426,15 +428,15 @@ pub(super) fn the_launcher_state(fixture: &Fixture) {
     std::fs::write(
         launchers.join(format!("{LAUNCHER}.launch")),
         format!(
-            "{{\"toolId\":\"step21:own\",\"lockFile\":\"{ELSEWHERE}/toolchain.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}}\n"
+            "{{\"toolId\":\"step21:own\",\"lockFile\":\"{ELSEWHERE}/chromapm.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}}\n"
         )
         .as_bytes(),
     )
     .expect("the record naming another lock");
     let bin: PathBuf = fixture.root().join(".cache").join("toolchain-bin");
     std::fs::create_dir_all(bin.as_path()).expect("the toolchain bin folder");
-    let stand_in: PathBuf = bin.join("mpm-shadow");
-    std::fs::write(stand_in.as_path(), MPM_STAND_IN.as_bytes()).expect("the stand-in");
+    let stand_in: PathBuf = bin.join("chromapm");
+    std::fs::write(stand_in.as_path(), CHROMAPM_STAND_IN.as_bytes()).expect("the stand-in");
     std::fs::set_permissions(
         stand_in.as_path(),
         std::os::unix::fs::PermissionsExt::from_mode(0o755),

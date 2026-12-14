@@ -76,7 +76,7 @@ struct Scene {
 
 /// What a launcher record names when the worktree's own lock is another checkout's:
 /// the stale state a copy leaves behind.
-const ELSEWHERE: &str = "/elsewhere/toolchain.lock.json";
+const ELSEWHERE: &str = "/elsewhere/chromapm.lock.json";
 
 /// Build a scene whose worktree is a linked worktree of the repository the record names,
 /// and holds a pnpm layout and a stale launcher record.
@@ -94,9 +94,9 @@ fn scene(name: &str) -> Scene {
         std::fs::create_dir_all(directory).expect("directory");
     }
     std::fs::write(worktree.join("pnpm-lock.yaml"), b"lockfileVersion: '9.0'\n").expect("lockfile");
-    std::fs::write(worktree.join("toolchain.lock.json"), b"{}\n").expect("the worktree's own lock");
+    std::fs::write(worktree.join("chromapm.lock.json"), b"{}\n").expect("the worktree's own lock");
     std::fs::write(
-        worktree.join(".cache/toolchain-launchers/mpm.launch"),
+        worktree.join(".cache/toolchain-launchers/own.launch"),
         format!("{{\"lockFile\":\"{ELSEWHERE}\"}}\n").as_bytes(),
     )
     .expect("launcher");
@@ -172,7 +172,7 @@ fn paths(scene: &Scene) -> String {
 }
 
 /// What:
-///  A fixture mpm-shadow that names its start and then rewrites the launcher record as a real install does.
+///  A fixture chromapm that names its start and then rewrites the launcher record as a real install does.
 /// Why:
 ///   The toolchain repair reads the records again after the install,
 /// so a control whose install left them stale would report a failed toolchain,
@@ -181,10 +181,10 @@ fn installing_toolchain(
     scene: &Scene,
     status: u8,
 ) -> String {
-    let launcher: PathBuf = scene.worktree.join(".cache/toolchain-launchers/mpm.launch");
-    let own: PathBuf = scene.worktree.join("toolchain.lock.json");
+    let launcher: PathBuf = scene.worktree.join(".cache/toolchain-launchers/own.launch");
+    let own: PathBuf = scene.worktree.join("chromapm.lock.json");
     return format!(
-        "#!/bin/sh\necho \"mpm-shadow $* in $(pwd -P)\" >> '{started}'\nprintf '{{\"lockFile\":\"%s\"}}\\n' '{own}' > '{launcher}'\nexit {status}\n",
+        "#!/bin/sh\necho \"chromapm $* in $(pwd -P)\" >> '{started}'\nprintf '{{\"lockFile\":\"%s\"}}\\n' '{own}' > '{launcher}'\nexit {status}\n",
         started = scene.record.display(),
         own = own.display(),
         launcher = launcher.display()
@@ -251,7 +251,7 @@ fn make_a_named_pipe(path: &std::path::Path) {
 fn replacing_tool(scene: &Scene) -> String {
     let admin: PathBuf = scene.common.join("worktrees/topic");
     return format!(
-        "#!/bin/sh\necho \"pnpm $* in $(pwd -P)\" >> '{started}'\ncd /\n/bin/rm -rf '{worktree}' 2>>'{started}'\n/bin/mkdir -p '{worktree}/node_modules' '{worktree}/.cache/toolchain-launchers' 2>>'{started}'\nprintf \"lockfileVersion: '9.0'\\n\" > '{worktree}/pnpm-lock.yaml'\nprintf '{{\"lockFile\":\"{elsewhere}\"}}\\n' > '{worktree}/.cache/toolchain-launchers/mpm.launch'\nprintf 'gitdir: %s\\n' '{admin}' > '{worktree}/.git'\nexit 0\n",
+        "#!/bin/sh\necho \"pnpm $* in $(pwd -P)\" >> '{started}'\ncd /\n/bin/rm -rf '{worktree}' 2>>'{started}'\n/bin/mkdir -p '{worktree}/node_modules' '{worktree}/.cache/toolchain-launchers' 2>>'{started}'\nprintf \"lockfileVersion: '9.0'\\n\" > '{worktree}/pnpm-lock.yaml'\nprintf '{{\"lockFile\":\"{elsewhere}\"}}\\n' > '{worktree}/.cache/toolchain-launchers/own.launch'\nprintf 'gitdir: %s\\n' '{admin}' > '{worktree}/.git'\nexit 0\n",
         started = scene.record.display(),
         worktree = scene.worktree.display(),
         admin = admin.display(),
@@ -265,7 +265,7 @@ fn replacing_tool(scene: &Scene) -> String {
 /// and the relink is done.
 /// Why:
 ///   Moving the work to the service must change nothing about what the tools do:
-/// pnpm's install and mpm-shadow's install still run in the new worktree,
+/// pnpm's install and chromapm's install still run in the new worktree,
 /// with the switches each repair owns.
 #[test]
 fn both_tools_run_in_the_worktree_in_the_records_order() {
@@ -275,7 +275,7 @@ fn both_tools_run_in_the_worktree_in_the_records_order() {
         recording_tool(&scene, "pnpm", 0).as_bytes(),
     );
     executable(
-        scene.bin.join("mpm-shadow").as_path(),
+        scene.bin.join("chromapm").as_path(),
         installing_toolchain(&scene, 0).as_bytes(),
     );
     let item: WorkItem = item_of_the_scene(&scene, vec![RelinkTool::Pnpm, RelinkTool::Toolchain]);
@@ -288,7 +288,7 @@ fn both_tools_run_in_the_worktree_in_the_records_order() {
         "{named}"
     );
     assert!(
-        lines[1].starts_with("mpm-shadow install --frozen-lockfile in "),
+        lines[1].starts_with("chromapm install --frozen-lockfile in "),
         "{named}"
     );
     for line in lines {
@@ -298,7 +298,7 @@ fn both_tools_run_in_the_worktree_in_the_records_order() {
         );
     }
     let launcher: String =
-        std::fs::read_to_string(scene.worktree.join(".cache/toolchain-launchers/mpm.launch"))
+        std::fs::read_to_string(scene.worktree.join(".cache/toolchain-launchers/own.launch"))
             .expect("the launcher record");
     assert!(
         !launcher.contains(ELSEWHERE),
@@ -326,7 +326,7 @@ fn a_tool_that_fails_is_named_the_next_still_runs_and_the_record_is_tried_again(
         recording_tool(&scene, "pnpm", 3).as_bytes(),
     );
     executable(
-        scene.bin.join("mpm-shadow").as_path(),
+        scene.bin.join("chromapm").as_path(),
         installing_toolchain(&scene, 0).as_bytes(),
     );
     let item: WorkItem = item_of_the_scene(&scene, vec![RelinkTool::Pnpm, RelinkTool::Toolchain]);
@@ -341,7 +341,7 @@ fn a_tool_that_fails_is_named_the_next_still_runs_and_the_record_is_tried_again(
     );
     let named: String = starts(&scene);
     assert!(
-        named.contains("mpm-shadow"),
+        named.contains("chromapm"),
         "the toolchain install did not run: {named}"
     );
     remove(scene.root.as_path());
@@ -385,12 +385,12 @@ fn a_worktree_that_needs_nothing_starts_no_tool() {
         recording_tool(&scene, "pnpm", 0).as_bytes(),
     );
     executable(
-        scene.bin.join("mpm-shadow").as_path(),
+        scene.bin.join("chromapm").as_path(),
         installing_toolchain(&scene, 0).as_bytes(),
     );
     std::fs::remove_dir(scene.worktree.join("node_modules")).expect("remove node_modules");
     std::fs::remove_file(scene.worktree.join("pnpm-lock.yaml")).expect("remove the lockfile");
-    std::fs::remove_file(scene.worktree.join(".cache/toolchain-launchers/mpm.launch"))
+    std::fs::remove_file(scene.worktree.join(".cache/toolchain-launchers/own.launch"))
         .expect("remove the launcher record");
     let item: WorkItem = item_of_the_scene(&scene, vec![RelinkTool::Pnpm, RelinkTool::Toolchain]);
     assert_eq!(relink(&scene, &item), Verdict::Done);
@@ -415,7 +415,7 @@ fn a_delayed_relink_leaves_a_replacement_directory_alone() {
         recording_tool(&scene, "pnpm", 0).as_bytes(),
     );
     executable(
-        scene.bin.join("mpm-shadow").as_path(),
+        scene.bin.join("chromapm").as_path(),
         installing_toolchain(&scene, 0).as_bytes(),
     );
     let item: WorkItem = item_of_the_scene(&scene, vec![RelinkTool::Pnpm, RelinkTool::Toolchain]);
@@ -514,7 +514,7 @@ fn a_replacement_carrying_the_old_pointer_is_left_alone() {
         recording_tool(&scene, "pnpm", 0).as_bytes(),
     );
     executable(
-        scene.bin.join("mpm-shadow").as_path(),
+        scene.bin.join("chromapm").as_path(),
         installing_toolchain(&scene, 0).as_bytes(),
     );
     let item: WorkItem = item_of_the_scene(&scene, vec![RelinkTool::Pnpm, RelinkTool::Toolchain]);
@@ -625,14 +625,14 @@ fn a_worktree_replaced_between_two_tools_starts_no_further_tool() {
         replacing_tool(&scene).as_bytes(),
     );
     executable(
-        scene.bin.join("mpm-shadow").as_path(),
+        scene.bin.join("chromapm").as_path(),
         installing_toolchain(&scene, 0).as_bytes(),
     );
     let item: WorkItem = item_of_the_scene(&scene, vec![RelinkTool::Pnpm, RelinkTool::Toolchain]);
     let verdict: Verdict = relink(&scene, &item);
     let named: String = starts(&scene);
     assert!(
-        !named.contains("mpm-shadow"),
+        !named.contains("chromapm"),
         "the second tool ran in a directory the record was not written for: {named}"
     );
     assert!(
@@ -654,8 +654,8 @@ fn toolchain_tool(
     scene: &Scene,
     label: &str,
 ) -> String {
-    let launcher: PathBuf = scene.worktree.join(".cache/toolchain-launchers/mpm.launch");
-    let own: PathBuf = scene.worktree.join("toolchain.lock.json");
+    let launcher: PathBuf = scene.worktree.join(".cache/toolchain-launchers/own.launch");
+    let own: PathBuf = scene.worktree.join("chromapm.lock.json");
     return format!(
         "#!/bin/sh\necho \"{label} $* in $(pwd -P)\" >> '{started}'\nprintf '{{\"lockFile\":\"%s\"}}\\n' '{own}' > '{launcher}'\nexit 0\n",
         started = scene.record.display(),
@@ -667,14 +667,14 @@ fn toolchain_tool(
 /// What:
 ///  An add whose environment held no search path does not let the service's own search path choose the tool.
 /// Why:
-///   With no `PATH` the add selects the worktree's own `.cache/toolchain-bin/mpm-shadow`,
+///   With no `PATH` the add selects the worktree's own `.cache/toolchain-bin/chromapm`,
 /// and the service is a resident process of another session whose own path may hold a different one.
-/// A record that cannot say "the add had no search path" makes the service start its own mpm-shadow instead
+/// A record that cannot say "the add had no search path" makes the service start its own chromapm instead
 /// of the program the add resolved.
 #[test]
 fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
     let scene: Scene = scene("relink-job-no-add-search-path");
-    let own_link: PathBuf = scene.worktree.join(".cache/toolchain-bin/mpm-shadow");
+    let own_link: PathBuf = scene.worktree.join(".cache/toolchain-bin/chromapm");
     std::fs::create_dir_all(own_link.parent().expect("the link's directory"))
         .expect("the worktree's toolchain link directory");
     executable(
@@ -684,7 +684,7 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
     let service_bin: PathBuf = scene.root.join("service-bin");
     std::fs::create_dir_all(service_bin.as_path()).expect("the service's own search path");
     executable(
-        service_bin.join("mpm-shadow").as_path(),
+        service_bin.join("chromapm").as_path(),
         toolchain_tool(&scene, "service-path").as_bytes(),
     );
     let add_environment: RepairEnvironment = RepairEnvironment {
@@ -730,7 +730,7 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
     let named: String = starts(&scene);
     assert!(
         !named.contains("service-path"),
-        "the service started the mpm-shadow of its own search path for an add that had none: {named}"
+        "the service started the chromapm of its own search path for an add that had none: {named}"
     );
     assert!(
         named.contains("own-link"),

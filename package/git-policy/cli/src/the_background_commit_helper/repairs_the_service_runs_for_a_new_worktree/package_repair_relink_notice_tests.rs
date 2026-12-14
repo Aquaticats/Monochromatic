@@ -27,7 +27,7 @@ use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_work
     item_of,
     object_name_of,
 };
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::the_commands_a_repair_prints::manual_command;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND;
 /// Import the maker of the staging file the notice's writer fills beside it.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::staging_beside;
 /// Import the write step the control uses to fill the staging file the writer made.
@@ -183,7 +183,7 @@ fn a_record_of_another_kind_leaves_no_notice() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const notice = noticeForGivenUp(recordOf(worktree), 3); assert(notice.includes('pnpm --dir ') && !notice.includes('toolchain:install'));
+/// const notice = noticeForGivenUp(recordOf(worktree), 3); assert(notice.includes('pnpm --dir ') && !notice.includes('chromapm:install'));
 /// ```
 #[test]
 fn a_relink_record_names_the_tools_it_asked_for() {
@@ -202,11 +202,9 @@ fn a_relink_record_names_the_tools_it_asked_for() {
     )
     .expect("the record");
     let notice: String = notice_for_given_up(&item, 3).expect("the notice");
-    // The worktree this notice names holds no lock, so its own layout is this release's and the command matches it.
-    let command: &str = manual_command(worktree.as_path());
     assert!(notice.contains("pnpm --dir "), "{notice}");
     assert!(
-        !notice.contains(command),
+        !notice.contains(MANUAL_COMMAND),
         "the notice names a tool the record did not ask for: {notice}"
     );
     let both: WorkItem = record_of(worktree.as_path(), root.as_path());

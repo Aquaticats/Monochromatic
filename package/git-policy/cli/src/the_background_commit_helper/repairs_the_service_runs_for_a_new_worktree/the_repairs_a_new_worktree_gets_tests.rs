@@ -706,27 +706,27 @@ pub(crate) fn a_repository_at(scene: &Scene) {
 
 /// Give the scene's destination a launcher record that names another checkout's lock,
 /// which is what a copy leaves behind,
-/// and a fixture mpm-shadow that names every start in the scene's record and then rewrites the record as an install does.
+/// and a fixture chromapm that names every start in the scene's record and then rewrites the record as an install does.
 pub(crate) fn with_a_recording_stale_launcher(scene: &Scene) {
     let launchers: PathBuf = scene.destination.join(".cache/toolchain-launchers");
     std::fs::create_dir_all(&launchers).expect("launchers");
     std::fs::write(
-        launchers.join("mpm.launch"),
-        b"{\"lockFile\":\"/elsewhere/toolchain.lock.json\"}\n",
+        launchers.join("own.launch"),
+        b"{\"lockFile\":\"/elsewhere/chromapm.lock.json\"}\n",
     )
     .expect("record");
-    let record: PathBuf = launchers.join("mpm.launch");
-    let own: PathBuf = scene.destination.join("toolchain.lock.json");
-    // This fixture runs the previous installer, whose lock must own the launcher it repairs.
+    let record: PathBuf = launchers.join("own.launch");
+    let own: PathBuf = scene.destination.join("chromapm.lock.json");
+    // The record names a launcher the worktree's own lock declares, which is the name an install answers for.
     std::fs::write(
         &own,
-        br#"{"schemaVersion":1,"tools":{"mpm":{"bins":["mpm"]}}}"#,
+        br#"{"schemaVersion":1,"tools":{"cargo:own":{"bins":["own"]}}}"#,
     )
-    .expect("write the previous layout's lock");
+    .expect("write the worktree's lock");
     executable(
-        scene.bin.join("mpm-shadow").as_path(),
+        scene.bin.join("chromapm").as_path(),
         format!(
-            "#!/bin/sh\necho \"mpm-shadow $* in $(pwd -P)\" >> '{started}'\nprintf '{{\"lockFile\":\"%s\"}}\\n' '{own}' > '{record}'\nexit 0\n",
+            "#!/bin/sh\necho \"chromapm $* in $(pwd -P)\" >> '{started}'\nprintf '{{\"lockFile\":\"%s\"}}\\n' '{own}' > '{record}'\nexit 0\n",
             started = scene.record.display(),
             own = own.display(),
             record = record.display()
