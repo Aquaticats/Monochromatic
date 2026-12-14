@@ -277,7 +277,8 @@ pub struct StepRequest<'a> {
     pub frozen: bool,
     /// Keep every cargo call offline;
     /// false in CI,
-    /// where no registry index is cached yet.
+    /// where no registry index is cached yet,
+    /// unless the user's own command or `CARGO_NET_OFFLINE` asked cargo to stay offline.
     pub offline: bool,
     /// The current time in milliseconds.
     pub now: i64,

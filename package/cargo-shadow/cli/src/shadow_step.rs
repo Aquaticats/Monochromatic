@@ -223,10 +223,11 @@ use crate::install_step::{
     run_install_step,
 };
 /// What:
-/// `use crate::options::{asserts_lock, change_dir, manifest_path};` imports `asserts_lock`,
-/// `change_dir`,
-/// `manifest_path` from another module of this crate so this file can name them unqualified.
+/// `use crate::options::{asks_offline, asserts_lock, cargo_net_offline, change_dir, manifest_path};` imports the
+/// command-line readings this module uses.
 /// Why:
+/// `asks_offline` chooses whether the wrapper's own cargo calls and crates.io lookups may reach the network;
+/// `cargo_net_offline` reads the environment half of that question;
 /// `asserts_lock` is used by `prepare`,
 /// `with_locked`;
 /// `change_dir` is used by `start_dir`;
@@ -234,10 +235,12 @@ use crate::install_step::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { asserts_lock, change_dir, manifest_path } from 'crate/options';
+/// import { asksOffline, assertsLock, cargoNetOffline, changeDir, manifestPath } from 'crate/options';
 /// ```
 use crate::options::{
+    asks_offline,
     asserts_lock,
+    cargo_net_offline,
     change_dir,
     manifest_path,
 };
@@ -430,7 +433,9 @@ pub struct Prepared {
     /// Whether the install step keeps cargo offline:
     /// always,
     /// except in CI,
-    /// where no registry index is cached yet.
+    /// where no registry index is cached yet;
+    /// an explicit offline request in the user's command line or `CARGO_NET_OFFLINE` keeps the wrapper's own cargo calls
+    /// offline in CI too.
     pub offline: bool,
 }
 
@@ -617,6 +622,9 @@ pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String> {
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
     // Typed binding: `in_ci: bool`.
     let in_ci: bool = is_continuous_integration(&std::env::var("CI").unwrap_or_default());
+    // What: `asks_offline` reads the user's own `--offline`/`--frozen` before any `--`, and cargo's `CARGO_NET_OFFLINE`.
+    // Why: the wrapper's cargo calls and its crates.io lookups must make no request when the user asked for none.
+    let asked_offline: bool = asks_offline(arguments, cargo_net_offline());
     // Typed binding: `crate_dir: Option<String>`.
     // What: `relative_crate_dir` names the workspace root below the catalog root, or `.` when it IS that root.
     // Why: the update's journal, stamps and printed lines name the crate root by this one text, as the install step does.
@@ -669,12 +677,13 @@ pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String> {
             &catalog_root,
             Box::new(UreqFetcher::new()),
             Box::new(UreqFetcher::new()),
-        ),
+        )
+        .with_network_forbidden(asked_offline),
         catalog_root,
         crate_dir,
         document,
         frozen,
-        offline: !in_ci,
+        offline: wrapper_offline(asked_offline, in_ci),
     }));
 }
 
@@ -929,6 +938,24 @@ pub fn warn_after_cargo(
             return;
         }
     }
+}
+
+/// What:
+/// `pub(crate) fn wrapper_offline(explicitly_offline: bool, in_ci: bool) -> bool` says whether the wrapper's own cargo
+/// calls carry `--offline`.
+/// Why:
+/// A developer machine keeps them offline because its registry index is cached; a fresh CI runner may go online, unless
+/// the user's own command asked cargo to stay offline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const wrapperOffline = (explicitlyOffline: boolean, inCi: boolean) => explicitlyOffline || !inCi;
+/// ```
+pub(crate) fn wrapper_offline(
+    explicitly_offline: bool,
+    in_ci: bool,
+) -> bool {
+    return explicitly_offline || !in_ci;
 }
 
 /// What:

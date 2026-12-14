@@ -2,15 +2,20 @@
 //! Reads the few cargo options the shadow cares about from a command line without changing it:
 //! where cargo will look
 //! (`-C <dir>`,
-//! `--manifest-path <file>`) and whether the user already asked for a frozen lockfile (`--locked`,
-//! `--frozen`).
+//! `--manifest-path <file>`),
+//! whether the user already asked for a frozen lockfile (`--locked`,
+//! `--frozen`),
+//! and whether the command or its environment asked cargo to stay offline (`--offline`,
+//! `--frozen`,
+//! `CARGO_NET_OFFLINE=true`).
 //! Why:
 //! The install step runs for the Cargo workspace that holds the place cargo will work in,
-//! and the user's own lock assertion
+//! the user's own lock assertion
 //! is this tool's `--frozen-lockfile`:
 //! the shadow never adds an option to the user's command,
 //! so the user's words are all
-//! there is to read.
+//! there is to read;
+//! and an offline command must not make the wrapper's own crates.io lookups reach the network.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -18,6 +23,7 @@
 //! export function manifestPath(args: string[]): string | undefined
 //! export function changeDir(args: string[]): string | undefined
 //! export function assertsLock(args: string[]): boolean
+//! export function asksOffline(args: string[], environmentSaysOffline: boolean): boolean
 //! ```
 
 // What:     `OsString` is operating-system text that need not be valid UTF-8 (sibling: `String`, always valid UTF-8).
@@ -66,7 +72,8 @@ use std::path::PathBuf;
 /// `find_verb` is used by `manifest_path`;
 /// `words_before_double_dash` is used by `manifest_path`,
 /// `change_dir`,
-/// `asserts_lock`.
+/// `asserts_lock`,
+/// `asks_offline`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -321,6 +328,78 @@ pub fn asserts_lock(arguments: &[OsString]) -> bool {
         .iter()
         .map(String::as_str)
         .any(is_locked_or_frozen);
+}
+
+/// What:
+/// `fn is_offline_word(word: &str) -> bool` tells whether one command-line word makes cargo stay offline:
+/// `--offline`,
+/// or `--frozen`, which cargo documents as `--locked` and `--offline` together.
+/// Why:
+/// A command that asked for either must not make the wrapper's own crates.io lookups reach the network.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isOfflineWord = (word: string) => word === '--offline' || word === '--frozen';
+/// ```
+fn is_offline_word(word: &str) -> bool {
+    return word == "--offline" || word == "--frozen";
+}
+
+/// What:
+/// `pub fn offline_from_environment(value: Option<&str>) -> bool` reads cargo's own `CARGO_NET_OFFLINE` spelling:
+/// the text `true` asks for offline,
+/// and every other value,
+/// or no value,
+/// does not.
+/// Why:
+/// The variable is a cargo configuration value, not a command-line switch, and cargo reads it as a TOML boolean.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const offlineFromEnvironment = (value?: string) => value?.trim() === 'true';
+/// ```
+pub fn offline_from_environment(value: Option<&str>) -> bool {
+    return value.is_some_and(|text| text.trim() == "true");
+}
+
+/// What:
+/// `pub fn cargo_net_offline() -> bool` is this process's `CARGO_NET_OFFLINE` setting, read once.
+/// Why:
+/// The shadow and the catalog commands both build a registry, and both must agree on what the environment asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const cargoNetOffline = () => offlineFromEnvironment(process.env.CARGO_NET_OFFLINE);
+/// ```
+pub fn cargo_net_offline() -> bool {
+    // Typed binding: `setting: Option<String>`.
+    let setting: Option<String> = std::env::var("CARGO_NET_OFFLINE").ok();
+    return offline_from_environment(setting.as_deref());
+}
+
+/// What:
+/// `pub fn asks_offline(arguments: &[OsString], environment_says_offline: bool) -> bool` says whether a cargo command
+/// line, or the environment it runs in, asked cargo to stay offline.
+/// Why:
+/// The wrapper's own cargo calls and its crates.io lookups must follow that request;
+/// words after `--` belong to the program cargo runs and are not read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const asksOffline = (args: string[], environmentSaysOffline: boolean) => environmentSaysOffline || argsWithoutProgram(args).some(isOfflineWord);
+/// ```
+pub fn asks_offline(
+    arguments: &[OsString],
+    environment_says_offline: bool,
+) -> bool {
+    if environment_says_offline {
+        return true;
+    }
+    // `.any(...)`: true as soon as one word matches.
+    return words_before_double_dash(arguments)
+        .iter()
+        .map(String::as_str)
+        .any(is_offline_word);
 }
 
 /// What:

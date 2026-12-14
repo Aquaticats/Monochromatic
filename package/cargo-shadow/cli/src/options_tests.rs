@@ -6,9 +6,11 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 use crate::options::{
+    asks_offline,
     asserts_lock,
     change_dir,
     manifest_path,
+    offline_from_environment,
 };
 
 fn arguments(words: &[&str]) -> Vec<OsString> {
@@ -60,6 +62,38 @@ fn locked_and_frozen_assert_the_lock() {
     assert!(asserts_lock(&arguments(&["check", "--locked"])));
     assert!(asserts_lock(&arguments(&["--frozen", "check"])));
     assert!(!asserts_lock(&arguments(&["check", "--offline"])));
+}
+
+/// What a command that already asked cargo to stay offline must stop the wrapper from reaching the network.
+/// `--frozen` implies `--offline` in cargo, so both count; `--locked` does not.
+#[test]
+fn offline_and_frozen_ask_cargo_to_stay_offline() {
+    assert!(asks_offline(&arguments(&["check", "--offline"]), false));
+    assert!(asks_offline(&arguments(&["--offline", "check"]), false));
+    assert!(asks_offline(&arguments(&["check", "--frozen"]), false));
+    assert!(!asks_offline(&arguments(&["check", "--locked"]), false));
+    assert!(!asks_offline(&arguments(&["check"]), false));
+}
+
+/// An offline word after `--` is the program's own option, not cargo's.
+#[test]
+fn an_offline_word_after_the_double_dash_is_not_read() {
+    assert!(!asks_offline(
+        &arguments(&["run", "--", "--offline"]),
+        false
+    ));
+    assert!(!asks_offline(&arguments(&["run", "--", "--frozen"]), false));
+}
+
+/// Cargo reads the variable as a configuration boolean, so only its `true` spelling asks for offline.
+#[test]
+fn only_the_true_environment_spelling_asks_for_offline() {
+    assert!(offline_from_environment(Some("true")));
+    assert!(offline_from_environment(Some(" true ")));
+    assert!(!offline_from_environment(Some("false")));
+    assert!(!offline_from_environment(Some("1")));
+    assert!(!offline_from_environment(None));
+    assert!(asks_offline(&arguments(&["check"]), true));
 }
 
 /// Review finding (supported spellings):
