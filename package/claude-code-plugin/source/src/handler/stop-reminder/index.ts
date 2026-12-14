@@ -245,7 +245,7 @@ function createStopRemindersHandler(
     /**
      Missing retries must end. A first Codex stop without a known mode can still receive a wording reminder.
      */
-    const missingRetry = event.stop_hook_active && (!evidence.retryEvidence);
+    const missingRetry = event.stop_hook_active && (evidence.unavailable || (!evidence.retryEvidence));
     if (missingRetry || ((host === 'Codex') && evidence.unavailable)) {
       l.debug('No reliable turn history for automatic continuation',);
       if (enabled) {

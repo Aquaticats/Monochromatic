@@ -15,7 +15,6 @@ import { join, resolve, } from 'node:path';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
-  buildTranscriptTail,
   continuationDepth,
   CONTINUATION_MARKER,
   continuationDepthAt,
@@ -220,11 +219,8 @@ await describe({
           },
         },),
         it({
-          name: 'overcounts rather than undercounts when no human turn is in range',
+          name: 'counts every recorded block back to the start of the file when no prompt is present',
           fn: async () => {
-            // A truncated tail loses the human turn that would close the window, so every
-            // block still in range counts. Reaching the limit sooner allows the stop sooner,
-            // which is the safe direction for a mechanism that is otherwise unbounded.
             expect(continuationDepth([BLOCK_LINE, ASSISTANT_LINE, BLOCK_LINE, BLOCK_LINE,],),).toBe(3,);
           },
         },),
@@ -323,75 +319,6 @@ await describe({
       ],
     },),
 
-
-    describe({
-      name: buildTranscriptTail.name,
-      children: [
-        it({
-          name: 'splits whole-file bytes into lines and reports no truncation',
-          fn: async () => {
-            /**
-             Bytes the stream would deliver for a whole small transcript.
-             */
-            const delivered = Buffer.from(`${TAIL_RECORD}\n`,);
-            /**
-             Tail built from those bytes with nothing skipped.
-             */
-            const tail = buildTranscriptTail({
-              tailBytes: delivered,
-              expectedBytes: delivered.length,
-              skippedEarlierBytes: false,
-            },);
-            expect(tail.lines,)
-              .toEqual([TAIL_RECORD, '',],);
-            expect(tail.truncated,)
-              .toBe(false,);
-          },
-        },),
-        it({
-          name: 'decodes only the bytes delivered when the file shrank after the size lookup',
-          fn: async () => {
-            /**
-             Bytes the shrunk file still delivered, fewer than the size promised.
-             */
-            const delivered = Buffer.from('{"type":',);
-            /**
-             Tail built from a delivery short of the promised size.
-             */
-            const tail = buildTranscriptTail({
-              tailBytes: delivered,
-              expectedBytes: delivered.length + 1,
-              skippedEarlierBytes: false,
-            },);
-            expect(tail.truncated,)
-              .toBe(true,);
-            expect(tail.lines,)
-              .toEqual(['{"type":',],);
-            expect(anyLineCarriesNul(tail.lines,),)
-              .toBe(false,);
-          },
-        },),
-        it({
-          name: 'reports truncation when the read began past the start of the file',
-          fn: async () => {
-            /**
-             Bytes the stream would deliver from a tail window.
-             */
-            const delivered = Buffer.from(`${TAIL_RECORD}\n`,);
-            /**
-             Tail built from a window that skipped earlier bytes.
-             */
-            const tail = buildTranscriptTail({
-              tailBytes: delivered,
-              expectedBytes: delivered.length,
-              skippedEarlierBytes: true,
-            },);
-            expect(tail.truncated,)
-              .toBe(true,);
-          },
-        },),
-      ],
-    },),
 
     describe({
       name: 'readTranscriptTail over a transcript fixture',

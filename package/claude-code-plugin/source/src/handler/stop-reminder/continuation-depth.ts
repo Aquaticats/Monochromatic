@@ -95,6 +95,22 @@ function maxContinuationDepth(rawSetting: string,): number {
 }
 
 /**
+ A user-role transcript entry is feedback only if it is the host's feedback envelope.
+
+ @param record - one decoded Claude Code row
+
+ @returns whether the row can be used as retry evidence
+ */
+function isFeedback(record: TranscriptRecord,): boolean {
+  /**
+   Hook feedback is a string. A tool result may quote that string but has its own envelope.
+   */
+  const content = record.message?.content;
+  return (record.type === 'user') && (record.isSidechain !== true) && (record.toolUseResult === undefined)
+    && (typeof content === 'string') && content.startsWith(FEEDBACK_PREFIX,);
+}
+
+/**
  Reports whether a record is one of this hook's own forced-continuation blocks.
  
  Claude Code delivers the block reason as a user record whose whole content is
@@ -119,11 +135,7 @@ function isForcedContinuationRecord(record: TranscriptRecord,): boolean {
     .message
     ?.content;
 
-  return (record.type === 'user')
-    && (record.toolUseResult === undefined)
-    && ((typeof content) === 'string')
-    && (content.startsWith(FEEDBACK_PREFIX,))
-    && (content.includes(CONTINUATION_MARKER,));
+  return isFeedback(record,) && (typeof content === 'string') && content.includes(CONTINUATION_MARKER,);
 }
 
 /**
@@ -197,7 +209,11 @@ export function mentionsTurnBoundary(line: string,): boolean {
  */
 function parseRecord(line: string,): TranscriptRecord | typeof UNPARSABLE {
   try {
-    return parseTranscriptRecord(line,);
+    /**
+     Syntactically valid JSON may still be a scalar or null, which cannot be a transcript record.
+     */
+    const record = parseTranscriptRecord(line,);
+    return ((typeof record) === 'object') && (record !== null) && (!Array.isArray(record,)) ? record : UNPARSABLE;
   }
   catch (error: unknown) {
     // A truncated final line is normal while a session is live, so this is not a
@@ -411,48 +427,11 @@ type TranscriptTail = {
    A failed read cannot authorize another retry.
    */
   readonly unavailable?: boolean;
+  /**
+   Only a recognized user turn or a genuine feedback row anchors a retry.
+   */
+  readonly retryEvidence?: boolean;
 };
-
-/**
- Builds a tail result from the bytes the transcript stream delivered.
- 
- Split from {@link readTranscriptTail} so the accounting is exercised without a
- filesystem that must shrink a file between two syscalls.
- 
- @param tailBytes - bytes the stream delivered, decoded as transcript text
- 
- @param expectedBytes - bytes the size lookup promised, which a transcript
-   truncated after the lookup undercuts
- 
- @param skippedEarlierBytes - whether the read began after the start of the file
- 
- @returns tail lines oldest first plus whether the tail is incomplete
- 
- @example
- ```ts
- const tail = buildTranscriptTail({ tailBytes: Buffer.from('{"a":1}\n'), expectedBytes: 8, skippedEarlierBytes: false });
- ```
- */
-function buildTranscriptTail(
-  {
-    tailBytes,
-    expectedBytes,
-    skippedEarlierBytes,
-  }: {
-    readonly tailBytes: Buffer;
-    readonly expectedBytes: number;
-    readonly skippedEarlierBytes: boolean;
-  },
-): TranscriptTail {
-  return {
-    lines: tailBytes.toString('utf8',)
-      .split('\n',),
-    // Fewer bytes than the size promised means the file shrank after the
-    // lookup: bytes this reader expected are missing, so callers must treat
-    // the tail like any other that does not start at the beginning.
-    truncated: skippedEarlierBytes || (tailBytes.length < expectedBytes),
-  };
-}
 
 /**
  Reads the tail of a transcript as lines.
@@ -460,10 +439,8 @@ function buildTranscriptTail(
  Separated from the counters so one stop reads the file once and answers both
  the depth question and the progress question from the same bytes.
  
- Failure to read yields no lines rather than propagating: a hook that throws
- produces no stdout, which Claude Code reads as permission to stop, and
- silently disabling the response-quality detectors would be worse than
- treating one stop as if it opened a fresh turn.
+ A failed read is distinct from an empty file. A retry with either kind of
+ missing history cannot assume this is the first attempt.
  
  @param transcriptPath - filesystem path from the `Stop` event
  
@@ -484,6 +461,10 @@ async function readTranscriptTail(transcriptPath: string,): Promise<TranscriptTa
      Records outside the session tail need only supply current-turn evidence.
      */
     let truncated = false;
+    /**
+     Empty or unrelated rows give no evidence that the retry counter can be reconstructed.
+     */
+    let retryEvidence = false;
     for await (const batch of transcriptBatches({
       path: transcriptPath,
       chunkBytes: TAIL_BYTES,
@@ -493,13 +474,15 @@ async function readTranscriptTail(transcriptPath: string,): Promise<TranscriptTa
        */
       let reachedStart = false;
       for (const line of batch.newestFirst) {
-        if (mentionsTurnBoundary(line,)) {
+        if (mentionsTurnBoundary(line,) || line.includes(FEEDBACK_PREFIX,)) {
           /**
            A quoted marker inside tool output cannot identify a new user turn.
            */
           const record = parseRecord(line,);
-          if ((record !== UNPARSABLE) && isHumanTurnRecord(record,))
-            reachedStart = true;
+          if (record !== UNPARSABLE) {
+            reachedStart ||= isHumanTurnRecord(record,);
+            retryEvidence ||= reachedStart || isFeedback(record,);
+          }
         }
         if ((!truncated) || reachedStart
           || line.includes(FEEDBACK_PREFIX,)
@@ -519,6 +502,7 @@ async function readTranscriptTail(transcriptPath: string,): Promise<TranscriptTa
     return {
       lines: newestFirst.toReversed(),
       truncated,
+      retryEvidence,
     };
   }
   catch (error) {
@@ -536,7 +520,6 @@ async function readTranscriptTail(transcriptPath: string,): Promise<TranscriptTa
 export type { TranscriptTail, };
 
 export {
-  buildTranscriptTail,
   CONTINUATION_MARKER,
   continuationDepth,
   continuationDepthAt,

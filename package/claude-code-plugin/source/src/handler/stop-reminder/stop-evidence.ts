@@ -82,9 +82,7 @@ export async function readStopEvidence({
   /**
    Empty or missing retry history cannot establish that another pass stays within the limit.
    */
-  const retryEvidence = (transcript.unavailable !== true)
-    && transcript.lines
-      .some(Boolean,);
+  const retryEvidence = transcript.retryEvidence === true;
   return {
     host: 'Claude Code',
     transcriptLines: transcript.lines,
