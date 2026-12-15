@@ -248,8 +248,7 @@ fn a_copy_that_carries_the_completion_marker_is_not_named() {
 }
 
 /// The marker is what this line's reason stands on,
-/// and the second read of a copy's finish is not a substitute for
-/// it:
+/// and the second read of a copy's finish is not a substitute for it:
 /// a marked copy a known lock names at another version,
 /// and whose first declared program a later hand removed,
 /// is kept by the walk (a lock names the folder,

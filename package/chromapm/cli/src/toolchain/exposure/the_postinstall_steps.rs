@@ -58,8 +58,7 @@ use super::{
 /// The directory a postinstall link goes in:
 /// the link's own `linkDir` (absolute,
 /// or relative to the scope root),
-/// or the
-/// scope's link directory.
+/// or the scope's link directory.
 pub fn link_directory(
     scope: &Scope,
     link_dir: &Option<String>,
@@ -244,8 +243,7 @@ fn path_text(path: std::ffi::OsString) -> String {
 
 /// What:
 /// Runs each postinstall command of `tools` from the scope root,
-/// with the exposure and toolchain bin
-///           directories first on `PATH`.
+/// with the exposure and toolchain bin directories first on `PATH`.
 /// Why:
 /// A command such as `search-shadow link` decides its own links from the tools it finds on `PATH`.
 ///

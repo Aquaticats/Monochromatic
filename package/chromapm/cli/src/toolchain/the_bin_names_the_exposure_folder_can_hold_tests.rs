@@ -264,8 +264,7 @@ fn a_name_at_the_limit_is_written_and_one_byte_more_fails_with_the_systems_own_e
 /// or accepted one byte past it,
 /// or measured a multibyte name in characters,
 /// would refuse a plan that links today or link a name the file system cannot hold.
-/// Every length here is derived from the file system's own answer and the reserve the check
-/// subtracts;
+/// Every length here is derived from the file system's own answer and the reserve the check subtracts;
 /// the only numbers written down are the two bytes a two-byte character takes and the one byte
 /// the comparison is off by.
 #[test]
@@ -381,12 +380,10 @@ fn reading_the_plan_refuses_a_bin_the_exposure_folder_cannot_hold() {
 
 /// What:
 /// The reserve is the widest temporary name a run can write,
-/// not merely a number above this machine's own
-/// suffix.
+/// not merely a number above this machine's own suffix.
 /// Why:
 /// `README.md` promises 95 bytes,
-/// a file system of 255 bytes 160 bytes of bin name and 161 as the first refused
-/// length,
+/// a file system of 255 bytes 160 bytes of bin name and 161 as the first refused length,
 /// and the control above holds none of those numbers:
 /// any reserve from this machine's 70 bytes up to more than 95 passed it.
 /// This one derives the widest name from the fields it carries:
@@ -443,8 +440,7 @@ fn the_reserve_is_the_widest_temporary_name_a_run_can_write() {
 /// not a number written in the code.
 /// Why:
 /// A folder on eCryptfs holds 143 bytes where this machine's holds 255,
-/// so a hard-coded 255 would accept a bin that file system cannot hold and would name the wrong limit in its
-/// refusal;
+/// so a hard-coded 255 would accept a bin that file system cannot hold and would name the wrong limit in its refusal;
 /// no mount-free file system here holds anything but 255,
 /// so the control plants the answer the check asks for.
 /// Two plants that differ from each other and from this machine's own answer are what a number written in

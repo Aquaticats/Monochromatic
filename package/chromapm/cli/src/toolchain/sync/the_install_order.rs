@@ -24,8 +24,7 @@ use super::super::util::find_tool;
 /// because the others need them:
 /// the `bin` downloader,
 /// `uv`,
-/// the Rust
-/// toolchain,
+/// the Rust toolchain,
 /// `cargo-binstall`,
 /// Go,
 /// Node and `pnpm`.
@@ -43,14 +42,12 @@ pub const STAGING_IDS: [&str; 8] = [
 /// What:
 /// The tools in install order:
 /// the staging tools that exist first (in staging order),
-/// then the rest in lock
-///           order.
+/// then the rest in lock order.
 /// Why:
 /// Installing `npm:wrangler` needs `pnpm`,
 /// which needs `node`;
 /// the order is a data table,
-/// not a dependency
-///           solver,
+/// not a dependency solver,
 /// because the repository's dependency chain is short and fixed.
 ///
 /// In TS you'd write (pseudocode):

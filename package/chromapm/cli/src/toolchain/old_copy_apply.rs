@@ -9,8 +9,7 @@
 //! then remove":
 //! "After its own newest copy is installed:
 //! links in known places ...
-//! that target an old copy are re-pointed to the managed
-//! copy;
+//! that target an old copy are re-pointed to the managed copy;
 //! then the old copy and its cargo record are removed,
 //! each action printed."
 //! Nothing is removed while a link that could be seen still resolves to the copy,

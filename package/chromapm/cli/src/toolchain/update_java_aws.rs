@@ -1,8 +1,7 @@
 //! What:
 //! Two lookups for tools that live outside the usual sources:
 //! the Temurin JDK (the Adoptium API names the newest release,
-//! the GitHub release of that tag holds the archives)
-//! and the AWS CLI (the newest stable 2.x tag of `aws/aws-cli`,
+//! the GitHub release of that tag holds the archives) and the AWS CLI (the newest stable 2.x tag of `aws/aws-cli`,
 //! whose installers publish no checksum).
 //! Why:
 //! The JDK's archives are ordinary GitHub assets with a digest.

@@ -1,7 +1,6 @@
 //! Unit tests of the scopes,
 //! the install layout and the binary search,
-//! all against injected environments and
-//! disposable directories.
+//! all against injected environments and disposable directories.
 
 use std::fs;
 use std::path::{

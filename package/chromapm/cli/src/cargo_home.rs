@@ -32,10 +32,8 @@ use std::path::PathBuf;
 /// `None` when not) returning `Some(path)` or `None`.
 /// Why:
 /// The caller reads the real environment;
-/// taking the values as inputs lets the tests pass fixtures without
-///           changing the process environment.
-/// `String` and not `&str` because the caller passes the owned values
-///           `std::env::var(...).ok()` produces.
+/// taking the values as inputs lets the tests pass fixtures without changing the process environment.
+/// `String` and not `&str` because the caller passes the owned values `std::env::var(...).ok()` produces.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,7 +1,6 @@
 //! Unit tests of `install --lockfile-only`,
 //! `install --lockfile-only --frozen-lockfile` and the publish rules (revisions and the scope's OS lock),
-//! all in disposable
-//! scopes.
+//! all in disposable scopes.
 
 use std::fs;
 use std::sync::Arc;

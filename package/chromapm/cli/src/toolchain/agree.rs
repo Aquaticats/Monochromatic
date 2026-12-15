@@ -1,17 +1,14 @@
 //! What:
 //! The one validator for "do the plan and the lock agree":
-//! it compares the plan's declarations with the
-//!           lock's,
+//! it compares the plan's declarations with the lock's,
 //! sorts every difference into what offline `install --lockfile-only` may fix and what needs `update`,
-//! and checks the
-//!           lock's digest.
+//! and checks the lock's digest.
 //! Why:
 //! `install --lockfile-only`,
 //! `install --lockfile-only --frozen-lockfile`,
 //! `install`,
 //! `list` and `update` all need the same verdict,
-//! so they share this
-//!           module;
+//! so they share this module;
 //! `install` and `list` refuse on any disagreement and name the command that resolves it.
 //!
 //! In TS you'd write (pseudocode):
@@ -50,8 +47,7 @@ use super::the_command_a_remedy_prints::the_command;
 /// `added` and `resolution_edits` need `update`;
 /// `removed`,
 ///           `projection_edits` and `order_differs` are fixed offline by `install --lockfile-only`;
-/// `digest_problem` needs the file
-///           restored or deleted.
+/// `digest_problem` needs the file restored or deleted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -280,8 +276,7 @@ fn plan_has(
 
 /// What:
 /// Compares a plan with a parsed lock and returns every difference,
-/// including a digest that does not match
-///           the lock's contents.
+/// including a digest that does not match the lock's contents.
 /// Why:
 /// This is the single verdict behind `install --lockfile-only --frozen-lockfile`,
 /// `install --lockfile-only`,
@@ -356,13 +351,11 @@ pub fn compare(
 /// What:
 /// Builds the lock the plan implies without touching the network:
 /// every plan tool in plan order,
-/// with the
-///           plan's declaration and the version and artifacts the old lock already holds.
+/// with the plan's declaration and the version and artifacts the old lock already holds.
 /// Why:
 /// This is offline `install --lockfile-only`.
 /// It is only defined when nothing needs resolving,
-/// so a tool the lock lacks or a
-///           resolution-affecting edit is an error that names `update`.
+/// so a tool the lock lacks or a resolution-affecting edit is an error that names `update`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

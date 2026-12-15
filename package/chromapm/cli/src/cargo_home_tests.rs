@@ -2,8 +2,7 @@
 //! Unit tests of the cargo home lookup in `cargo_home.rs`.
 //! Why:
 //! Both the install record and the registry are found through it;
-//! a wrong answer would prune the wrong
-//!           directory or none.
+//! a wrong answer would prune the wrong directory or none.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

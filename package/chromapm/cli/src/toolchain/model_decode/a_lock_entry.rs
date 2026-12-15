@@ -52,8 +52,7 @@ use super::the_artifacts_and_their_digests::decode_artifacts;
 /// The lock is read by `install --lockfile-only --frozen-lockfile`,
 /// `install`,
 /// `list` and `update`;
-/// a malformed entry stops them all with
-///           the field named.
+/// a malformed entry stops them all with the field named.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,13 +1,11 @@
 //! Resolves host names through the system resolver without a panic when a thread cannot start.
 //!
 //! Hyper's default resolver calls `tokio::task::spawn_blocking`.
-//! With no thread available that
-//! call panics.
+//! With no thread available that call panics.
 //! The release profile aborts,
 //! so a catch boundary would never return to the updater.
 //! The client's own workers start with a fallible call.
-//! The first is reserved before starting
-//! concurrent registry reads.
+//! The first is reserved before starting concurrent registry reads.
 //! A later refusal leaves the existing workers to share the queue.
 //! A request keeps the same deadline for its queue wait,
 //! lookup,

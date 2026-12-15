@@ -38,8 +38,7 @@ pub const PROGRAM_NAME: &str = "chromapm";
 /// Why:
 /// The scope word belongs after the verb
 /// (`chromapm update -g cargo:fastmod`,
-/// `chromapm install -g --lockfile-only --offline`)
-/// and never in the sentence around it,
+/// `chromapm install -g --lockfile-only --offline`) and never in the sentence around it,
 /// so a person pastes one command and it does what the run that printed it was doing.
 /// A checkout's sentence is written with no scope word at all,
 /// because `-g` is what a repository run never passes,
@@ -112,8 +111,7 @@ pub fn the_command_in_a_checkout(
 /// `install` and `update` as their lock step ends,
 /// and a prune when it records the lock it read.
 /// So the command that records the lock a person still needs is the command they were running,
-/// and the sentence
-/// names it rather than the words "the command again" that left them nothing to paste.
+/// and the sentence names it rather than the words "the command again" that left them nothing to paste.
 /// A caller that knows no command line (a test,
 /// a caller that is not a verb of this tool) passes an empty text,
 /// and the sentence keeps the older words rather than printing a command nobody ran.

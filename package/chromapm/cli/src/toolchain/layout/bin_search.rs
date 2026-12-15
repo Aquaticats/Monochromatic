@@ -96,8 +96,7 @@ fn build_tools_version(tool: &LockedTool) -> String {
 /// Each route installs somewhere different (cargo's bin,
 /// the pnpm home,
 /// a per-tool directory),
-/// and the
-///           first hit wins.
+/// and the first hit wins.
 /// `the_toolchains_bin` is the `bin` directory of the toolchain a `rustup-toolchain` row's channel is,
 /// as `rustup` names it (see `Context::the_toolchains_bin_dir`),
 /// for this caller has to ask the manager before the search can read that directory.
@@ -220,8 +219,7 @@ fn sorted_child_directories(directory: &Path) -> Vec<PathBuf> {
 /// the first hit in sorted order wins.
 /// Why:
 /// Archives unpack to `node-v26.13.0-linux-x64/bin/node`;
-/// the farm links the real file without knowing the
-///           archive's inner layout.
+/// the farm links the real file without knowing the archive's inner layout.
 /// Level by level (not depth first) so a shallow hit beats a deep one.
 ///
 /// In TS you'd write (pseudocode):

@@ -298,8 +298,7 @@ fn spelled_with_one_of_the_targets(
 
 /// What:
 /// Whether `installed` holds the component `name`,
-/// either as that bare name (`rust-src`)
-/// or as that name plus one of the toolchain's target triples
+/// either as that bare name (`rust-src`) or as that name plus one of the toolchain's target triples
 /// (`clippy` is installed when the listing shows `clippy-x86_64-unknown-linux-gnu`),
 /// and in either spelling:
 /// a run that already added the bare name covers a declaration that names the triple.

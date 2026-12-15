@@ -12,8 +12,7 @@ use std::path::{
 /// `test-scratch` in the build directory of the running test executable
 ///  (three levels above it,
 /// the package's build directory in the current Cargo layout),
-/// never the system temporary
-///  directory.
+/// never the system temporary directory.
 /// A shared tmpfs with a per-user quota fills up when failing tests leave directories behind (issue 1809).
 fn scratch_root() -> PathBuf {
     let target: Option<PathBuf> = std::env::current_exe().ok().and_then(|executable| {

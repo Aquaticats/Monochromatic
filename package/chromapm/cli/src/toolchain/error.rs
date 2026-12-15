@@ -5,8 +5,7 @@
 //! Why:
 //! Commands report three different things (a bad plan or command line,
 //! a plan and lock that disagree,
-//! and
-//!           a failure while doing the work),
+//! and a failure while doing the work),
 //! and `main` needs one exit code per kind without parsing messages.
 //! A refusal is carried as its parts,
 //! one per line,
@@ -32,8 +31,7 @@ use crate::notices::say_lines;
 
 /// What:
 /// `pub enum ErrorKind` declares a closed set of three named cases.
-/// Rust enums are tagged unions like a TS
-///           string-literal union (siblings:
+/// Rust enums are tagged unions like a TS string-literal union (siblings:
 /// a struct holds all its fields at once,
 /// an enum holds one case).
 /// Why:
@@ -74,8 +72,7 @@ pub struct ToolchainError {
 impl ToolchainError {
     /// What:
     /// `pub fn config(message: impl Into<String>) -> ToolchainError` builds a `Config` error of one line.
-    /// `impl
-    ///           Into<String>` accepts anything convertible to an owned `String` (a `&str` literal or a `String`).
+    /// `impl Into<String>` accepts anything convertible to an owned `String` (a `&str` literal or a `String`).
     /// Why:
     /// Call sites pass literals and formatted text alike,
     /// and most refusals are one sentence with no part of its own.
@@ -177,8 +174,7 @@ impl ToolchainError {
     /// What:
     /// The process exit code for this error:
     /// 2 for `Config` (the same code a bad command line uses),
-    /// 1 for
-    ///           the other two.
+    /// 1 for the other two.
     /// Why:
     /// `main` maps errors to exit codes in one place.
     ///

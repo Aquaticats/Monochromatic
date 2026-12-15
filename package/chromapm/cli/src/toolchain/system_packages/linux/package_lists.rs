@@ -156,8 +156,7 @@ pub(super) fn debian(
 }
 
 /// apk groups files by directory within each package.
-/// Only a numeric packaging revision
-/// follows the last -r in a stable release.
+/// Only a numeric packaging revision follows the last -r in a stable release.
 pub(super) fn alpine(
     file: &Path,
     versions: &BTreeSet<&str>,

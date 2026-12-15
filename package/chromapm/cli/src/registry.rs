@@ -30,15 +30,13 @@ use crate::version::split_entry_name;
 /// What:
 /// `pub struct RegistryEntry { ... }` declares a record of one cached copy:
 /// the crate name,
-/// the version and
-///           the path of the file or directory to delete.
+/// the version and the path of the file or directory to delete.
 /// Why:
 /// All three are owned (`String`,
 /// `String`,
 /// `PathBuf`;
 /// siblings `&str`,
-/// `&Path`) because the entries are
-///           collected into a list that outlives the directory listing that produced them.
+/// `&Path`) because the entries are collected into a list that outlives the directory listing that produced them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -59,8 +57,7 @@ pub struct RegistryEntry {
 ///           a directory as an owned list.
 /// Why:
 /// A missing directory is normal (no registry yet) and lists nothing;
-/// names are sorted so the output order
-///           never depends on the file system.
+/// names are sorted so the output order never depends on the file system.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,8 +96,7 @@ fn child_names(directory: &Path) -> Vec<String> {
 /// Both kinds of child go through the same checks:
 /// the right suffix,
 /// a `<crate>-<version>` shape,
-/// and the
-///           repository's crate prefix.
+/// and the repository's crate prefix.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

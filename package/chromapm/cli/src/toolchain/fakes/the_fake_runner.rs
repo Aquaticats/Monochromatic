@@ -66,8 +66,7 @@ impl FakeRunner {
     }
 
     /// Runs `effect` (for example,
-    /// creating the files a real tool would create) whenever a request whose line starts
-    /// with `prefix` arrives.
+    /// creating the files a real tool would create) whenever a request whose line starts with `prefix` arrives.
     pub(crate) fn on(
         &self,
         prefix: &str,

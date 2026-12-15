@@ -52,8 +52,7 @@ use super::{
 /// Why:
 /// A location is absolute (`https://...`),
 /// absolute-path (`/x`) or scheme-relative (`//host/x`);
-/// a relative
-///           path without a leading slash is not used by the registries this crate talks to and is refused.
+/// a relative path without a leading slash is not used by the registries this crate talks to and is refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

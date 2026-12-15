@@ -1,8 +1,7 @@
 //! What:
 //! The prune rule:
 //! of every cached copy of this repository's own crates,
-//! keep one version per crate and delete
-//!           the rest.
+//! keep one version per crate and delete the rest.
 //! Why:
 //! Cargo leaves older copies in its registry after an upgrade.
 //!
@@ -60,8 +59,7 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// It finds,
 /// for each crate,
 /// the newest version present in the cache.
-/// `&[...]` and not `Vec` because the
-///           function only reads the list.
+/// `&[...]` and not `Vec` because the function only reads the list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -94,14 +92,12 @@ fn newest_versions(entries: &[RegistryEntry]) -> BTreeMap<String, String> {
 /// What:
 /// `pub fn find_stale(entries: Vec<RegistryEntry>, installed: &BTreeMap<String, String>) -> Vec<RegistryEntry>`
 ///           declares a public function.
-/// It takes the entry list by value (it moves the list in) and the installed
-///           map by borrow,
+/// It takes the entry list by value (it moves the list in) and the installed map by borrow,
 /// and returns the entries to delete.
 /// Why:
 /// This is the whole rule,
 /// kept free of file-system access so the tests can feed it plain lists.
-/// `Vec` and
-///           not a borrow for `entries` because the stale ones are moved into the result.
+/// `Vec` and not a borrow for `entries` because the stale ones are moved into the result.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,10 +136,8 @@ pub fn find_stale(
 /// `pub fn installed_everywhere(cargo_home: &Path, toolchain_roots: &[PathBuf]) -> BTreeMap<String, String>`
 ///           declares a public function returning,
 /// for each repository crate,
-/// the newest version recorded as installed in any of
-///           the places `install` or a plain `cargo install` can put it:
-/// the version-keyed records under
-///           `<toolchain root>/cargo/<crate>/` of every given root,
+/// the newest version recorded as installed in any of the places `install` or a plain `cargo install` can put it:
+/// the version-keyed records under `<toolchain root>/cargo/<crate>/` of every given root,
 /// and cargo's own `<cargo home>/.crates.toml`.
 /// Why:
 /// After the cutover `install` writes only the version-keyed records,

@@ -11,13 +11,11 @@
 //! measured on 2026-11-11 in a home laid out like this machine's,
 //! `chromapm install --global --lockfile-only --offline` printed
 //! `run \`chromapm update\` to resolve the plan's tools and write it`,
-//! and that command, run as printed, exited 2 with
-//! `no chromapm.plan.jsonc in <dir> or any parent directory;
+//! and that command, run as printed, exited 2 with `no chromapm.plan.jsonc in <dir> or any parent directory;
 //! run chromapm inside the repository,
 //! set MONOCHROMATIC_WORKTREE_ROOT,
 //! or use --global`
-//! (issue 6402).
-//! The machine is `a_machine_with_both_scopes_installed`'s,
+//! (issue 6402). The machine is `a_machine_with_both_scopes_installed`'s,
 //! so nothing here reads or writes the real `~/.config`, `~/.local` or `~/.cargo`.
 //!
 //! In TS you'd write (pseudocode):

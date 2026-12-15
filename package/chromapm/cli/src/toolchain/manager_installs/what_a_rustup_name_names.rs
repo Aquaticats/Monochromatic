@@ -419,8 +419,7 @@ pub fn the_channel_a_listed_toolchain_names(row: &str) -> Option<String> {
 /// Why:
 /// `rustup toolchain uninstall <name>` resolves the name with `cfg.default_host_tuple()`
 /// (`src/cli/rustup_mode.rs`,
-/// `toolchain_remove`)
-/// and removes the one directory that names,
+/// `toolchain_remove`) and removes the one directory that names,
 /// so this text is the only thing that decides whether an install the record names is still there:
 /// a channel installed for another target resolves to a different directory and is another toolchain
 /// (the second-pass read of `0.2.7-alpha.27`,

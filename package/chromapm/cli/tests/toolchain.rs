@@ -1,6 +1,5 @@
 //! End-to-end tests of the toolchain verbs of the built `chromapm` binary,
-//! run against a disposable worktree and a
-//! disposable home.
+//! run against a disposable worktree and a disposable home.
 //! Nothing here reads or writes the real `~/.config`,
 //! `~/.local` or `~/.cargo`.
 
@@ -3525,8 +3524,7 @@ const REWRITE_PLAN: &str = r#"// The plan of this fixture: people write these co
 /// A fixture whose plan is `REWRITE_PLAN` and whose lock is `OLD_LOCK` signed by this crate.
 /// Why:
 /// `OLD_LOCK` names exactly the two requests `REWRITE_PLAN` holds,
-/// so the plan and the lock agree and a
-/// named update has nothing to refuse;
+/// so the plan and the lock agree and a named update has nothing to refuse;
 /// the lock is signed with this crate's own `render_lock` because `update` refuses a lock it did not write.
 /// No version is looked up:
 /// an exact version resolves to itself,

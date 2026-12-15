@@ -34,8 +34,7 @@ use super::the_fake_runner::FakeRunner;
 /// observer or resolver needs:
 /// a disposable scope on disk,
 /// the sample lock,
-/// a
-///           fake runner and a fake network,
+/// a fake runner and a fake network,
 /// and a Linux x64 host.
 /// Why:
 /// One constructor instead of the same twelve lines in every test file.

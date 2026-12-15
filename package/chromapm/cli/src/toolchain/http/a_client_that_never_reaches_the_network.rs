@@ -34,8 +34,7 @@ use super::{
 /// An `HttpGet` that fails every request with the reason the real client could not be built.
 /// Why:
 /// A machine without root certificates still runs commands that need no network;
-/// only a command that
-///           reaches for the network fails,
+/// only a command that reaches for the network fails,
 /// and the message says why.
 ///
 /// In TS you'd write (pseudocode):
@@ -92,8 +91,7 @@ pub fn connect_or_explain() -> Box<dyn HttpGet> {
 /// An `HttpGet` that refuses every request.
 /// Why:
 /// `list` and `bin` never need the network;
-/// handing them this makes "they never touch it" a fact the
-///           compiler and a test can check,
+/// handing them this makes "they never touch it" a fact the compiler and a test can check,
 /// and gives a clear diagnostic if code ever tries.
 ///
 /// In TS you'd write (pseudocode):

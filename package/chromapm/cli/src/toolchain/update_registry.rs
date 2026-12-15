@@ -1,8 +1,7 @@
 //! What:
 //! The three package registries:
 //! npm (`registry.npmjs.org`),
-//! PyPI (`pypi.org`)
-//! and crates.io,
+//! PyPI (`pypi.org`) and crates.io,
 //! each asked directly over HTTPS for a package's newest version or for the release of a wanted one.
 //! Why:
 //! Resolve the requested package directly against its own registry.

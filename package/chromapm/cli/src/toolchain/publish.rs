@@ -1,17 +1,14 @@
 //! What:
 //! Publishing a new `chromapm.lock.json` safely:
-//! record the revisions (content hashes) of the plan and the
-//!           lock when they are read,
+//! record the revisions (content hashes) of the plan and the lock when they are read,
 //! then,
 //! holding an exclusive OS lock for the scope,
 //! read them again and publish only
 //!           if neither changed.
 //! Why:
-//! `update` can run for minutes on the network while a person edits the plan or another chromapm rewrites
-//!           the lock.
+//! `update` can run for minutes on the network while a person edits the plan or another chromapm rewrites the lock.
 //! Writing over either would lose work,
-//! so a changed revision refuses the publish and names the
-//!           file;
+//! so a changed revision refuses the publish and names the file;
 //! the OS lock makes the re-read and the write one step as far as other chromapm runs can tell.
 //!
 //! In TS you'd write (pseudocode):
@@ -54,8 +51,7 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// or `None` when the file does not exist.
 /// Why:
 /// A revision is "what the bytes were when I read them";
-/// comparing two revisions says whether anyone wrote
-///           the file in between,
+/// comparing two revisions says whether anyone wrote the file in between,
 /// whatever tool they used.
 ///
 /// In TS you'd write (pseudocode):
@@ -117,8 +113,7 @@ pub fn read_revisions(scope: &Scope) -> Result<Revisions, ToolchainError> {
 /// Why:
 /// Dropping the value closes the file,
 /// which releases the lock,
-/// so an early return or a panic cannot leave
-///           the scope locked.
+/// so an early return or a panic cannot leave the scope locked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -227,8 +222,7 @@ pub fn write_atomically(
 /// This is the one write path of the lock.
 /// It takes the scope lock,
 /// re-reads both revisions,
-/// refuses when
-///           either moved,
+/// refuses when either moved,
 /// and writes atomically;
 /// nothing else in the crate writes `chromapm.lock.json`.
 /// A machine-wide lock is recorded in the record of the locks this tool has read or written as it is published,

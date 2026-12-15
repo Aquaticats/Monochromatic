@@ -17,8 +17,7 @@
 //! signals and standard output the real binary's own.
 //! Making the launcher file and starting it are files of their own,
 //! named for what they hold:
-//! the hard link and its record (`making_the_launcher`)
-//! and the run (`starting_it`).
+//! the hard link and its record (`making_the_launcher`) and the run (`starting_it`).
 //! This file keeps the record's shape,
 //! the decision what to run and the sentence that decision carries.
 //!

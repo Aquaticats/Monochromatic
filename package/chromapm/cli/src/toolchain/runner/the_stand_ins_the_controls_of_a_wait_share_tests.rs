@@ -196,8 +196,7 @@ pub(super) fn a_clock_that_jumps_by(by: std::time::Duration) -> impl Fn() -> std
 /// it sleeps past the shipped bound and then answers.
 /// Why:
 /// The control has to see the line the shipped runner prints,
-/// which only a wait longer than
-/// `A_WAIT_LONGER_THAN_ORDINARY` reaches.
+/// which only a wait longer than `A_WAIT_LONGER_THAN_ORDINARY` reaches.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -269,8 +268,7 @@ pub(super) fn the_fixture_with_standard_error_on(
 /// it answers inside the shipped bound.
 /// Why:
 /// The bound is a time,
-/// and only a program whose answer takes longer or shorter than it can show which
-/// one the shipped call passes:
+/// and only a program whose answer takes longer or shorter than it can show which one the shipped call passes:
 /// a control of the constant alone stayed green while `ProcessRunner::run` passed 600 ms.
 ///
 /// In TS you'd write (pseudocode):
@@ -308,8 +306,7 @@ fn the_program_that_answers_inside_the_bound() {
 /// What:
 /// The fixture's own assertions,
 /// in one place:
-/// it ran ("1 passed")
-/// and ended successfully.
+/// it ran ("1 passed") and ended successfully.
 /// Why:
 /// A control that only reads the status cannot tell a fixture that passed from one that never ran
 /// (a filter that matched nothing ends 0);

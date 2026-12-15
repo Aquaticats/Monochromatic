@@ -2,11 +2,9 @@
 //! The order the rebuild of the exposure folder reads that folder's entries in,
 //! which a build made for controls can set to name order or to its reverse.
 //! Why:
-//! A report that names the temporary links it keeps has to read the same on every run of the same
-//! folder,
+//! A report that names the temporary links it keeps has to read the same on every run of the same folder,
 //! so the pass sorts those names before it says them;
-//! a control can only hold that sort if it can make the order the folder gives differ from name
-//! order,
+//! a control can only hold that sort if it can make the order the folder gives differ from name order,
 //! and a file system's own order is a hash of each name:
 //! on this machine two planted names come back in name order in about two of five fresh folders,
 //! so a control that relied on the file system's order stayed green with the sort deleted.
@@ -141,8 +139,7 @@ impl Drop for FolderOrderPlantGuard {
 /// and answers the guard that forgets it when the control's body leaves,
 /// however it leaves.
 /// Why:
-/// The state to hold is a directory's order chosen by the control rather than hashed by the file
-/// system,
+/// The state to hold is a directory's order chosen by the control rather than hashed by the file system,
 /// and the reverse of name order is not name order by construction for any two names.
 ///
 /// In TS you'd write (pseudocode):

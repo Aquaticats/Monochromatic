@@ -430,8 +430,7 @@ fn existence_of(pid: u32) -> Existence {
 /// Why:
 /// The record is the one thing read of another process,
 /// so one place names the path it comes from,
-/// and one seam can answer as a `/proc` that hides a record does
-/// without a mount.
+/// and one seam can answer as a `/proc` that hides a record does without a mount.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -636,8 +635,7 @@ fn read_the_forcing_view<T>(pick: impl FnOnce(&ReaderView) -> Option<T>) -> Opti
 /// Puts this test thread under a forcing view until the guard drops.
 /// Why:
 /// A test that changes the boot,
-/// namespace or record answer
-/// must put the reader back even when an assertion fails.
+/// namespace or record answer must put the reader back even when an assertion fails.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

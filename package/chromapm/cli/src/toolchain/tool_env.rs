@@ -3,13 +3,11 @@
 //! the variables the lock's `env` blocks declare (`ANDROID_HOME`,
 //! `JAVA_HOME`,
 //! `RUSTUP_TOOLCHAIN`),
-//! written as a generated mise
-//!           configuration fragment.
+//! written as a generated mise configuration fragment.
 //! Why:
 //! Mise runs every task and shell of the repository,
 //! and reads every file of a `conf.d` directory in name order,
-//! so a fragment there reaches them all with no committed line
-//!           pointing at it.
+//! so a fragment there reaches them all with no committed line pointing at it.
 //! Only the repository scope has a fragment:
 //! the machine-global scope exports nothing,
 //! so no tool variable reaches a shell outside the repository.

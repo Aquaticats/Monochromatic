@@ -43,8 +43,7 @@ use super::missing_lines;
 const TOOL_ID: &str = "cargo:monochromatic-demo-tool";
 
 /// What:
-/// `fn record_in(tree, program) -> LaunchRecord` builds the record of a launcher of `program` in the
-/// tree at `tree`.
+/// `fn record_in(tree, program) -> LaunchRecord` builds the record of a launcher of `program` in the tree at `tree`.
 /// Why:
 /// The remedy names this tree's one command,
 /// so the record has to name a tree.

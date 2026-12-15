@@ -1,8 +1,7 @@
 //! What:
 //! The `list` command:
 //! refuse when the plan and lock disagree,
-//! otherwise compare what is installed with
-//!           the lock,
+//! otherwise compare what is installed with the lock,
 //! one line per tool,
 //! and report whether anything drifted.
 //! Why:
@@ -94,8 +93,7 @@ pub struct StatusReport {
 /// Why:
 /// The runner and host are parameters so tests observe a fake machine;
 /// the network is closed,
-/// since
-///           observing installed tools needs none.
+/// since observing installed tools needs none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

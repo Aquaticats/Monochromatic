@@ -46,16 +46,14 @@ use super::super::scope::{
 /// The environment tool installs run with:
 /// the whole given environment,
 /// `HOME` set to the scope's home,
-/// and
-///           `PATH` led by the scope's exposure,
+/// and `PATH` led by the scope's exposure,
 /// toolchain,
 /// cargo,
 /// uv,
 /// pnpm and npm bin directories.
 /// Why:
 /// `cargo binstall`,
-/// `pnpm add --global` and `uv tool install` find each other and the freshly installed
-///           tools through `PATH`,
+/// `pnpm add --global` and `uv tool install` find each other and the freshly installed tools through `PATH`,
 /// and must write into the scope's home.
 ///
 /// In TS you'd write (pseudocode):
@@ -85,8 +83,7 @@ pub fn toolchain_path_env(
 /// tool starts reads:
 /// the `leading` directories,
 /// then the scope's manager `bin` directories,
-/// then every entry the
-/// environment's own `PATH` holds.
+/// then every entry the environment's own `PATH` holds.
 /// Why:
 /// Both the toolchain environment and pnpm's lead `PATH`,
 /// and they differ only in what stands first,

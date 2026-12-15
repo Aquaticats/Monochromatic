@@ -7,8 +7,7 @@
 //! The listing is `rustup component list --installed`,
 //! and a declared target is held when its `rust-std-<triple>` line is in it:
 //! that is the listing `rustup target list --installed` filters for
-//! (`list_targets` in rustup 1.29.3 `src/cli/rustup_mode.rs`)
-//! and the component `rustup target add` installs,
+//! (`list_targets` in rustup 1.29.3 `src/cli/rustup_mode.rs`) and the component `rustup target add` installs,
 //! so one question answers both.
 
 use super::fakes::Rig;

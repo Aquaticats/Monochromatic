@@ -39,8 +39,7 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// What:
 /// Creates (or replaces) the symlink `link_path` pointing at `target`:
-/// the link is made under a temporary
-///           name in the same directory and renamed over the final name,
+/// the link is made under a temporary name in the same directory and renamed over the final name,
 /// so readers see the old link or the new one.
 /// Why:
 /// The exposure directory is on `PATH` while a sync rewrites it.

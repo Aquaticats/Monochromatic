@@ -237,8 +237,7 @@ fn say_why_the_lock_is_unreadable(lock_file: &Path) {
 /// Why:
 /// `execve` answers one error for a program that is gone and for the interpreter the program names,
 /// and the program has passed this launcher's own check a moment before,
-/// so the cause must say which of the two files it can name and claim neither when the program's
-/// bytes are gone too;
+/// so the cause must say which of the two files it can name and claim neither when the program's bytes are gone too;
 /// the remedy names this tree's one command first,
 /// and the file that the program's own file says is missing after it.
 ///

@@ -10,8 +10,7 @@
 //! `install --lockfile-only` brings the committed lock up to date without the network,
 //! and CI runs
 //!           `install --lockfile-only --frozen-lockfile` beside `file-enforcer check` so a plan edit without a lock refresh,
-//! or a hand edit of a
-//!           resolved version,
+//! or a hand edit of a resolved version,
 //! fails the build.
 //!
 //! In TS you'd write (pseudocode):

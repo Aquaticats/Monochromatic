@@ -1,11 +1,9 @@
 //! What:
 //! Splits a registry entry name such as `monochromatic-lint-0.4.0` into its crate name and version,
-//! and orders
-//!           two versions.
+//! and orders two versions.
 //! Why:
 //! The registry stores `<crate>-<version>` with no separator that tells where the crate name ends,
-//! and the
-//!           prune must know both parts and which version is newer.
+//! and the prune must know both parts and which version is newer.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -86,11 +84,9 @@ fn is_allowed_suffix_char(character: char) -> bool {
 ///           returning true or false.
 /// Why:
 /// This is the test that decides where the crate name ends:
-/// the text after a hyphen must be a whole semantic
-///           version (three numeric parts,
+/// the text after a hyphen must be a whole semantic version (three numeric parts,
 /// then an optional pre-release or build suffix),
-/// or that hyphen belongs to
-///           the crate name.
+/// or that hyphen belongs to the crate name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -158,8 +154,7 @@ pub fn is_whole_version(text: &str) -> bool {
 /// `pub fn split_entry_name(name: &str) -> Option<EntryName>` declares a public function that takes a
 ///           borrowed entry name and returns an `Option<EntryName>`:
 /// `Some(record)` when it splits,
-/// `None` when it
-///           does not (Rust's replacement for returning `undefined`).
+/// `None` when it does not (Rust's replacement for returning `undefined`).
 /// Why:
 /// It splits at the first hyphen whose remainder is a whole version,
 /// so a pre-release hyphen
@@ -252,8 +247,7 @@ fn numeric_core(version: &str) -> [u64; 3] {
 /// or `None`.
 /// Why:
 /// A release (`0.5.0`) is newer than its own pre-release (`0.5.0-rc.1`),
-/// so the order needs to know whether
-///           a pre-release is there.
+/// so the order needs to know whether a pre-release is there.
 /// `&str` and not `String` because the result is a view into the input.
 ///
 /// In TS you'd write (pseudocode):
@@ -450,8 +444,7 @@ fn compare_pre_releases(
 }
 
 /// What:
-/// `pub fn compare_versions(left: &str, right: &str) -> Ordering` declares a public function returning
-///           `Less`,
+/// `pub fn compare_versions(left: &str, right: &str) -> Ordering` declares a public function returning `Less`,
 /// `Equal` or `Greater`.
 /// Why:
 /// The prune keeps the newest cached version of a crate that cargo has no install record for,

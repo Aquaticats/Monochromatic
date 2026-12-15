@@ -1,14 +1,12 @@
 //! What:
 //! The exposure directory (a farm of symlinks,
 //! one per declared binary,
-//! that the scope puts first on
-//!           `PATH`),
+//! that the scope puts first on `PATH`),
 //! the postinstall links the plan requests,
 //! and the postinstall commands.
 //! Why:
 //! Installers put binaries wherever their package manager decides;
-//! the farm gives every declared name one
-//!           stable place,
+//! the farm gives every declared name one stable place,
 //! and `bin` reports it to the IDE.
 //!
 //! In TS you'd write (pseudocode):
@@ -103,8 +101,7 @@ pub(crate) use self::a_control_plants_a_removal::{
 /// which a build made for controls can turn into the reverse of name order.
 /// Why:
 /// A control has to be able to make the directory's order differ from name order,
-/// or the sort that makes a report stable is held by the file system's own hash order and not by a
-/// failing assertion.
+/// or the sort that makes a report stable is held by the file system's own hash order and not by a failing assertion.
 /// A shipped build holds no plant at all.
 ///
 /// In TS you'd write (pseudocode):
@@ -245,15 +242,13 @@ pub fn rebuild_exposure(
 
 /// What:
 /// Links every declared bin of `tools` in the exposure directory:
-/// the program is searched under its route's
-///           directories,
+/// the program is searched under its route's directories,
 /// aliases link their primary's program,
 /// and the running `chromapm` is linked under its own name when no tool declares it.
 /// Why:
 /// Called after the installers ran,
 /// so freshly installed programs are found;
-/// a name with no program stays
-///           missing and is reported,
+/// a name with no program stays missing and is reported,
 /// never linked to nothing,
 /// and the first failure ends the pass so the report says which bin could not be linked.
 ///

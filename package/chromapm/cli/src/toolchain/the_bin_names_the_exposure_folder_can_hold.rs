@@ -18,8 +18,7 @@
 //! which process,
 //! which start of it,
 //! which process namespace and which boot wrote the link,
-//! the facts that let a later rebuild tell a link an install still holds from one an install that
-//! ended left behind.
+//! the facts that let a later rebuild tell a link an install still holds from one an install that ended left behind.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -80,8 +79,7 @@ const THE_BOOT_IDENTIFIERS_LENGTH: usize = 36;
 /// so the reserve is the widest each field can be under its own type
 /// (a `u32` process number,
 /// a `u64` start time and a `u64` namespace,
-/// which are the fields `Owner` holds)
-/// plus the boot identifier's own length.
+/// which are the fields `Owner` holds) plus the boot identifier's own length.
 /// The shape is `.<bin>.{purpose}.<pid>.<start>.<namespace>.<boot>`
 /// (`archive_staging`,
 /// `hidden_sibling`),

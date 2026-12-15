@@ -71,8 +71,7 @@ pub fn parse_recorded_installs(text: &str) -> Option<Vec<RecordedInstall>> {
 }
 
 /// A missing record means no program is registered.
-/// Treat a damaged or unreadable record
-/// separately because a binary may belong to another crate.
+/// Treat a damaged or unreadable record separately because a binary may belong to another crate.
 pub fn read_recorded_installs(cargo_home: &Path) -> Result<Vec<RecordedInstall>, String> {
     let file = cargo_home.join(".crates.toml");
     return match fs::read_to_string(&file) {

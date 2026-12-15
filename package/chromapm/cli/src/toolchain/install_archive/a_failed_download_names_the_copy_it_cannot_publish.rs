@@ -44,8 +44,7 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// Why:
 /// A name from another process namespace,
 /// a record `/proc` hides,
-/// and a name an earlier build wrote
-/// are never judged ended,
+/// and a name an earlier build wrote are never judged ended,
 /// so no run of this build claims,
 /// publishes or removes the copy they hold;
 /// a person offline then needs the path that copy sits at,

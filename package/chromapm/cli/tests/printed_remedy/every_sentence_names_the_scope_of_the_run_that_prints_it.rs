@@ -13,15 +13,13 @@
 //! run chromapm inside the repository,
 //! set MONOCHROMATIC_WORKTREE_ROOT,
 //! or use --global`
-//! (issue 6402, measured 2026-11-11 in a disposable home that held a global plan and lock).
-//! One test per printed site,
+//! (issue 6402, measured 2026-11-11 in a disposable home that held a global plan and lock). One test per printed site,
 //! each named for the site it holds,
 //! so a site that loses its scope word fails here by name.
 //! The sentences a state can only build with a whole machine are run as printed by
 //! `the_global_sentences_run_as_printed_where_they_are_pasted`,
 //! which builds the disposable home of `a_machine_with_both_scopes_installed`.
-//! Nothing here reads or writes the real `~/.config`,
-//! `~/.local` or `~/.cargo`.
+//! Nothing here reads or writes the real `~/.config`, `~/.local` or `~/.cargo`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

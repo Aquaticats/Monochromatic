@@ -4,8 +4,7 @@
 
 /// What:
 /// `pub mod cli;` declares a public submodule named `cli` whose code is in `src/cli.rs`.
-/// `pub` makes it
-///           visible to code outside the crate (here `main.rs` and the integration tests).
+/// `pub` makes it visible to code outside the crate (here `main.rs` and the integration tests).
 /// Why:
 /// `main.rs` calls into it for the `chromapm` command.
 ///

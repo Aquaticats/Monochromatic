@@ -24,8 +24,7 @@ use super::the_request_and_what_a_program_answers::{
 /// something that can start a program and report what it did.
 /// Why:
 /// `&self` and not `&mut self` so one runner is shared by every provider;
-/// the fake records through interior
-///           mutability.
+/// the fake records through interior mutability.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -10,8 +10,7 @@
 //! about to rename.
 //! A process id alone answers that wrongly
 //! (the system hands those numbers out again,
-//! and a number means one thing only inside the process namespace that
-//! gave it out),
+//! and a number means one thing only inside the process namespace that gave it out),
 //! which is why the name carries the same four facts a hidden sibling's name carries
 //! (`archive_staging`,
 //! `the_owner_of_a_hidden_sibling`),

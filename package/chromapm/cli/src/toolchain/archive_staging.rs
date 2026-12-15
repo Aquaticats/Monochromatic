@@ -271,8 +271,7 @@ pub(crate) const WHAT_A_LATER_INSTALL_DOES_WITH_THE_COPY: &str = "A later instal
 /// The recovering run keeps the lock satisfied by installing the version after the recovery failed,
 /// so the warning it prints speaks of a version whose name holds a finished copy already.
 /// The first half of `WHAT_A_LATER_INSTALL_DOES_WITH_THE_COPY`
-/// (an install publishes the copy while the version's name holds no finished copy)
-/// cannot happen from that state,
+/// (an install publishes the copy while the version's name holds no finished copy) cannot happen from that state,
 /// and a sentence that offers it describes a run that cannot come:
 /// what a later install does is remove the copy as a second one.
 /// The two halves are one sentence each rather than one sentence with a switch,
@@ -404,8 +403,7 @@ fn the_rename(
 /// A publish that fails keeps the finished copy it holds under `staging` and says where it is.
 /// Why:
 /// A copy that was working is never deleted before its replacement is in place,
-/// and a reader of the version's name finds either no copy (before the first install)
-/// or a whole finished one.
+/// and a reader of the version's name finds either no copy (before the first install) or a whole finished one.
 /// A marker alone is not enough to keep the old copy:
 /// a person who deleted or made non-executable the program in a marked directory
 /// would otherwise see every later install discard the good copy and report success.

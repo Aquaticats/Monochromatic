@@ -23,8 +23,7 @@ use std::path::Path;
 /// which is the program's own file and the interpreter its file names.
 /// Why:
 /// A compiled program has no first line,
-/// so a sentence that says the interpreter is named there points the reader at a file the program does not
-/// have;
+/// so a sentence that says the interpreter is named there points the reader at a file the program does not have;
 /// the program's own bytes say which interpreter it names,
 /// and the answer is read where it is written.
 ///

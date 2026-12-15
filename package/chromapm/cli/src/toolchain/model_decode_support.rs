@@ -3,8 +3,7 @@
 //! a value is an object,
 //! a text,
 //! a non-empty text or a list of texts,
-//! and
-//!           an object has no field outside an allowed set;
+//! and an object has no field outside an allowed set;
 //! each failure names the path of the wrong field.
 //! Why:
 //! Keeps `model_decode.rs` about the shape of the plan and lock,

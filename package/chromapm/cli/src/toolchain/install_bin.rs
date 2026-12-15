@@ -1,15 +1,13 @@
 //! What:
 //! The `bin-sourced` route:
 //! install a tool from a GitHub release with the `bin` CLI,
-//! after seeding `bin`'s
-//!           configuration so it downloads into the toolchain's own bin directory.
+//! after seeding `bin`'s configuration so it downloads into the toolchain's own bin directory.
 //! Why:
 //! Most single-binary tools (ripgrep,
 //! dprint,
 //! caddy,
 //! zizmor) come this way;
-//! the release tag is derived from
-//!           the locked artifact URL,
+//! the release tag is derived from the locked artifact URL,
 //! so the lock stays the only record of what is installed.
 //!
 //! In TS you'd write (pseudocode):
@@ -138,12 +136,10 @@ fn hex_value(byte: u8) -> Option<u8> {
 
 /// What:
 /// Writes `bin`'s configuration file so downloads land in `download_dir`,
-/// keeping every other setting the
-///           file already holds (a malformed file is replaced).
+/// keeping every other setting the file already holds (a malformed file is replaced).
 /// Why:
 /// `bin` reads `BIN_CONFIG`;
-/// pointing its `default_path` at the toolchain's bin directory keeps its downloads
-///           out of the user's own `bin` setup.
+/// pointing its `default_path` at the toolchain's bin directory keeps its downloads out of the user's own `bin` setup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -197,8 +193,7 @@ pub fn seed_bin_config(
 /// The `--name` patterns tried in order for one binary:
 /// nested in the asset,
 /// directly in it,
-/// then the asset with the
-/// binary as the path.
+/// then the asset with the binary as the path.
 fn name_attempts(
     asset: &str,
     name: &str,
@@ -228,8 +223,7 @@ fn is_alias(
 /// What:
 /// Installs one bin-sourced tool:
 /// for each declared bin that is not an alias,
-/// `bin install --force <release
-///           page> --name <pattern>`,
+/// `bin install --force <release page> --name <pattern>`,
 /// trying the three patterns in order.
 /// Why:
 /// Aliases (`bunx` for `bun`) are links,

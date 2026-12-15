@@ -166,8 +166,7 @@ pub(super) fn decode_declaration_fields(
 /// the declaration fields only.
 /// Why:
 /// A plan entry that names `version` or `artifacts` is a hand edit of what `update` owns,
-/// so it is rejected
-///           with the field named rather than silently ignored.
+/// so it is rejected with the field named rather than silently ignored.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

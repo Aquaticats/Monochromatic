@@ -1,14 +1,11 @@
 //! What:
 //! The data model the plan file and the lock file share:
-//! one tool's declaration (what a person writes in
-//!           `chromapm.plan.jsonc`),
+//! one tool's declaration (what a person writes in `chromapm.plan.jsonc`),
 //! the same declaration plus its resolved version and artifacts (a lock entry),
-//! and
-//!           the decoding of both from JSON values with a message naming the path of every wrong field.
+//! and the decoding of both from JSON values with a message naming the path of every wrong field.
 //! Why:
 //! The lock carries every declaration field,
-//! so one decoder serves both files and "plan and lock agree"
-//!           becomes plain equality of two `Declaration` values.
+//! so one decoder serves both files and "plan and lock agree" becomes plain equality of two `Declaration` values.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -232,8 +229,7 @@ pub struct Options {
     /// Tag prefix that selects one program's releases in a repository that tags several programs
     /// (`github:` requests only):
     /// the highest-versioned non-draft,
-    /// non-prerelease release among the newest 1000 whose tag is the prefix and then
-    /// one whole version (`1.2.3`,
+    /// non-prerelease release among the newest 1000 whose tag is the prefix and then one whole version (`1.2.3`,
     /// `1.2.3-rc.1`;
     /// a `v` before it only when the prefix does not end in `v`),
     /// the version being that rest of the tag.
@@ -272,8 +268,7 @@ impl Options {
 /// Why:
 /// The plan holds a list of these;
 /// the lock holds the same values beside the resolution,
-/// so the two files
-///           agree exactly when the lists are equal (apart from the resolution fields).
+/// so the two files agree exactly when the lists are equal (apart from the resolution fields).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -413,11 +408,9 @@ pub const VERSION_PLACEHOLDER: &str = "{version}";
 ///           resolved version,
 /// which changes on every update.
 /// The plan writes `{version}` once,
-/// the lock holds the
-///           expanded text,
+/// the lock holds the expanded text,
 /// and comparing a plan with a lock expands the plan with the lock's version first,
-/// so an
-///           update never makes the two files disagree.
+/// so an update never makes the two files disagree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

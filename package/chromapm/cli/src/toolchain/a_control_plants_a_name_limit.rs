@@ -1,7 +1,6 @@
 //! What:
 //! The longest name the exposure folder's file system holds,
-//! which a build made for controls can answer with
-//! a number of its own.
+//! which a build made for controls can answer with a number of its own.
 //! Why:
 //! The bin-name check asks the file system,
 //! so that a folder on eCryptfs (143 bytes) and one on ext4 (255 bytes) each answer for themselves;

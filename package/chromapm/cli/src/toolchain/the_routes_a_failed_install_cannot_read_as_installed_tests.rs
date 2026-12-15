@@ -11,8 +11,7 @@
 //!
 //! - `cargo-binstall`:
 //! cargo's own `.crates.toml` in the crate's version directory,
-//! so a directory
-//!   without that record is absent (`a_registry_crate_...`).
+//! so a directory without that record is absent (`a_registry_crate_...`).
 //! - `cargo-git`:
 //! the completion marker and the executables the plan declares,
 //! in the version directory

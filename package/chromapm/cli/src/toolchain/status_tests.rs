@@ -1,7 +1,6 @@
 //! Unit tests of `list`:
 //! it refuses when the plan and lock disagree (starting nothing),
-//! and otherwise reports what a
-//! fake machine holds.
+//! and otherwise reports what a fake machine holds.
 
 use std::fs;
 

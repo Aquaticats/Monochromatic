@@ -2,8 +2,7 @@
 //! Where things are:
 //! the host's platform id,
 //! the install directory of one tool version,
-//! the directories each
-//!           route puts its binaries in,
+//! the directories each route puts its binaries in,
 //! and the bounded search for an executable inside them.
 //! Why:
 //! `list`,

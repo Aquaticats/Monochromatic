@@ -9,8 +9,7 @@
 //! cmake,
 //! zig,
 //! the JDK and `bin` itself come this way;
-//! the hash check is what makes the bootstrap
-//!           of a prebuilt `chromapm` archive safe to run.
+//! the hash check is what makes the bootstrap of a prebuilt `chromapm` archive safe to run.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -97,8 +96,7 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// What:
 /// The last path segment of a URL (query and fragment removed) made safe as a file name:
-/// characters outside
-///           letters,
+/// characters outside letters,
 /// digits,
 /// `.`,
 /// `_`,
@@ -304,8 +302,7 @@ fn required_program(tool: &LockedTool) -> Option<&str> {
 /// then checks that a tool this repository publishes holds its first program as an executable file.
 /// Why:
 /// A URL ending in an archive suffix is unpacked and its launchers get their execute bits back;
-/// any other
-///           URL is a single binary (gunzipped when it ends in `.gz`) saved under the tool's first bin name.
+/// any other URL is a single binary (gunzipped when it ends in `.gz`) saved under the tool's first bin name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

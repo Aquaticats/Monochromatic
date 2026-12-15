@@ -12,10 +12,8 @@
 //! and `execve` refuses a file that any process holds open for writing:
 //! `Text file busy` (issue 6527,
 //! measured 2026-11-27).
-//! A file only ever opened for writing by `tee` or `cp` cannot be inherited by another
-//! thread's child.
-//! The file lives in a folder of its own because several test binaries include it and it
-//! is not a test binary itself.
+//! A file only ever opened for writing by `tee` or `cp` cannot be inherited by another thread's child.
+//! The file lives in a folder of its own because several test binaries include it and it is not a test binary itself.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -31,8 +29,7 @@ use std::io::Write;
 /// Imports the trait that hands a path's bytes to the compiled program's header writer.
 use std::os::unix::ffi::OsStrExt;
 /// Imports the trait that adds `from_mode` to permissions,
-/// which marks a program
-/// executable without opening it.
+/// which marks a program executable without opening it.
 use std::os::unix::fs::PermissionsExt;
 /// Imports the borrowed path type both writers take,
 /// and the owned one the linker fixture answers with.
@@ -60,14 +57,12 @@ use chromapm::named_interpreter::{
 
 /// What:
 ///     `fn write_program(path, content)` creates the file at `path`,
-/// writes `content` into
-///     it and marks it executable,
+/// writes `content` into it and marks it executable,
 ///     and the writing is done by a child `tee` process.
 /// Why:
 ///     The descriptor that writes the program belongs to `tee`,
 /// not to this process,
-/// so no
-///     child another thread forks can inherit it.
+/// so no child another thread forks can inherit it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,13 +100,11 @@ pub fn write_program(
 }
 
 /// What:
-///     `fn copy_program(from, to)` copies the program at `from` to `to` and marks the copy
-///     executable,
+///     `fn copy_program(from, to)` copies the program at `from` to `to` and marks the copy executable,
 ///     and the copy is made by a child `cp` process.
 /// Why:
 ///     A copy this process made would be open for writing here,
-///     with the window
-///     `write_program` describes,
+///     with the window `write_program` describes,
 ///     and the tests copy a built binary that they then start.
 ///
 /// In TS you'd write (pseudocode):
@@ -150,8 +143,7 @@ pub fn copy_program(
 ///     `fn mark_executable(path)` sets the file's mode to `0o755`.
 /// Why:
 ///     `chmod` names the file by path and never opens it,
-/// so it cannot leave a write
-///     descriptor behind.
+/// so it cannot leave a write descriptor behind.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -165,8 +157,7 @@ fn mark_executable(path: &Path) {
 /// The four bytes every compiled ELF program starts with (the "magic number").
 const ELF_MAGIC: [u8; 4] = *b"\x7fELF";
 
-/// The number a compiled program's file uses for the program-header entry that holds the path of its
-/// dynamic linker
+/// The number a compiled program's file uses for the program-header entry that holds the path of its dynamic linker
 /// (`PT_INTERP`,
 /// `/usr/include/elf.h`).
 const PT_INTERP: u32 = 3;
@@ -267,10 +258,8 @@ fn write_u64(
 }
 
 /// What:
-///     `fn give_a_linker_of_its_own(compiled, program) -> WithALinkerOfItsOwn` writes `program` as a
-/// copy of
-///     `compiled` whose program-header table points its interpreter entry at a copy of the linker
-///     `compiled` names,
+///     `fn give_a_linker_of_its_own(compiled, program) -> WithALinkerOfItsOwn` writes `program` as a copy of
+///     `compiled` whose program-header table points its interpreter entry at a copy of the linker `compiled` names,
 ///     and copies that linker beside `program`.
 /// Why:
 ///     A start is refused for a file it needs being written or being gone,

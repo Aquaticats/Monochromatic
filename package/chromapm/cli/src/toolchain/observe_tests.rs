@@ -1,6 +1,5 @@
 //! Unit tests of the per-route observers and the status report,
-//! against a recording fake runner and a disposable
-//! scope.
+//! against a recording fake runner and a disposable scope.
 //! Every test also asserts what was started,
 //! which proves nothing reached the real host.
 
@@ -321,8 +320,7 @@ fn a_channel_holding_the_locked_release_satisfies_the_lock() {
 }
 
 /// A dated channel is its own release:
-/// that channel's compiler reports a nightly release with a commit
-/// date,
+/// that channel's compiler reports a nightly release with a commit date,
 /// which names no channel date,
 /// so nothing is compared and no compiler runs.
 #[test]
@@ -666,8 +664,7 @@ fn a_bin_listing_row_on_stdout_is_read_as_installed() {
 
 /// A row printed on stderr is not a listing:
 /// every other observer reads stdout only,
-/// and a diagnostic that happens to look like a row must not
-/// be recorded as an installed version.
+/// and a diagnostic that happens to look like a row must not be recorded as an installed version.
 #[test]
 fn a_bin_listing_row_on_stderr_is_not_read_as_installed() {
     let rig = Rig::new();

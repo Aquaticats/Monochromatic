@@ -893,8 +893,7 @@ fn prune_points_current_at_the_finished_survivor_when_the_link_named_a_newer_del
 }
 
 /// Only an unfinished version survives because the other root forwards to it,
-/// and the link names the version this
-/// run deletes:
+/// and the link names the version this run deletes:
 /// the link must go rather than outlive its target,
 /// since an unfinished install is not something `current` may name.
 #[test]

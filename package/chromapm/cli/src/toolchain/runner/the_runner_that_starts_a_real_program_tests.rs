@@ -145,8 +145,7 @@ fn the_shipped_runner_names_a_program_whose_answer_passes_the_bound() {
 /// read from the standard error of a process that ran it.
 /// Why:
 /// The controls above pass their own bound and their own sink,
-/// and the one control that pins the shipped bound reads the constant rather than the value the shipped
-/// call passes,
+/// and the one control that pins the shipped bound reads the constant rather than the value the shipped call passes,
 /// so `ProcessRunner::run` passing 600 ms,
 /// or the constant divided by four,
 /// left every one of them green while the line appeared for answers the record calls ordinary.
@@ -259,8 +258,7 @@ fn a_program_that_answers_after_it_was_ended_is_never_read_as_an_answer() {
 /// What:
 /// A wait past the shipped bound whose line standard error refuses
 /// (`/dev/full`,
-/// an open stream that answers every write `ENOSPC`)
-/// still ends with the program's answer and a successful command.
+/// an open stream that answers every write `ENOSPC`) still ends with the program's answer and a successful command.
 /// Why:
 /// `0.2.7-alpha.20` wrote the line with `eprintln!`,
 /// which panics on a write error,
@@ -291,8 +289,7 @@ fn a_wait_notice_a_full_standard_error_refuses_does_not_end_the_command() {
 /// What:
 /// A wait past the shipped bound whose line a pipe refuses
 /// (a pipe whose reader has left:
-/// every write answers `EPIPE`)
-/// still ends with the program's answer and a successful command.
+/// every write answers `EPIPE`) still ends with the program's answer and a successful command.
 /// Why:
 /// A caller that stops reading (`| head`,
 /// a wrapper that exits) leaves exactly this stream,

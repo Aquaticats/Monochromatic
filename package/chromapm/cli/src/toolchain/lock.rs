@@ -2,15 +2,12 @@
 //! `chromapm.lock.json`:
 //! building it from a list of locked tools,
 //! rendering it as strict JSON,
-//! reading it
-//!           back,
+//! reading it back,
 //! and the digest of its contents that `install --lockfile-only --frozen-lockfile` recomputes.
 //! Why:
 //! chromapm is the only writer of the file and the only checker.
-//! The file stays strict JSON because
-//!           `jq` readers in CI and Dockerfiles select `.tools.<id>.version`,
-//! `.artifacts.<platform>.{url,sha256}` and
-//!           `.options.androidPackages`;
+//! The file stays strict JSON because `jq` readers in CI and Dockerfiles select `.tools.<id>.version`,
+//! `.artifacts.<platform>.{url,sha256}` and `.options.androidPackages`;
 //! the digest makes a hand edit of a resolved version fail the gate.
 //!
 //! In TS you'd write (pseudocode):
@@ -139,13 +136,11 @@ fn body_value(lock: &Lock) -> Map<String, Value> {
 
 /// What:
 /// The digest of the lock's contents:
-/// `sha256:` plus the hex SHA-256 of the compact JSON of the document
-///           without its `digest` field.
+/// `sha256:` plus the hex SHA-256 of the compact JSON of the document without its `digest` field.
 /// Why:
 /// Compact output has no whitespace to vary,
 /// and the contents are re-encoded from the decoded lock,
-/// so a
-///           reformatted file keeps its digest while any changed version,
+/// so a reformatted file keeps its digest while any changed version,
 /// URL,
 /// hash,
 /// bin or option changes it.
@@ -164,8 +159,7 @@ pub fn lock_digest(lock: &Lock) -> String {
 /// What:
 /// The text of `chromapm.lock.json`:
 /// the document with its digest last,
-/// pretty-printed with two-space
-///           indentation and one trailing newline.
+/// pretty-printed with two-space indentation and one trailing newline.
 /// Why:
 /// Byte-stable output keeps commits small and lets the revision check compare file hashes.
 ///

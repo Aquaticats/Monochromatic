@@ -474,8 +474,7 @@ fn a_launcher_whose_program_is_found_and_cannot_be_started_names_that_program_in
 /// which the fixture's sentences about it have to repeat exactly.
 /// Why:
 /// The linker is whatever the program on this machine names,
-/// so a test that wrote `/lib64/ld-linux-x86-64.so.2` would be testing this machine instead of the
-/// message.
+/// so a test that wrote `/lib64/ld-linux-x86-64.so.2` would be testing this machine instead of the message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -520,12 +519,10 @@ fn replace_the_tool_with_a_compiled_program(tree: &Tree) {
 }
 
 /// What:
-/// Replaces the tree's tool with a compiled stand-in whose dynamic linker is a copy of the one that
-/// program names,
+/// Replaces the tree's tool with a compiled stand-in whose dynamic linker is a copy of the one that program names,
 /// so the test can hold that linker open for writing and then take it away.
 /// Why:
-/// `execve` answers `ENOENT` and `ETXTBSY` for the interpreter a program names as readily as for the
-/// program itself,
+/// `execve` answers `ENOENT` and `ETXTBSY` for the interpreter a program names as readily as for the program itself,
 /// and a compiled program names that interpreter in its own file,
 /// where a script has its first line.
 ///
@@ -620,8 +617,7 @@ fn a_refused_start_of_a_compiled_program_is_refused_once_inside_the_hold_with_th
 /// Why:
 /// `execve` answers `ENOENT` for both files,
 /// and the script's own first line says which one the start looked for;
-/// a message that keeps both possibilities would send the reader looking for a program that is still
-/// there.
+/// a message that keeps both possibilities would send the reader looking for a program that is still there.
 #[test]
 fn a_script_whose_interpreter_is_gone_is_named_by_that_interpreter_and_one_remedy() {
     let tree = Tree::new("0.4.4", "0.4.4");
@@ -760,8 +756,7 @@ fn a_compiled_programs_linker_being_written_is_named_and_the_same_command_works_
 /// named and the package that provides it,
 /// and the same program starts once the linker is back.
 /// Why:
-/// This is the case a person meets when a tool's own loader is deleted or a system's linker is being
-/// replaced,
+/// This is the case a person meets when a tool's own loader is deleted or a system's linker is being replaced,
 /// and a message that says the interpreter is named on the program's first line sends the reader to a
 /// line a compiled program does not have.
 #[test]

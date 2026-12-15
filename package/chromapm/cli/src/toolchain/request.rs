@@ -248,8 +248,7 @@ impl Request {
     /// Why:
     /// `latest` moves;
     /// so do a Rust channel (`nightly`),
-    /// a Java major line (`21`)
-    /// and an npm dist-tag (`next`).
+    /// a Java major line (`21`) and an npm dist-tag (`next`).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

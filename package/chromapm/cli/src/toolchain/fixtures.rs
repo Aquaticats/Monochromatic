@@ -1,7 +1,6 @@
 //! What:
 //! A small plan and the lock it implies,
-//! shaped like the repository's real ones (a subset covering the routes
-//!           the repository uses),
+//! shaped like the repository's real ones (a subset covering the routes the repository uses),
 //! for the unit tests of every toolchain module.
 //! Why:
 //! Tests need realistic input without reading the repository's real files or touching a real toolchain.
@@ -153,8 +152,7 @@ pub(crate) fn sample_version(id: &str) -> String {
 /// The lock the sample plan implies:
 /// the plan's declarations,
 /// `sample_version` versions,
-/// and one artifact row for the
-/// archive and bin-sourced tools.
+/// and one artifact row for the archive and bin-sourced tools.
 pub(crate) fn sample_lock() -> Lock {
     let plan: Plan = sample_plan();
     let mut tools: Vec<LockedTool> = Vec::new();
@@ -213,8 +211,7 @@ pub(crate) fn pid_of_a_process_that_ended() -> u32 {
 }
 
 /// A disposable repository scope on disk:
-/// the sample plan and the rendered sample lock written under a fresh
-/// directory,
+/// the sample plan and the rendered sample lock written under a fresh directory,
 /// with a fake home inside it.
 /// The returned guard removes everything when dropped.
 pub(crate) fn sample_scope_on_disk() -> (tempfile::TempDir, Scope, EnvMap) {

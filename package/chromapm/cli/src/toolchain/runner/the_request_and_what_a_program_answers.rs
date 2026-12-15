@@ -52,8 +52,7 @@ fn texts(arguments: &[&str]) -> Vec<String> {
 /// the program (a name looked up on `PATH`,
 /// or a path),
 /// its arguments,
-/// an optional full
-///           environment and an optional working directory.
+/// an optional full environment and an optional working directory.
 /// Why:
 /// A plain value,
 /// so a fake can record it and a test can compare it.
@@ -147,8 +146,7 @@ impl RunRequest {
 }
 
 /// What a finished program printed and how it ended;
-/// a program that could not start has code 1 and the reason in
-/// `stderr`,
+/// a program that could not start has code 1 and the reason in `stderr`,
 /// so callers handle one shape.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RunOutcome {

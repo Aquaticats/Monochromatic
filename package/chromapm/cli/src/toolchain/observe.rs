@@ -2,8 +2,7 @@
 //! What is installed right now,
 //! per route:
 //! one observer for each way a tool gets installed,
-//! each returning
-//!           the installed version or `None`,
+//! each returning the installed version or `None`,
 //! and `list`'s report built from them.
 //! Why:
 //! `list` compares the observation with the lock;

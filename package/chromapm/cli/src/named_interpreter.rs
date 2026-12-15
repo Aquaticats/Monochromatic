@@ -119,8 +119,7 @@ const ENTRY_LIMIT: u64 = 1024;
 const INTERPRETER_PATH_LIMIT: u64 = 4096;
 
 /// What:
-/// `const FIRST_LINE_LIMIT: u64 = 512;` is how much of a script this module reads to reach the end of its first
-/// line.
+/// `const FIRST_LINE_LIMIT: u64 = 512;` is how much of a script this module reads to reach the end of its first line.
 /// Why:
 /// The kernel reads at most 256 bytes of that line,
 /// so 512 covers any line it would honour and bounds the read.
@@ -298,11 +297,9 @@ pub fn missing_interpreter(program: &Path) -> MissingInterpreter {
 }
 
 /// What:
-/// `fn is_absent(path: &Path) -> bool` answers whether the operating system says that no file exists at
-/// `path`.
+/// `fn is_absent(path: &Path) -> bool` answers whether the operating system says that no file exists at `path`.
 /// Why:
-/// `Path::exists` answers `false` both for a file that is not there and for one whose metadata could
-/// not be read,
+/// `Path::exists` answers `false` both for a file that is not there and for one whose metadata could not be read,
 /// and a sentence about a missing file may only say so when the system's own answer does;
 /// a path the system cannot look at is the case that keeps both kinds of interpreter in the message.
 fn is_absent(path: &Path) -> bool {

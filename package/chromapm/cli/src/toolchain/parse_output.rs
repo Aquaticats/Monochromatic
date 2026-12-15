@@ -5,8 +5,7 @@
 //! and the version comparison `list` and `install` use.
 //! Why:
 //! Everything here is a pure function of text,
-//! so it is tested with captured and hostile output and no tool
-//!           is started.
+//! so it is tested with captured and hostile output and no tool is started.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -36,8 +35,7 @@ fn is_tag_prefix_character(character: char) -> bool {
 
 /// What:
 /// A version without the name prefix or `v` a release tag carries:
-/// `bun-v1.3.14` and `v1.3.14` both give
-///           `1.3.14`;
+/// `bun-v1.3.14` and `v1.3.14` both give `1.3.14`;
 /// `nightly-2026-10-21` stays as it is.
 /// Why:
 /// The `bin` registry records release tags,
@@ -148,12 +146,10 @@ fn base_name(path: &str) -> String {
 /// What:
 /// Parses `bin list`:
 /// rows of `path  version  url  status` separated by two or more spaces,
-/// giving the
-///           binary's file name to its version (`*` marker and `v` prefix removed).
+/// giving the binary's file name to its version (`*` marker and `v` prefix removed).
 /// Why:
 /// `install` and `list` ask `bin` what it installed;
-/// a row starting with whitespace or with fewer than three
-///           columns is not a tool row.
+/// a row starting with whitespace or with fewer than three columns is not a tool row.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

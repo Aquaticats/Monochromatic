@@ -35,8 +35,7 @@ fn command_program(command: &str) -> &str {
 /// The command a sentence prints that starts with `program`.
 /// Why:
 /// A sentence may print other backticked words (`current`,
-/// a lock file)
-/// before the command it tells a person to run,
+/// a lock file) before the command it tells a person to run,
 /// so the program is what identifies the command,
 /// and a sentence that names a different program than the one expected fails here.
 fn command_naming(

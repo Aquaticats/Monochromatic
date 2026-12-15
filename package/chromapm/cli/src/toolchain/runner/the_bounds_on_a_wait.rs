@@ -149,8 +149,7 @@ pub const THE_SLOWEST_HONEST_ANSWER_MEASURED: Duration = Duration::from_micros(3
 /// so a program inside an uninterruptible wait the kernel put it in
 /// (`D` in `/proc/<pid>/stat`,
 /// `proc_pid_stat(5)` field 3,
-/// "Waiting in uninterruptible disk sleep")
-/// acts on `SIGKILL` only when that call returns,
+/// "Waiting in uninterruptible disk sleep") acts on `SIGKILL` only when that call returns,
 /// and the wait for its status has no bound of its own (`wait(2)` takes no timeout).
 /// Without this bound the deadline would end the program and then wait for it for ever,
 /// printing nothing,

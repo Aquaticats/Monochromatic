@@ -309,8 +309,7 @@ fn score(
 /// and naming a GPU build
 /// (`rocm`,
 /// `cuda`,
-/// `vulkan`)
-/// in the glob is the only way to ask for one.
+/// `vulkan`) in the glob is the only way to ask for one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

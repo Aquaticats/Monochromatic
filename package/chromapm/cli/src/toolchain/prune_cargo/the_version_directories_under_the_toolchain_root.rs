@@ -44,11 +44,9 @@
 //! and `published_archive.rs` decides it by the newest-finished rule when a known lock names it.
 //! A copy this walk keeps for want of a completion marker is named in one line on standard error,
 //! before the first deletion of the run,
-//! because a copy no known lock names that an earlier release left unmarked is otherwise kept in silence for
-//! ever;
+//! because a copy no known lock names that an earlier release left unmarked is otherwise kept in silence for ever;
 //! that line is keyed to the copy and deletes nothing,
-//! while the line `the_tool_folders_no_known_lock_names.rs` prints is keyed to a folder no known lock names at
-//! all.
+//! while the line `the_tool_folders_no_known_lock_names.rs` prints is keyed to a folder no known lock names at all.
 //! A caller imports from `prune_cargo` and never from this file.
 //!
 //! In TS you'd write (pseudocode):

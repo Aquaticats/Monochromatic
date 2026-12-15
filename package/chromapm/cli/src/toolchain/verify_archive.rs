@@ -1,8 +1,7 @@
 //! What:
 //! The `store status` command:
 //! hash a file that was downloaded outside chromapm (a prebuilt `chromapm` archive,
-//! a new `uv`)
-//! and compare it with the SHA-256 the lock records for a tool on a platform.
+//! a new `uv`) and compare it with the SHA-256 the lock records for a tool on a platform.
 //! Why:
 //! A fresh machine or a container fetches one prebuilt archive with `curl` before any chromapm can run `install`.
 //! This is the Rust-side check of that file against the lock,

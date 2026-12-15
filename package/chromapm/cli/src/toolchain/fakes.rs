@@ -2,8 +2,7 @@
 //! Test doubles for the two seams:
 //! a recording `FakeRunner` and a table-driven `FakeHttp`,
 //! with the rig a test builds them into.
-//! A test that uses them
-//! proves,
+//! A test that uses them proves,
 //! by what they recorded,
 //! that nothing reached the real host or the network.
 //! The doubles are one file each,

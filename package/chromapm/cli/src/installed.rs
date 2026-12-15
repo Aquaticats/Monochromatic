@@ -11,8 +11,7 @@ use std::path::Path;
 
 /// A missing or damaged record gives the cache no preferred version.
 /// Cache cleanup can retain the newest archive in that case.
-/// Removing installed programs
-/// instead uses the fallible reader directly and keeps the program on any read error.
+/// Removing installed programs instead uses the fallible reader directly and keeps the program on any read error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

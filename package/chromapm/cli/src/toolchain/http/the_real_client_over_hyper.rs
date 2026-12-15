@@ -62,8 +62,7 @@ type TlsClient = Client<HttpsConnector<HttpConnector<SystemResolver>>, Empty<Byt
 /// Why:
 /// It owns a current-thread `tokio` runtime and a TLS client (native root certificates,
 /// HTTPS only,
-/// HTTP/1.1)
-///           so the callers stay synchronous.
+/// HTTP/1.1) so the callers stay synchronous.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

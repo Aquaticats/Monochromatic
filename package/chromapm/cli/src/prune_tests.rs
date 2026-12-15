@@ -1,12 +1,10 @@
 //! What:
 //! Unit tests of the prune rule in `prune.rs`,
-//! the registry scan in `registry.rs` and the install record
-//!           reader in `installed.rs`.
+//! the registry scan in `registry.rs` and the install record reader in `installed.rs`.
 //! Why:
 //! The rule deletes files,
 //! so each of its decisions (which version stays,
-//! which crates it never touches) has
-//!           a test,
+//! which crates it never touches) has a test,
 //! and the deletion itself runs against a disposable cargo home.
 //!
 //! In TS you'd write (pseudocode):

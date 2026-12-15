@@ -20,8 +20,7 @@
 //! - `ExecStart=` is a command line.
 //!   Its reader says each line "is unquoted using the rules described in "Quoting" section in systemd.syntax(7)",
 //!   that "The first item becomes the command to execute",
-//!   and that "the subsequent items the arguments"
-//!   (`man 5 systemd.service`,
+//!   and that "the subsequent items the arguments" (`man 5 systemd.service`,
 //!   "COMMAND LINES").
 //!   So a space in a path would split it into two words unless the path is quoted,
 //!   and the quoting rules make a backslash doubled and a double quote escaped

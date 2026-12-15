@@ -74,8 +74,7 @@ use super::runner::{
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// What:
-/// Installs one crate with `cargo binstall --root <version directory>` into the crate's own version-keyed cargo
-/// root,
+/// Installs one crate with `cargo binstall --root <version directory>` into the crate's own version-keyed cargo root,
 /// passing the GitHub token when one is available.
 /// A crate this repository publishes also gets `--disable-strategies compile,quick-install`
 /// (owner decision 2026-11-04,

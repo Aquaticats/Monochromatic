@@ -1,7 +1,6 @@
 //! What:
 //! The one holder of a program file these test binaries start while it is being written:
-//! a child process that opens the file for writing and keeps it open until the value returned
-//! here is dropped.
+//! a child process that opens the file for writing and keeps it open until the value returned here is dropped.
 //! Why:
 //! `execve` answers `Text file busy` for a file that any process holds open for writing,
 //! so a test of that refusal needs a holder.
@@ -11,8 +10,7 @@
 //! (issue 6527,
 //! measured 2026-11-27),
 //! so it would hold files of tests that are meant to start one.
-//! The file lives in a folder of its own because several test binaries include it and it is not a
-//! test binary itself.
+//! The file lives in a folder of its own because several test binaries include it and it is not a test binary itself.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -48,8 +46,7 @@ use std::time::Duration;
 /// released when this value is dropped.
 /// Why:
 /// `execve` refuses a file that any process holds open for writing,
-/// so the refusal needs a holder that outlives the start the test watches and
-/// never belongs to the test process.
+/// so the refusal needs a holder that outlives the start the test watches and never belongs to the test process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,8 +128,7 @@ pub fn hold_open_for_writing(path: &Path) -> HeldOpenForWriting {
 /// released early when this value is dropped.
 /// Why:
 /// A control that bounds what a refused start does needs a hold with an end it can state:
-/// a start that repeated the attempt would still be holding the file when the program became
-/// startable,
+/// a start that repeated the attempt would still be holding the file when the program became startable,
 /// so it would start the program instead of being refused again.
 ///
 /// In TS you'd write (pseudocode):
@@ -149,8 +145,7 @@ impl HeldOpenUntil {
     /// `still_holding()` answers whether the holder is still running,
     /// and so still holds the file open.
     /// Why:
-    /// A control that asks this after a refused start proves the start gave up while the file was
-    /// still being written,
+    /// A control that asks this after a refused start proves the start gave up while the file was still being written,
     /// never that it waited for the write to end.
     pub fn still_holding(&mut self) -> bool {
         // What:     `try_wait()` returns `Some(status)` once the child ended and `None` while it runs.
@@ -162,8 +157,7 @@ impl HeldOpenUntil {
 /// What:
 /// `impl Drop for HeldOpenUntil` waits for the holder to end.
 /// Why:
-/// A holder that outlived its test would keep the program unstartable for every later test that
-/// starts the same file.
+/// A holder that outlived its test would keep the program unstartable for every later test that starts the same file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

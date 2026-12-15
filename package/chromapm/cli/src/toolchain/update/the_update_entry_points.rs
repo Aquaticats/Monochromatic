@@ -91,8 +91,7 @@ pub fn run_update(
 /// With `check` set nothing is installed and nothing is written.
 /// Otherwise a failed npm or PyPI lookup for a
 ///           tool that is locked but not installed triggers one sync of just those tools (and what they need),
-/// then one
-///           retry of each such lookup;
+/// then one retry of each such lookup;
 /// a second failure stays a failure naming the tool.
 /// With names,
 /// only the selected tools are looked up;

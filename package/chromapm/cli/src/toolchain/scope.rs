@@ -1,10 +1,8 @@
 //! What:
 //! The two scopes the toolchain commands work in (this repository's worktree,
-//! or the machine-global scope
-//!           under the per-user config directory),
+//! or the machine-global scope under the per-user config directory),
 //! and every path each scope uses,
-//! computed from an injected
-//!           environment.
+//! computed from an injected environment.
 //! Why:
 //! Tests pass a disposable home and a fake environment,
 //! so no test reads or writes the real `~/.config`,
@@ -62,8 +60,7 @@ pub const EXPOSURE_DIR_RELATIVE: &str = ".cache/toolchain-bin";
 /// empty values counted as unset.
 /// Why:
 /// Code that reads `HOME` or `CARGO_HOME` takes this instead of calling `std::env::var`,
-/// so a test builds
-///           one from literals and the real process environment is read in exactly one place (`from_process`).
+/// so a test builds one from literals and the real process environment is read in exactly one place (`from_process`).
 /// `PATH` is the one variable whose bytes the text type cannot always hold,
 /// so it is read through `path_variable()` instead of `get()`,
 /// and a value that is not text stays whole there rather than being skipped (issue 6803).
@@ -570,8 +567,7 @@ pub fn repo_scope(
 /// The machine-global scope.
 /// Why:
 /// Its plan and lock are the user's own files under the config directory;
-/// payloads install under the data
-///           directory in `toolchain-global`,
+/// payloads install under the data directory in `toolchain-global`,
 /// apart from the repository scope's.
 ///
 /// In TS you'd write (pseudocode):
@@ -673,8 +669,7 @@ pub fn toolchain_roots(env: &EnvMap) -> Vec<PathBuf> {
 /// What:
 /// Finds the worktree root:
 /// `MONOCHROMATIC_WORKTREE_ROOT` when set,
-/// otherwise the nearest directory at or
-///           above `start` that holds `chromapm.plan.jsonc`.
+/// otherwise the nearest directory at or above `start` that holds `chromapm.plan.jsonc`.
 /// Why:
 /// The IDE launcher and a person at a shell both start somewhere inside the worktree.
 ///

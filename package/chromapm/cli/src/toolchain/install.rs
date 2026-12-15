@@ -3,8 +3,7 @@
 //! Why:
 //! `install` calls `install_tool` for any tool;
 //! the match is exhaustive over `Route`,
-//! so a new route cannot be
-//!           added without deciding how it installs.
+//! so a new route cannot be added without deciding how it installs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -48,8 +47,7 @@ use super::model::{
 /// then (for a Rust toolchain) its components and targets.
 /// Why:
 /// The components step follows every route that carries `rustComponents` or `rustTargets`,
-/// as the
-///           TypeScript sync did.
+/// as the TypeScript sync did.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

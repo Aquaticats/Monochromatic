@@ -170,8 +170,7 @@ fn a_real_compiled_program_answers_as_a_compiled_program() {
     );
 }
 
-/// A script whose own first line names an interpreter that is not there is the case the message has to
-/// name,
+/// A script whose own first line names an interpreter that is not there is the case the message has to name,
 /// so the answer carries that interpreter.
 #[test]
 fn a_script_whose_interpreter_is_not_there_answers_with_that_interpreter() {

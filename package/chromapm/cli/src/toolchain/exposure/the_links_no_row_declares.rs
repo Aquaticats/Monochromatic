@@ -467,8 +467,7 @@ pub(super) fn remove_the_links_no_row_declares(ctx: &Context) -> Removals {
 /// Why:
 /// A name no row declares and a temporary link are told apart in the sentence,
 /// because a person reading it has to know whether a plan stopped declaring a bin or a run was killed;
-/// and the temporary link's sentence says only what the name is and what the run could show of the process it
-/// records,
+/// and the temporary link's sentence says only what the name is and what the run could show of the process it records,
 /// never that an install wrote it.
 ///
 /// In TS you'd write (pseudocode):

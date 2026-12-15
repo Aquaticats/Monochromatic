@@ -1,8 +1,7 @@
 //! Match installed Linux tools from local package records in a single pass.
 //!
 //! A package version includes a distribution revision and sometimes an epoch.
-//! Both select a
-//! packaging build.
+//! Both select a packaging build.
 //! Only the upstream part can satisfy a locked upstream version.
 
 /// A package override in the plan must also apply to a system installation.
@@ -140,8 +139,7 @@ fn arch_upstream<'a>(
 }
 
 /// Read only file lists for names whose version could satisfy a request.
-/// The directory name is
-/// a prefilter.
+/// The directory name is a prefilter.
 /// The description and ownership list,
 /// together,
 /// must confirm every selection.

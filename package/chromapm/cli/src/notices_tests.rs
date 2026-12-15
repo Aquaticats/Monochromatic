@@ -7,8 +7,7 @@
 //! the command's own steps;
 //! the writer is only worth having if a control shows it survives each answer a stream gives,
 //! if a control shows that a stream answering "not now" is waited out,
-//! and if a control shows that no future change puts a `println!` back on a path that runs on this
-//! machine.
+//! and if a control shows that no future change puts a `println!` back on a path that runs on this machine.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -38,8 +37,7 @@ use std::fs::File;
 /// `Read` and `Write` from `std::io`.
 /// Why:
 /// The reader threads read the pipe,
-/// and the arms of the controls tell a refusal that a wait cures
-/// from one that it does not.
+/// and the arms of the controls tell a refusal that a wait cures from one that it does not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,8 +62,7 @@ use std::path::{
 };
 /// Imports `Duration` and `Instant` from `std::time`.
 /// Why:
-/// A reader thread gives up after a deadline so a control that would never see its bytes fails
-/// instead of hanging,
+/// A reader thread gives up after a deadline so a control that would never see its bytes fails instead of hanging,
 /// and the bound's own control measures how long a write took.
 ///
 /// In TS you'd write (pseudocode):
@@ -94,8 +91,7 @@ use rustix::fs::{
 /// Imports `fcntl_setpipe_size` from `rustix::pipe`,
 /// which makes a pipe hold one page and no more.
 /// Why:
-/// The one loss the read measured that no filling can show is a pipe with room for a line and not its line
-/// end,
+/// The one loss the read measured that no filling can show is a pipe with room for a line and not its line end,
 /// and that state needs a pipe small enough that the room a reader makes is room the next write can use.
 ///
 /// In TS you'd write (pseudocode):
@@ -143,8 +139,7 @@ use super::{
 /// The pause between two reads of a control's reader thread.
 /// Why:
 /// A non-blocking read answers "not now" in the microseconds before the writer's bytes arrive,
-/// and a reader that slept a whole pause per attempt would make every control slower than the wait
-/// it holds.
+/// and a reader that slept a whole pause per attempt would make every control slower than the wait it holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -241,8 +236,7 @@ fn a_one_page_pipe_with_both_ends_non_blocking() -> (File, File) {
 }
 
 /// What:
-/// `fn a_pipe_with_both_ends_non_blocking() -> (File, File)` makes one pipe whose two ends are
-/// non-blocking,
+/// `fn a_pipe_with_both_ends_non_blocking() -> (File, File)` makes one pipe whose two ends are non-blocking,
 /// answering the reading end and then the writing end.
 /// Why:
 /// The state under test is a stream another process left non-blocking,
@@ -295,8 +289,7 @@ fn a_pipe_with_both_ends_non_blocking() -> (File, File) {
 /// The control needs the pipe at its capacity,
 /// and how many bytes that is belongs to the kernel
 /// (64 KiB on this machine),
-/// so the filler's length is the measurement rather than a number written
-/// here.
+/// so the filler's length is the measurement rather than a number written here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -451,8 +444,7 @@ fn wrote_exactly(
 /// `fn everything_the_pipe_holds(reading: &mut File) -> Vec<u8>` reads until the pipe answers
 /// "not now" and answers what it took.
 /// Why:
-/// A control that wants what is in the pipe at this instant must not wait for bytes nobody is going to
-/// write,
+/// A control that wants what is in the pipe at this instant must not wait for bytes nobody is going to write,
 /// and a reader's own deadline would make it wait for them.
 ///
 /// In TS you'd write (pseudocode):
@@ -867,8 +859,7 @@ fn a_notice_line_is_never_written_without_its_line_end() {
 /// What:
 /// A write into a full non-blocking pipe that no reader drains gives up within the bound.
 /// Why:
-/// The wait is bounded so a reader that stopped reading cannot hold a command that has finished its
-/// work;
+/// The wait is bounded so a reader that stopped reading cannot hold a command that has finished its work;
 /// this control holds the end of the wait,
 /// and that the dropping it ends with leaves the pipe's content as it was.
 #[test]
@@ -1251,8 +1242,7 @@ impl Write for AStreamThatRefuses {
 /// Every error kind a stream can answer with returns from the writer without ending the process.
 /// Why:
 /// `0.2.7-alpha.21`'s controls covered `ENOSPC` and `EPIPE` alone,
-/// so a writer that aborted on any other kind kept them green and brought the defect back for a full
-/// quota,
+/// so a writer that aborted on any other kind kept them green and brought the defect back for a full quota,
 /// an `EIO` or a closed descriptor.
 /// The writer drops all of them,
 /// which is the rule this holds.
@@ -1481,12 +1471,10 @@ fn the_line_about_a_report_that_did_not_arrive_names_the_report_and_the_streams_
 
 /// What:
 /// A stream that answers "not now" twice and then takes the bytes,
-/// and one that takes them a few at a
-/// time.
+/// and one that takes them a few at a time.
 /// Why:
 /// These are the two answers that are not refusals,
-/// and a writer that treated either as a refusal would lose a line on a stream that was willing to
-/// take it.
+/// and a writer that treated either as a refusal would lose a line on a stream that was willing to take it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1792,8 +1780,7 @@ fn a_wait_for_room_and_a_short_write_both_carry_the_whole_line() {
 }
 
 /// What:
-/// `fn source_files_under(directory: &Path, found: &mut Vec<PathBuf>)` collects every `.rs` file
-/// under `directory`.
+/// `fn source_files_under(directory: &Path, found: &mut Vec<PathBuf>)` collects every `.rs` file under `directory`.
 /// Why:
 /// The last control reads the crate's own source,
 /// and naming the files by walking the folder keeps it from writing the list down.

@@ -341,8 +341,7 @@ pub(crate) enum AnOlderVersion {
     #[default]
     MayStay,
     /// A newer finished version is installed,
-    /// so neither a finished copy nor the copy that was there may reach this
-    /// version's name.
+    /// so neither a finished copy nor the copy that was there may reach this version's name.
     NeverKept {
         /// The newer finished version that is installed.
         newer: String,

@@ -1,7 +1,6 @@
 //! Unit tests of the resolvers and of `update`,
 //! against a table-driven fake network and a recording fake runner.
-//! No
-//! test reaches a registry or starts a package manager.
+//! No test reaches a registry or starts a package manager.
 
 use std::fs;
 use std::path::PathBuf;

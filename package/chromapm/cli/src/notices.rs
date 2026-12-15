@@ -110,16 +110,14 @@ use std::path::Path;
 /// 1 s is far above the time a reader needs to make room for the bytes of one line and far below
 /// the wait a blocking stream already imposes,
 /// measured on 2026-11-28T08:32:28-05:00 in twenty interleaved rounds of two arms,
-/// one write of a
-/// 400-byte line each,
+/// one write of a 400-byte line each,
 /// on this machine:
 /// a pipe filled to its capacity,
 /// whose writer waits for a reader that drains whole pages,
 /// took 0.029 ms at the median and 0.082 ms at its slowest,
 /// and the control arm,
 /// the same write with the room already there,
-/// took 0.024 ms at the median and
-/// 0.037 ms at its slowest,
+/// took 0.024 ms at the median and 0.037 ms at its slowest,
 /// so this bound is about twelve thousand times the slowest wait measured (1 s over 0.082 ms),
 /// about forty-two thousand times the control arm's median (1 s over 0.024 ms),
 /// and about seventy-seven thousand times the 0.013 ms between that arm's median and its slowest sample
@@ -616,8 +614,7 @@ pub(crate) fn say_lines_on(
 /// and says one line on standard error when the stream did not take them all.
 /// Why:
 /// A command's report is the toolchain lock's text,
-/// the lock check's own words or the IDE launcher's
-/// JSON document,
+/// the lock check's own words or the IDE launcher's JSON document,
 /// all of which already carry their line ends,
 /// and each line about a path is shown where the path is interpolated
 /// (`crate::a_path_in_a_printed_line::shown_in_a_sentence`),
@@ -660,8 +657,7 @@ pub fn report(text: &str) -> TheReportReachedTheStream {
 }
 
 /// What:
-/// `pub fn report_line(line: &str) -> TheReportReachedTheStream` writes `line` and one newline to
-/// standard output,
+/// `pub fn report_line(line: &str) -> TheReportReachedTheStream` writes `line` and one newline to standard output,
 /// answers whether every byte went,
 /// and says one line on standard error when the stream did not take them all.
 /// Why:
@@ -699,8 +695,7 @@ pub fn report_line(line: &str) -> TheReportReachedTheStream {
 /// and says one line on standard error when the stream did not take them all.
 /// Why:
 /// This is where the line end is added to the line in one text,
-/// which is what keeps a stream from taking
-/// the line and refusing its end under a control,
+/// which is what keeps a stream from taking the line and refusing its end under a control,
 /// and where a control watches one stream run out its bound once.
 ///
 /// In TS you'd write (pseudocode):
@@ -732,8 +727,7 @@ pub(crate) fn report_line_on(
 }
 
 /// What:
-/// `fn write_a_report(stream, text, what, ran_out) -> TheReportReachedTheStream` writes `text` into
-/// `stream`,
+/// `fn write_a_report(stream, text, what, ran_out) -> TheReportReachedTheStream` writes `text` into `stream`,
 /// says one line on standard error when the stream did not take it all,
 /// and answers whether it did.
 /// Why:
@@ -851,8 +845,7 @@ fn the_line_about_a_report_the_stream_did_not_take(
 /// The memory turns the bound into one wait per stream rather than one per write:
 /// a stream that ran out the bound once takes one attempt per later write and no more,
 /// which is what keeps a command with many lines from paying a second for each of them.
-/// `&mut dyn Write` rather than a concrete stream because the controls pass a stand-in that answers
-/// a chosen error,
+/// `&mut dyn Write` rather than a concrete stream because the controls pass a stand-in that answers a chosen error,
 /// and the two real streams are `Stderr` and `Stdout`.
 ///
 /// In TS you'd write (pseudocode):

@@ -1,8 +1,7 @@
 //! Prefer installed distribution packages when every command has the locked upstream version.
 //!
 //! The decision lasts for one install or inventory.
-//! Neither the portable lock nor a manager's
-//! ownership record identifies a machine's package.
+//! Neither the portable lock nor a manager's ownership record identifies a machine's package.
 //! They must stay useful on another machine.
 
 /// The shared ownership and identity rules for published archives.
@@ -116,8 +115,7 @@ fn installed(
     return linux::installed(root, candidates).unwrap_or_default();
 }
 
-/// The installed package can supply the exposed command even if a manager's own directory
-/// wins in the invoking shell.
+/// The installed package can supply the exposed command even if a manager's own directory wins in the invoking shell.
 /// Preserve that program and name both paths.
 pub(super) fn manager_precedence(
     context: &Context,

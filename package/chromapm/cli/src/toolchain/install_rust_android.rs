@@ -1,7 +1,6 @@
 //! What:
 //! The `rustup-toolchain` route (`rustup toolchain install --no-self-update <channel>`,
-//! then components and
-//!           targets) and the `android-sdk` route (command-line tools from a verified zip,
+//! then components and targets) and the `android-sdk` route (command-line tools from a verified zip,
 //! then `android sdk install` packages).
 //! Why:
 //! Rustup receives the locked channel directly.
@@ -158,8 +157,7 @@ pub fn install_rust_components(
 ///           and writes the completion marker into the version directory last.
 /// Why:
 /// The zip unpacks a top-level `cmdline-tools` directory;
-/// `sdkmanager` insists on finding itself at
-///           `cmdline-tools/<version>/bin`.
+/// `sdkmanager` insists on finding itself at `cmdline-tools/<version>/bin`.
 /// The package step is the last thing this route writes,
 /// and nothing it leaves afterwards shows that step ended,
 /// which is why `store prune` used to keep every copy of this route.

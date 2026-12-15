@@ -8,15 +8,13 @@
 //! Why:
 //! The IDE launcher runs it in a sandbox (no network,
 //! project read-only,
-//! cleared environment) to find the
-//!           tools;
+//! cleared environment) to find the tools;
 //! it reads only the plan and the file system,
 //! never the lock,
 //! the network or a package manager.
 //!
 //! The output shape is the one `package/ide/app/src/language/toolchain/parse.rs` pins:
-//! `exposureDir` (relative to the
-//! worktree),
+//! `exposureDir` (relative to the worktree),
 //! `pathDirs` (absolute,
 //! existing directories) and `bins` (name to absolute link path).
 //!
@@ -81,8 +79,7 @@ pub(super) fn document_fields(
 /// Builds the `bin` document.
 /// Why:
 /// A binary name declared twice is refused (the link farm could hold only one of them);
-/// a declared name
-///           appears in `bins` only when its link exists,
+/// a declared name appears in `bins` only when its link exists,
 /// and a directory appears in `pathDirs` only when it exists.
 ///
 /// In TS you'd write (pseudocode):

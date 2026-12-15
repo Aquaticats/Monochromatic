@@ -61,8 +61,7 @@ pub(super) struct Resolved {
 /// A resolver that does not exist yet is not a failure for a tool whose entry is already in the lock and whose
 ///           resolution-affecting fields did not change:
 /// the entry is kept and reported.
-/// For a new tool or a changed
-///           pin it is a failure,
+/// For a new tool or a changed pin it is a failure,
 /// because there is nothing to keep.
 ///
 /// In TS you'd write (pseudocode):

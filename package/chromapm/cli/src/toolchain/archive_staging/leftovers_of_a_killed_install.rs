@@ -94,8 +94,7 @@
 //! since this run's lock does not say what program that version holds.
 //! A finished copy of a version this run may not publish
 //! (a newer finished version of a repository-published tool is installed,
-//! and an older repository tool is never kept)
-//! is left under its hidden name rather than published or removed:
+//! and an older repository tool is never kept) is left under its hidden name rather than published or removed:
 //! a version directory of it would break that rule,
 //! and the copy may be the only way that version comes back offline once the newer one is gone.
 //! A finished copy the lock does not vouch for
@@ -103,8 +102,7 @@
 //! another version,
 //! another archive,
 //! an unreadable marker,
-//! or a marker an earlier build wrote)
-//! is never published,
+//! or a marker an earlier build wrote) is never published,
 //! whatever it holds.
 //!
 //! In TS you'd write (pseudocode):

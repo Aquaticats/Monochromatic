@@ -1,7 +1,6 @@
 //! Unit tests of `install`,
 //! the exposure directory and the postinstall steps,
-//! against the fake runner and a disposable
-//! scope:
+//! against the fake runner and a disposable scope:
 //! the tests assert the exact program lines started and that unchanged tools are left alone.
 
 use std::fs;

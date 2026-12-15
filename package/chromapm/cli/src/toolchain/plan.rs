@@ -1,12 +1,10 @@
 //! What:
 //! Reading `chromapm.plan.jsonc`:
-//! the hand-written file where people declare which tools the toolchain
-//!           holds,
+//! the hand-written file where people declare which tools the toolchain holds,
 //! with comments explaining each pin.
 //! Why:
 //! The file is JSONC (comments and trailing commas allowed),
-//! so it is parsed with the repository's own
-//!           `monochromatic-jsonc-edit` crate and converted to plain JSON values,
+//! so it is parsed with the repository's own `monochromatic-jsonc-edit` crate and converted to plain JSON values,
 //! then decoded once by `model.rs`.
 //!
 //! In TS you'd write (pseudocode):
@@ -61,8 +59,7 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// The deepest nesting accepted in a plan or lock value;
 /// a real file nests four levels,
-/// so this only stops hostile
-/// input from deepening the recursive conversion below.
+/// so this only stops hostile input from deepening the recursive conversion below.
 const MAX_DEPTH: usize = 32;
 
 /// What:
@@ -88,8 +85,7 @@ pub struct Plan {
 /// Why:
 /// Two entries with one key would silently collapse in a map;
 /// for a plan that means a tool vanishing,
-/// so
-///           the conversion refuses it and names the key.
+/// so the conversion refuses it and names the key.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -191,8 +187,7 @@ pub fn jsonc_to_value(
 /// Every command starts from the plan;
 /// the checks here (known fields,
 /// unique ids,
-/// each bin name declared
-///           once) make a later stage's assumptions true.
+/// each bin name declared once) make a later stage's assumptions true.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -10,8 +10,7 @@
 //! whatever its route:
 //! "No older repo-maintained tools should ever exist when newer is present."
 //! `chromapm` itself is such a tool (its plan entry is a release archive of this repository,
-//! so that the lock records
-//! the SHA-256 a fresh machine checks before it runs the first `chromapm`),
+//! so that the lock records the SHA-256 a fresh machine checks before it runs the first `chromapm`),
 //! and it gets the same treatment as a `monochromatic-` crate on the `cargo-binstall` route:
 //! the newest version only,
 //! a `current` link,

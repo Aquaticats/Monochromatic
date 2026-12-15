@@ -3,8 +3,7 @@
 //! the two renames a file system without it needs,
 //! and what a kill at each of those steps leaves behind,
 //! which a control shows by ending a real installer between the two renames
-//! (never by timing)
-//! and by planting the refusal of the exchange where the machine's file systems can all exchange.
+//! (never by timing) and by planting the refusal of the exchange where the machine's file systems can all exchange.
 //! Each runs against the fake runner and the fake network inside disposable homes.
 
 /// Imports `fs` from `std`.

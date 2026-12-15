@@ -1,11 +1,9 @@
 //! What:
 //! Reading a scope's plan and lock together,
 //! once,
-//! so the revisions recorded for the later publish describe
-//!           exactly the bytes that were parsed;
+//! so the revisions recorded for the later publish describe exactly the bytes that were parsed;
 //! plus the stricter read `install` and `list` use,
-//! which refuses when the
-//!           plan and lock disagree.
+//! which refuses when the plan and lock disagree.
 //! Why:
 //! Parsing a second read of a file would let a concurrent write slip between the revision and the contents.
 //!
@@ -62,8 +60,7 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// The parsed plan,
 /// the parsed lock when the file exists,
 /// the lock's exact text,
-/// and the revisions of both
-///           files as read.
+/// and the revisions of both files as read.
 /// Why:
 /// One struct carries everything a mutating command needs to later call `publish_lock`.
 ///
@@ -174,8 +171,7 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
 /// (F5 of the second-pass read of `0.2.7-alpha.29`).
 /// The sentence is built once here so every one of them says it the same way,
 /// and a machine-wide run's sentence carries `-g`:
-/// `chromapm update` run outside a checkout exits 2 with
-/// `no chromapm.plan.jsonc in <dir> or any parent directory`,
+/// `chromapm update` run outside a checkout exits 2 with `no chromapm.plan.jsonc in <dir> or any parent directory`,
 /// as issue 6402 measured on 2026-11-11.
 ///
 /// In TS you'd write (pseudocode):
@@ -198,13 +194,11 @@ pub fn the_missing_lock_refusal(
 /// The plan and the lock for a command that acts on installed tools (`install`,
 /// `list`):
 /// both must exist,
-/// the
-///           digest must match,
+/// the digest must match,
 /// and they must agree on every field.
 /// Why:
 /// Installing from a lock that does not describe the plan would install the wrong tools,
-/// so the command
-///           refuses and names `chromapm install --lockfile-only --offline` or `chromapm update`,
+/// so the command refuses and names `chromapm install --lockfile-only --offline` or `chromapm update`,
 /// in the scope of the run that refused.
 ///
 /// In TS you'd write (pseudocode):

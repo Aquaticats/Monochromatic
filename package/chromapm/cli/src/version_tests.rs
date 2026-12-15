@@ -11,8 +11,7 @@
 //! ```
 
 /// What:
-/// `use crate::version::{...};` imports the items under test from this crate (`crate` means "the package I
-///           am in").
+/// `use crate::version::{...};` imports the items under test from this crate (`crate` means "the package I am in").
 /// Why:
 /// The tests call them directly.
 ///
@@ -31,8 +30,7 @@ use std::cmp::Ordering;
 
 /// What:
 /// `#[test]` is an attribute marking the next function as a test case the runner should run.
-/// The function
-///           takes nothing and passes if it does not panic.
+/// The function takes nothing and passes if it does not panic.
 /// Why:
 /// Rust's built-in test runner (here driven by nextest) discovers tests by this attribute.
 ///

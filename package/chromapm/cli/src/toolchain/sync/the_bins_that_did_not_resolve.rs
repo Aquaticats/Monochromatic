@@ -15,8 +15,7 @@
 //! and that is a thing the counts and the status have to carry;
 //! a bin the install cannot add however often it runs
 //! (a `rustup-toolchain` row's program that no component it declares installs,
-//! or a program a third-party archive does not hold)
-//! keeps the line it always had,
+//! or a program a third-party archive does not hold) keeps the line it always had,
 //! because the row's declaration is what has to change
 //! (issues 6626 and 6630).
 //!

@@ -8,8 +8,7 @@
 //! the host description and the locked tools.
 //! Why:
 //! One value carries every seam,
-//! so a test builds a context from fakes and a disposable scope and no
-//!           function reaches for the real process,
+//! so a test builds a context from fakes and a disposable scope and no function reaches for the real process,
 //! network or home directory on its own.
 //!
 //! In TS you'd write (pseudocode):
@@ -427,8 +426,7 @@ impl Context<'_> {
     /// Which installed toolchain a channel is belongs to `rustup` alone,
     /// and the two answers it is read from are in its own source:
     /// `which` resolves the name with `cfg.default_host_tuple()`
-    /// (`src/cli/rustup_mode.rs` of `rustup 1.29.3`)
-    /// and prints `toolchain.binary_file("rustc")`,
+    /// (`src/cli/rustup_mode.rs` of `rustup 1.29.3`) and prints `toolchain.binary_file("rustc")`,
     /// which is `<toolchain path>/bin/rustc` (`src/toolchain.rs`);
     /// and that host tuple is the kernel's own answer
     /// plus rustup's build-time C library
@@ -523,8 +521,7 @@ impl Context<'_> {
     /// What:
     /// The GitHub token for API calls and `bin` downloads:
     /// `GITHUB_TOKEN`,
-    /// else the output of
-    ///           `gh auth token`,
+    /// else the output of `gh auth token`,
     /// else `None`.
     /// Why:
     /// Unauthenticated GitHub API calls run out of quota in the middle of a sync or an update.

@@ -4,8 +4,7 @@
 //! is a command that works once a person has done the first thing the sentence names,
 //! and one that does not work before that.
 //! Why:
-//! The record at `<data home>/monochromatic-dev/chromapm/read-locks` is written after the machine-wide lock
-//! step,
+//! The record at `<data home>/monochromatic-dev/chromapm/read-locks` is written after the machine-wide lock step,
 //! and a record this account cannot read or write stops `install --global` and `update --global` before they
 //! install anything (`M3` of `doc/second-pass-read-of-0.2.7-alpha.32-of-2026-12-01.md`).
 //! The sentence that state prints is the whole remedy a person gets for it,
@@ -55,8 +54,7 @@ use crate::text;
 /// which is the work the record's failure had stopped.
 /// Why:
 /// The command the sentence names is the run's own install,
-/// so passing means the lock step and the install step both
-/// ran;
+/// so passing means the lock step and the install step both ran;
 /// a report line from the install step is what proves the second one did.
 const THE_INSTALL_STEP: &str = "chromapm install:";
 

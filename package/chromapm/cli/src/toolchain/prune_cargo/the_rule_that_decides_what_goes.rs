@@ -66,8 +66,7 @@ pub struct PresentVersion {
 /// while any lock names the crate,
 /// and keeps nothing when no lock names it,
 /// which three records decide:
-/// "stale versions are deleted immediately after a new version is provisioned"
-/// (`doc/decision/chromapm-adoption.md`,
+/// "stale versions are deleted immediately after a new version is provisioned" (`doc/decision/chromapm-adoption.md`,
 /// lines 366 to 370),
 /// and "No older repo-maintained tools should ever exist when newer is present",
 /// with a tree whose lock pins an older version running the newer one
