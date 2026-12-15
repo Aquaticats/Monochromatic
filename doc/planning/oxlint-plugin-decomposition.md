@@ -12,6 +12,13 @@ The plugin registers 45 rules in `src/index.ts`:
 `package/config/oxlint/src/rule/restriction.ts` configures 43 of them.
 `no-disable-max-lines` and `no-disable-no-misused-promises` are registered but not enabled there.
 
+Note of 2026-12-15T18:17:19-05:00:
+the tree now registers 51 rules in `src/index.ts`:
+31 syntax rules and 20 ban-disable rules.
+`package/config/oxlint/src/rule/restriction.ts` configures 48 distinct rules;
+`no-disable-max-lines`,
+`no-disable-no-misused-promises` and `prefer-spread` are registered but not configured there.
+
 All rule configuration is centralized in `restrictionRules`.
 The development config resolves one source plugin entry,
 and the built config bundles one plugin sidecar.

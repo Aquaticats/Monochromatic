@@ -35,8 +35,8 @@ the timing said where to look,
 and every defect was visible only once something was actually opened.
 
 Warm whole-repo `mise run lint:oxlint`:
-**3m04.7s to about 59s,
-a sixty-eight per cent reduction**,
+**3m04.7s to about 59s**,
+a sixty-eight per cent reduction,
 with 2893 errors and 1555 rule findings throughout,
 and the final sweeps byte-identical to the pinned digests.
 
@@ -47,8 +47,8 @@ then fixed.
 Recording the intermediate state because the reasoning for deferring them was wrong in the same way twice:
 each was deferred on a cost that had never been measured.
 
-**#420,
-the outgoing overlay.**
+**#420**,
+the outgoing overlay.
 `openSemanticFile` cleared its overlay map to the incoming source and reported only that source through `fileChanges`,
 so the native server kept holding the text it was last given for a source the overlay had stopped claiming.
 This is the assumption the decoded-source cache rests on:
@@ -70,8 +70,8 @@ so it could not tell retention from clearing and passed either way.
 It now opens a second source of the same project,
 and was shown to fail when retention is removed.
 
-**#421,
-declaration files in the fingerprint.**
+**#421**,
+declaration files in the fingerprint.
 Analysed sources were hashed from the snapshot and declarations still read from disk,
 so a workspace `.d.ts` rebuilt underneath a running lint could key summaries to text nothing analysed.
 A declaration file decides types,
@@ -91,8 +91,8 @@ declarations from snapshot   61.2  61.5  62.4  60.5  61.0     mean 61.32s
 declarations from disk       60.4  61.5  62.8  61.5  60.5     mean 61.34s
 ```
 
-**Two hundredths of a second apart,
-in favour of the correct one.**
+**Two hundredths of a second apart**,
+in favour of the correct one.
 Diagnostics byte-identical to the pinned digests on both,
 35 offers.
 
@@ -118,9 +118,9 @@ Read this before quoting any number from the "Current state,
 2026-08-08" heading to "The two holes left open,
 then closed" as the effect of any one change.
 
-Four warm sweeps of one unchanged build measured **57.3s,
-58.9s,
-59.3s and 61.9s**.
+Four warm sweeps of one unchanged build measured **57.3s**,
+**58.9s**,
+**59.3s** and **61.9s**.
 The spread is 4.6s,
 so a single run resolves nothing smaller than about five seconds,
 and every step in this document before this section was a single run.
@@ -304,8 +304,8 @@ Anyone doing it should read "What these timings can and cannot support" first.
 ### The open question
 
 Whether anything here is worth optimising further,
-and the test to apply first is **how many times an answer is asked for,
-not what it costs to compute**.
+and the test to apply first is **how many times an answer is asked for**,
+not what it costs to compute.
 The two memos that worked cached values consulted far more often than derived.
 
 ### What the derivation actually costs, and why the memo key died
@@ -314,8 +314,8 @@ Both halves of the earlier answer here were wrong,
 and each was wrong in a way the measurement
 that produced it could not show.
 
-**The cost is decoding sources,
-not reading four thousand files.**
+**The cost is decoding sources**,
+not reading four thousand files.
 A configured project holds several hundred files rather than four thousand:
 573 for this plugin,
 371 for `logger/core`,
@@ -327,8 +327,8 @@ Measured at 270 microseconds each,
 against 0.6ms for a second pass once they are decoded.
 Two thirds of what it decoded it discarded on the next line.
 
-**The memo key died;
-the answer was not asked once.**
+**The memo key died**;
+the answer was not asked once.
 `openSemanticFile` replaces the whole snapshot whenever a file needs project discovery,
 and takes `Project` objects from the new snapshot.
 Returning to a project after any later discovery therefore yields a different object,
@@ -795,8 +795,8 @@ with the counters differing from production only by two integers.
 - Run B,
  warm:
  4764 calls,
- **100.0 per cent hits,
- zero misses**
+ **100.0 per cent hits**,
+ zero misses
 
 Run A reproduces the withdrawn 47.3 per cent almost exactly,
 which confirms what that number was:
@@ -919,17 +919,17 @@ and run twice.
  306.1ms per file
 - Run B,
  warm:
- **172.3 worker-seconds across 2080 file visits,
- 82.8ms per file**
+ **172.3 worker-seconds across 2080 file visits**,
+ 82.8ms per file
 
 The rule contributes about 171 seconds to the warm wall time,
 and `Program` accounts for 172.3 worker-seconds of it,
 so the per-file visitor is essentially the whole cost rather than a part of it.
 
 Set that against the 25.0 worker-seconds all instrumented phases sum to,
-and roughly **147 worker-seconds,
+and roughly **147 worker-seconds**,
 about eighty-five per cent,
-sits inside `Program` and outside every span the analyzer times.**
+sits inside `Program` and outside every span the analyzer times.
 
 That is the answer this section has been circling.
 The warm cost is not summary construction,
@@ -958,9 +958,9 @@ Run B,
 warm,
 172.1 worker-seconds across 2080 files:
 
-- `buildEffectSummaryIndex` **104.0s,
+- `buildEffectSummaryIndex` **104.0s**,
  60.4 per cent,
- 50.0ms per file**
+ 50.0ms per file
 - verification of callables 56.5s,
  32.8 per cent,
  27.2ms per file
@@ -1017,8 +1017,8 @@ across 2080 calls:
 - final-index hits **64.4 per cent**,
  1340 of 2080
 - work performed **before** the cache check:
- **63.8 worker-seconds,
- 30.7ms per call**
+ **63.8 worker-seconds**,
+ 30.7ms per call
 
 That is 61 per cent of the 104 warm seconds spent deciding whether the cached index applies,
 paid on every file whether it hits or not.
@@ -1297,8 +1297,8 @@ Split it,
 warm,
 8337 callables:
 
-- `readonlyParameterFacts` **35.0s,
- 4.2ms per callable**,
+- `readonlyParameterFacts` **35.0s**,
+ 4.2ms per callable,
  ninety-three per cent of verification
 - reporting decisions 2.7s,
  0.33ms per callable
@@ -1406,8 +1406,8 @@ another 32 seconds.
 Findings and offers byte-identical at 1555 and 35.
 
 Cumulative across both changes:
-**3m04.7s to 1m50.7s,
-a forty per cent reduction**,
+**3m04.7s to 1m50.7s**,
+a forty per cent reduction,
 with the diagnostic set unchanged throughout.
 
 The byte-identical sweep is what confirms it rather than the unit suite.
@@ -1532,8 +1532,8 @@ Warm,
 727 derivations,
 15.5s between the two steps it times:
 
-- project fingerprint **15.0s,
- 20.7ms each**
+- project fingerprint **15.0s**,
+ 20.7ms each
 - demand index and propagation 0.4s,
  0.6ms each
 

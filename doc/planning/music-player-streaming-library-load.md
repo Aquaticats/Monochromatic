@@ -613,6 +613,16 @@ There are no automated tests today for `PlayerController`,
 `PlaybackService`,
 or the two sources;
 existing coverage is the pure `core` package (host JVM) and the native bridge (instrumented).
+
+Note of 2026-12-15T18:16:26-05:00:
+the tree now holds host-JVM tests for `PlayerController`
+(`PlayerControllerTest` and its siblings,
+with `FakeAudioEngine`),
+for the emit gate (`BatchEmitGateTest`),
+and `MediaStoreSourceTest` for the MediaStore source helper;
+the `Implementation status` paragraph of this section records that landing.
+No test names `PlaybackService` or `SafTreeSource` in the tree.
+
 This change adds ordering-sensitive behaviour that a single on-device pass will not pin down,
 so it should land with regression tests at the layer each concern lives in:
 

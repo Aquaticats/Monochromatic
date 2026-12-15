@@ -8,6 +8,17 @@ and the work is not built yet.
 Authored 2026-07-05.
 Tracks issue #272 (the main tool) and issue #273 (a harder follow-up left for later).
 
+Note of 2026-12-15T18:16:26-05:00:
+the work is built:
+`package/nested-wayland-session/cli` holds the crate `monochromatic-nested-wayland-session`
+(`Cargo.toml`,
+`Containerfile`,
+`README.md`,
+`mise.toml`,
+and `src/a11y_service.rs` among its modules);
+its `README.md` calls it `EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE`,
+and `doc/decision/nested-wayland-session.md` records the decision.
+
 This document assumes you know nothing about this project,
 programming,
 or how a computer draws windows.
