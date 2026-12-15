@@ -377,6 +377,56 @@ Tradeoff:
 `fusermount` may mount any FUSE file system in the account's own `psd` folder,
 and a crash can lose up to an hour of browser changes.
 
+At 2026-12-15T15:55:57-05:00 Claude Code widened `local/fusermount` again,
+for the pCloud console client of [the backup runbook](../runbook/turn-the-workstations-kopia-backup-back-on.md),
+on the owner's "You run everything."
+of that day and the standing "Always widen apparmor".
+The client mounts its FUSE drive at `/mnt/pcloud`.
+`fusermount`,
+the setuid helper of `fuse2 2.9.9-6`,
+reads the mount point as root to see that it is empty before it mounts,
+and the profile's own rules cover that read only for the folder's owner and only for folders below a folder of `/mnt`:
+`@{MOUNTS}` is `@{MOUNTDIRS}/*/` with `/mnt/` among the `@{MOUNTDIRS}`,
+so `@{MOUNTS}/**/` begins one folder deeper than `/mnt/pcloud/`.
+The owner's first login by hand at 15:54:31 therefore reached `status is READY` and printed,
+for each try:
+
+```text
+fusermount: failed to open mountpoint for reading: Permission denied
+```
+
+`/var/log/audit/audit.log` held the denial twice,
+for profile `fusermount`,
+operation `open`,
+name `/mnt/pcloud/`,
+denied mask `r`,
+with the file system user `root` and the object's owner the account.
+Three rules were appended:
+
+```apparmor
+# /etc/apparmor.d/local/fusermount (appended)
+/mnt/pcloud/ r,
+mount fstype={fuse,fuse.*} -> /mnt/pcloud/,
+umount /mnt/pcloud/,
+```
+
+The file was written whole with `sudo install --mode=0644` and the profile reloaded with
+`sudo apparmor_parser --replace --skip-read-cache --write-cache /etc/apparmor.d/fusermount`.
+At 15:56:23 `systemctl --user start pcloud.service` mounted the drive:
+`mountpoint /mnt/pcloud` printed `/mnt/pcloud is a mountpoint` two seconds later,
+and the audit log holds no denial naming `pcloud` after the reload.
+Only the read was seen denied;
+the mount and unmount rules were added with it because the profile's own patterns do not reach this folder either,
+and the mount succeeding after the change cannot say which of the three it needed.
+Tradeoff:
+`fusermount` may mount a FUSE file system at this one folder for any account that can write to it.
+
+A limit met while reading the log:
+on this machine `/var/log/audit/audit.log` filled its 8 MiB and rotated about every four minutes that afternoon,
+with four older files kept,
+so a denial older than about twenty minutes was already gone.
+An empty search of that log says nothing about an earlier hour.
+
 Measurements and tradeoffs:
 [the AppArmor 5 upgrade record](cachyos-apparmor-5-upgrade-blocked-by-the-apparmor-d-git-version-cap.md).
 
