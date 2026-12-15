@@ -31,6 +31,10 @@
 //! console.log(done.lines().join('\n'));
 //! ```
 
+/// Proof for Cargo that an observed clone mount has been retired.
+#[path = "retired_clone_mount.rs"]
+mod retired_clone_mount;
+
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::{
     TheRestOfTheAct,
     TheRestOfTheRemoval,
@@ -111,6 +115,11 @@ pub(crate) fn complete_after_check(
             reason,
         };
     })?;
+    let mounted = if input.force.is_given() {
+        None
+    } else {
+        retired_clone_mount::MountedClone::observe(input.entry)
+    };
     // What: nothing here reads the person's lock.
     // Why:  every act of force travels out of the step that made it, so a stop names the lock where the entry had
     //  already deleted it, and a stop before that unlink says nothing about a lock that still stands (the alpha.56
@@ -146,6 +155,9 @@ pub(crate) fn complete_after_check(
         }
         Err(stop) => return Err(stop),
     };
+    if let Some(found) = mounted {
+        found.publish(input.entry, &done);
+    }
     // Step 14: the release is last, after the plan is proved gone, so no command sees a free slot whose removal's
     // last witness still stands. Every way out before this line gives the claim back through its own drop.
     done.claim = release_at_the_last_step(&mut claim);
