@@ -141,9 +141,10 @@ export async function routeCommand(
 /**
  Adds routes for the given prefixes via a single `ip -batch` run per family.
  
- Batching keeps startup near-constant even with thousands of expanded prefixes,
- and `ip -batch` accepts plain `route add` lines (unlike `route restore`, which
- expects `ip route save` netlink binary format).
+ Batching covers only the route writes: each prefix takes its own `ip route show`
+ probe first, so startup grows linearly with the number of prefixes. `ip -batch`
+ accepts plain `route add` lines (unlike `route restore`, which expects
+ `ip route save` netlink binary format).
  
  @param interfaceName - Interface carrying the routes.
  

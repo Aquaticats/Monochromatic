@@ -89,7 +89,8 @@ export function processArgumentsMatch(
 }
 ```
 
-`package/wg/cli-quicker/src/tunnel-bypass-watch-service.ts:94` retains the other process-identity gates,
+`watcherIsRunning` in `package/wg/cli-quicker/src/tunnel-bypass-watch-process-group.ts`
+retains the other process-identity gates,
 then requires the exact watcher script and state arguments:
 
 ```ts
@@ -108,8 +109,8 @@ if (!processArgumentsMatch({
 },)) {
 ```
 
-`stopBypassWatcher` also checks the sidecar owner token against persisted tunnel state before this process check at
-`package/wg/cli-quicker/src/tunnel-bypass-watch-service.ts:311`.
+`stopBypassWatcher` in `package/wg/cli-quicker/src/tunnel-bypass-watch-service.ts` also checks the sidecar owner token
+against persisted tunnel state before this process check.
 The incident host's `/run/wg-quicker` directory was mode `0700` and owned by `root:root`;
 watcher and tunnel state files were mode `0600` and owned by `root:root`.
 Ignoring only the versioned executable path does not relax script,
@@ -292,7 +293,7 @@ finding them different,
 threw the refusal that exists to stop a reused PID from being signaled:
 
 ```ts
-// package/wg/cli-quicker/src/tunnel-bypass-watch-service.ts:125
+// package/wg/cli-quicker/src/tunnel-bypass-watch-process-group.ts, watcherIsRunning
 if (live.commandLine
   .length
   === 0)
