@@ -73,7 +73,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// A managed clone must never reach the ordinary Git or subvolume removal paths.
 #[cfg(target_os = "linux")]
 #[path = "worktree_remove_hand_over_managed_clone.rs"]
-mod managed_clone;
+pub(crate) mod managed_clone;
 use std::ffi::OsString;
 use std::path::{
     Path,
