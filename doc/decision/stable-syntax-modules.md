@@ -22,7 +22,9 @@ but libvirt may not matter to this repository in 10 years.
 
 Shared deep Modules should encode long-lived syntax and grammar policy,
 not transient domain or tool policy.
-`module-hyperscript` stays focused on generic syntax Adapters and may deepen around stable syntax concerns:
+`module-hyperscript` (now `@monochromatic-dev/hyperscript-core` at `package/hyperscript/core`,
+renamed on 2026-10-29 by `592d78b143`) stays focused on generic syntax Adapters and may deepen around stable
+syntax concerns:
 escaping,
 raw-slot safety,
 DOM namespace handling,
@@ -33,8 +35,10 @@ Domain-specific or tool-specific knowledge stays in the caller area that owns it
 A libvirt XML Module,
 app HTML shell Module,
 or app icon-set Module can exist locally when it gives Locality to that caller,
-but it should not be promoted into `module-hyperscript` or a shared package unless the concept has become a
-durable repository-wide concept independent of the current tool.
+but it should not be promoted into `module-hyperscript`
+(now `@monochromatic-dev/hyperscript-core` at `package/hyperscript/core` and moved there on 2026-10-29),
+or a shared package,
+unless the concept has become a durable repository-wide concept independent of the current tool.
 
 ## Consequences
 

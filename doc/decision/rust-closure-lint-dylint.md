@@ -54,6 +54,14 @@ and stage 2a carries them out:
   and `mise.lock` records the tools and the new component list.
   Changing the component list changes the locked options of the `rust` entry,
   so refreshing the lock also moved the floating nightly from `nightly-2026-10-17` to `nightly-2026-10-18`.
+  Note 2026-12-15T17:48:19-05:00:
+  `mise.no-env.toml` is gone since the Rust file-enforcer cutover of 2026-10-31 (`7bbe5719d5`),
+  the root `mise.toml` is hand-written,
+  and `mise.lock` was deleted on 2026-10-26 (`4cb480344f`).
+  The `rustc-dev` component and the `cargo-dylint` and `dylint-link` tools are declared in
+  `chromapm.plan.jsonc` and resolved in `chromapm.lock.json`;
+  the Dylint library's `rust-toolchain.toml` is generated from the lock's `rust` row
+  by `mise run chromapm:rust-toolchain-file`.
 - Exempt `**/tests/ui/**` from `rust/no-anonymous-functions` in `monochromatic-lint.config.jsonc`,
   because the lint's fixtures contain closures on purpose
   (the exemption was removed together with the rule,

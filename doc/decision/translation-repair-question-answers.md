@@ -22,6 +22,10 @@ The owner's answers cite items of the drafting session's task tracker by number;
 each quotation keeps its number verbatim and names the item beside it.
 Those ids are not GitHub issue numbers,
 and the two namespaces collide (`AGENTS.md` rules XNS and XN2).
+Note 2026-12-15T17:48:19-05:00:
+`AGENTS.md` defines neither `XNS` nor `XN2`,
+and no rule replaced them;
+the collision is recorded in `doc/troubleshooting/commit-closes-agent-task-id.md`.
 
 ## Producing roster width: keep three, widen on evidence
 
