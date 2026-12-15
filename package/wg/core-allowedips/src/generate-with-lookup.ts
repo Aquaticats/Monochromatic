@@ -34,7 +34,7 @@ const LOOPBACK_NETWORKS = [
 /**
  Generates exact `union(allowed) - union(disallowed)` output with an injected resolver.
  
- This is a built-artifact test seam and is not exported through the package export map.
+ This is a built-artifact test seam and is exported through the package export map.
  
  @param allowedText - Complete allowed-file text.
  
