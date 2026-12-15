@@ -40,6 +40,9 @@ pub const GRAMMAR_VERSION_FOLDER: &str = "v1";
 /// The suffix of the record itself.
 pub const BINDING_SUFFIX: &str = ".binding";
 
+/// A completed mount receipt survives the live binding and is never a live slot.
+pub(crate) const RETIRED_MOUNT_SUFFIX: &str = ".retired";
+
 /// The suffix of the origin-side inventory.
 pub const ORIGIN_INVENTORY_SUFFIX: &str = ".origin-inventory";
 

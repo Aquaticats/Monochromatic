@@ -126,12 +126,26 @@ impl WorkItem {
             );
         }
         if self.kind == WorkKind::SubvolumeDelete {
-            return format!(
-                "{}-{}-{}",
-                self.kind.name(),
-                self.oid,
-                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::parent_digest(self.parent.as_str())
-            );
+            use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::WORKTREE_REMOVAL_REFERENCE;
+            use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::SHA256_HEX_LENGTH;
+            use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::parent_digest;
+
+            // What: include the time of this handoff in the short suffix for managed clones.
+            // Why: a failed landing must not suppress a later one. Retries of this very job keep its time.
+            // The independent binding digest in the object field never changes.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const suffix = parentDigest(managed ? parent + "\0" + created : parent)
+            // ```
+            let suffix = if self.branch_ref == WORKTREE_REMOVAL_REFERENCE
+                && self.oid.len() == SHA256_HEX_LENGTH
+            {
+                parent_digest(&format!("{}\0{}", self.parent, self.created))
+            } else {
+                parent_digest(&self.parent)
+            };
+            return format!("{}-{}-{suffix}", self.kind.name(), self.oid);
         }
         return format!("{}-{}", self.kind.name(), self.oid);
     }
