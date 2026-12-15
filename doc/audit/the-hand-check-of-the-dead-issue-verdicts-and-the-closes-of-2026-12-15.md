@@ -187,3 +187,6 @@ The session set those reasons from its own reading of the 194 verdicts.
 An issue that was no longer open,
 or that had changed since the export written at 2026-12-15T10:35:33-05:00,
 is skipped and listed.
+The run ended at 2026-12-15T16:36:52-05:00:
+all 306 were closed and none was skipped.
+One close carried the wrong reason at first and was set right by the same run.
