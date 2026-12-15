@@ -4,7 +4,9 @@
 use clap::Parser;
 /// Standard fixture filesystem operations.
 use std::{
+    collections::BTreeSet,
     fs,
+    os::unix::fs::symlink,
     path::{
         Path,
         PathBuf,
@@ -13,6 +15,11 @@ use std::{
 /// A fixture owns its directory and removes it when the test ends.
 use tempfile::TempDir;
 
+/// Per-processor busy detection from `/proc/stat`.
+use crate::cpu_activity::{
+    busy_cpus,
+    read_cpu_times,
+};
 /// The shipped law,
 /// its tuning defaults and the interval a ceiling is kept in.
 use crate::feedback::{
@@ -22,11 +29,16 @@ use crate::feedback::{
     DEFAULT_RATE_GAIN,
     FrequencyRange,
     Law,
+    MAX_PERIOD_MS,
     MILLISECONDS_PER_SECOND,
+    MIN_PERIOD_MS,
     Pass,
 };
 /// Exercise the actual post-stop cleanup entry point's policy code.
-use crate::policy::release_all;
+use crate::policy::{
+    release_all,
+    survey,
+};
 /// Publish and read real runtime requests.
 use crate::target::{
     MILLIDEGREES,
@@ -62,6 +74,10 @@ const HEADROOM: u16 = 3;
 /// The temperature the fixture's watcher aims at,
 /// in millidegrees Celsius.
 const AIM: i32 = TARGET - HEADROOM as i32 * MILLIDEGREES;
+/// Number of per-processor counter lines in the fixture's `/proc/stat` file.
+const FIXTURE_CPUS: u32 = 4;
+/// Counter ticks one fixture interval advances each processor by.
+const INTERVAL_TICKS: u64 = 100;
 
 /// The law the package ships,
 /// with the period and gains an operator gets without arguments.
@@ -74,10 +90,15 @@ fn law() -> Law {
 }
 
 /// Kilohertz the error term moves the ceiling per degree of distance from the aim,
-/// at the shipped period.
-fn per_degree() -> u64 {
+/// over one period in milliseconds.
+fn per_degree_at(period_ms: u64) -> u64 {
     // The law applies a per-second gain over one period and reads millidegrees.
-    return DEFAULT_ERROR_GAIN * DEFAULT_PERIOD_MS / MILLISECONDS_PER_SECOND;
+    return DEFAULT_ERROR_GAIN * period_ms / MILLISECONDS_PER_SECOND;
+}
+
+/// Kilohertz the error term moves the ceiling per degree at the shipped period.
+fn per_degree() -> u64 {
+    return per_degree_at(DEFAULT_PERIOD_MS);
 }
 
 /// Kilohertz one degree of error crosses,
@@ -110,6 +131,7 @@ fn pass_at(
             floor: FLOOR,
             maximum: MAXIMUM,
         },
+        elapsed_ms: None,
     };
 }
 
@@ -148,6 +170,16 @@ impl Fixture {
         fs::write(chip.join("name"), "demo-chip\n").expect("write chip name");
         fs::write(chip.join("temp1_label"), "Package id 0\n").expect("write package label");
         fs::write(chip.join("temp2_label"), "Chiplet 1\n").expect("write chiplet label");
+        // Stage a `/proc/stat` file with every fixture processor initially idle.
+        let proc_dir = directory.path().join("proc");
+        fs::create_dir_all(&proc_dir).expect("create proc fixture");
+        let mut stat = String::from("cpu 0 0 0 0 0 0 0 0 0 0\n");
+        for cpu in 0..FIXTURE_CPUS {
+            stat.push_str(&format!(
+                "cpu{cpu} 0 0 0 {INTERVAL_TICKS} 0 0 0 0 0 0\n"
+            ));
+        }
+        fs::write(proc_dir.join("stat"), stat).expect("write CPU counters");
         // Store both paths after taking an owned copy of the chip's path.
         let result = Self {
             directory,
@@ -193,6 +225,15 @@ impl Fixture {
         // A released policy runs at its own maximum until the fixture lowers it.
         fs::write(path.join("scaling_cur_freq"), MAXIMUM.to_string())
             .expect("write running frequency");
+        // A policy named `policyN` controls fixture processor N.
+        let cpu = name
+            .strip_prefix("policy")
+            .and_then(|number| {
+                return number.parse::<u32>().ok();
+            })
+            .unwrap_or(0);
+        fs::write(path.join("affected_cpus"), format!("{cpu}\n"))
+            .expect("write affected CPUs");
         return path;
     }
 
@@ -245,6 +286,67 @@ impl Fixture {
         fs::write(self.chip.join("temp2_input"), value.to_string()).expect("write chiplet sample");
     }
 
+    /// Advance one processor's counters by a busy or idle interval.
+    fn cpu_busy(
+        &self,
+        cpu: u32,
+        busy: bool,
+    ) {
+        // Busy adds counter time to user state; idle adds it to idle state.
+        if busy {
+            self.advance_cpu(cpu, INTERVAL_TICKS, 0);
+        } else {
+            self.advance_cpu(cpu, 0, INTERVAL_TICKS);
+        }
+    }
+
+    /// Advance one processor's cumulative counters in the fixture's stat file.
+    fn advance_cpu(
+        &self,
+        cpu: u32,
+        busy_ticks: u64,
+        idle_ticks: u64,
+    ) {
+        let path = self.runtime().join("proc/stat");
+        let text = fs::read_to_string(&path).expect("read CPU stat fixture");
+        let prefix = format!("cpu{cpu} ");
+        let mut next = String::new();
+        for line in text.lines() {
+            if !line.starts_with(&prefix) {
+                next.push_str(line);
+                next.push('\n');
+                continue;
+            }
+            let fields: Vec<&str> = line.split_whitespace().collect();
+            let mut values: Vec<u64> = fields
+                .iter()
+                .skip(1)
+                .map(|field| {
+                    return field.parse::<u64>().expect("parse fixture CPU counter");
+                })
+                .collect();
+            values[0] += busy_ticks;
+            values[3] += idle_ticks;
+            let mut rebuilt = format!("cpu{cpu}");
+            for value in values {
+                rebuilt.push_str(&format!(" {value}"));
+            }
+            next.push_str(&rebuilt);
+            next.push('\n');
+        }
+        fs::write(path, next).expect("write updated CPU counters");
+    }
+
+    /// Point one policy's ceiling write at `/dev/full`, which fails after opening.
+    fn fail_ceiling_writes(
+        &self,
+        name: &str,
+    ) {
+        let path = self.runtime().join("cpufreq").join(name).join("scaling_max_freq");
+        fs::remove_file(&path).expect("remove fixture ceiling before failing it");
+        symlink("/dev/full", &path).expect("point fixture ceiling at full device");
+    }
+
     /// Submit a request through the command-line parser and dispatcher.
     fn request(
         &self,
@@ -288,11 +390,12 @@ impl Fixture {
         // Borrow configured text while constructing the owned selectors.
         let package = parse_sensor("demo-chip:Package id 0").expect("parse label selector");
         let chiplet = parse_sensor("demo-chip:temp2_input").expect("parse raw input selector");
-        // All three runtime paths point inside the same fixture.
+        // All four runtime paths point inside the same fixture.
         let paths = Paths {
             runtime: self.runtime().to_path_buf(),
             hwmon: self.runtime().join("hwmon"),
             cpufreq: self.runtime().join("cpufreq"),
+            proc_stat: self.runtime().join("proc/stat"),
         };
         // Transfer ownership of the configuration to the watcher.
         return Watcher::new(paths, vec![package, chiplet], headroom, law);
@@ -498,7 +601,7 @@ fn retries_failed_policy_release_after_service_exit() {
     assert_eq!(fixture.ceiling("policy1"), MAXIMUM);
 }
 
-/// A cut starts under the frequency the cores run at,
+/// A cut starts under the frequency busy cores run at,
 /// as the measurement asked,
 /// through the policy's reported frequency when no average is reported.
 #[test]
@@ -509,9 +612,14 @@ fn cuts_below_the_running_frequency() {
     fixture.running("policy0", running);
     let mut watcher = fixture.watcher();
     fixture.request("80");
+    // The first pass has no earlier processor counters, so it cuts from the ceiling.
+    let first = watcher.step();
+    assert!(first.error.is_none(), "{:?}", first.lines);
+    // The processor is busy over the next interval.
+    fixture.cpu_busy(0, true);
     let outcome = watcher.step();
     assert!(outcome.error.is_none(), "{:?}", outcome.lines);
-    // The request lands under the measured frequency, so it constrains at once.
+    // The request lands under the measured frequency.
     assert_eq!(fixture.ceiling("policy0"), running - per_degree() * 3);
 }
 
@@ -553,10 +661,14 @@ fn ignores_a_reading_at_a_policy_own_floor() {
     fixture.running("policy1", raised);
     let mut watcher = fixture.watcher();
     fixture.request("80");
+    let first = watcher.step();
+    assert!(first.error.is_none(), "{:?}", first.error);
+    fixture.cpu_busy(0, true);
+    fixture.cpu_busy(1, true);
     let outcome = watcher.step();
     assert!(outcome.error.is_none(), "{:?}", outcome.error);
-    // The released ceiling stays the base instead of the raised floor.
-    assert_eq!(fixture.ceiling("policy1"), MAXIMUM - per_degree() * 3);
+    // The previous ceiling stays the base instead of the raised floor.
+    assert_eq!(fixture.ceiling("policy1"), MAXIMUM - per_degree() * 6);
 }
 
 /// A cut starts from the hardware's average frequency when a policy reports one.
@@ -568,6 +680,9 @@ fn starts_a_cut_from_the_hardware_average() {
     fixture.average("policy0", average);
     let mut watcher = fixture.watcher();
     fixture.request("80");
+    let first = watcher.step();
+    assert!(first.error.is_none(), "{:?}", first.lines);
+    fixture.cpu_busy(0, true);
     let outcome = watcher.step();
     assert!(outcome.error.is_none(), "{:?}", outcome.lines);
     // The average, not the requested frequency, is where the cut starts.
@@ -695,9 +810,9 @@ fn logs_each_change_between_regulating_and_released() {
     );
 }
 
-/// The service ships the owner's period and a headroom that can be zero.
+/// The service ships the owner's provisional period and a headroom that can be zero.
 #[test]
-fn ships_the_measured_defaults() {
+fn ships_the_provisional_defaults() {
     let cli = Cli::try_parse_from(["setMaxCpuTemp", "watch", "--sensors", "chip:Sensor"])
         .expect("parse the service's watch command");
     let Some(Service::Watch {
@@ -715,7 +830,7 @@ fn ships_the_measured_defaults() {
     assert_eq!(error_gain, DEFAULT_ERROR_GAIN);
     assert_eq!(rate_gain, DEFAULT_RATE_GAIN);
     // The owner named a period between one hundred and two hundred fifty milliseconds.
-    assert!((100..=250).contains(&poll_ms));
+    assert!((MIN_PERIOD_MS..=MAX_PERIOD_MS).contains(&poll_ms));
     // Headroom can be zero, which aims at the number itself.
     assert!(
         Cli::try_parse_from([
@@ -738,17 +853,37 @@ fn validates_command_line_and_service_configuration() {
     }
     assert!(Cli::try_parse_from(["setMaxCpuTemp"]).is_err());
     assert!(Cli::try_parse_from(["setMaxCpuTemp", "watch", "--sensors", "missing-label"]).is_err());
-    assert!(
-        Cli::try_parse_from([
-            "setMaxCpuTemp",
-            "watch",
-            "--sensors",
-            "chip:Sensor",
-            "--poll-ms",
-            "0"
-        ])
-        .is_err()
-    );
+    let too_short = (MIN_PERIOD_MS - 1).to_string();
+    let too_long = (MAX_PERIOD_MS + 1).to_string();
+    for invalid in ["0", too_short.as_str(), too_long.as_str()] {
+        assert!(
+            Cli::try_parse_from([
+                "setMaxCpuTemp",
+                "watch",
+                "--sensors",
+                "chip:Sensor",
+                "--poll-ms",
+                invalid,
+            ])
+            .is_err(),
+            "{invalid} must be refused outside the owner's period"
+        );
+    }
+    for valid in [MIN_PERIOD_MS, DEFAULT_PERIOD_MS, MAX_PERIOD_MS] {
+        let text = valid.to_string();
+        assert!(
+            Cli::try_parse_from([
+                "setMaxCpuTemp",
+                "watch",
+                "--sensors",
+                "chip:Sensor",
+                "--poll-ms",
+                text.as_str(),
+            ])
+            .is_ok(),
+            "{valid} must be accepted inside the owner's period"
+        );
+    }
     for invalid in ["--margin", "--error-gain", "--rate-gain"] {
         assert!(
             Cli::try_parse_from([
@@ -787,4 +922,374 @@ fn validates_command_line_and_service_configuration() {
         read_target(fixture.runtime()).expect("default target"),
         Target::Off
     );
+}
+
+/// A processor counts as busy only when at least half the interval was outside idle.
+#[test]
+fn marks_a_processor_busy_at_half_outside_idle() {
+    let fixture = Fixture::new();
+    let stat = fixture.runtime().join("proc/stat");
+    let before = read_cpu_times(&stat).expect("read initial CPU counters");
+    // Processor 0 spends exactly half the interval outside idle.
+    fixture.advance_cpu(0, INTERVAL_TICKS / 2, INTERVAL_TICKS / 2);
+    // Processor 1 spends less than half the interval outside idle.
+    let just_under_half = INTERVAL_TICKS / 2 - 1;
+    fixture.advance_cpu(1, just_under_half, INTERVAL_TICKS - just_under_half);
+    let after = read_cpu_times(&stat).expect("read updated CPU counters");
+    let busy = busy_cpus(&before, &after);
+    assert!(busy.contains(&0), "{busy:?}");
+    assert!(!busy.contains(&1), "{busy:?}");
+}
+
+/// A cut starts from the highest frequency among busy policies.
+#[test]
+fn starts_from_the_highest_frequency_among_busy_policies() {
+    let fixture = Fixture::new();
+    fixture.policy("policy1");
+    let low = MAXIMUM - 1_000_000;
+    let high = MAXIMUM - 600_000;
+    fixture.average("policy0", low);
+    fixture.average("policy1", high);
+    let mut watcher = fixture.watcher();
+    fixture.request("80");
+    let first = watcher.step();
+    assert!(first.error.is_none(), "{:?}", first.lines);
+    fixture.cpu_busy(0, true);
+    fixture.cpu_busy(1, true);
+    let outcome = watcher.step();
+    assert!(outcome.error.is_none(), "{:?}", outcome.lines);
+    assert_eq!(fixture.ceiling("policy0"), high - per_degree() * 3);
+    assert_eq!(fixture.ceiling("policy1"), high - per_degree() * 3);
+}
+
+/// An idle policy reporting a high frequency does not start the cut.
+#[test]
+fn ignores_an_idle_policy_reporting_a_high_frequency() {
+    let fixture = Fixture::new();
+    fixture.policy("policy1");
+    let busy_average = MAXIMUM - 1_000_000;
+    let idle_average = MAXIMUM - 500_000;
+    fixture.average("policy0", busy_average);
+    fixture.average("policy1", idle_average);
+    let mut watcher = fixture.watcher();
+    fixture.request("80");
+    let first = watcher.step();
+    assert!(first.error.is_none(), "{:?}", first.lines);
+    fixture.cpu_busy(0, true);
+    fixture.cpu_busy(1, false);
+    let outcome = watcher.step();
+    assert!(outcome.error.is_none(), "{:?}", outcome.lines);
+    assert_eq!(fixture.ceiling("policy0"), busy_average - per_degree() * 3);
+}
+
+/// No busy policy leaves the previous ceiling as the cut's base.
+#[test]
+fn keeps_the_ceiling_as_the_base_when_no_policy_is_busy() {
+    let fixture = Fixture::new();
+    let average = MAXIMUM - 1_000_000;
+    fixture.average("policy0", average);
+    let mut watcher = fixture.watcher();
+    fixture.request("80");
+    let first = watcher.step();
+    assert!(first.error.is_none(), "{:?}", first.lines);
+    fixture.cpu_busy(0, false);
+    let outcome = watcher.step();
+    assert!(outcome.error.is_none(), "{:?}", outcome.lines);
+    assert_eq!(fixture.ceiling("policy0"), MAXIMUM - per_degree() * 6);
+}
+
+/// A missing `affected_cpus` list leaves the policy controlled from the ceiling.
+#[test]
+fn ignores_an_unreadable_affected_cpu_list() {
+    let fixture = Fixture::new();
+    let average = MAXIMUM - 1_000_000;
+    fixture.average("policy0", average);
+    let mut watcher = fixture.watcher();
+    fixture.request("80");
+    let first = watcher.step();
+    assert!(first.error.is_none(), "{:?}", first.lines);
+    fs::remove_file(fixture.runtime().join("cpufreq/policy0/affected_cpus"))
+        .expect("remove affected CPU list");
+    fixture.cpu_busy(0, true);
+    let outcome = watcher.step();
+    assert!(outcome.error.is_none(), "{:?}", outcome.lines);
+    assert_eq!(fixture.ceiling("policy0"), MAXIMUM - per_degree() * 6);
+}
+
+/// A reading kept across a release still feeds the rate term.
+#[test]
+fn keeps_the_previous_reading_across_a_release() {
+    let fixture = Fixture::new();
+    fixture.sample(AIM);
+    let mut watcher = fixture.watcher();
+    fixture.request("80");
+    let released = watcher.step();
+    assert!(released.error.is_none(), "{:?}", released.lines);
+    assert_eq!(fixture.ceiling("policy0"), MAXIMUM);
+    fixture.sample(AIM + MILLIDEGREES);
+    let outcome = watcher.step();
+    assert!(outcome.error.is_none(), "{:?}", outcome.lines);
+    // Error term cuts one degree and the rate term cuts another degree on top.
+    let expected = MAXIMUM - per_degree() - DEFAULT_RATE_GAIN;
+    assert_eq!(fixture.ceiling("policy0"), expected);
+}
+
+/// A sensor gap clears the previous reading so the next reading starts fresh.
+#[test]
+fn clears_the_previous_reading_on_a_sensor_gap() {
+    let fixture = Fixture::new();
+    let mut watcher = fixture.watcher();
+    fixture.request("80");
+    let first = watcher.step();
+    assert!(first.error.is_none(), "{:?}", first.lines);
+    let new_chip = fixture.runtime().join("hwmon/hwmon9");
+    fs::rename(&fixture.chip, &new_chip).expect("re-enumerate chip");
+    let lost = watcher.step();
+    assert!(lost.error.is_some());
+    // A cooler reading would raise the ceiling through the rate term if the old reading stayed.
+    let cooler = (AIM + MILLIDEGREES).to_string();
+    fs::write(new_chip.join("temp1_input"), &cooler).expect("write package sample");
+    fs::write(new_chip.join("temp2_input"), &cooler).expect("write chiplet sample");
+    let recovered = watcher.step();
+    assert!(recovered.error.is_none(), "{:?}", recovered.error);
+    // One degree over the aim cuts one degree from the ceiling held before the gap.
+    assert_eq!(fixture.ceiling("policy0"), MAXIMUM - per_degree() * 4);
+}
+
+/// Sensor loss holds the floor, and recovery resumes from the ceiling held before it.
+#[test]
+fn resumes_from_the_ceiling_held_before_a_sensor_gap() {
+    let fixture = Fixture::new();
+    let mut watcher = fixture.watcher();
+    fixture.request("80");
+    let first = watcher.step();
+    assert!(first.error.is_none(), "{:?}", first.lines);
+    assert_eq!(fixture.ceiling("policy0"), MAXIMUM - per_degree() * 3);
+    let new_chip = fixture.runtime().join("hwmon/hwmon9");
+    fs::rename(&fixture.chip, &new_chip).expect("re-enumerate chip");
+    let lost = watcher.step();
+    assert!(lost.error.is_some());
+    assert_eq!(fixture.ceiling("policy0"), FLOOR);
+    // The same hot reading cuts again from the ceiling held before the failure.
+    let recovered = watcher.step();
+    assert!(recovered.error.is_none(), "{:?}", recovered.error);
+    assert_eq!(fixture.ceiling("policy0"), MAXIMUM - per_degree() * 6);
+}
+
+/// Turning off forgets both the reading and the ceiling.
+#[test]
+fn clears_the_previous_reading_and_ceiling_after_off() {
+    let fixture = Fixture::new();
+    let mut watcher = fixture.watcher();
+    fixture.request("80");
+    let first = watcher.step();
+    assert!(first.error.is_none(), "{:?}", first.lines);
+    fixture.request("off");
+    let released = watcher.step();
+    assert!(released.error.is_none(), "{:?}", released.lines);
+    assert_eq!(fixture.ceiling("policy0"), MAXIMUM);
+    // A reading hotter than the aim but cooler than the one before off would
+    // raise the ceiling if the earlier reading stayed, and would cut twice as
+    // far if the earlier ceiling stayed.
+    fixture.sample(AIM + MILLIDEGREES);
+    fixture.request("80");
+    let outcome = watcher.step();
+    assert!(outcome.error.is_none(), "{:?}", outcome.lines);
+    // The law starts from the released maximum and cuts by one degree of error.
+    assert_eq!(fixture.ceiling("policy0"), MAXIMUM - per_degree());
+}
+
+/// A raise keeps the ceiling as its base even when a busy core runs under it.
+#[test]
+fn raises_from_the_ceiling_while_running_under_it() {
+    let ceiling = MAXIMUM - 2_000_000;
+    let sample = AIM - 3 * MILLIDEGREES;
+    let running = ceiling - 1_000_000;
+    let next = law().next_ceiling(pass_at(
+        ceiling,
+        Some(sample),
+        sample,
+        AIM,
+        Some(running),
+    ));
+    assert_eq!(next, ceiling + per_degree() * 3);
+}
+
+/// A repeated write failure keeps the same diagnostic text across passes.
+#[test]
+fn keeps_a_repeated_write_error_message_stable() {
+    let fixture = Fixture::new();
+    fixture.fail_ceiling_writes("policy0");
+    let mut watcher = fixture.watcher();
+    fixture.request("80");
+    let first = watcher.step();
+    let first_message = first.error.expect("first write failure").to_string();
+    let second = watcher.step();
+    let second_message = second.error.expect("second write failure").to_string();
+    assert_eq!(first_message, second_message);
+}
+
+/// A failed release at the hardware maximum is reported.
+#[test]
+fn reports_a_failed_release_at_the_hardware_maximum() {
+    let fixture = Fixture::new();
+    let mut watcher = fixture.watcher();
+    fixture.request("80");
+    let first = watcher.step();
+    assert!(first.error.is_none(), "{:?}", first.lines);
+    fs::remove_file(fixture.runtime().join("cpufreq/policy0/scaling_max_freq"))
+        .expect("remove fixture ceiling before release");
+    fixture.sample(AIM - 20 * MILLIDEGREES);
+    let outcome = watcher.step();
+    let message = outcome
+        .error
+        .expect("report the failed release")
+        .to_string();
+    assert!(message.contains("release policy0"), "{message}");
+}
+
+/// Survey failures are surfaced in the release branch too.
+#[test]
+fn surfaces_survey_errors_in_the_release_branch() {
+    let fixture = Fixture::new();
+    fixture.policy("policy1");
+    let path = fixture
+        .runtime()
+        .join("cpufreq/policy1/scaling_min_freq");
+    fs::write(&path, (MAXIMUM + 1).to_string()).expect("write floor above maximum");
+    let mut watcher = fixture.watcher();
+    fixture.request("80");
+    let first = watcher.step();
+    assert!(first.error.is_some());
+    fixture.sample(AIM - 20 * MILLIDEGREES);
+    let outcome = watcher.step();
+    let message = outcome.error.expect("report the survey failure").to_string();
+    assert!(message.contains("policy1"), "{message}");
+}
+
+/// A policy with unreadable bounds is reported by the survey.
+#[test]
+fn reports_unreadable_policy_bounds() {
+    let fixture = Fixture::new();
+    fs::remove_file(fixture.runtime().join("cpufreq/policy0/scaling_min_freq"))
+        .expect("remove fixture floor");
+    let error = survey(&fixture.runtime().join("cpufreq"), &BTreeSet::new())
+        .err()
+        .expect("report the unreadable policy");
+    assert!(error.to_string().contains("policy0"), "{error}");
+}
+
+/// A policy whose floor is above its maximum is reported by the survey.
+#[test]
+fn reports_a_floor_above_its_maximum() {
+    let fixture = Fixture::new();
+    fixture.policy("policy1");
+    let path = fixture
+        .runtime()
+        .join("cpufreq/policy1/scaling_min_freq");
+    fs::write(&path, (MAXIMUM + 1).to_string()).expect("write floor above maximum");
+    let result = survey(&fixture.runtime().join("cpufreq"), &BTreeSet::new())
+        .expect("keep the valid policy");
+    assert_eq!(result.policies.len(), 1);
+    assert!(
+        result
+            .errors
+            .iter()
+            .any(|line| return line.contains("floor above its hardware maximum")),
+        "{:?}",
+        result.errors
+    );
+}
+
+/// A CPUFreq directory with no policies is reported by the survey.
+#[test]
+fn reports_no_policies() {
+    let fixture = Fixture::new();
+    let cpufreq = fixture.runtime().join("cpufreq");
+    fs::remove_dir_all(&cpufreq).expect("remove fixture policies");
+    fs::create_dir_all(&cpufreq).expect("create empty policy directory");
+    let error = survey(&cpufreq, &BTreeSet::new())
+        .err()
+        .expect("report the empty policy directory");
+    assert!(
+        error.to_string().contains("no CPUFreq policies found"),
+        "{error}"
+    );
+}
+
+/// An invalid target token is rejected when the service reads it.
+#[test]
+fn rejects_an_invalid_target_token() {
+    let fixture = Fixture::new();
+    fs::write(fixture.runtime().join("target"), "disable").expect("write invalid target token");
+    let error = read_target(fixture.runtime()).expect_err("reject invalid target");
+    assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+}
+
+/// The law saturates its arithmetic instead of wrapping at either extreme.
+#[test]
+fn saturates_the_law_arithmetic() {
+    let huge = Law {
+        period_ms: u64::MAX,
+        error_gain: u64::MAX,
+        rate_gain: u64::MAX,
+    };
+    let hot = AIM + 2 * MILLIDEGREES;
+    assert_eq!(
+        huge.next_ceiling(pass_at(MAXIMUM, Some(hot), hot, AIM, None)),
+        FLOOR
+    );
+    let cold = AIM - 2 * MILLIDEGREES;
+    assert_eq!(
+        huge.next_ceiling(pass_at(FLOOR, Some(cold), cold, AIM, None)),
+        MAXIMUM
+    );
+}
+
+/// Zero gains leave the ceiling where it was.
+#[test]
+fn keeps_the_ceiling_with_zero_gains() {
+    let still = Law {
+        period_ms: DEFAULT_PERIOD_MS,
+        error_gain: 0,
+        rate_gain: 0,
+    };
+    let ceiling = MAXIMUM / 2;
+    let hot = AIM + 3 * MILLIDEGREES;
+    let cooled = AIM - 3 * MILLIDEGREES;
+    assert_eq!(
+        still.next_ceiling(pass_at(ceiling, Some(hot), hot, AIM, None)),
+        ceiling
+    );
+    assert_eq!(
+        still.next_ceiling(pass_at(ceiling, Some(cooled), cooled, AIM, None)),
+        ceiling
+    );
+}
+
+/// A non-default period scales the error term over that period.
+#[test]
+fn scales_the_error_term_over_a_non_default_period() {
+    let short = Law {
+        period_ms: MIN_PERIOD_MS,
+        error_gain: DEFAULT_ERROR_GAIN,
+        rate_gain: DEFAULT_RATE_GAIN,
+    };
+    let ceiling = MAXIMUM / 2;
+    let sample = AIM + 3 * MILLIDEGREES;
+    let next = short.next_ceiling(pass_at(ceiling, Some(sample), sample, AIM, None));
+    assert_eq!(next, ceiling - per_degree_at(MIN_PERIOD_MS) * 3);
+}
+
+/// A measured elapsed time scales the error term instead of the configured period.
+#[test]
+fn scales_the_error_term_by_measured_elapsed_time() {
+    let ceiling = MAXIMUM / 2;
+    let sample = AIM + 3 * MILLIDEGREES;
+    let measured = Pass {
+        elapsed_ms: Some(MIN_PERIOD_MS),
+        ..pass_at(ceiling, Some(sample), sample, AIM, None)
+    };
+    let next = law().next_ceiling(measured);
+    assert_eq!(next, ceiling - per_degree_at(MIN_PERIOD_MS) * 3);
 }

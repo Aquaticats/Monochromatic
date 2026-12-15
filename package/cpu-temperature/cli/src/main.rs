@@ -1,11 +1,13 @@
 //! Provides the command line and systemd entry points.
 //!
-//! `sensor` and `target` stand alone,
+//! `cpu_activity`, `sensor` and `target` stand alone,
 //! `feedback` uses `target` for its temperature unit,
-//! `policy` uses `feedback` for the interval it keeps a ceiling in,
-//! `service` uses all four,
+//! `policy` uses `cpu_activity` and `feedback` for the interval it keeps a ceiling in,
+//! `service` uses all of them,
 //! and this file connects them to Clap.
 
+/// Read per-processor idle counters from `/proc/stat`.
+mod cpu_activity;
 /// Move a frequency ceiling using one temperature sample.
 mod feedback;
 /// Read and release CPUFreq policy ceilings.
@@ -43,6 +45,8 @@ use std::{
 const CPUFREQ: &str = "/sys/devices/system/cpu/cpufreq";
 /// Kernel hwmon class directory.
 const HWMON: &str = "/sys/class/hwmon";
+/// Kernel file holding per-processor time counters.
+const PROC_STAT: &str = "/proc/stat";
 
 /// Change the CPU temperature target of the running Linux service.
 #[derive(Parser)]
@@ -76,11 +80,14 @@ enum Service {
         /// Comma-separated driver:label or driver:tempN_input selectors.
         #[arg(long, value_delimiter = ',', value_parser = sensor::parse_sensor, required = true)]
         sensors: Vec<sensor::Sensor>,
-        /// Delay between passes in milliseconds.
+        /// Delay between passes in milliseconds,
+        /// kept inside the 100 to 250 ms the owner's accepted option names
+        /// (doc/decision/owner-answers-of-2026-12-15-on-the-cpu-temperature-target-and-its-control-law.md).
         #[arg(
             long,
             default_value_t = feedback::DEFAULT_PERIOD_MS,
-            value_parser = clap::value_parser!(u64).range(1..)
+            value_parser = clap::value_parser!(u64)
+                .range(feedback::MIN_PERIOD_MS..=feedback::MAX_PERIOD_MS)
         )]
         poll_ms: u64,
         /// Degrees of headroom under the target,
@@ -128,6 +135,7 @@ fn run(cli: Cli) -> io::Result<()> {
                 runtime: cli.runtime_dir,
                 hwmon: PathBuf::from(HWMON),
                 cpufreq: PathBuf::from(CPUFREQ),
+                proc_stat: PathBuf::from(PROC_STAT),
             };
             // What
             // Build the law from the values an operator can tune,

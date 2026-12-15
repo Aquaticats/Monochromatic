@@ -11,13 +11,25 @@
 /// type Applied = Map<string, number>;
 /// ```
 use std::{
-    collections::BTreeMap,
+    collections::{
+        BTreeMap,
+        BTreeSet,
+    },
     io,
     path::PathBuf,
     thread,
-    time::Duration,
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
+/// Per-processor busy detection from `/proc/stat`.
+use crate::cpu_activity::{
+    CpuTimes,
+    busy_cpus,
+    read_cpu_times,
+};
 /// The pure feedback calculation and its tuning values.
 use crate::feedback::{
     Law,
@@ -51,6 +63,8 @@ pub struct Paths {
     pub hwmon: PathBuf,
     /// Linux CPUFreq policy directory.
     pub cpufreq: PathBuf,
+    /// Linux file with per-processor time counters.
+    pub proc_stat: PathBuf,
 }
 
 /// What
@@ -93,8 +107,11 @@ pub struct Watcher {
     /// or none while every policy is released.
     ceiling: Option<u64>,
     /// Reading of the previous pass in millidegrees,
-    /// or none after a release or a gap.
+    /// or none after a gap or `off`.
     previous_sample: Option<i32>,
+    /// Per-processor counters read on the previous pass,
+    /// or none before the first pass and after `off`.
+    previous_cpu_times: Option<CpuTimes>,
     /// User-selected driver and channel pairs.
     selectors: Vec<Sensor>,
     /// Cached real sysfs paths,
@@ -139,6 +156,7 @@ impl Watcher {
             law,
             ceiling: None,
             previous_sample: None,
+            previous_cpu_times: None,
             selectors,
             inputs: Vec::new(),
             requested: BTreeMap::new(),
@@ -194,12 +212,22 @@ impl Watcher {
         self.regulating = regulating;
     }
 
-    /// Run one pass and keep every line it reported,
+    /// Run one pass with the configured period and keep every line it reported,
     /// even when the pass then failed.
+    #[cfg(test)]
     pub fn step(&mut self) -> Outcome {
+        return self.step_with_elapsed(None);
+    }
+
+    /// Run one pass with measured elapsed time and keep every line it reported,
+    /// even when the pass then failed.
+    pub fn step_with_elapsed(
+        &mut self,
+        elapsed_ms: Option<u64>,
+    ) -> Outcome {
         let mut lines = Vec::new();
         // Keep the reported transitions of a failing pass.
-        let error = self.pass(&mut lines).err();
+        let error = self.pass(&mut lines, elapsed_ms).err();
         return Outcome {
             lines,
             error,
@@ -211,6 +239,7 @@ impl Watcher {
     fn pass(
         &mut self,
         lines: &mut Vec<String>,
+        elapsed_ms: Option<u64>,
     ) -> io::Result<()> {
         // What
         // `match` opens the active target or selects the off branch. An I/O failure exits this pass.
@@ -247,13 +276,21 @@ impl Watcher {
                 // Off forgets the pass state and releases every journaled cap.
                 self.ceiling = None;
                 self.previous_sample = None;
+                self.previous_cpu_times = None;
                 self.release()?;
                 self.record_mode(false, lines);
                 return Ok(());
             }
         };
-        // Read every policy once: its bounds, its running frequency and its errors.
-        let policies = survey(&self.paths.cpufreq)?;
+        // Read the current processor counters and compare them with the previous pass.
+        let current_cpu_times = read_cpu_times(&self.paths.proc_stat)?;
+        let busy = match &self.previous_cpu_times {
+            Some(previous) => busy_cpus(previous, &current_cpu_times),
+            None => BTreeSet::new(),
+        };
+        self.previous_cpu_times = Some(current_cpu_times);
+        // Read every policy once: its bounds, its busy-processor frequency and its errors.
+        let policies = survey(&self.paths.cpufreq, &busy)?;
         // What
         // Branch on the sample result to control behavior on temperature read failure.
         // Why
@@ -263,8 +300,8 @@ impl Watcher {
         let sample = match self.temperature() {
             Ok(value) => value,
             Err(error) => {
-                // A gap in the readings makes the rate term meaningless.
-                self.ceiling = Some(policies.range.floor);
+                // A gap in the readings makes the rate term meaningless, while
+                // the ceiling from before the gap stays where the law resumes.
                 self.previous_sample = None;
                 // Attempt every policy even if the selected sensor has disappeared.
                 let applied = limit_all(
@@ -296,13 +333,25 @@ impl Watcher {
             aim,
             running: policies.running,
             range: policies.range,
+            elapsed_ms,
         });
         if ceiling >= policies.range.maximum {
             // The law asks for everything the hardware has, so release the policies.
+            // Keep this reading for the rate term while the policies stay released.
             self.ceiling = None;
-            self.previous_sample = None;
-            self.release()?;
+            self.previous_sample = Some(sample);
+            let released = self.release();
+            if let Err(error) = released {
+                // Surface both release and survey failures from the release branch.
+                let mut errors = policies.errors.clone();
+                errors.push(error.to_string());
+                return Err(io::Error::other(errors.join("\n")));
+            }
             self.record_mode(false, lines);
+            if !policies.errors.is_empty() {
+                // Surface survey failures as the holding branch does.
+                return Err(io::Error::other(policies.errors.join("\n")));
+            }
             return Ok(());
         }
         // What
@@ -349,15 +398,41 @@ pub fn run(
     // TypeScript pseudocode
     // let previousError: string | undefined;
     let mut previous_error = None;
+    // What
+    // `None` records that no pass has started yet, so the first pass uses the
+    // configured period.
+    // Why
+    // A service pass takes time on top of its sleep, and the error gain is per
+    // second, so each later pass scales by the real time that elapsed.
+    // TypeScript pseudocode
+    // let previousStart: Date | undefined;
+    let mut previous_start: Option<Instant> = None;
     // The only long-running loop. The configured interval puts a pause after each pass.
     loop {
+        let started = Instant::now();
+        // What
+        // `match` measures the elapsed time from the previous pass start or
+        // leaves the first pass without a measured interval.
+        // Why
+        // The law falls back to its configured period on the first pass and
+        // uses the monotonic clock afterwards.
+        // TypeScript pseudocode
+        // const elapsed = previousStart === undefined ? undefined : started - previousStart;
+        let elapsed_ms = match previous_start {
+            Some(previous) => {
+                let elapsed = started.duration_since(previous);
+                Some(u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX))
+            }
+            None => None,
+        };
+        previous_start = Some(started);
         // What
         // Match either a successful step or its owned I/O error.
         // Why
         // Keep the running service available for retries and target changes.
         // TypeScript pseudocode
-        // try { watcher.step(); onSuccess(); } catch (error) { onError(error); }
-        let outcome = watcher.step();
+        // try { watcher.stepWithElapsed(elapsed); onSuccess(); } catch (error) { onError(error); }
+        let outcome = watcher.step_with_elapsed(elapsed_ms);
         // Report every target and mode change before the failure of the same pass.
         for line in outcome.lines {
             // Send service diagnostics to the systemd journal via stderr.

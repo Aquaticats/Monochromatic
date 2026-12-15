@@ -10,7 +10,10 @@
 /// type Requests = Map<string, number>;
 /// ```
 use std::{
-    collections::BTreeMap,
+    collections::{
+        BTreeMap,
+        BTreeSet,
+    },
     fs::{
         self,
         OpenOptions,
@@ -50,6 +53,9 @@ const AVERAGE: &str = "cpuinfo_avg_freq";
 
 /// CPUFreq attribute for the live floor.
 const FLOOR: &str = "scaling_min_freq";
+
+/// CPUFreq attribute listing the processors a policy controls.
+const AFFECTED_CPUS: &str = "affected_cpus";
 
 /// Recognize kernel CPUFreq policy names before using them to join trusted directories.
 fn is_policy(name: &str) -> bool {
@@ -118,10 +124,10 @@ fn write_ceiling(
     // TypeScript pseudocode
     // writeToOpenFile(file, String(ceiling));
     return write!(file, "{ceiling}").map_err(|error| {
-        // Report which ceiling the kernel rejected.
+        // Keep the diagnostic stable across passes while the ceiling changes.
         return io::Error::new(
             error.kind(),
-            format!("write {ceiling} to {}: {error}", path.display()),
+            format!("write to {}: {error}", path.display()),
         );
     });
 }
@@ -166,8 +172,8 @@ pub struct Survey {
     pub policies: Vec<Policy>,
     /// Lowest floor and highest hardware maximum over those policies.
     pub range: FrequencyRange,
-    /// Highest frequency any policy reports in kilohertz,
-    /// or none when no policy reports one.
+    /// Highest frequency reported by a policy with a busy processor in kilohertz,
+    /// or none when no processor was busy.
     pub running: Option<u64>,
     /// Failures from policies that could not be read,
     /// which the caller reports without abandoning the rest.
@@ -184,8 +190,31 @@ fn finish(errors: &[String]) -> io::Result<()> {
     return Err(io::Error::other(errors.join("\n")));
 }
 
-/// Read every policy's bounds and running frequency once.
-pub fn survey(root: &Path) -> io::Result<Survey> {
+/// Read the processor numbers listed in one policy's `affected_cpus` attribute.
+fn read_affected_cpus(path: &Path) -> io::Result<Vec<u32>> {
+    // Read and contextualize any filesystem failure.
+    let text = fs::read_to_string(path).map_err(|error| {
+        return io::Error::new(error.kind(), format!("read {}: {error}", path.display()));
+    })?;
+    // Collect every whitespace-separated processor number.
+    let mut cpus = Vec::new();
+    for field in text.split_whitespace() {
+        let number = field.parse::<u32>().map_err(|error| {
+            return io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("parse {}: {error}", path.display()),
+            );
+        })?;
+        cpus.push(number);
+    }
+    return Ok(cpus);
+}
+
+/// Read every policy's bounds and busy-processor frequency once.
+pub fn survey(
+    root: &Path,
+    busy: &BTreeSet<u32>,
+) -> io::Result<Survey> {
     // Accumulate policies while keeping the failures of the others.
     let mut policies = Vec::new();
     let mut errors = Vec::new();
@@ -237,14 +266,26 @@ pub fn survey(root: &Path) -> io::Result<Survey> {
             return read_frequency(&directory.join(RUNNING));
         });
         // What
+        // A policy contributes its frequency only when at least one processor
+        // it lists in `affected_cpus` was busy between the last two passes.
+        // Why
+        // An idle processor keeps the sample of its last brief activity, which
+        // is a boost burst rather than the frequency busy cores run at. A missing
+        // list costs only this hint, so the policy stays controlled.
+        let busy_policy = match read_affected_cpus(&directory.join(AFFECTED_CPUS)) {
+            Ok(cpus) => cpus.iter().any(|cpu| return busy.contains(cpu)),
+            Err(_) => false,
+        };
+        // What
         // Only a reading above this policy's own floor is a frequency a core ran at.
         // Why
         // An idle core rests at the floor, and starting a cut from that reading
         // would cross this policy's whole range in one step.
-        if let Ok(current) = reported
+        if busy_policy
+            && let Ok(current) = reported
             && current > floor
         {
-            // Keep the highest frequency any policy reports.
+            // Keep the highest frequency any busy policy reports.
             running = Some(running.map_or(current, |highest: u64| {
                 return highest.max(current);
             }));
