@@ -1,10 +1,8 @@
 //! What:
-//! The rule that refuses a recursive `grep` (and `egrep` and `fgrep`)
-//! that would start from a repository root,
+//! The rule that refuses a recursive `grep` (and `egrep` and `fgrep`) that would start from a repository root,
 //! the home directory or the filesystem root:
 //! `-r` / `-R` / `--recursive` / `--dereference-recursive` / `-d recurse`
-//! with no file operand (which searches the current directory)
-//! or an operand that resolves to one of those places.
+//! with no file operand (which searches the current directory) or an operand that resolves to one of those places.
 //! Why:
 //! Such a walk reads hundreds of thousands of files and stalls the NVMe for every session.
 //! A narrower directory or `rg PATTERN PATH` does the same job bounded.

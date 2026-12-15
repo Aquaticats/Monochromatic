@@ -85,8 +85,7 @@ use std::ffi::OsString;
 use std::fs;
 
 /// What:
-/// `use std::path::{Path, PathBuf};` imports the borrowed path type (`Path`)
-/// and its owned sibling (`PathBuf`).
+/// `use std::path::{Path, PathBuf};` imports the borrowed path type (`Path`) and its owned sibling (`PathBuf`).
 /// Why:
 /// The record below keeps the path it read,
 /// so it must own the text;
@@ -267,8 +266,7 @@ pub fn from_environment(command_line: &[String]) -> RipgrepConfig {
 /// Why:
 /// The answer is taken from a value,
 /// not the environment,
-/// so a test can drive every case without touching the
-/// process environment.
+/// so a test can drive every case without touching the process environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

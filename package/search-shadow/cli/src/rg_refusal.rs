@@ -12,13 +12,11 @@
 //! or as the value of `-f` / `--file` / `--in` / `--in0`,
 //! ripgrep reads the pipe itself.
 //! Third is a repository-wide unrestricted walk:
-//! a flag that includes hidden or ignored files (`--hidden` / `--no-ignore*` / `-u` / `-.`)
-//! with no search path,
+//! a flag that includes hidden or ignored files (`--hidden` / `--no-ignore*` / `-u` / `-.`) with no search path,
 //! run from a repository root.
 //! A later flag that turns the widening off again (`--no-hidden`,
 //! `--ignore`,
-//! `--ignore-vcs` and so on) is read the
-//! way ripgrep reads it:
+//! `--ignore-vcs` and so on) is read the way ripgrep reads it:
 //! the last flag for a part of the walk decides.
 //! `--files` lists files and reads no standard input,
 //! so readable input beside it bounds nothing.
@@ -92,8 +90,7 @@ use crate::walk_reader::{
 /// `String` is the owned text type (the sibling `&str` is the borrowed view).
 /// Why:
 /// Most callers and every case that names no configuration file ask the question this way;
-/// `refusal_for` and the cases about a configuration file call
-/// `rg_refusal_with_ripgrep_config`,
+/// `refusal_for` and the cases about a configuration file call `rg_refusal_with_ripgrep_config`,
 /// which this function hands the words to.
 /// The message is `String` and not `&str` because it is built here and outlives this function.
 ///

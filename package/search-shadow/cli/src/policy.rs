@@ -98,8 +98,7 @@ pub use crate::rg_refusal::{
 
 /// What:
 /// `pub struct Invocation { ... }` declares a record holding everything a policy may look at.
-/// Every field is OWNED (`String` / `Vec<String>` / `PathBuf`)
-/// and not borrowed (`&str` / `&[String]` / `&Path`).
+/// Every field is OWNED (`String` / `Vec<String>` / `PathBuf`) and not borrowed (`&str` / `&[String]` / `&Path`).
 /// Why:
 /// One value to pass instead of a long list of arguments.
 /// Owned fields mean no lifetime annotations,

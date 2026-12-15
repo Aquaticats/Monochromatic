@@ -54,8 +54,7 @@ const LEADING_SWITCHES: &[&str] = &["-H", "-L", "-P", "-E", "-X", "-d", "-s", "-
 /// What:
 /// `const LEADING_SEPARATE_VALUE_FLAGS: &[&str]` holds the leading flags whose value stands in the next argument:
 /// `bfs -S dfs` (the search strategy),
-/// `bfs -f PATH` (a start path that begins with a dash)
-/// and `-D FLAG` (a debugging flag,
+/// `bfs -f PATH` (a start path that begins with a dash) and `-D FLAG` (a debugging flag,
 /// which both `bfs` and GNU `find` take this way).
 /// Why:
 /// `bfs -S dfs / -name x` starts its walk at `/`,

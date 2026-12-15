@@ -3,8 +3,7 @@
 //! which argument lists count as a request,
 //! and the exact added text.
 //! Why:
-//! The flag table is the part most likely to be wrong (`-h` means help for one tool and "human-readable" for
-//! another),
+//! The flag table is the part most likely to be wrong (`-h` means help for one tool and "human-readable" for another),
 //! so each tool's spelling is written out here independently of the table itself.
 //!
 //! In TS you'd write (pseudocode):

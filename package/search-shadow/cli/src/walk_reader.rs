@@ -129,8 +129,7 @@ use crate::rg_flags::{
 #[derive(Debug, PartialEq)]
 pub struct WalkDescription {
     /// Whether a flag asked for hidden or ignored files,
-    /// as the last of the flags that widen and clear that
-    /// leave it:
+    /// as the last of the flags that widen and clear that leave it:
     /// `rg --hidden --no-hidden needle` reads no hidden file,
     /// so this answer is false there.
     /// It is true exactly when `widened_parts` holds a part.

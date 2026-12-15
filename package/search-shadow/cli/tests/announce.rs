@@ -1,15 +1,12 @@
 //! What:
 //! End-to-end tests of the version and help announcements:
-//! the built `search-shadow` binary is started through a
-//! symlink named after each shadowed tool,
+//! the built `search-shadow` binary is started through a symlink named after each shadowed tool,
 //! with a fixture executable standing in for the real tool.
 //! Why:
 //! The announcement runs the real tool as a child and appends text,
-//! so only a real process shows that the real
-//! tool's output is byte-identical,
+//! so only a real process shows that the real tool's output is byte-identical,
 //! the added text is exactly one line or section,
-//! the exit status passes
-//! through,
+//! the exit status passes through,
 //! other argument lists are untouched and the refusal policies still come first.
 //!
 //! In TS you'd write (pseudocode):
@@ -59,8 +56,7 @@ const SHADOW_EXECUTABLE: &str = env!("CARGO_BIN_EXE_search-shadow");
 const SHADOW_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Every shadowed name with the version flags and help flags that must be announced,
-/// written out independently of the
-/// crate's own table (read off each real tool's CLI).
+/// written out independently of the crate's own table (read off each real tool's CLI).
 const TOOLS: &[(&str, &[&str], &[&str])] = &[
     ("rg", &["--version", "-V"], &["--help", "-h"]),
     ("grep", &["--version", "-V"], &["--help"]),
@@ -107,15 +103,13 @@ fn write_script(
 
 /// What:
 /// `fn real_body(name: &str) -> String` returns the fixture's script body:
-/// two fixed stdout lines that include
-/// the arguments it got,
+/// two fixed stdout lines that include the arguments it got,
 /// one stderr line,
 /// and exit status 3.
 /// Why:
 /// Status 3 proves the exit code passes through;
 /// the stderr line proves stderr is untouched;
-/// the argument echo
-/// proves the arguments arrive.
+/// the argument echo proves the arguments arrive.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -173,8 +167,7 @@ fn path_variable(root: &Path) -> String {
 
 /// What:
 /// `fn run_tool(...) -> Output` runs the shadow link of one tool with the given arguments,
-/// standard input
-/// attached to nothing and the working directory given.
+/// standard input attached to nothing and the working directory given.
 /// Why:
 /// Standard input must not be a pipe,
 /// or the `rg` policy would take the run for a piped search.

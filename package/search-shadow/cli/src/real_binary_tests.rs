@@ -309,8 +309,7 @@ fn skips_a_link_that_resolves_to_the_shadow() {
 /// Missing directories and a directory named like the tool must not stop the search.
 ///
 /// An empty entry is no longer skipped-and-therefore-ignored here:
-/// it is the folder a search stands in (see
-/// `tests/shim.rs`,
+/// it is the folder a search stands in (see `tests/shim.rs`,
 /// which can stand in a fixture folder without moving this test process's own).
 #[test]
 fn ignores_missing_directories_and_directories_named_like_the_tool() {

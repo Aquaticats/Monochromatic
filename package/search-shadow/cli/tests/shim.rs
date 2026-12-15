@@ -287,8 +287,7 @@ const REAL_RG_BODY: &str = "printf 'REAL %s\\n' \"$*\"\nionice -p $$";
 /// What:
 /// `fn make_world(...)` declares a helper that builds the two PATH directories:
 /// one holding the `rg` shadow link and one holding the fake real `rg`.
-/// It returns the temporary directory (kept alive by the caller so it is not deleted early)
-/// and the PATH text.
+/// It returns the temporary directory (kept alive by the caller so it is not deleted early) and the PATH text.
 /// Why:
 /// Every test starts from the same arrangement.
 ///
@@ -320,8 +319,7 @@ fn make_world() -> (tempfile::TempDir, String) {
 }
 
 /// What:
-/// `fn run_rg(...) -> Output` declares a helper that runs the shadow link
-/// with the given arguments,
+/// `fn run_rg(...) -> Output` declares a helper that runs the shadow link with the given arguments,
 /// working directory,
 /// PATH and extra environment,
 /// with standard input attached to nothing.
@@ -707,12 +705,10 @@ fn exits_127_when_the_real_tool_is_missing() {
 
 /// What:
 /// `fn runs_the_real_tool_after_a_path_entry_that_is_not_valid_text()` is issue 6775's first control,
-/// run through
-/// the built binary:
+/// run through the built binary:
 /// PATH's first entry ends in byte `0xFF`,
 /// the shadow's links stand behind it,
-/// and the real tool
-/// behind those.
+/// and the real tool behind those.
 /// Why:
 /// A PATH is bytes,
 /// and `bash` skips an entry it cannot use and runs the tool from the rest of the list (measured);
@@ -774,8 +770,7 @@ fn runs_the_real_tool_after_a_path_entry_that_is_not_valid_text() {
 /// and the same search runs once PATH is set again.
 /// Why:
 /// The absent variable used to be read as the empty text,
-/// so the shadow answered that no real tool was on PATH and
-/// sent a person to fix a variable that is not there.
+/// so the shadow answered that no real tool was on PATH and sent a person to fix a variable that is not there.
 /// The line has to name the state instead,
 /// and the status is the one a shell gives a command it cannot find
 /// (measured:
@@ -834,13 +829,10 @@ fn an_unset_path_says_the_variable_is_missing() {
 /// and the folder the search stands in holds its own `grep`.
 /// Why:
 /// A shell and `execvp` read an empty entry as the folder they stand in (measured:
-/// `PATH=":$other" grep` runs
-/// `./grep`),
+/// `PATH=":$other" grep` runs `./grep`),
 /// and the shadow skips it on purpose (`find_in_path` says why):
-/// the folder a search is pointed at would
-/// otherwise choose the program that runs the search,
-/// so a plain file named `grep` in the folder being searched
-/// would become the tool.
+/// the folder a search is pointed at would otherwise choose the program that runs the search,
+/// so a plain file named `grep` in the folder being searched would become the tool.
 /// So the real tool behind the entry runs,
 /// and the entry itself is read as nothing.
 /// The guard fails the moment the empty entry is read as the folder,

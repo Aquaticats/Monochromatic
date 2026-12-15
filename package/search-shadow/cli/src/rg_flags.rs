@@ -304,8 +304,7 @@ pub enum IgnoreSource {
 /// which turn all five of those at once but leave the `--ignore-file` source alone.
 /// Why:
 /// The manual states exactly that difference:
-/// `--no-ignore` implies the other five `--no-ignore-*` flags but not
-/// `--no-ignore-files`.
+/// `--no-ignore` implies the other five `--no-ignore-*` flags but not `--no-ignore-files`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

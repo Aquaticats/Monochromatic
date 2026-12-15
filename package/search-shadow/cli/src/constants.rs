@@ -135,8 +135,7 @@ pub const USAGE_EXIT_CODE: i32 = 2;
 /// so adding a tool is one change here.
 /// The groups are searchers
 /// (`rg` / `grep` / `egrep` / `fgrep` / `ugrep` / `ug` / `ag` / `ack`),
-/// finders (`find` / `fd` / `fdfind` / `bfs` / `tree`)
-/// and whole-tree readers (`du` / `ncdu` / `tokei` / `cloc`).
+/// finders (`find` / `fd` / `fdfind` / `bfs` / `tree`) and whole-tree readers (`du` / `ncdu` / `tokei` / `cloc`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

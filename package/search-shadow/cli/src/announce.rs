@@ -1,14 +1,12 @@
 //! What:
 //! The "say that this is a shadow" feature:
-//! when a shadowed tool is started with exactly one argument that
-//! asks for its version or its help,
+//! when a shadowed tool is started with exactly one argument that asks for its version or its help,
 //! the real tool runs as usual and the shadow then adds one line (version) or
 //! one short section (help) that names the shadow,
 //! its version and the real binary's path.
 //! Why:
 //! A shadow is invisible by design,
-//! so `rg --version` printed only ripgrep's version and nobody could tell that
-//! `rg` was a shadow.
+//! so `rg --version` printed only ripgrep's version and nobody could tell that `rg` was a shadow.
 //! The convention follows the `hub` wrapper,
 //! which prints git's version line and then its own.
 //!
@@ -100,8 +98,7 @@ pub enum Announcement {
 /// program (`&'static`).
 /// Why:
 /// Each tool spells its version and help flags differently:
-/// `-h` is help for `rg` but "human-readable" for
-/// `du`,
+/// `-h` is help for `rg` but "human-readable" for `du`,
 /// and `-V` is version for `rg` but an error for `find`.
 ///
 /// In TS you'd write (pseudocode):
@@ -135,8 +132,7 @@ pub struct AnnouncedFlags {
 /// ncdu,
 /// tokei,
 /// cloc),
-/// so a short flag that means something else in one
-/// tool (`du -h`,
+/// so a short flag that means something else in one tool (`du -h`,
 /// `tree -h`,
 /// `grep -h`,
 /// `ack -h`) is never taken for help.
@@ -188,14 +184,12 @@ pub fn announced_flags(name: &str) -> Option<AnnouncedFlags> {
 /// function that decides whether this run asks for a version or a help.
 /// Why:
 /// Only a top-level request counts:
-/// the whole argument list is exactly one of the tool's version or help
-/// flags.
+/// the whole argument list is exactly one of the tool's version or help flags.
 /// Anything else (`rg --version foo`,
 /// `grep -h x`,
 /// a pattern,
 /// no arguments) runs untouched,
-/// because only
-/// the lone flag is certainly a request for the tool itself and not for a sub-feature of it.
+/// because only the lone flag is certainly a request for the tool itself and not for a sub-feature of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -234,8 +228,7 @@ pub fn announcement_for(
 /// made absolute without following symlinks.
 /// Why:
 /// A relative PATH entry would otherwise print a path that means something else from another directory.
-/// The
-/// symlinks stay unresolved so the line shows the PATH entry that won,
+/// The symlinks stay unresolved so the line shows the PATH entry that won,
 /// which is what `command -v` would show.
 ///
 /// In TS you'd write (pseudocode):
@@ -256,8 +249,7 @@ fn absolute(real: &Path) -> String {
 /// newline included.
 /// Why:
 /// The exact text is part of the contract (`search-shadow <version>, shadowing <tool> at <path>`),
-/// so tests and
-/// the README can quote it.
+/// so tests and the README can quote it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -362,14 +354,12 @@ fn behaviour_lines(name: &str) -> String {
 /// `pub fn help_section(name: &str, real: &Path) -> String` declares a public function returning the section
 /// the shadow adds after the real tool's help output:
 /// a blank separator line,
-/// a header line in the same shape as
-/// the version line,
+/// a header line in the same shape as the version line,
 /// and the bullet lines.
 /// Why:
 /// A reader of `rg --help` learns that the tool is a shadow,
 /// which version,
-/// where the real tool is and what the
-/// shadow adds,
+/// where the real tool is and what the shadow adds,
 /// without leaving the page.
 ///
 /// In TS you'd write (pseudocode):
@@ -394,13 +384,10 @@ pub fn help_section(
 /// then appends the version line or the help section to standard output.
 /// Why:
 /// Replacing the process (as the normal path does) leaves no code to run afterward,
-/// so these two rare requests
-/// pay for one extra process to get the last word.
+/// so these two rare requests pay for one extra process to get the last word.
 /// The child's output reaches the same descriptors untouched,
-/// so
-/// the standard output is byte for byte the real tool's plus the added text.
-/// The added text is written whatever
-/// the status,
+/// so the standard output is byte for byte the real tool's plus the added text.
+/// The added text is written whatever the status,
 /// since some tools exit non-zero on a plain help request (`ugrep --help` exits 2).
 ///
 /// In TS you'd write (pseudocode):
