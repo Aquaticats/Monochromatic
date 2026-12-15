@@ -443,3 +443,22 @@ no commit to the package's behaviour had been made since that morning,
 and nobody had taken the issue.
 The cause and the repair are in
 [the record](../troubleshooting/openzfs-snapshot-request-succeeds-and-still-lists-the-eagain-of-its-first-run.md).
+
+### "Assume all other sessions are dead."
+
+Typed while the session worked,
+after its clock reading of 2026-12-15T17:21:19-05:00.
+
+So what the session had left alone as another session's is its own to carry on:
+the Git wrapper,
+`chromapm` and the shadow tools,
+`package/music-player`,
+`package/ssg`,
+the line-break sweep and `package/cpu-temperature/cli`,
+with their handover pages,
+worktrees and open work.
+The session reads each before it builds on it or removes it,
+and keeps what stands nowhere else.
+Programs that still run are left running:
+the message says whose the work is,
+not that anything is to be stopped.
