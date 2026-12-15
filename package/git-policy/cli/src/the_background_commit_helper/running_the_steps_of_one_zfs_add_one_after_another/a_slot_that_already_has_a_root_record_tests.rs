@@ -16,6 +16,100 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::s
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_folder_identity::CloneFolderIdentity;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 
+/// The add must ask for the exact dataset before letting ordinary Git use a name.
+use super::{decline_a_fresh_add_the_handler_cannot_attach, RouteFacts};
+/// The same pool interface the live add checks, with no device opened by the test.
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{DatasetReader, ListedChild, ReadFailure};
+/// A lookup returns the dataset's identity or a specific kernel error.
+use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
+
+/// What:
+///  Answer only for the candidate clone and never enumerate the pool.
+/// Why:
+///  Only a proven missing dataset permits the fallback.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pool = { identity: name => { assert.equal(name, expected); throw errno; } };
+/// ```
+struct CloneLookup {
+    /// The complete dataset name, including the configured parent.
+    expected: String,
+    /// The distinction between an absent clone and an unreadable one.
+    errno: i32,
+}
+
+impl DatasetReader for CloneLookup {
+    /// Report the requested failure only for the proposed clone.
+    fn identity(
+        &self,
+        dataset: &str,
+    ) -> Result<DatasetIdentity, ReadFailure> {
+        // Compare the caller's input with the independently supplied name.
+        assert_eq!(dataset, self.expected);
+        // Keep the error number so only ENOENT can prove absence.
+        return Err(ReadFailure {
+            said: String::from("test clone lookup"),
+            errno: Some(self.errno),
+        });
+    }
+
+    /// A sibling cannot prove this name vacant.
+    fn next_child(
+        &self,
+        _parent: &str,
+        _cursor: u64,
+    ) -> Result<Option<ListedChild>, String> {
+        panic!("the fallback must look up the proposed clone by name");
+    }
+}
+
+/// What:
+///  Exercise the fresh add's choice for a legal dataset name which the handler cannot mount.
+/// Why:
+///  A timestamp containing an uppercase T left a locked registration and an unmounted clone on a real boot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(freshAdd('releaseT1', missing)).toDecline('lowercase ASCII');
+/// ```
+#[test]
+fn an_unmountable_name_needs_a_proven_vacant_slot_before_ordinary_git_can_use_it() {
+    // Use only the test's own checkout and record paths.
+    let root = fixture("add-refused-by-the-mount-handlers-name-rule");
+    let slot = "releaseT1";
+    let parent = root.join(".claude/worktrees");
+    // The parent exists and the requested directory does not.
+    std::fs::create_dir_all(&parent).expect("prepare the checkout");
+    let route = RouteFacts {
+        common_dir: root.join(".git"),
+        git_dir: root.join(".git"),
+        destination: parent.join(slot),
+        source_root: root,
+        slot: String::from(slot),
+        checkout_dataset: String::from("tank/main"),
+        container_dataset: String::from("tank/clones"),
+        pool: String::from("tank"),
+    };
+    // The wrapper must reject the managed route even though OpenZFS accepts the name.
+    let pool = CloneLookup {
+        expected: format!("tank/clones/{slot}"),
+        errno: libc::ENOENT,
+    };
+    // Borrow the test inputs so the checks can inspect them again.
+    let decline = decline_a_fresh_add_the_handler_cannot_attach(&route, &pool)
+        .expect("the name is available for ordinary Git")
+        .expect("a name the mount handler refuses must never create a clone");
+    // The reason must name the rejected component and explain the accepted spelling.
+    let line = decline.line();
+    assert!(
+        line.contains(slot) && line.contains("lowercase ASCII"),
+        "{line}"
+    );
+    // A decline must leave the slot and the checkout's records untouched.
+    assert!(!route.destination.exists() && !route.common_dir.exists());
+}
+
 /// The same name after a successful removal needs the fallback before the add claims a new identity.
 #[test]
 fn a_previous_slots_identity_keeps_a_fresh_add_off_the_clone_route() {
