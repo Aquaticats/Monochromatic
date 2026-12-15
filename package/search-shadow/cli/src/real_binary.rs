@@ -90,8 +90,7 @@ use std::fs;
 use std::os::unix::ffi::OsStrExt;
 
 /// What:
-/// Imports `Path` (a borrowed read-only file path)
-/// and its sibling `PathBuf` (the owned growable one).
+/// Imports `Path` (a borrowed read-only file path) and its sibling `PathBuf` (the owned growable one).
 /// Why:
 /// `Path` is for arguments we only read,
 /// and `PathBuf` is for the path we hand back to the caller to keep.

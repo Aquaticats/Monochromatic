@@ -20,8 +20,7 @@
 //! every shadow carries the same identity text in a section of its own,
 //! so a shadow skips such a candidate without starting it.
 //! What no test of a file can recognize (a script that runs a shadow,
-//! a launcher with no record)
-//! is stopped by the start itself:
+//! a launcher with no record) is stopped by the start itself:
 //! a shadow marks the environment of the program it starts with its own process number and birth identity,
 //! the name of the tool it looked up and the number of shadow starts its chain has made,
 //! and a shadow that finds the mark left for its own process,

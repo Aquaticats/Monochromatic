@@ -101,7 +101,7 @@ pub const ARRIVAL_EXIT_CODE: i32 = 2;
 /// the section "The longest honest chain,
 /// two starts").
 /// Since merge `6d274caacf` the count survives a hand-off through a child,
-/// so it counts nesting across all four tools rather than the starts of one process,
+/// so it counts nested shadow starts across processes,
 /// and the nesting this repository's own tasks make was measured for it on 2026-12-01:
 /// three of the repository's tasks ran with the built shadows first on `PATH`
 /// and a logging stand-in for the real program after them,
@@ -129,7 +129,7 @@ pub const MAX_ARRIVAL_HOPS: u32 = 8;
 /// one,
 /// counted from the marker each start hands the program it runs.
 /// Why:
-/// The count is now of nesting across all four tools,
+/// The count measures nesting across the shadow tools,
 /// so the figure `MAX_ARRIVAL_HOPS` is judged against has to be of that quantity and not of a rename chain;
 /// the runs,
 /// the tasks and the depths are in

@@ -121,8 +121,7 @@ until the owner names it and it joins `MANIFEST_EDITING_VERBS`.
   `-C`,
   `--filter`,
   `-F`,
-  `--registry` and the others listed in `src/verb.rs`)
-  consumes the next word,
+  `--registry` and the others listed in `src/verb.rs`) consumes the next word,
   so `pnpm --filter install list` is a `list`.
   A pnpm option that takes a value and is missing from that list would make the next word look like the command;
   the effect is a missed warning,
@@ -177,8 +176,7 @@ See [what happens when pnpm cannot start](doc/the-warning-says-what-happens-when
 The warning lines never name the wrapper:
 the wrapper names itself in exactly two places,
 after `pnpm --version` or `pnpm -v` (one line on standard output:
-`pnpm-shadow <version>, shadowing pnpm at <path of the real pnpm>`)
-and after `pnpm --help`,
+`pnpm-shadow <version>, shadowing pnpm at <path of the real pnpm>`) and after `pnpm --help`,
 `pnpm -h` or `pnpm help` (a blank line and a short section with the same line).
 Both appear only when the command line is exactly that one word and pnpm succeeded,
 so `pnpm install --help` prints exactly what pnpm printed.

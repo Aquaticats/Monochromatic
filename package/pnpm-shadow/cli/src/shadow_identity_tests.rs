@@ -2295,7 +2295,7 @@ const _: () = assert!(
 /// which is the quantity the count bounds since a hand-off through a child carries it.
 /// Why:
 /// Findings M2 of the second pass read of `0.1.3-alpha.4`:
-/// the count now measures nesting across the four tools,
+/// the count measures nesting across the shadow tools,
 /// and the only figure beside it was of a rename chain.
 /// The measurement is one shadow start,
 /// from the runs recorded in

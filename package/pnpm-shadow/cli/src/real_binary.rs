@@ -3,12 +3,10 @@
 //! and keeps every entry it passed over together with the reason it passed it over.
 //! Why:
 //! The shadow is first on PATH under the name `pnpm`,
-//! so a plain PATH search would find the shadow again and run
-//! itself forever.
+//! so a plain PATH search would find the shadow again and run itself forever.
 //! Every candidate that resolves to this executable is skipped,
 //! not only the first,
-//! because a
-//! repository directory and a global directory can both hold a link to it.
+//! because a repository directory and a global directory can both hold a link to it.
 //! A search that finds nothing is the state a person cannot read off the machine:
 //! a dangling link,
 //! a folder and a file with no execute bit all leave the same "nothing found",

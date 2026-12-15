@@ -15,7 +15,8 @@
 //! The start's own check is not here:
 //! the chosen program is opened and judged by `crate::shadow_identity::vet`
 //! (`src/shadow_identity/vetted_program.rs`),
-//! the one check the four shadow crates keep byte for byte equal.
+//! the check Cargo,
+//! pnpm and search keep byte for byte equal.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
