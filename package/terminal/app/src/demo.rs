@@ -5,7 +5,7 @@
 ///  `Vec<u8>` is a growable byte array;
 ///  siblings are borrowed slices `&[u8]` and fixed arrays `[u8; N]`.
 /// Why:
-///       The prototype feeds deterministic VT content until PTY I/O is added.
+///       Kept as deterministic VT fixture content now that the binary feeds the engine from a real PTY shell.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

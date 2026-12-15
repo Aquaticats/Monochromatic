@@ -28,7 +28,7 @@ where `TerminalEngine` remains because `libghostty-vt` handles are `!Send + !Syn
    and style flags from `RenderState`.
 - Resize:
    Slint reports viewport pixels to Rust.
-   Rust computes terminal columns and rows from fixed cell metrics,
+   Rust computes terminal columns and rows from the measured cell width and fixed cell height,
    calls `Terminal::resize`,
    and resizes the PTY.
 - Input:
@@ -163,6 +163,11 @@ so every later stderr write in the process fails with `EPIPE`.
 
 The Slint UI uses `JetBrains Mono` because the target's generic system `monospace` resolves to Noto Sans Mono,
 whose narrow glyphs leave visibly loose prompt spacing when Slint renders terminal output one cell at a time.
+The host that runs the UI must have `JetBrains Mono` installed:
+the `run`,
+`mcp`,
+and `screenshot` tasks render through the host's font stack,
+and neither `Containerfile` nor `Containerfile.release` installs the font.
 A hidden Slint `Text` probe measures a 32-character monospace sample through the same renderer used for terminal cells;
 Slint exposes that measured width to Rust so Ghostty resize math and Slint cell placement share one metric.
 Slint's `font-weight` and `font-italic` properties render VT bold and italic styles.
@@ -181,10 +186,15 @@ and the duplicate glyph pass makes those prompt characters look distorted.
 
 `libghostty-vt-sys` links the vendored Ghostty core as `libghostty-vt.so.0`.
 The package build script adds an rpath of `$ORIGIN/../lib/monochromatic-terminal` to `monochromatic-terminal`.
+The `stage:runtime-libs:release` and `stage:runtime-libs:debug` mise tasks copy the shared libraries
+`libghostty-vt.so`,
+`libghostty-vt.so.0`,
+and `libghostty-vt.so.0.1.0` from Cargo's build output into
+`target/lib/monochromatic-terminal` so `target/release/monochromatic-terminal` can run from the package directory.
 The `build`,
 `build:debug`,
-and `run` mise tasks copy `libghostty-vt.so*` from Cargo's build output into
-`target/lib/monochromatic-terminal` so `target/release/monochromatic-terminal` can run from the package directory.
+and `run` tasks invoke the matching staging task,
+and `mcp` stages the debug libraries inline.
 The `run` task also copies those shared libraries to `~/.local/lib/monochromatic-terminal`
 before installing the binary in `~/.local/bin`.
 
@@ -204,6 +214,8 @@ before installing the binary in `~/.local/bin`.
    resize,
    viewport mapping,
    and render extraction.
+- `src/error.rs`:
+   shared `TerminalError` type and its conversion from the libghostty-vt error.
 - `src/input.rs`:
    Slint key text to terminal byte encoding and unit tests.
 - `src/pty.rs`:
@@ -249,7 +261,7 @@ before installing the binary in `~/.local/bin`.
 - Encode mouse input back to the PTY with libghostty-vt mouse helpers.
 - Add cursor rendering and selection rendering.
 - Preserve scroll position when output arrives while the user is reading old scrollback.
-- Replace fixed cell metrics with measured monospace font metrics.
+- Replace the fixed cell height with a measured monospace font metric.
 - Move terminal ownership to a dedicated thread once PTY throughput matters.
 
 ## Commands

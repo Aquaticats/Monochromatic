@@ -9,7 +9,7 @@
 /// What:
 ///      `pub mod demo;` declares the `demo` module from `src/demo.rs` and makes it public to the binary.
 /// Why:
-///       Demo VT content is intentionally separate from the engine so PTY I/O can replace only the feeder later.
+///       Demo VT content is a deterministic fixture separate from the engine and the PTY shell feeder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
