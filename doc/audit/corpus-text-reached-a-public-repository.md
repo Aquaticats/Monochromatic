@@ -83,6 +83,12 @@ and it is what makes remediation cheap:
 the exposure is a working branch that has never been merged,
 so rewriting it destroys no shared history.
 
+Note 2026-12-15T18:12:59-05:00:
+all fifteen listed files are tracked on `origin/main` today
+(verified with `git cat-file -e origin/main:<path>` for each),
+so the exposure is on main and not confined to a working branch;
+the owner's decision of 2026-08-25 that nothing is removed still stands.
+
 ## Measured again by content rather than by script, 2026-08-25
 
 The Chinese-character count is a floor because the English side of the corpus is in English.

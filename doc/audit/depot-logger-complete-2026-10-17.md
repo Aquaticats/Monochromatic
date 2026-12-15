@@ -695,6 +695,11 @@ Scoped trial repairs `#1157`,
 `#1161`,
 `#1162` and `#1163` are closed only after their actual consumer/control evidence is posted and remotely verified.
 Native report incident `#1160` remains open for final common per-ID artifact reconciliation.
+
+Note 2026-12-15T18:12:59-05:00:
+GitHub shows `#1160` closed on 2026-10-17T15:38:29Z,
+so this incident is not open for reconciliation today.
+
 Existing PATH drift `#335` and rootless GID mismatch `#1047` receive additive immutable-source consumer proofs.
 Every new title/body/label and posted comment is re-fetched and checked against its retained rendered draft.
 

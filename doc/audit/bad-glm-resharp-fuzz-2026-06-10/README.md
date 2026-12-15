@@ -135,6 +135,11 @@ stream API test suite.
     counted separately because the `compile` target's option-sweep triggers
     it differently (direct recursion vs `diff_regex`'s generated pattern).
 
+Note 2026-12-15T18:12:59-05:00:
+this entry says the `compile` target's option-sweep triggers BUG-1,
+while `bug-01-reentrant-union-panic-v0.6.12.md` says that option-sweep does not produce the pattern shape that triggers it;
+the directory holds no log that decides which statement is right.
+
 10. **BUG-4 suppressed (not fixed)**:
      `~(_*$)` complement with anchors now rejected as "unsupported pattern" instead of leaking `usize::MAX`.
      The engine cannot express the pattern.
@@ -291,3 +296,11 @@ Total distinct root causes:
 10 (4 new ARM64-specific,
 1 BUG-1 regression from 06-04,
 5 suppressed-not-fixed from 06-04).
+
+Note 2026-12-15T18:12:59-05:00:
+the root-cause index and this closing total disagree on composition.
+The index lists one BUG-1 regression,
+seven ARM64-specific entries (`ARM64-BUG-1` to `ARM64-BUG-7`),
+and two suppressed entries (`BUG-1 (suppressed)` and `BUG-4 suppressed (not fixed)`),
+while this total counts four new ARM64-specific and five suppressed-not-fixed;
+the directory holds no log that decides which recount is right.

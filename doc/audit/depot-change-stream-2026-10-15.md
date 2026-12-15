@@ -227,6 +227,12 @@ The relevant current workload definitions remain the [expanded inventory](../pla
 the [Windows workflow](../../.github/workflows/music-player-windows.yml),
 the [Alpine workflow](../../.github/workflows/music-player-alpine.yml),
 and the [release workflow](../../.github/workflows/music-player-release.yml).
+
+Note 2026-12-15T18:12:59-05:00:
+`music-player-windows.yml` and `music-player-alpine.yml` were deleted on 2026-10-22 by commit `4a0994eb2b`,
+which moved the Alpine and Windows tests into jobs of the [release workflow](../../.github/workflows/music-player-release.yml);
+the two links above keep their deleted paths and both tests now live in that release workflow.
+
 The inventory distinguishes unit/type/lint,
 native,
 browser,

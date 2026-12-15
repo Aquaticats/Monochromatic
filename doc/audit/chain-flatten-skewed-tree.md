@@ -37,6 +37,10 @@ binary n=8000 at 2341ms).
 
 ## Root cause: the AST example was the bait
 
+Note 2026-12-15T18:12:59-05:00:
+the rule this names is `AGENTS.md` rule `ITR` under the heading "Simplification",
+not a heading or rule named "Simplification progression".
+
 The "Simplification progression" rule in `AGENTS.md` bans recursion over
 flat input and `[...acc, x]` accumulator recursion,
 but carves out an exception:
@@ -96,6 +100,11 @@ regardless of balance.
 This is the second time this exact pattern landed.
 `regex-replacement-perf.md` is the prior audit of the no-regex sweep,
 which produced O(n^2)/stack- overflow recursive walkers across the repo.
+
+Note 2026-12-15T18:12:59-05:00:
+the "leave alone" criterion in `doc/audit/regex-replacement-perf.md` now sits under that document's criterion section,
+not at lines 58 to 63.
+
 That audit's "leave alone" criterion (lines 58 to 63) lists "AST" as exempt,
 qualified by "where recursion depth is bounded by structure depth,
 not input length.
@@ -132,6 +141,13 @@ no recursion and no spread accumulation:
 
 No size cap or depth guard is needed;
 the linear rewrite removes both the crash and the quadratic.
+
+Note 2026-12-15T18:12:59-05:00:
+the symbol below is now `chainBreaks` in `package/oxlint-plugin/stylistic/src/utility/chain-flatten.ts`
+(renamed in commit `310a3fa94c`);
+the regression test in `package/oxlint-plugin/stylistic/src/oxlint-stylistic.unit.test.ts` calls `chainBreaks`,
+and `chainBreakOffsets` matches no identifier in the tree.
+
 The regression test exercises `chainBreakOffsets`
 directly on synthetic 50000-deep member and operator spines with a mock context,
 asserting the expected break counts.
@@ -148,3 +164,6 @@ whose depth tracks length,
 so it is not the exempt structural-recursion case.
 `AGENTS.md`'s "Simplification progression" rule already carries the same sharpening,
 so the class is mapped in all three places.
+
+Note 2026-12-15T18:12:59-05:00:
+that rule is now `AGENTS.md` rule `ITR` under the heading "Simplification".

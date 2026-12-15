@@ -7,6 +7,11 @@
 Last updated:
 2026-06-24.
 
+Note 2026-12-15T18:12:59-05:00:
+this audit pass is complete;
+its "Outstanding work" section records no work left for that pass,
+so this document is a completed record and not an open handover.
+
 ## Purpose
 
 Assess whether other open-source coding harnesses handle dependency maintenance better than `pi`,
@@ -122,6 +127,11 @@ ForgeCode had roughly 7.4k stars when checked and describes itself as an AI-enab
 A local Python scan of cloned manifests counted dependency spec styles.
 These numbers are evidence for posture only,
 not a complete vulnerability or freshness audit.
+
+Note 2026-12-15T18:12:59-05:00:
+this record names neither the scan script nor a command,
+and no file in the repository holds the scan,
+so the counts in this section cannot be re-run from this document.
 
 - `pi`:
    npm manifests had 70 dependency specs,
