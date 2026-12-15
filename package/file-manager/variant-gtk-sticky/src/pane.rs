@@ -4,10 +4,8 @@
 //! Same virtualized `ListView` rows,
 //!  single-click/Enter activation,
 //!  Ctrl-forced duplicates,
-//!  and
-//! header close button as the original;
-//!  the thumbnail service and drag-and-drop shims are out of
-//! scope for this layout prototype,
+//!  and header close button as the original;
+//!  the thumbnail service and drag-and-drop shims are out of scope for this layout prototype,
 //!  so a preview pane shows a typed icon plus filename only.
 
 /// What:
@@ -43,8 +41,7 @@ use gtk4::gio::ListStore;
 ///  imports the boxed-any wrapper and the event-propagation verdict enum.
 /// Why:
 ///  `FileEntry` rides a `BoxedAnyObject` through the model;
-///  the key handler returns
-///      `Propagation`.
+///  the key handler returns `Propagation`.
 use gtk4::glib::{
     self,
     BoxedAnyObject,
@@ -116,8 +113,7 @@ const PREVIEW_ICON_SIZE: i32 = 96;
 ///       when a row is single-clicked or Enter-activated,
 ///  and `on_close` on the header button.
 /// Why:
-///  identical interaction contract to the original so the boundary tests drive both apps with
-///      the same key sequences.
+///  identical interaction contract to the original so the boundary tests drive both apps with the same key sequences.
 pub(crate) fn build_listing_pane<A, C>(
     snapshot: &DirectorySnapshot,
     on_activate: A,
@@ -169,8 +165,7 @@ where
 ///       click gesture and a key controller feeding a shared cell that activation reads and clears.
 /// Why:
 ///  `connect_activate` carries no modifier state,
-///  so the last pointer/key press before it
-///      records Ctrl;
+///  so the last pointer/key press before it records Ctrl;
 ///  both controllers run before activation.
 fn install_force_duplicate_tracking<A>(
     list: &ListView,
@@ -218,8 +213,7 @@ fn install_force_duplicate_tracking<A>(
 ///  the pane's title path (ellipsized) beside a close button.
 /// Why:
 ///  the close button is the explicit-close lifecycle trigger;
-///  shared by listing and preview
-///      panes.
+///  shared by listing and preview panes.
 pub(crate) fn build_pane_header<C>(
     path: &str,
     on_close: C,
@@ -252,8 +246,7 @@ where
 ///  a header (path + close) over a typed icon and filename.
 /// Why:
 ///  previews exist so the model's preview-vs-directory dedup semantics stay exercised;
-///  real
-///      thumbnails are the original's concern,
+///  real thumbnails are the original's concern,
 ///  not this layout prototype's.
 pub(crate) fn build_preview_pane<C>(
     path: &Path,
@@ -282,8 +275,7 @@ where
 ///  build the factory that creates and binds one row (icon + name label).
 /// Why:
 ///  `setup` builds an empty row once per realized slot;
-///  `bind` fills it from the row's boxed
-///      `FileEntry`,
+///  `bind` fills it from the row's boxed `FileEntry`,
 ///  so only visible rows ever touch a `FileEntry`.
 fn build_row_factory() -> SignalListItemFactory {
     let factory = SignalListItemFactory::new();

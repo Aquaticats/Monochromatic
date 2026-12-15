@@ -1,13 +1,10 @@
 //! Pane-strip controller:
 //!  mutates the shared pane model and delegates GTK layout to `layout.rs`.
 //!
-//! The controller owns the original crate's pure `PaneStripState` (spawn/dedup/close rules reused
-//! verbatim),
+//! The controller owns the original crate's pure `PaneStripState` (spawn/dedup/close rules reused verbatim),
 //!  turns row activations into model mutations,
-//!  hands placement snapshots to
-//! `StickyLayout`,
-//!  and mirrors observable state for the boundary test after every mutation and
-//! scroll change.
+//!  hands placement snapshots to `StickyLayout`,
+//!  and mirrors observable state for the boundary test after every mutation and scroll change.
 
 /// What:
 ///  imports interior-mutability cells.
@@ -106,8 +103,7 @@ pub(crate) struct StripInner {
     /// Monotonic directory-read generation.
     generation: Cell<u64>,
     /// Whether the top-level window has mapped;
-    ///  mirrored as the observed `ready` fact so boundary
-    /// tests never send keys to a surface that does not exist yet.
+    ///  mirrored as the observed `ready` fact so boundary tests never send keys to a surface that does not exist yet.
     mapped: Cell<bool>,
 }
 
@@ -115,8 +111,7 @@ pub(crate) struct StripInner {
 ///  owning handle to a built strip.
 /// Why:
 ///  the activation closures hold only `Weak<StripInner>`,
-///  so this strong handle must outlive
-///      the window or spawning would silently stop working.
+///  so this strong handle must outlive the window or spawning would silently stop working.
 pub struct StripController {
     /// The shared inner state.
     inner: Rc<StripInner>,
@@ -135,8 +130,7 @@ impl StripController {
     ///  and return the controller.
     /// Why:
     ///  the root directory opens in column 0;
-    ///  reconciliation creates the first column and
-    ///      pane,
+    ///  reconciliation creates the first column and pane,
     ///  keyboard navigation and scroll-driven state output are wired once here.
     pub fn new(root: &Path) -> Self {
         let layout = StickyLayout::new();
@@ -177,8 +171,7 @@ impl StripController {
     ///  and mirror state at that moment.
     /// Why:
     ///  the compositor drops keystrokes sent before the surface exists,
-    ///  so boundary tests
-    ///      gate their first key on the observed `ready` fact flipping true.
+    ///  so boundary tests gate their first key on the observed `ready` fact flipping true.
     pub(crate) fn wire_window_map(
         &self,
         window: &gtk4::ApplicationWindow,
@@ -198,8 +191,7 @@ impl StripController {
 ///  if any.
 /// Why:
 ///  the Backspace key closes whatever pane the model considers focused,
-///  matching the Electron
-///      prototype so both boundary tests share their close step.
+///  matching the Electron prototype so both boundary tests share their close step.
 pub(crate) fn close_active(inner: &Rc<StripInner>) {
     let active = inner.state.borrow().active();
     if let Some(id) = active {
@@ -211,8 +203,7 @@ pub(crate) fn close_active(inner: &Rc<StripInner>) {
 ///  record pane `id` as the model-active pane and mirror state.
 /// Why:
 ///  keyboard column navigation moves both widget focus and the model's focus,
-///  so the observed
-///      `activePath` follows what the user sees.
+///  so the observed `activePath` follows what the user sees.
 pub(crate) fn focus_pane(
     inner: &Rc<StripInner>,
     id: PaneId,
@@ -254,8 +245,7 @@ fn placements_of(inner: &Rc<StripInner>) -> Vec<Placement> {
 ///  then mirror observable state.
 /// Why:
 ///  after any model mutation,
-///  GTK placement updates through one narrow interface and the
-///      boundary test sees the new state.
+///  GTK placement updates through one narrow interface and the boundary test sees the new state.
 fn reconcile(inner: &Rc<StripInner>) {
     let placements = placements_of(inner);
     inner.layout.reconcile(placements, inner);
@@ -310,8 +300,7 @@ fn column_of(
 /// Why:
 ///  recomputed from the model plus the pure band math,
 ///  never from widget geometry,
-///  so the
-///      reported facts are exactly what the unit-tested formulas say.
+///  so the reported facts are exactly what the unit-tested formulas say.
 fn write_state(inner: &Rc<StripInner>) {
     let state = inner.state.borrow();
     let active_path = active_path_of(&state);
@@ -350,8 +339,7 @@ impl PaneWidgetBuilder for Rc<StripInner> {
 /// Why:
 ///  a directory becomes a listing pane wired to spawn;
 ///  a preview becomes an icon pane;
-///  a
-///      missing pane degrades to a label.
+///  a missing pane degrades to a label.
 fn build_pane_widget(
     inner: &Rc<StripInner>,
     id: PaneId,
@@ -377,8 +365,7 @@ fn build_pane_widget(
 ///  wiring row activation to spawn a child.
 /// Why:
 ///  activating a row spawns `path`'s child from this pane via a weak back-reference,
-///  so the
-///      closure never keeps the strip alive.
+///  so the closure never keeps the strip alive.
 fn build_directory_pane(
     inner: &Rc<StripInner>,
     id: PaneId,
@@ -455,8 +442,7 @@ fn spawn_from(
 ///  close pane `id` and reconcile so its widget leaves and the tree re-lays-out.
 /// Why:
 ///  explicit close is the only way a pane dies;
-///  reconciliation drops the widget and mirrors
-///      the new state.
+///  reconciliation drops the widget and mirrors the new state.
 fn close_pane(
     inner: &Rc<StripInner>,
     id: PaneId,

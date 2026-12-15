@@ -2,25 +2,20 @@
 //!
 //! The original's `layout.rs` plus `layout/lane.rs` own per-lane offsets,
 //!  chain accumulation,
-//!  rail
-//! clamping,
+//!  rail clamping,
 //!  relaxation passes,
 //!  and reveal machinery.
 //!  This adapter keeps only the GTK plumbing
 //! (scroller,
 //!  one absolute canvas,
 //!  widget map,
-//!  reveal retries) and delegates every position
-//! decision to the pure `band` module:
-//!  on each scroll change it re-places every pane at
-//! `band::positions(placements, scroll)` and nothing else.
-//!  A single `GtkFixed` canvas holds every
-//! pane at absolute `(column * stride, sticky_y)` coordinates,
+//!  reveal retries) and delegates every position decision to the pure `band` module:
+//!  on each scroll change it re-places every pane at `band::positions(placements, scroll)` and nothing else.
+//!  A single `GtkFixed` canvas holds every pane at absolute `(column * stride, sticky_y)` coordinates,
 //!  so inflated natural sizes cannot
 //! displace anything (per-column canvases were stretched off the grid by pane-header labels whose
 //! ellipsized text still requests full width as natural size;
-//!  see
-//! doc/troubleshooting/gtk4-label-ellipsize-natural-width.md).
+//!  see doc/troubleshooting/gtk4-label-ellipsize-natural-width.md).
 
 /// What:
 ///  imports cells for closure-captured GTK state.
@@ -47,8 +42,7 @@ use std::rc::Rc;
 ///  layout construction,
 ///  controller installation,
 ///  focus,
-///  and fixed positioning use prelude
-///      methods.
+///  and fixed positioning use prelude methods.
 use gtk4::prelude::*;
 /// What:
 ///  imports concrete GTK layout and event-controller types plus glib timers.
@@ -56,8 +50,7 @@ use gtk4::prelude::*;
 ///  the strip is built from an outer scroller,
 ///  overlay,
 ///  one fixed canvas,
-///  and key
-///      controllers;
+///  and key controllers;
 ///  reveal retries use glib timers.
 use gtk4::{
     Adjustment,
@@ -105,8 +98,7 @@ use file_manager::types::PaneId;
 /// Why:
 ///  GTK settles scroll bounds a layout pass after content changes,
 ///  so reveal must retry;
-///  the
-///      count bounds the retry even if a pane can never fully fit.
+///  the count bounds the retry even if a pane can never fully fit.
 ///  Same constant as the original,
 ///      and one honest cost the browser build does not pay (see the audit doc).
 const MAX_REVEAL_ATTEMPTS: u32 = 20;
@@ -139,8 +131,7 @@ pub(crate) trait PaneWidgetBuilder {
 /// Why:
 ///  callers provide placements and widget builders;
 ///  this adapter owns only GTK plumbing,
-///  no
-///      per-lane scroll state of any kind.
+///  no per-lane scroll state of any kind.
 pub(crate) struct StickyLayout {
     /// Outer scroller owning both axes for the whole app.
     outer: ScrolledWindow,
@@ -171,8 +162,7 @@ pub(crate) struct StickyLayout {
 ///  focusing,
 ///  and revealing the sticky strip.
 /// Why:
-///  keeps GTK layout policy behind one narrow seam so `strip.rs` stays a model/controller
-///      layer,
+///  keeps GTK layout policy behind one narrow seam so `strip.rs` stays a model/controller layer,
 ///  mirroring the original's interface with the lane engine deleted.
 impl StickyLayout {
     /// What:
@@ -291,8 +281,7 @@ impl StickyLayout {
     ///  building missing panes through `builder`.
     /// Why:
     ///  one idempotent pass after each model mutation removes stale widgets,
-    ///  creates missing
-    ///      widgets,
+    ///  creates missing widgets,
     ///  sizes the canvas,
     ///  and re-places every pane.
     pub(crate) fn reconcile(
@@ -402,8 +391,7 @@ impl StickyLayout {
     ///  redraw the debug rail overlays (each pane's fixed sticky band) when tint is enabled.
     /// Why:
     ///  screenshots then show the bands panes ride within,
-    ///  comparable to the original's `Y6L`
-    ///      lanes and the Electron prototype's `.rail` outlines.
+    ///  comparable to the original's `Y6L` lanes and the Electron prototype's `.rail` outlines.
     fn refresh_rails(&self) {
         for rail in self.rails.borrow_mut().drain(..) {
             self.strip_overlay.remove_overlay(&rail);
@@ -434,8 +422,7 @@ impl StickyLayout {
     ///  a spawn must bring the newly focused pane into view even though GTK updates scroll
     ///      bounds one layout pass after reconciliation;
     ///  hence the bounded retry timer,
-    ///  a cost the
-    ///      original also pays and the browser build does not.
+    ///  a cost the original also pays and the browser build does not.
     pub(crate) fn scroll_to_pane(
         self: &Rc<Self>,
         id: PaneId,

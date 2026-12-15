@@ -9,8 +9,7 @@ use gtk4::gdk::Display;
 /// What:
 ///  imports the CSS provider,
 ///  the application priority constant,
-///  and the display-attach
-///       helper.
+///  and the display-attach helper.
 /// Why:
 ///  a provider at application priority overrides the theme's background across the app.
 use gtk4::{
@@ -52,8 +51,7 @@ const DEBUG_CSS: &str = "
 
 /// What:
 ///  load the app stylesheet onto the default display,
-///  plus the debug tint when its env is
-///       set.
+///  plus the debug tint when its env is set.
 /// Why:
 ///  installed once at startup;
 ///  a missing display is logged and skipped rather than panicking.

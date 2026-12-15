@@ -1,22 +1,17 @@
 //! Pure sticky-band math:
 //!  the whole replacement for the original's lane engine.
 //!
-//! The original (`package/file-manager/app/src/layout/lane.rs`) stores per-lane scroll
-//! offsets,
+//! The original (`package/file-manager/app/src/layout/lane.rs`) stores per-lane scroll offsets,
 //!  accumulates them along the parent chain,
-//!  clamps each pane into every rail containing
-//! it,
+//!  clamps each pane into every rail containing it,
 //!  and runs forward/backward relaxation passes so siblings never overlap.
-//!  This module replaces
-//! all of that with one stateless rule per pane,
+//!  This module replaces all of that with one stateless rule per pane,
 //!  the same rule CSS `position: sticky` applies:
 //! a pane rides the app scroll inside its own band,
-//!  `y = band_top + clamp(scroll - band_top, 0,
-//! band_height - PANE_HEIGHT)`.
+//!  `y = band_top + clamp(scroll - band_top, 0, band_height - PANE_HEIGHT)`.
 //!  Non-overlap needs no solver because the tidy tree layout makes
 //! bands within a column disjoint (a rail ends at the deepest direct child,
-//!  and the next pane in
-//! the same column starts below that subtree).
+//!  and the next pane in the same column starts below that subtree).
 
 /// What:
 ///  imports pane geometry constants.
@@ -57,8 +52,7 @@ pub struct Placement {
 ///  one pane's sticky band:
 ///  the fixed content-coordinate interval the pane may ride within.
 /// Why:
-///  this rectangle is the original's green `Y6L` rail and the Electron prototype's `.rail`
-///      wrapper;
+///  this rectangle is the original's green `Y6L` rail and the Electron prototype's `.rail` wrapper;
 ///  the pane is clamped inside it,
 ///  never the band itself moving.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -98,8 +92,7 @@ pub fn placement_by_id(
 ///  compute `placement`'s sticky band from the placement snapshot.
 /// Why:
 ///  a leaf's band is one pane tall (no travel);
-///  a parent's band stretches to its deepest
-///      DIRECT child's bottom edge,
+///  a parent's band stretches to its deepest DIRECT child's bottom edge,
 ///  so the parent stays visible while any direct child is.
 pub fn band_for(
     placement: Placement,
@@ -121,11 +114,9 @@ pub fn band_for(
 ///  the sticky rule itself:
 ///  where a pane sits for a given app scroll offset.
 /// Why:
-///  the pane pins to the viewport top while its band passes it and releases when the band's
-///      end pushes it off;
+///  the pane pins to the viewport top while its band passes it and releases when the band's end pushes it off;
 ///  this one expression replaces the original's offset store,
-///  chain
-///      accumulation,
+///  chain accumulation,
 ///  rail clamping,
 ///  and relaxation passes.
 pub fn sticky_y(
@@ -140,8 +131,7 @@ pub fn sticky_y(
 ///  resolve every pane's `(x, y)` content position for one app scroll offset.
 /// Why:
 ///  positioning is a pure function of the snapshot and the scroll,
-///  so the GTK adapter holds
-///      no per-lane state and the boundary test can assert geometry without a GUI.
+///  so the GTK adapter holds no per-lane state and the boundary test can assert geometry without a GUI.
 pub fn positions(
     placements: &[Placement],
     scroll: f64,
@@ -185,12 +175,10 @@ pub fn overlap_count(
 
 /// What:
 ///  whether the first root pane (column 0,
-///  lowest row) is pinned to the viewport top while
-///       the app is scrolled down.
+///  lowest row) is pinned to the viewport top while the app is scrolled down.
 /// Why:
 ///  the one observable fact that proves sticking is happening;
-///  both prototypes report it under
-///      the same state key so the two boundary tests share assertions.
+///  both prototypes report it under the same state key so the two boundary tests share assertions.
 pub fn root_pinned(
     placements: &[Placement],
     scroll: f64,

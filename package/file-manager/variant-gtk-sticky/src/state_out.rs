@@ -1,10 +1,8 @@
 //! Observed-state output for the nested-Wayland boundary test.
 //!
 //! When `FM_STICKY_STATE_PATH` is set,
-//!  the controller mirrors a shallow JSON snapshot into that
-//! file after every model mutation and every scroll change,
-//!  using the exact key set the Electron
-//! prototype's main process writes (`activePath`,
+//!  the controller mirrors a shallow JSON snapshot into that file after every model mutation and every scroll change,
+//!  using the exact key set the Electron prototype's main process writes (`activePath`,
 //!  `columnCount`,
 //!  `overlapCount`,
 //!  `paneCount`,
@@ -12,10 +10,8 @@
 //!  `rootPinned`,
 //!  `scrolledDown`,
 //!  `scrollTopPx`),
-//!  so both apps' boundary tests share their
-//! assertions.
-//!  Writes are atomic (unique temp file plus rename) so a poller never reads a
-//! truncated JSON document.
+//!  so both apps' boundary tests share their assertions.
+//!  Writes are atomic (unique temp file plus rename) so a poller never reads a truncated JSON document.
 
 /// What:
 ///  imports filesystem write/rename helpers.
@@ -39,8 +35,7 @@ use std::time::{
 /// What:
 ///  imports the JSON object and value types.
 /// Why:
-///  the snapshot is a shallow scalar object built explicitly (the `json!` macro expands to a
-///      disallowed `unwrap`,
+///  the snapshot is a shallow scalar object built explicitly (the `json!` macro expands to a disallowed `unwrap`,
 ///  so the map is assembled by hand).
 use serde_json::{
     Map,
@@ -88,8 +83,7 @@ pub(crate) struct ObservedInputs {
 ///  mirror `inputs` into the boundary-test state file when one is configured.
 /// Why:
 ///  called after every reconcile and scroll change;
-///  a missing env var makes this a no-op so
-///      normal runs never touch the filesystem.
+///  a missing env var makes this a no-op so normal runs never touch the filesystem.
 pub(crate) fn write_observed_state(inputs: &ObservedInputs) {
     let Some(path) = std::env::var_os(STATE_PATH_ENV) else {
         return;

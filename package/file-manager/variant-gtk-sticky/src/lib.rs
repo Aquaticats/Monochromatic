@@ -2,13 +2,10 @@
 //!
 //! Same product model as `package/file-manager/app` (whose public `model`/`fs`/`types`
 //! modules this crate reuses verbatim),
-//!  with the original's 400-plus-line lane engine and
-//! collision solver replaced by the pure `band` module:
+//!  with the original's 400-plus-line lane engine and collision solver replaced by the pure `band` module:
 //!  one stateless clamp per pane,
-//!  the rule
-//! CSS `position: sticky` applies.
-//!  The derivation and behavioral deltas are recorded in
-//! `doc/audit/file-manager-sticky-flow.md`.
+//!  the rule CSS `position: sticky` applies.
+//!  The derivation and behavioral deltas are recorded in `doc/audit/file-manager-sticky-flow.md`.
 
 /// What:
 ///  the pure sticky-band math:
@@ -118,9 +115,7 @@ use crate::constants::{
 /// Why:
 ///  the `Application` owns the GDK backend;
 ///  `run` blocks until the last window closes.
-///  The
-///      tracing writer guard is held for the whole run so a slow stderr never blocks the UI
-///      thread.
+///  The tracing writer guard is held for the whole run so a slow stderr never blocks the UI thread.
 ///  Returns GTK's process exit code for `main` to propagate.
 pub fn run() -> glib::ExitCode {
     let (writer, _guard) = tracing_appender::non_blocking(std::io::stderr());

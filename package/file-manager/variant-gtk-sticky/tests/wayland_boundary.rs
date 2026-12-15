@@ -103,8 +103,7 @@ impl ControlSocket {
 }
 
 /// Polls the state file until every expected key matches,
-///  panicking past the deadline with the
-/// last observed state for diagnosis.
+///  panicking past the deadline with the last observed state for diagnosis.
 fn wait_for_state(
     path: &Path,
     expected: &[(&str, Value)],

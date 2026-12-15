@@ -1,10 +1,8 @@
 //! Keyboard navigation for the sticky pane strip.
 //!
 //! Left/Right move keyboard focus (and the model's focus) between columns,
-//!  captured before the
-//! focused list so its Up/Down row navigation is untouched;
-//!  Backspace closes the model-active
-//! pane.
+//!  captured before the focused list so its Up/Down row navigation is untouched;
+//!  Backspace closes the model-active pane.
 //!  The bindings match the Electron prototype so both nested-Wayland boundary tests drive
 //! their apps with identical key sequences.
 
@@ -29,8 +27,7 @@ use gtk4::prelude::EventControllerExt;
 ///  its propagation phase,
 ///  and the glib module.
 /// Why:
-///  a capture-phase `EventControllerKey` intercepts navigation keys and returns a
-///      `glib::Propagation`.
+///  a capture-phase `EventControllerKey` intercepts navigation keys and returns a `glib::Propagation`.
 use gtk4::{
     EventControllerKey,
     PropagationPhase,
@@ -55,8 +52,7 @@ use crate::strip::{
 ///       Backspace closes the model-active pane.
 /// Why:
 ///  capture phase intercepts these keys before the focused list,
-///  leaving its Up/Down row
-///      navigation and Enter activation untouched.
+///  leaving its Up/Down row navigation and Enter activation untouched.
 pub(crate) fn install_strip_keys(inner: &Rc<StripInner>) {
     let keys = EventControllerKey::new();
     keys.set_propagation_phase(PropagationPhase::Capture);
