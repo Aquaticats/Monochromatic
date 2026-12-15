@@ -331,6 +331,15 @@ the IDE task removed on the same day staged one because it set its own `CARGO_BU
   a missing report,
   and an unknown diagnostic.
 - `src/message_tests.rs` unit-tests the wording branches and that no message uses a judging word.
+- `src/own_source_tests.rs` unit-tests the generated and foreign file decision:
+  relative and absolute paths inside the package,
+  paths outside the package,
+  a sibling sharing the package's name prefix,
+  build-script output,
+  `..` components,
+  an absent manifest directory and a relative output directory.
+- `src/test_scratch_tests.rs` checks that the scratch root `src/test_scratch.rs` returns
+  is not under the system temporary directory.
 - Fixtures:
   `kept_by_callee.rs` (each allowed case with a twin that drops `'static` and must be reported;
   the two std callees `thread::spawn` and `Builder::spawn` have no twin because their bound lives in std,
@@ -405,8 +414,9 @@ The driver and results are not part of the package.
 
 ## Clippy suppression
 
-`src/declaration.rs` carries the only suppression,
-`#![allow(clippy::disallowed_methods)]`.
+`src/declaration.rs` carries `#![allow(clippy::disallowed_methods)]`.
+`src/test_scratch_tests.rs` carries an `#[expect(clippy::disallowed_methods)]`
+on the test that compares the scratch root against the system temporary directory without writing there.
 The repository root `clippy.toml` bans `std::result::Result::unwrap` through `disallowed-methods`.
 `dylint_linting::declare_late_lint!` expands to `dylint_library!`,
 which calls `CString::new(..).unwrap()` (`dylint_linting` 6.2.0,
