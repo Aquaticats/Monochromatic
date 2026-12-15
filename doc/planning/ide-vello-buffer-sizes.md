@@ -48,6 +48,15 @@ Section "Two findings for the IDE" has the numbers;
 this was reproduced in a probe that copies the clip structure,
 not in the application.
 
+Note 2026-12-15T18:20:44-05:00:
+`doc/planning/ide-gpu-snapshot-harness.md` records an application measurement of 82 visible rows
+in a 2000-pixel window and that 83 rows do not fit
+(sections "Reproduction in the application" and "Not exercised").
+The 83-row figure in this record and that 82-row measurement disagree,
+and no log decides between them.
+With either count,
+a screenful contains more than the selected-row threshold at which the overflow starts.
+
 ## Where the sizes come from
 
 ### The seven constants

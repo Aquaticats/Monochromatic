@@ -1,5 +1,12 @@
 # Monorepo manager build routes
 
+Note 2026-12-15T18:21:57-05:00:
+the WR1,
+WR2,
+and WR3 labels under "Requirements recap" are watch-requirement labels of this record,
+not `AGENTS.md` rule codes;
+`AGENTS.md` rules WR2 and WR3 are prose-style rules.
+
 ## Status and scope
 
 - Status:
@@ -357,3 +364,9 @@ both documents now exist,
 and the Bazel design records disqualifying problems.
 Current work and the next action are tracked in [`doc/handover/monorepo-manager.md`](../handover/monorepo-manager.md).
 No code is written before a route is chosen.
+
+Note 2026-12-15T18:21:57-05:00:
+the route was decided on 2026-09-16
+(see "Status and scope" and `doc/decision/monorepo-manager-all-rust.md`);
+the sentence "No code is written before a route is chosen."
+records the rule before that decision.

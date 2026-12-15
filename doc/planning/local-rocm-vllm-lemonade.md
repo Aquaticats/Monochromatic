@@ -162,6 +162,16 @@ The plan already declares the ROCm `gfx110X` llama.cpp bundle at `b1358`.
 The repository task `toolchain:sync:global` owns convergence.
 The older `doc/runbook/llamacpp-rocm-mise-global.md` describes a retired installation owner.
 
+Note 2026-12-15T18:20:44-05:00:
+the global plan is now `~/.config/monochromatic-dev/toolchain/chromapm.plan.jsonc`,
+and `chromapm.lock.json` is its lock;
+on this date the plan requests `github:lemonade-sdk/llamacpp-rocm@latest`,
+and the lock pins it at `b1408`.
+The convergence task is `mise run chromapm:install:global`.
+The plan path moved from `plan.tools.data.ts` to `toolchain.plan.jsonc`
+at the Rust file-enforcer cutover on 2026-10-31,
+and the files and tasks took the `chromapm` names on 2026-12-14 (`f6f0e0ef8b`).
+
 ## Upstream evidence
 
 Current upstream files were retrieved through `gh api` on 2026-10-30.

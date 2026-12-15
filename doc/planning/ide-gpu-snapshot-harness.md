@@ -513,6 +513,14 @@ Guard run (GFP) with the tests committed:
 `darkest 0, lightest 0.39658982`,
 and restoring it made them pass.
 
+Note 2026-12-15T18:20:44-05:00:
+`GFP` is rule `GFP` in `AGENTS.md`:
+commit the guard test,
+remove the guard,
+rebuild and run the test to see it fail,
+then restore the guard from the commit.
+The same label names the same procedure at its other uses in this record.
+
 #### The rigid scroll test
 
 `annotation_stability_tests::scrolling_across_annotated_lines_is_rigid` failed at offset 115,

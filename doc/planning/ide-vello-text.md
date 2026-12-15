@@ -6,6 +6,20 @@ measured on 2026-10-19,
 nothing in `package/ide/app` was changed.
 The recommendation needs the owner answers in the last section before any migration stage starts.
 
+Note 2026-12-15T18:20:44-05:00:
+stage 2 of the design C migration ran on 2026-10-20,
+stages 3 and 4 ran on 2026-10-20,
+and stages 5 and 6 ran on 2026-10-20 and 2026-10-21.
+The Migration stages section records those dates,
+and `doc/planning/ide-gpu-snapshot-harness.md` records the stages under these headings:
+"Stage 2",
+"Stages 3 and 4",
+and "Stages 5 and 6".
+`package/ide/app/Cargo.toml` selects `renderer-femtovg-wgpu` and `unstable-wgpu-30`,
+and the code view in `package/ide/app/src/tile_scene/` draws through Vello,
+as does the minimap in `package/ide/app/src/minimap/`.
+The original Status lines and the recommendation in Requirement are the 2026-10-19 proposal record.
+
 ## Requirement
 
 The owner decided on 2026-10-19 that the IDE must never paint text itself,

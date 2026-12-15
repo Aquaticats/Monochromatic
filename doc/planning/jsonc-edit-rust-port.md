@@ -1,5 +1,16 @@
 # Native Rust port of jsonc-edit
 
+Note 2026-12-15T18:20:44-05:00:
+this port plan landed.
+Foundation adoption is recorded in `doc/decision/jsonc-edit-rust-foundation.md` (`8a2b52ff7a`),
+the crate is in `package/jsonc-edit/core-rust`,
+and `62a6e2164b` records its first publication;
+later releases followed.
+The "Open decisions",
+"Current gate status",
+and "Next action" sections were written before that work,
+so they are not open.
+
 ## Status
 
 Requirements confirmed by the user on 2026-09-24 ("Do it.").
