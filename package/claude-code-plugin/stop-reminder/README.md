@@ -352,6 +352,19 @@ Other wording checks continue.
 
 ## Detected patterns
 
+Admitted-gap phrases form one family for the once-per-turn memory:
+after the hook raises one admitted-gap phrase in a turn,
+another admitted-gap phrase in the same turn is not raised again,
+and a new human turn reopens the window.
+The other hedges keep their own per-phrase memory.
+For an admitted-gap phrase the reminder says the reply says a check was skipped,
+naming the matched phrase in its second sentence,
+and asks the agent to run the check now or say in the reply that it was skipped on purpose and why.
+An admitted-gap phrase is not raised when its own line also carries a citation the dismissal check
+recognises (a file path with an extension, a `:line` number, or `AGENTS.md`);
+a citation on another line does not exempt it,
+and the other hedges get no such exemption.
+
 - **Modal hedges**:
    probably,
    maybe,

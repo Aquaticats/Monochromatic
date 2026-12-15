@@ -13,7 +13,7 @@ import { normaliseApostrophes, } from '../normalise-apostrophes.ts';
 //region Uncertainty phrase list
 
 /**
- Lowercase phrases that indicate hedging or uncertain language in prose.
+ Lowercase hedging phrases that are not admitted gaps.
  
  Each entry expands one alternation of the original regex array:
  
@@ -23,15 +23,12 @@ import { normaliseApostrophes, } from '../normalise-apostrophes.ts';
  - Uncertainty markers (not sure, hard to say, difficult to tell)
  - Approximation markers (if I recall, from what I recall, as far as I know)
  - Comparative hedges ("worse than most", "more than most", "less than most")
- - Admitted gaps (I didn't check, I haven't measured, I didn't try, test gap, not verified); the bare
-   adjectives `untested`, `unverified`, `unexplained` and `unmeasured` are left out because they mostly
-   describe a thing, not the agent's own gap
 
  The `\wer than most` variant is handled separately by
  {@link containsErThanMost} since it requires a word-character prefix the
  word-bounded-phrase scan cannot express.
  */
-const UNCERTAINTY_PHRASES: readonly string[] = [
+const HEDGE_PHRASES: readonly string[] = [
   'probably',
   'maybe',
   'may be',
@@ -68,7 +65,16 @@ const UNCERTAINTY_PHRASES: readonly string[] = [
   'worse than most',
   'more than most',
   'less than most',
-  // Admitted gaps: the agent says it skipped a check, which is an uncertainty it can still close.
+];
+
+/**
+ Lowercase phrases by which the agent admits it skipped a check it can still close.
+ 
+ The bare adjectives `untested`, `unverified`, `unexplained` and `unmeasured` are left out because
+ they mostly describe a thing, not the agent's own gap.
+ */
+const ADMITTED_GAP_PHRASES: readonly string[] = [
+  // The agent says it skipped a check, which is an uncertainty it can still close.
   "i didn't check",
   'i did not check',
   "i haven't checked",
@@ -96,7 +102,7 @@ const UNCERTAINTY_PHRASES: readonly string[] = [
   'not verified',
   'not checked',
   'not tested',
-  // Admitted gaps in evidence-gathering steps beyond check and verify.
+  // Evidence-gathering steps beyond check and verify.
   "i didn't measure",
   'i did not measure',
   "i haven't measured",
@@ -126,6 +132,17 @@ const UNCERTAINTY_PHRASES: readonly string[] = [
   // Report labels that name an open gap.
   'test gap',
   'not viewed',
+];
+
+/**
+ Lowercase phrases that indicate hedging or uncertain language in prose.
+ 
+ Combines {@link HEDGE_PHRASES} with {@link ADMITTED_GAP_PHRASES}, in that order, so the first
+ match keeps the original phrase precedence.
+ */
+const UNCERTAINTY_PHRASES: readonly string[] = [
+  ...HEDGE_PHRASES,
+  ...ADMITTED_GAP_PHRASES,
 ];
 
 //endregion
@@ -272,10 +289,12 @@ const DISMISSAL_PHRASES: readonly string[] = [
 //endregion
 
 export {
+  ADMITTED_GAP_PHRASES,
   containsErThanMost,
   DISMISSAL_PHRASES,
   ER_NOT_FOUND,
   findErThanMost,
+  HEDGE_PHRASES,
   UNCERTAINTY_PHRASES,
 };
 
