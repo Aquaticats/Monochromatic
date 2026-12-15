@@ -89,12 +89,12 @@ pub fn binding_matching(request: &ShortcutRequest) -> Option<&'static Binding> {
 /// What:
 ///      `popup_binding_matching` finds the first row that applies while the track menu is open.
 /// Why:
-///      With the menu open only the rows marked for it apply,
+///      With the menu open only the rows marked for it apply on the player page,
 ///  and their own scope (the focused list) is replaced by the open menu.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const popupBindingMatching = (r: ShortcutRequest) => BINDINGS.find(b => b.menu && matches(b, r));
+/// const popupBindingMatching = (r: ShortcutRequest) => BINDINGS.find(b => b.menu && matches(b, r) && r.route === "player");
 /// ```
 pub fn popup_binding_matching(request: &ShortcutRequest) -> Option<&'static Binding> {
     for binding in BINDINGS.iter() {

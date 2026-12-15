@@ -187,8 +187,9 @@ fn a_third_quick_tap_after_a_completed_double_tap_starts_over() {
 }
 
 #[test]
-fn the_right_shift_key_counts_the_same_as_the_left_one_through_the_same_inputs() {
-    // The window maps both Shift keys to the same inputs, so alternating keys is the same sequence.
+fn a_double_tap_with_short_presses_completes_on_the_second_release() {
+    // `ShiftInput` carries no key, so the window feeds both Shift keys as the same input;
+    // this checks two clean taps of the detector, not the window's Shift-key predicate.
     assert_eq!(
         run(&[
             (0, DOWN),

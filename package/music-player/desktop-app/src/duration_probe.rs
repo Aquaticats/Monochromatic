@@ -41,7 +41,8 @@ use symphonia::core::meta::MetadataOptions;
 /// ```ts
 /// export function probeDurationSecs(path: string): number | null {
 ///   const track = probeFormat(path)?.firstAudioTrack();
-///   return track?.numFrames && track.sampleRate ? track.numFrames / track.sampleRate : null;
+///   const frames = track?.numFrames;
+///   return frames != null && track.sampleRate ? frames / track.sampleRate : null;
 /// }
 /// ```
 pub fn probe_duration_secs(path: &Path) -> Option<f64> {
@@ -81,7 +82,7 @@ pub fn probe_duration_secs(path: &Path) -> Option<f64> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const durationOf = (format: FormatReader) => { const t = format.firstAudioTrack(); return t && t.numFrames && t.rate ? t.numFrames / t.rate : null; };
+/// const durationOf = (format: FormatReader) => { const t = format.firstAudioTrack(); return t && t.numFrames != null && t.rate ? t.numFrames / t.rate : null; };
 /// ```
 fn duration_of_first_audio_track(format: &dyn FormatReader) -> Option<f64> {
     let track = format.first_track_known_codec(TrackType::Audio)?;

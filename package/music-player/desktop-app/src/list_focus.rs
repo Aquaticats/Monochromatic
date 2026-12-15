@@ -109,8 +109,9 @@ fn step_from(
 /// Why:
 ///      Up and Down skip entries that cannot hold the ring,
 ///  Home and End jump to the first and last that can,
-///  a page key moves by `page` entries,
-///  and a ring that is not on a valid entry starts at the first one.
+///  a page key moves by `page` entries but at least one,
+///  and a ring that is not on a valid entry starts at the last entry for End and PageDown,
+///  and at the first entry otherwise.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -179,8 +180,10 @@ pub fn start_focus(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const firstStartingWith = (labels: (string | null)[], letter: string) =>
-///   labels.findIndex(label => label?.toLowerCase().startsWith(letter.toLowerCase())) ?? null;
+/// const firstStartingWith = (labels: (string | null)[], letter: string) => {
+///   const hit = labels.findIndex(label => label?.toLowerCase().startsWith(letter.toLowerCase()));
+///   return hit === -1 ? null : hit;
+/// };
 /// ```
 pub fn first_starting_with(
     labels: &[Option<&str>],
