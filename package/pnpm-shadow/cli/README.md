@@ -669,8 +669,8 @@ $ echo $?
 
 The reasons come from `src/lookup_skip.rs` and their words from `src/passed_over_line.rs`:
 
-- a link that resolves to this shadow's own program,
-  which stands on `PATH` so that the shadow runs at all;
+- a direct link or launcher that reaches this shadow's own program.
+  Keep this entry first and put the folder holding the real `pnpm` behind it on `PATH`.
 - a symbolic link that leads to no file,
   which is what an upgrade in progress leaves behind;
 - a folder,
@@ -693,6 +693,12 @@ The reasons come from `src/lookup_skip.rs` and their words from `src/passed_over
 - an entry an earlier start of this shadow already picked and that came back to the shadow;
 - a file that is or leads to a shadow,
   named with the identity text it carries.
+
+A chromapm launcher has a `.launch` record beside it.
+The search follows up to eight records and compares the resolved program with the running shadow.
+A separate copy can report the same version and still be another program.
+Only the entry that leads to the running shadow gets the advice to keep it.
+A ninth record ends the search through that entry without identifying a final program.
 
 One state stays out of the list on purpose,
 and the closing line says so.
