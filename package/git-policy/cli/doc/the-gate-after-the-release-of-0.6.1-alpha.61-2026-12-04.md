@@ -1,7 +1,7 @@
 # The gate after the release of `0.6.1-alpha.61`, run once on a rented machine, 2026-12-04
 
 Unapproved and non-final:
- a Pi run measured this page's subject and the owner declares completion.
+a Pi run measured this page's subject and the owner declares completion.
 It is one run of the whole gate and no more,
 and nothing named here was mended by the run that measured it.
 
@@ -10,7 +10,7 @@ and nothing named here was mended by the run that measured it.
 `7ef41e4e3194ff0ded28725b2d3acb0129ec3eba`,
 whose committer time is `2026-12-04T06:16:05Z`,
 and which is the commit the tag `monochromatic-git-policy-cli-v0.6.1-alpha.61` names
- (`git log --format='%H %cI' -1 7ef41e4e31`).
+(`git log --format='%H %cI' -1 7ef41e4e31`).
 The run's worktree was reset to that commit with `git reset --hard 7ef41e4e31`
 before the gate ran,
 and no merge of `main` stood in it,
@@ -20,9 +20,9 @@ Between the release before it,
 `monochromatic-git-policy-cli-v0.6.1-alpha.60` at `02efd3fb62`,
 and this commit stand 1,288 commits,
 393 of them merges
- (measured:
+(measured:
 `git log --oneline <from>..7ef41e4e31 | wc -l`,
- and again with `--merges`).
+and again with `--merges`).
 Each of those merges was checked by its own round;
 the merged tree had been built by nobody before this run.
 
@@ -42,11 +42,11 @@ MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex \
 The call made the machine from the provider's catalogue image `Ubuntu 26.04`,
 whose kernel the machine answered as `7.0.0-28-generic`,
 and the call printed both before anything was built
- (`bin/native-rented-gate-machine-image.ts`).
+(`bin/native-rented-gate-machine-image.ts`).
 
 Status:
- **1**,
- the gate's own,
+**1**,
+the gate's own,
 and the call exited 1 with it.
 The two lines the call ended on read:
 
@@ -261,12 +261,12 @@ The command this page's brief names,
 `git log --merges --format='%h %cI %s' <from>..7ef41e4e31 -- <file>`,
 prints nothing for any of these four files,
 because Git does not show a merge whose result matches one of its parents
- (`--full-history` lists dozens).
+(`--full-history` lists dozens).
 So each failure is named by the commit `git blame` answers for the failing line or the control's own name,
 and then by the first merge of the mainline's first-parent chain that holds that commit
- (measured:
+(measured:
 `git rev-list --merges --first-parent --reverse 7ef41e4e31`,
- asked of each whether it is an ancestor).
+asked of each whether it is an ancestor).
 
 ## What the three TypeScript checks answered
 

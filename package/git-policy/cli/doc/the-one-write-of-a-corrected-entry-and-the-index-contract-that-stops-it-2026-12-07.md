@@ -170,15 +170,15 @@ which this round respected.
 ## 3. What `main` costs for the scenario
 
 The control's scenario is a repository whose `a.txt` holds `base\n` at the base commit and `one`,
-  with no final newline,
-  when the commit runs,
+with no final newline,
+when the commit runs,
 committed as `git commit --quiet --message=x -- a.txt` under `strace --follow-forks`.
 
 An empty `Budget` prints every figure the commit makes,
 and that run is kept in this round's report
 (`rented-test-binary-budget-corrects-measured-on-main-2026-12-07.txt`).
 `main` measures,
-  with Git 2.56.1 on the round's rented machine:
+with Git 2.56.1 on the round's rented machine:
 
 - `add` 1,
 `hash-object` 1,
@@ -232,11 +232,11 @@ and compares every named file's worktree bytes with the blob `HEAD` holds at it.
 It is green on `main`,
 because a control of an invariance cannot be red before the change it guards exists:
 on the merged tip the run filtering `commit_shape_tree::` reported "9 tests run:
-  9 passed,
-  1543 skipped".
+9 passed,
+1543 skipped".
 `Shape.without_final_newline: bool` became `Shape.corrected: usize`,
 so that one field says "none",
-  "all" and "the first half",
+"all" and "the first half",
 and no second flag has to agree with it.
 
 It was shown able to fail once,
@@ -254,9 +254,9 @@ assertion `left == right` failed: shape-mixed-corrections: the wrapper lands the
 ```
 
 One test run:
-  0 passed,
-  1 failed,
-  1551 skipped,
+0 passed,
+1 failed,
+1551 skipped,
 and the fault was undone in the same run:
 the file's digest and its backup's are equal,
 `87d0a264d0...`,
@@ -273,22 +273,22 @@ That entry made the path a candidate,
 so that the pass knew which of the paths the command named it corrected before anything was staged;
 the policies read the bytes this process held instead of starting `git cat-file`;
 and `git add` then staged,
-  after the passes settled,
+after the passes settled,
 the paths it wrote that no pass corrected.
 
 What it did not take,
-  and still would not:
+and still would not:
 a path no entry holds,
 because an ignore rule's refusal must stand;
 an absent path,
-  which is staged as its deletion;
+which is staged as its deletion;
 a link,
 an executable file,
 a submodule,
 a directory,
 and a pattern.
 Each stayed with `git add`,
-  before the policies,
+before the policies,
 so that each was still a candidate and Git's own answer for it was unchanged.
 
 A file under a clean filter or an end-of-line rule would have been read as the bytes the
@@ -482,16 +482,16 @@ What did not change is the deflate,
 which is 78 per cent of the median total and the only part left that a cheaper writer could lower.
 
 Round by round,
-  the room is 500.5,
-  491.6,
-  423.8,
-  283.2,
-  455.2 and 423.2 ms,
-  so a route that costs 293 to 298 ms comes inside five of those six rounds and outside the one whose room is 283.2 ms.
-  That is the shape's verdict in the form the rule states it:
-  inside five rounds of six,
-  outside one by 9.8 to 14.8 ms,
-  where the loose objects were outside all six by 593.8 to 893.8 ms.
+the room is 500.5,
+491.6,
+423.8,
+283.2,
+455.2 and 423.2 ms,
+so a route that costs 293 to 298 ms comes inside five of those six rounds and outside the one whose room is 283.2 ms.
+That is the shape's verdict in the form the rule states it:
+inside five rounds of six,
+outside one by 9.8 to 14.8 ms,
+where the loose objects were outside all six by 593.8 to 893.8 ms.
 
 Run 2's note on the arithmetic holds here too:
 the room assumed the staging start cost nothing,
@@ -519,8 +519,8 @@ so Git took the objects from the pack and not from 10,000 loose files.
 
 Those three commands accept a pack whose entries Git cannot inflate.
 `git cat-file -e` answers from the pack's index alone,
-  and `git write-tree` writes trees from the names an index holds without reading a blob,
-  so neither ever decompresses an entry.
+and `git write-tree` writes trees from the names an index holds without reading a blob,
+so neither ever decompresses an entry.
 `git count-objects -v` counts what the index lists.
 Run 4 asked `git fsck --no-dangling` of the pack this page measured and Git refused it:
 
@@ -535,11 +535,11 @@ fatal:
 
 The cause is in `doc/troubleshooting/a-pack-entry-holds-the-deflated-object-alone.md`:
 a pack entry holds the object's own bytes,
-  and this page's writer deflated the loose-object framing `blob <size>\0` ahead of them.
+and this page's writer deflated the loose-object framing `blob <size>\0` ahead of them.
 The timings in this section stand,
-  because they are the cost of writing the same bytes through the same loop;
+because they are the cost of writing the same bytes through the same loop;
 the two sentences that called the pack one Git reads do not,
-  and run 4's section 12 is the measurement of the fixed writer.
+and run 4's section 12 is the measurement of the fixed writer.
 
 ### What remains unmeasured
 
@@ -554,20 +554,20 @@ so a slower machine or a different deflate takes the shape back outside the room
 The staging this page's sections 5 and 6 could not land is built and measured.
 Its evidence folder is `the-one-pack-staging-measured-in-three-arms-2026-12-07-evidence`,
 holding the harness,
-  its summariser,
-  the machine's script,
-  the kept samples and the machine's whole log.
+its summariser,
+the machine's script,
+the kept samples and the machine's whole log.
 
 The arms are the measured page's own:
-  real Git,
+real Git,
 this branch (the `wrapped` arm the rule judges,
-  built from a clean tree of commit `1f41841804`),
+built from a clean tree of commit `1f41841804`),
 and `main`'s tip `61324350e2` (the `before` arm).
 Three paired rounds a shape,
-  taken in turn,
-  plus two spread rounds on one binary,
-  on one `c3-16-flex` machine,
-  after a smoke run at a thousandth of the size.
+taken in turn,
+plus two spread rounds on one binary,
+on one `c3-16-flex` machine,
+after a smoke run at a thousandth of the size.
 
 ### `corrections-10000`: inside the rule in all three rounds
 
@@ -588,54 +588,54 @@ Three paired rounds a shape,
 (`inside: true`).
 
 So the shape the issue has measured outside its rule since 2026-12-04 is **inside it in three of three rounds**,
-  with 111.8 to 328.2 ms to spare at the floor.
+with 111.8 to 328.2 ms to spare at the floor.
 The ratio to real Git is 3.4754,
-  3.7089 and 3.5484,
-  and the ratio of this branch's time to `main`'s tip is 0.6931 to 0.7106,
-  so the staging is 29 to 31 per cent of that tree's time.
+3.7089 and 3.5484,
+and the ratio of this branch's time to `main`'s tip is 0.6931 to 0.7106,
+so the staging is 29 to 31 per cent of that tree's time.
 The tree before this round,
-  measured in the same rounds,
-  was outside all three:
+measured in the same rounds,
+was outside all three:
 its deltas were 7,538.8,
-  7,614.2 and 7,570.5 ms.
+7,614.2 and 7,570.5 ms.
 
 What changed,
-  from round 2's own step record of the wrapped arm:
+from round 2's own step record of the wrapped arm:
 `git hash-object` 1,227 ms,
-  `check-attr` 41 ms (the new question over 10,000 paths,
-  one start),
-  `update-index` 74 ms,
-  `write-tree` 105 ms,
-  and **no `git add` at all**,
-  where the `before` arm's record shows `git add` 3,025 ms and the measured page's own split shows 2,993.0 ms.
+`check-attr` 41 ms (the new question over 10,000 paths,
+one start),
+`update-index` 74 ms,
+`write-tree` 105 ms,
+and **no `git add` at all**,
+where the `before` arm's record shows `git add` 3,025 ms and the measured page's own split shows 2,993.0 ms.
 
 ### `corrections-20000`: outside, as the measured page said it would be
 
 Deltas 10,510.5,
-  10,275.7 and 10,576.4 ms against limits of 6,872.4,
-  6,850.4 and 6,989.6,
+10,275.7 and 10,576.4 ms against limits of 6,872.4,
+6,850.4 and 6,989.6,
 `inside: false` in three of three.
 The branch is again faster than `main`'s tip,
-  at 0.7352 to 0.7546 of its time,
-  and the work `write-tree` and the registration after the landing do is what is left:
+at 0.7352 to 0.7546 of its time,
+and the work `write-tree` and the registration after the landing do is what is left:
 this shape was never in reach of one write.
 
 ### `edits-20000`: inside, and faster than real Git
 
 Deltas **-223.9,
-  -219.3 and -252.8 ms** against limits of 6,951.4,
-  6,766.8 and 6,929.2,
+-219.3 and -252.8 ms** against limits of 6,951.4,
+6,766.8 and 6,929.2,
 `inside: true` in three of three,
-  and a ratio to real Git of 0.9270 to 0.9356.
+and a ratio to real Git of 0.9270 to 0.9356.
 The branch's time is 0.3922 to 0.3952 of `main`'s tip,
-  because the one `git add` over 20,000
+because the one `git add` over 20,000
 paths (5,494 to 5,731 ms in the `before` arm) is gone and the staging writes the pack instead.
 
 ### The spread of one arm against itself
 
 Two spread rounds of one binary,
-  taken in turn,
-  per shape:
+taken in turn,
+per shape:
 
 - `corrections-10000`:
   pair ratios 1.0342 and 0.9813,
@@ -653,18 +653,18 @@ Every paired round of every shape landed one tree in both wrappers' arms and in 
 ### What the round did not measure
 
 `new-files-20000` and `commit-a-4096`,
-  which the measured page holds inside the rule;
+which the measured page holds inside the rule;
 this round measured the shape it was built for,
-  the shape that could not come inside,
-  and the 20,000-file edits shape that the same `git add` removal changes.
+the shape that could not come inside,
+and the 20,000-file edits shape that the same `git add` removal changes.
 No renames shape exists in the harness.
 
 ## 13. Run 5, 2026-12-07: five shapes, the corrected bytes in the pack
 
 Same harness,
-  same three arms,
-  three paired rounds a shape and two spread rounds,
-  one `c3-16-flex` machine.
+same three arms,
+three paired rounds a shape and two spread rounds,
+one `c3-16-flex` machine.
 
 - `corrections-10000`:
 added 3,010.6,
@@ -691,20 +691,20 @@ outside three rounds of three,
   inside three of three.
 
 Corrections-10000's added time fell from run 4's 4,671.8 to 4,888.2 ms to 2,882.3 to 3,011.0 ms,
-  because the pass's `git hash-object` start (1,188 ms) is gone and the corrected bytes join the pack.
+because the pass's `git hash-object` start (1,188 ms) is gone and the corrected bytes join the pack.
 The margin,
-  1,989.4 ms,
-  is more than twenty times that shape's own spread.
+1,989.4 ms,
+is more than twenty times that shape's own spread.
 
 ## 14. Run 6, 2026-12-07: the five shapes measured on the final tip's build
 
 The build the figures come from is the worktree at commit `5493c152e2`,
-  pushed clean (no planted fault in the tree),
-  with `main`'s step 6 of the source layout merged into it.
+pushed clean (no planted fault in the tree),
+with `main`'s step 6 of the source layout merged into it.
 Five shapes,
-  three arms,
-  three paired rounds and two spread rounds a shape,
-  one `c3-16-flex` machine.
+three arms,
+three paired rounds and two spread rounds a shape,
+one `c3-16-flex` machine.
 
 - `corrections-10000`:
   added 2,934.4,
@@ -734,18 +734,18 @@ with a spread of 0.9939 to 1.0044 (about 45 ms) so the shortfall of that round i
 
 `corrections-20000` moved from outside three of three in run 5 to inside two of three here,
 which the batch packing of the pass's corrected bytes explains:
-  its own `hash-object` start was 2,400 ms of that shape.
+its own `hash-object` start was 2,400 ms of that shape.
 
 ## 15. Run 7, 2026-12-07: every shape inside, on the committed tip
 
 The build is the worktree at commit `41a1d5333c`,
-  pushed with nothing uncommitted:
+pushed with nothing uncommitted:
 `the-one-pack-staging-measured-in-three-arms-2026-12-07-evidence` holds
 `the-tree-the-measurement-was-pushed-from-2026-12-07.txt`,
 which records that commit and an empty `git status --short` at the moment of the push.
 Five shapes,
-  three arms,
-  three paired rounds and two spread rounds a shape.
+three arms,
+three paired rounds and two spread rounds a shape.
 
 - `corrections-10000`:
   added 2,871.6,
@@ -782,15 +782,15 @@ and 6,808.2,
   **inside 3 of 3**.
 
 The spread of one arm against itself,
-  per shape,
-  is 0.9972,
-  0.9884,
-  0.9802,
-  1.0045 and 1.0356 of each median,
-  ranging 0.9535 to 1.0455.
-  Every paired round of every shape landed one tree in both wrappers' arms and in real Git's.
+per shape,
+is 0.9972,
+0.9884,
+0.9802,
+1.0045 and 1.0356 of each median,
+ranging 0.9535 to 1.0455.
+Every paired round of every shape landed one tree in both wrappers' arms and in real Git's.
   
 
 This is the first round in which the 20,000-correction shape is inside the rule in every round measured:
-  its added time fell from run 6's 6,758.6 to 7,006.2 ms to 6,361.8 to 6,629.7 ms,
-  because a correcting pass's bytes join the commit's own pack and no `git hash-object` start runs for them.
+its added time fell from run 6's 6,758.6 to 7,006.2 ms to 6,361.8 to 6,629.7 ms,
+because a correcting pass's bytes join the commit's own pack and no `git hash-object` start runs for them.

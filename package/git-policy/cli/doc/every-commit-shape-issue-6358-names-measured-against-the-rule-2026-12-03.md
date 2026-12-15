@@ -1542,7 +1542,7 @@ The change it measures is the branch's,
 and that branch's own report holds the detail.
 
 What changed:
- an explicit-path commit carried its selected staged additions with `git update-index --add --cacheinfo`,
+an explicit-path commit carried its selected staged additions with `git update-index --add --cacheinfo`,
 which records no stat data at all.
 
 So the `git add` that stages the selection read and hashed every carried file again,
@@ -1556,12 +1556,12 @@ each with the stat data the real index recorded.
 ### The machine, the build, and the one call
 
 One machine rented on OVHcloud for this round,
- flavour `c3-16-flex`,
+flavour `c3-16-flex`,
 destroyed at the end.
 
 The measured binary is one release build of the branch inside it,
- `sha256 e54779eacebd039f4f764345489ae2a6e90f8b59421b4b66db7efc4e4dd1a886`,
- `monochromatic-git-policy-cli 0.6.1-alpha.61`,
+`sha256 e54779eacebd039f4f764345489ae2a6e90f8b59421b4b66db7efc4e4dd1a886`,
+`monochromatic-git-policy-cli 0.6.1-alpha.61`,
 from the tree of the branch's commit `cea7486e87`.
 
 The one call the machine ran is `run-the-carried-additions-measurement-on-the-rented-machine.sh` beside this page,
@@ -1570,7 +1570,7 @@ and its whole transcript is that round's own kept log.
 ### The spread on unchanged input
 
 One binary in both control arms of each shape,
- four rounds,
+four rounds,
 alternating which arm goes first.
 
 Each figure is the pair ratio of the two arms,
@@ -1592,7 +1592,7 @@ and then each arm's own range as a fraction of its middle.
 The positive control plants 6,000 ms inside a wrapped 200-file `commit-a-4096`.
 
 It is outside the rule in 2 of 2 rounds,
- with deltas of 6,056.7 and 6,051.4 against 5,000.0,
+with deltas of 6,056.7 and 6,051.4 against 5,000.0,
 so the judge path works on this build.
 
 ### Each shape against the rule, six paired rounds each
@@ -1635,7 +1635,7 @@ with 4.5827 wrapped over native.
 This round reads 1.6813 and 4.3626.
 
 Those two rounds ran on different machines,
- so the pair of ratios compares two visits and never one round's two arms,
+so the pair of ratios compares two visits and never one round's two arms,
 which section 12's closing note already says of any such comparison.
 
 ### What the split attributes now
@@ -1644,7 +1644,7 @@ Each figure is the middle of the shape's six wrapped rounds,
 from the round's kept `steps-dropped` file.
 
 That file keeps each round's `prepareParts` verbatim,
- with its `ms` and its `childrenMs`,
+with its `ms` and its `childrenMs`,
 and its `steps` with their own durations.
 
 - The record drops no step run in any round of any shape now,
@@ -1693,7 +1693,7 @@ Each of those files goes through a clean filter that appends one line per conten
   `74b94be931c7cfc2bc1d3926e05f9970a9fc86a1`.
 
 The filter is a shell per file,
- so those two times show direction and not magnitude for ordinary files,
+so those two times show direction and not magnitude for ordinary files,
 and the read count is the finding.
 
 Real Git's own `git commit --pathspec-from-file` over the same fixture reads all 20,000,

@@ -24,7 +24,7 @@ and the pasted command is a forced removal.
 
 The mending rule is the repository's:
 "Text crossing syntax boundaries obeys destination grammar:
- encode at final interpolation" (`AGENTS.md` rule `SYB`).
+encode at final interpolation" (`AGENTS.md` rule `SYB`).
 
 ## Step 1: how `f8b4133855` quoted, and which guard lists the places
 

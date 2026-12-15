@@ -271,8 +271,7 @@ The 15 packaged event scripts and their targets still match the cutover inventor
 The daemon kept its process ID and AppArmor remained in enforce mode.
 
 Before any reversal,
-consult the checks in
-`~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/`.
+consult the checks in `~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/`.
 The file `atomically-match-the-zed-provider-to-the-installed-client.record` describes the exchange.
 The root-owned sibling `.provider-before-0.6.1-alpha.103` retains alpha.101.
 It has SHA-256 `26e51b1cdb0c90d08ebb39cd900c7d35359d7f776a6ad519df5c138aa793ac66`.
@@ -297,6 +296,71 @@ no clone datasets and no outstanding staging claims or requests.
 Leave the root identity records in place.
 
 [git-103]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.103
+
+### Git alpha.104 and Cargo mount retirement at 2026-12-15T02:08:10+00:00
+
+Codex installed [Git alpha.104][git-104] in the project and account.
+The [project lock][git-104-lock] also selects [chromapm alpha.4][manager-4] and [Cargo shadow alpha.53][cargo-53].
+The bootstrap and the frozen installs used the verified release archives.
+Codex matched all 10 archives to the release tags,
+source attestations and SHA-256 digests.
+Both x86-64 variants of Cargo and chromapm ran locally.
+Git publishes GNU builds for x86-64 and ARM64.
+The local ARM64 checks covered the executable format and provenance.
+The Linux x86-64 Git executable has 35,400,456 bytes.
+Its SHA-256 is `0141954ea76508c93dd094b99018a1edc0915fc912e6488078ab82242da5f7b7`.
+
+The [owner's removal decisions][retire-after-merge] apply to new,
+proven clones.
+Use the [Git removal checks][removal-checks] before relying on automatic removal.
+In particular,
+an ignored directory goes with its worktree,
+including a nested repository it contains.
+Keep work that must survive outside those directories.
+Git leaves an unproven or user-locked clone for manual handling.
+The root handler still handles the mount and unmount.
+The account performs the removal.
+
+In the offline OpenZFS guest Codex merged a branch through the installed release.
+Its branch and commits survived.
+The clone,
+its registration,
+its snapshot and the origin snapshot disappeared.
+The 12 other clones and their registrations kept their identities.
+The first Cargo dry run preserved the exact mount record.
+The next maintenance pass retired only that record and its evidence.
+A second pass left the file unchanged.
+Use [the mount history procedure][cargo-observation] if a record remains.
+
+On the workstation Codex checked all 15 packaged event scripts,
+the mapping from the checkout to the live dataset and the empty request and staging lists.
+The atomic exchange kept the ZED process running under the enforcing AppArmor profile.
+Both Git launchers,
+the main checkout's commit service and the root handler matched the signed executable.
+The Cargo service ran the signed alpha.53 after a dry run kept all eight dated nightlies.
+The original mount file had 67 protected paths and two comment lines.
+Codex found all 68 project tools and all 59 account tools in sync with their locks.
+
+For a reversal consult `~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/`.
+The `reviewed-milestone-20261215/` directory holds the previous archive,
+its checksum and both saved lockfiles.
+The root-owned `.provider-before-0.6.1-alpha.104` beside the handler holds alpha.103.
+Check both hashes against `match-the-running-zfs-hook-to-verified-client-104.log`
+and inspect any changes since the exchange before using its companion `.record`.
+Keep the matching manager,
+clients and handler together.
+Do not discard a mount record or a root identity record as part of a rollback.
+The owner authorized the behavior in the decision.
+This record cites no owner review of the installed revisions.
+
+[git-104]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.104
+[git-104-lock]: ../../chromapm.lock.json
+[manager-4]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-chromapm-v0.3.0-alpha.4
+[cargo-53]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-cargo-shadow-v0.1.5-alpha.53
+[retire-after-merge]: ../decision/managed-zfs-removal-after-merge-and-cargo-mount-retirement.md
+[removal-checks]:
+  ../../package/git-policy/cli/README.md#what-a-worktree-snapshot-holds-and-when-the-wrapper-removes-one
+[cargo-observation]: ../troubleshooting/cargo-cleanup-after-a-zfs-worktree-removal.md
 
 ## What this page changes
 

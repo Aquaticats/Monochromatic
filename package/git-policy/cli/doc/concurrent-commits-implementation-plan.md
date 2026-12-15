@@ -52,7 +52,7 @@ and "Final behavior versus this plan" lists every place where the implementation
 Line references use `path:line` relative to `package/git-policy/cli/`
 and point at the first line of the named declaration at `d322d083e`;
 the "Owners today" sections describe that revision,
- not the implemented code.
+not the implemented code.
 
 ## Final behavior versus this plan
 
@@ -126,7 +126,7 @@ not only the autofix path.
 That adds private-index work to every commit,
 so the lifecycle latency baseline has to be re-measured
 (`perf/lifecycle-latency-2026-07-16.json`,
- "Performance gates" in `README.md`).
+"Performance gates" in `README.md`).
 
 ### Startup recovery blocks every invocation while an owner lives
 
@@ -144,7 +144,7 @@ For linked worktrees and bare repositories,
 (`src/worktree-copy/lifecycle.ts:181`),
 acquired with a bounded wait of 100 attempts 10 ms apart
 (`src/worktree-copy/journal-lock.ts:25`,
- `src/worktree-copy/journal-lock.ts:467`).
+`src/worktree-copy/journal-lock.ts:467`).
 Nested wrapper calls from hooks pass through only with the inherited `CLI_GIT_WORKTREE_COPY_LEASE`.
 Concurrent commits in linked worktrees therefore collide on this lock today,
 and hook Git calls made during private preparation carry no lease.
@@ -187,8 +187,8 @@ the plan keeps owned-lock cleanup and states the distinction in `SPEC.md`.
 
 The planning evidence says `repository-policy` calls `readFile` and spawns Git.
 Measured with `rg` for `node:`,
- `nano-spawn`,
- and `process.env` under `src/optional/`:
+`nano-spawn`,
+and `process.env` under `src/optional/`:
 only `bump-dependents-worktree.ts` does,
 and neither `forbiddenRootContext` (`src/optional/repository-policy/index.ts:114`)
 nor `dependentVersionBump` (`src/optional/repository-policy/dependent-version-bump-policy.ts:247`) imports it;
@@ -360,7 +360,7 @@ is in `SPEC.md` "Transaction directory and journal";
 the private admin dir became the shadow repository under `<git-common-dir>/cli-git/shadow/`.
 
 State files keep today's exclusive-create writes (`writePrivateFile`,
- `src/trust/registry-io.ts:374`)
+`src/trust/registry-io.ts:374`)
 rather than rewriting one journal,
 so a crash leaves the newest complete state readable.
 
@@ -372,10 +372,10 @@ preparation base (`GitObjectId` or unborn),
 symbolic `HEAD` target (ref name or detached),
 target ref for compare-and-swap,
 conclusion kind (none,
- amend,
- merge,
- cherry-pick,
- revert),
+amend,
+merge,
+cherry-pick,
+revert),
 repository root,
 real index path,
 reflog nonce,
@@ -557,7 +557,7 @@ and whose `objects/info/alternates` names the real object store;
 no `refs/cli-git/` ref exists
 (`SPEC.md` "Private preparation";
 decision "Private `HEAD` shape:
- shadow repository with alternates").
+shadow repository with alternates").
 The rejected options follow as planned.
 
 #### Option B: symbolic `HEAD` to the pending ref

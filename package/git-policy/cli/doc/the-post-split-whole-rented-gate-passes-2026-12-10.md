@@ -13,14 +13,14 @@ the tip of `main`,
 which `git rev-parse HEAD`,
 `git rev-parse main` and `git rev-parse origin/main` all answer,
 and which no tag names
- (`git tag --points-at HEAD` prints nothing).
+(`git tag --points-at HEAD` prints nothing).
 
 It stands past the commit the previous gate gated,
 `bc9a0f00bdcddbe42f00526b80e9500dbed92b8e`,
 by 19 commits,
 11 of them on the first-parent chain and 4 of them merges,
 and past `monochromatic-git-policy-cli-v0.6.1-alpha.67` by 4,268
- (measured:
+(measured:
 `git rev-list --count <commit>..HEAD`,
 `git rev-list --first-parent --count`,
 `git rev-list --merges --count`).
@@ -54,7 +54,7 @@ which answered 0 for all nine:
 
 `main` moved after the run:
 five commits stand past the gated commit
- (`git rev-list --count ce58775a3e..main` answers 5),
+(`git rev-list --count ce58775a3e..main` answers 5),
 the last of them `70ffa2481c`,
 whose committer time is `2026-12-11T00:57:29-05:00`,
 and one of them changes this crate's tests:
@@ -91,8 +91,8 @@ Both answered here:
   and the helper now waits within `CHILD_TEST_DEADLINE`.
 
 The checks log holds 390 `[PASS]` suites and no `[FAIL]` line
- (measured:
- `grep -c '\[PASS\]'` and `grep -c '\[FAIL\]'`).
+(measured:
+`grep -c '\[PASS\]'` and `grep -c '\[FAIL\]'`).
 
 ## The command as run, and its status
 
@@ -243,7 +243,7 @@ Two measures of the same log agree that nothing failed:
 and `grep -c 'error: test failed'` answers 0.
 79 lines in the log name a panic,
 every one of them inside a test the summary counts as passed
- (measured:
+(measured:
 `grep -cE 'panicked at|thread .* panicked'` answers 79,
 and no `FAIL` status line stands anywhere in the log);
 they are what fixtures that exercise a panic print,
@@ -268,7 +268,7 @@ The line is gone from this run.
 and 0 for the call's whole streamed output,
 and `grep -c "logger file sink"` answers 0 for all three.
 No line of the three names `node_modules/.monochromatic` at all
- (measured:
+(measured:
 `grep -c` answers 0 for each).
 
 The machine was asked for the folder's owner and mode before it was destroyed,

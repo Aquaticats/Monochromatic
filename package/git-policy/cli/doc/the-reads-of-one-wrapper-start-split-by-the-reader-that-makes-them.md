@@ -1,16 +1,16 @@
 # The reads of one wrapper start, split by the reader that makes them
 
 What this page holds:
- the reads one `git` start makes in this checkout,
- split by the reader whose call carries them,
- in bytes,
- in calls and in the time they waited;
- the largest share,
- and whether the wrapper's own process can shorten it;
- the same split for many starts at once on a rented machine,
- one of them the arm that skips the pass;
- what each record of this host can and cannot split;
- and each difference between the fixture and this checkout that could move a share.
+the reads one `git` start makes in this checkout,
+split by the reader whose call carries them,
+in bytes,
+in calls and in the time they waited;
+the largest share,
+and whether the wrapper's own process can shorten it;
+the same split for many starts at once on a rented machine,
+one of them the arm that skips the pass;
+what each record of this host can and cannot split;
+and each difference between the fixture and this checkout that could move a share.
 
 It sits beside the rule it measures,
 `wrapper_invocation::the_answer_takes_no_lock`
@@ -19,7 +19,7 @@ and beside `package/git-policy/cli/doc/which-forwarded-commands-take-no-lock.md`
 which holds which commands skip that pass and why.
 
 Unapproved and non-final:
- the owner declares completion.
+the owner declares completion.
 
 It rests on:
 
@@ -453,7 +453,7 @@ Real Git's own calls after the replacement carry 900,179 bytes in 262 calls
 which is 0.73 percent.
 Neither share can be shortened by a change to the wrapper's own process:
 the one is the dynamic loader reading a 32,999,440 byte release it must read
-  (`stat --format=%s --dereference` of it,
+(`stat --format=%s --dereference` of it,
 in `keep/step3-retake/facts.md`),
 the other is real Git reading the repository it was asked about.
 
