@@ -2,10 +2,8 @@
 //!  the root Rust QObject bridged to QML for the Qt file-manager.
 //! Why:
 //!  cxx-qt exposes this as a QML-instantiable type.
-//!  This minimal version proves the
-//!      Rust <-> QML pipeline (one property,
-//!  one invokable) and is the seam the directory
-//!      model,
+//!  This minimal version proves the Rust <-> QML pipeline (one property,
+//!  one invokable) and is the seam the directory model,
 //!  inbound-drop handler,
 //!  and outbound-drag source grow onto next.
 
@@ -37,8 +35,7 @@ pub mod qobject {
         ///  QML-exposed QObject backed by `AppBridgeRust`.
         /// Why:
         ///  `#[qml_element]` registers it in the module so QML can instantiate it;
-        ///  the
-        ///      `greeting` QString property proves property binding round-trips to QML.
+        ///  the `greeting` QString property proves property binding round-trips to QML.
         #[qobject]
         #[qml_element]
         #[qproperty(QString, greeting)]
@@ -97,8 +94,7 @@ impl qobject::AppBridge {
     ///  log a QML-provided message through the non-blocking tracing pipeline.
     /// Why:
     ///  proves a QML->Rust invokable call succeeds,
-    ///  and routes it through the same
-    ///      off-thread logging the whole app uses,
+    ///  and routes it through the same off-thread logging the whole app uses,
     ///  so it never blocks a frame.
     pub fn log_from_qml(
         &self,

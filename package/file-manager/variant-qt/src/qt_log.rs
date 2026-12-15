@@ -1,11 +1,8 @@
 //! Route Qt's own logging into the non-blocking tracing sink.
 //!
 //! Qt's default message handler is synchronous on the emitting thread.
-//!  The C++ shim in
-//! `qt_log.cpp` installs a `qInstallMessageHandler` that forwards every Qt message here,
-//!  where
-//! it becomes a tracing event and rides the same off-thread NonBlocking writer as the rest of
-//! the app,
+//!  The C++ shim in `qt_log.cpp` installs a `qInstallMessageHandler` that forwards every Qt message here,
+//!  where it becomes a tracing event and rides the same off-thread NonBlocking writer as the rest of the app,
 //!  so Qt-internal logs cannot block the UI/render thread.
 
 /// Imports the C string and integer FFI types used by the Qt-to-tracing callback.
@@ -26,9 +23,7 @@ unsafe extern "C" {
 /// Why:
 ///  call once at startup,
 ///  after the tracing subscriber is set up,
-///  so Qt's own
-///      qDebug/qCDebug/qWarning flow off-thread through tracing instead of Qt's synchronous
-///      default handler.
+///  so Qt's own qDebug/qCDebug/qWarning flow off-thread through tracing instead of Qt's synchronous default handler.
 pub fn install() {
     // SAFETY: registers a process-wide Qt handler; the C++ side only passes borrowed,
     // nul-terminated C strings into `fmqt_forward_log` below.
@@ -46,10 +41,8 @@ pub fn install() {
 ///      and emits the event under target "qt" with the Qt logging category as a field.
 ///
 /// # Safety
-/// `category_ptr` and `message_ptr` must each be null or a valid nul-terminated C string that
-/// outlives this call.
-///  The Qt handler passes borrowed `QByteArray::constData` and the Qt
-/// category pointer,
+/// `category_ptr` and `message_ptr` must each be null or a valid nul-terminated C string that outlives this call.
+///  The Qt handler passes borrowed `QByteArray::constData` and the Qt category pointer,
 ///  which satisfy this.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fmqt_forward_log(
