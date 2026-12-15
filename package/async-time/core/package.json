@@ -1,7 +1,7 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/async-time-core",
-  "description": "Async timing primitives: wait (sleep) and withTimeout (deadline-bounded race).",
+  "description": "Async timing primitives: wait (sleep), withTimeout (deadline-bounded race), and settleWithin (deadline as a value).",
   "type": "module",
   "version": "0.0.1",
   "private": false,

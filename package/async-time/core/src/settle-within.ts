@@ -4,9 +4,10 @@
  
  The difference from `withTimeout` is the whole reason this exists.
  `withTimeout` rejects when the deadline wins, which is right when the caller
- needed the value. This resolves either way, which is right when the caller
- needed the WAIT: a grace window granted to stragglers, a settle-or-move-on
- step, anything where expiry is an ordinary outcome rather than a failure.
+ needed the value. This treats the deadline as a value, which is right when the
+ caller needed the WAIT: a grace window granted to stragglers, a settle-or-move-on
+ step, anything where expiry is an ordinary outcome rather than a failure;
+ a rejection from the input promise still propagates to the caller.
  Expressing that with `withTimeout` means catching an error on the expected
  path and then proving it was the timeout's error and not a real one.
  
@@ -23,7 +24,9 @@
  
  @param ms - longest this will wait
  
- @returns Which side finished first, so a caller that cares can tell
+ @returns `'settled'` when input promise resolves first, `'expired'` when deadline wins
+ 
+ @throws when input promise rejects before the deadline
  
  @mutates promise - `Promise.race` performs caller-owned promise assimilation through its `then` capability.
  
