@@ -146,3 +146,60 @@ The session checked the round's three verdicts of `no longer holds` by hand,
 and all three are right.
 Those three and the five that hold and lose nothing close after the 581,
 by a second run of the same script.
+
+## The repairs, as they stood at 2026-12-15T17:19:57-05:00
+
+Text that misleads is repaired by rounds of Pi writers,
+each owning whole packages,
+on branches named `docs/repairs-of-misleading-text-round-NN`.
+A round changes comments,
+documentation and names of tests,
+and no statement that runs.
+The session reads each round's report and whole diff,
+runs a check that compares every changed source file with its comments taken out,
+and merges it.
+
+The 29 rounds were given 436 issues of 138 packages:
+301 that cost a reader a wrong result and 135 that cost time in the same packages.
+
+- Eighteen rounds are merged.
+  They held 272 issues and 263 of them are closed.
+- Nine stay open because their remedy changes code and not text:
+  2081,
+  2088,
+  2727,
+  2994,
+  3628,
+  3878,
+  3881,
+  3885 and 5401.
+- Eleven rounds run,
+  with the other 164 issues.
+
+What the rounds found beside their issues and the session repaired:
+all nine plugins of `.claude-plugin/marketplace.json` named a folder renamed on 2026-07-15,
+so none could be installed,
+and a test of `package/config/tofu` had failed since the locks of 2026-11-16.
+
+### What no round holds yet
+
+630 more issues cost a reader a wrong result:
+
+- about 425 lie in `doc/`:
+  157 in `doc/planning`,
+  100 in `doc/audit`,
+  99 in `doc/troubleshooting`,
+  65 in `doc/decision`
+  and a few in its other folders;
+- 131 lie in `package/music-player`,
+  which another session works in;
+- the rest are a few each in `package/ssg`,
+  `package/upstream-fork`,
+  the skills and root files.
+
+The troubleshooting,
+decision,
+runbook and skill files come next,
+because people and agents act on them today.
+Plans and audits record a past moment,
+so there a moved name gets a dated note in place and the text stays.
