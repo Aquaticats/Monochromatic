@@ -402,9 +402,11 @@ impl SearchService {
 /// Teardown of `SearchService`.
 impl Drop for SearchService {
     /// What:
-    /// `drop` stops the worker and waits for it.
+    /// `drop` calls `shutdown`,
+    /// which stops the worker,
+    /// the warmer and the streamer and waits for all three.
     /// Why:
-    /// the worker must not outlive the callback target.
+    /// none of the threads may outlive the callback target.
     fn drop(&mut self) {
         self.shutdown();
     }

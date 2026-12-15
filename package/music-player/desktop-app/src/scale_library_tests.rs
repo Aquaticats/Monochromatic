@@ -2,7 +2,8 @@
 //! shared by the library and the application test builds.
 //!
 //! What:
-//! `build_library` makes the relative names and absolute paths of `artists` folders of `tracks_per_artist` tracks,
+//! `build_library` makes the relative names of `artists` folders of `tracks_per_artist` tracks,
+//! and `SyntheticLibrary::paths` makes their absolute paths,
 //! with the name shapes of the scale generator script (scripts,
 //! subfolders,
 //! loose root files,
@@ -375,15 +376,17 @@ fn album_directory(
 
 /// What:
 /// `SyntheticLibrary` is the in-memory library:
-/// relative names and absolute paths,
-/// in queue order.
+/// the relative names,
+/// in queue order,
+/// and the absolute paths `paths` builds from them.
 /// Why:
 /// the projection and the Search index take these shapes,
 /// and building them once keeps each scale test's setup the same.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SyntheticLibrary = { artists: number; names: string[]; paths: string[]; tracks: Track[] };
+/// type SyntheticLibrary = { artists: number; names: string[] };
+/// // SyntheticLibrary.paths() builds the absolute paths of names.
 /// ```
 pub(crate) struct SyntheticLibrary {
     /// Number of artist folders,

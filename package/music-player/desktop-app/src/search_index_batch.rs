@@ -92,7 +92,7 @@ pub(crate) struct PreparedBatch {
 }
 
 /// What:
-///      `fn push_word_start_keys(norm: &str, local: u32, firsts: &mut Vec<char>, pairs: &mut Vec<(char, char)>, ...)`.
+///      `fn word_start_keys(norm: &str, firsts: &mut Vec<char>, pairs: &mut Vec<(char, char)>)`.
 ///  Lists the distinct word-start keys of one normalized title.
 /// Why:
 ///       A query term can match only where a word starts,

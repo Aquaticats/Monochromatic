@@ -1,7 +1,7 @@
 // What:     Tests for `scan_stream.rs`, pulled in by `#[cfg(test)] #[path = "scan_stream_tests.rs"] mod tests;`.
-//           Each case walks a throwaway tree under the system temp directory (removed afterwards), and checks that the
-//           streamed walk returns what `expand_paths` returns, in the same order, and that the batches it reports
-//           concatenate to exactly that list.
+//           Each case walks a throwaway tree under the build directory's test scratch root (removed afterwards),
+//           and checks that the streamed walk returns what `expand_paths` returns, in the same order, and that the batches
+//           it reports concatenate to exactly that list.
 // Why:      A batch is indexed by its position in the walk, and that position must be the track's position in the
 //           queue, so the order and the coverage of the batches are the whole contract.
 use super::*;
