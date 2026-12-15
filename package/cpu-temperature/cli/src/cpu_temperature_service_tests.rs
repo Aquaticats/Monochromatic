@@ -617,7 +617,10 @@ fn cuts_below_the_running_frequency() {
     // The first pass has no earlier processor counters, so it cuts from the ceiling.
     let first = watcher.step();
     assert!(first.error.is_none(), "{:?}", first.lines);
-    // The processor is busy over the next interval.
+    // A cut starts from a running frequency two passes in a row have reported.
+    fixture.cpu_busy(0, true);
+    assert!(watcher.step().error.is_none());
+    // The processor stays busy over the next interval.
     fixture.cpu_busy(0, true);
     let outcome = watcher.step();
     assert!(outcome.error.is_none(), "{:?}", outcome.lines);
@@ -684,6 +687,9 @@ fn starts_a_cut_from_the_hardware_average() {
     fixture.request("80");
     let first = watcher.step();
     assert!(first.error.is_none(), "{:?}", first.lines);
+    // A cut starts from a running frequency two passes in a row have reported.
+    fixture.cpu_busy(0, true);
+    assert!(watcher.step().error.is_none());
     fixture.cpu_busy(0, true);
     let outcome = watcher.step();
     assert!(outcome.error.is_none(), "{:?}", outcome.lines);
@@ -812,9 +818,11 @@ fn logs_each_change_between_regulating_and_released() {
     );
 }
 
-/// The service ships the owner's provisional period and a headroom that can be zero.
+/// The service ships the period inside the owner's interval,
+/// the measured gains
+/// and a headroom that can be zero.
 #[test]
-fn ships_the_provisional_defaults() {
+fn ships_the_measured_defaults() {
     let cli = Cli::try_parse_from(["setMaxCpuTemp", "watch", "--sensors", "chip:Sensor"])
         .expect("parse the service's watch command");
     let Some(Service::Watch {
@@ -956,12 +964,53 @@ fn starts_from_the_highest_frequency_among_busy_policies() {
     fixture.request("80");
     let first = watcher.step();
     assert!(first.error.is_none(), "{:?}", first.lines);
+    // A cut starts from a running frequency two passes in a row have reported.
+    fixture.cpu_busy(0, true);
+    fixture.cpu_busy(1, true);
+    assert!(watcher.step().error.is_none());
     fixture.cpu_busy(0, true);
     fixture.cpu_busy(1, true);
     let outcome = watcher.step();
     assert!(outcome.error.is_none(), "{:?}", outcome.lines);
     assert_eq!(fixture.ceiling("policy0"), high - per_degree() * 3);
     assert_eq!(fixture.ceiling("policy1"), high - per_degree() * 3);
+}
+
+/// A core that has just woken can report a low frequency for one pass,
+/// and a cut that started there dropped every core to 3.05 GHz on the workstation
+/// while the reading stood ten degrees under the aim.
+/// The higher of two passes in a row is where the cut starts.
+#[test]
+fn one_low_reading_starts_no_deep_cut() {
+    let fixture = Fixture::new();
+    let steady = MAXIMUM - 400_000;
+    let mut watcher = fixture.watcher();
+    fixture.request("80");
+    assert!(watcher.step().error.is_none());
+    fixture.average("policy0", steady);
+    fixture.cpu_busy(0, true);
+    assert!(watcher.step().error.is_none());
+    // The same core reports a frequency just over its floor on the next pass.
+    fixture.average("policy0", FLOOR + 100_000);
+    fixture.cpu_busy(0, true);
+    let outcome = watcher.step();
+    assert!(outcome.error.is_none(), "{:?}", outcome.lines);
+    assert_eq!(fixture.ceiling("policy0"), steady - per_degree() * 3);
+}
+
+/// The first running frequency after an idle pass has nothing to confirm it,
+/// so the cut starts from the ceiling.
+#[test]
+fn a_running_frequency_reported_once_leaves_the_ceiling_as_the_base() {
+    let fixture = Fixture::new();
+    fixture.average("policy0", FLOOR + 100_000);
+    let mut watcher = fixture.watcher();
+    fixture.request("80");
+    assert!(watcher.step().error.is_none());
+    fixture.cpu_busy(0, true);
+    let outcome = watcher.step();
+    assert!(outcome.error.is_none(), "{:?}", outcome.lines);
+    assert_eq!(fixture.ceiling("policy0"), MAXIMUM - per_degree() * 6);
 }
 
 /// An idle policy reporting a high frequency does not start the cut.
@@ -977,6 +1026,10 @@ fn ignores_an_idle_policy_reporting_a_high_frequency() {
     fixture.request("80");
     let first = watcher.step();
     assert!(first.error.is_none(), "{:?}", first.lines);
+    // A cut starts from a running frequency two passes in a row have reported.
+    fixture.cpu_busy(0, true);
+    fixture.cpu_busy(1, false);
+    assert!(watcher.step().error.is_none());
     fixture.cpu_busy(0, true);
     fixture.cpu_busy(1, false);
     let outcome = watcher.step();
