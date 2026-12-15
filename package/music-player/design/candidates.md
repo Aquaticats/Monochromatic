@@ -24,9 +24,10 @@ the keyboard-map design is settled by D102.
 
 ## Historical inventory
 
-66 files in **candidates/**.
-Every one is a standalone Design Component (.dc.html) that opens in a browser at its declared preview size.
-Each demonstrates exactly one question.
+**candidates/** holds standalone Design Component (`.dc.html`) files
+that each open in a browser at their declared preview size,
+plus the support scripts listed below.
+Each design demonstrates exactly one question.
 Verdicts come from the user unless marked otherwise.
 
 All candidates were retro-fitted with verified MD3 values (72dp two-line rows,
@@ -43,7 +44,7 @@ which were left as historical style comparisons.
 ## Support files (not designs)
 
 - **artists.js**:
-  ~1,218 generated folder names plus helpers (`bucketOf`,
+  1,250 generated folder names plus helpers (`bucketOf`,
    `LETTERS`,
   `scriptOf`,
    `SCRIPT_LABEL`,
@@ -644,7 +645,7 @@ desc-g.</td>
 <tr>
 <td>**unf-f**</td>
 <td>852×883</td>
-<td>Picker that copes with 1,218 folders without listing them: letter rail → optional 2-letter bucket chips → wrapped
+<td>Picker that copes with 1,250 folders without listing them: letter rail → optional 2-letter bucket chips → wrapped
 content-width chips, ~one screen max. Interactive. Deck right.</td>
 </tr>
 </tbody>
@@ -700,7 +701,7 @@ at folded geometry, font scales, and the D41/D42 dark policy. Its inline volume 
 <tr>
 <td>**unf-b**</td>
 <td>852×883</td>
-<td>Rejected, letter grid reads as a keyboard. Unfolded, deck right. ~1,218 folders (artists.js) in two columns of
+<td>Rejected, letter grid reads as a keyboard. Unfolded, deck right. 1,250 folders (artists.js) in two columns of
 48dp rows with letter headers + counts; 27-cell A to Z strip (48dp) pinned at the bottom of the left half, tap to jump;
 total folder count in the header; tracks + deck right; 16dp seam. Interactive.</td>
 </tr>
@@ -933,7 +934,10 @@ see open-questions.md #3).
 - **settings-b**:
   grouped cards with headers,
    plus the analysis-status row and Re-analyse.
-   Worth revisiting only if decision D12 (status lives nowhere) changes.
+   D84 (2026-10-05) removes its analysis switch,
+   D86 (2026-10-05) removes its prefix and resume switches,
+   D12 removes the analysis-status row and D113 (2026-10-12) removed Re-analyse.
+   Worth revisiting only if those decisions change.
 
 ---
 
@@ -947,8 +951,7 @@ see open-questions.md #3).
 3. **sub-a**,
     **ctx-b**,
     **err-b**,
-    **empty-a**,
-    **settings-a**:
+    **empty-a**:
    the settled surfaces.
 4. **unf-a**:
    the rejected unfolded layout,
